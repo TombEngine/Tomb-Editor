@@ -1,15 +1,18 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Collections;
+using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Windows.Input;
 using TestSupport;
+using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Rendering;
 using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Shell;
 using TombEditor.Tests.Infrastructure;
@@ -65,7 +68,7 @@ public sealed class ViewportReactionTests
         private readonly FixtureHandles _handles;
         private readonly IMessenger _messenger;
         private readonly LevelRenderer _renderer;
-        private readonly object _drag;
+        private readonly Action<Room?> _redrawRoom;
         private readonly object _visibility;
 
         public Probe(SurfaceRig rig, LevelPanel panel)
@@ -74,7 +77,7 @@ public sealed class ViewportReactionTests
             _messenger = rig.Provider.GetRequiredService<IMessenger>();
             _renderer = new LevelRenderer(new RecordingDevice(), (WadSceneGeometry)Get(panel, "_wadGeometry"));
             Set(panel, "_levelRenderer", _renderer);
-            _drag = Get(panel, "_toolHandler");
+            _redrawRoom = typeof(LevelPanel).GetMethod("InvalidateRoom", Members)!.CreateDelegate<Action<Room?>>(panel);
             _visibility = Get(panel, "_visibility");
             panel.ResetCamera(forceNewCamera: true);
         }
@@ -173,8 +176,7 @@ public sealed class ViewportReactionTests
                 Fill("_memos", room);
             }
 
-            Set(_drag, "<ReferenceRoom>k__BackingField", rooms[^1]);
-            Set(_drag, "<Engaged>k__BackingField", true);
+            Set(_panel, "_gesture", new Drag((ICurrent<ISelectionService>)Get(_panel, "_selection"), _redrawRoom, rooms[^1]));
             Set(_panel, "_brushWheelRemainder", 40);
             Set(_panel, "_highlightedObjects", null);
             Set(_panel, "_renderPending", false);
@@ -192,7 +194,7 @@ public sealed class ViewportReactionTests
             AddDropped("portals", ((IDictionary)Get(_visibility, "_portals")).Keys.Cast<Room>().Select(static room => room.Name), rooms.Select(static room => room.Name));
             AddDropped("memos", ((IDictionary)Get(_visibility, "_memos")).Keys.Cast<Room>().Select(static room => room.Name), rooms.Select(static room => room.Name));
 
-            if (!(bool)Get(_drag, "Engaged"))
+            if (Get(_panel, "_gesture") is null)
                 _log.Add("the drag ends");
 
             if ((int)Get(_panel, "_brushWheelRemainder") == 0)
@@ -255,5 +257,14 @@ public sealed class ViewportReactionTests
 
             throw new InvalidOperationException($"{target.GetType().Name} has no {name}.");
         }
+    }
+
+    // A drag of a tool that changes a room, without a tool: how it ends is the same for all of them.
+    private sealed class Drag(ICurrent<ISelectionService> selection, Action<Room?> redrawRoom, Room room) : RoomEditGesture(selection, redrawRoom, room)
+    {
+        public override void Begin() { }
+
+        public override bool Move(Point location)
+            => false;
     }
 }

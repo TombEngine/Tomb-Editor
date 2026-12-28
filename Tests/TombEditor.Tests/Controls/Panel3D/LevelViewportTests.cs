@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using System.Reflection;
@@ -751,6 +752,67 @@ public sealed class LevelViewportTests
 
             Assert.AreEqual(firstPosition, firstCamera.Position);
             Assert.AreEqual(firstHeight, FloorHeights(first), "The first level is left alone.");
+        });
+    }
+
+    [TestMethod]
+    [TestCategory("Vulkan")]
+    [DataRow(EditorMode.Geometry, EditorToolType.Selection)]
+    [DataRow(EditorMode.Geometry, EditorToolType.Brush)]
+    [DataRow(EditorMode.Geometry, EditorToolType.Drag)]
+    [DataRow(EditorMode.Geometry, EditorToolType.PortalDigger)]
+    [DataRow(EditorMode.FaceEdit, EditorToolType.Brush)]
+    [DataRow(EditorMode.ObjectPlacement, EditorToolType.Pencil)]
+    public void ADragOfTheGizmoLeavesTheToolBehindItAlone(EditorMode mode, EditorToolType tool)
+    {
+        WithViewport((rig, panel, _) =>
+        {
+            Workspace workspace = rig.Workspace;
+            Room room = workspace.Room;
+            var camera = new CameraInstance { Position = room.GetLocalCenter() with { Y = 512.0f } };
+            var sectors = new SectorSelection { Region = new RectangleInt2(1, 1, room.NumXSectors - 2, room.NumZSectors - 2) };
+
+            room.AddObject(workspace.Level, camera);
+            workspace.Modes.SwitchMode(mode);
+            workspace.Modes.SelectTool(new EditorTool { Tool = tool });
+            workspace.Picks.SelectTexture(new TextureArea { Texture = rig.Handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16) });
+            workspace.Picks.ChooseItems([new WadStatic(new WadStaticId(3))]);
+            workspace.Selection.SelectSectors(sectors);
+            workspace.Selection.SelectObject(camera);
+            workspace.Undo.ClearAll();
+            panel.Camera = new ArcBallCamera(camera.WorldPosition, 0.9f, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+            panel.UpdateDisplayedCamera();
+            panel.CollectVisibleRooms();
+
+            Vector3 start = camera.Position;
+            var size = panel.ClientSize;
+            var tip = new Vector4(camera.WorldPosition + Vector3.UnitX * workspace.Settings.Get(GizmoSettings.Size) * 1.13f, 1);
+            Vector4 projected = Vector4.Transform(tip, panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
+            int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
+            int y = (int)Math.Round((1.0f - projected.Y / projected.W) * size.Height * 0.5f);
+
+            bool? isRunning = null;
+            var listener = new object();
+            IMessenger messenger = rig.Provider.GetRequiredService<IMessenger>();
+
+            messenger.Register<ObjectChangedMessage>(listener, (_, _) => isRunning ??= panel.IsGestureRunning);
+            Drag(panel, x, y, 25, -20);
+            messenger.UnregisterAll(listener);
+            Assert.IsTrue(isRunning, "The view tells that a gesture is running.");
+            Assert.IsFalse(panel.IsGestureRunning);
+            Assert.AreNotEqual(start.X, camera.Position.X);
+            Assert.AreEqual(start with { X = camera.Position.X }, camera.Position);
+            Assert.AreEqual(sectors, workspace.Selection.Sectors);
+            Assert.AreSame(camera, workspace.Selection.Object);
+
+            workspace.Undo.Undo();
+            Assert.AreEqual(start, camera.Position);
+            Assert.IsFalse(workspace.Undo.UndoPossible, "The tool did something too.");
+
+            // Without the gizmo the same drag reaches the tool.
+            workspace.Selection.SelectObject(null);
+            Drag(panel, x, y, 25, -20);
+            Assert.IsTrue(workspace.Undo.UndoPossible || workspace.Selection.Sectors != sectors);
         });
     }
 

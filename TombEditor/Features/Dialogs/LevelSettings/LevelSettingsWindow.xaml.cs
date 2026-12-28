@@ -107,6 +107,7 @@ public partial class LevelSettingsWindow : DialogView
         };
 
         _preview = preview;
+        BlockedWindowClicks.CloseOnClick(preview);
         preview.Show();
     }
 

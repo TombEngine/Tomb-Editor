@@ -3,8 +3,8 @@ a new sector takes over the geometry: n=300 fnv=d9a6035088faa13a
 a sector takes over the geometry of another: n=300 fnv=4753998b5d53c24e
 a sector takes over the geometry in a level that lacks a texture: n=300 fnv=c559720e70e5e138
 a border wall takes over the geometry: n=300 fnv=baab7099d25d05de
-copy a mirrored sector: n=300 fnv=8f87094745f86cd5
-a new sector takes over the geometry of a mirrored one: n=300 fnv=31411930afff79e8
+copy a mirrored sector: n=300 fnv=666f9f83f0cc18e0
+a new sector takes over the geometry of a mirrored one: n=300 fnv=666f9f83f0cc18e0
 an edit is taken back: n=300 fnv=23c6adb0737ddd8e
 turn 90 degrees a room: n=300 fnv=4c5a92b40c79e16e
 turn 90 degrees the floors: n=300 fnv=dfd22ab7b026babd
@@ -15,18 +15,18 @@ turn 180 degrees the ceilings: n=300 fnv=5b6a4023f467d6dd
 turn 270 degrees a room: n=300 fnv=f1d581bb952769c1
 turn 270 degrees the floors: n=300 fnv=ba73c39dc7f910a6
 turn 270 degrees the ceilings: n=300 fnv=ebe36bd6c38fba87
-mirror and turn 0 degrees a room: n=300 fnv=e7cc57473f3aafbd
-mirror and turn 0 degrees the floors: n=300 fnv=a37262d699637428
-mirror and turn 0 degrees the ceilings: n=300 fnv=f73662416733cddf
-mirror and turn 90 degrees a room: n=300 fnv=da718fc9e4b5fef7
-mirror and turn 90 degrees the floors: n=300 fnv=1887260c32e402b5
-mirror and turn 90 degrees the ceilings: n=300 fnv=e50dc75901347a29
-mirror and turn 180 degrees a room: n=300 fnv=9ad3d6f5c0a47824
-mirror and turn 180 degrees the floors: n=300 fnv=4a5bbc74b98a883d
-mirror and turn 180 degrees the ceilings: n=300 fnv=6828e19924cf68fe
-mirror and turn 270 degrees a room: n=300 fnv=3105494d64c00d4e
-mirror and turn 270 degrees the floors: n=300 fnv=216514d140d2166a
-mirror and turn 270 degrees the ceilings: n=300 fnv=6eaffe5afc32c234
+mirror and turn 0 degrees a room: n=300 fnv=c60cb19ac3313396
+mirror and turn 0 degrees the floors: n=300 fnv=3f8453c95ae539b7
+mirror and turn 0 degrees the ceilings: n=300 fnv=3187a465e4a88ad5
+mirror and turn 90 degrees a room: n=300 fnv=b9895c1b3e86ce14
+mirror and turn 90 degrees the floors: n=300 fnv=2e102e9c1e5dc374
+mirror and turn 90 degrees the ceilings: n=300 fnv=7f138195cc8310b9
+mirror and turn 180 degrees a room: n=300 fnv=3ea7c98ca78a362f
+mirror and turn 180 degrees the floors: n=300 fnv=d02ad205391c1b86
+mirror and turn 180 degrees the ceilings: n=300 fnv=f98adb9a08525f38
+mirror and turn 270 degrees a room: n=300 fnv=d06ff2599a5e96c7
+mirror and turn 270 degrees the floors: n=300 fnv=1afe6d9be68cac4b
+mirror and turn 270 degrees the ceilings: n=300 fnv=9751611d05b51ffc
 copy a room: n=300 fnv=d9a6035088faa13a
 copy a room as its flip room: n=300 fnv=d9a6035088faa13a
 resize a room to <1, 1> to <3, 4>: n=144 fnv=97d0382cc2aee3e1

@@ -29,6 +29,18 @@ internal sealed class EventSetEditorLevel(
     public Level Level
         => sessions.Current!.Level;
 
+    /// <summary>Gets a value that tells whether the level has changes that were not saved.</summary>
+    public bool HasUnsavedChanges
+        => document.Value.HasUnsavedChanges;
+
+    /// <summary>Gets the number that is another one after each change and each save of the level.</summary>
+    public int ChangeNumber
+        => document.Value.ChangeNumber;
+
+    /// <summary>Marks the level as saved, for a window that took back all that happened since.</summary>
+    public void MarkSaved()
+        => document.Value.MarkSaved();
+
     /// <summary>Refuses undo and redo until the result is disposed.</summary>
     /// <param name="reason">What the user is told instead.</param>
     /// <returns>What ends it.</returns>

@@ -453,7 +453,7 @@ namespace TombLib.LevelData.Compilers
                 else
                 {
                     color = PackColorTo24Bit(light.Color);
-                    intensity = (ushort)Math.Min(_format.MaxLightIntensity, Math.Abs(light.Intensity) * 8191.0f);
+                    intensity = (ushort)Math.Min(_fileEngine.Lights.MaxFileIntensity.Value, Math.Abs(light.Intensity) * LightRules.FileIntensityOfOne);
                 }
 
                 if (intensity == 0 || color.Red == 0 && color.Green == 0 && color.Blue == 0)
