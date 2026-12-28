@@ -15,7 +15,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 public sealed class LaraCheck : ILevelCheck
 {
     private static readonly FindingFormat s_none = new("Lara.None", "No Lara is placed in the level, so the game has no start.");
-    private static readonly FindingFormat s_placeHer = new("Lara.PlaceHer", "Place Lara (moveable 0) where the level starts.");
+    private static readonly FindingFormat s_placeHer = new("Lara.PlaceHer", "Place Lara (moveable 0) where the level starts. Only the title and the cutscene levels of Tomb Raider I to III need none.");
     private static readonly FindingFormat s_notInWad = new("Lara.NotInWad", "Lara is placed, but no loaded wad has her (moveable 0), so the compiler leaves her out and the game has no Lara.");
     private static readonly FindingFormat s_loadHer = new("Lara.LoadHer", "Load a wad that has Lara.");
     private static readonly FindingFormat s_several = new("Lara.Several", "This is one of {0} Laras in the level. The compiler keeps one of them and removes the others, so you cannot tell where the game starts.");

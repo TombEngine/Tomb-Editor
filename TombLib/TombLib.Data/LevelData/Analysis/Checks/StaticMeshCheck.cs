@@ -9,7 +9,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 
 /// <summary>
 /// Checks the placed static meshes for what their wad says about them: one that reaches further from its origin than the level file holds (<see cref="ObjectReach"/>), and a large one that
-/// nothing collides with (<see cref="WalkThroughStatics"/>), the largest first. Each static mesh is one finding, at the first place where it stands.
+/// nothing collides with (<see cref="WalkThroughStatics"/>), the largest first, as an information, since a light beam or a bush is meant so. Each static mesh is one finding, at the first place where it stands.
 /// </summary>
 public sealed class StaticMeshCheck : ILevelCheck
 {
@@ -70,7 +70,7 @@ public sealed class StaticMeshCheck : ILevelCheck
             Vector3 size = wadStatic.Mesh.CalculateBoundingBox().Size * found.Scale;
             string name = string.IsNullOrEmpty(wadStatic.Mesh.Name) ? found.ItemType.ToString() : $"{found.ItemType} ({wadStatic.Mesh.Name})";
 
-            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, found.Room, found.SectorPosition,
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Information, found.Room, found.SectorPosition,
                 s_noCollision.With(name, size.X, size.Y, size.Z), s_giveBox) { Object = found };
         }
     }

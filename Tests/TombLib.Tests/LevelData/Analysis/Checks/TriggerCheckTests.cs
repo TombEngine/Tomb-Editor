@@ -168,6 +168,22 @@ public class TriggerCheckTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TRNG, true)]
+    [DataRow(TRVersion.Game.TR3, false)]
+    [DataRow(TRVersion.Game.TR4, false)]
+    [DataRow(TRVersion.Game.TombEngine, false)]
+    public void TheAdviceForALongTimerNamesTheTimerFieldOnlyWhereTheEngineHasIt(TRVersion.Game version, bool hasTimerField)
+    {
+        Rig rig = Rig.Create(version);
+        _ = rig.Add(TriggerTargetType.Object, timer: 200);
+
+        string advice = rig.Run().Single().Suggestion!.ToString();
+
+        StringAssert.Contains(advice, "a timer in this range");
+        Assert.AreEqual(hasTimerField, advice.Contains(nameof(TriggerTargetType.TimerfieldNg), StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public void AnExtraValueThatTrngReadsAsAnotherNumberIsAWarning()
     {
         NgCatalogLoader.EnsureLoaded();

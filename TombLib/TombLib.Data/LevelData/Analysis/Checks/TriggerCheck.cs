@@ -28,7 +28,8 @@ public sealed class TriggerCheck : ILevelCheck
     private static readonly FindingFormat s_replaceIt = new("Triggers.ReplaceIt", "Replace it with a trigger that the engine has, or delete it.");
     private static readonly FindingFormat s_noEventSet = new("Triggers.NoEventSet", "The trigger '{0}' runs an event set that the level does not have, so the compiler leaves it out.");
     private static readonly FindingFormat s_nameEventSet = new("Triggers.NameEventSet", "Name an event set that the level has, or delete the trigger.");
-    private static readonly FindingFormat s_timerRange = new("Triggers.TimerRange", "Give the trigger a timer in this range, or add a trigger with the target type " + nameof(TriggerTargetType.TimerfieldNg) + " to the sector, which takes a longer time.");
+    private static readonly FindingFormat s_timerRange = new("Triggers.TimerRange", "Give the trigger a timer in this range.");
+    private static readonly FindingFormat s_timerRangeOrField = new("Triggers.TimerRangeOrField", "Give the trigger a timer in this range, or add a trigger with the target type " + nameof(TriggerTargetType.TimerfieldNg) + " to the sector, which takes a longer time.");
     private static readonly FindingFormat s_typeNotFirst = new("Triggers.TypeNotFirst", "the type {0} (only the first one waits for its object)");
     private static readonly FindingFormat s_type = new("Triggers.TypeValue", "the type {0} (the game uses {1})");
     private static readonly FindingFormat s_timer = new("Triggers.TimerValue", "the timer {0} (the game uses {1})");
@@ -78,9 +79,11 @@ public sealed class TriggerCheck : ILevelCheck
             }
         }
 
+        FindingFormat timerAdvice = settings.Engine.Triggers.TargetTypes.Contains(TriggerTargetType.TimerfieldNg) ? s_timerRangeOrField : s_timerRange;
+
         foreach (SectorTimer timer in SectorTimer.MisreadIn(settings, room))
         {
-            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, timer.Sector, timer.Describe(settings), s_timerRange) { Object = timer.Setup };
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, timer.Sector, timer.Describe(settings), timerAdvice) { Object = timer.Setup };
         }
 
         // A trigger covers several sectors, so the same two triggers can meet more than once.

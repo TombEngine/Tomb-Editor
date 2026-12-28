@@ -35,7 +35,7 @@ public sealed class SleepingObjectsCheck : ILevelCheck
 
     /// <inheritdoc />
     public FindingText Description { get; } = new FindingFormat("Sleeping.Description",
-        "Looks for objects that wait for a trigger, such as traps, doors and enemies, and that no trigger names.");
+        "Looks for objects that wait for a trigger, such as enemies, traps, emitters and lights, and that no trigger names. It does not look at doors.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)

@@ -48,6 +48,7 @@ public class StaticMeshCheckTests
 
         CollectionAssert.AreEqual(new[] { new VectorInt2(2, 3), new VectorInt2(5, 5) }, findings.Select(static finding => finding.Sector).ToArray());
         StringAssert.Contains(findings[0].Message.ToString(), "(car), 1750 x 540 x 700 units");
+        Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Information), "A light beam or a bush is as large and meant so.");
     }
 
     [TestMethod]

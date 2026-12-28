@@ -188,9 +188,30 @@ public class LevelChecksTests
         LevelFinding[] findings = [.. new ReachabilityCheck().Run(builder.Build())];
 
         CollectionAssert.AreEqual(new[] { third.Room, island.Room }, findings.Select(static finding => finding.Room).ToArray(), "The flip room of the island goes with it.");
-        Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Warning && finding.Sector is null));
+        Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Information && finding.Sector is null));
         StringAssert.Contains(findings[0].Message.ToString(), "solid faces");
         Assert.IsFalse(findings[1].Message.ToString().Contains("solid faces", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public void RoomsThatAreCutOffTogetherAreOneFinding()
+    {
+        LevelBuilder builder = Connected(out RoomBuilder first, out _);
+        RoomBuilder[] cutscene = [.. Enumerable.Range(0, 30).Select(index => builder.AddRoom($"Cutscene {index}", 6, 5, new VectorInt3(index * 4, 0, 20)))];
+        RoomBuilder store = builder.AddRoom("Store", 4, 4, new VectorInt3(0, 0, 40));
+
+        for (int i = 1; i < cutscene.Length; i++)
+            cutscene[i - 1].Portal(new RectangleInt2(5, 1, 5, 3), PortalDirection.WallPositiveX, cutscene[i].Room);
+
+        InMemoryWad.AddLara(builder.Level.Settings);
+        PlaceLara(first, 2, 2);
+
+        LevelFinding[] findings = [.. new ReachabilityCheck().Run(builder.Build())];
+
+        CollectionAssert.AreEqual(new[] { cutscene[0].Room, store.Room }, findings.Select(static finding => finding.Room).ToArray());
+        StringAssert.Contains(findings[0].Message.ToString(), "group of 30 rooms");
+        StringAssert.Contains(findings[0].Message.ToString(), "'Cutscene 0'");
+        StringAssert.Contains(findings[1].Message.ToString(), "to this room");
     }
 
     [TestMethod]
@@ -240,6 +261,19 @@ public class LevelChecksTests
     }
 
     [TestMethod]
+    public void ARunThatIsCancelledDuringTheLastCheckEndsWithoutFindings_AndACheckThatYieldsItsFindingsStopsBetweenThem()
+    {
+        Level level = new LevelBuilder(TRVersion.Game.TR4).Level;
+        using var duringLast = new CancellationTokenSource();
+        Assert.ThrowsException<OperationCanceledException>(() => LevelChecks.Run(level, [new FixedCheck("last")], _ => duringLast.Cancel(), duringLast.Token));
+
+        using var betweenFindings = new CancellationTokenSource();
+        var yielding = new YieldingCheck(betweenFindings);
+        Assert.ThrowsException<OperationCanceledException>(() => LevelChecks.Run(level, [yielding], null, betweenFindings.Token));
+        Assert.AreEqual(1, yielding.Found);
+    }
+
+    [TestMethod]
     public void ACheckThatThrowsLeavesTheFindingsOfTheOthers_AndIsAFindingItself()
     {
         Level level = new LevelBuilder(TRVersion.Game.TR4).Level;
@@ -286,7 +320,30 @@ public class LevelChecksTests
     private static void PlaceLara(RoomBuilder room, int x, int z)
         => room.Add(new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = new Vector3((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit) });
 
-    // A check whose findings have the given severities.
+    // A check that the user cancels while it looks for its first finding.
+    private sealed class YieldingCheck(CancellationTokenSource cancellation) : ILevelCheck
+    {
+        public string Id => "yielding";
+
+        public FindingText Name => Id;
+
+        public FindingText Description => Id;
+
+        public int Found { get; private set; }
+
+        public IEnumerable<LevelFinding> Run(Level level)
+        {
+            cancellation.Cancel();
+
+            for (int i = 0; i < 3; i++)
+            {
+                Found++;
+                yield return new LevelFinding(Id, LevelFindingSeverity.Warning, null, null, "Found.", null);
+            }
+        }
+    }
+
+    // A check that throws after its first finding.
     private sealed class ThrowingCheck(Exception exception) : ILevelCheck
     {
         public string Id => "throwing";
@@ -303,6 +360,7 @@ public class LevelChecksTests
         }
     }
 
+    // A check whose findings have the given severities.
     private sealed class FixedCheck(string id, params LevelFindingSeverity[] severities) : ILevelCheck
     {
         public string Id => id;

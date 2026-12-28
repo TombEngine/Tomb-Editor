@@ -16,14 +16,18 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// rooms only. Without a placed Lara the check finds nothing; <see cref="LaraCheck"/> reports that.
 /// </para>
 /// <para>
-/// A room can be cut off on purpose (a room for flyby cameras, a store of objects that triggers move), so a finding is a warning.
+/// A room can be cut off on purpose (a room for flyby cameras, a cutscene, a store of objects that triggers move), and Lara can get to it without a portal, so a finding is an information. Rooms that are cut off
+/// together are one finding.
 /// </para>
 /// </remarks>
 public sealed class ReachabilityCheck : ILevelCheck
 {
     private static readonly FindingFormat s_solidOnly = new("Reachability.SolidOnly", "The way to this room from the room '{0}', where Lara starts, is through portals with solid faces only.");
     private static readonly FindingFormat s_none = new("Reachability.None", "No chain of portals leads to this room from the room '{0}', where Lara starts.");
+    private static readonly FindingFormat s_solidOnlyGroup = new("Reachability.SolidOnlyGroup", "The way to this group of {1} rooms from the room '{0}', where Lara starts, is through portals with solid faces only. The first of them is '{2}'.");
+    private static readonly FindingFormat s_noneGroup = new("Reachability.NoneGroup", "No chain of portals leads to this group of {1} rooms from the room '{0}', where Lara starts. The first of them is '{2}'.");
     private static readonly FindingFormat s_connect = new("Reachability.Connect", "Connect the room with a portal, or leave it if Lara is not meant to get there, as a room for flyby cameras or a store of objects.");
+    private static readonly FindingFormat s_connectGroup = new("Reachability.ConnectGroup", "Connect one of the rooms with a portal, or leave them if Lara is not meant to get there, as rooms for a cutscene or a store of objects.");
 
     /// <summary>The id of the check.</summary>
     public const string CheckId = "reachability";
@@ -50,12 +54,23 @@ public sealed class ReachabilityCheck : ILevelCheck
         HashSet<Room> passable = RoomConnections.JoinedTo(start, passableOnly: true);
         HashSet<Room> any = RoomConnections.JoinedTo(start, passableOnly: false);
 
-        return [.. level.ExistingRooms.Where(room => room.AlternateBaseRoom is null && !passable.Contains(room)).Select(room => new LevelFinding(
-            CheckId,
-            LevelFindingSeverity.Warning,
-            room,
-            null,
-            (any.Contains(room) ? s_solidOnly : s_none).With(start.Name),
-            s_connect))];
+        List<Room> left = [.. level.ExistingRooms.Where(room => room.AlternateBaseRoom is null && !passable.Contains(room))];
+        List<LevelFinding> findings = [];
+
+        while (left.Count > 0)
+        {
+            Room first = left[0];
+            HashSet<Room> joined = RoomConnections.JoinedTo(first, passableOnly: true);
+            int count = left.RemoveAll(joined.Contains);
+            bool isSolid = any.Contains(first);
+
+            FindingText problem = count == 1
+                ? (isSolid ? s_solidOnly : s_none).With(start.Name)
+                : (isSolid ? s_solidOnlyGroup : s_noneGroup).With(start.Name, count, first.Name);
+
+            findings.Add(new LevelFinding(CheckId, LevelFindingSeverity.Information, first, null, problem, count == 1 ? s_connect : s_connectGroup));
+        }
+
+        return findings;
     }
 }
