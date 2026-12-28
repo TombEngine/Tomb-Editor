@@ -40,6 +40,10 @@ public sealed class FlybyTimelinePalette
 
     public required Brush GhostMarker { get; init; }
 
+    public required Brush DragLabel { get; init; }
+
+    public required Brush DragLabelText { get; init; }
+
     public required Pen MarkerOutline { get; init; }
 
     public required Pen CursorLine { get; init; }
@@ -51,6 +55,8 @@ public sealed class FlybyTimelinePalette
     public required Pen GridLine { get; init; }
 
     public required Pen Playhead { get; init; }
+
+    public required Pen DragLabelOutline { get; init; }
 
     /// <summary>
     /// Resolves the palette from the tokens of the theme that is applied.
@@ -69,11 +75,14 @@ public sealed class FlybyTimelinePalette
         CameraCutRegionRuler = ThemeTokens.Brush("Brush_Border_Strong", 0.12),
         SpeedCurveFill = ThemeTokens.Brush("Brush_Focus", 0.25),
         GhostMarker = ThemeTokens.Brush("Brush_Surface_Raised", 0.627),
+        DragLabel = ThemeTokens.Brush("Brush_Surface_Raised"),
+        DragLabelText = ThemeTokens.Brush("Brush_Text"),
         MarkerOutline = ThemeTokens.Pen("Brush_Border_Strong", 2.0),
         CursorLine = ThemeTokens.Pen("Brush_Border_Strong", 1.0, 0.392),
         CameraCut = ThemeTokens.Pen("Brush_Border_Strong", 1.0, 0.27),
         GhostMarkerOutline = ThemeTokens.Pen("Brush_Border_Strong", 2.0, 0.64),
         GridLine = ThemeTokens.Pen("Brush_Border", 1.0, 0.5),
-        Playhead = ThemeTokens.Pen("Brush_Border_Strong", 2.0, 0.6)
+        Playhead = ThemeTokens.Pen("Brush_Border_Strong", 2.0, 0.6),
+        DragLabelOutline = ThemeTokens.Pen("Brush_Border_Strong", 1.0)
     };
 }
