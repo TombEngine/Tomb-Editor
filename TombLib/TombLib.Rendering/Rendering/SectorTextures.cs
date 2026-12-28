@@ -194,9 +194,9 @@ namespace TombLib.Rendering
                 Color = ColoringInfo.SectorColorScheme.ColorSeamCrack;
 
             // Draw slopes
-            if (DrawSlideDirections && face.IsFloor() && room.Sectors[x, z].Floor.HasSlope(room.Level.Settings.Engine.Sectors.SlideRule))
+            if (DrawSlideDirections && face.IsFloor())
             {
-                var slopeDirection = room.Sectors[x, z].GetFloorTriangleSlopeDirections(room.Level.Settings.Engine.Sectors.SlideRule)[face == SectorFace.Floor ? 0 : 1];
+                var slopeDirection = SlideDirections.OfFloor(room, new VectorInt2(x, z))[face == SectorFace.Floor ? 0 : 1];
                 bool flipped = room.Sectors[x, z].Floor.SplitDirectionIsXEqualsZWithDiagonalSplit;
                 switch (slopeDirection)
                 {

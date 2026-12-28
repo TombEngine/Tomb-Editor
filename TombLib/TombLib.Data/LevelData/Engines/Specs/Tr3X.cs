@@ -26,6 +26,11 @@ internal static class Tr3X
             PlaysPipeAsLarge = true
         },
 
+        Sectors = Tr3.Spec.Sectors with
+        {
+            HasSlidesInQuicksand = false
+        },
+
         Cameras = Tr3.Spec.Cameras with
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],

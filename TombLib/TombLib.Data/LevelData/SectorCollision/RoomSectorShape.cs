@@ -163,11 +163,19 @@ internal readonly struct RoomSectorShape
     public static (RoomSectorShape Floor, RoomSectorShape Ceiling) Read(Room room, VectorInt2 position, SectorShapeRules rules)
     {
         Sector sector = room.GetSector(position);
-        RoomConnectionType floorPortalType = PortalConnections.OfFloor(room, position, true).TraversableType;
         RoomConnectionType ceilingPortalType = PortalConnections.OfCeiling(room, position, true).TraversableType;
 
-        return (new RoomSectorShape(sector, true, floorPortalType, sector.IsAnyWall, rules),
-            new RoomSectorShape(sector, false, ceilingPortalType, sector.IsAnyWall, rules));
+        return (ReadFloor(room, position, rules), new RoomSectorShape(sector, false, ceilingPortalType, sector.IsAnyWall, rules));
+    }
+
+    /// <summary>Reads the floor of a sector with the traversable portal through it.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="position">The position of the sector in the room.</param>
+    /// <param name="rules">The rules of the engine.</param>
+    public static RoomSectorShape ReadFloor(Room room, VectorInt2 position, SectorShapeRules rules)
+    {
+        Sector sector = room.GetSector(position);
+        return new RoomSectorShape(sector, true, PortalConnections.OfFloor(room, position, true).TraversableType, sector.IsAnyWall, rules);
     }
 
     /// <summary>Names the diagonal of the surface for a warning of a compiler.</summary>
