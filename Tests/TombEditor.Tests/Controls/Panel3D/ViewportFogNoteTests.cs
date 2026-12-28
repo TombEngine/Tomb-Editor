@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Reflection;
+using System.Windows;
 using TestSupport;
 using TombEditor.Lighting;
 using TombEditor.Modes;
@@ -45,10 +46,13 @@ public sealed class ViewportFogNoteTests
     });
 
     [TestMethod]
-    public void TheScriptIsReadAgainWhenTheUserComesBackToTheWindow() => StaUiThread.Run(static () =>
+    [DataRow(false, DisplayName = "The main window")]
+    [DataRow(true, DisplayName = "A 3D view in a window of its own")]
+    public void TheScriptIsReadAgainWhenTheUserComesBackToTheWindow(bool isPoppedOut) => StaUiThread.Run(() =>
     {
         using var rig = SurfaceRig.Create();
         DirectoryInfo folder = Directory.CreateTempSubdirectory();
+        Window window = isPoppedOut ? PopOut(rig.Window, "view3D") : rig.Window;
 
         try
         {
@@ -62,15 +66,25 @@ public sealed class ViewportFogNoteTests
 
             Directory.CreateDirectory(Path.Combine(folder.FullName, "cfg"));
             File.WriteAllText(Path.Combine(folder.FullName, "cfg", "gameflow.json5"), """{"levels": [{"path": "first.tr2", "fog_end": 9}]}""");
-            typeof(MainWindow).GetMethod("OnActivated", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(rig.Window, [EventArgs.Empty]);
+            typeof(Window).GetMethod("OnActivated", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, [EventArgs.Empty]);
 
             UiPump.WaitUntil(() => reading.Fog?.Range?.End == 9.0f, "the new script");
         }
         finally
         {
+            if (isPoppedOut)
+                window.Close();
+
             folder.Delete(true);
         }
     });
+
+    private static Window PopOut(MainWindow mainWindow, string contentId)
+    {
+        mainWindow.PopOutEditorDocument(contentId);
+        UiPump.Flush();
+        return mainWindow.editorDockManager.FloatingWindows.Single();
+    }
 
     private static string GetText(LevelPanel panel, Level level)
         => string.Join('|', panel.BuildSceneLabels(level.ExistingRooms.ToArray(), out _).Where(static label => label.Text.Contains("Fog", StringComparison.Ordinal)).Select(static label => label.Text));

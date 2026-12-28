@@ -1,6 +1,7 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.Messaging;
+using DarkUI.WPF.AvalonDock;
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -38,13 +39,19 @@ internal partial class MainWindow
             HwndSource.FromHwnd(handle)?.AddHook(WindowMessage);
             AddClipboardFormatListener(handle);
         };
+
+        // A view that was popped out has a window of its own, by which the user can come back to the program too.
+        _ = DockFloatingWindows.Observe(editorDockManager, window => window.Activated += (_, _) => AnnounceActivation());
     }
 
     protected override void OnActivated(EventArgs e)
     {
         base.OnActivated(e);
-        _messenger.SendThroughSession(new ShellActivatedMessage(), _sessions.Current);
+        AnnounceActivation();
     }
+
+    private void AnnounceActivation()
+        => _messenger.SendThroughSession(new ShellActivatedMessage(), _sessions.Current);
 
     protected override void OnDragOver(System.Windows.DragEventArgs e)
     {
