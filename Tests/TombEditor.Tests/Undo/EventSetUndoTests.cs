@@ -469,7 +469,7 @@ public class EventSetUndoTests
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public void ACancelMarksTheLevelAsChangedOnlyWhenItTookSomethingBack(bool isEdited)
+    public void ACancelOfAllChangesLeavesASavedLevelSaved(bool isEdited)
     {
         using var scope = new DialogServiceScope();
         using var workspace = Workspace.Create();
@@ -484,12 +484,47 @@ public class EventSetUndoTests
         viewModel.SelectedEventType = EventType.OnVolumeInside;
 
         if (isEdited)
+        {
             viewModel.Name = "Renamed";
+            viewModel.NewSetCommand.Execute(null);
+            viewModel.DeleteSetCommand.Execute(null);
+            viewModel.NewSetCommand.Execute(null);
+        }
 
         Close(viewModel, accept: false);
 
         Assert.AreEqual("First", first.Name);
-        Assert.AreEqual(isEdited, workspace.Document.HasUnsavedChanges);
+        CollectionAssert.AreEqual(new[] { first }, workspace.Level.Settings.VolumeEventSets);
+        Assert.IsFalse(workspace.Document.HasUnsavedChanges);
+    }
+
+    [TestMethod]
+    [DataRow("changed before")]
+    [DataRow("changed meanwhile")]
+    [DataRow("saved meanwhile")]
+    public void ACancelLeavesTheMarkOfOtherChanges(string what)
+    {
+        using var scope = new DialogServiceScope();
+        using var workspace = Workspace.Create();
+
+        AddVolumeSet(workspace, "First");
+        workspace.Document.MarkSaved();
+
+        if (what == "changed before")
+            workspace.Document.MarkChanged();
+
+        var viewModel = workspace.MakeTool<EventSetEditorWindowViewModel>(true);
+
+        viewModel.NewSetCommand.Execute(null);
+
+        if (what == "changed meanwhile")
+            workspace.Get<RoomNames>().Rename(workspace.Room, "Entrance");
+        else if (what == "saved meanwhile")
+            workspace.Document.MarkSaved();
+
+        Close(viewModel, accept: false);
+
+        Assert.IsTrue(workspace.Document.HasUnsavedChanges);
     }
 
     [TestMethod]

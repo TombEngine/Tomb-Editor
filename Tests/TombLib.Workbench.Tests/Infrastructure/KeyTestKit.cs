@@ -9,6 +9,8 @@ namespace TombLib.Workbench.Tests.Infrastructure;
 internal sealed class FakeEditorFocus : IEditorFocusProbe
 {
     public bool IsEditorFocused { get; set; }
+
+    public bool IsTextFocused { get; set; }
 }
 
 /// <summary>An override store that keeps the last snapshot in memory.</summary>
@@ -63,6 +65,9 @@ internal sealed class KeyTestKit
 
     public bool EditorCommandAvailable { get; set; } = true;
 
+    /// <summary>Where the key of <c>edit.comment</c> is live.</summary>
+    public KeyScope CommentScope { get; init; } = KeyScope.Editor;
+
     /// <summary>The key bindings that <see cref="CreateAsync"/> created last.</summary>
     public WorkbenchKeyBindings Keys { get; set; } = null!;
 
@@ -86,7 +91,7 @@ internal sealed class KeyTestKit
         WorkbenchKeyBinding[] declarations =
         [
             WorkbenchKeyBinding.Create("build.run", KeyScope.Global, F5),
-            WorkbenchKeyBinding.Create("edit.comment", KeyScope.Editor, F6),
+            WorkbenchKeyBinding.Create("edit.comment", CommentScope, F6),
             WorkbenchKeyBinding.Create("edit.cut", KeyScope.Editor, F7),
             WorkbenchKeyBinding.Create("view.problems", KeyScope.Global, F8),
             new("view.back", KeyScope.Global, [new KeyStroke(KeyCode.LeftBracket, KeyModifiers.Alt, KeyStrokeKind.Position)]),

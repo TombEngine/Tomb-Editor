@@ -39,7 +39,7 @@ internal sealed class RoomCropDialog(ISelectionService selection, RoomCropping c
             return;
 
         if (RoomResize.RemovesPortalsOrTriggers(room, viewModel.NewArea)
-            && UserDialogs.Show(owner, "Warning: if you crop this room, all portals and triggers outside the new area will be deleted. Do you want to continue?",
+            && UserDialogs.Show(owner, "Warning: if you crop this room, all portals in walls that move and all triggers outside the new area will be deleted. Do you want to continue?",
                 "Crop room", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
         {
             return;
