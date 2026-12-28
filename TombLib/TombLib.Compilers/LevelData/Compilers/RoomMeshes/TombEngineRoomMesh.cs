@@ -27,6 +27,7 @@ internal sealed class TombEngineRoomMesh
     private readonly TombEngineRoomNormals _normals;
     private readonly IProgressReporter _progressReporter;
     private readonly RoomVertexMerger<TombEngineVertex> _merger;
+    private readonly AddedVertexMerger<TombEngineVertex> _addedMerger;
 
     /// <summary>Initializes a new instance of the <see cref="TombEngineRoomMesh"/> class, without vertices and faces.</summary>
     /// <param name="room">The room, with its geometry built and lit.</param>
@@ -41,6 +42,7 @@ internal sealed class TombEngineRoomMesh
         _normals = normals;
         _progressReporter = progressReporter;
         _merger = new RoomVertexMerger<TombEngineVertex>(room, Vertices, TombEngineRoomGeometryRules.Instance);
+        _addedMerger = new AddedVertexMerger<TombEngineVertex>(room, Vertices, TombEngineRoomGeometryRules.Instance, _merger);
     }
 
     /// <summary>Gets the vertices.</summary>
@@ -114,7 +116,7 @@ internal sealed class TombEngineRoomMesh
     {
         foreach (WrittenAddedFace face in RoomGeometryFaces.WrittenAdded(_room, _settings.Engine.Textures.MaxFaceSpan, TombEngineRoomGeometryRules.Instance, _progressReporter))
         {
-            int[] vertices = _merger.GetOrAdd(face);
+            int[] vertices = _addedMerger.GetOrAdd(_addedMerger.CreateVertices(face));
             BlendMode blendMode = _textures.BlendModeOf(face.FrontTexture);
             int material = _textures.MaterialOf(face.FrontTexture.Texture);
             FaceTexture texture = _textures.Add(face.FrontTexture, face.IsTriangle, blendMode);
@@ -128,6 +130,11 @@ internal sealed class TombEngineRoomMesh
                 AddBackFace(front, vertices, _textures.Add(face.BackTexture, face.IsTriangle, blendMode), blendMode, material);
         }
     }
+
+    /// <summary>Gets how the vertices of the added faces get their light where rooms meet. The room must have all its vertices.</summary>
+    /// <returns>The light, or <see langword="null"/> when no vertex needs it.</returns>
+    public AddedVertexLight<TombEngineVertex>? CreateAddedLight()
+        => _addedMerger.CreateLight();
 
     private void AddMergedStatic(StaticInstance instance, WadMesh mesh, AutoStaticMeshMergeEntry merge)
     {

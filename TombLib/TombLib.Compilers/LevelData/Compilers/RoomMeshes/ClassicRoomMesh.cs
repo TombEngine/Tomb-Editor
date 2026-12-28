@@ -32,6 +32,7 @@ internal sealed class ClassicRoomMesh
     private readonly TexInfoManager _textures;
     private readonly IProgressReporter _progressReporter;
     private readonly RoomVertexMerger<tr_room_vertex> _merger;
+    private readonly AddedVertexMerger<tr_room_vertex> _addedMerger;
 
     /// <summary>Initializes a new instance of the <see cref="ClassicRoomMesh"/> class, without vertices and faces.</summary>
     /// <param name="room">The room, with its geometry built and lit.</param>
@@ -46,6 +47,7 @@ internal sealed class ClassicRoomMesh
         _textures = textures;
         _progressReporter = progressReporter;
         _merger = new RoomVertexMerger<tr_room_vertex>(room, Vertices, ClassicRoomGeometryRules.Instance);
+        _addedMerger = new AddedVertexMerger<tr_room_vertex>(room, Vertices, ClassicRoomGeometryRules.Instance, _merger);
     }
 
     /// <summary>Gets the vertices.</summary>
@@ -114,7 +116,7 @@ internal sealed class ClassicRoomMesh
                 continue;
             }
 
-            ushort[] vertices = Array.ConvertAll(_merger.GetOrAdd(face), static vertex => (ushort)vertex);
+            ushort[] vertices = Array.ConvertAll(_addedMerger.GetOrAdd(_addedMerger.CreateVertices(face)), static vertex => (ushort)vertex);
 
             if (_format.HasColorInRoomVertices)
             {
@@ -128,6 +130,11 @@ internal sealed class ClassicRoomMesh
         if (leftOut > 0)
             _progressReporter.ReportWarn("Room '" + _room.Name + "' has more vertices or faces than the level file can hold. " + leftOut + " of the faces that extensions added to it were left out.");
     }
+
+    /// <summary>Gets how the vertices of the added faces get their light where rooms meet. The room must have all its vertices.</summary>
+    /// <returns>The light, or <see langword="null"/> when no vertex needs it.</returns>
+    public AddedVertexLight<tr_room_vertex>? CreateAddedLight()
+        => _addedMerger.CreateLight();
 
     // TR5 keeps a normal per vertex: the normal of the first triangle of the last face that uses the vertex.
     private void SetNormal(in RoomFace face, ushort[] vertices)

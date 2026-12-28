@@ -39,6 +39,11 @@ internal readonly record struct WrittenAddedFace(AddedRoomFaces Room, AddedRoomF
     public Vector3 NormalOf(int number)
         => Room.Corners[Face.FirstCorner + number].Normal;
 
+    /// <summary>Gets a corner.</summary>
+    /// <param name="number">The number of the corner.</param>
+    public AddedRoomCorner CornerOf(int number)
+        => Room.Corners[Face.FirstCorner + number];
+
     /// <summary>Gets the light of a corner.</summary>
     /// <param name="number">The number of the corner.</param>
     public Vector3 ColorOf(int number)

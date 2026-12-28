@@ -1,6 +1,7 @@
 ﻿#nullable enable
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,6 +27,10 @@ namespace TombLib.LevelData.Compilers
         private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<tr_room_portal, PortalInstance> _portalRemapping = new Dictionary<tr_room_portal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
+
+        // How the vertices of the added faces of a room get their light at the portals, for the rooms that have some.
+        private readonly Dictionary<tr_room, AddedVertexLight<tr_room_vertex>> _addedLights = [];
+
         private int _unknownFootstepSectors;
         private Room _firstUnknownFootstepRoom;
 
@@ -138,24 +143,37 @@ namespace TombLib.LevelData.Compilers
 
                     vertices[i] = vertex;
                 }
+
+                foreach (EdgeVertex edgeVertex in _addedLights.GetValueOrDefault(rooms[r])?.EdgeVertices ?? [])
+                {
+                    if (matcher.TryGetColor(shadeRoom, edgeVertex, out uint color))
+                        vertices[edgeVertex.Vertex] = rules.Write(vertices[edgeVertex.Vertex], color);
+                }
             });
         }
 
-        private ShadeMatchRoom<uint> ShadeMatchRoomOf(tr_room room, ClassicShadeColorRules rules) => new()
+        private ShadeMatchRoom<uint> ShadeMatchRoomOf(tr_room room, ClassicShadeColorRules rules)
         {
-            InterpolationMode = room.OriginalRoom.Properties.LightInterpolationMode,
-            IsWater = (room.Flags & 1) == 1,
-            AlternateKind = room.AlternateKind,
-            AlternateGroup = room.AlternateGroup,
-            AlternateRoom = room.AlternateRoom,
-            X = room.Info.X,
-            Z = room.Info.Z,
-            Portals = [.. room.Portals.Select(portal => new ShadeMatchPortal(portal.AdjoiningRoom,
-                [.. portal.Vertices.Select(corner => new VectorInt3(corner.X, corner.Y, corner.Z))],
-                _portalRemapping.TryGetValue(portal, out PortalInstance? instance) ? instance.Opacity : null))],
-            Positions = [.. room.Vertices.Select(vertex => new Vector3(vertex.Position.X, vertex.Position.Y, vertex.Position.Z))],
-            Colors = [.. room.Vertices.Select(rules.Read)]
-        };
+            AddedVertexLight<tr_room_vertex>? addedLight = _addedLights.GetValueOrDefault(room);
+            IReadOnlyList<tr_room_vertex> vertices = addedLight is null ? room.Vertices : [.. room.Vertices, .. addedLight.MissingEnds];
+
+            return new ShadeMatchRoom<uint>
+            {
+                InterpolationMode = room.OriginalRoom.Properties.LightInterpolationMode,
+                IsWater = (room.Flags & 1) == 1,
+                AlternateKind = room.AlternateKind,
+                AlternateGroup = room.AlternateGroup,
+                AlternateRoom = room.AlternateRoom,
+                X = room.Info.X,
+                Z = room.Info.Z,
+                Portals = [.. room.Portals.Select(portal => new ShadeMatchPortal(portal.AdjoiningRoom,
+                    [.. portal.Vertices.Select(corner => new VectorInt3(corner.X, corner.Y, corner.Z))],
+                    _portalRemapping.TryGetValue(portal, out PortalInstance? instance) ? instance.Opacity : null))],
+                Positions = [.. vertices.Select(vertex => new Vector3(vertex.Position.X, vertex.Position.Y, vertex.Position.Z))],
+                Colors = [.. vertices.Select(rules.Read)],
+                UnmatchedVertices = addedLight?.Vertices ?? FrozenSet<int>.Empty
+            };
+        }
 
         private tr_room BuildRoom(Room room)
         {
@@ -184,6 +202,9 @@ namespace TombLib.LevelData.Compilers
             ConvertStatics(room, newRoom);
             ConvertLights(room, newRoom);
             AddVertexForLights(room, newRoom);
+
+            if (mesh.CreateAddedLight() is { } addedLight)
+                _addedLights.Add(newRoom, addedLight);
 
             return newRoom;
         }

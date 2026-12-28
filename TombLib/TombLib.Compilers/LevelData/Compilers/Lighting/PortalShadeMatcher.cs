@@ -58,6 +58,28 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
         return state.Colors.TryGetValue(ColorKeyOf(state, room, vertex, room.IsWater), out color);
     }
 
+    /// <summary>Gets the color that the matching gives a vertex of an added face on an edge of a face of a sector: what the light between the two ends is afterwards.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="vertex">The vertex.</param>
+    /// <param name="color">The color.</param>
+    /// <returns><see langword="true"/> when the matching gave one of the ends another color, so that the vertex has to follow it.</returns>
+    public bool TryGetColor(ShadeMatchRoom<TColor> room, in EdgeVertex vertex, out TColor color)
+    {
+        bool isMatched = TryGetEnd(vertex.First, out TColor first) | TryGetEnd(vertex.Second, out TColor second);
+        color = isMatched ? _rules.FromLight(vertex.OwnColor * ((_rules.ToLight(first) * vertex.FirstShare) + (_rules.ToLight(second) * vertex.SecondShare))) : default;
+
+        return isMatched;
+
+        bool TryGetEnd(int end, out TColor color)
+        {
+            if (room.OnPortal[end] && TryGetColor(room, end, out color))
+                return true;
+
+            color = room.Colors[end];
+            return false;
+        }
+    }
+
     private static bool IsFlipped(ShadeMatchRoom<TColor> room)
         => room.AlternateKind == AlternateKind.AlternateRoom;
 
@@ -171,6 +193,9 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
 
             room.OnPortal[i] = true;
 
+            if (room.UnmatchedVertices.Contains(i))
+                continue;
+
             for (int j = 0; j < otherRoom.Positions.Length; j++)
             {
                 Vector3 otherPosition = otherRoom.Positions[j];
@@ -179,7 +204,7 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
                                  position.Y == otherPosition.Y &&
                                  room.Z + position.Z == otherRoom.Z + otherPosition.Z;
 
-                if (coincides)
+                if (coincides && !otherRoom.UnmatchedVertices.Contains(j))
                     meetings.Add(new Meeting(room, i, otherRoom, j));
             }
         }
