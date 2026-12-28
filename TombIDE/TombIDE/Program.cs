@@ -326,7 +326,7 @@ internal static class Program
 		{
 			window.BringToFront();
 
-			if (!await shell.CloseAllAsync())
+			if (!await shell.CloseAllToEndAsync())
 				return SingleInstanceCloseDecision.Refuse("TombIDE has unsaved work.");
 
 			return SingleInstanceCloseDecision.Agree(exit: () => window.Dispatcher.BeginInvoke(window.Close));

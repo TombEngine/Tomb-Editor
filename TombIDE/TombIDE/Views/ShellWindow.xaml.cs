@@ -48,7 +48,7 @@ public partial class ShellWindow : Window
 		// The close prompt of the studios is asynchronous, so the first close is canceled and the window closes again once the shell agreed. The question is the shell's (the review and the
 		// studio of every project); the stop is part of closing the projects, so there is nothing left to stop afterwards. The end of the Windows session skips the question when nothing is unsaved.
 		_closeGate = this.AttachCloseGate(
-			shell.CloseAllAsync,
+			shell.CloseAllToEndAsync,
 			isDirty: shell.HasUnsavedWork,
 			reportFault: static exception => s_logger.Error(exception, "The question before the window closes failed."));
 

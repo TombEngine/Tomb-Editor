@@ -506,12 +506,26 @@ public sealed class ShellViewModel : ObservableObject
 	/// turn, and the first that cancels keeps the IDE open (the projects that closed before stay closed).
 	/// </summary>
 	/// <returns><see langword="true"/> when no project is open any more and the IDE can exit.</returns>
-	public async Task<bool> CloseAllAsync()
+	public Task<bool> CloseAllAsync()
+		=> CloseAllAsync(isEnd: false);
+
+	/// <summary>
+	/// Does the same as <see cref="CloseAllAsync()"/> for a caller that ends the IDE whenever it succeeds, so <see cref="IsEnding"/> stays set.
+	/// </summary>
+	/// <returns><see langword="true"/> when no project is open any more and the IDE ends.</returns>
+	public Task<bool> CloseAllToEndAsync()
+		=> CloseAllAsync(isEnd: true);
+
+	private async Task<bool> CloseAllAsync(bool isEnd)
 	{
 		ProjectSessionViewModel[] open = [.. _sessions];
 
 		if (open.Length == 0)
+		{
+			IsEnding |= isEnd;
+
 			return true;
+		}
 
 		if (open.Length > 1 || open.Any(static session => session.HasUnsavedWork))
 		{
@@ -532,6 +546,9 @@ public sealed class ShellViewModel : ObservableObject
 					return false;
 			}
 
+			// Set here and not by the caller: what waits for the thread, such as a notice that a project closed, can run before the caller goes on.
+			IsEnding |= isEnd;
+
 			return true;
 		}
 		finally
@@ -547,6 +564,11 @@ public sealed class ShellViewModel : ObservableObject
 	public bool IsClosingAll { get; private set; }
 
 	/// <summary>
+	/// Gets a value indicating whether every project has closed for the IDE to end, which nothing holds up any more: a project that opened now would end without its question.
+	/// </summary>
+	public bool IsEnding { get; private set; }
+
+	/// <summary>
 	/// Restarts the IDE: every project is closed (the review, and the question of every studio), and when they all close the application ends and a new process starts, with the
 	/// project that the user names, or with the start pages.
 	/// </summary>
@@ -554,7 +576,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <returns><see langword="true"/> when the restart is under way; <see langword="false"/> when the user canceled.</returns>
 	public async Task<bool> RestartAsync(string? projectFile = null)
 	{
-		if (!await CloseAllAsync())
+		if (!await CloseAllToEndAsync())
 			return false;
 
 		_host.RequestRelaunch(projectFile);
