@@ -167,13 +167,21 @@ internal sealed class LevelMarks : IDisposable
         public IReadOnlyList<(Room Room, RectangleInt2 Area, Vector4 Color)> Sectors { get; set; } = [];
 
         public void ShowLabels(IReadOnlyList<LevelLabel> labels)
-            => Show([.. labels.Where(static label => !string.IsNullOrEmpty(label.Text))], null);
+            => Show([.. Copy(labels).Where(static label => !string.IsNullOrEmpty(label.Text))], null);
 
         public void ShowSectors(IReadOnlyList<SectorMark> sectors)
-            => Show(null, [.. sectors]);
+            => Show(null, Copy(sectors));
 
         public void Clear()
             => Show([], []);
+
+        // A missing mark is a fault of the caller, who would not hear of it later on the UI thread.
+        private static T[] Copy<T>(IReadOnlyList<T> marks) where T : class
+        {
+            T[] copy = [.. marks];
+
+            return Array.IndexOf(copy, null) < 0 ? copy : throw new ArgumentException("A mark is missing in the list.", nameof(marks));
+        }
 
         private void Show(LevelLabel[]? labels, SectorMark[]? sectors)
         {

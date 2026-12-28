@@ -154,6 +154,25 @@ public sealed class LevelMarksTests
             }).Wait(Patience / 4));
     });
 
+    [TestMethod]
+    [Timeout(Patience)]
+    public void AMissingMark_IsRefusedWhereItIsGiven() => WithTools([], view =>
+    {
+        ILevelMarks marks = view.CreateMarks();
+        RoomId room = view.IdOf(view.Room);
+
+        // A fault on the UI thread would come out of the pump.
+        Task.Run(() =>
+        {
+            Assert.ThrowsException<ArgumentException>(() => marks.ShowLabels([new LevelLabel(room, Vector3.Zero, "door"), null!]));
+            Assert.ThrowsException<ArgumentException>(() => marks.ShowSectors([new SectorMark(room, new SectorArea(1, 1, 1, 1), s_red), null!]));
+        }).Wait();
+
+        SurfaceRig.Pump();
+        Assert.AreEqual(0, GetTexts(view).Length);
+        Assert.IsNull(view.Coloring.FindMark);
+    });
+
     // A frame may take 16 ms, and the texts are a small part of it.
     [TestMethod]
     [Timeout(Patience)]
