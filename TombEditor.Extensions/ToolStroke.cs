@@ -9,6 +9,16 @@ namespace TombEditor.Extensions;
 /// <remarks>
 /// The points are kept until the tool reads them, so a slow tool lags behind and holds up nothing. It chooses what happens to the points that came meanwhile: <see cref="ReadAllAsync"/> gives each of
 /// them, for a tool that paints, and <see cref="ReadLatestAsync"/> leaves out all but the last one, for a tool that only shows where the mouse is.
+/// <para>
+/// A test cannot make a stroke. To test the work of a tool, put it into a method of your own that takes what it needs of the stroke, such as the points and the token, and give that method points that
+/// the test has made:
+/// </para>
+/// <code>
+/// private Task PaintAsync(ToolStroke stroke)
+///     =&gt; PaintAsync(stroke.ReadAllAsync(), stroke.CancellationToken);
+///
+/// internal async Task PaintAsync(IAsyncEnumerable&lt;ToolPoint&gt; points, CancellationToken cancellationToken)
+/// </code>
 /// </remarks>
 public abstract class ToolStroke
 {
