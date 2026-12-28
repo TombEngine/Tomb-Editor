@@ -1,6 +1,7 @@
 using System;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 
@@ -58,7 +59,7 @@ public static class GroupShapeEdits
                 }
                 else if (region.Contains(w, h))
                 {
-                    room.RaiseSector(w, h, vertical, height, false);
+                    SectorHeights.Raise(room, w, h, vertical, height, false);
                     room.Sectors[w, h].FixHeights();
                 }
             }

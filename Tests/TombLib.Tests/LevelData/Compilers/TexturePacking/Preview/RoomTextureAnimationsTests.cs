@@ -62,7 +62,7 @@ public sealed class RoomTextureAnimationsTests
 
                     for (int i = 0; i < face.Corners.Count; i++)
                     {
-                        Vector2 still = room.RoomGeometry.TriangleTextureAreas[(face.FirstVertex + i) / 3].GetTexCoord(i % 3);
+                        Vector2 still = room.Drawn.TextureCoordinates[face.FirstVertex + i];
 
                         for (int frame = 0; frame < animation.Frames.Count; frame++)
                         {
@@ -70,7 +70,7 @@ public sealed class RoomTextureAnimationsTests
                             Vector2 actual = animation.Frames[frame].GetTexCoord(face.Corners[i]);
 
                             Assert.IsTrue(Vector2.Distance(expected, actual) < 0.01f,
-                                $"Turn {turn}, mirrored {mirrored}, {room.RoomGeometry.TriangleSectorInfo[face.FirstVertex / 3]}, vertex {i}, frame {frame}: {expected} is expected, not {actual}.");
+                                $"Turn {turn}, mirrored {mirrored}, {face.Face.Id}, vertex {i}, frame {frame}: {expected} is expected, not {actual}.");
                         }
                     }
                 }
@@ -101,7 +101,7 @@ public sealed class RoomTextureAnimationsTests
 
         foreach (AnimatedRoomFace face in faces)
         {
-            Vector2 still = room.RoomGeometry.TriangleTextureAreas[face.FirstVertex / 3].TexCoord0;
+            Vector2 still = room.Drawn.TextureCoordinates[face.FirstVertex];
             Vector2 last = face.Animation.Frames[2].GetTexCoord(face.Corners[0]);
 
             Assert.IsTrue(Vector2.Distance(still + new Vector2(2 * FrameSize, 0.0f), last) < 0.01f, $"{last} is not two frames behind {still}.");
@@ -144,10 +144,11 @@ public sealed class RoomTextureAnimationsTests
         sector.Floor.SetHeight(1024);
         room.BuildGeometry();
 
-        SectorFaceIdentity[] walls = [.. room.RoomGeometry.VertexRangeLookup.Keys.Where(static face => face.Position == new VectorInt2(4, 4) && face.Face.IsWall())];
-
-        foreach (SectorFaceIdentity wall in walls)
-            sector.SetFaceTexture(wall.Face, frame);
+        foreach (RoomFace face in room.Drawn.Faces)
+        {
+            if (face.Id.TryGetSector(out SectorFaceIdentity wall) && wall.Position == new VectorInt2(4, 4) && wall.Face.IsWall())
+                sector.SetFaceTexture(wall.Face, frame);
+        }
 
         // The sector keeps all four corners of the texture.
         sector.Floor.XnZp = 0;
@@ -246,7 +247,7 @@ public sealed class RoomTextureAnimationsTests
     private static int Paint(Room room, TextureArea texture, int turn, bool mirrored)
     {
         room.BuildGeometry();
-        SectorFaceIdentity[] faces = [.. room.RoomGeometry.VertexRangeLookup.Keys];
+        SectorFaceIdentity[] faces = [.. room.Drawn.SectorFaces()];
 
         foreach (SectorFaceIdentity face in faces)
         {

@@ -130,7 +130,7 @@ namespace TombLib.LevelData
 
         public virtual bool CopyToAlternateRooms => true;
 
-        public virtual void CopyDependentLevelSettings(Room.CopyDependentLevelSettingsArgs args)
+        public virtual void CopyDependentLevelSettings(CopyDependentLevelSettingsArgs args)
         { }
 
         bool IEquatable<ITriggerParameter>.Equals(ITriggerParameter other) => this == other;

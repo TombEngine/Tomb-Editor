@@ -9,7 +9,6 @@ using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.Compilers.TexturePacking;
 using TombLib.LevelData.Compilers.TombEngine;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -53,14 +52,10 @@ internal sealed class TombEngineRoomMesh
     {
         var merger = new RoomVertexMerger<TombEngineVertex>(_room, Vertices, TombEngineRoomGeometryRules.Instance);
 
-        foreach (RoomGeometryFace face in RoomGeometryFaces.Written(_room, _settings.Engine.Textures.MaxFaceSpan, _progressReporter))
+        foreach (WrittenRoomFace face in RoomGeometryFaces.Written(_room, _settings.Engine.Textures.MaxFaceSpan, _progressReporter))
         {
-            int vertex0 = merger.GetOrAdd(face.Corner0, 0);
-            int vertex1 = merger.GetOrAdd(face.Corner1, 1);
-            int vertex2 = merger.GetOrAdd(face.Corner2, 2);
-
-            bool isTriangle = face.Shape != FaceShape.Quad;
-            int[] vertices = isTriangle ? [vertex0, vertex1, vertex2] : [vertex0, vertex1, vertex2, merger.GetOrAdd(face.Corner3, 3)];
+            int[] vertices = merger.GetOrAdd(face.Face);
+            bool isTriangle = face.IsTriangle;
 
             BlendMode blendMode = _textures.BlendModeOf(face.Texture);
             int material = _textures.MaterialOf(face.Texture.Texture);

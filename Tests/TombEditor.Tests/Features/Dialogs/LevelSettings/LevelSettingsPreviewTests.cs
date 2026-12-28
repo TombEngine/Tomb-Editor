@@ -1,5 +1,7 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using TestSupport;
 using TombEditor.Controls;
 using TombEditor.Features.Dialogs.LevelSettings;
@@ -71,6 +73,46 @@ public class LevelSettingsPreviewTests
                 other.Close();
             }
         });
+
+    [TestMethod]
+    [DataRow(0x0201, -2, true)]
+    [DataRow(0x0204, -2, true)]
+    [DataRow(0x0200, -2, false)]
+    [DataRow(0x0201, 1, false)]
+    public void APreviewClosesAtAClickOnAWindowThatIsBlocked(int mouseMessage, int hitTest, bool isClosedByIt)
+        => StaUiThread.Run(() =>
+        {
+            using Workspace workspace = Workspace.Create();
+            var blocked = new Window { Width = 200.0, Height = 100.0, ShowInTaskbar = false };
+            var preview = new TexturePreviewWindow { DataContext = new TexturePreviewWindowViewModel(null, workspace.Get<TextureMapSource>()) };
+            bool isClosed = false;
+
+            preview.Closed += (_, _) => isClosed = true;
+
+            try
+            {
+                blocked.Show();
+                BlockedWindowClicks.CloseOnClick(preview);
+                preview.Show();
+                ShownView.Pump();
+
+                // What Windows sends to a disabled window under the pointer.
+                _ = SendMessage(new WindowInteropHelper(blocked).Handle, 0x0020, 0, (mouseMessage << 16) | (hitTest & 0xFFFF));
+                ShownView.Pump();
+
+                Assert.AreEqual(isClosedByIt, isClosed);
+            }
+            finally
+            {
+                if (!isClosed)
+                    preview.Close();
+
+                blocked.Close();
+            }
+        });
+
+    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static extern nint SendMessage(nint window, int message, nint wordParameter, nint longParameter);
 
     [TestMethod]
     public void APathShowsItsAbsolutePath_WhichFollowsTheText()

@@ -2,8 +2,10 @@ using System.Numerics;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Tests.SectorEditing;
 
@@ -224,11 +226,12 @@ public sealed class SectorHalfTests
         float north = corner is SectorEdge.XnZp or SectorEdge.XpZp ? 0.8f : 0.2f;
         bool down = surface == SectorVerticalPart.QA;
         var origin = new Vector3((X + east) * Level.SectorSizeUnit, down ? 100000.0f : -100000.0f, (Z + north) * Level.SectorSizeUnit);
-        RoomGeometry.IntersectionInfo? hit = room.RoomGeometry.RayIntersectsGeometry(new Ray(origin, down ? -Vector3.UnitY : Vector3.UnitY));
+        RoomPicker.IntersectionInfo? hit = room.RoomPicker.RayIntersectsGeometry(new Ray(origin, down ? -Vector3.UnitY : Vector3.UnitY));
 
         Assert.IsNotNull(hit, $"Nothing is hit near {corner} of the {surface}.");
-        Assert.AreEqual(new VectorInt2(X, Z), hit.Value.Pos);
-        return hit.Value.Face;
+        Assert.IsTrue(hit.Value.Face.TryGetSector(out SectorFaceIdentity face));
+        Assert.AreEqual(new VectorInt2(X, Z), face.Position);
+        return face.Face;
     }
 
     // The stored corners that a raise of the whole face of a half changes while the step half is not detached: the apex for the step half, the other three for the main half.
@@ -240,7 +243,7 @@ public sealed class SectorHalfTests
         Sector sector = room.Sectors[X, Z];
         int[] before = [.. Enumerable.Range(0, 4).Select(corner => sector.GetHeight(surface, (SectorEdge)corner))];
 
-        room.RaiseSectorStepWise(X, Z, surface, diagonalStep, 128);
+        SectorHeights.RaiseStepWise(room, X, Z, surface, diagonalStep, 128);
 
         SectorCorners moved = SectorCorners.None;
 

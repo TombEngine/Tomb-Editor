@@ -106,8 +106,14 @@ public sealed class LevelRenderer : IDisposable
     private const uint TextureFaceBit = 0x80u;
     private const uint InvisibleFaceBit = 0x40u;
 
-    // The sector of a face that only adds light to the one before it.
+    // The sector of a face that shows no selection.
     private const uint NoSector = 0xFFFFFF00u;
+
+    // Both face bits together: the face only adds light to the one that it repeats.
+    private const uint AddedLightBits = TextureFaceBit | InvisibleFaceBit;
+
+    // The blend mode of a face that adds its light without its texture.
+    private const uint PlainLight = 15u;
 
     [InlineArray(ArrowTileCount)]
     private struct ArrowTable
@@ -173,7 +179,7 @@ public sealed class LevelRenderer : IDisposable
 
         // Whether the face only adds the light above 1.0 to the face before it (AddLight).
         public readonly bool OnlyAddsLight
-            => (Layer & NoSector) == NoSector;
+            => (Layer & AddedLightBits) == AddedLightBits;
 
         // The layer of the atlas has the low bits of its byte to itself, below InvisibleFaceBit and TextureFaceBit.
         public void SetTexture(Vector2 uv, int layer)
@@ -1007,14 +1013,13 @@ public sealed class LevelRenderer : IDisposable
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)
     {
-        var geom = room.RoomGeometry;
-        int triCount = geom.VertexPositions.Count / 3;
+        RoomFaces faces = room.Drawn;
 
-        if (triCount == 0 || _atlas is null)
+        if (faces.Faces.Count == 0 || _atlas is null)
             return default;
 
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
-        IReadOnlyList<Vector3>? light = kind != RenderScene.RoomDrawKind.Lighting ? null : _portalLight?.GetColors(room) ?? geom.VertexColors;
+        IReadOnlyList<Vector3>? light = kind != RenderScene.RoomDrawKind.Lighting ? null : _portalLight?.GetColors(room) ?? faces.Colors;
         var brightLight = new BrightRoomLight(room.Level.Settings);
 
         // The faces that move come behind all others and go into a buffer of their own.
@@ -1026,14 +1031,17 @@ public sealed class LevelRenderer : IDisposable
         counts.Clear();
         bool sectorColored = !textured;
 
-        for (int i = 0; i < triCount; i++)
+        foreach ((RoomFace face, int firstVertex) in faces.GetTriangles())
         {
-            var texture = geom.TriangleTextureAreas[i];
+            // The mesh names the sector of each face.
+            if (!face.Id.TryGetSector(out _))
+                continue;
 
-            AnimatedFacePictures? pictures = animated.Find(i);
+            TextureArea texture = faces.TextureOfTriangle(face, firstVertex);
+            AnimatedFacePictures? pictures = animated.Find(firstVertex);
             int count = DrawsBackFace(texture, textured) ? 6 : 3;
 
-            if (light is not null && !texture.TextureIsInvisible && GetAddedLight(brightLight, light, i, texture, _atlas, pictures, out _) is not null)
+            if (light is not null && !texture.TextureIsInvisible && GetAddedLight(brightLight, light, firstVertex, texture, _atlas, pictures, out _) is not null)
                 count += count;
 
             sectorColored |= texture.Texture is null;
@@ -1064,7 +1072,7 @@ public sealed class LevelRenderer : IDisposable
             if (allCount > vertexCount)
             {
                 _animatedMeshes.Add(new RoomMeshKey(room, kind),
-                    new AnimatedRoomMesh(_device, animatedFaces, vertices[vertexCount..], animatedSolidEnd, animatedCutoutEnd, room, brightLight.AddsPlainFaces));
+                    new AnimatedRoomMesh(_device, animatedFaces, vertices[vertexCount..], animatedSolidEnd, animatedCutoutEnd, room));
             }
 
             if (vertexCount == 0)
@@ -1091,10 +1099,10 @@ public sealed class LevelRenderer : IDisposable
         => pictures is not null ? FacePassCount + (int)pictures.Pass : (int)GetPass(texture, textured, atlas);
 
     // Gives the light of a triangle, and the light that a second face adds to it.
-    private static BrightRoomLight.AddedLight? GetAddedLight(BrightRoomLight brightLight, IReadOnlyList<Vector3> light, int triangle, in TextureArea texture, TextureAtlas atlas,
+    private static BrightRoomLight.AddedLight? GetAddedLight(BrightRoomLight brightLight, IReadOnlyList<Vector3> light, int firstVertex, in TextureArea texture, TextureAtlas atlas,
         AnimatedFacePictures? pictures, out BrightRoomLight.TriangleLight own)
     {
-        own = new(light[triangle * 3], light[(triangle * 3) + 1], light[(triangle * 3) + 2]);
+        own = new(light[firstVertex], light[firstVertex + 1], light[firstVertex + 2]);
 
         if (!own.IsAboveOne)
             return null;
@@ -1124,8 +1132,7 @@ public sealed class LevelRenderer : IDisposable
         IReadOnlyList<Vector3>? light, TextureAtlas atlas, Span<RoomVertex> verts, (AnimatedRoomFace, AnimatedFacePictures)[] animatedFaces, Span<int> nextOfRange)
     {
         var animated = new AnimatedFaceCursor(animatedFaces);
-        var geom = room.RoomGeometry;
-        int triCount = geom.VertexPositions.Count / 3;
+        RoomFaces faces = room.Drawn;
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
         bool lighting = light is not null;
 
@@ -1136,15 +1143,17 @@ public sealed class LevelRenderer : IDisposable
         SectorTextureResult faceTexture = default;
         Vector3 wp = room.WorldPos;
 
-        for (int i = 0; i < triCount; i++)
+        foreach ((RoomFace face, int firstVertex) in faces.GetTriangles())
         {
-            var ta = geom.TriangleTextureAreas[i];
-            AnimatedFacePictures? pictures = animated.Find(i);
+            if (!face.Id.TryGetSector(out SectorFaceIdentity faceId))
+                continue;
 
-            SectorFaceIdentity faceId = geom.TriangleSectorInfo[i];
-            Vector2 eu0 = geom.VertexEditorUVs[i * 3 + 0];
-            Vector2 eu1 = geom.VertexEditorUVs[i * 3 + 1];
-            Vector2 eu2 = geom.VertexEditorUVs[i * 3 + 2];
+            TextureArea ta = faces.TextureOfTriangle(face, firstVertex);
+            AnimatedFacePictures? pictures = animated.Find(firstVertex);
+
+            Vector2 eu0 = faces.EditorCoordinates[firstVertex];
+            Vector2 eu1 = faces.EditorCoordinates[firstVertex + 1];
+            Vector2 eu2 = faces.EditorCoordinates[firstVertex + 2];
 
             Vector3 c0, c1, c2;
             Vector2 uv0, uv1, uv2;
@@ -1186,7 +1195,7 @@ public sealed class LevelRenderer : IDisposable
 
                 if (light is not null)
                 {
-                    addedLight = GetAddedLight(brightLight, light, i, ta, atlas, pictures, out BrightRoomLight.TriangleLight own);
+                    addedLight = GetAddedLight(brightLight, light, firstVertex, ta, atlas, pictures, out BrightRoomLight.TriangleLight own);
                     (c0, c1, c2) = own;
                 }
                 else
@@ -1196,8 +1205,8 @@ public sealed class LevelRenderer : IDisposable
             }
             else
             {
-                // A quad contributes two adjacent triangles with identical sector attributes.
-                if (i == 0 || !faceId.Equals(geom.TriangleSectorInfo[i - 1]))
+                // All triangles of a face have the same sector attributes.
+                if (firstVertex == face.FirstVertex)
                     faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
 
                 var res = faceTexture;
@@ -1235,7 +1244,7 @@ public sealed class LevelRenderer : IDisposable
 
             verts[next++] = new RoomVertex
             {
-                Position   = geom.VertexPositions[i * 3 + 0] + wp,
+                Position   = faces.Positions[firstVertex] + wp,
                 ColorRgba8 = PackColor(c0, alphaByte, scale),
                 UvU        = PackUNorm16(uv0.X),
                 UvV        = PackUNorm16(uv0.Y),
@@ -1245,7 +1254,7 @@ public sealed class LevelRenderer : IDisposable
             };
             verts[next++] = new RoomVertex
             {
-                Position   = geom.VertexPositions[i * 3 + 1] + wp,
+                Position   = faces.Positions[firstVertex + 1] + wp,
                 ColorRgba8 = PackColor(c1, alphaByte, scale),
                 UvU        = PackUNorm16(uv1.X),
                 UvV        = PackUNorm16(uv1.Y),
@@ -1255,7 +1264,7 @@ public sealed class LevelRenderer : IDisposable
             };
             verts[next++] = new RoomVertex
             {
-                Position   = geom.VertexPositions[i * 3 + 2] + wp,
+                Position   = faces.Positions[firstVertex + 2] + wp,
                 ColorRgba8 = PackColor(c2, alphaByte, scale),
                 UvU        = PackUNorm16(uv2.X),
                 UvV        = PackUNorm16(uv2.Y),
@@ -1275,7 +1284,7 @@ public sealed class LevelRenderer : IDisposable
 
             if (addedLight is { } added)
             {
-                AddLight(verts, first, next, added, ta.BlendMode, atlas);
+                AddLight(verts, first, next, added);
                 next += next - first;
             }
         }
@@ -1283,13 +1292,20 @@ public sealed class LevelRenderer : IDisposable
         Debug.Assert(nextOfRange[^1] == verts.Length);
     }
 
-    // Repeats the front of a face, and its back when it has one, right behind them with the light that is to be added. The repeated face belongs to no sector, so that no selection shows on it.
-    private static void AddLight(Span<RoomVertex> verts, int first, int end, in BrightRoomLight.AddedLight added, BlendMode blendMode, TextureAtlas atlas)
+    // Repeats the front of a face, and its back when it has one, right behind them with the light that is to be added. The repeated face keeps its texture and its sector also for plain light, because
+    // the shader leaves out of the light what would cover the color of a selection.
+    private static void AddLight(Span<RoomVertex> verts, int first, int end, in BrightRoomLight.AddedLight added)
     {
-        (Vector3 c0, Vector3 c1, Vector3 c2) = added.Light;
+        uint faceFlags = verts[first].ColorRgba8 >> 24;
+        uint blendMode = faceFlags & 15u;
 
-        // The high bits name no half here. They tell the fog whether the face before it adds its texture too.
-        uint flags = (uint)BlendMode.Additive | (blendMode is BlendMode.Normal or BlendMode.AlphaTest or BlendMode.AlphaBlend ? 0u : 1u << 4);
+        // A face that is blended itself takes no color of the selection. Its high bits name no half then, and tell the fog whether the face adds its texture.
+        bool isBlended = blendMode >= (uint)BlendMode.Additive;
+        uint highBits = !isBlended ? faceFlags & 0xF0u : blendMode == (uint)BlendMode.AlphaBlend ? 0u : 0x10u;
+        uint flags = highBits | (added.IsPlain ? PlainLight : (uint)BlendMode.Additive);
+        uint layerBits = isBlended ? AddedLightBits | NoSector : AddedLightBits;
+
+        (Vector3 c0, Vector3 c1, Vector3 c2) = added.Light;
         ReadOnlySpan<uint> colors =
         [
             PackColor(c0, flags, 128.0f),
@@ -1304,15 +1320,7 @@ public sealed class LevelRenderer : IDisposable
 
             // The back has the corners of the front in reverse.
             vertex.ColorRgba8 = colors[corner < 3 ? corner : 5 - corner];
-            vertex.Layer |= NoSector;
-
-            if (added.IsPlain)
-            {
-                vertex.UvU = PackUNorm16(atlas.WhitePixelUv.X);
-                vertex.UvV = PackUNorm16(atlas.WhitePixelUv.Y);
-                vertex.Layer = NoSector | TextureFaceBit | (uint)atlas.WhitePixelLayer;
-            }
-
+            vertex.Layer |= layerBits;
             verts[end + corner] = vertex;
         }
     }

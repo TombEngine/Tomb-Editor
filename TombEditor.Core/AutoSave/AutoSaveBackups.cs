@@ -19,6 +19,9 @@ public static class AutoSaveBackups
     /// <summary>The name that the backups of a level without a file take.</summary>
     public const string UntitledName = "Untitled";
 
+    /// <summary>What the backups of a level add to its name when parts of its file could not be read.</summary>
+    public const string DamagedSuffix = " (damaged)";
+
     /// <summary>
     /// Writes a backup of a level and deletes the oldest backups of the level beyond the count of the options.
     /// </summary>
@@ -48,6 +51,10 @@ public static class AutoSaveBackups
             folder = Path.GetDirectoryName(levelFile) ?? string.Empty;
             levelName = Path.GetFileNameWithoutExtension(levelFile);
         }
+
+        // Under a name of their own they are counted apart, so they never replace the backups from before the damage, which may be the last whole copies.
+        if (level.HasDamagedData)
+            levelName += DamagedSuffix;
 
         string date = time.ToString(options.DateFormat, CultureInfo.CurrentCulture);
         string fileName = Path.Combine(folder, (options.DateFirst ? date + options.Separator + levelName : levelName + options.Separator + date) + Extension);

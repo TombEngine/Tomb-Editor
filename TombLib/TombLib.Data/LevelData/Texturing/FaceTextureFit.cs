@@ -57,7 +57,7 @@ public static class FaceTextureFit
                 SectorSurface surface = face == SectorFace.Floor ? sector.Floor : sector.Ceiling;
                 if (shape == FaceShape.Quad)
                     break;
-                if (room.RoomGeometry.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface.SplitDirectionIsXEqualsZWithDiagonalSplit)
+                if (room.Drawn.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface.SplitDirectionIsXEqualsZWithDiagonalSplit)
                 {
                     if (surface.DiagonalSplit == DiagonalSplit.None)
                     {
@@ -79,7 +79,7 @@ public static class FaceTextureFit
                 SectorSurface surface2 = face == SectorFace.Floor_Triangle2 ? sector.Floor : sector.Ceiling;
                 if (shape == FaceShape.Quad)
                     break;
-                if (!(room.RoomGeometry.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface2.SplitDirectionIsXEqualsZWithDiagonalSplit))
+                if (!(room.Drawn.IsCutAlongXEqualsZ(pos.X, pos.Y, face) ?? surface2.SplitDirectionIsXEqualsZWithDiagonalSplit))
                 {
                     fitted.TexCoord2 = fitted.TexCoord1;
                     fitted.TexCoord1 = fitted.TexCoord0;
@@ -97,26 +97,84 @@ public static class FaceTextureFit
                 break;
 
             default:
-                if (room.RoomGeometry != null)
+                RoomFaces faces = room.Drawn;
+
+                if (!faces.TryGet(new FaceId(pos.X, pos.Y, face), out RoomFace drawn))
+                    return false;
+
+                if (drawn.Shape == FaceShape.Quad)
                 {
-                    // Get current face
-                    VertexRange vertexRange = new VertexRange(0, 0);
-                    if (!room.RoomGeometry.VertexRangeLookup.TryGetValue(new SectorFaceIdentity(pos.X, pos.Y, face), out vertexRange))
-                        return false;
+                    Vector3 p0 = faces.Positions[faces.Corner(drawn, 1)];
+                    Vector3 p1 = faces.Positions[faces.Corner(drawn, 2)];
+                    Vector3 p2 = faces.Positions[faces.Corner(drawn, 3)];
+                    Vector3 p3 = faces.Positions[faces.Corner(drawn, 0)];
 
-                    if (vertexRange.Count == 6)
+                    float maxUp = Math.Max(p0.Y, p1.Y);
+                    float minDown = Math.Min(p2.Y, p3.Y);
+
+                    float difference = maxUp - minDown;
+
+                    float delta0 = (minDown - p3.Y) / difference;
+                    float delta1 = (maxUp - p0.Y) / difference;
+                    float delta2 = (maxUp - p1.Y) / difference;
+                    float delta3 = (minDown - p2.Y) / difference;
+
+                    if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
                     {
-                        Vector3 p0 = room.RoomGeometry.VertexPositions[vertexRange.Start + 2];
-                        Vector3 p1 = room.RoomGeometry.VertexPositions[vertexRange.Start + 0];
-                        Vector3 p2 = room.RoomGeometry.VertexPositions[vertexRange.Start + 1];
-                        Vector3 p3 = room.RoomGeometry.VertexPositions[vertexRange.Start + 3];
+                        fitted.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
+                        fitted.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
+                        fitted.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
+                        fitted.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
+                    }
+                    else
+                    {
+                        fitted.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
+                        fitted.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
+                        fitted.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
+                        fitted.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
+                    }
+                }
+                else if (drawn.Shape == FaceShape.Triangle)
+                {
+                    Vector3 p0 = faces.Positions[faces.Corner(drawn, 0)];
+                    Vector3 p1 = faces.Positions[faces.Corner(drawn, 1)];
+                    Vector3 p2 = faces.Positions[faces.Corner(drawn, 2)];
 
-                        float maxUp = Math.Max(p0.Y, p1.Y);
-                        float minDown = Math.Min(p2.Y, p3.Y);
+                    float maxUp = Math.Max(Math.Max(p0.Y, p1.Y), p2.Y);
+                    float minDown = Math.Min(Math.Min(p0.Y, p1.Y), p2.Y);
+                    float difference = maxUp - minDown;
 
-                        float difference = maxUp - minDown;
+                    if (p0.X == p2.X && p0.Z == p2.Z)
+                    {
+                        float delta0 = (minDown - p2.Y) / difference;
+                        float delta1 = (maxUp - p0.Y) / difference;
+                        float delta2 = (maxUp - p1.Y) / difference;
+                        float delta3 = (minDown - p1.Y) / difference;
 
-                        float delta0 = (minDown - p3.Y) / difference;
+                        if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
+                        {
+                            fitted.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
+                            fitted.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
+                            fitted.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
+                            fitted.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
+                        }
+                        else
+                        {
+                            fitted.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
+                            fitted.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
+                            fitted.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
+                            fitted.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
+                        }
+
+                        fitted.TexCoord3 = fitted.TexCoord0;
+                        fitted.TexCoord0 = fitted.TexCoord1;
+                        fitted.TexCoord1 = fitted.TexCoord2;
+                        fitted.TexCoord2 = fitted.TexCoord3;
+                    }
+                    else
+                    {
+
+                        float delta0 = (minDown - p0.Y) / difference;
                         float delta1 = (maxUp - p0.Y) / difference;
                         float delta2 = (maxUp - p1.Y) / difference;
                         float delta3 = (minDown - p2.Y) / difference;
@@ -135,75 +193,14 @@ public static class FaceTextureFit
                             fitted.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
                             fitted.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
                         }
-                    }
-                    else
-                    {
-                        Vector3 p0 = room.RoomGeometry.VertexPositions[vertexRange.Start + 0];
-                        Vector3 p1 = room.RoomGeometry.VertexPositions[vertexRange.Start + 1];
-                        Vector3 p2 = room.RoomGeometry.VertexPositions[vertexRange.Start + 2];
 
-                        float maxUp = Math.Max(Math.Max(p0.Y, p1.Y), p2.Y);
-                        float minDown = Math.Min(Math.Min(p0.Y, p1.Y), p2.Y);
-                        float difference = maxUp - minDown;
+                        fitted.TexCoord0 = fitted.TexCoord3;
 
-                        if (p0.X == p2.X && p0.Z == p2.Z)
-                        {
-                            float delta0 = (minDown - p2.Y) / difference;
-                            float delta1 = (maxUp - p0.Y) / difference;
-                            float delta2 = (maxUp - p1.Y) / difference;
-                            float delta3 = (minDown - p1.Y) / difference;
-
-                            if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
-                            {
-                                fitted.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
-                                fitted.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
-                                fitted.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
-                                fitted.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
-                            }
-                            else
-                            {
-                                fitted.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
-                                fitted.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
-                                fitted.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
-                                fitted.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
-                            }
-
-                            fitted.TexCoord3 = fitted.TexCoord0;
-                            fitted.TexCoord0 = fitted.TexCoord1;
-                            fitted.TexCoord1 = fitted.TexCoord2;
-                            fitted.TexCoord2 = fitted.TexCoord3;
-                        }
-                        else
-                        {
-
-                            float delta0 = (minDown - p0.Y) / difference;
-                            float delta1 = (maxUp - p0.Y) / difference;
-                            float delta2 = (maxUp - p1.Y) / difference;
-                            float delta3 = (minDown - p2.Y) / difference;
-
-                            if (texture.TexCoord0.X == texture.TexCoord1.X && texture.TexCoord3.X == texture.TexCoord2.X)
-                            {
-                                fitted.TexCoord0.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta0;
-                                fitted.TexCoord1.Y += (texture.TexCoord0.Y - texture.TexCoord1.Y) * delta1;
-                                fitted.TexCoord2.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta2;
-                                fitted.TexCoord3.Y += (texture.TexCoord3.Y - texture.TexCoord2.Y) * delta3;
-                            }
-                            else
-                            {
-                                fitted.TexCoord0.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta0;
-                                fitted.TexCoord1.X += (texture.TexCoord0.X - texture.TexCoord1.X) * delta1;
-                                fitted.TexCoord2.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta2;
-                                fitted.TexCoord3.X += (texture.TexCoord3.X - texture.TexCoord2.X) * delta3;
-                            }
-
-                            fitted.TexCoord0 = fitted.TexCoord3;
-
-                            Vector2 tempTexCoord = fitted.TexCoord2;
-                            fitted.TexCoord2 = fitted.TexCoord3;
-                            fitted.TexCoord3 = fitted.TexCoord0;
-                            fitted.TexCoord0 = fitted.TexCoord1;
-                            fitted.TexCoord1 = tempTexCoord;
-                        }
+                        Vector2 tempTexCoord = fitted.TexCoord2;
+                        fitted.TexCoord2 = fitted.TexCoord3;
+                        fitted.TexCoord3 = fitted.TexCoord0;
+                        fitted.TexCoord0 = fitted.TexCoord1;
+                        fitted.TexCoord1 = tempTexCoord;
                     }
                 }
                 break;

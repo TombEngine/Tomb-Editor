@@ -1,0 +1,136 @@
+A field, its value, and under it each way that does not keep the value, with what it makes of it.
+Ways: Clone, ReplaceGeometry, ReplaceGeometry of a border wall, quarter turn, mirror, undo of a geometry change, undo of a room change, project file.
+A project file has the portals, the triggers and the ghost block among the objects of the room, so they are not compared.
+
+Ceiling.DiagonalSplit: XnZp
+    quarter turn: XnZn
+    mirror: XpZp
+Ceiling.SplitDirectionToggled: True
+    quarter turn: False
+    mirror: False
+Ceiling.XnZn: 2560
+    quarter turn: 2304
+    mirror: 2816
+Ceiling.XnZp: 2304
+    quarter turn: 2048
+    mirror: 2048
+Ceiling.XpZn: 2816
+    quarter turn: 2560
+    mirror: 2560
+Ceiling.XpZp: 2048
+    quarter turn: 2816
+    mirror: 2304
+Ceiling._stepAtHighXEnd: 3584
+    quarter turn: 3328
+    mirror: 3328
+Ceiling._stepAtLowXEnd: 3328
+    quarter turn: 3584
+    mirror: 3584
+Ceiling._stepHalfDetached: True
+CeilingPortal: set
+    Clone: none
+    ReplaceGeometry: none
+    ReplaceGeometry of a border wall: none
+ExtraCeilingSplits: count 1
+ExtraCeilingSplits.XnZn: 3840
+    quarter turn: 3328
+    mirror: 3584
+ExtraCeilingSplits.XnZp: 3328
+    quarter turn: 2816
+    mirror: 2816
+ExtraCeilingSplits.XpZn: 3584
+    quarter turn: 3840
+    mirror: 3840
+ExtraCeilingSplits.XpZp: 2816
+    quarter turn: 3584
+    mirror: 3328
+ExtraFloorSplits: count 2
+ExtraFloorSplits.XnZn: 256 256
+    quarter turn: 768 512
+    mirror: 512 256
+ExtraFloorSplits.XnZp: 768 512
+    quarter turn: 1024 256
+    mirror: 1024 256
+ExtraFloorSplits.XpZn: 512 256
+    quarter turn: 256 256
+    mirror: 256 256
+ExtraFloorSplits.XpZp: 1024 256
+    quarter turn: 512 256
+    mirror: 768 512
+Flags: Monkey, DeathFire, ClimbNegativeZ, ClimbPositiveX
+    quarter turn: Monkey, DeathFire, ClimbPositiveZ, ClimbPositiveX
+    mirror: Monkey, DeathFire, ClimbNegativeZ, ClimbNegativeX
+Floor.DiagonalSplit: XnZp
+    quarter turn: XnZn
+    mirror: XpZp
+Floor.SplitDirectionToggled: True
+    quarter turn: False
+    mirror: False
+Floor.XnZn: 1280
+    quarter turn: 1536
+    mirror: 1024
+Floor.XnZp: 1536
+    quarter turn: 1792
+    mirror: 1792
+Floor.XpZn: 1024
+    quarter turn: 1280
+    mirror: 1280
+Floor.XpZp: 1792
+    quarter turn: 1024
+    mirror: 1536
+Floor._stepAtHighXEnd: 512
+    quarter turn: 768
+    mirror: 768
+Floor._stepAtLowXEnd: 768
+    quarter turn: 512
+    mirror: 512
+Floor._stepHalfDetached: True
+FloorPortal: set
+    Clone: none
+    ReplaceGeometry: none
+    ReplaceGeometry of a border wall: none
+ForceFloorSolid: True
+GhostBlock: floor 256 512 0 0, ceiling 0 0 -256 0
+    Clone: none
+    ReplaceGeometry: none
+    ReplaceGeometry of a border wall: none
+    quarter turn: floor 512 0 0 256, ceiling 0 -256 0 0
+    mirror: floor 512 256 0 0, ceiling 0 0 0 -256
+Triggers: count 1
+    Clone: count 0
+    ReplaceGeometry: count 0
+    ReplaceGeometry of a border wall: count 0
+Type: Wall
+    ReplaceGeometry of a border wall: BorderWall
+WallPortal: set
+    Clone: none
+    ReplaceGeometry: none
+    ReplaceGeometry of a border wall: none
+_faceTextures: Wall_NegativeX_QA Ceiling_Triangle2 Wall_Diagonal_Middle Floor_Triangle2
+    quarter turn: Floor Wall_Diagonal_Middle Ceiling Wall_NegativeZ_QA
+    mirror: Ceiling_Triangle2 Wall_Diagonal_Middle Floor_Triangle2 Wall_PositiveX_QA
+    undo of a geometry change: Floor_Triangle2 Wall_Diagonal_Middle Ceiling_Triangle2 Wall_NegativeX_QA
+_faceTextures.BlendMode: Wall_NegativeX_QA=Additive Wall_Diagonal_Middle=Additive Floor_Triangle2=Subtract Ceiling_Triangle2=Subtract
+    quarter turn: Wall_NegativeZ_QA=Additive Wall_Diagonal_Middle=Additive Floor=Subtract Ceiling=Subtract
+    mirror: Wall_PositiveX_QA=Additive Wall_Diagonal_Middle=Additive Floor_Triangle2=Subtract Ceiling_Triangle2=Subtract
+_faceTextures.DoubleSided: Wall_NegativeX_QA=True Wall_Diagonal_Middle=True Floor_Triangle2=True Ceiling_Triangle2=True
+    quarter turn: Wall_NegativeZ_QA=True Wall_Diagonal_Middle=True Floor=True Ceiling=True
+    mirror: Wall_PositiveX_QA=True Wall_Diagonal_Middle=True Floor_Triangle2=True Ceiling_Triangle2=True
+_faceTextures.ParentArea: Wall_NegativeX_QA=0,64-16,80 Wall_Diagonal_Middle=32,64-48,80 Floor_Triangle2=48,64-64,80 Ceiling_Triangle2=16,64-32,80
+    quarter turn: Wall_NegativeZ_QA=0,64-16,80 Wall_Diagonal_Middle=32,64-48,80 Floor=48,64-64,80 Ceiling=16,64-32,80
+    mirror: Wall_PositiveX_QA=0,64-16,80 Wall_Diagonal_Middle=32,64-48,80 Floor_Triangle2=48,64-64,80 Ceiling_Triangle2=16,64-32,80
+_faceTextures.TexCoord0: Wall_NegativeX_QA=1,65 Wall_Diagonal_Middle=33,65 Floor_Triangle2=49,65 Ceiling_Triangle2=17,65
+    quarter turn: Wall_NegativeZ_QA=1,65 Wall_Diagonal_Middle=33,65 Floor=49,65 Ceiling=17,65
+    mirror: Wall_PositiveX_QA=3,76 Wall_Diagonal_Middle=35,76 Floor_Triangle2=58,75 Ceiling_Triangle2=26,75
+_faceTextures.TexCoord1: Wall_NegativeX_QA=9,66 Wall_Diagonal_Middle=41,66 Floor_Triangle2=57,66 Ceiling_Triangle2=25,66
+    quarter turn: Wall_NegativeZ_QA=9,66 Wall_Diagonal_Middle=41,66 Floor=57,66 Ceiling=25,66
+    mirror: Wall_PositiveX_QA=10,75 Wall_Diagonal_Middle=42,75 Floor_Triangle2=57,66 Ceiling_Triangle2=25,66
+_faceTextures.TexCoord2: Wall_NegativeX_QA=10,75 Wall_Diagonal_Middle=42,75 Floor_Triangle2=58,75 Ceiling_Triangle2=26,75
+    quarter turn: Wall_NegativeZ_QA=10,75 Wall_Diagonal_Middle=42,75 Floor=58,75 Ceiling=26,75
+    mirror: Wall_PositiveX_QA=9,66 Wall_Diagonal_Middle=41,66 Floor_Triangle2=49,65 Ceiling_Triangle2=17,65
+_faceTextures.TexCoord3: Wall_NegativeX_QA=3,76 Wall_Diagonal_Middle=35,76 Floor_Triangle2=51,76 Ceiling_Triangle2=19,76
+    quarter turn: Wall_NegativeZ_QA=3,76 Wall_Diagonal_Middle=35,76 Floor=51,76 Ceiling=19,76
+    mirror: Wall_PositiveX_QA=1,65 Wall_Diagonal_Middle=33,65 Floor_Triangle2=51,76 Ceiling_Triangle2=19,76
+_faceTextures.Texture: Wall_NegativeX_QA=textures/sector.png Wall_Diagonal_Middle=textures/sector.png Floor_Triangle2=textures/sector.png Ceiling_Triangle2=textures/sector.png
+    quarter turn: Wall_NegativeZ_QA=textures/sector.png Wall_Diagonal_Middle=textures/sector.png Floor=textures/sector.png Ceiling=textures/sector.png
+    mirror: Wall_PositiveX_QA=textures/sector.png Wall_Diagonal_Middle=textures/sector.png Floor_Triangle2=textures/sector.png Ceiling_Triangle2=textures/sector.png

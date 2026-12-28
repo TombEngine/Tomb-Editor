@@ -59,7 +59,7 @@ namespace TombEditor
                             WriteStepHalf(writer, b.Floor);
                             WriteStepHalf(writer, b.Ceiling);
 
-                            Dictionary<SectorFace, TextureArea> textures = b.GetFaceTextures();
+                            IReadOnlyDictionary<SectorFace, TextureArea> textures = b.GetFaceTextures();
                             writer.Write(textures.Count);
 
                             foreach (KeyValuePair<SectorFace, TextureArea> texturePair in textures)

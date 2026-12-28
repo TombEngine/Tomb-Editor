@@ -30,8 +30,8 @@ public class CrossingStepPortalTests
         {
             foreach (SectorSurface other in new[] { Flat(0), Flat(1), step, HalfAsPlane(step, SurfaceHalf.Main), HalfAsPlane(step, SurfaceHalf.Step) })
             {
-                Room.RoomConnectionType expected = Expect(split, step, other);
-                open += expected == Room.RoomConnectionType.NoPortal ? 0 : 1;
+                RoomConnectionType expected = Expect(split, step, other);
+                open += expected == RoomConnectionType.NoPortal ? 0 : 1;
 
                 Assert.AreEqual(expected, Connect(step, other, ceiling, offset: null), $"{Describe(split, step)}, other side {Describe(other.DiagonalSplit, other)}");
             }
@@ -67,9 +67,9 @@ public class CrossingStepPortalTests
             below.Floor.DiagonalSplit = split;
             below.Ceiling.DiagonalSplit = split;
 
-            Room.RoomConnectionType expected = IsHalfMet(split, step, default, SurfaceHalf.Step) ? Triangle(split.GetApex()) : Room.RoomConnectionType.NoPortal;
+            RoomConnectionType expected = IsHalfMet(split, step, default, SurfaceHalf.Step) ? Triangle(split.GetApex()) : RoomConnectionType.NoPortal;
 
-            Assert.AreEqual(expected, Room.CalculateRoomConnectionTypeWithoutAlternates(s_room, s_room, below, above), Describe(split, step));
+            Assert.AreEqual(expected, PortalConnections.CalculateWithoutAlternates(s_room, s_room, below, above), Describe(split, step));
         }
     }
 
@@ -91,14 +91,14 @@ public class CrossingStepPortalTests
         }
     }
 
-    private static Room.RoomConnectionType Expect(DiagonalSplit split, SectorSurface step, SectorSurface other)
+    private static RoomConnectionType Expect(DiagonalSplit split, SectorSurface step, SectorSurface other)
     {
         return (IsHalfMet(split, step, other, SurfaceHalf.Main), IsHalfMet(split, step, other, SurfaceHalf.Step)) switch
         {
-            (true, true) => Room.RoomConnectionType.FullPortal,
+            (true, true) => RoomConnectionType.FullPortal,
             (true, false) => Triangle(split.GetMainCorner()),
             (false, true) => Triangle(split.GetApex()),
-            _ => Room.RoomConnectionType.NoPortal
+            _ => RoomConnectionType.NoPortal
         };
     }
 
@@ -110,7 +110,7 @@ public class CrossingStepPortalTests
         return new[] { atLowXEnd, atHighXEnd, own }.All(corner => step.GetHeight(corner, half) == other.GetHeight(corner, half));
     }
 
-    private static Room.RoomConnectionType Connect(SectorSurface step, SectorSurface other, bool ceiling, int? offset)
+    private static RoomConnectionType Connect(SectorSurface step, SectorSurface other, bool ceiling, int? offset)
     {
         Sector sector = CreateSector();
         Sector otherSector = CreateSector();
@@ -130,8 +130,8 @@ public class CrossingStepPortalTests
         }
 
         return ceiling
-            ? Room.CalculateRoomConnectionTypeWithoutAlternates(s_room, s_room, sector, otherSector, includeGhostBlock: true)
-            : Room.CalculateRoomConnectionTypeWithoutAlternates(s_room, s_room, otherSector, sector, includeGhostBlock: true);
+            ? PortalConnections.CalculateWithoutAlternates(s_room, s_room, sector, otherSector, includeGhostBlock: true)
+            : PortalConnections.CalculateWithoutAlternates(s_room, s_room, otherSector, sector, includeGhostBlock: true);
     }
 
     private static SectorSurface Flat(int clicks)
@@ -167,12 +167,12 @@ public class CrossingStepPortalTests
         return sector;
     }
 
-    private static Room.RoomConnectionType Triangle(SectorEdge own) => own switch
+    private static RoomConnectionType Triangle(SectorEdge own) => own switch
     {
-        SectorEdge.XnZp => Room.RoomConnectionType.TriangularPortalXnZp,
-        SectorEdge.XpZp => Room.RoomConnectionType.TriangularPortalXpZp,
-        SectorEdge.XpZn => Room.RoomConnectionType.TriangularPortalXpZn,
-        _ => Room.RoomConnectionType.TriangularPortalXnZn
+        SectorEdge.XnZp => RoomConnectionType.TriangularPortalXnZp,
+        SectorEdge.XpZp => RoomConnectionType.TriangularPortalXpZp,
+        SectorEdge.XpZn => RoomConnectionType.TriangularPortalXpZn,
+        _ => RoomConnectionType.TriangularPortalXnZn
     };
 
     private static string Describe(DiagonalSplit split, SectorSurface surface)

@@ -369,19 +369,17 @@ namespace TombLib.LevelData
 
         public override RectangleInt2 GetValidArea(RectangleInt2 newLocalRoomArea)
         {
-            switch (Direction) // Special constraints for portals on walls
+            RectangleInt2 inside = newLocalRoomArea.Inflate(-1, -1);
+
+            // A portal on a wall lies in the border wall of its side, without the corners.
+            return Direction switch
             {
-                case PortalDirection.WallPositiveZ:
-                    return newLocalRoomArea.Inflate(-1, 0);
-                case PortalDirection.WallNegativeZ:
-                    return newLocalRoomArea.Inflate(-1, 0);
-                case PortalDirection.WallPositiveX:
-                    return newLocalRoomArea.Inflate(0, -1);
-                case PortalDirection.WallNegativeX:
-                    return newLocalRoomArea.Inflate(0, -1);
-                default:
-                    return newLocalRoomArea.Inflate(-1, -1);
-            }
+                PortalDirection.WallPositiveZ => new RectangleInt2(inside.X0, newLocalRoomArea.Y1, inside.X1, newLocalRoomArea.Y1),
+                PortalDirection.WallNegativeZ => new RectangleInt2(inside.X0, newLocalRoomArea.Y0, inside.X1, newLocalRoomArea.Y0),
+                PortalDirection.WallPositiveX => new RectangleInt2(newLocalRoomArea.X1, inside.Y0, newLocalRoomArea.X1, inside.Y1),
+                PortalDirection.WallNegativeX => new RectangleInt2(newLocalRoomArea.X0, inside.Y0, newLocalRoomArea.X0, inside.Y1),
+                _ => inside
+            };
         }
 
         public override void Transform(RectTransformation transformation, VectorInt2 oldRoomSize)

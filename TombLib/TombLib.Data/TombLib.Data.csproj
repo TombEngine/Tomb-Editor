@@ -20,6 +20,7 @@
        the quantizer (QuantizationHelper.ConvertAlpha), both internal to this library. The pages of TombIDE that change a file name in a script use the scanners of JSON5 and Lua
        (Json5Scanner, LuaScanner). -->
   <ItemGroup>
+    <InternalsVisibleTo Include="TombEditor.Core.Tests" />
     <InternalsVisibleTo Include="TombIDE.Core" />
     <InternalsVisibleTo Include="TombLib.Compilers" />
     <InternalsVisibleTo Include="TombLib.Data.Tests" />

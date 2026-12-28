@@ -1914,3 +1914,18 @@ direction turned around, for the light and the bump maps on them.
 12. The toolbar: "Draw effects" and "Draw objects" open under their buttons, stay open while several entries are ticked, and close with a second click on the button, with Escape and with a click beside them.
     Their entries and the View menu always show the same. With the settings of version 2.0.2, and with those of an earlier build of 3.0, the toolbar has the new default
     buttons at the first start; what is changed with "Customize..." in its context menu is there after a restart.
+
+## Slide directions as in the engines
+
+"Draw slide directions" on, one sector for each row, then the same place in the game: Lara steps or drops onto the slope and slides the way of the arrow.
+Heights of the floor corners in clicks, in the order XnZp, XpZp, XpZn, XnZn.
+
+| Engine | Corners | Arrow |
+|---|---|---|
+| TR3, TR4, TRNG, TRX | 5, 9, 4, 0 | toward the lower Z (an earlier version: the lower X) |
+| TombEngine | 5, 9, 4, 0 | toward the lower X |
+| TombEngine | 6, 11, 5, 0 | toward the lower X (an earlier version: the lower Z) |
+| TR4, TRNG, TRX | 0, 0, 4, 4, diagonal step with the corner XpZn | both halves: the flat one toward the higher X, the other one toward the higher Z |
+| TombEngine | the same step | only the sloped half, toward the higher Z |
+| TR2 | 0, 5, 0, 0 | none; from TR3 on, the half at XpZp has one toward the lower X |
+| TR4, TR1X | 0, 2, 0, 0, diagonal step with the corner XnZn, whose half at XpZp is at 6 on the diagonal | none; with 1 and 5 there is one toward the higher X |

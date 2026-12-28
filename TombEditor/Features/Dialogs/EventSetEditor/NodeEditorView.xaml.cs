@@ -316,6 +316,15 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private void OnKeyDown(object sender, KeyEventArgs e)
         {
+            // Escape ends the typing in a node first, and only the next one closes the window.
+            if (e.Key == Key.Escape && KeyboardInput.IsEditingText(e.OriginalSource as DependencyObject))
+            {
+                Focus();
+                e.Handled = true;
+
+                return;
+            }
+
             if (TryHandleWindowKey(e))
                 e.Handled = true;
         }

@@ -7,7 +7,6 @@ using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.Compilers.Util;
 using TombLib.LevelData.Engines;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.TexturePacking.Preview;
@@ -31,8 +30,8 @@ public sealed class RoomTextureAnimations
     private readonly List<FaceAnimation?> _animationOfTexInfo = [];
     private int _knownAnimations;
 
-    // The corners of the vertices of a face, for each way in which a face can lie on its frame.
-    private readonly Dictionary<(int Shape, FaceTexture Turn), byte[]> _corners = [];
+    // The corners of the frame that the vertices of a face show, for each order of the corners of a face and each way in which it can lie on its frame.
+    private readonly Dictionary<(int Order, FaceTexture Turn), byte[]> _corners = [];
 
     /// <summary>Prepares the animated texture sets of a level.</summary>
     /// <param name="settings">The settings of the level.</param>
@@ -56,14 +55,12 @@ public sealed class RoomTextureAnimations
 
         var faces = new List<AnimatedRoomFace>();
 
-        foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, _rules.MaxFaceSpan, null))
+        foreach (WrittenRoomFace face in RoomGeometryFaces.Written(room, _rules.MaxFaceSpan, null))
         {
-            bool isTriangle = face.Shape != FaceShape.Quad;
-
-            if (Ask(face.FrontTexture, isTriangle) is not { } answer || _animationOfTexInfo[answer.TexInfoIndex] is not { } animation)
+            if (Ask(face.FrontTexture, face.IsTriangle) is not { } answer || _animationOfTexInfo[answer.TexInfoIndex] is not { } animation)
                 continue;
 
-            faces.Add(new AnimatedRoomFace(face.GeometryStart, GetCorners(face, answer), animation));
+            faces.Add(new AnimatedRoomFace(face.Face, GetCorners(room.Drawn.CornersOfVertices(face.Face), face.IsTriangle, answer), animation));
         }
 
         faces.Sort(static (first, second) => first.FirstVertex.CompareTo(second.FirstVertex));
@@ -130,21 +127,25 @@ public sealed class RoomTextureAnimations
     private bool StandsStill(AnimatedTextureSet set)
         => set.AnimationType is AnimatedTextureAnimationType.PFrames or AnimatedTextureAnimationType.Video && _rules.Plays(set.AnimationType);
 
-    private byte[] GetCorners(in RoomGeometryFace face, FaceTexture answer)
+    private byte[] GetCorners(ReadOnlySpan<byte> cornersOfVertices, bool isTriangle, FaceTexture answer)
     {
         // The turn alone counts, so that all animations share the few arrays.
         var turn = new FaceTexture(0, answer.Rotation) { ConvertToQuad = answer.ConvertToQuad, FirstQuadCorner = answer.FirstQuadCorner };
-        bool isTriangle = face.Shape != FaceShape.Quad;
-        int shape = isTriangle ? 0 : face.Face == SectorFace.Ceiling ? 1 : 2;
 
-        if (!_corners.TryGetValue((shape, turn), out byte[]? corners))
+        // The corners written behind each other, with a one before them for their number.
+        int order = 1;
+
+        foreach (byte corner in cornersOfVertices)
+            order = (order << 2) | corner;
+
+        if (!_corners.TryGetValue((order, turn), out byte[]? corners))
         {
-            corners = face.GetCornersOfVertices().ToArray();
+            corners = cornersOfVertices.ToArray();
 
             for (int i = 0; i < corners.Length; i++)
                 corners[i] = GetFrameCorner(corners[i], turn, isTriangle);
 
-            _corners.Add((shape, turn), corners);
+            _corners.Add((order, turn), corners);
         }
 
         return corners;

@@ -8,6 +8,7 @@ using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombEditor.Controls.Panel3D
@@ -194,9 +195,9 @@ namespace TombEditor.Controls.Panel3D
                 {
                     // Check room geometry
                     var localRay = new Ray(ray.Position - room.WorldPos, ray.Direction);
-                    var roomIntersectInfo = room.RoomGeometry?.RayIntersectsGeometry(localRay, result?.Distance ?? float.PositiveInfinity);
-                    if (roomIntersectInfo != null && (result == null || roomIntersectInfo.Value.Distance < result.Distance))
-                        result = new PickingResultSector(roomIntersectInfo.Value.Distance, roomIntersectInfo.Value.VerticalCoord, roomIntersectInfo.Value.Pos, room, roomIntersectInfo.Value.Face);
+                    var roomIntersectInfo = room.RoomPicker.RayIntersectsGeometry(localRay, result?.Distance ?? float.PositiveInfinity);
+                    if (roomIntersectInfo is { } hit && (result == null || hit.Distance < result.Distance) && hit.Face.TryGetSector(out SectorFaceIdentity face))
+                        result = new PickingResultSector(hit.Distance, hit.VerticalCoord, face.Position, room, face.Face);
                 }
             }
 

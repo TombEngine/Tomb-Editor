@@ -6,9 +6,11 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Navigation;
 using TombEditor.Selection;
 using TombEditor.Settings;
@@ -18,10 +20,16 @@ using TombEditor.Tests.Surfaces;
 using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
+using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
+using TombLib.WPF.Input;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.Controls.Panel3D;
@@ -108,6 +116,8 @@ public sealed class ViewportGestureTests
         private readonly IDisposable _window;
         private readonly PostedKeys _keys = new();
         private readonly FieldInfo _renderPending = typeof(RenderingPanel).GetField("_renderPending", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        private readonly FieldInfo _gesture = typeof(LevelPanel).GetField("_gesture", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        private readonly FieldInfo _hills = typeof(HeightDragGesture).GetField("_hills", BindingFlags.Instance | BindingFlags.NonPublic)!;
         private readonly FieldInfo _menu = typeof(LevelPanel).GetField("_currentWpfContextMenu", BindingFlags.Instance | BindingFlags.NonPublic)!;
 
         private ReactionLog _log = new();
@@ -160,6 +170,7 @@ public sealed class ViewportGestureTests
             Set(UiStateSettings.ObjectBrushRandomizeRotation, false);
             Set(UiStateSettings.ObjectBrushRandomizeScale, false);
             Set(UiStateSettings.ObjectBrushFollowMouseDirection, false);
+            Set(UiStateSettings.ObjectBrushPlaceInAdjacentRooms, false);
             Workspace.Modes.SwitchMode(EditorMode.Geometry);
             Use(EditorToolType.Selection);
             Workspace.Modes.SetAction(null);
@@ -185,6 +196,12 @@ public sealed class ViewportGestureTests
             PlaceObjects();
             UseTheBrush();
             UseKeysAndCameras();
+            DragWithKeys();
+            DigRooms();
+            FlattenExtraSplits();
+            UseHalvesOfSplitSectors();
+            FillSectors();
+            DragObjectsOutAndIn();
 
             return _log.ToString();
         }
@@ -443,6 +460,303 @@ public sealed class ViewportGestureTests
             LookAt(_handles.Hall);
         }
 
+        // The drag tools with the keys that change how they work. A height map that is the same everywhere takes the place of the random one of the terrain.
+        private void DragWithKeys()
+        {
+            var sectors = new SectorSelection { Start = new VectorInt2(5, 6), End = new VectorInt2(7, 8), Arrow = ArrowType.EdgeN };
+
+            foreach (EditorToolType tool in new[] { EditorToolType.Drag, EditorToolType.Ramp, EditorToolType.QuarterPipe, EditorToolType.HalfPipe, EditorToolType.Bowl, EditorToolType.Pyramid, EditorToolType.Terrain })
+            {
+                Use(tool);
+
+                foreach ((string keys, bool shift, bool alt) in new[] { ("no key", false, false), ("Alt", false, true), ("Shift", true, false) })
+                {
+                    Workspace.Selection.SelectSectors(sectors);
+                    Step($"{tool}: sectors with an arrow are dragged with {keys}", () => With(() =>
+                    {
+                        Send(LeftDown, 1, At(6, 7));
+
+                        if (_gesture.GetValue(_panel) is HeightDragGesture drag && _hills.GetValue(drag) is float[,] map)
+                            MemoryMarshal.CreateSpan(ref map[0, 0], map.Length).Fill(1.0f);
+
+                        Send(MouseMove, 1, At(6, 7) - (40 << 16));
+                        Send(MouseMove, 1, At(6, 7) - (100 << 16));
+                        Send(LeftUp, 0, At(6, 7) - (100 << 16));
+                    }, shift: shift, alt: alt));
+                    UndoUnseen();
+                }
+            }
+
+            Use(EditorToolType.Selection);
+        }
+
+        private void DigRooms()
+        {
+            // The floor and the ceiling are uneven there, so it shows when Alt makes them flat.
+            var area = new RectangleInt2(6, 6, 7, 7);
+            float middle = Room.DefaultHeight * 0.5f;
+
+            foreach ((string side, float rotation, float height) in new[] { ("floor", 1.35f, 0.0f), ("ceiling", -1.35f, Room.DefaultHeight) })
+            {
+                LookAt(_handles.Hall, rotation, 0.0f, height);
+                nint outwards = side == "floor" ? 30 << 16 : -(30 << 16);
+
+                Dig(side, area, new Vector3(6.4f, height, 6.4f), outwards);
+                Dig(side + " with Shift", area, new Vector3(6.4f, height, 6.4f), outwards, shift: true);
+                Dig(side + " with Ctrl", area, new Vector3(6.4f, height, 6.4f), outwards, control: true);
+                Dig(side + " with Alt", area, new Vector3(6.4f, height, 6.4f), outwards, alt: true);
+            }
+
+            foreach ((string side, float rotation, RectangleInt2 wall, Vector3 point) in new[]
+            {
+                ("south wall", 0.0f, new RectangleInt2(6, 0, 7, 0), new Vector3(6.5f, middle, 1.0f)),
+                ("west wall", MathF.PI * 0.5f, new RectangleInt2(0, 6, 0, 7), new Vector3(1.0f, middle, 6.5f)),
+                ("north wall", MathF.PI, new RectangleInt2(6, 9, 7, 9), new Vector3(6.5f, middle, 9.0f)),
+                ("east wall", MathF.PI * 1.5f, new RectangleInt2(9, 6, 9, 7), new Vector3(9.0f, middle, 6.5f))
+            })
+            {
+                LookAt(_handles.Hall, 0.0f, rotation, middle);
+                Dig(side, wall, point, -(30 << 16));
+
+                if (rotation == 0.0f)
+                {
+                    Dig(side + " and dragged against the room", wall, point, 30 << 16);
+                    Dig(side + " with Shift", wall, point, -(30 << 16), shift: true);
+                    Dig(side + " with Ctrl", wall, point, -(30 << 16), control: true);
+                    Dig(side + " with Alt", wall, point, -(30 << 16), alt: true);
+                }
+            }
+
+            Use(EditorToolType.Selection);
+            LookAt(_handles.Hall);
+        }
+
+        // Digs a room at a side of the hall; the point is in sectors, but for its height.
+        private void Dig(string side, RectangleInt2 area, Vector3 point, nint move, bool control = false, bool shift = false, bool alt = false)
+        {
+            nint start = At(_handles.Hall.WorldPos + new Vector3(point.X * Level.SectorSizeUnit, point.Y, point.Z * Level.SectorSizeUnit));
+
+            Use(EditorToolType.PortalDigger);
+            Workspace.Selection.SelectSectors(new SectorSelection { Region = area });
+            HashSet<Room> before = [.. Workspace.Level.ExistingRooms];
+            Step("a room is dug at the " + side, () =>
+            {
+                With(() => Press(LeftDown, 1, start, start + move, start + 2 * move, LeftUp), control, shift, alt);
+
+                foreach (Room room in Workspace.Level.ExistingRooms.Except(before))
+                    _log.Add($"  {room.Name}: {room.NumXSectors} by {room.NumZSectors} sectors at {room.Position}, heights {room.GetLowestCorner()} to {room.GetHighestCorner()}");
+            });
+
+            if (alt)
+                Step("that is undone", UndoAll);
+            else
+                UndoUnseen();
+        }
+
+        // A sector that is made flat loses the extra splits of the surface that is painted, and only those.
+        private void FlattenExtraSplits()
+        {
+            foreach (bool floor in new[] { true, false })
+            {
+                float height = floor ? 0.0f : Room.DefaultHeight;
+
+                LookAt(_handles.Hall, floor ? 1.35f : -1.35f, 0.0f, height);
+
+                foreach (int x in new[] { 6, 7, 8 })
+                {
+                    _handles.Hall.Sectors[x, 5].ExtraFloorSplits.AddRange([new SectorSplit(-256), new SectorSplit(-512)]);
+                    _handles.Hall.Sectors[x, 5].ExtraCeilingSplits.Add(new SectorSplit(Room.DefaultHeight + 256));
+                }
+
+                Use(EditorToolType.Flatten);
+                Workspace.Selection.SelectSectors(SectorSelection.None);
+                Step($"Flatten: {(floor ? "floors" : "ceilings")} with extra splits are painted", () =>
+                {
+                    Press(LeftDown, 1, At(6, 5, height), At(7, 5, height), LeftUp);
+                    TellSplits();
+                });
+                Step("that is undone", () =>
+                {
+                    UndoAll();
+                    TellSplits();
+                });
+
+                foreach (int x in new[] { 6, 7, 8 })
+                {
+                    _handles.Hall.Sectors[x, 5].ExtraFloorSplits.Clear();
+                    _handles.Hall.Sectors[x, 5].ExtraCeilingSplits.Clear();
+                }
+            }
+
+            Use(EditorToolType.Selection);
+            LookAt(_handles.Hall);
+
+            void TellSplits()
+            {
+                foreach (int x in new[] { 6, 7, 8 })
+                    _log.Add($"  sector {x}: {_handles.Hall.Sectors[x, 5].ExtraFloorSplits.Count} floor splits, {_handles.Hall.Sectors[x, 5].ExtraCeilingSplits.Count} ceiling splits");
+            }
+        }
+
+        // Clicks and drags on each half of the four splits, on the floor and on the ceiling.
+        private void UseHalvesOfSplitSectors()
+        {
+            DiagonalSplit[] splits = [DiagonalSplit.XnZp, DiagonalSplit.XpZp, DiagonalSplit.XpZn, DiagonalSplit.XnZn];
+            Room hall = _handles.Hall;
+
+            Step("sectors are split", () =>
+            {
+                for (int index = 0; index < splits.Length; index++)
+                {
+                    Sector sector = hall.Sectors[1 + 2 * index, 8];
+
+                    (sector.Floor.DiagonalSplit, sector.Ceiling.DiagonalSplit) = (splits[index], splits[index]);
+                    sector.Floor.SetHeight(splits[index].GetApex(), 512);
+                    sector.Ceiling.SetHeight(splits[index].GetApex(), Room.DefaultHeight - 512);
+                }
+
+                hall.BuildGeometry();
+            });
+
+            foreach (bool floor in new[] { true, false })
+            {
+                LookAt(hall, floor ? 1.35f : -1.35f, 0.0f, floor ? 0.0f : Room.DefaultHeight);
+
+                for (int index = 0; index < splits.Length; index++)
+                {
+                    int x = 1 + 2 * index;
+
+                    foreach (SurfaceHalf half in new[] { SurfaceHalf.Main, SurfaceHalf.Step })
+                    {
+                        string name = $"the {half} half of the {(floor ? "floor" : "ceiling")} split {splits[index]}";
+                        nint point = AtHalf(x, floor, half);
+
+                        if (index == 0)
+                        {
+                            foreach (bool halves in new[] { true, false })
+                            {
+                                Set(ViewportSettings.SelectSplitSectorHalves, halves);
+                                Workspace.Selection.SelectSectors(SectorSelection.None);
+                                Step($"{name} is clicked twice, with the option {(halves ? "on" : "off")}", () =>
+                                {
+                                    Press(LeftDown, 1, point, LeftUp);
+                                    _log.Add("  selected: " + Workspace.Selection.Sectors.Region.PartAt(x, 8));
+                                    Press(LeftDown, 1, point, LeftUp);
+                                });
+                            }
+
+                            Set(ViewportSettings.SelectSplitSectorHalves, true);
+                        }
+
+                        Use(EditorToolType.Drag);
+                        Workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(x, 8), End = new VectorInt2(x, 8) });
+                        Step($"{name} is dragged", () =>
+                        {
+                            Press(LeftDown, 1, point, point - (40 << 16), LeftUp);
+                            _log.Add("  floor " + Describe(hall.Sectors[x, 8].Floor));
+                            _log.Add("  ceiling " + Describe(hall.Sectors[x, 8].Ceiling));
+                        }, describesHeights: false);
+                        UndoUnseen();
+                        Use(EditorToolType.Selection);
+                    }
+                }
+            }
+
+            LookAt(hall);
+
+            static string Describe(SectorSurface surface)
+                => $"{surface.XnZp}/{surface.XpZp}/{surface.XpZn}/{surface.XnZn}{(surface.StepHalfDetached ? ", detached" : string.Empty)}";
+        }
+
+        // Each cell of the fill is one sector here and holds one place, so the number of the objects does not depend on where in the sectors they come to lie.
+        private void FillSectors()
+        {
+            Workspace.Modes.SwitchMode(EditorMode.ObjectPlacement);
+            Set(UiStateSettings.ObjectBrushDensity, 1.0f);
+            Use(EditorToolType.Fill);
+            Workspace.Selection.SelectSectors(new SectorSelection { Region = SectorRegion.FromRectangles([new RectangleInt2(6, 6, 6, 6), new RectangleInt2(8, 6, 8, 6)]) });
+            Step("Fill: the selected sectors are filled", () =>
+            {
+                Click(1, 1);
+                _log.AddRange(_handles.Hall.Objects.OfType<StaticInstance>().Skip(1).Select(static item => $"  in sector {item.SectorPosition}").Order(StringComparer.Ordinal));
+            });
+            Step("that is undone", UndoAll);
+            Use(EditorToolType.Selection);
+            Workspace.Modes.SwitchMode(EditorMode.Geometry);
+        }
+
+        private void DragObjectsOutAndIn()
+        {
+            _panel.ShowOtherObjects = true;
+            Step("a camera is dragged out of the view", () => DragOut(_handles.Camera!));
+            Step("a light is dragged out of the view, which it cannot", () => DragOut(_handles.Light!));
+            _panel.ShowOtherObjects = false;
+
+            var item = new WadStatic(new WadStaticId(3));
+            var moveable = new WadMoveable(new WadMoveableId(10));
+
+            Step("an item is dropped", () => Drop(item, At(6, 6)));
+            Step("a moveable is dropped", () => Drop(moveable, At(6, 6)));
+            Step("an imported geometry is dropped", () => Drop(_handles.Imported!.Model, At(6, 6)));
+            Step("two items are dropped together", () => Drop(new IWadObject[] { item, moveable }, At(7, 6)));
+            Step("a list of one item is dropped", () => Drop(new IWadObject[] { item }, At(7, 6)));
+            Step("something else is dropped", () => Drop("text", At(7, 6)));
+            Step("an item is dropped beside the room", () => Drop(item, Outside));
+            Step("they are undone", UndoAll);
+
+            _panel.ShowAllRooms = true;
+            LookAt(_handles.Annex);
+            Step("an item is dropped into another room", () => Drop(item, At(5, 5, _handles.Annex)));
+            Set(ViewportSettings.AutoswitchCurrentRoom, true);
+            Step("an item is dropped into another room, which selects it with the option", () => Drop(item, At(5, 5, _handles.Annex)));
+            Set(ViewportSettings.AutoswitchCurrentRoom, false);
+            _panel.ShowAllRooms = false;
+            UndoUnseen();
+        }
+
+        // The drag asks at once whether it goes on, and Escape or the answer ends it, so it neither waits for the mouse nor reaches a window.
+        private void DragOut(PositionBasedObjectInstance instance)
+        {
+            QueryContinueDragEventHandler cancel = (_, e) =>
+            {
+                _log.Add("(an object is dragged)");
+                (e.Action, e.Handled) = (DragAction.Cancel, true);
+            };
+
+            _panel.QueryContinueDrag += cancel;
+
+            try
+            {
+                Send(LeftDown, 1, At(instance));
+                PostedKeys.Post(_panel.Handle, PostedKeys.WmKeyDown, 0x1B);
+                Send(MouseMove, 1, Outside);
+                Send(LeftUp, 0, Outside);
+            }
+            finally
+            {
+                _panel.QueryContinueDrag -= cancel;
+            }
+        }
+
+        private void Drop(object data, nint position)
+        {
+            var transfer = new WpfDataTransfer();
+
+            transfer.SetData(data);
+
+            System.Drawing.Point screen = _panel.PointToScreen(new System.Drawing.Point((short)position, (short)(position >> 16)));
+            var drag = new PointerDragEventArgs(transfer, 0, screen.X, screen.Y, TransferEffects.All, TransferEffects.None);
+            HashSet<ObjectInstance> before = [.. Workspace.Level.ExistingRooms.SelectMany(static room => room.Objects)];
+
+            foreach (string handler in new[] { "OnDragEnter", "OnDragDrop" })
+                typeof(LevelPanel).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic, [typeof(PointerDragEventArgs)])!.Invoke(_panel, [drag]);
+
+            _log.Add("  effect: " + drag.Effect);
+
+            foreach (PositionBasedObjectInstance placed in Workspace.Level.ExistingRooms.SelectMany(static room => room.Objects).Where(instance => !before.Contains(instance)))
+                _log.Add($"  {placed.GetType().Name} in {placed.Room.Name} at {Round(placed.Position)}");
+        }
+
         private void Step(string name, Action gesture, bool describesHeights = true, bool ordered = true)
         {
             _log.Begin(name);
@@ -651,16 +965,24 @@ public sealed class ViewportGestureTests
                 Workspace.Undo.Undo();
         }
 
+        // Undoes what a step did, without a word in the record.
+        private void UndoUnseen()
+        {
+            UndoAll();
+            ShowFrame();
+            _state = Describe();
+        }
+
         private void Use(EditorToolType tool)
             => Workspace.Modes.SelectTool(new EditorTool { Tool = tool, TextureUVFixer = Workspace.Modes.Tool.TextureUVFixer, GridSize = Workspace.Modes.Tool.GridSize });
 
         private void Set<T>(TombLib.Workbench.Settings.SettingDescriptor<T> setting, T value)
             => Workspace.Settings.SetAsync(setting, value).Wait();
 
-        // From straight above, so every sector of the floor is in sight, and with room around the walls.
-        private void LookAt(Room room)
+        // From straight above, if nothing else is asked for, so every sector of the floor is in sight, and with room around the walls.
+        private void LookAt(Room room, float rotationX = 1.35f, float rotationY = 0.0f, float height = 0.0f)
         {
-            _panel.Camera = new ArcBallCamera(room.WorldPos + room.GetLocalCenter() with { Y = 0.0f }, 1.35f, 0.0f, -1.57f, 1.57f, 16384.0f, 10.0f, 1000000.0f, 1.0f);
+            _panel.Camera = new ArcBallCamera(room.WorldPos + room.GetLocalCenter() with { Y = height }, rotationX, rotationY, -1.57f, 1.57f, 16384.0f, 10.0f, 1000000.0f, 1.0f);
             ShowFrame();
             _state["camera"] = Describe()["camera"];
         }
@@ -669,6 +991,21 @@ public sealed class ViewportGestureTests
 
         private nint At(int x, int z, Room? room = null)
             => At((room ?? _handles.Hall).WorldPos + new Vector3((x + 0.4f) * Level.SectorSizeUnit, 0.0f, (z + 0.4f) * Level.SectorSizeUnit));
+
+        private nint At(int x, int z, float height)
+            => At(_handles.Hall.WorldPos + new Vector3((x + 0.4f) * Level.SectorSizeUnit, height, (z + 0.4f) * Level.SectorSizeUnit));
+
+        // The middle of a half of a split sector in the row 8 of the hall, whose own corner is higher or lower than the rest.
+        private nint AtHalf(int x, bool floor, SurfaceHalf half)
+        {
+            Sector sector = _handles.Hall.Sectors[x, 8];
+            SectorSurface surface = floor ? sector.Floor : sector.Ceiling;
+            SectorEdge corner = surface.DiagonalSplit.GetOwnCorner(half);
+            float east = corner is SectorEdge.XpZp or SectorEdge.XpZn ? 0.75f : 0.25f;
+            float north = corner is SectorEdge.XnZp or SectorEdge.XpZp ? 0.75f : 0.25f;
+
+            return At(_handles.Hall.WorldPos + new Vector3((x + east) * Level.SectorSizeUnit, surface.GetHeight(corner), (8 + north) * Level.SectorSizeUnit));
+        }
 
         private nint At(PositionBasedObjectInstance instance)
             => At(instance.WorldPosition);

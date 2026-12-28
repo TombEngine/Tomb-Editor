@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombEditor.Triggers;
@@ -13,6 +14,10 @@ namespace TombEditor
         private readonly byte[] _data;
         private readonly string _levelPath;
 
+        // The numbers of the objects that copied triggers point at hold only in the run of the program that made the copy.
+        private static readonly long s_thisRun = Random.Shared.NextInt64();
+        private readonly long _run;
+
         /// <summary>Takes a copy of an object, or of the objects of a group.</summary>
         /// <param name="level">The level of the object.</param>
         /// <param name="selected">The object or the group.</param>
@@ -20,6 +25,7 @@ namespace TombEditor
         {
             // Write data
             _levelPath = level.Settings.LevelFilePath ?? "";
+            _run = s_thisRun;
             using (var stream = new MemoryStream())
             {
                 var writer = new BinaryWriterEx(stream);
@@ -35,8 +41,9 @@ namespace TombEditor
             }
         }
 
-        private ObjectClipboardData(string levelPath, byte[] data)
+        private ObjectClipboardData(string levelPath, byte[] data, long run)
         {
+            _run = run;
             _levelPath = levelPath;
             _data = data;
         }
@@ -45,8 +52,9 @@ namespace TombEditor
         public static ObjectClipboardData Read(BinaryReader reader)
         {
             string levelPath = reader.ReadString();
+            byte[] data = ClipboardHelper.ReadByteArray(reader);
 
-            return new ObjectClipboardData(levelPath, ClipboardHelper.ReadByteArray(reader));
+            return new ObjectClipboardData(levelPath, data, reader.ReadInt64());
         }
 
         /// <inheritdoc/>
@@ -54,6 +62,7 @@ namespace TombEditor
         {
             writer.Write(_levelPath);
             ClipboardHelper.WriteByteArray(writer, _data);
+            writer.Write(_run);
         }
 
         public Prj2Loader.LoadedObjects CreateObjects(Level level)
@@ -61,7 +70,7 @@ namespace TombEditor
             using (var stream = new MemoryStream(_data, false))
             {
                 var loadedObjects = Prj2Loader.LoadFromPrj2OnlyObjects(_levelPath, level, stream,
-                    new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true });
+                    new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true, IgnoreObjectLinks = _run != s_thisRun });
                 return loadedObjects;
             }
         }
@@ -93,7 +102,7 @@ namespace TombEditor
             var unpackedObjects = loadedObjects.Objects.Select(obj =>
             {
                 obj.CopyDependentLevelSettings(
-                    new Room.CopyDependentLevelSettingsArgs(null, newLevelSettings, loadedObjects.Settings, true));
+                    new CopyDependentLevelSettingsArgs(null, newLevelSettings, loadedObjects.Settings, true));
 
                 ResolveIdentifierCollisions(level, obj);
 

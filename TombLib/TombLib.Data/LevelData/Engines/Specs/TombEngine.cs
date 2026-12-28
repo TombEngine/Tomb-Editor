@@ -63,6 +63,7 @@ internal static class TombEngine
             MissesStepsThatCrossInTheMiddle = true,
 
             SlideRule = Sector.SlopeCalculationMode.TombEngine,
+            HasSlidesInQuicksand = false,
             HeightGrain = 1
         },
 

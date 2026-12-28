@@ -6,7 +6,6 @@ using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Engines;
-using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -63,17 +62,11 @@ public sealed class RoomGeometryStatistics
     {
         var roomVertexMerger = new RoomVertexMerger<tr_room_vertex>(room, _vertices, ClassicRoomGeometryRules.Instance);
 
-        foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, GetMaxTexCoordSpan(room.Level), reporter: null))
+        foreach (WrittenRoomFace face in RoomGeometryFaces.Written(room, GetMaxTexCoordSpan(room.Level), reporter: null))
         {
             var copyFace = _hasFaceForEachSide && face.Texture.DoubleSided;
 
-            roomVertexMerger.GetOrAdd(face.Corner0, 0);
-            roomVertexMerger.GetOrAdd(face.Corner1, 1);
-            roomVertexMerger.GetOrAdd(face.Corner2, 2);
-
-            if (face.Shape == FaceShape.Quad)
-                roomVertexMerger.GetOrAdd(face.Corner3, 3);
-
+            roomVertexMerger.GetOrAdd(face.Face);
             _faces++;
 
             if (copyFace)

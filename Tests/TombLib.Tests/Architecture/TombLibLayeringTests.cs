@@ -25,9 +25,12 @@ public class TombLibLayeringTests
             + "System.Numerics, Color and Point at most, no renderer or compiler types, and put problems into the result instead of logging them."),
         new("LevelData/Compilers/Pathfinding/", TargetLibrary.Compilers, [], AllowsNLog: true, ["Graphics/"],
             "The pathfinding generators work on compiled room data only: no renderer, image or drawing types."),
+        new("LevelData/SectorCollision/", TargetLibrary.LevelData, [], AllowsNLog: false, ["Graphics/", "LevelData/Compilers/"],
+            "The floor and ceiling shapes that both compilers write and the slides are read from: no renderer, image, drawing or compiler types, and no "
+            + "logging; the encoders report what they cannot write."),
         new("LevelData/Compilers/Collision/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
-            "The floor and ceiling shapes that both compilers read from the level model: no renderer, image or drawing types, and no logging; the "
-            + "encoders report what they cannot write."),
+            "What both compilers read beside the shapes of the floors and ceilings: no renderer, image or drawing types, and no logging; the encoders "
+            + "report what they cannot write."),
         new("LevelData/Compilers/Geometry/", TargetLibrary.Compilers, [], AllowsNLog: false, ["Graphics/"],
             "The room geometry faces and vertices that both compilers make of the level model: no renderer, image or drawing types, and no logging; "
             + "faces left out are reported through the compiler's progress reporter."),

@@ -216,10 +216,10 @@ public class PortalOracleTests
     // itself): the whole sector when its surface is flat or one plane, else the triangles the room connection opens.
     private static IEnumerable<VectorInt3[]> OpenParts(Room room, VectorInt2 sector, bool isCeiling)
     {
-        Room.RoomConnectionType type = (isCeiling ? room.GetCeilingRoomConnectionInfo(sector) : room.GetFloorRoomConnectionInfo(sector)).AnyType;
+        RoomConnectionType type = (isCeiling ? PortalConnections.OfCeiling(room, sector) : PortalConnections.OfFloor(room, sector)).AnyType;
         SectorSurface surface = isCeiling ? room.Sectors[sector.X, sector.Y].Ceiling : room.Sectors[sector.X, sector.Y].Floor;
 
-        if (type == Room.RoomConnectionType.NoPortal)
+        if (type == RoomConnectionType.NoPortal)
             yield break;
 
         if (surface.DiagonalSplit != DiagonalSplit.None)
@@ -229,24 +229,24 @@ public class PortalOracleTests
             => new(room.WorldPos.X + (sector.X + dx) * SectorSize, -(room.WorldPos.Y + surface.GetHeight(edge)), room.WorldPos.Z + (sector.Y + dz) * SectorSize);
 
         VectorInt3 xnZn = Corner(SectorEdge.XnZn, 0, 0), xpZn = Corner(SectorEdge.XpZn, 1, 0), xnZp = Corner(SectorEdge.XnZp, 0, 1), xpZp = Corner(SectorEdge.XpZp, 1, 1);
-        bool full = type == Room.RoomConnectionType.FullPortal;
+        bool full = type == RoomConnectionType.FullPortal;
 
         if (SectorSurface.IsQuad2(surface.XnZp, surface.XpZp, surface.XpZn, surface.XnZn))
             yield return [xnZn, xpZn, xnZp, xpZp];
         else if (surface.SplitDirectionIsXEqualsZ)
         {
-            if (full || type == Room.RoomConnectionType.TriangularPortalXnZp)
+            if (full || type == RoomConnectionType.TriangularPortalXnZp)
                 yield return [xnZn, xnZp, xpZp];
 
-            if (full || type == Room.RoomConnectionType.TriangularPortalXpZn)
+            if (full || type == RoomConnectionType.TriangularPortalXpZn)
                 yield return [xnZn, xpZn, xpZp];
         }
         else
         {
-            if (full || type == Room.RoomConnectionType.TriangularPortalXnZn)
+            if (full || type == RoomConnectionType.TriangularPortalXnZn)
                 yield return [xnZn, xpZn, xnZp];
 
-            if (full || type == Room.RoomConnectionType.TriangularPortalXpZp)
+            if (full || type == RoomConnectionType.TriangularPortalXpZp)
                 yield return [xpZn, xnZp, xpZp];
         }
     }

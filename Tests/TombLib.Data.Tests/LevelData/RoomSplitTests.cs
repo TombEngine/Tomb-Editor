@@ -1,5 +1,6 @@
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
@@ -26,7 +27,7 @@ public class RoomSplitTests
         foreach (VectorInt2 position in new VectorInt2[] { new(3, 3), new(4, 4) })
             room.AddObject(level, new GhostBlockInstance { SectorPosition = position, Floor = offsets, Ceiling = offsets });
 
-        Room moved = room.Split(level, new RectangleInt2(2, 2, 5, 5));
+        Room moved = RoomSplit.Split(room, level, new RectangleInt2(2, 2, 5, 5));
 
         foreach (Sector solid in new[] { room.Sectors[3, 3], room.Sectors[4, 4] })
         {

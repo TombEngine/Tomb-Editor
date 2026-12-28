@@ -90,7 +90,7 @@ public sealed record SurfaceTriangles(
 
         SectorSurface surface = floor ? sector.Floor : sector.Ceiling;
         var position = new VectorInt2(x, z);
-        Room.RoomConnectionInfo connection = floor ? room.GetFloorRoomConnectionInfo(position) : room.GetCeilingRoomConnectionInfo(position);
+        RoomConnectionInfo connection = floor ? PortalConnections.OfFloor(room, position) : PortalConnections.OfCeiling(room, position);
         bool isSplit = surface.DiagonalSplit != DiagonalSplit.None;
         bool alongXEqualsZ = AlongXEqualsZ(surface, connection.AnyType);
 
@@ -101,7 +101,7 @@ public sealed record SurfaceTriangles(
         (SurfaceTriangle first, Corners firstHeights) = Read(floor ? SectorFace.Floor : SectorFace.Ceiling, firstCorner);
         (SurfaceTriangle second, Corners secondHeights) = Read(floor ? SectorFace.Floor_Triangle2 : SectorFace.Ceiling_Triangle2, secondCorner);
 
-        bool isOneFace = !isSplit && surface.IsQuad && connection.VisualType is Room.RoomConnectionType.NoPortal or Room.RoomConnectionType.FullPortal;
+        bool isOneFace = !isSplit && surface.IsQuad && connection.VisualType is RoomConnectionType.NoPortal or RoomConnectionType.FullPortal;
 
         bool hasHigher = !isOneFace && first.Kind != TriangleKind.Wall && second.Kind != TriangleKind.Wall && firstHeights.Sum != secondHeights.Sum;
         SectorFace? higher = !hasHigher ? null : firstHeights.Sum > secondHeights.Sum ? first.Face : second.Face;
@@ -123,28 +123,28 @@ public sealed record SurfaceTriangles(
     }
 
     // The diagonal that the room geometry cuts the surface along. A flat surface with a portal in one triangle is cut along the edge of the portal.
-    private static bool AlongXEqualsZ(SectorSurface surface, Room.RoomConnectionType connection)
+    private static bool AlongXEqualsZ(SectorSurface surface, RoomConnectionType connection)
     {
         if (surface.DiagonalSplit != DiagonalSplit.None || !surface.IsQuad)
             return surface.SplitDirectionIsXEqualsZWithDiagonalSplit;
 
         return connection switch
         {
-            Room.RoomConnectionType.TriangularPortalXnZp or Room.RoomConnectionType.TriangularPortalXpZn => true,
-            Room.RoomConnectionType.TriangularPortalXpZp or Room.RoomConnectionType.TriangularPortalXnZn => false,
+            RoomConnectionType.TriangularPortalXnZp or RoomConnectionType.TriangularPortalXpZn => true,
+            RoomConnectionType.TriangularPortalXpZp or RoomConnectionType.TriangularPortalXnZn => false,
             _ => surface.SplitDirectionIsXEqualsZ
         };
     }
 
-    private static bool IsOpen(Room.RoomConnectionType connection, SectorEdge corner)
+    private static bool IsOpen(RoomConnectionType connection, SectorEdge corner)
     {
         return connection switch
         {
-            Room.RoomConnectionType.FullPortal => true,
-            Room.RoomConnectionType.TriangularPortalXnZn => corner == SectorEdge.XnZn,
-            Room.RoomConnectionType.TriangularPortalXpZn => corner == SectorEdge.XpZn,
-            Room.RoomConnectionType.TriangularPortalXnZp => corner == SectorEdge.XnZp,
-            Room.RoomConnectionType.TriangularPortalXpZp => corner == SectorEdge.XpZp,
+            RoomConnectionType.FullPortal => true,
+            RoomConnectionType.TriangularPortalXnZn => corner == SectorEdge.XnZn,
+            RoomConnectionType.TriangularPortalXpZn => corner == SectorEdge.XpZn,
+            RoomConnectionType.TriangularPortalXnZp => corner == SectorEdge.XnZp,
+            RoomConnectionType.TriangularPortalXpZp => corner == SectorEdge.XpZp,
             _ => false
         };
     }

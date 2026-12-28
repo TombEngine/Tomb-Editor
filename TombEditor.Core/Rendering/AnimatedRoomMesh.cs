@@ -34,9 +34,8 @@ internal sealed class AnimatedRoomMesh : IDisposable
     /// <param name="solidEnd">The number of vertices that are drawn solid.</param>
     /// <param name="cutoutEnd">The end of the vertices with holes, which come next. The blended ones are the last.</param>
     /// <param name="room">The room.</param>
-    /// <param name="addsPlainLight">Whether the vertices that add light show no texture.</param>
     public AnimatedRoomMesh(IRhiDevice device, IReadOnlyList<(AnimatedRoomFace Face, AnimatedFacePictures Pictures)> faces, ReadOnlySpan<LevelRenderer.RoomVertex> vertices,
-        int solidEnd, int cutoutEnd, Room room, bool addsPlainLight)
+        int solidEnd, int cutoutEnd, Room room)
     {
         _device = device;
         _vertices = vertices.ToArray();
@@ -51,11 +50,10 @@ internal sealed class AnimatedRoomMesh : IDisposable
                 numbers.Add(pictures, number = checked((ushort)numbers.Count));
 
             ref int start = ref next[(int)pictures.Pass];
+            bool doubleSided = room.Drawn.TextureOf(face.Face).DoubleSided;
 
             for (int triangle = 0; triangle < face.Corners.Count; triangle += 3)
             {
-                bool doubleSided = room.RoomGeometry.TriangleTextureAreas[(face.FirstVertex + triangle) / 3].DoubleSided;
-
                 for (int i = 0; i < 3; i++)
                 {
                     _sources[start + i] = (number, face.Corners[triangle + i]);
@@ -69,9 +67,7 @@ internal sealed class AnimatedRoomMesh : IDisposable
 
                 if (end < _vertices.Length && _vertices[end].OnlyAddsLight)
                 {
-                    if (!addsPlainLight)
-                        Array.Copy(_sources, start, _sources, end, count);
-
+                    Array.Copy(_sources, start, _sources, end, count);
                     end += count;
                 }
 

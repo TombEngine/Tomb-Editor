@@ -300,6 +300,54 @@ public sealed class FogRenderingTests
         AssertNoValidationErrors(device);
     }
 
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void ASelectionInTheFogKeepsTheFogAndTheBrightLight(TRVersion.Game version)
+    {
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry()) { FinishesObjectLight = true };
+        using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
+
+        Room room = CreateRoom(version, Face.Normal, light: 1.75f);
+        AddBulb(room, 2048.0f, radius: 1.2f, new Vector3(0.5f, 0.3f, 0.0f));
+        ArcBallCamera camera = CreateCamera(room);
+        SceneFog? fog = SceneFog.Create(room.Level, false, GetScript(version, 0.0f, 16.0f), s_all, camera.GetPosition(), isGameView: true);
+        byte[] plain = Draw(room, camera, surface, renderer, fog);
+        byte[] selected = Draw(room, camera, surface, renderer, fog, selection: new RectangleInt2(0, 0, 100, 100));
+        Vector4 color = new ColorScheme().ColorSelection;
+        int compared = 0;
+
+        for (int y = 3; y < ImageSize; y += 4)
+        {
+            for (int x = 2; x < ImageSize; x += 4)
+            {
+                Vector3 point = PointAt(camera, room, x, y);
+
+                // The lines around the sectors have the color of the selection.
+                if (IsNearLine(point.X) || IsNearLine(point.Z))
+                    continue;
+
+                Vector3 filled = Pixel(plain, x, y) + (new Vector3(color.X, color.Y, color.Z) * 0.1f);
+                Vector3 expected = filled - new Vector3(MathF.Max(MathF.Max(MathF.Max(filled.X, filled.Y), filled.Z) - 1.0f, 0.0f));
+                AssertClose(expected, Pixel(selected, x, y), $"{version}, at {x}, {y}");
+                compared++;
+            }
+        }
+
+        Assert.IsTrue(compared > 20, $"{compared}");
+        AssertNoValidationErrors(device);
+
+        static bool IsNearLine(float place)
+            => MathF.Abs((place / 1024.0f) - MathF.Round(place / 1024.0f)) < 0.2f;
+    }
+
     private static bool HasBrightLight(TRVersion.Game version, float light)
         => light <= EngineSpec.Of(version).Lights.MaxRoomLight;
 
@@ -377,10 +425,10 @@ public sealed class FogRenderingTests
         return eye + (direction * ((room.WorldPos.Y + height - eye.Y) / direction.Y));
     }
 
-    private static byte[] Draw(Room room, ArcBallCamera camera, OffscreenSurface surface, LevelRenderer renderer, SceneFog? fog, bool showHorizon = false, bool showRooms = true, RectangleInt2? highlight = null, bool showRoomLights = false, PositionBasedObjectInstance? selected = null)
+    private static byte[] Draw(Room room, ArcBallCamera camera, OffscreenSurface surface, LevelRenderer renderer, SceneFog? fog, bool showHorizon = false, bool showRooms = true, RectangleInt2? highlight = null, bool showRoomLights = false, PositionBasedObjectInstance? selected = null, RectangleInt2? selection = null)
     {
         var scene = new RenderScene(room.Level, camera, new System.Drawing.Size(ImageSize, ImageSize), camera.GetViewProjectionMatrix(ImageSize, ImageSize), room,
-            default, highlight ?? new RectangleInt2(-1, -1, -1, -1), default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
+            selection ?? default, highlight ?? new RectangleInt2(-1, -1, -1, -1), default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
             true, true, true, true, false, false, showHorizon, EditorMode.Lighting, 0.0f, cameraPreview: true, showRealTintForObjects: true, showRoomLightsOnObjects: showRoomLights,
             highlighted: selected is null ? null : HighlightedObjects.Create(selected), selectionTint: new Vector4(1.0f, 0.0f, 0.0f, 1.0f), fog: fog);
 
@@ -431,8 +479,7 @@ public sealed class FogRenderingTests
 
         room.BuildGeometry();
 
-        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-            room.RoomGeometry.VertexColors[i] = new Vector3(light);
+        room.Drawn.ColorSpan.Fill(new Vector3(light));
 
         return room;
     }
