@@ -16,6 +16,7 @@ using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Commands.LevelFiles;
 
@@ -33,6 +34,7 @@ namespace TombEditor.Commands.LevelFiles;
 /// <param name="messenger">Tells the program of a save.</param>
 /// <param name="newRooms">Divides the walls of the room of a new level, in the open level.</param>
 /// <param name="recent">The recent files of the user, which an opened level and a level saved to a new file join.</param>
+/// <param name="missingExtensions">Words the warning about data of extensions that do not run, or <see langword="null"/> without extensions.</param>
 public sealed class LevelFileServices(
     ILevelOpener opener,
     ILevelSessionHost sessions,
@@ -42,7 +44,8 @@ public sealed class LevelFileServices(
     ICurrent<LevelHistoryLog> log,
     IMessenger messenger,
     ICurrent<NewRooms> newRooms,
-    IRecentLevelFiles recent)
+    IRecentLevelFiles recent,
+    MissingExtensionNotice? missingExtensions = null)
 {
     /// <summary>The extension of a level file of the editor, with its dot.</summary>
     public const string Extension = ".prj2";
@@ -107,7 +110,7 @@ public sealed class LevelFileServices(
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="path">The full path of the file that it was read from.</param>
-    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, and a level with a damaged file misses the parts that could not be read. Empty when there are none.</returns>
+    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, a level with a damaged file misses the parts that could not be read, and one with data of extensions that do not run names them. Empty when there are none.</returns>
     public IReadOnlyList<string> Install(Level level, string path)
     {
         BuildLighting(level);
@@ -120,7 +123,12 @@ public sealed class LevelFileServices(
         if (level.Settings.HasUnknownData)
             return [NewerVersionWarning];
 
-        return level.HasDamagedData ? [DamagedWarning] : [];
+        List<string> warnings = level.HasDamagedData ? [DamagedWarning] : [];
+
+        if (missingExtensions?.Describe(path, level.ExtensionParts) is { } missing)
+            warnings.Add(missing);
+
+        return warnings;
     }
 
     /// <summary>
