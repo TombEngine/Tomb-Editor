@@ -201,4 +201,8 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		ShellCommandIds.LevelMoveDown => List.MoveDownCommand,
 		_ => null
 	};
+
+	/// <inheritdoc/>
+	public Task GetStartedWork(string commandId)
+		=> commandId is ShellCommandIds.LevelRebuild or ShellCommandIds.LevelRebuildAll ? Build.WhenIdleAsync() : Task.CompletedTask;
 }

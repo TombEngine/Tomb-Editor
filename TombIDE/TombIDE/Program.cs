@@ -271,7 +271,7 @@ internal static class Program
 			e.SetObserved();
 		};
 
-		// The extensions start before the command host is made, which takes their commands. The relay and a start that handed its command line over have ended before this.
+		// The extensions start before the command host is made, which takes their commands. A start that handed its command line over has ended before this.
 		var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(provider);
 
 		extensions.Start(options.NoExtensions ? [ExtensionStartup.NoExtensionsSwitch] : []);
@@ -294,6 +294,7 @@ internal static class Program
 
 		window.ShowExtensionCommands(provider.GetRequiredService<ExtensionsMenu>(), provider.GetRequiredService<CommandHost>());
 		_ = provider.GetRequiredService<CommandFailureReporter>();
+		errors.Follow(provider.GetRequiredService<CommandHost>());
 
 		window.ContentRendered += (_, _) =>
 		{

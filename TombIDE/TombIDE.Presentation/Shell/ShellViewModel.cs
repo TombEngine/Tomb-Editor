@@ -148,7 +148,7 @@ public sealed class ShellViewModel : ObservableObject
 		startPage.PropertyChanged += (_, _) => OnActiveNavigationChanged(this, EventArgs.Empty);
 
 		foreach (string commandId in ShellPageCommands.Ids)
-			_pageCommands[commandId] = new PageCommandRelay(() => ResolvePageCommand(commandId));
+			_pageCommands[commandId] = new PageCommandRelay(commandId, () => FindPageOf(commandId));
 
 		Commands = new ShellCommandCatalog(this, text);
 	}
@@ -847,12 +847,8 @@ public sealed class ShellViewModel : ObservableObject
 		=> _pageCommands[commandId];
 
 	// The commands of a page that is in front are the page's own; the commands of the Game page run from anywhere, so they ask the Game page of the project in front, which the session keeps.
-	private ICommand? ResolvePageCommand(string commandId)
-	{
-		ShellPageViewModel? page = GameCommandIds.RunsFromAnyPage(commandId) ? _activeSession?.GetPage(ShellPageIds.Game) : _activeSession?.CurrentPage;
-
-		return (page as IPageCommandSource)?.FindCommand(commandId);
-	}
+	private IPageCommandSource? FindPageOf(string commandId)
+		=> (GameCommandIds.RunsFromAnyPage(commandId) ? _activeSession?.GetPage(ShellPageIds.Game) : _activeSession?.CurrentPage) as IPageCommandSource;
 
 	private void OnActiveNavigationChanged(object? sender, EventArgs e)
 	{

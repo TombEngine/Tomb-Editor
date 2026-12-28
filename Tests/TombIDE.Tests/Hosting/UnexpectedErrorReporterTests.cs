@@ -98,7 +98,7 @@ public class UnexpectedErrorReporterTests
 	}
 
 	// A message box that stays open until the test closes it, as a real box does.
-	private sealed class HoldingMessages : IMessageBoxService
+	internal sealed class HoldingMessages : IMessageBoxService
 	{
 		private readonly List<TaskCompletionSource<MessageBoxOutcome>> _open = [];
 
