@@ -298,6 +298,9 @@ public sealed class InteractiveCommandStates
             if (spec.Flag is { } flag)
                 Add(RuleKind.Checked, CreateFlagRule(flag), settingsMessages, spec.Command);
 
+            foreach ((string command, SettingDescriptor<bool> itemFlag) in spec.Menu?.Items ?? [])
+                Add(RuleKind.Checked, CreateFlagRule(itemFlag), settingsMessages, command);
+
             if (spec.ActiveMode is { } mode)
                 Add(RuleKind.Checked, () => _modes.Mode == mode, [typeof(ModeChangedMessage)], spec.Command);
 
@@ -307,9 +310,6 @@ public sealed class InteractiveCommandStates
             if (spec.PortalEffect is { } effect)
                 Add(RuleKind.Checked, () => SelectedObject is PortalInstance portal && portal.Effect == effect, [.. s_portalMessages, .. s_versionMessages], spec.Command);
         }
-
-        foreach ((string command, SettingDescriptor<bool> flag) in ToolbarButtonRegistry.DrawObjectsItems)
-            Add(RuleKind.Checked, CreateFlagRule(flag), settingsMessages, command);
 
         Add(RuleKind.Checked, () => SelectedRoom.AlternateBaseRoom is not null, s_roomMessages, "ToggleFlipMap");
 

@@ -70,6 +70,7 @@ public sealed class LegacyConfigurationReaderTests
         CollectionAssert.AreEquivalent(new SettingDescriptor[] { ViewportSettings.FlyModeMoveSpeed, UiStateSettings.ToolbarButtons }, changed, "Changed: " + string.Join(", ", changed.Select(static descriptor => descriptor.Id)));
         Assert.AreEqual(5, read[ViewportSettings.FlyModeMoveSpeed], "The default is faster now, and an old file keeps the speed that it holds.");
         CollectionAssert.DoesNotContain(((IEnumerable<string>)read[UiStateSettings.ToolbarButtons]!).ToArray(), "AnimateTextures", "An old file keeps its own buttons.");
+        CollectionAssert.IsSubsetOf(new[] { "DrawExtraBlendingModes", "BilinearFilter", "DrawStaticTint", "DrawObjects" }, ((IEnumerable<string>)read[UiStateSettings.ToolbarButtons]!).ToArray(), "The buttons do not move into a menu either.");
         Assert.AreEqual(" ", read[GeneralSettings.AutoSaveNameSeparator]);
     }
 

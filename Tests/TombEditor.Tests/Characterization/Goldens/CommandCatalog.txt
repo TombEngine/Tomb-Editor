@@ -569,7 +569,8 @@ AnimateTextures | AnimateTextures | Toggle | flag viewport.animateTextures
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
-DrawObjects | - | DrawObjectsMenu | -
+DrawEffects | - | Menu | menu AnimateTextures DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog
+DrawObjects | - | Menu | menu DrawMoveables DrawStatics DrawImportedGeometry DrawGhostBlocks DrawVolumes DrawBoundingBoxes DrawOtherObjects DrawLightRadius
 FlipMap | ToggleFlipMap | Toggle | -
 Copy | Copy | Button | -
 Paste | Paste | Button | -
@@ -597,7 +598,7 @@ TextureWalls | TextureWalls | Button | -
 EditLevelSettings | EditLevelSettings | Button | -
 Search | Search | Button | -
 SearchAndReplaceObjects | SearchAndReplaceObjects | Button | -
-default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode GizmoFollowsObject | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSeamCracks DrawSlideDirections AnimateTextures DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
+default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode GizmoFollowsObject | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawIllegalSlopes DrawSeamCracks DrawSlideDirections DisableHiddenRoomPicking DisableGeometryPicking DrawEffects DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
 
 # commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
 Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform

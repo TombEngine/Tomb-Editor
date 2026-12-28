@@ -1,15 +1,15 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
+using System.Windows.Controls.Primitives;
 using TombEditor.Composition;
 using TombEditor.Events;
 using TombEditor.Features.Dialogs.ToolBarLayout;
 using TombEditor.Sessions;
 using TombEditor.Settings;
-using TombLib.Icons;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Toolbar;
@@ -25,6 +25,7 @@ public partial class EditorToolbarView : UserControl
     private ISettings? _settings;
     private ViewMessages? _messages;
     private ICurrent<LevelWindows>? _windows;
+    private readonly List<(string Token, ToolbarDropDown DropDown)> _dropDowns = [];
 
     public EditorToolbarView()
     {
@@ -58,18 +59,24 @@ public partial class EditorToolbarView : UserControl
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
-        => _messages?.Stop(this);
+    {
+        _messages?.Stop(this);
+        CloseMenus();
+    }
 
-    /// <summary>Gets the dropdown that draws objects, once the toolbar was built with its button, or <see langword="null"/>.</summary>
-    internal ContextMenu? DrawObjectsMenu { get; private set; }
+    /// <summary>Gets the menu of a button, or <see langword="null"/> while the toolbar has no such button.</summary>
+    /// <param name="token">The token of the button.</param>
+    internal ContextMenu? FindMenu(string token)
+        => _dropDowns.FirstOrDefault(entry => entry.Token == token).DropDown?.Menu;
 
     internal void BuildToolbar()
     {
         if (_settings is null)
             return;
 
+        CloseMenus();
         ToolBarTray.ToolBars.Clear();
-        DrawObjectsMenu = null;
+        _dropDowns.Clear();
 
         // A single tool bar with real separators (one tool bar per group would give every group its own gripper).
         var toolBar = new ToolBar();
@@ -86,61 +93,23 @@ public partial class EditorToolbarView : UserControl
             if (!ToolbarButtonRegistry.TryGet(token, out var spec))
                 continue;
 
-            FrameworkElement? element = spec.Kind == ToolbarButtonKind.DrawObjectsMenu
-                ? CreateDrawObjectsMenu()
-                : ToolbarButtonRegistry.CreateButton(spec);
-
-            if (element is not null)
-                toolBar.Items.Add(element);
+            toolBar.Items.Add(spec.Menu is { } menu ? CreateDropDown(token, menu) : ToolbarButtonRegistry.CreateButton(spec));
         }
     }
-    private FrameworkElement CreateDrawObjectsMenu()
+
+    private ButtonBase CreateDropDown(string token, ToolbarMenuSpec menu)
     {
-        // A Menu hosted in a ToolBar gets restyled with the system ToolBar.MenuStyleKey style
-        // (white popup, immune to the DarkUI theme). Use a regular toolbar Button that opens a
-        // ContextMenu instead - ContextMenus pick up the DarkUI implicit style everywhere.
-        // Icon + small down-arrow (same glyph the DarkUI ComboBox uses), so the button reads as
-        // a dropdown.
-        var arrow = new System.Windows.Shapes.Path
-        {
-            Width = 7,
-            Stretch = Stretch.Uniform,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(3, 0, 0, 0),
-        };
-        arrow.SetResourceReference(System.Windows.Shapes.Path.DataProperty, "WideArrowDown");
-        arrow.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Brush_Text");
+        var dropDown = new ToolbarDropDown(menu);
 
-        var button = new Button
-        {
-            ToolTip = "Draw objects",
-            Content = new StackPanel
-            {
-                Orientation = Orientation.Horizontal,
-                Children =
-                {
-                    new Image { Source = IconSources.LoadLive("Actions/DrawObjects") },
-                    arrow,
-                },
-            },
-        };
+        _dropDowns.Add((token, dropDown));
+        return dropDown.Button;
+    }
 
-        var menu = new ContextMenu
-        {
-            PlacementTarget = button,
-            Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom,
-        };
-
-        foreach (var (command, _) in ToolbarButtonRegistry.DrawObjectsItems)
-        {
-            var item = new MenuItem();
-            EditorMenu.SetCommand(item, command);
-            menu.Items.Add(item);
-        }
-
-        DrawObjectsMenu = menu;
-        button.Click += (_, _) => menu.IsOpen = true;
-        return button;
+    // An open menu would stay behind without its button.
+    private void CloseMenus()
+    {
+        foreach ((_, ToolbarDropDown dropDown) in _dropDowns)
+            dropDown.Menu.IsOpen = false;
     }
 
     private void CustomizeToolbar_Click(object sender, RoutedEventArgs e)
