@@ -4,19 +4,23 @@ using System;
 using System.Collections.Generic;
 using System.IO.Hashing;
 using System.Runtime.InteropServices;
+using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 
 /// <summary>
 /// A hash of everything the pathfinding generator reads from a level: the game version, the rooms in the order the engine numbers them with their size,
-/// position, type, flip rooms, flip map number and pathfinding flag, and every sector's type, flags, floor and ceiling (a detached step half included), ghost block and
-/// portals. Two stamps that are equal mean the generator gives the same data; a change that the generator does not read (a texture, a light, an object)
-/// keeps the stamp.
+/// position, water, flip rooms, flip map number and pathfinding flag, and every sector's type, its flags for boxes, monkey swings and floors that are not walkable, its floor and ceiling (a detached
+/// step half included), ghost block and portals, solid or not. Two stamps that are equal mean the generator gives the same data; a change that the generator does not read (a texture, a light, an
+/// object, a climbable wall) keeps the stamp.
 /// </summary>
 /// <remarks>Rooms are named by their place in the order, so the stamp does not tell two room objects with the same content apart; the cache compares the rooms themselves.</remarks>
 internal static class PathfindingInputStamp
 {
+    // The flags of a sector that the generator reads.
+    private const SectorFlags ReadFlags = SectorFlags.Box | SectorFlags.Monkey | SectorFlags.NotWalkableFloor;
+
     /// <summary>Computes the stamp of a level.</summary>
     /// <param name="version">The game version of the level.</param>
     /// <param name="rooms">The rooms in the order the engine numbers them.</param>
@@ -66,7 +70,7 @@ internal static class PathfindingInputStamp
         values.Add(room.Position.X);
         values.Add(room.Position.Y);
         values.Add(room.Position.Z);
-        values.Add((int)room.Properties.Type);
+        values.Add(room.Properties.Type == RoomType.Water ? 1 : 0);
         values.Add(room.Properties.FlagExcludeFromPathFinding ? 1 : 0);
         values.Add(SlotOf(room.AlternateRoom, slots));
         values.Add(SlotOf(room.AlternateBaseRoom, slots));
@@ -78,7 +82,7 @@ internal static class PathfindingInputStamp
     private static void AddSector(List<int> values, Sector sector, Dictionary<Room, int> slots)
     {
         values.Add((int)sector.Type);
-        values.Add((int)sector.Flags);
+        values.Add((int)(sector.Flags & ReadFlags));
         values.Add(sector.ForceFloorSolid ? 1 : 0);
         AddSurface(values, sector.Floor);
         AddSurface(values, sector.Ceiling);
@@ -132,7 +136,7 @@ internal static class PathfindingInputStamp
         }
 
         values.Add(SlotOf(portal.AdjoiningRoom, slots));
-        values.Add((int)portal.Opacity);
+        values.Add(portal.Opacity == PortalOpacity.SolidFaces ? 1 : 0);
     }
 
     // A room outside the order (a room removed from the level that a stale portal still names) counts as its own value.
