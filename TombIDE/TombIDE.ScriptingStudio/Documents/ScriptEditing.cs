@@ -156,13 +156,14 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		{
 			var uri = DocumentUri.FromLocalPath(path);
 
-			// What the user typed meanwhile is neither saved nor dropped here.
-			if (before.WrittenAt is null || !documents.IsModified(uri) || (await files.ReadOpenAsync(uri, CancellationToken.None).ConfigureAwait(true))?.Content != before.Text)
+			if (before.WrittenAt is not { } writtenAt || !documents.IsModified(uri))
 				continue;
 
-			isTakenBack &= File.GetLastWriteTimeUtc(path) == before.WrittenAt
-				? await documents.DiscardAsync(uri, CancellationToken.None).ConfigureAwait(true)
-				: await SaveBackAsync(uri).ConfigureAwait(true);
+			// What the user typed meanwhile is neither dropped nor saved here. A file that the edit had not written has nothing of it either way.
+			if (File.GetLastWriteTimeUtc(path) == writtenAt)
+				_ = await documents.DiscardAsync(uri, CancellationToken.None, before.Text).ConfigureAwait(true);
+			else
+				isTakenBack &= await SaveBackAsync(uri, before.Text).ConfigureAwait(true);
 		}
 
 		if (!isTakenBack)
@@ -181,10 +182,10 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 	}
 
 	// The studio reads a file that was just written again, which holds the document for a moment.
-	private async Task<bool> SaveBackAsync(DocumentUri uri)
+	private async Task<bool> SaveBackAsync(DocumentUri uri, string text)
 		=> await StoreRetries.RunAsync(
 			static () => true,
-			async token => (await documents.SaveAsync(uri, DocumentSaveOrigin.Program, token).ConfigureAwait(true)).Outcome switch
+			async token => (await documents.SaveAsync(uri, DocumentSaveOrigin.Program, token, text).ConfigureAwait(true)).Outcome switch
 			{
 				DocumentSessionSaveOutcome.Saved => RetryAnswer.Done,
 				DocumentSessionSaveOutcome.Failed or DocumentSessionSaveOutcome.HeldBack => RetryAnswer.Busy,

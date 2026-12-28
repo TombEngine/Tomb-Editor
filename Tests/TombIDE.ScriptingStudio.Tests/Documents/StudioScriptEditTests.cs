@@ -45,7 +45,8 @@ public class StudioScriptEditTests
 
 				File.WriteAllText(Path.Combine(studio.Root, "Notes.txt"), "notes\r\n");
 			},
-			configure: services => services.AddSingleton<IDocumentFileSystem>(disk).AddSingleton<IRecycleBin>(new DeletingBin()),
+			configure: services => services.AddSingleton<IDocumentFileSystem>(disk)
+				.AddSingleton<IRecycleBin>(new DeletingBin()),
 			gameVersion: game,
 			mainScriptName: main,
 			hasLanguageFile: game is TRVersion.Game.TR4 or TRVersion.Game.TRNG);
@@ -473,6 +474,37 @@ public class StudioScriptEditTests
 	});
 
 	[TestMethod]
+	public void WhatTheUserTypesWhileTheFormerTextIsSaved_IsNotSavedWithIt() => WpfTestHost.RunAsync(async () =>
+	{
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		int tries = 0;
+
+		// The new file cannot be made. When the text of the other one goes back, it cannot be written the first time, and the user types before the next.
+		disk.IsRefused = (path, text) => Path.GetFileName(path) == "New.txt" || (text == Script && tries++ == 0 && Type());
+
+		StudioScriptEditReport report = await EditAsync(studio, new StudioReplaceText("Script.txt", At(1, 6, 11), "Temple"), new StudioCreateScript("New.txt", "; new\r\n"));
+
+		Assert.AreEqual(1, tries, "The former text is not written after the user typed.");
+		Assert.AreEqual(StudioScriptEditProblem.Broken, report.Problem, report.ToString());
+		Assert.AreEqual("; typed\r\n" + Script, open.Editor.Text);
+		Assert.IsFalse(ReadFile(studio, "Script.txt").Contains("typed", StringComparison.Ordinal));
+		Assert.IsTrue(Documents(studio).IsModified(UriOf(studio, "Script.txt")));
+
+		bool Type()
+			=> WpfTestHost.Run(() =>
+			{
+				open.Editor.Document.Insert(0, "; typed\r\n");
+
+				return true;
+			});
+	});
+
+	[TestMethod]
 	public void EditsThatWaitWhenTheStudioStops_AreRefused() => WpfTestHost.RunAsync(async () =>
 	{
 		StudioHarness studio = await StartWithManyAsync();
@@ -552,17 +584,24 @@ public class StudioScriptEditTests
 		Assert.IsTrue(told.All(static notice => notice.Origin is null));
 	});
 
-	// The disk of the studio, which tells of each file that it has written before the studio hears of it.
+	// The disk of the studio, which can refuse to write a file, and tells of each one that it has written before the studio hears of it.
 	private sealed class WatchedFiles() : DocumentFileSystemDecorator(new LocalDocumentFileSystem())
 	{
+		public Func<string, string, bool>? IsRefused { get; set; }
+
 		public Action<string, string>? Written { get; set; }
 
 		public override async Task<FileWriteResult> WriteAsync(string path, ReadOnlyMemory<byte> content, FileStamp expectedStamp, CancellationToken cancellationToken = default)
 		{
+			string text = Encoding.Latin1.GetString(content.Span);
+
+			if (IsRefused?.Invoke(path, text) == true)
+				return new FileWriteResult(FileWriteOutcome.WriteFailed);
+
 			FileWriteResult result = await Inner.WriteAsync(path, content, expectedStamp, cancellationToken).ConfigureAwait(false);
 
 			if (result.Outcome == FileWriteOutcome.Replaced)
-				Written?.Invoke(path, Encoding.Latin1.GetString(content.Span));
+				Written?.Invoke(path, text);
 
 			return result;
 		}

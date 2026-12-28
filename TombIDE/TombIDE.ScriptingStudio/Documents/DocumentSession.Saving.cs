@@ -67,9 +67,10 @@ internal sealed partial class DocumentSession
 	/// <param name="documentUri">The document.</param>
 	/// <param name="origin">Who asks for the save; <see cref="Saved"/> carries it, so build on save can ignore a save the user did not make.</param>
 	/// <param name="cancellationToken">A token that cancels the save.</param>
+	/// <param name="onlyText">The one text that may be written, or <see langword="null"/> for the text that the document has when the save gets to it, with what the user typed until then.</param>
 	/// <returns>What the save did; a failure carries its reason and changes nothing on disk.</returns>
-	public Task<DocumentSessionSaveResult> SaveAsync(DocumentUri documentUri, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default)
-		=> UnderRenameGateAsync(() => SaveCoreAsync(documentUri, origin, cancellationToken), cancellationToken);
+	public Task<DocumentSessionSaveResult> SaveAsync(DocumentUri documentUri, DocumentSaveOrigin origin = DocumentSaveOrigin.User, CancellationToken cancellationToken = default, string? onlyText = null)
+		=> UnderRenameGateAsync(() => SaveCoreAsync(documentUri, origin, onlyText, cancellationToken), cancellationToken);
 
 	// Every write of the file of an open document (a save, a save with another format, the answer "keep mine" to a conflict, Save As and the rename of the studio) runs here, one at a time with the
 	// follow of a rename, so a tab never moves to a renamed file while a write of its old path is running, and no write starts on a document that was just closed.
@@ -95,7 +96,7 @@ internal sealed partial class DocumentSession
 		}
 	}
 
-	private async Task<DocumentSessionSaveResult> SaveCoreAsync(DocumentUri documentUri, DocumentSaveOrigin origin, CancellationToken cancellationToken)
+	private async Task<DocumentSessionSaveResult> SaveCoreAsync(DocumentUri documentUri, DocumentSaveOrigin origin, string? onlyText, CancellationToken cancellationToken)
 	{
 		RaiseSaving(documentUri, origin);
 
@@ -108,6 +109,9 @@ internal sealed partial class DocumentSession
 
 		if (published.Snapshot is not { } current)
 			return NotPublished(published, cancellationToken);
+
+		if (onlyText is not null && current.Content != onlyText)
+			return new DocumentSessionSaveResult(DocumentSessionSaveOutcome.Outdated, "The text of the document is another one by now.");
 
 		// A character the encoding of the file cannot store is found before anything is written: the file is never changed on the way (the store refuses
 		// the write), and the caller can ask the user what to do instead of reporting a failed write.
@@ -361,11 +365,13 @@ internal sealed partial class DocumentSession
 	/// </summary>
 	/// <param name="documentUri">The document.</param>
 	/// <param name="cancellationToken">A token that cancels the discard.</param>
+	/// <param name="onlyText">The one text that may be dropped, or <see langword="null"/> for any, with what the user typed until then.</param>
 	/// <returns><see langword="true"/> when the document holds the text of its file.</returns>
-	public async Task<bool> DiscardAsync(DocumentUri documentUri, CancellationToken cancellationToken = default)
+	public async Task<bool> DiscardAsync(DocumentUri documentUri, CancellationToken cancellationToken = default, string? onlyText = null)
 	{
 		// The answer "Don't save" drops what a box holds as well (a cell that is being edited), before any stop step or draft could write it.
-		CancelInput(documentUri);
+		if (onlyText is null)
+			CancelInput(documentUri);
 
 		var applied = false;
 
@@ -375,6 +381,10 @@ internal sealed partial class DocumentSession
 			static () => true,
 			async token =>
 			{
+				// The user can type while the discard waits to be asked again.
+				if (onlyText is not null && (await PublishPendingEditsAsync(documentUri, token).ConfigureAwait(true)).Snapshot is { } typed && typed.Content != onlyText)
+					return RetryAnswer.Failed;
+
 				if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))
 					return RetryAnswer.Failed;
 
