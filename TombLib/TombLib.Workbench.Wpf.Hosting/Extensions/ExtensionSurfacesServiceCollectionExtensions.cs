@@ -7,12 +7,12 @@ using TombLib.WPF.Dialogs;
 namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
-/// Registers what shows the extensions of a program: their menu, their icons and their page in the options.
+/// Registers what shows the extensions of a program: their menu, their icons, their page in the options and the warning about those that a file misses.
 /// </summary>
 public static class ExtensionSurfacesServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the icons and the page.
+    /// Registers the icons, the page and the warning.
     /// </summary>
     /// <param name="services">The service collection, with the host of the extensions.</param>
     /// <returns>The service collection.</returns>
@@ -20,6 +20,7 @@ public static class ExtensionSurfacesServiceCollectionExtensions
     {
         services.TryAddSingleton<ExtensionIcons>();
         services.TryAddTransient<ExtensionsViewModel>();
+        services.TryAddSingleton<MissingExtensionNotice>();
 
         return services;
     }

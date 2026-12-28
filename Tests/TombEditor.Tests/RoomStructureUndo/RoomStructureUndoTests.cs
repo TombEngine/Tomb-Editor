@@ -4,6 +4,7 @@ using TombEditor.Commands.Objects;
 using TombEditor.Notifications;
 using TombEditor.Rooms;
 using TombLib;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -185,6 +186,37 @@ public class RoomStructureUndoTests
         Assert.AreSame(portal, scenario.Room0.Portals.Single());
         Assert.AreSame(oppositePortal, scenario.Room1.Portals.Single(candidate => candidate.AdjoiningRoom == scenario.Room0));
         Assert.AreEqual(new RectangleInt2(19, 1, 19, 18), portal.Area);
+    }
+
+    [TestMethod]
+    [DataRow(9, 9, 10, 9, DisplayName = "A part of the trigger")]
+    [DataRow(1, 1, 12, 12, DisplayName = "All of it")]
+    public void SplitSectorObjectOnSelectionLeavesWhatExtensionsKeepWithOnePiece(int x0, int z0, int x1, int z1)
+    {
+        using var scenario = new RoomStructureScenario();
+        var trigger = scenario.TriggerInRoom1;
+        var reference = new ExtensionReference(trigger);
+
+        scenario.Level.ExtensionParts = ExtensionParts.None.With(new ExtensionPart("sample.notes", "Notes", 1, new byte[1]) { Objects = [reference] });
+        scenario.Workspace.Selection.SelectObject(trigger);
+        scenario.Workspace.Selection.SelectSectors(new SectorSelection { Start = new VectorInt2(x0, z0), End = new VectorInt2(x1, z1) });
+        scenario.Workspace.Get<ObjectInteractiveCommands>().SplitOnSelection(trigger);
+
+        ObjectInstance? found = Find();
+
+        Assert.AreNotSame(trigger, found);
+        Assert.AreSame(scenario.Room1, found?.Room);
+
+        // The other pieces are other triggers.
+        scenario.Room1.RemoveObject(scenario.Level, found!);
+        Assert.IsNull(Find());
+
+        scenario.Room1.AddObject(scenario.Level, found!);
+        scenario.Workspace.Undo.Undo();
+        Assert.AreSame(trigger, Find());
+
+        ObjectInstance? Find()
+            => scenario.Level.ExtensionParts.Find("sample.notes")?.Objects.Single().Find<ObjectInstance>(scenario.Level.ExistingRooms.SelectMany(static room => room.AnyObjects).Contains);
     }
 
     [TestMethod]

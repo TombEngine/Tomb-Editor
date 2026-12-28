@@ -7,6 +7,7 @@ using TombEditor.Extensions;
 using TombEditor.Lighting;
 using TombEditor.Objects;
 using TombEditor.Sessions;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -44,6 +45,9 @@ internal sealed class LevelEditSteps(
             HashSet<Room> unlit = [];
             List<ObjectInstance> before = plan.Structure.LosesObjects || plan.Deletions.Count > 0 || plan.Triggers.Deletions.Count > 0 ? [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects)] : [];
 
+            // First, because its references follow what takes the place of a room or an object from here on.
+            Change(plan.ExtensionParts);
+
             // The copies of rooms are made before anything else changes, and the places of objects are those in the moved rooms.
             IReadOnlySet<Room> unbuilt = rooms.Run(plan.Structure, plan.Copied);
 
@@ -68,6 +72,16 @@ internal sealed class LevelEditSteps(
 
             FindDeleted(before, plan);
         }, owner);
+
+    private void Change(ExtensionParts? parts)
+    {
+        if (parts is null || parts == session.Level.ExtensionParts)
+            return;
+
+        history.Push(new ExtensionPartsUndoInstance(history));
+        session.Level.ExtensionParts = parts;
+        document.MarkChanged();
+    }
 
     // A copy that took the place of an object that was cut has its id.
     private void FindDeleted(List<ObjectInstance> before, LevelEditPlan plan)

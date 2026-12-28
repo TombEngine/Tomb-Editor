@@ -8,6 +8,9 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
+using TombLib.WPF;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Infrastructure;
 
@@ -28,7 +31,8 @@ public sealed class Workspace : IDisposable
     /// <param name="thread">The UI thread, or <see langword="null"/> for the thread of each caller.</param>
     public Workspace(ISettings settings, Level level, SynchronizationContext? thread = null)
     {
-        _services = _ownServices = new ServiceCollection().AddSingleton(settings).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        _services = _ownServices = new ServiceCollection().AddSingleton(settings)
+            .AddSingleton<ILocalizationService>(static _ => new LocalizationService(AppLocalization.CreateEnglish())).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         Start(level, thread);
     }

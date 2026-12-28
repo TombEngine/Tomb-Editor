@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
@@ -240,7 +241,7 @@ public sealed class LevelEditsTests
     {
         var sessions = new Moq.Mock<ILevelSessionHost>();
         using var rig = new LevelEditRig();
-        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, sessions.Object);
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), sessions.Object);
 
         Assert.AreEqual("No level is open.", edits.ApplyAsync(new LevelEdit("Tidy up", [])).Result.Reason);
     }
@@ -390,7 +391,7 @@ public sealed class LevelEditsTests
     {
         using var rig = new LevelEditRig();
         var thread = new WaitingDispatcher();
-        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, thread);
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
         var edit = new LevelEdit("Tidy up", [new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 1 }]);
         using var canceled = new CancellationTokenSource();
 

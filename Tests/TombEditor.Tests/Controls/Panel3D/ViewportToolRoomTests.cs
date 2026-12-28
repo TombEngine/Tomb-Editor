@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Extensions;
 using TombEditor.Tests.ExtensionHosting;
 using TombLib.LevelData;
@@ -45,7 +46,7 @@ public sealed class ViewportToolRoomTests
 
         WithTools([tool], view =>
         {
-            edits = view.Rig.Provider.GetRequiredService<ILevelEdits>();
+            edits = view.Rig.Provider.GetForExtension<ILevelEdits>();
             start = view.Room.WorldPos - new Vector3(40 * SectorSize, 0, 0);
 
             Room pressed = view.Room;

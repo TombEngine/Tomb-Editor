@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
@@ -346,7 +347,7 @@ public sealed class SectorEditsTests
     {
         using var rig = new SectorEditRig();
         var thread = new WaitingDispatcher();
-        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Base.Services, thread);
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Base.Services, ExtensionServiceAccess.Describe("Test"), thread);
         using var cancellation = new CancellationTokenSource();
         string before = rig.Save();
 

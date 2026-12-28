@@ -6,6 +6,8 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Fixtures;
+using TombLib.IO;
+using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -403,6 +405,26 @@ public class ProjectImportTests
 		Assert.IsTrue(result.Prj2FilesUpdated >= 1);
 		Assert.IsFalse(Prj2GameSettings.Update(prj2, result.Project).IsWritten, "The file that was written has the settings");
 		CollectionAssert.AreEqual(filesBefore, FilesBeside(prj2), "No temporary file is left");
+	}
+
+	[TestMethod]
+	public async Task AnUpdatedFileKeepsTheDataOfTheExtensions()
+	{
+		FixtureProject fixture = CreateUnimportedProject(EngineIds.Trle);
+		string prj2 = fixture.Absolute("Levels/Moss Garden/Moss Garden.prj2");
+		Level level = Prj2Loader.LoadFromPrj2(prj2, null, CancellationToken.None, new Prj2Loader.Settings());
+
+		level.ExtensionParts = ExtensionParts.None.With(new ExtensionPart("sample.notes", "Room Notes", 1, new byte[] { 1, 2 }));
+		Prj2Writer.SaveToPrj2(prj2, level);
+
+		ProjectImportResult result = await _importer.ImportAsync(RequestFor(_importer.Plan(fixture.Root)));
+
+		Assert.AreEqual(0, result.Failures.Count);
+		Assert.IsFalse(Prj2GameSettings.Update(prj2, result.Project).IsWritten, "The import wrote the file.");
+
+		ExtensionParts parts = Prj2Loader.LoadFromPrj2(prj2, null, CancellationToken.None, new Prj2Loader.Settings()).ExtensionParts;
+
+		CollectionAssert.AreEqual(new byte[] { 1, 2 }, parts.Find("sample.notes")?.Content.ToArray());
 	}
 
 	private static string[] FilesBeside(string file)

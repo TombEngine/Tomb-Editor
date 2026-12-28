@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Extensions;
 using TombLib;
 using TombLib.Graphics;
@@ -55,7 +56,7 @@ public sealed class ViewportToolFaceTests
             HashSet<LevelFace> met = [];
             int count = 0;
 
-            edits = view.Rig.Provider.GetRequiredService<ILevelEdits>();
+            edits = view.Rig.Provider.GetForExtension<ILevelEdits>();
             Shape(room, random);
             view.Choose(tool);
 

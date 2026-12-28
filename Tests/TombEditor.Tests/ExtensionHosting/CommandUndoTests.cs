@@ -323,7 +323,7 @@ public sealed class CommandUndoTests
         }
 
         public Task<LevelEditOutcome> ApplyAsync(string name)
-            => Rig.Provider.GetRequiredService<ILevelEdits>().ApplyAsync(new("Rename", [CreateChange?.Invoke(name) ?? new ChangeRoom(Rig.Provider.GetRequiredService<LevelIds>().GetId(Room)) { Name = name }]));
+            => Rig.Provider.GetForExtension<ILevelEdits>().ApplyAsync(new("Rename", [CreateChange?.Invoke(name) ?? new ChangeRoom(Rig.Provider.GetRequiredService<LevelIds>().GetId(Room)) { Name = name }]));
 
         public string[] LoggedSteps()
             => [.. Rig.Workspace.Get<LevelHistoryLog>().GetEntries().Select(static entry => entry.Title)];
