@@ -241,6 +241,9 @@ internal sealed class ObjectRenderer : IDisposable
         _statics.Clear();
         _moveables.Clear();
         _imported.Clear();
+
+        // The atlas knows its level. The next frame brings its own.
+        _atlas = null;
     }
 
     private static Vector4 ObjectTint(Vector3 color, EngineSpec engine, bool vertexColors, bool imported = false)
