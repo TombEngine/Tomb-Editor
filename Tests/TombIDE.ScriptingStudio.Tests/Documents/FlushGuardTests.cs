@@ -41,7 +41,7 @@ public sealed partial class FlushGuardTests
 	private static readonly string[] s_storeReaders =
 	[
 		"AgentChangeReview.cs",       // the agent's review of its own edits, which the applier made
-		"AgentCheckCommand.cs",       // flushes the open documents through the session, then compares the version of each with the version of its diagnostics
+		"AgentCheckCommand.cs",       // tells the version of a document that was flushed through the session a moment before
 		"AgentCommands.cs",           // flushes through the session before it reads the version
 		"AgentDocumentWriter.cs",     // flushes through the session before it reads the version, and hands its writes to the session's ApplyEditAsync
 		"DocumentAccess.cs",          // the text that a language server reads of an open document: the editors are asked first
@@ -51,6 +51,7 @@ public sealed partial class FlushGuardTests
 		"LegacyBackupRestore.cs",     // restores the text of a backup into a document that was just opened
 		"FindInFilesViewModel.cs",    // hands the replacement to the session's ApplyEditAsync
 		"StudioPaletteModes.cs",      // counts the lines of an open tab for the palette (display only)
+		"ProblemsAnalysisState.cs",   // flushes the open documents through the session, then compares the version of each with the version of its diagnostics
 		"ReferencesViewModel.cs",     // hands the rename of the references to the session's ApplyEditAsync
 	];
 

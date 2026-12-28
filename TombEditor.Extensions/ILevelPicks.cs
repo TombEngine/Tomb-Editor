@@ -63,6 +63,23 @@ public sealed record PickedTexture(string? File)
 
     /// <summary>Gets whether a face shows the texture on its back too.</summary>
     public bool IsDoubleSided { get; init; }
+
+    /// <summary>
+    /// Makes an upright texture from a rectangle of a file, with its corners in the order in which the texture panel has them: bottom left, top left, top right and bottom right.
+    /// </summary>
+    /// <param name="file">The full path of the file.</param>
+    /// <param name="x">The left edge in pixels.</param>
+    /// <param name="y">The top edge in pixels.</param>
+    /// <param name="width">The width in pixels.</param>
+    /// <param name="height">The height in pixels.</param>
+    /// <returns>The texture.</returns>
+    public static PickedTexture FromRectangle(string file, float x, float y, float width, float height) => new(file)
+    {
+        Corner1 = new Vector2(x, y + height),
+        Corner2 = new Vector2(x, y),
+        Corner3 = new Vector2(x + width, y),
+        Corner4 = new Vector2(x + width, y + height)
+    };
 }
 
 /// <summary>

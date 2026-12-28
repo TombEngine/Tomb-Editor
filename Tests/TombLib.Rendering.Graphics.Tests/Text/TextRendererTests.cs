@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
@@ -223,6 +224,50 @@ public class TextRendererTests
 
         Assert.IsTrue(reference.Any(value => value != 0));
         CollectionAssert.AreEqual(reference, actual);
+        AssertNoValidationErrors(device);
+    }
+
+    // An editor can show a text at every object of a large level. A frame may take 16 ms; the ceiling leaves room for a build without optimizations on a busy machine.
+    [TestMethod]
+    public void ThousandsOfLabelsTakeAFrameLittleTimeAndNoMemory()
+    {
+        const int Count = 5000;
+        const int WarmUp = 5;
+        const int Frames = 10;
+
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 256, 256);
+        using var renderer = new TextRenderer(device);
+        TextLabel[] labels = [.. Enumerable.Range(0, Count).Select(static number =>
+            TextLabel.World("door " + number, new Vector3(number % 100 / 50.0f - 1.0f, number / 100 / 25.0f - 1.0f, 0.5f), Vector4.One, true, Vector2.Zero, new Vector2(10.0f)))];
+
+        List<double> times = [];
+        long bytes = 0;
+
+        // The buffers grow and the glyphs are drawn in the first frames.
+        for (int frame = -WarmUp; frame < Frames; frame++)
+        {
+            surface.Draw(Vector4.Zero, commands =>
+            {
+                long allocated = GC.GetAllocatedBytesForCurrentThread();
+                long start = Stopwatch.GetTimestamp();
+                var visible = renderer.PrepareVisible(labels, Matrix4x4.Identity, surface.Width, surface.Height);
+
+                renderer.Render(commands, visible, Matrix4x4.Identity, surface.Width, surface.Height);
+
+                if (frame < 0)
+                    return;
+
+                times.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+                bytes += GC.GetAllocatedBytesForCurrentThread() - allocated;
+            });
+        }
+
+        double time = times.Order().ElementAt(Frames / 2);
+
+        Console.WriteLine($"{Count} labels: {time:F2} ms and {bytes / Frames} bytes for a frame");
+        Assert.IsTrue(time < 50.0, $"The labels of a frame take {time:F2} ms.");
+        Assert.IsTrue(bytes / Frames < 1024, $"The labels of a frame take {bytes / Frames} bytes.");
         AssertNoValidationErrors(device);
     }
 

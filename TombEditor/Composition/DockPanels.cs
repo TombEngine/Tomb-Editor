@@ -189,7 +189,7 @@ internal sealed class DockPanels
     /// <summary>Attaches the tool palette of the 3D view.</summary>
     /// <param name="view">The palette.</param>
     public void Attach(ToolboxView view)
-        => view.Attach(Create<ToolboxViewModel>(), Create<GridPaintWpfContextMenu>());
+        => view.Attach(Create<ToolboxViewModel>(), Create<GridPaintWpfContextMenu>(), _services.GetService<ExtensionToolbarButtons>()?.CreateTools() ?? []);
 
     /// <summary>Attaches the toolbox of the object brush.</summary>
     /// <param name="view">The toolbox.</param>

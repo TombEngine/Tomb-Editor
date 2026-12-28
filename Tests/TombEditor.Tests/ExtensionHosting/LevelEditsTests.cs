@@ -1,8 +1,8 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
@@ -29,7 +29,7 @@ public sealed class LevelEditsTests
         [
             ("object gone", static _ => new DeleteObject(new ObjectId(-1)), "The level does not have this object any more."),
             ("object twice", static rig => new DeleteObject(rig.IdOf(rig.Memo)), "The object is named by two changes."),
-            ("trigger", static rig => new DeleteObject(rig.IdOf(rig.Hall.Triggers.Single())), "Triggers, portals and ghost blocks cannot be changed here."),
+            ("trigger", static rig => new DeleteObject(rig.IdOf(rig.Hall.Triggers.Single())), "Portals and triggers have changes of their own, and ghost blocks cannot be changed."),
             ("room gone", static _ => new ChangeRoom(new RoomId(-1)), "The level does not have this room any more."),
             ("room twice", static rig => new ChangeRoom(rig.IdOf(rig.Hall)), "The room is named by two changes."),
             ("room without a name", static rig => new ChangeRoom(rig.IdOf(rig.Attic)) { Name = " " }, "A room needs a name."),
@@ -241,7 +241,7 @@ public sealed class LevelEditsTests
     {
         var sessions = new Moq.Mock<ILevelSessionHost>();
         using var rig = new LevelEditRig();
-        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, sessions.Object);
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), sessions.Object);
 
         Assert.AreEqual("No level is open.", edits.ApplyAsync(new LevelEdit("Tidy up", [])).Result.Reason);
     }
@@ -391,7 +391,7 @@ public sealed class LevelEditsTests
     {
         using var rig = new LevelEditRig();
         var thread = new WaitingDispatcher();
-        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, thread);
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
         var edit = new LevelEdit("Tidy up", [new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 1 }]);
         using var canceled = new CancellationTokenSource();
 
@@ -408,45 +408,6 @@ public sealed class LevelEditsTests
     private static WadSlot Wolf => new(WadObjectKind.Moveable, LevelEditRig.WolfSlot);
 
     private static WadSlot Tree => new(WadObjectKind.Static, LevelEditRig.TreeSlot);
-
-    // A UI thread that is busy until the test lets it go on.
-    private sealed class WaitingDispatcher : IUiDispatcher
-    {
-        private readonly List<Action> _waiting = [];
-
-        public void Run()
-            => _waiting.ForEach(static action => action());
-
-        public bool CheckAccess()
-            => false;
-
-        public Task<T> InvokeAsync<T>(Func<T> callback, CancellationToken cancellationToken = default)
-        {
-            var result = new TaskCompletionSource<T>();
-
-            _waiting.Add(() => result.SetResult(callback()));
-
-            return result.Task;
-        }
-
-        public void VerifyAccess()
-            => throw new NotSupportedException();
-
-        public void Invoke(Action callback)
-            => throw new NotSupportedException();
-
-        public T Invoke<T>(Func<T> callback)
-            => throw new NotSupportedException();
-
-        public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
-            => throw new NotSupportedException();
-
-        public IDisposable Schedule(TimeSpan delay, Action callback)
-            => throw new NotSupportedException();
-    }
 
     private sealed class FailingStatic : StaticInstance, IScaleable
     {

@@ -31,7 +31,8 @@ public static class ExtensionHostingServiceCollectionExtensions
         services.TryAddSingleton<IProgram>(static provider => provider.GetRequiredService<ExtensionProgram>());
         services.TryAddSingleton<IProgramCommands>(static provider => new ProgramCommands(
             provider.GetRequiredService<ExtensionProgram>(), provider.GetRequiredService<CommandHost>, provider.GetRequiredService<ExtensionCommands>,
-            provider.GetService<ILogger<ProgramCommands>>(), provider.GetRequiredService<ExtensionRuns>(), provider.GetService<IProgramActivity>()));
+            provider.GetService<ILogger<ProgramCommands>>(), provider.GetRequiredService<ExtensionRuns>(), provider.GetService<IProgramActivity>(),
+            provider.GetRequiredService<ExtensionEnvironment>().OffersCommand));
         services.TryAddSingleton<CommandStateRequests>();
         services.TryAddSingleton<ICommandStates>(static provider => provider.GetRequiredService<CommandStateRequests>());
         services.TryAddSingleton<ExtensionServicesFactory>();

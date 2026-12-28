@@ -293,7 +293,7 @@ public class GameFlowBuilderTests
 
 	[TestMethod]
 	[DataRow(ScriptBuildTrigger.Command, true)]
-	[DataRow(ScriptBuildTrigger.Agent, false)]
+	[DataRow(ScriptBuildTrigger.Program, false)]
 	public async Task ThePause_WaitsForTheUser_AndNeverHoldsTheBuildOfAnAgent(ScriptBuildTrigger trigger, bool pauses)
 	{
 		using var directories = Directories.Create();

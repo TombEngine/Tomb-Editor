@@ -24,7 +24,9 @@ public static class RoomArea
     /// <param name="useFloor">
     /// Whether new sectors and old border walls inside the area become floors instead of walls. With <see langword="null"/> the sectors move, and the area must not reach past the room.
     /// </param>
-    public static void Resize(Room room, Level level, RectangleInt2 area, int floor = 0, int ceiling = Room.DefaultHeight, bool? useFloor = false)
+    /// <param name="replaced">Hears of each portal, trigger and ghost block that a copy with the new area takes the place of, first the old one.</param>
+    public static void Resize(Room room, Level level, RectangleInt2 area, int floor = 0, int ceiling = Room.DefaultHeight, bool? useFloor = false,
+        Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced = null)
     {
         int numXSectors = area.Width + 1;
         int numZSectors = area.Height + 1;
@@ -84,7 +86,7 @@ public static class RoomArea
 
         // Add sector based objects again
         foreach (var instance in sectorObjects)
-            AddCutToArea(room, level, area, instance);
+            AddCutToArea(room, level, area, instance, replaced);
     }
 
     /// <summary>Adds the part of a portal or a trigger that lies in an area to the room that got the sectors of the area.</summary>
@@ -92,8 +94,10 @@ public static class RoomArea
     /// <param name="level">The level of the room.</param>
     /// <param name="newArea">The area, in the same sector coordinates as the object.</param>
     /// <param name="instance">The object, which stays as it is; the room gets a copy.</param>
+    /// <param name="replaced">Hears of the object and its copy.</param>
     /// <returns><see langword="false"/> when no part of the object lies in the area.</returns>
-    internal static bool AddCutToArea(Room room, Level level, RectangleInt2 newArea, SectorBasedObjectInstance instance)
+    internal static bool AddCutToArea(Room room, Level level, RectangleInt2 newArea, SectorBasedObjectInstance instance,
+        Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced = null)
     {
         // Determine area
         RectangleInt2 instanceNewAreaConstraint = instance.GetValidArea(newArea);
@@ -102,7 +106,11 @@ public static class RoomArea
         RectangleInt2 instanceNewArea = instance.Area.Intersect(instanceNewAreaConstraint) - newArea.Start;
 
         // Add object
-        room.AddObjectAndSingularPortal(level, instance.Clone(instanceNewArea));
+        SectorBasedObjectInstance copy = instance.Clone(instanceNewArea);
+
+        room.AddObjectAndSingularPortal(level, copy);
+        level.ExtensionParts = level.ExtensionParts.Follow(instance, copy);
+        replaced?.Invoke(instance, copy);
         return true;
     }
 }

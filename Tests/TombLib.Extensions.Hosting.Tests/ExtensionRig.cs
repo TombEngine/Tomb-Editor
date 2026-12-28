@@ -64,9 +64,21 @@ internal sealed class ExtensionRig : IDisposable
 
     internal sealed class MemorySettings : IExtensionSettings
     {
+        private IReadOnlyDictionary<string, string> _options = new Dictionary<string, string>();
+
+        public event Action? OptionsChanged;
+
         public IReadOnlyList<string> TurnedOn { get; private set; } = [];
 
-        public IReadOnlyDictionary<string, string> Options { get; set; } = new Dictionary<string, string>();
+        public IReadOnlyDictionary<string, string> Options
+        {
+            get => _options;
+            set
+            {
+                _options = value;
+                OptionsChanged?.Invoke();
+            }
+        }
 
         public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
         {

@@ -20,14 +20,15 @@ public sealed class ExtensionRuns
     /// Begins a run. The async method that calls this belongs to it from here on, with everything that it calls.
     /// </summary>
     /// <param name="commandTitle">The title of the command that runs.</param>
+    /// <param name="owner">What the program runs it for (<see cref="ExtensionRun.Owner"/>), or <see langword="null"/>.</param>
     /// <returns>The run, which ends when it is disposed.</returns>
     /// <remarks>A command that is run by something that may only read may only read too.</remarks>
-    public ExtensionRun BeginCommand(string commandTitle)
+    public ExtensionRun BeginCommand(string commandTitle, object? owner = null)
     {
         // The dots of a title announce a window, which is nothing for a list of steps.
         string title = commandTitle.TrimEnd('.', '\u2026').Trim();
 
-        return Begin(new(title.Length > 0 ? title : commandTitle, isReadOnly: Current is { IsReadOnly: true }, Current));
+        return Begin(new(title.Length > 0 ? title : commandTitle, isReadOnly: Current is { IsReadOnly: true }, Current, owner));
     }
 
     /// <summary>

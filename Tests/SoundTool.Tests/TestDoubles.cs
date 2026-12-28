@@ -41,6 +41,7 @@ internal sealed class MemorySoundToolSettings(SoundToolSettings? initial = null)
 internal sealed class TestDialogs : ISoundToolDialogs
 {
     public Queue<string?> Prompts { get; } = new();
+    public Action? Prompting { get; set; }
     public string? SavePath { get; set; }
     public string? OpenPath { get; set; }
     public string? FolderPath { get; set; }
@@ -81,6 +82,7 @@ internal sealed class TestDialogs : ISoundToolDialogs
     {
         Count();
         PromptRequests++;
+        Prompting?.Invoke();
         return Prompts.Dequeue();
     }
 

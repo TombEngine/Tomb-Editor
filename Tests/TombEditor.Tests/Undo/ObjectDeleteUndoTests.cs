@@ -89,6 +89,22 @@ public class ObjectDeleteUndoTests
     }
 
     [TestMethod]
+    [DataRow(-300.0f)]
+    [DataRow(19.5f * 1024)]
+    [DataRow(30 * 1024.0f)]
+    public void AnObjectInTheOuterWallOrOutsideOfTheRoomComesBack(float place)
+    {
+        using var scenario = new RoomStructureScenario();
+
+        scenario.Camera.Position = new Vector3(place, 0.0f, place);
+        scenario.AssertRoundTrip(() => scenario.Workspace.Get<ObjectDeletion>().Delete([scenario.Camera]));
+        scenario.Workspace.Undo.Undo();
+
+        Assert.AreSame(scenario.Room1, scenario.Camera.Room);
+        Assert.AreSame(scenario.Room3, scenario.TriggerInRoom3.Room);
+    }
+
+    [TestMethod]
     public void DeletedTriggerComesBackAtItsPlaceAndIsDeletedAgainByTheRedo()
     {
         using var scenario = new RoomStructureScenario();

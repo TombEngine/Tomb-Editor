@@ -25,6 +25,30 @@ internal sealed class ExtensionFolder : IDisposable
         }
         """;
 
+    /// <summary>The source of an extension whose command shows <see cref="EnginesAnswer"/> when the program knows the engines.</summary>
+    public const string EnginesCode = """
+        public sealed class Entry(IEngineCatalog engines, IExtensionMessages messages) : IExtension
+        {
+            public void Register(IExtensionRegistration registration)
+                => registration.Add(new ExtensionCommand("Ask", "Ask", _ =>
+                {
+                    string answer = "";
+
+                    foreach (EngineInfo engine in engines.Engines)
+                    {
+                        if (engine.Name is "TR1" or "TR4" or "TR5")
+                            answer += engine.Name + "=" + engine.MaxRooms + " ";
+                    }
+
+                    messages.Show(answer + engines.GetSlots("TR4")[0].Name);
+                    return Task.CompletedTask;
+                }));
+        }
+        """;
+
+    /// <summary>What the command of <see cref="EnginesCode"/> shows: the most rooms of three engines and the name of the first slot of one.</summary>
+    public const string EnginesAnswer = "TR1=1024 TR4=1023 TR5=1023 LARA";
+
     /// <summary>The name of the program that the description files name.</summary>
     public const string Program = "TestProgram";
 
@@ -60,16 +84,23 @@ internal sealed class ExtensionFolder : IDisposable
     /// </summary>
     /// <returns>The id of the extension.</returns>
     public string AddForBothEditors(string name, string program, string source, params string[] references)
+        => AddFor(["TombEditor", "WadTool"], name, program, source, references);
+
+    /// <summary>
+    /// Writes the folder of an extension for several programs. Only the DLL for one of them can be loaded.
+    /// </summary>
+    /// <returns>The id of the extension.</returns>
+    public string AddFor(IReadOnlyList<string> programs, string name, string program, string source, params string[] references)
     {
         string id = "test." + name;
         string folder = AddDescription(name, $$"""
             {
                 "id": "{{id}}", "name": "{{name}}", "version": "1.2", "author": "Someone", "description": "A test.",
-                "programs": { "TombEditor": "{{name}}.TombEditor.dll", "WadTool": "{{name}}.WadTool.dll" }
+                "programs": { {{string.Join(", ", programs.Select(each => $"\"{each}\": \"{name}.{each}.dll\""))}} }
             }
             """);
 
-        foreach (string each in new[] { "TombEditor", "WadTool" })
+        foreach (string each in programs)
         {
             string file = System.IO.Path.Combine(folder, $"{name}.{each}.dll");
 

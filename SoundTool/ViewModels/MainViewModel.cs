@@ -61,14 +61,14 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Gets the sounds that the search shows and the selected one of them, for the list.</summary>
     public FilteredSelection<SoundInfoViewModel> ShownSounds { get; }
 
-    /// <summary>Gets or sets the sounds that are selected in the list. The search can hide some of them.</summary>
-    public IReadOnlyList<SoundInfoViewModel> SelectedSounds { get; set; } = [];
-
     /// <summary>Gets or sets what lists the sounds in the order that the user sees them, or <see langword="null"/> for the order of the ids.</summary>
     public Func<IEnumerable<SoundInfoViewModel>>? GetShownSounds { get; set; }
 
     /// <summary>Gets or sets what takes over the number that is still being typed, before another sound is selected and before the catalog is saved or closed.</summary>
     public Action? CommitInput { get; set; }
+
+    /// <summary>Gets or sets what does the same for something that comes while the user types: a text that is no number yet stays as it is.</summary>
+    public Action? CommitFinishedInput { get; set; }
 
     /// <summary>Gets or sets the action that searches at once for a text that is still typed in the search box.</summary>
     public Action? ApplySearch { get; set; }
@@ -77,6 +77,9 @@ public partial class MainViewModel : ObservableObject
     public IReadOnlyList<LoopBehaviourOption> LoopBehaviours => LoopBehaviourOption.All;
     public bool HasSelection => SelectedSound is not null;
     public bool HasReferenceLevel => _referenceLevel is not null;
+
+    /// <summary>Gets the reference project, whose folders have the samples, or <see langword="null"/> for none. Nothing changes it after it was read.</summary>
+    public Level? ReferenceLevel => _referenceLevel;
     public bool IsDirty => _history.IsDirty;
     public bool CanSave => _currentArchive is null || IsDirty;
     public bool HasRecentFiles => RecentFiles.Count > 0;
@@ -98,6 +101,8 @@ public partial class MainViewModel : ObservableObject
         _history = history;
         _text = text;
         _history.Changed += (_, _) => RefreshSaveState();
+        Sounds.CollectionChanged += (_, _) => RaiseCatalogChanged();
+        ShownSounds.Filtered += () => ChosenSoundsChanged?.Invoke();
         RefreshRecentFiles();
     }
 
@@ -135,19 +140,23 @@ public partial class MainViewModel : ObservableObject
         Run(() => Load(filename));
     }
 
-    public void Save() => SaveArchive(_currentArchive);
+    /// <summary>Saves the catalog to its file, and asks for one when it has none.</summary>
+    /// <returns>How it ended.</returns>
+    public SaveResult Save() => SaveArchive(_currentArchive);
 
-    public void SaveAs() => SaveArchive(null);
+    /// <summary>Asks for a file and saves the catalog to it.</summary>
+    /// <returns>How it ended.</returns>
+    public SaveResult SaveAs() => SaveArchive(null);
 
-    private bool SaveArchive(string? filename)
+    private SaveResult SaveArchive(string? filename)
     {
         CommitInput?.Invoke();
 
         filename ??= _dialogs.SaveFile("Save sound catalog to XML", "XML sound catalog|*.xml", _currentArchive);
         if (filename is null)
-            return false;
+            return SaveResult.Cancelled;
 
-        return Run(() => WriteArchive(filename));
+        return Run(() => WriteArchive(filename)) ? SaveResult.Saved : SaveResult.Failed;
     }
 
     private void WriteArchive(string filename)
@@ -157,6 +166,7 @@ public partial class MainViewModel : ObservableObject
         _history.MarkSaved();
         AddRecent(filename);
         RefreshState();
+        CatalogSaved?.Invoke();
     }
 
     // The catalog changes only once the file is read, so a file that cannot be read leaves it as it was.
@@ -164,6 +174,11 @@ public partial class MainViewModel : ObservableObject
     {
         var archive = WadSounds.ReadFromFile(filename);
 
+        Replace(() => Show(archive, filename));
+    }
+
+    private void Show(WadSounds archive, string filename)
+    {
         ClearSounds();
         foreach (var sound in archive.SoundInfos.OrderBy(sound => sound.Id))
             Add(new SoundInfoViewModel(sound));
@@ -180,12 +195,13 @@ public partial class MainViewModel : ObservableObject
     }
 
     private void Clear()
-    {
-        ClearSounds();
-        _currentArchive = null;
-        ResetHistory(isSaved: true);
-        RefreshState();
-    }
+        => Replace(() =>
+        {
+            ClearSounds();
+            _currentArchive = null;
+            ResetHistory(isSaved: true);
+            RefreshState();
+        });
 
     /// <summary>Asks the user for the id of a new sound and adds it.</summary>
     public void AddSound()
@@ -314,8 +330,8 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        SoundInfoViewModel[] selected = SelectedSounds.Count > 0 ? [.. SelectedSounds.Where(ShownSounds.IsShown)] : SelectedSound is null ? [] : [SelectedSound];
-        if (selected.Length == 0 || !_messages.ShowConfirmation("Do you really want to delete selected sound infos?", "Delete", defaultValue: true))
+        IReadOnlyList<SoundInfoViewModel> selected = ChosenSounds;
+        if (selected.Count == 0 || !_messages.ShowConfirmation("Do you really want to delete selected sound infos?", "Delete", defaultValue: true))
             return;
 
         Remove(selected);
@@ -381,6 +397,7 @@ public partial class MainViewModel : ObservableObject
     {
         _referenceLevel = level;
         RefreshState();
+        ReferenceLevelChanged?.Invoke();
     }
 
     public void AddSample()
@@ -530,6 +547,8 @@ public partial class MainViewModel : ObservableObject
         // The user chooses only sounds that the list shows, so this one is new, or a command or an undo step chose it.
         if (value is not null && !ShownSounds.IsShown(value))
             SearchText = string.Empty;
+
+        ChosenSoundsChanged?.Invoke();
     }
 
     private bool ConfirmDiscard()
@@ -540,7 +559,7 @@ public partial class MainViewModel : ObservableObject
             return true;
 
         var result = _messages.ShowConfirmation("Save changes to the current catalog?", "Unsaved changes", 1, 0, -1, 1);
-        return result == 0 || result == 1 && SaveArchive(_currentArchive);
+        return result == 0 || result == 1 && SaveArchive(_currentArchive) is SaveResult.Saved;
     }
 
     private WadSounds CreateArchive()
@@ -622,6 +641,8 @@ public partial class MainViewModel : ObservableObject
     {
         if (ReferenceEquals(sender, SelectedSound))
             ResolveSamples();
+
+        RaiseCatalogChanged();
     }
 
     // The title, the status and the availability of Save follow the history, which says whether the catalog is at the state of the file.

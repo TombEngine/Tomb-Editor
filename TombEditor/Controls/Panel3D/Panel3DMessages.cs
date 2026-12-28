@@ -3,6 +3,7 @@
 using Cursors = System.Windows.Input.Cursors;
 using System;
 using TombEditor.Documents;
+using TombEditor.ExtensionHosting;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Selection;
@@ -53,6 +54,7 @@ internal partial class Panel3D
             .On<FlyModeToggledMessage>(static (view, _) => view._brushWheelRemainder = 0)
             .On<SelectionHiddenChangedMessage>(static (view, _) => view.RedrawLevel())
             .On<SectorColoringChangedMessage>(static (view, _) => view.OnSectorColoringChanged())
+            .On<LevelLabelsChangedMessage>(static (view, _) => view.RedrawLevel())
             .On<ShellActivatedMessage>(static (view, _) => view.RedrawLevel());
 
     // The 2D map covers the view, so a change of the level needs no frame there; the change of the mode asks for one.

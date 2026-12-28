@@ -62,6 +62,36 @@ public class LevelBuildTests
 	}
 
 	[TestMethod]
+	public async Task TheEndOfTheBuildsTellsHowTheOneThatWasAskedForLastEnded()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+
+		Assert.IsNull(await page.Build.WhenIdleAsync(), "Nothing was built.");
+
+		await page.Build.RebuildAllAsync();
+		Assert.AreEqual(BuildOutcome.Succeeded, (await page.Build.WhenIdleAsync())?.Outcome);
+
+		using (session.BeginOperation("Update"))
+			await page.Build.RebuildAllAsync();
+
+		Assert.IsNull(await page.Build.WhenIdleAsync(), "The project is busy, so the build did not start.");
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		await page.Build.RebuildLevelAsync(Row(page, "Moss Garden"));
+		await page.Build.RebuildLevelAsync(Row(page, "Salt Cellar"));
+
+		Task<BuildResult?> end = page.Build.WhenIdleAsync();
+
+		page.Build.CancelBuildCommand.Execute(null);
+		Assert.AreEqual(BuildOutcome.Canceled, (await end)?.Outcome);
+		Assert.IsFalse(page.Build.IsBuilding);
+
+		File.Delete(Path.Combine(Row(page, "Moss Garden").Level.Directory, "Moss Garden.prj2"));
+		await page.Build.RebuildLevelAsync(Row(page, "Moss Garden"));
+		Assert.AreEqual(BuildOutcome.NothingToBuild, (await page.Build.WhenIdleAsync())?.Outcome);
+	}
+
+	[TestMethod]
 	public async Task RebuildAllBuildsEveryLevelInTheOrderOfTheList()
 	{
 		(_, LevelManagerPageViewModel page) = await OpenAsync();

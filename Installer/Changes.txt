@@ -62,6 +62,9 @@ All tools:
 Tomb Editor - new features:
  * Added extensions: programs of other authors that add commands to Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu, in the command palette
    and in the list of keyboard shortcuts. They can be put into the toolbar. Extensions can have options of their own and can work with each other.
+   They can read the open level and change its rooms, portals, objects, triggers, sectors and textures, which undo takes back like work by hand.
+   They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts and colored sectors there.
+   They can keep data of their own in the level file, such as notes of rooms. It stays in the file when the extension is not there, and a message names the missing extension.
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
  * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, for item properties and for renaming objects.
@@ -81,6 +84,7 @@ Tomb Editor - new features:
  * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
  * Added a toolbar button that points the arrows of the gizmo along the selected object as it is turned, instead of along the grid.
  * Added a line beside the gizmo that tells how far a drag has moved, turned or scaled the object.
+ * Added the time of a camera above it while it is dragged on the Flyby Timeline.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.
  * Added a Gameplay page to the level settings with player movement values and jump heights. They are reference numbers and do not change the game.
@@ -95,6 +99,7 @@ Tomb Editor - changes and improvements:
  * Changed the lighting mode of the 3D view to show the light at portals as the game does: it fades from one room to the other.
  * Changed the lighting mode of the 3D view to show room light above 1.0 as each game engine draws it.
  * Added "Show room lights on objects" to the View menu, for the lighting mode of the 3D view: moveables, merged static meshes, imported geometry that is calculated from the room lights, and the static meshes that Tomb Engine lights are lit as in the game. It is off at first.
+ * TR4, TRNG and TR5: the 3D view now shows teeth spikes in the direction and at the place that their OCB gives them in the game.
  * Changed the default speed of fly mode from 5 to 15. The settings of an earlier version keep their speed.
  * Improved the 2D map, which now follows the theme. The old light look is still a choice.
  * Changed the lists of object files, sound catalogs and sample paths in the level settings: rows are moved with the Move up and Move down buttons only, not by dragging.
@@ -144,6 +149,7 @@ Tomb Editor - fixes:
  * Fixed "Resize room" keeping a wall portal in the middle of a room that grows past it, and asking about lost portals when none are lost.
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
  * Fixed "Add ghost blocks to selected area" saying that there already are some when the area is full of walls.
+ * Fixed undo not bringing back a deleted object that stood in the outer wall on the east or north side, or outside of its room.
  * Fixed undo after dragging rooms in the depth bar moving them back by the wrong height.
  * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
@@ -249,7 +255,8 @@ Tomb Editor - TombEngine and TRX:
  * Added a warning for TombEngine levels with more than 8192 sound samples, and turned off the unused font setting.
 
 WadTool:
- * Added extensions, as in Tomb Editor. Both programs use the same folder, and one extension can serve both. Each program has its own list of the extensions that are turned on.
+ * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
+   They can keep data of their own in the wad file, such as whose work a model is.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
@@ -296,11 +303,16 @@ WadTool:
 
 SoundTool:
  * Added undo and redo.
+ * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read the open catalog, find its sample
+   files, change its sounds as one undo step, and add commands to the context menu of the sounds.
  * Added changing the ID of a sound from the menus.
  * Fixed unreadable text catalogs not being reported.
 
 TombIDE:
  * Added several open projects at once, a start page, a Command Center, Back and Forward buttons and a keyboard shortcut window.
+ * Added extensions, as in Tomb Editor. They are turned on with Extensions in the Help menu, and their commands are in the new Extensions menu of the title bar and in the list of
+   keyboard shortcuts. They are something else than the plugins of a TRNG project.
+   Extensions can list the open projects with their levels, open and close projects, start the game, stop a game that TombIDE started, and find its logs.
  * Changed the windows for projects, levels, plugins, engine updates and publishing to a new design.
  * Changed the Utilities page to a Game page, which sets the icon, launcher name, splash screen, title logo, menu image and loading screens.
  * Added a way to open the game log from the Game page and the Command Center.

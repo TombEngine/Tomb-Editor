@@ -4,6 +4,7 @@ using TombIDE.Hosting;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.Tests.Infrastructure;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services;
@@ -310,7 +311,7 @@ public class ShellShortcutsTests
 
 			var store = new ShellKeyBindingOverrideStore(file);
 			var keys = new WorkbenchKeyBindingsFactory(host, [contributor], new NoEditor(), file, overridesStore: store);
-			var sources = new ShellShortcutSources(() => keys, () => parts.Shell.Commands, () => null, new LocalizationService());
+			var sources = new ShellShortcutSources(() => keys, () => parts.Shell.Commands, () => new ExtensionCommands([]), () => null, new LocalizationService());
 
 			// The start refuses the file. The table opens and reads the file again, which the service refuses once more, so the refusal stays.
 			Assert.IsNotNull(WpfTestHost.Await(keys.GetAsync()).RejectionReason);

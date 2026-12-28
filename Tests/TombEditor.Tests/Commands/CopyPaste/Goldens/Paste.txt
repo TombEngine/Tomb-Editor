@@ -14,10 +14,10 @@
   returns clipboard objects
   selected rooms [Room 1] object nothing sectors none action none
 == a trigger over sectors
+  UndoStackChanged
   HasUnsavedChangesChanged
   ObjectChanged Add TriggerInstance in Room 1
   RoomSectorPropertiesChanged Room 1
-  UndoStackChanged
   returns clipboard objects
   undo steps 1, newest 'Change objects'
   selected rooms [Room 1] object nothing sectors <2, 2> to <3, 4> action none

@@ -24,6 +24,14 @@ public static class PortalCandidates
     /// <param name="area">The sectors of the portal, in the coordinates of the room.</param>
     /// <returns>The direction and the room of each candidate.</returns>
     public static List<Tuple<PortalDirection, Room>> Find(Level level, Room room, RectangleInt2 area)
+        => Find(level.ExistingRooms, room, area);
+
+    /// <summary>Finds which of some rooms a portal over an area of a room could lead to, as <see cref="Find(Level, Room, RectangleInt2)"/> does for all rooms of a level.</summary>
+    /// <param name="neighborRooms">The rooms to look at.</param>
+    /// <param name="room">The room of the portal.</param>
+    /// <param name="area">The sectors of the portal, in the coordinates of the room.</param>
+    /// <returns>The direction and the room of each candidate.</returns>
+    public static List<Tuple<PortalDirection, Room>> Find(IEnumerable<Room> neighborRooms, Room room, RectangleInt2 area)
     {
         // Check vertical space
         int floorLevel = int.MaxValue;
@@ -46,7 +54,7 @@ public static class PortalCandidates
                         if (!room.Sectors[x, z].IsAnyWall)
                             couldBeFloorCeilingPortal = true;
 
-            foreach (var neighborRoom in level.ExistingRooms)
+            foreach (var neighborRoom in neighborRooms)
             {
                 // Don't make a portal to the room itself
                 // Don't list alternate rooms as seperate candidates

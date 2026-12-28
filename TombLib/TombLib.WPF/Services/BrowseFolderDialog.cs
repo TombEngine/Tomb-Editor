@@ -6,6 +6,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using System.Windows.Interop;
 using TombLib.Services;
 
 namespace TombLib.WPF.Services;
@@ -47,7 +48,17 @@ public class BrowseFolderDialog : IDisposable
 
             using var block = new ThreadWindowsBlock(owner?.Handle ?? IntPtr.Zero);
 
-            return dialog.Show(owner?.Handle ?? IntPtr.Zero) == NativeMethods.S_OK && ReadSelection(dialog);
+            // The thread is told that a modal window is open, as the file dialogs of WPF tell it.
+            ComponentDispatcher.PushModal();
+
+            try
+            {
+                return dialog.Show(owner?.Handle ?? IntPtr.Zero) == NativeMethods.S_OK && ReadSelection(dialog);
+            }
+            finally
+            {
+                ComponentDispatcher.PopModal();
+            }
         }
         finally
         {

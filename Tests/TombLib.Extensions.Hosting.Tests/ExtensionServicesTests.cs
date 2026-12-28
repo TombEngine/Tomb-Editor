@@ -50,6 +50,29 @@ public sealed class ExtensionServicesTests
     }
 
     [TestMethod]
+    public void AnExtensionHearsOnceOfTheOptionsThatChangedTogether_AndNotOfThoseOfOthers()
+    {
+        using var rig = new Rig();
+        IExtensionOptions options = rig.Get<IExtensionOptions>();
+        var heard = new List<(bool, double)>();
+
+        options.Changed += static () => throw new InvalidOperationException("No disk.");
+        options.Changed += () => heard.Add((options.Get(s_switch), options.Get(s_number)));
+
+        rig.Store((s_switch, false), (s_number, 7.5));
+        CollectionAssert.AreEqual(new[] { (false, 7.5) }, heard);
+        StringAssert.Contains(rig.Program.Messages.All.Single().Text, "No disk.");
+
+        rig.Store((s_switch, false), (s_number, 7.5));
+        rig.Program.Settings.Options = ExtensionOptionValues.Write(rig.Program.Settings.Options, [("Test.One.More", s_number, 3.0), ("Test.Other", s_switch, false)]);
+        Assert.AreEqual(1, heard.Count);
+
+        // The defaults are not stored, so nothing is left for this one.
+        rig.Store((s_switch, true), (s_number, 2.5));
+        CollectionAssert.AreEqual(new[] { (false, 7.5), (true, 2.5) }, heard);
+    }
+
+    [TestMethod]
     [DataRow("exported", "statics")]
     [DataRow("exported", "null")]
     [DataRow("number", "11")]

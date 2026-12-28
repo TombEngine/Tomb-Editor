@@ -1,4 +1,5 @@
 using DarkUI.WPF.CustomControls;
+using Nickelony.Toolkit.KeyBindings;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -13,6 +14,7 @@ using TombIDE.Studio;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Keys;
 using static TombIDE.Tests.Infrastructure.VisualTree;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
@@ -317,13 +319,19 @@ public class ScriptPageViewTests
 
 		_ = host.Register(contributor);
 
-		Assert.IsTrue(host.CanRun(ShellCommandIds.GoToAnything), "No focus in a studio: the key of the shell works.");
-		Assert.IsTrue(host.CanRun(ShellCommandIds.LaunchGame) == parts.Shell.LaunchGameCommand.CanExecute(null));
+		Dictionary<string, WorkbenchKeyBinding> keys = contributor.CreateKeyBindings(PrimaryModifierProfile.ForCurrentPlatform).ToDictionary(static key => key.CommandId);
+
+		bool HasKey(string commandId)
+			=> keys[commandId].AreKeysAvailable!();
+
+		Assert.IsTrue(HasKey(ShellCommandIds.GoToAnything), "No focus in a studio: the key of the shell works.");
+		Assert.IsTrue(HasKey(ShellCommandIds.LaunchGame));
 
 		focused = editor;
 
-		Assert.IsFalse(host.CanRun(ShellCommandIds.GoToAnything), "The studio has the key while the focus is in it, and the key falls through to the editor.");
-		Assert.IsFalse(host.CanRun(ShellCommandIds.LaunchGame), "The studio has F4 first; the fall-through gives the shell what it lets through.");
+		Assert.IsFalse(HasKey(ShellCommandIds.GoToAnything), "The studio has the key while the focus is in it, and the key falls through to the editor.");
+		Assert.IsFalse(HasKey(ShellCommandIds.LaunchGame), "The studio has F4 first; the fall-through gives the shell what it lets through.");
+		Assert.IsTrue(host.CanRun(ShellCommandIds.LaunchGame) == parts.Shell.LaunchGameCommand.CanExecute(null), "The rule is for the key alone.");
 
 		GC.KeepAlive(surface);
 	});
