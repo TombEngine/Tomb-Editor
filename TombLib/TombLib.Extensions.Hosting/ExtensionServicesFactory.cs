@@ -44,7 +44,7 @@ public sealed class ExtensionServicesFactory(
         };
 
         foreach (ExtensionService service in programServices)
-            services.Add(service.Type, service.GetFor(manifest.Name));
+            services.Add(service.Type, service.GetFor(manifest));
 
         foreach ((Type type, object service) in shares.SelectMany(static share => share.Services))
             services.Add(type, service);

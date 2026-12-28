@@ -13,8 +13,9 @@ using TombLib.Extensions.Hosting;
 namespace TombEditor.ExtensionHosting;
 
 /// <summary>
-/// Applies the edits of the extensions to the open level.
+/// Applies the edits of one extension to the open level.
 /// </summary>
+/// <param name="extension">The extension.</param>
 /// <param name="sessions">Gives the open level.</param>
 /// <param name="level">Knows the revision of the level.</param>
 /// <param name="ids">Numbers the objects.</param>
@@ -27,6 +28,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="strokes">Knows whether the user is drawing with a tool of an extension.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
 internal sealed class LevelEdits(
+    ExtensionManifest extension,
     ILevelSessionHost sessions,
     IOpenLevel level,
     LevelIds ids,
@@ -71,7 +73,7 @@ internal sealed class LevelEdits(
 
         try
         {
-            LevelEditPlan plan = check.Value.Check(edit);
+            LevelEditPlan plan = check.Value.Check(edit, extension);
 
             if (!Run(run?.Title ?? edit.Title, plan, stroke?.Step ?? (object?)run))
                 return new LevelEditOutcome(LevelEditOutcomeKind.Unchanged, level.Revision) { MissingFaces = plan.MissingFaces };

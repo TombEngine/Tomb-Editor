@@ -28,8 +28,10 @@ internal static class WadChangeSize
     /// <param name="objects">The slots that changed.</param>
     /// <param name="meshes">The meshes that changed in place.</param>
     /// <param name="animatedSets">The change of the animated texture sets, or <see langword="null"/> when they did not change.</param>
+    /// <param name="extensionParts">The change of what the extensions keep in the file, or <see langword="null"/> when that did not change.</param>
     /// <returns>The estimate.</returns>
-    public static long Estimate(Wad2 wad, IReadOnlyList<ObjectChange> objects, IReadOnlyList<(MeshState Before, MeshState After)> meshes, AnimatedSetsChange? animatedSets)
+    public static long Estimate(
+        Wad2 wad, IReadOnlyList<ObjectChange> objects, IReadOnlyList<(MeshState Before, MeshState After)> meshes, AnimatedSetsChange? animatedSets, ExtensionPartsChange? extensionParts)
     {
         long bytes = EntryOverhead;
         var held = new HashSet<IWadObject>(GetObjects(wad), ReferenceEqualityComparer.Instance);
@@ -73,6 +75,9 @@ internal static class WadChangeSize
                     candidates.Add(texture);
             }
         }
+
+        if (extensionParts is not null)
+            bytes += extensionParts.Before.GetSizeWithout(extensionParts.After);
 
         if (candidates.Count == 0)
             return bytes;

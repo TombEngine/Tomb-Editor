@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Composition;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
@@ -92,7 +93,7 @@ internal sealed class LevelEditRig : IDisposable
 
     public BusyUser User { get; } = new();
 
-    public ILevelEdits Edits => _services.GetRequiredService<ILevelEdits>();
+    public ILevelEdits Edits => _services.GetForExtension<ILevelEdits>();
 
     public IOpenLevel Extension => _services.GetRequiredService<IOpenLevel>();
 

@@ -161,3 +161,32 @@ public sealed record ChangeSector(RoomId Room, int X, int Z) : LevelChange
     /// </summary>
     public IReadOnlyList<FaceTexture>? Textures { get; init; }
 }
+
+/// <summary>
+/// Changes what the extension keeps in the level file, which <see cref="IOwnLevelData"/> reads. An edit can do it once.
+/// </summary>
+/// <param name="Data">The data, which replaces what was there with its lists, or <see langword="null"/> to keep nothing any more.</param>
+/// <remarks>
+/// <para>
+/// The edit goes to the level that is open then. When the data was read and the work took a while, give the edit the <see cref="LevelEdit.ExpectedRevision"/> from before the reading, so it is refused when the user
+/// has opened another level since.
+/// </para>
+/// <para>
+/// A room or an object in the lists stays the same one when the level is saved, opened again, or changed: also a room that was turned, and a portal or a trigger that was cut with its room. A room that was merged into
+/// another one means that one then. A deleted one is gone, and an undo of the delete brings it back. A copy is another one, and so is an object that was cut and pasted.
+/// </para>
+/// </remarks>
+/// <example>
+/// Notes for rooms, where a note names its room by the place in the list:
+/// <code>
+/// new ChangeOwnData(ExtensionData.FromText(1, JsonSerializer.Serialize(notes.Select(note => note.Text)))) { Rooms = [.. notes.Select(note => note.Room)] }
+/// </code>
+/// </example>
+public sealed record ChangeOwnData(ExtensionData? Data) : LevelChange
+{
+    /// <summary>Gets the rooms that the data names, also ones that the same edit adds. A <see langword="null"/> keeps the place of a room that is gone.</summary>
+    public IReadOnlyList<RoomId?> Rooms { get; init; } = [];
+
+    /// <summary>Gets the objects, portals and triggers that the data names, also ones that the same edit adds. A <see langword="null"/> keeps the place of one that is gone.</summary>
+    public IReadOnlyList<ObjectId?> Objects { get; init; } = [];
+}

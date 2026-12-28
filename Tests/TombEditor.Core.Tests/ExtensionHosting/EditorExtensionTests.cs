@@ -42,7 +42,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton(ExtensionService.Create<IOpenLevel>(level))
             .AddSingleton(ExtensionService.Create<ILevelHistory>(new NoHistory()))
-            .AddSingleton(static provider => ExtensionService.CreateForEach<ILevelBuilds>(new LevelBuilds(provider.GetRequiredService<ExtensionNotices>()).For))
+            .AddSingleton(static provider => ExtensionService.CreateForEach<ILevelBuilds>(extension => new LevelBuilds(provider.GetRequiredService<ExtensionNotices>()).For(extension.Name)))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();
@@ -219,7 +219,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(notifications))
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton<LevelBuilds>()
-            .AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For))
+            .AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();
@@ -287,7 +287,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(new RecordedNotifications()))
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton<LevelBuilds>()
-            .AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For))
+            .AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();

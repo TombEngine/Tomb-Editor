@@ -4,7 +4,7 @@ using TombLib.Extensions;
 namespace TombEditor.Extensions;
 
 /// <summary>
-/// Names an object while the editor runs, also after it was deleted and the delete undone. The number says nothing else, is not saved with the level and is never given twice.
+/// Names an object while the editor runs, also after it was deleted and the delete undone. The number says nothing else, is not saved with the level (<see cref="ChangeOwnData.Objects"/> is for that) and is never given twice.
 /// </summary>
 /// <param name="Number">The number.</param>
 public readonly record struct ObjectId(long Number)

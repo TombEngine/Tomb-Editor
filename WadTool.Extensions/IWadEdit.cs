@@ -54,6 +54,12 @@ public interface IWadEdit
     /// <exception cref="ArgumentException">The slot is not for a static, or the mesh is not one that WadTool has read.</exception>
     /// <exception cref="InvalidOperationException">The mesh was read for a wad of an engine with other textures. Read it again.</exception>
     void SetMesh(WadSlot slot, IWadMesh mesh);
+
+    /// <summary>
+    /// Changes what the extension keeps in the file of the wad, which <see cref="IOwnWadData"/> reads.
+    /// </summary>
+    /// <param name="data">The data, which replaces what was there, or <see langword="null"/> to keep nothing any more.</param>
+    void SetOwnData(ExtensionData? data);
 }
 
 /// <summary>

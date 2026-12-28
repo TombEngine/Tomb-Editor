@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Extensions;
 using TombEditor.Tests.ExtensionHosting;
 using TombLib.LevelData;
@@ -52,7 +53,7 @@ public sealed class ViewportToolSectorTests
         {
             IServiceProvider provider = view.Rig.Provider;
 
-            services = new Services(provider.GetRequiredService<IOpenLevel>(), provider.GetRequiredService<ILevelEdits>(), provider.GetRequiredService<ILevelPicks>());
+            services = new Services(provider.GetRequiredService<IOpenLevel>(), provider.GetForExtension<ILevelEdits>(), provider.GetRequiredService<ILevelPicks>());
 
             string before = view.Save();
             string drawnBefore = Draw(view);
