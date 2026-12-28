@@ -73,7 +73,7 @@ internal sealed class ProjectGame(ShellViewModel shell, ProjectOpening opening, 
 
 		try
 		{
-			GameLaunchDecision decision = await game.StartAsync(session).ConfigureAwait(true);
+			GameLaunchDecision decision = await game.StartAsync(session, cancellationToken).ConfigureAwait(true);
 
 			return decision.Status switch
 			{

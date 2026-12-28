@@ -4,7 +4,7 @@ using System.Numerics;
 namespace TombEditor.Extensions;
 
 /// <summary>
-/// Names a room while the editor runs. The number says nothing else, is not saved with the level and is never given twice.
+/// Names a room while the editor runs. The number says nothing else, is not saved with the level (<see cref="ChangeOwnData.Rooms"/> is for that) and is never given twice.
 /// </summary>
 /// <param name="Number">The number.</param>
 public readonly record struct RoomId(long Number)

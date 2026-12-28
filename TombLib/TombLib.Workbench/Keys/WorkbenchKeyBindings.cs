@@ -14,13 +14,13 @@ namespace TombLib.Workbench.Keys;
 
 /// <summary>
 /// Maps key strokes to the commands of the <see cref="CommandHost"/>: one catalog of default bindings, one persisted override
-/// file, and two dispatcher tiers (editor, then global) that a window feeds with every key press.
+/// file, and three dispatcher tiers (editor, outside text, then global) that a window feeds with every key press.
 /// </summary>
 /// <remarks>
 /// <para>
 /// A tier consumes a stroke only for a command that can run, so an unavailable command lets the stroke fall through to the next
 /// tier and, past the last one, to the control that has the focus. The editor tier answers every command while an editor has the
-/// keyboard focus. The global tier answers the commands declared <see cref="KeyScope.Global"/> wherever the focus is.
+/// keyboard focus. The next one answers the commands declared <see cref="KeyScope.OutsideText"/> while the focus is not in a text. The global tier answers the commands declared <see cref="KeyScope.Global"/> wherever the focus is.
 /// </para>
 /// <para>
 /// Bindings by position (<see cref="KeyStrokeKind.Position"/>) read the keyboard layout through <see cref="ObserveLayout"/>; the
@@ -35,7 +35,7 @@ namespace TombLib.Workbench.Keys;
 /// the reason, and then it is saved.
 /// </para>
 /// <para>
-/// One chord belongs to one command, in both tiers: there is a single catalog of the default bindings of the whole application, so
+/// One chord belongs to one command, in all tiers: there is a single catalog of the default bindings of the whole application, so
 /// two declarations of the same chord, from any two contributors, make <see cref="CreateAsync(CommandHost, IEnumerable{WorkbenchKeyBinding}, string, IEditorFocusProbe, WorkbenchKeyBindingsOptions?, CancellationToken)"/>
 /// throw an <see cref="ArgumentException"/> that names both commands. A key that means different things in different places (F2
 /// for rename in the editor and in the explorer, Delete) is one command that dispatches by the focus
@@ -428,6 +428,7 @@ public sealed partial class WorkbenchKeyBindings
             .Where(static binding => binding.AreKeysAvailable is not null)
             .ToDictionary(static binding => binding.CommandId, static binding => binding.AreKeysAvailable!, StringComparer.Ordinal);
         HashSet<string> globalCommands = [.. bindings.Where(static binding => binding.Scope is KeyScope.Global).Select(static binding => binding.CommandId)];
+        HashSet<string> outsideTextCommands = [.. bindings.Where(static binding => binding.Scope is KeyScope.OutsideText).Select(static binding => binding.CommandId)];
         var catalog = new KeyBindingCatalog([.. bindings.Select(static binding => binding.ToDescriptor())]);
 
         // The service takes its layout source when it is created, and the window that the source observes is created later.
@@ -447,6 +448,7 @@ public sealed partial class WorkbenchKeyBindings
         var chain = new KeyBindingDispatcherChain(
         [
             new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => editorFocus.IsEditorFocused && CanRun(commandId), host.Start)),
+            new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => outsideTextCommands.Contains(commandId) && !editorFocus.IsTextFocused && CanRun(commandId), host.Start)),
             new KeyBindingDispatcher(service, new KeyBindingDispatcherHooks(commandId => globalCommands.Contains(commandId) && CanRun(commandId), host.Start))
         ]);
 

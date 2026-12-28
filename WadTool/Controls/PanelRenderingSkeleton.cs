@@ -183,8 +183,12 @@ public class PanelRenderingSkeleton : RenderingPanel
                 viewport.Lines.AddBox(bounds, selected.GlobalTransform, 0xFF00FF00);
 
             var anchor = SelectedCenter - Vector3.UnitY * 128.0f;
-            string label = $"Name: {selected.Bone.Name}\nLocal offset: {selected.Bone.Translation}{GizmoDragText.Moved(_gizmo)}";
-            viewport.AddLabel(TextLabel.World(label, anchor, Vector4.One, true, Vector2.Zero));
+
+            // The words about the drag have a line of their own, because the view of the first size is narrower than both together.
+            string moved = GizmoDragText.Moved(_gizmo).Trim();
+            string label = $"Name: {selected.Bone.Name}\nLocal offset: {selected.Bone.Translation}{(moved.Length == 0 ? string.Empty : "\n" + moved)}";
+
+            viewport.AddLabel(TextLabel.World(label, anchor, Vector4.One, true, Vector2.Zero, staysInView: true));
         }
 
         var gizmo = DrawGizmo && SelectedNode is not null ? _gizmo : null;

@@ -25,11 +25,13 @@ public sealed class GameSteps(IGameLauncher launcher, IGameStopper stopper, IShe
 	/// Starts the game of a project when nothing keeps it from starting, after what a page kept back for a moment was written: the game reads the files of the project.
 	/// </summary>
 	/// <param name="session">The project.</param>
+	/// <param name="cancellationToken">Keeps the game from starting, also while the pages write.</param>
 	/// <returns>The decision of the launcher; the game was started when its status is <see cref="GameLaunchStatus.Ready"/>.</returns>
 	/// <exception cref="ProcessStartException">Windows could not start the program; the reason is logged.</exception>
-	public async Task<GameLaunchDecision> StartAsync(ProjectSessionViewModel session)
+	public async Task<GameLaunchDecision> StartAsync(ProjectSessionViewModel session, CancellationToken cancellationToken = default)
 	{
 		await session.FlushPendingWorkAsync().ConfigureAwait(true);
+		cancellationToken.ThrowIfCancellationRequested();
 
 		GameLaunchDecision decision;
 

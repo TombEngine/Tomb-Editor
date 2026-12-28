@@ -44,6 +44,24 @@ public class WorkbenchKeyBindingsTests
     }
 
     [TestMethod]
+    public async Task Dispatch_LeavesACommandOutsideTextToTheTextThatHasTheFocus()
+    {
+        var kit = new KeyTestKit { CommentScope = KeyScope.OutsideText };
+        WorkbenchKeyBindings keys = await kit.CreateAsync();
+
+        kit.Focus.IsEditorFocused = false;
+        kit.Focus.IsTextFocused = true;
+
+        Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(KeyTestKit.F6));
+        Assert.AreEqual(0, kit.RunsOf("edit.comment"));
+
+        kit.Focus.IsTextFocused = false;
+
+        Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(KeyTestKit.F6));
+        Assert.AreEqual(1, kit.RunsOf("edit.comment"));
+    }
+
+    [TestMethod]
     public async Task Dispatch_LetsAnUnavailableCommandFallThroughInEveryTier()
     {
         var kit = new KeyTestKit { EditorCommandAvailable = false };

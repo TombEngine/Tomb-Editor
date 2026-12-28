@@ -277,5 +277,6 @@ namespace TombLib.LevelData.IO
         /****/public static readonly ChunkId MovementJumpGrabRise = ChunkId.FromString("TeJumpGrabRise");
         /**/public static readonly ChunkId LaraCanCrawl = ChunkId.FromString("TeLaraCanCrawl"); // Only when the builder chose it
         /**/public static readonly ChunkId OnlySquareSurfaces = ChunkId.FromString("TeOnlySquareSurfaces"); // Only when it is on
+        public static readonly ChunkId ExtensionData = ChunkId.FromString("TeExtensionData"); // Only when an extension keeps something in the level, see ExtensionParts
     }
 }

@@ -67,3 +67,9 @@ public sealed record SetStatic(WadSlot Slot) : WadChange
     /// <summary>Gets whether the box to collide with and the box to see the static by stay as they are when it gets a mesh. Without it, both get the size of the mesh. A new static has none to keep.</summary>
     public bool KeepBoxes { get; init; }
 }
+
+/// <summary>
+/// Changes what the extension keeps in the file of the wad, which <see cref="IOwnWadData"/> reads. An edit can do it once.
+/// </summary>
+/// <param name="Data">The data, which replaces what was there, or <see langword="null"/> to keep nothing any more.</param>
+public sealed record SetOwnData(ExtensionData? Data) : WadChange;

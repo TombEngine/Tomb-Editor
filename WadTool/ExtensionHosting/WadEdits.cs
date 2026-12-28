@@ -78,7 +78,7 @@ internal sealed class WadEdits(
             if (edit.Changes.OfType<CopyObjects>().Any(change => !wads.IsOpen(change.From)))
                 return Refuse(RefusalKind.NothingOpen, "ExtensionEditNoSource");
 
-            var plan = new WadEditPlan(edit.Changes, content, text);
+            var plan = new WadEditPlan(edit.Changes, extension, content, text);
             string title = run?.Title ?? extension.Name + ": " + edit.Title;
             bool isChanged = notices.ChangeAs(extension.Id, () => history.RunWhole(title, plan.Apply, () => Announce(plan), plan.Lit, WadMeshParts.Lighting, run));
 

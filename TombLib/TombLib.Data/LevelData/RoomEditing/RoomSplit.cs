@@ -117,7 +117,10 @@ public static class RoomSplit
                 room.RemoveObjectAndSingularPortalAndKeepAlive(level, portal);
                 RectangleInt2 validPortalArea = portal.GetValidArea(area);
                 foreach (PortalInstance splitPortal in portal.SplitIntoRectangles(pos => !validPortalArea.Contains(pos), new VectorInt2()))
+                {
                     room.AddObjectAndSingularPortal(level, splitPortal);
+                    level.ExtensionParts = level.ExtensionParts.Follow(portal, splitPortal);
+                }
                 RoomArea.AddCutToArea(newRoom, level, area, portal);
             }
             foreach (PositionBasedObjectInstance instance in room.Objects.ToList())

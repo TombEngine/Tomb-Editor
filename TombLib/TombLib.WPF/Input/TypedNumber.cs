@@ -18,6 +18,18 @@ public static class TypedNumber
     public static void Commit()
         => Commit(Keyboard.FocusedElement as DependencyObject);
 
+    /// <summary>
+    /// Takes over the number of the box that has the keyboard focus, and leaves a text alone that is no number yet, such as a minus sign. It is for a change that comes while the user types, which goes
+    /// on afterwards.
+    /// </summary>
+    public static void CommitFinished()
+    {
+        var focused = Keyboard.FocusedElement as DependencyObject;
+
+        if (focused.FindVisualAncestorOrSelf<NumericUpDown>() is { HasNumberText: true })
+            Commit(focused);
+    }
+
     /// <summary>Takes over the number of the box that an element belongs to.</summary>
     /// <param name="element">The element, which may be in no number box.</param>
     public static void Commit(DependencyObject? element)

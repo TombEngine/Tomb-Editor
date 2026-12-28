@@ -26,6 +26,9 @@ public interface WadTool.Extensions.IOpenWads
     Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
     event Func<WadNotice, Task> Saved
 
+public interface WadTool.Extensions.IOwnWadData
+    Task<ExtensionData?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
+
 public interface WadTool.Extensions.IWadEdits
     Task<WadEditOutcome> ApplyAsync(WadEdit edit, CancellationToken cancellationToken = default(CancellationToken))
 
@@ -64,6 +67,10 @@ public sealed record WadTool.Extensions.SetLighting : WadChange
     public SetLighting(WadSlot Slot, WadLighting Lighting)
     public WadLighting Lighting { get; init; }
     public WadSlot Slot { get; init; }
+
+public sealed record WadTool.Extensions.SetOwnData : WadChange
+    public SetOwnData(ExtensionData? Data)
+    public ExtensionData? Data { get; init; }
 
 public sealed record WadTool.Extensions.SetStatic : WadChange
     public SetStatic(WadSlot Slot)

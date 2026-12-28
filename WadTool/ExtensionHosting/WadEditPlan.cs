@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
+using TombLib.Extensions.Hosting;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Extensions;
@@ -35,20 +36,22 @@ internal sealed class WadEditPlan
     private readonly HashSet<(Type Change, IWadObjectId Id)> _done = [];
     private readonly Dictionary<IWadObjectId, WadMeshLightingType> _lighting = [];
     private readonly List<WadSlot> _copied = [];
+    private bool _ownDataIsSet;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="WadEditPlan"/> class with the changes of an edit.
     /// </summary>
     /// <param name="changes">The changes.</param>
+    /// <param name="extension">The extension that they come from.</param>
     /// <param name="content">Finds the wads and copies objects.</param>
     /// <param name="text">The texts of WadTool.</param>
     /// <exception cref="WadEditRefusedException">A change is not possible.</exception>
-    public WadEditPlan(IReadOnlyList<WadChange> changes, WadContentService content, ILocalizationService text)
+    public WadEditPlan(IReadOnlyList<WadChange> changes, ExtensionManifest extension, WadContentService content, ILocalizationService text)
     {
         _content = content;
         _text = text;
         _wad = content.RequireWad(WadArea.Destination);
-        _next = new Wad2 { GameVersion = _wad.GameVersion, Moveables = new(_wad.Moveables), Statics = new(_wad.Statics), SpriteSequences = new(_wad.SpriteSequences), AnimatedTextureSets = _wad.AnimatedTextureSets };
+        _next = new Wad2 { GameVersion = _wad.GameVersion, Moveables = new(_wad.Moveables), Statics = new(_wad.Statics), SpriteSequences = new(_wad.SpriteSequences), AnimatedTextureSets = _wad.AnimatedTextureSets, ExtensionParts = _wad.ExtensionParts };
 
         ForEach<DeleteObject>(changes, (index, change) => SetTarget(index, change.Slot, null));
         ForEach<MoveObject>(changes, (index, change) => SetTarget(index, change.From, WadSlots.GetId(change.To)));
@@ -60,6 +63,7 @@ internal sealed class WadEditPlan
         ForEach<SetStatic>(changes, Change);
         ForEach<SetLighting>(changes, Light);
         ForEach<CopyObjects>(changes, Copy);
+        ForEach<SetOwnData>(changes, (index, change) => Set(index, change, extension));
     }
 
     /// <summary>Gets the slots of the copies.</summary>
@@ -80,6 +84,7 @@ internal sealed class WadEditPlan
         Fill(_wad.Moveables, _next.Moveables);
         Fill(_wad.Statics, _next.Statics);
         Fill(_wad.SpriteSequences, _next.SpriteSequences);
+        _wad.ExtensionParts = _next.ExtensionParts;
 
         foreach ((IWadObjectId id, WadMeshLightingType lighting) in _lighting)
             WadObjectOperations.ConvertLighting(_wad, [id], lighting);
@@ -209,6 +214,15 @@ internal sealed class WadEditPlan
             _done.Add((typeof(CopyObjects), item.To));
             _copied.Add(WadSlots.GetSlot(item.To));
         }
+    }
+
+    private void Set(int index, SetOwnData change, ExtensionManifest extension)
+    {
+        if (_ownDataIsSet)
+            throw Refuse(index, "OwnDataTwice");
+
+        _ownDataIsSet = true;
+        _next.ExtensionParts = OwnData.Set(_wad.ExtensionParts, extension, change.Data);
     }
 
     // Whether a change has put something into the slot, or has changed what is there.

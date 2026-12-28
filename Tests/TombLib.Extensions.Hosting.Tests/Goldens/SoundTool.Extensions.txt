@@ -13,6 +13,8 @@ public sealed record SoundTool.Extensions.CatalogSound
     public CatalogSound(int Id)
     public int Chance { get; init; }
     public bool DisablePanning { get; init; }
+    public bool Equals(CatalogSound? other)
+    public override int GetHashCode()
     public bool Global { get; init; }
     public int Id { get; init; }
     public bool Indexed { get; init; }
@@ -42,12 +44,26 @@ public interface SoundTool.Extensions.IOpenCatalog
     long Revision { get; }
     event Func<CatalogNotice, Task> Saved
 
+public interface SoundTool.Extensions.ISampleFiles
+    Task<SampleSearch?> FindAsync(IEnumerable<string> names, CancellationToken cancellationToken = default(CancellationToken))
+    event Func<ReferenceNotice, Task> ReferenceChanged
+
 public interface SoundTool.Extensions.ISoundEdits
     Task<SoundEditOutcome> ApplyAsync(SoundEdit edit, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface SoundTool.Extensions.ISoundSelection
     event Func<SoundSelectionNotice, Task> Changed
     IReadOnlyList<int> Get()
+
+public sealed record SoundTool.Extensions.ReferenceNotice
+    public ReferenceNotice(string? ReferenceProject)
+    public string? ReferenceProject { get; init; }
+
+public sealed record SoundTool.Extensions.SampleSearch
+    public SampleSearch(string ReferenceProject, IReadOnlyList<string> Folders, IReadOnlyDictionary<string, string?> Files)
+    public IReadOnlyDictionary<string, string?> Files { get; init; }
+    public IReadOnlyList<string> Folders { get; init; }
+    public string ReferenceProject { get; init; }
 
 public sealed record SoundTool.Extensions.SetSound : SoundChange
     public SetSound(CatalogSound Sound)

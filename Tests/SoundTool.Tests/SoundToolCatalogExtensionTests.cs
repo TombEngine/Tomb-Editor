@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Commands;
@@ -19,6 +20,8 @@ using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.Extensions;
@@ -608,7 +611,7 @@ public class SoundToolCatalogExtensionTests
                 host.ViewModel.SearchText = "ONE";
                 item.Command.Execute(null);
                 Settle();
-                Assert.AreEqual("Names: Names 1\nNames: Selected 1", string.Join("\n", shown));
+                Assert.AreEqual("Names: Names \nNames: Selected ", string.Join("\n", shown), "The list shows no selection while the search hides the sound whose values the window shows.");
 
                 shown.Clear();
                 host.ViewModel.SearchText = "";
@@ -626,6 +629,239 @@ public class SoundToolCatalogExtensionTests
                 window.Close();
             }
         });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void TheSelectedSoundsAreTheOnesThatDeleteTakes_WhileTheSearchHidesSomeOfThem()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            var selection = host.Provider.GetRequiredService<ISoundSelection>();
+            MainWindow window = Show(host);
+
+            try
+            {
+                window.SoundList.SelectedItems.Clear();
+                window.SoundList.SelectedItems.Add(host.ViewModel.FindSound(3));
+                window.SoundList.SelectedItems.Add(host.ViewModel.FindSound(1));
+                Settle();
+                Assert.AreEqual("3, 1", string.Join(", ", selection.Get()));
+
+                host.ViewModel.SearchText = "ONE";
+                Settle();
+                host.ViewModel.DeleteSounds();
+                Assert.AreEqual((0, 0, 4), (window.SoundList.SelectedItems.Count, selection.Get().Count, host.ViewModel.Sounds.Count), "The search hides the sound whose values the window shows.");
+
+                host.ViewModel.SearchText = "THREE";
+                Settle();
+                Assert.AreEqual("3", string.Join(", ", selection.Get()));
+                host.ViewModel.DeleteSounds();
+                Assert.AreEqual("1, 2, 4", string.Join(", ", host.ViewModel.Sounds.Select(static sound => sound.Id)));
+            }
+            finally
+            {
+                Close(host, window);
+            }
+        });
+
+    [TestMethod]
+    [DataRow("Quieter", "Typing: Done 25")]
+    [DataRow("Rename", "Typing: Done 50")]
+    [Timeout(60000)]
+    public void ACommandThatIsStartedWhileANumberIsTyped_WorksWithThatNumber(string command, string expected)
+        => StaUiThread.Run(() =>
+        {
+            const string Code = """
+                registration.Add(new ExtensionCommand("Quieter", "Quieter", async _ =>
+                {
+                    SoundCatalog content = await catalog.ReadAsync();
+                    var selected = selection.Get();
+
+                    await ShowAsync(await edits.ApplyAsync(new SoundEdit("Halve", [.. content.Sounds.Where(sound => selected.Contains(sound.Id)).Select(sound => new SetSound(sound with { Volume = sound.Volume / 2 }))]) { ExpectedRevision = content.Revision }));
+                }));
+                registration.Add(new ExtensionCommand("Rename", "Rename", async _ => await ShowAsync(await edits.ApplyAsync(new SoundEdit("Rename", [.. (await catalog.ReadAsync()).Sounds.Select(sound => new SetSound(sound with { Name = sound.Name.ToLowerInvariant() }))])))));
+
+                async Task ShowAsync(SoundEditOutcome outcome)
+                    => messages.Show(outcome.Kind + " " + outcome.Reason + (await catalog.ReadAsync()).Sounds[3].Volume);
+                """;
+
+            using var folder = new ExtensionFolder();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            using SoundToolTestHost host = Create(folder, Add(folder, "Typing", Code));
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+            var catalog = host.Provider.GetRequiredService<IOpenCatalog>();
+            List<string> shown = Listen(host);
+            MainWindow window = Show(host);
+
+            try
+            {
+                TextBox volume = Focus(window, nameof(SoundInfoViewModel.Volume));
+                int steps = history.UndoDescriptions.Count;
+
+                volume.Text = "50";
+                Assert.AreEqual(100, catalog.Read().Sounds[3].Volume, "What reads by itself does not cut into the typing.");
+
+                // A key of an extension starts its command this way, and the keyboard stays in the box.
+                host.Host.Start(host.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Single(id => id.EndsWith("." + command, StringComparison.OrdinalIgnoreCase)));
+                WaitUntil(() => shown.Count > 0);
+
+                Assert.IsTrue(volume.IsKeyboardFocused);
+                Assert.AreEqual(expected, shown.Single());
+                Assert.AreEqual(steps + 2, history.UndoDescriptions.Count, "The number of the user is a step of its own.");
+
+                host.Host.Start("edit.undo");
+                Assert.AreEqual(("FOUR", 50), (host.ViewModel.FindSound(4).Name, host.ViewModel.FindSound(4).Volume));
+                host.Host.Start("edit.undo");
+                Assert.AreEqual(100, host.ViewModel.FindSound(4).Volume);
+            }
+            finally
+            {
+                Close(host, window);
+            }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnEditWhileANumberIsHalfTyped_LeavesTheText_AndAWholeNumberIsAStepOfTheUser()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            using SoundToolTestHost host = Create(folder);
+            MainWindow window = Show(host);
+
+            try
+            {
+                TextBox pitch = Focus(window, nameof(SoundInfoViewModel.PitchFactor));
+
+                foreach (string text in new[] { "-", "" })
+                {
+                    pitch.Text = text;
+                    Assert.AreEqual(OutcomeKind.Done, Apply(host, new SetSound(new CatalogSound(1) { Name = "OTHER" + text })).Kind);
+                    Assert.AreEqual(OutcomeKind.Refused, Apply(host, new DeleteSound(99)).Kind);
+                    Assert.AreEqual((text, 0), (pitch.Text, host.ViewModel.FindSound(4).PitchFactor));
+                }
+
+                pitch.Text = "-20";
+                Assert.AreEqual(OutcomeKind.Done, Apply(host, new DeleteSound(1)).Kind);
+                Assert.AreEqual(("-20", -20), (pitch.Text, host.ViewModel.FindSound(4).PitchFactor));
+            }
+            finally
+            {
+                Close(host, window);
+            }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnEditKeepsTheSelectedOneOfTwoSoundsWithTheSameId()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            var old = new WadSounds();
+            string file = Path.Combine(folder.Path, "old.xml");
+
+            old.SoundInfos.AddRange([new WadSoundInfo(1) { Name = "ONE" }, new WadSoundInfo(5) { Name = "FIRST" }, new WadSoundInfo(5) { Name = "SECOND" }]);
+            WadSounds.SaveToXml(file, old);
+            host.ViewModel.Open(file);
+
+            SoundInfoViewModel second = host.ViewModel.Sounds[2];
+            var passed = new List<string?>();
+
+            host.ViewModel.SelectedSound = second;
+            host.ViewModel.PropertyChanged += (_, e) => passed.Add(e.PropertyName == nameof(MainViewModel.SelectedSound) ? host.ViewModel.SelectedSound?.Name : null);
+
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new SetSound(new CatalogSound(1) { Name = "OTHER" })).Kind);
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new DeleteSound(1)).Kind);
+            Assert.AreSame(second, host.ViewModel.SelectedSound);
+            Assert.IsTrue(passed.All(static name => name is null), "It does not go to the other one in between.");
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void TwoReadsOfASoundThatNobodyChangedAreEqual()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            var catalog = host.Provider.GetRequiredService<IOpenCatalog>();
+
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new AddSound(new CatalogSound(1) { Samples = ["a.wav", "b.wav"] }), new AddSound(new CatalogSound(2) { Samples = ["a.wav"] })).Kind);
+
+            IReadOnlyList<CatalogSound> before = catalog.Read().Sounds;
+
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new SetSound(before[1] with { Samples = ["b.wav"] })).Kind);
+
+            IReadOnlyList<CatalogSound> after = catalog.Read().Sounds;
+
+            Assert.AreEqual(before[0], after[0]);
+            Assert.AreEqual(before[0].GetHashCode(), after[0].GetHashCode());
+            Assert.AreNotEqual(before[1], after[1]);
+            Assert.AreNotEqual(before[0], before[0] with { Samples = ["b.wav", "a.wav"] });
+
+            // A value that is forgotten in the comparison would hide a change.
+            foreach (var property in typeof(CatalogSound).GetProperties().Where(static property => property.CanWrite))
+            {
+                var other = before[0] with { };
+
+                property.SetValue(other, property.GetValue(other) switch
+                {
+                    bool value => !value,
+                    int value => value + 1,
+                    string value => value + "x",
+                    SoundLoop => SoundLoop.Looped,
+                    _ => Array.Empty<string>()
+                });
+
+                Assert.AreNotEqual(before[0], other, property.Name);
+            }
+        });
+
+    private static MainWindow Show(SoundToolTestHost host)
+    {
+        MainWindow window = host.Provider.GetRequiredService<MainWindow>();
+
+        Fill(host);
+        window.Show();
+        _ = window.Activate();
+        Settle();
+        window.SoundList.SelectedItems.Clear();
+        host.ViewModel.SelectedSound = host.ViewModel.FindSound(4);
+        Settle();
+
+        return window;
+    }
+
+    private static void Close(SoundToolTestHost host, MainWindow window)
+    {
+        host.Messages.Answer = 0;
+        window.Close();
+    }
+
+    private static TextBox Focus(MainWindow window, string property)
+    {
+        NumericUpDown box = Descendants(window).OfType<NumericUpDown>().Single(box => box.GetBindingExpression(NumericUpDown.ValueProperty)?.ParentBinding.Path.Path == property);
+
+        _ = Keyboard.Focus(box.TextBox);
+        Assert.IsTrue(box.TextBox!.IsKeyboardFocused);
+
+        return box.TextBox;
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
+
+            yield return child;
+
+            foreach (DependencyObject below in Descendants(child))
+                yield return below;
+        }
+    }
 
     private static string Add(ExtensionFolder folder, string name, string code)
         => folder.AddFor(["SoundTool"], name, "SoundTool", Entry.Replace("{{code}}", code), typeof(IOpenCatalog).Assembly.Location);

@@ -46,4 +46,11 @@ internal static class WadEditsAccess
     /// <returns>What became of it.</returns>
     public static WadEditOutcome Apply(this IWadEdits edits, string title, params WadChange[] changes)
         => edits.ApplyAsync(new WadEdit(title, changes)).GetAwaiter().GetResult();
+
+    /// <summary>Reads what an extension keeps in a wad, which ends at once on the thread of the test.</summary>
+    /// <param name="own">The data of the extension.</param>
+    /// <param name="place">The place of the wad.</param>
+    /// <returns>The data.</returns>
+    public static ExtensionData? Read(this IOwnWadData own, WadPlace place)
+        => own.ReadAsync(place).GetAwaiter().GetResult();
 }

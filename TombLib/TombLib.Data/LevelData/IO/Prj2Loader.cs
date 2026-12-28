@@ -28,6 +28,9 @@ namespace TombLib.LevelData.IO
             public bool IgnoreWads = false;
             public bool IgnoreTextures = false;
             public bool IgnoreSoundsCatalogs = false;
+
+            /// <summary>Whether triggers that <see cref="LoadFromPrj2OnlyObjects"/> reads come back without the objects of the level that they point at.</summary>
+            public bool IgnoreObjectLinks = false;
         }
 
         public static Level LoadFromPrj2(string filename, IProgressReporter progressReporter,CancellationToken cancelToken, Settings loadSettings)
@@ -48,6 +51,8 @@ namespace TombLib.LevelData.IO
             {
                 LevelSettingsIds levelSettingsIds = new LevelSettingsIds();
                 Level level = new Level();
+                var newRooms = new Dictionary<long, Room>();
+                var newObjects = new Dictionary<long, ObjectInstance>();
                 chunkIO.ReadChunks((id, chunkSize) =>
                 {
                     LevelSettings settings = null;
@@ -58,8 +63,13 @@ namespace TombLib.LevelData.IO
                         level.ApplyNewLevelSettings(settings);
                         return true;
                     }
-                    else if (LoadRooms(chunkIO, id, level, levelSettingsIds, progressReporter, cancelToken))
+                    else if (LoadRooms(chunkIO, id, level, levelSettingsIds, newRooms, newObjects, progressReporter, cancelToken))
                         return true;
+                    else if (id == Prj2Chunks.ExtensionData)
+                    {
+                        level.ExtensionParts = ExtensionParts.Read(chunkIO, chunkSize, newRooms.GetValueOrDefault, newObjects.GetValueOrDefault);
+                        return true;
+                    }
                     return false;
                 });
 
@@ -105,32 +115,10 @@ namespace TombLib.LevelData.IO
                 if (level != null)
                 {
                     // Link objects
-                    foreach (var objectLinkAction in objectLinkActions)
+                    foreach (var objectLinkAction in loadSettings.IgnoreObjectLinks ? [] : objectLinkActions)
                         try
                         {
-                            // Decode room index and truncated object hash from lookup key.
-
-                            var roomID = objectLinkAction.Key & 1023;
-                            int   hash = (int)((objectLinkAction.Key & 0xFFFFFC00) >> 10);
-                            bool found = false;
-
-                            if (level.Rooms[roomID] != null)
-                            {
-                                var objects = level.Rooms[roomID].Objects;
-                                foreach (var obj in objects)
-                                    if (hash == (obj.GetHashCode() & 0x3FFFFF))
-                                    {
-                                        objectLinkAction.Value(obj);
-                                        found = true;
-                                        break;
-                                    }
-
-                                if (!found)
-                                    throw new InvalidDataException();
-                            }
-                            else
-                                throw new InvalidDataException();
-
+                            objectLinkAction.Value(CopiedObjectIds.Find(level, (int)objectLinkAction.Key) ?? throw new InvalidDataException());
                         }
                         catch (Exception exc)
                         {
@@ -803,16 +791,14 @@ namespace TombLib.LevelData.IO
             return true;
         }
 
-        private static bool LoadRooms(ChunkReader chunkIO, ChunkId idOuter, Level level, LevelSettingsIds levelSettingsIds, IProgressReporter progressReporter, CancellationToken cancelToken)
+        private static bool LoadRooms(ChunkReader chunkIO, ChunkId idOuter, Level level, LevelSettingsIds levelSettingsIds,
+            Dictionary<long, Room> newRooms, Dictionary<long, ObjectInstance> newObjects, IProgressReporter progressReporter, CancellationToken cancelToken)
         {
             if (idOuter != Prj2Chunks.Rooms)
                 return false;
 
             List<KeyValuePair<long, Action<Room>>> roomLinkActions = new List<KeyValuePair<long, Action<Room>>>();
-            Dictionary<long, Room> newRooms = new Dictionary<long, Room>();
-
             List<KeyValuePair<long, Action<ObjectInstance>>> objectLinkActions = new List<KeyValuePair<long, Action<ObjectInstance>>>();
-            Dictionary<long, ObjectInstance> newObjects = new Dictionary<long, ObjectInstance>();
             var diagonalGhostBlocks = new HashSet<GhostBlockInstance>();
 
             progressReporter?.ReportInfo("Loading rooms");

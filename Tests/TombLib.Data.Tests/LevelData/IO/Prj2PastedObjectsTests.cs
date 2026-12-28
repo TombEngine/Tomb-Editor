@@ -39,6 +39,36 @@ public class Prj2PastedObjectsTests
         Assert.AreSame(hall.Room, pasted.Timer);
     }
 
+    [TestMethod]
+    public void ObjectsOfARoomWhoseHashCodesAgreeInTheLowBitsAllComeBack()
+    {
+        Level level = CreateLevel(out RoomBuilder hall, out _);
+        (MoveableInstance first, MoveableInstance second) = CreateObjectsWithEqualLowHashBits();
+
+        hall.Add(first);
+        hall.Add(second);
+
+        IReadOnlyList<ObjectInstance> pasted = CopyAndPaste(level, [first, second], static () => { });
+
+        CollectionAssert.AreEqual(new[] { first.WadObjectId, second.WadObjectId }, pasted.Cast<MoveableInstance>().Select(static moveable => moveable.WadObjectId).ToArray());
+    }
+
+    [TestMethod]
+    public void ATriggerKeepsItsObject_WhenAnotherOneOfTheRoomHasTheSameLowHashBits()
+    {
+        Level level = CreateLevel(out RoomBuilder hall, out _);
+        (MoveableInstance first, MoveableInstance second) = CreateObjectsWithEqualLowHashBits();
+
+        hall.Add(first);
+        hall.Add(second);
+
+        TriggerInstance trigger = hall.Add(new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = TriggerTargetType.Object, Target = second, Timer = first });
+        TriggerInstance pasted = CopyAndPaste(level, trigger, static () => { });
+
+        Assert.AreSame(second, pasted.Target);
+        Assert.AreSame(first, pasted.Timer);
+    }
+
     private static Level CreateLevel(out RoomBuilder hall, out RoomBuilder other)
     {
         var builder = new LevelBuilder(TRVersion.Game.TR4);
@@ -51,15 +81,32 @@ public class Prj2PastedObjectsTests
 
     // The steps of copy and paste of the editor, with a change of the level between them.
     private static TriggerInstance CopyAndPaste(Level level, TriggerInstance trigger, Action change)
+        => (TriggerInstance)CopyAndPaste(level, [trigger], change).Single();
+
+    private static IReadOnlyList<ObjectInstance> CopyAndPaste(Level level, IReadOnlyList<ObjectInstance> objects, Action change)
     {
         using var stream = new MemoryStream();
 
-        Prj2Writer.SaveToPrj2OnlyObjects(stream, level, [trigger]);
+        Prj2Writer.SaveToPrj2OnlyObjects(stream, level, objects);
         change();
         stream.Position = 0;
 
         Prj2Loader.LoadedObjects loaded = Prj2Loader.LoadFromPrj2OnlyObjects("level.prj2", level, stream, new Prj2Loader.Settings { IgnoreTextures = true, IgnoreWads = true });
 
-        return (TriggerInstance)loaded.Objects.Single();
+        return loaded.Objects;
+    }
+
+    // The runtime picks the hash codes, so objects are made until two of them agree in the 22 bits that a copy stores; that takes some thousands.
+    private static (MoveableInstance First, MoveableInstance Second) CreateObjectsWithEqualLowHashBits()
+    {
+        var made = new Dictionary<int, MoveableInstance>();
+
+        for (uint id = 0; ; ++id)
+        {
+            var moveable = new MoveableInstance { WadObjectId = new WadMoveableId(id) };
+
+            if (!made.TryAdd(moveable.GetHashCode() & 0x3FFFFF, moveable))
+                return (made[moveable.GetHashCode() & 0x3FFFFF], moveable);
+        }
     }
 }

@@ -1,13 +1,16 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
+using Nickelony.Toolkit.SingleInstance;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.ExtensionHosting;
 using TombIDE.Extensions;
 using TombIDE.Presentation.Shell;
 using TombIDE.Tests.Infrastructure;
+using TombIDE.Views;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.Updates;
 using ProjectLevel = TombIDE.Extensions.ProjectLevel;
 
 namespace TombIDE.Tests.Hosting;
@@ -255,15 +258,15 @@ public class OpenProjectsTests
 
 		Assert.AreEqual(1, projects.GetAll().Count);
 		Assert.AreEqual(0, _parts.Prompts.Errors.Count + _parts.Prompts.Information.Count);
-
-		static void Check(string reason, Task<ProjectOutcome> refused)
-		{
-			ProjectOutcome outcome = WpfTestHost.Await(refused);
-
-			Assert.AreEqual(OutcomeKind.Refused, outcome.Kind);
-			StringAssert.Contains(outcome.Reason, reason);
-		}
 	});
+
+	private static void Check(string reason, Task<ProjectOutcome> refused)
+	{
+		ProjectOutcome outcome = WpfTestHost.Await(refused);
+
+		Assert.AreEqual(OutcomeKind.Refused, outcome.Kind);
+		StringAssert.Contains(outcome.Reason, reason);
+	}
 
 	[TestMethod]
 	[Timeout(120000)]
@@ -286,6 +289,85 @@ public class OpenProjectsTests
 		Assert.AreEqual(OutcomeKind.Refused, outcome?.Kind);
 		StringAssert.Contains(outcome!.Reason, "ProgramCloses");
 		Assert.AreEqual(0, projects.GetAll().Count);
+	});
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	[Timeout(120000)]
+	public void NoProjectIsOpenedWhenANoticeComesAfterTheProjectsClosed_AndTombIdeEnds(bool byWindow) => WpfTestHost.Run(() =>
+	{
+		// The notices wait for the UI thread as in the program, so the last one comes when no project is open any more.
+		OpenProjects projects = CreateProjects(UiDispatcher.FromCurrent());
+		string next = _parts.CreateProject("Second");
+		Task<ProjectOutcome>? opening = null;
+		bool isClosed = false;
+		var window = new ShellWindow(_parts.Shell, new());
+
+		window.Closed += (_, _) => isClosed = true;
+		projects.Closed += _ => opening = projects.OpenAsync(next);
+		window.Show();
+		_ = WpfTestHost.Await(_parts.OpenAsync("First"));
+		WpfTestHost.Flush();
+
+		if (byWindow)
+			window.Close();
+		else
+			Assert.IsTrue(WpfTestHost.Await(_parts.Shell.RestartAsync()));
+
+		WpfTestHost.WaitUntil(() => opening is not null, "the notice came");
+		Check("ProgramCloses", opening!);
+		Assert.AreEqual(0, projects.GetAll().Count);
+
+		if (!byWindow)
+			window.Close();
+
+		WpfTestHost.WaitUntil(() => isClosed, "the window closed");
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void AProjectCanBeOpenedAgain_WhenTheProjectsClosedAndTombIdeStays() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		ProjectSessionViewModel first = WpfTestHost.Await(_parts.OpenAsync("First"));
+		string next = _parts.CreateProject("Second");
+
+		_parts.Studios.Studios["First"].HasUnsavedWork = true;
+		_parts.Studios.Studios["First"].AgreesToClose = false;
+		Assert.IsFalse(WpfTestHost.Await(_parts.Shell.CloseAllToEndAsync()), "The user keeps it open.");
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
+
+		_parts.Studios.Studios["First"].AgreesToClose = true;
+		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseAllAsync()), "An update closes the projects first and may not be installed.");
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(first.ProjectFile)).Kind);
+	});
+
+	// Another tool installs an update and asks TombIDE to close. It gives up before the answer comes, so the projects close and TombIDE stays.
+	[TestMethod]
+	[Timeout(120000)]
+	public void AProjectCanBeOpenedAgain_WhenAnotherToolGaveUpItsUpdate() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		string next = _parts.CreateProject("Second");
+		var window = new ShellWindow(_parts.Shell, new());
+
+		window.Show();
+		_ = WpfTestHost.Await(_parts.OpenAsync("First"));
+
+		using (SuiteCloseSlot slot = Program.AcquireCloseSlot(window, _parts.Shell)!)
+		{
+			var request = new SingleInstanceCloseRequest { AppNames = [slot.Name], AnswerTimeout = TimeSpan.FromMilliseconds(500), ExitTimeout = TimeSpan.FromSeconds(1) };
+
+			// This thread answers only after the request ended, as a user who is away does.
+			_ = SingleInstanceCloser.CloseAsync(request).ContinueWith(static _ => { }, TaskScheduler.Default).Wait(TimeSpan.FromSeconds(30));
+			WpfTestHost.WaitUntil(() => _parts.Shell.Sessions.Count == 0, "the projects closed");
+			WpfTestHost.Flush();
+		}
+
+		Assert.IsTrue(window.IsVisible);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
+		window.Close();
 	});
 
 	[TestMethod]

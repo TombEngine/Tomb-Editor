@@ -79,6 +79,7 @@
   "ExtensionEditForeignMesh": "The mesh was not read by WadTool.",
   "ExtensionEditOtherEngine": "The mesh was read for a wad of another engine. Read it again.",
   "ExtensionEditNoSource": "No wad is open in the place to copy from.",
+  "ExtensionEditOwnDataTwice": "The edit changes the data of the extension twice.",
   "BarrierEditObject": "Edit object",
   "BarrierEditSkeleton": "Edit skeleton",
   "BarrierEditProperties": "Edit properties",

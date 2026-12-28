@@ -27,6 +27,9 @@ public partial class MainViewModel
     /// <summary>Raised after <see cref="ChosenSounds"/> may have other sounds.</summary>
     public event Action? ChosenSoundsChanged;
 
+    /// <summary>Raised after another reference project was read, or the same one again, or after it was taken away.</summary>
+    public event Action? ReferenceLevelChanged;
+
     /// <summary>Gets or sets the sounds that are selected in the list. The search can hide some of them.</summary>
     public IReadOnlyList<SoundInfoViewModel> SelectedSounds
     {
@@ -38,9 +41,20 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Gets the selected sounds that the list shows, which a command for them takes: the ones of the list, or else the one whose values the window shows.</summary>
+    /// <summary>
+    /// Gets the selected sounds that the list shows, which a command for them takes: the ones of the list, or else the one whose values the window shows. There are none while the search hides that one,
+    /// because the list then shows no selection at all.
+    /// </summary>
     public IReadOnlyList<SoundInfoViewModel> ChosenSounds
-        => [.. (SelectedSounds.Count > 0 ? SelectedSounds : SelectedSound is { } selected ? [selected] : []).Where(ShownSounds.IsShown)];
+    {
+        get
+        {
+            if (SelectedSound is { } main && !ShownSounds.IsShown(main))
+                return [];
+
+            return [.. (SelectedSounds.Count > 0 ? SelectedSounds : SelectedSound is { } selected ? [selected] : []).Where(ShownSounds.IsShown)];
+        }
+    }
 
     /// <summary>
     /// Changes many sounds at once, completely or not at all, as one step of the history. The selection stays on the sound that it is on, or goes on as after a delete.
@@ -55,6 +69,10 @@ public partial class MainViewModel
         SoundInfoViewModel[] gone = [.. Sounds.Where((_, index) => kept[index] is null)];
         SoundInfoViewModel? selected = SelectedSound is null ? null : FindSelectionWithout(gone);
 
+        // The sounds of an old file can share an id, so the place in the list tells the selected one, and not the id.
+        int? placeBefore = SelectedSound is { } current ? Sounds.IndexOf(current) : null;
+        int? placeAfter = selected is null ? null : kept.Take(Sounds.IndexOf(selected)).OfType<SoundState>().Count();
+
         CatalogState before = CaptureCatalog();
         var after = new CatalogState([.. kept.OfType<SoundState>(), .. added], selected is null ? null : kept[Sounds.IndexOf(selected)]?.Id);
 
@@ -67,11 +85,11 @@ public partial class MainViewModel
 
         try
         {
-            ApplyCatalog(after);
+            ApplyCatalog(after, placeAfter);
         }
         catch
         {
-            ApplyCatalog(before);
+            ApplyCatalog(before, placeBefore);
 
             throw;
         }

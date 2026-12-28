@@ -6,6 +6,9 @@ using System.Linq;
 using TombEditor.Extensions;
 using TombEditor.Objects;
 using TombEditor.Sessions;
+using TombLib.Extensions.GameData;
+using TombLib.Extensions.Hosting;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.RoomEnvironment;
 
@@ -34,9 +37,10 @@ internal sealed class LevelEditCheck(
 {
     /// <summary>Checks an edit. The level does not change.</summary>
     /// <param name="edit">The edit.</param>
+    /// <param name="extension">The extension that it comes from.</param>
     /// <returns>What to do.</returns>
     /// <exception cref="LevelEditRefusedException">One of the changes is not possible.</exception>
-    public LevelEditPlan Check(LevelEdit edit)
+    public LevelEditPlan Check(LevelEdit edit, ExtensionManifest extension)
     {
         var targets = new EditTargets(session.Level, ids, refusals);
         var plan = new LevelEditPlan { NewNumbers = targets.NewNumbers };
@@ -57,6 +61,9 @@ internal sealed class LevelEditCheck(
 
         triggers.Check(edit, targets, plan, drafts, lost);
         structure.CheckLostTriggers(edit, targets, plan, lost);
+
+        // It can name everything that the edit adds.
+        edit.ForEach<ChangeOwnData>(change => plan.ExtensionParts = targets.Take(typeof(ChangeOwnData)) ? Check(change, targets, extension) : throw refusals.Create("OwnDataTwice"));
 
         if (names.FindTaken(session.Level, targets.Deleted) is { } taken)
         {
@@ -111,12 +118,30 @@ internal sealed class LevelEditCheck(
                 plan.Sectors.Add(sectors.Check(sector, home, drafts?.Get(home) ?? home, textures));
                 break;
 
-            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger:
+            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData:
                 break;
 
             default:
                 throw new ArgumentException("The edit has a change of an unknown kind: " + change + ".", nameof(change));
         }
+    }
+
+    private ExtensionParts Check(ChangeOwnData change, EditTargets targets, ExtensionManifest extension)
+    {
+        ExtensionParts parts = session.Level.ExtensionParts;
+        var references = new LevelReferences(session.Level);
+        Room?[] rooms = [.. change.Rooms.Select(id => id is { } given ? targets.FindAnyRoom(given) : null)];
+        ObjectInstance?[] objects = [.. change.Objects.Select(id => id is { } given ? targets.FindObject(given) : null)];
+
+        // A list that names the same ones stays, so that it is no change.
+        return parts.Find(extension.Id) is { } old
+            ? OwnData.Set(parts, extension, change.Data,
+                references.FindRooms(old).SequenceEqual(rooms) ? old.Rooms : Refer(rooms),
+                references.FindObjects(old).SequenceEqual(objects) ? old.Objects : Refer(objects))
+            : OwnData.Set(parts, extension, change.Data, Refer(rooms), Refer(objects));
+
+        static IReadOnlyList<ExtensionReference> Refer(IEnumerable<object?> instances)
+            => [.. instances.Select(static instance => new ExtensionReference(instance))];
     }
 
     private ObjectChangePlan CheckChange(ChangeObject change, PositionBasedObjectInstance instance, EditTargets targets, RoomEditPlan structure)

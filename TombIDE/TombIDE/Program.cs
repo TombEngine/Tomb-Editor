@@ -320,12 +320,13 @@ internal static class Program
 		return exitCode;
 	}
 
-	private static SuiteCloseSlot? AcquireCloseSlot(ShellWindow window, ShellViewModel shell)
+	internal static SuiteCloseSlot? AcquireCloseSlot(ShellWindow window, ShellViewModel shell)
 	{
 		return SuiteCloseSlot.Acquire(SuiteApp.TombIDE, window.Dispatcher, async (_, _) =>
 		{
 			window.BringToFront();
 
+			// Not the end of the IDE yet: a tool that gave up waiting for the answer lets it stay open.
 			if (!await shell.CloseAllAsync())
 				return SingleInstanceCloseDecision.Refuse("TombIDE has unsaved work.");
 

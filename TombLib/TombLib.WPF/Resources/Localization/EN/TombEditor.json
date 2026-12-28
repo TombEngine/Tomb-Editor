@@ -1622,6 +1622,7 @@
         "OcbRange": "The OCB has to be from {0} to {1}.",
         "NoLuaName": "The object has no Lua name in the engine of the level.",
         "LuaNameTaken": "The Lua name '{0}' is used by another object.",
+        "OwnDataTwice": "The edit changes the data of the extension twice.",
         "NoText": "Only a memo has a text.",
         "NoSound": "Only a sound source has a sound.",
         "SoundRange": "The number of a sound cannot be below 0.",

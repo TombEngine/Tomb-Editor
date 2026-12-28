@@ -67,6 +67,9 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Gets or sets what takes over the number that is still being typed, before another sound is selected and before the catalog is saved or closed.</summary>
     public Action? CommitInput { get; set; }
 
+    /// <summary>Gets or sets what does the same for something that comes while the user types: a text that is no number yet stays as it is.</summary>
+    public Action? CommitFinishedInput { get; set; }
+
     /// <summary>Gets or sets the action that searches at once for a text that is still typed in the search box.</summary>
     public Action? ApplySearch { get; set; }
 
@@ -74,6 +77,9 @@ public partial class MainViewModel : ObservableObject
     public IReadOnlyList<LoopBehaviourOption> LoopBehaviours => LoopBehaviourOption.All;
     public bool HasSelection => SelectedSound is not null;
     public bool HasReferenceLevel => _referenceLevel is not null;
+
+    /// <summary>Gets the reference project, whose folders have the samples, or <see langword="null"/> for none. Nothing changes it after it was read.</summary>
+    public Level? ReferenceLevel => _referenceLevel;
     public bool IsDirty => _history.IsDirty;
     public bool CanSave => _currentArchive is null || IsDirty;
     public bool HasRecentFiles => RecentFiles.Count > 0;
@@ -391,6 +397,7 @@ public partial class MainViewModel : ObservableObject
     {
         _referenceLevel = level;
         RefreshState();
+        ReferenceLevelChanged?.Invoke();
     }
 
     public void AddSample()

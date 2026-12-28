@@ -18,6 +18,7 @@ namespace SoundTool.ExtensionHosting;
 public sealed class OpenCatalog : IOpenCatalog
 {
     private readonly MainViewModel _viewModel;
+    private readonly ExtensionRuns _runs;
     private readonly IUiDispatcher? _dispatcher;
 
     private long _revision;
@@ -27,10 +28,12 @@ public sealed class OpenCatalog : IOpenCatalog
     /// </summary>
     /// <param name="viewModel">Holds the open catalog.</param>
     /// <param name="notices">Calls the extensions.</param>
+    /// <param name="runs">Knows whether a command of an extension reads.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-    public OpenCatalog(MainViewModel viewModel, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
+    public OpenCatalog(MainViewModel viewModel, ExtensionNotices notices, ExtensionRuns runs, IUiDispatcher? dispatcher = null)
     {
         _viewModel = viewModel;
+        _runs = runs;
         _dispatcher = dispatcher;
 
         var queue = new NoticeQueue<Notice>(dispatcher, Raise, notices);
@@ -74,14 +77,25 @@ public sealed class OpenCatalog : IOpenCatalog
 
     /// <inheritdoc />
     public Task<SoundCatalog> ReadAsync(CancellationToken cancellationToken = default)
-        => _dispatcher.RunOnUiThreadAsync(Read, cancellationToken);
+    {
+        // The UI thread need not know who asked it.
+        bool isCommand = _runs.Current is not null;
 
-    private SoundCatalog Read()
-        => new([.. _viewModel.Sounds.OrderBy(static sound => sound.Id).Select(static sound => sound.ToState().ToCatalogSound())], Revision)
+        return _dispatcher.RunOnUiThreadAsync(() => Read(isCommand), cancellationToken);
+    }
+
+    private SoundCatalog Read(bool isCommand)
+    {
+        // A key can start a command while a number is typed, and the user means the number that the box shows. What reads by itself meanwhile does not cut into the typing.
+        if (isCommand)
+            _viewModel.CommitFinishedInput?.Invoke();
+
+        return new SoundCatalog([.. _viewModel.Sounds.OrderBy(static sound => sound.Id).Select(static sound => sound.ToState().ToCatalogSound())], Revision)
         {
             FileName = _viewModel.CurrentArchive,
             HasUnsavedChanges = _viewModel.IsDirty
         };
+    }
 
     private Func<CatalogNotice, Task>? GetHandlers(Notice notice) => notice switch
     {

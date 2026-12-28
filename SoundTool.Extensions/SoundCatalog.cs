@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace SoundTool.Extensions;
 
@@ -19,6 +21,7 @@ public sealed record SoundCatalog(IReadOnlyList<CatalogSound> Sounds, long Revis
 /// <summary>
 /// A sound of a catalog. Without other values it is what the user gets for a new sound.
 /// </summary>
+/// <remarks>Two sounds are equal when all of their values are, with the same samples in the same order, so comparing two reads shows what changed.</remarks>
 /// <param name="Id">The number by which the engine knows the sound. In a file that was made by another program, two sounds can have the same one.</param>
 public sealed record CatalogSound(int Id)
 {
@@ -34,7 +37,7 @@ public sealed record CatalogSound(int Id)
     /// <summary>Gets how far away the sound can be heard, in sectors from 0 to 255.</summary>
     public int Range { get; init; } = 10;
 
-    /// <summary>Gets how likely the sound is played when it is triggered, in percent from 0 to 100.</summary>
+    /// <summary>Gets how likely the sound is played when it is triggered, in percent from 0 to 100. The engines take 0 as 100, so it does not silence a sound.</summary>
     public int Chance { get; init; } = 100;
 
     /// <summary>Gets a value indicating whether the volume varies a little each time.</summary>
@@ -57,6 +60,27 @@ public sealed record CatalogSound(int Id)
 
     /// <summary>Gets the file names of the samples, such as <c>door.wav</c>. One of them is chosen at random each time.</summary>
     public IReadOnlyList<string> Samples { get; init; } = [];
+
+    /// <inheritdoc />
+    public bool Equals(CatalogSound? other)
+        => other is not null
+            && Id == other.Id
+            && Name == other.Name
+            && Volume == other.Volume
+            && Pitch == other.Pitch
+            && Range == other.Range
+            && Chance == other.Chance
+            && RandomVolume == other.RandomVolume
+            && RandomPitch == other.RandomPitch
+            && DisablePanning == other.DisablePanning
+            && Global == other.Global
+            && Indexed == other.Indexed
+            && Loop == other.Loop
+            && Samples.SequenceEqual(other.Samples);
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+        => HashCode.Combine(Id, Name, Volume, Pitch, Range, Chance, HashCode.Combine(Samples.Count, Global, Indexed, Loop));
 }
 
 /// <summary>

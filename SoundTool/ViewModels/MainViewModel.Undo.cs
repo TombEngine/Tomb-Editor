@@ -129,6 +129,10 @@ public partial class MainViewModel
     // Puts a snapshot back into the live sounds: the sounds that the snapshot lacks go, the others take their state in place (so a view that binds to one follows), the ones that
     // are missing come back in their place, and the selection is the one of the snapshot.
     private void ApplyCatalog(CatalogState state)
+        => ApplyCatalog(state, state.SelectedId is { } id ? state.Sounds.TakeWhile(sound => sound.Id != id).Count() : null);
+
+    // A caller that knows the place of the selected sound gives it, because the sounds of an old file can share an id.
+    private void ApplyCatalog(CatalogState state, int? selectedPlace)
     {
         _trackingSuspended++;
 
@@ -177,7 +181,7 @@ public partial class MainViewModel
                 Sounds.RemoveAt(Sounds.Count - 1);
             }
 
-            SelectedSound = state.SelectedId is { } id ? Sounds.FirstOrDefault(sound => sound.Id == id) : null;
+            SelectedSound = selectedPlace is { } place ? Sounds.ElementAtOrDefault(place) : null;
         }
         finally
         {

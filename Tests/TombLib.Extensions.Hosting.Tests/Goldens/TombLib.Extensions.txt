@@ -94,6 +94,15 @@ public sealed record TombLib.Extensions.ExtensionCommand
     public Func<string?>? Unavailable { get; init; }
     public IReadOnlyList<ExtensionOption> Values { get; init; }
 
+public sealed record TombLib.Extensions.ExtensionData
+    public ExtensionData(int Version, ReadOnlyMemory<byte> Bytes)
+    public ReadOnlyMemory<byte> Bytes { get; init; }
+    public bool Equals(ExtensionData? other)
+    public static ExtensionData FromText(int version, string text)
+    public override int GetHashCode()
+    public string ReadText()
+    public int Version { get; init; }
+
 public abstract record TombLib.Extensions.ExtensionOption
     public string Description { get; init; }
     public SwitchOption? EnabledBy { get; init; }
