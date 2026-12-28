@@ -240,6 +240,21 @@ public class LevelChecksTests
     }
 
     [TestMethod]
+    public void ACheckThatThrowsLeavesTheFindingsOfTheOthers_AndIsAFindingItself()
+    {
+        Level level = new LevelBuilder(TRVersion.Game.TR4).Level;
+
+        IReadOnlyList<LevelFinding> findings = LevelChecks.Run(level, [new ThrowingCheck(new InvalidOperationException("Broken.")), new ThrowingCheck(new OperationCanceledException("Stopped.")), new FixedCheck("last", LevelFindingSeverity.Error)]);
+
+        Assert.AreEqual(1, findings.Count(static finding => finding.Check == "last"));
+
+        LevelFinding[] failed = [.. findings.Where(static finding => finding.Check == "throwing")];
+        Assert.AreEqual(2, failed.Length, "What a check found before it threw is left out.");
+        Assert.AreEqual(LevelFindingSeverity.Warning, failed[0].Severity);
+        StringAssert.Contains(failed[0].Message.ToString(), "Broken.");
+    }
+
+    [TestMethod]
     public void AFindingOfAnObjectNamesTheObject()
     {
         LevelBuilder builder = Connected(out RoomBuilder first, out _);
@@ -272,6 +287,22 @@ public class LevelChecksTests
         => room.Add(new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = new Vector3((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit) });
 
     // A check whose findings have the given severities.
+    private sealed class ThrowingCheck(Exception exception) : ILevelCheck
+    {
+        public string Id => "throwing";
+
+        public FindingText Name => Id;
+
+        public FindingText Description => Id;
+
+        public IEnumerable<LevelFinding> Run(Level level)
+        {
+            yield return new LevelFinding(Id, LevelFindingSeverity.Error, null, null, "Found before.", null);
+
+            throw exception;
+        }
+    }
+
     private sealed class FixedCheck(string id, params LevelFindingSeverity[] severities) : ILevelCheck
     {
         public string Id => id;

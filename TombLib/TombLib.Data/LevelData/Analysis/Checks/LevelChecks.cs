@@ -1,5 +1,6 @@
 #nullable enable
 
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -15,6 +16,9 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public static class LevelChecks
 {
+    private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+    private static readonly FindingFormat s_checkFailed = new("CheckFailed", "This check failed, so its problems are not in the list: {0}");
+
     /// <summary>Gets every check, in the order in which they run.</summary>
     public static IReadOnlyList<ILevelCheck> All { get; } =
     [
@@ -27,6 +31,7 @@ public static class LevelChecks
         new StaticMeshCheck(),
         new SoundCheck(),
         new TriggerCheck(),
+        new UselessVolumesCheck(),
         new WholeClicksCheck(),
         new DiagonalStepsCheck(),
         new ThinStepsCheck(),
@@ -43,11 +48,12 @@ public static class LevelChecks
     public static ILevelCheck? Find(string id)
         => All.FirstOrDefault(check => string.Equals(check.Id, id, StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>Runs checks on a level.</summary>
+    /// <summary>Runs checks on a level. A check that throws does not end the run: a warning stands for what it would have found.</summary>
     /// <param name="level">The level, which the checks read and do not change.</param>
     /// <param name="checks">The checks to run, or <see langword="null"/> for every check of <see cref="All"/>.</param>
     /// <param name="starting">Hears of each check before it runs, for a display of the progress.</param>
     /// <param name="cancellation">Stops the run before the next check.</param>
+    /// <exception cref="OperationCanceledException">The run was cancelled with <paramref name="cancellation"/>.</exception>
     /// <returns>The findings: the errors before the warnings and the information, each of them in the order of the checks, and within a check in the order it found them.</returns>
     public static IReadOnlyList<LevelFinding> Run(Level level, IEnumerable<ILevelCheck>? checks = null, Action<ILevelCheck>? starting = null, CancellationToken cancellation = default)
     {
@@ -57,7 +63,16 @@ public static class LevelChecks
         {
             cancellation.ThrowIfCancellationRequested();
             starting?.Invoke(check);
-            findings.AddRange(check.Run(level));
+
+            try
+            {
+                findings.AddRange([.. check.Run(level)]);
+            }
+            catch (Exception exception) when (!cancellation.IsCancellationRequested)
+            {
+                s_logger.Error(exception, "The level check {0} failed.", check.Id);
+                findings.Add(new LevelFinding(check.Id, LevelFindingSeverity.Warning, null, null, s_checkFailed.With(exception.Message), null));
+            }
         }
 
         return [.. findings.OrderBy(static finding => finding.Severity)];
