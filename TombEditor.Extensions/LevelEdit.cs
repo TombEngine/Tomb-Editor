@@ -36,7 +36,7 @@ public sealed record LevelEdit(string Title, IReadOnlyList<LevelChange> Changes)
 /// <param name="Revision">The revision of the level afterwards, which the next edit can expect.</param>
 public sealed record LevelEditOutcome(LevelEditOutcomeKind Kind, long Revision)
 {
-    /// <summary>Gets the objects and portals that the edit added: one for each <see cref="AddObject"/> and <see cref="AddPortal"/>, in the order of the changes.</summary>
+    /// <summary>Gets the objects, portals and triggers that the edit added: one for each <see cref="AddObject"/>, <see cref="AddPortal"/> and <see cref="AddTrigger"/>, in the order of the changes.</summary>
     public IReadOnlyList<ObjectId> Added { get; init; } = [];
 
     /// <summary>Gets the rooms that the edit added, copies and flip rooms among them, in the order of its changes.</summary>
