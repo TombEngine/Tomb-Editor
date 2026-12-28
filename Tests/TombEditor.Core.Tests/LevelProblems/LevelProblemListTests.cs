@@ -12,6 +12,7 @@ using TombEditor.Tests.Infrastructure;
 using TombEditor.Viewport;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
 
 namespace TombEditor.Tests.LevelProblems;
@@ -46,6 +47,18 @@ public sealed class LevelProblemListTests
         using var rig = new Rig();
 
         CollectionAssert.AreEqual(LevelChecks.All.Where(static check => check.Id != PlayabilityCheck.CheckId).ToArray(), rig.Problems.Checks.ToArray());
+    }
+
+    [TestMethod]
+    public void ACheckThatIsRegisteredBesidesIsRunToo()
+    {
+        using var rig = new Rig(static services => services.AddSingleton<ILevelCheck>(new OwnCheck()));
+
+        rig.Problems.Check();
+
+        Assert.AreEqual(OwnCheck.OwnId, rig.Problems.Checks[^1].Id);
+        Assert.IsTrue(rig.Problems.Findings!.Any(static finding => finding.Check == OwnCheck.OwnId));
+        Assert.IsTrue(rig.Problems.Findings!.Any(static finding => finding.Check == LaraCheck.CheckId));
     }
 
     [TestMethod]
@@ -168,19 +181,35 @@ public sealed class LevelProblemListTests
     private static Vector3 Center(int x, int z)
         => new((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit);
 
+    private sealed class OwnCheck : ILevelCheck
+    {
+        public const string OwnId = "own";
+
+        public string Id => OwnId;
+
+        public FindingText Name => "Own check";
+
+        public FindingText Description => "Finds one problem.";
+
+        public IEnumerable<LevelFinding> Run(Level level)
+            => [new LevelFinding(OwnId, LevelFindingSeverity.Error, null, null, "Something is wrong.", null)];
+    }
+
     // A level of two rooms in a session of the registrations of the editor, with a 3D view attached to the camera requests.
     private sealed class Rig : IDisposable
     {
         private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
         private readonly ServiceProvider _services;
 
-        public Rig()
+        public Rig(Action<IServiceCollection>? configure = null)
         {
             var services = new ServiceCollection();
 
             services.AddSingleton(_settingsHost.Settings);
+            services.AddTombEditorLevelProblems();
+            configure?.Invoke(services);
             _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport().AddTombEditorRoomNavigation()
-                .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorLevelProblems()
+                .AddTombEditorLighting().AddTombEditorDocuments()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
             _ = _services.GetRequiredService<CameraRequests>().Attach(View);
             _services.GetRequiredService<IMessenger>().Register<Rig, LevelProblemsChangedMessage>(this, static (rig, message) => rig.Announced.Add(message));

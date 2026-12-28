@@ -18,6 +18,8 @@ using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
 using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Features.LevelProblems;
+using TombEditor.LevelProblems;
 using TombEditor.Navigation;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
@@ -117,6 +119,7 @@ public sealed class DockPanelsTests
     [DataRow("palette")]
     [DataRow("texturePanel")]
     [DataRow("itemProperties")]
+    [DataRow("levelProblems")]
     public void NoPanelKeepsAClosedLevelAlive(string panel) => StaUiThread.Run(() =>
     {
         DarkUiTestApplication.Install(Application.Current);
@@ -166,6 +169,16 @@ public sealed class DockPanelsTests
             properties.propertyGrid.ViewModel!.Properties.Single().IntValue = 7;
         }
 
+        if (view is LevelProblemsView problems)
+        {
+            workspace.Get<ILevelProblemList>().Check();
+            SurfaceRig.Pump();
+
+            var panel = (LevelProblemsViewModel)problems.DataContext;
+            panel.SelectedRow = panel.Rows.First(static row => row.Finding.Room is not null);
+            panel.GoToCommand.Execute(null);
+        }
+
         foreach (ObjectInstance instance in new ObjectInstance[] { handles.Door, handles.Light, handles.SwitchTrigger, handles.WallPortal })
         {
             workspace.Selection.SelectObject(instance);
@@ -209,6 +222,7 @@ public sealed class DockPanelsTests
             "palette" => Attach(new PaletteView(), panels.Attach),
             "texturePanel" => Attach(new TexturePanelView(), panels.Attach),
             "itemProperties" => Attach(new ItemPropertiesView(), panels.Attach),
+            "levelProblems" => Attach(new LevelProblemsView(), panels.Attach),
             _ => throw new ArgumentOutOfRangeException(nameof(panel), panel, "No such panel.")
         };
 
@@ -402,6 +416,20 @@ public sealed class DockPanelsTests
             return workspace.Level.Settings.Favorites.Contains(item.FavoriteKey);
         });
 
+        Check("level problems", () =>
+        {
+            var panel = (LevelProblemsViewModel)window.levelProblemsView.DataContext;
+            bool isEmpty = panel.Rows.Count == 0;
+            workspace.Get<ILevelProblemList>().Check();
+            SurfaceRig.Pump();
+            panel.SelectedRow = panel.Rows.First(row => row.Finding.Room is { } room && room != workspace.Room);
+            panel.GoToCommand.Execute(null);
+            bool isThere = workspace.Room == panel.SelectedRow!.Finding.Room;
+            workspace.Get<RoomNavigation>().SelectRoom(handles.Hall);
+
+            return isEmpty && isThere;
+        });
+
         return faults;
 
         void Check(string name, Func<bool> work)
@@ -431,7 +459,7 @@ public sealed class DockPanelsTests
     private static FrameworkElement[] Views(MainWindow window) =>
     [
         window.sectorOptionsView, window.roomsView, window.roomOptionsView, window.itemBrowserView, window.importedGeometryBrowserView, window.triggerListView, window.objectListView,
-        window.lightingView, window.contentBrowserView, window.paletteView, window.texturePanelView, window.itemPropertiesView
+        window.lightingView, window.contentBrowserView, window.paletteView, window.texturePanelView, window.itemPropertiesView, window.levelProblemsView
     ];
 
     private static object Model(FrameworkElement view)

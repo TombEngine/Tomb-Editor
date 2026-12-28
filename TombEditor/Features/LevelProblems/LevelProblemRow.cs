@@ -1,0 +1,42 @@
+#nullable enable
+
+using TombLib.LevelData.Analysis.Checks;
+
+namespace TombEditor.Features.LevelProblems;
+
+/// <summary>One row of the list of the level problems.</summary>
+/// <param name="finding">The problem.</param>
+/// <param name="severityName">How bad it is, in words.</param>
+/// <param name="message">What is wrong.</param>
+/// <param name="suggestion">How to fix it, or <see langword="null"/>.</param>
+/// <param name="room">The room, as the lists of rooms name it, or an empty text for a problem of the whole level.</param>
+/// <param name="checkName">The name of the check that found it.</param>
+internal sealed class LevelProblemRow(LevelFinding finding, string severityName, string message, string? suggestion, string room, string checkName)
+{
+    /// <summary>Gets the problem.</summary>
+    public LevelFinding Finding { get; } = finding;
+
+    /// <summary>Gets how bad the problem is.</summary>
+    public LevelFindingSeverity Severity => Finding.Severity;
+
+    /// <summary>Gets how bad the problem is, in words.</summary>
+    public string SeverityName { get; } = severityName;
+
+    /// <summary>Gets what is wrong.</summary>
+    public string Message { get; } = message;
+
+    /// <summary>Gets how to fix the problem, or <see langword="null"/>.</summary>
+    public string? Suggestion { get; } = suggestion;
+
+    /// <summary>Gets the room, or an empty text for a problem of the whole level.</summary>
+    public string Room { get; } = room;
+
+    /// <summary>Gets the sector in the room, or an empty text.</summary>
+    public string Sector => Finding.Sector is { } sector ? $"{sector.X}, {sector.Y}" : string.Empty;
+
+    /// <summary>Gets a value by which the rows are sorted by their sectors.</summary>
+    public int SectorOrder => Finding.Sector is { } sector ? sector.X * 1000 + sector.Y : -1;
+
+    /// <summary>Gets the name of the check that found the problem.</summary>
+    public string CheckName { get; } = checkName;
+}

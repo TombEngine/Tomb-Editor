@@ -23,7 +23,7 @@ public interface ILevelProblemList
 
     /// <summary>
     /// Runs the checks on the calling thread and takes over what they found (<see cref="LevelProblemsChangedMessage"/>, on the UI thread). The caller keeps the user from editing the level meanwhile. A run that is
-    /// cancelled or fails leaves the list as it was.
+    /// cancelled leaves the list as it was, and a check that fails takes only its own findings with it.
     /// </summary>
     /// <param name="starting">Hears of each check before it runs.</param>
     /// <param name="cancellation">Stops the run before the next check.</param>

@@ -283,12 +283,11 @@ The numbers are the points of the seventh Windows run, unless another run is nam
 
 ### Code
 
-- **The level checks have no window.** `LevelChecks` (`TombLib.Data/LevelData/Analysis/Checks`, with the playability,
-  the routes and the seams behind it) and the values of the Player movement group, which only they read, have their
-  tests, but nothing in the program runs them. A panel that lists the findings is described in
-  [feature-proposals.md](feature-proposals.md), 3. What the compiler checks on its own is not among them. Left out on
-  purpose, since they would find what is ordinary: holes in models, objects that reach through a wall, and openings with
-  nothing behind them.
+- **The check whether a level can be finished is not in the editor.** `PlayabilityCheck` (`TombLib.Data/LevelData/Analysis/Checks`)
+  and the values of the Player movement group, which only it and the routes read, have their tests, but the panel of the level
+  problems leaves the check out: it does not follow monkey swings, ropes, poles, pushable blocks and flip maps, so it would call
+  good levels impossible. The other checks leave out on purpose what is ordinary: holes in models, objects that reach through
+  a wall, and openings with nothing behind them. What the compiler checks on its own is not among them.
 - The Player movement group of the level settings shows the findings of `MovementProfile` in English and saves a profile
   that has some.
 - **An undo step of geometry holds the whole room** (`GeometryUndoInstance`) and puts all of it back. With one user that is right,

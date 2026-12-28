@@ -5,11 +5,15 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:local="clr-namespace:TombEditor.Features.StatusBar"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:tomb="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	d:DataContext="{d:DesignInstance Type=local:StatusBarViewModel}"
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="BoolToVis" />
+
 		<Style x:Key="StatusText" TargetType="TextBlock">
 			<Setter Property="FontSize" Value="{StaticResource Metric_CaptionFontSize}" />
 			<Setter Property="VerticalAlignment" Value="Center" />
@@ -43,7 +47,7 @@
 	<StatusBar Padding="6,2">
 		<StatusBar.ItemsPanel>
 			<ItemsPanelTemplate>
-				<Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto">
+				<Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto">
 				</Grid>
 			</ItemsPanelTemplate>
 		</StatusBar.ItemsPanel>
@@ -74,6 +78,24 @@
 		</StatusBarItem>
 		<StatusBarItem
 			Grid.Column="5"
+			Margin="16,0,0,0"
+			Padding="0"
+			Visibility="{Binding HasCheckedLevel, Converter={StaticResource BoolToVis}}">
+			<Button
+				AutomationProperties.Name="{Binding ProblemsTooltip}"
+				Command="{Binding OpenProblemsCommand}"
+				Style="{DynamicResource StatusBarButton}"
+				ToolTip="{Binding ProblemsTooltip}">
+				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+					<Image Width="12" Height="12" Source="{tomb:Icon General/severity-error}" />
+					<TextBlock Style="{StaticResource StatusText}" Text="{Binding ErrorCount}" />
+					<Image Width="12" Height="12" Source="{tomb:Icon General/severity-warning}" />
+					<TextBlock Style="{StaticResource StatusText}" Text="{Binding WarningCount}" />
+				</spaced:SpacedStackPanel>
+			</Button>
+		</StatusBarItem>
+		<StatusBarItem
+			Grid.Column="6"
 			Margin="16,0,0,0"
 			Padding="0">
 			<TextBlock Style="{StaticResource AutosaveText}" Text="{Binding AutosaveText}" />

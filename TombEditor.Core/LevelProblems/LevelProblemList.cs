@@ -2,7 +2,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using TombEditor.Documents;
 using TombEditor.Sessions;
@@ -11,13 +10,8 @@ using TombLib.LevelData.Analysis.Checks;
 namespace TombEditor.LevelProblems;
 
 /// <summary>The problems of the level of one level session (<see cref="ILevelProblemList"/>).</summary>
-/// <remarks>
-/// The check of the way through the level (<see cref="PlayabilityCheck"/>) is not among the checks: it does not know every way in which Lara can move, so it can call a level that can be finished impossible.
-/// </remarks>
 public sealed class LevelProblemList : ILevelProblemList, IDisposable
 {
-    private static readonly ILevelCheck[] s_checks = [.. LevelChecks.All.Where(static check => check is not PlayabilityCheck)];
-
     private readonly LevelSession _session;
     private readonly ILevelDocument _document;
     private readonly IMessenger _messenger;
@@ -30,20 +24,22 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
     /// <summary>Initializes a new instance of the <see cref="LevelProblemList"/> class, with a level that was not checked yet.</summary>
     /// <param name="session">The level session, whose level is checked.</param>
     /// <param name="document">The document of the session, which tells when the level changes.</param>
+    /// <param name="checks">The checks that a run makes, in their order.</param>
     /// <param name="messenger">The messenger of the program, on which the changes of the list are announced.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, on which they are announced; without one, they are announced on the thread of the change.</param>
-    public LevelProblemList(LevelSession session, ILevelDocument document, IMessenger messenger, IUiDispatcher? dispatcher = null)
+    public LevelProblemList(LevelSession session, ILevelDocument document, IEnumerable<ILevelCheck> checks, IMessenger messenger, IUiDispatcher? dispatcher = null)
     {
         _session = session;
         _document = document;
         _messenger = messenger;
+        Checks = [.. checks];
         _dispatcher = dispatcher;
 
         _document.Changed += HandleChange;
     }
 
     /// <inheritdoc/>
-    public IReadOnlyList<ILevelCheck> Checks => s_checks;
+    public IReadOnlyList<ILevelCheck> Checks { get; }
 
     /// <inheritdoc/>
     public IReadOnlyList<LevelFinding>? Findings { get; private set; }

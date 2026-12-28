@@ -1,29 +1,38 @@
 #nullable enable
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using TombEditor.AutoSave;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.LevelProblems;
 using TombEditor.Selection;
 using TombEditor.Sessions;
+using TombEditor.Shell;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
+using TombLib.LevelData.Analysis.Checks;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.StatusBar;
 
 /// <summary>
-/// The status bar shown at the very bottom of the window. It has five fields: the selected room
+/// The status bar shown at the very bottom of the window. It has six fields: the selected room
 /// summary, the world-space selection area, the local selection size, a hint about a selected diagonal
-/// step that the engine of the level does not collide with as it is drawn, and the autosave status.
+/// step that the engine of the level does not collide with as it is drawn, the numbers of the errors and
+/// warnings that a check of the level found, and the autosave status.
 /// The texts of the other fields and their formatting are fixed; users and documentation rely on them.
 /// </summary>
 internal partial class StatusBarViewModel : ObservableObject
 {
     private readonly ICurrent<ISelectionService> _selection;
     private readonly ICurrent<ILevelDocument> _document;
+    private readonly ICurrent<ILevelProblemList> _problems;
+    private readonly IShellCommands _shell;
     private readonly ViewMessages _messages;
     private ILocalizationService? _localizationService;
     private bool _disposed;
@@ -33,22 +42,36 @@ internal partial class StatusBarViewModel : ObservableObject
     [ObservableProperty] private string _selectionSizeText = "Size: None";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasStepHint))] private string _stepHintText = string.Empty;
     [ObservableProperty] private string? _stepHintTooltip;
+    [ObservableProperty] private bool _hasCheckedLevel;
+    [ObservableProperty] private int _errorCount;
+    [ObservableProperty] private int _warningCount;
+    [ObservableProperty] private string? _problemsTooltip;
     [ObservableProperty] private string _autosaveText = string.Empty;
     [ObservableProperty] private bool _autosaveFailed;
 
     /// <summary>Initializes a new instance of the <see cref="StatusBarViewModel"/> class, which hears the messages from now on, until <see cref="Cleanup"/>.</summary>
     /// <param name="selection">The selection of the open level.</param>
     /// <param name="document">The document of the open level.</param>
+    /// <param name="problems">The problems of the open level.</param>
+    /// <param name="shell">The requests to the main window, which shows the panel of the problems.</param>
     /// <param name="messages">Hands the messages to the bar.</param>
-    public StatusBarViewModel(ICurrent<ISelectionService> selection, ICurrent<ILevelDocument> document, ViewMessages messages)
+    public StatusBarViewModel(
+        ICurrent<ISelectionService> selection,
+        ICurrent<ILevelDocument> document,
+        ICurrent<ILevelProblemList> problems,
+        IShellCommands shell,
+        ViewMessages messages)
     {
         _selection = selection;
         _document = document;
+        _problems = problems;
+        _shell = shell;
         _messages = messages;
 
         messages.For(this)
             .On<LevelOpenedMessage>(static (bar, _) => bar.ShowLevel())
             .On<LevelFileNameChangedMessage>(static (bar, _) => bar.ClearAutosave())
+            .On<LevelProblemsChangedMessage>(static (bar, _) => bar.ShowProblems())
             .On<AutoSaveCompletedMessage>(static (bar, message) => bar.ShowAutosave(message))
             .On<RoomSelectionChangedMessage>(static (bar, message) =>
             {
@@ -113,7 +136,27 @@ internal partial class StatusBarViewModel : ObservableObject
         ClearAutosave();
         UpdateRoom();
         UpdateStepHint();
+        ShowProblems();
     }
+
+    // The notes are many and seldom worth a look, so only the tooltip counts them.
+    private void ShowProblems()
+    {
+        ILevelProblemList problems = _problems.Value;
+        IReadOnlyList<LevelFinding> findings = problems.Findings ?? [];
+
+        HasCheckedLevel = problems.Findings is not null;
+        ErrorCount = findings.Count(static finding => finding.Severity == LevelFindingSeverity.Error);
+        WarningCount = findings.Count(static finding => finding.Severity == LevelFindingSeverity.Warning);
+        ProblemsTooltip = HasCheckedLevel && _localizationService is not null
+            ? _localizationService.Format(problems.IsOutdated ? "ProblemsOutdatedTooltip" : "ProblemsTooltip", ErrorCount, WarningCount, findings.Count - ErrorCount - WarningCount)
+            : null;
+    }
+
+    /// <summary>Shows the panel of the level problems.</summary>
+    [RelayCommand]
+    private void OpenProblems()
+        => _shell.ActivateDefaultControl("LevelProblems");
 
     private void ShowChange(Room room)
     {

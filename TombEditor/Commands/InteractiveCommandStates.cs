@@ -58,7 +58,7 @@ public sealed class InteractiveCommandStates
     private static readonly string[] s_panelCommands =
     [
         "ShowSectorOptions", "ShowRoomOptions", "ShowItemBrowser", "ShowImportedGeometryBrowser", "ShowContentBrowser", "ShowTriggerList", "ShowLighting", "ShowPalette",
-        "ShowTexturePanel", "ShowObjectList", "ShowItemProperties", "ShowStatistics", "ShowToolPalette", "ShowFlybyTimeline"
+        "ShowTexturePanel", "ShowObjectList", "ShowItemProperties", "ShowLevelProblems", "ShowStatistics", "ShowToolPalette", "ShowFlybyTimeline"
     ];
 
     private static readonly Type[] s_selectionMessages =

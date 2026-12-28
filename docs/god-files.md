@@ -11,8 +11,8 @@ Related: [editor-state.md](editor-state.md) (the state of the program and of the
 
 **The command table.** `CommandHandler` (`TombEditor/CommandHandler.cs`) is a static table of `CommandObj` (name, friendly name, `CommandType`,
 `Action<CommandArgs>`), filled by its static constructor, which makes one `InteractiveCommandTable` and passes it to the
-`AddTo` of the block of each family: 340 entries are declared there, one line each. A loop of the Windows block adds
-`SwitchLayout1` to `SwitchLayout10`, so the table holds 350 entries at run time (the count in the first line of
+`AddTo` of the block of each family: 342 entries are declared there, one line each. A loop of the Windows block adds
+`SwitchLayout1` to `SwitchLayout10`, so the table holds 352 entries at run time (the count in the first line of
 `Tests/TombEditor.Tests/Characterization/Goldens/CommandCatalog.txt`). The constructor sorts the table by type with a
 stable sort, so the commands of one type keep the order in which they are declared; the keyboard layout dialog, the
 default hotkeys (`Hotkey.cs`) and the key contributor list them in that order. `CommandArgs` carries the session of
@@ -36,15 +36,15 @@ declares each claimed interactive id itself, with the shared descriptor of an en
 id, so the catalog holds each id once. `AddTombEditorCommandGroups` registers each group with `AddCommandGroup<T>()`,
 once for the program, and `AddTombEditorCommandServices` the services of the commands, once for each open level.
 
-Fifteen groups and the undo contributor claim the entries of the table, all 350 of the catalog golden: Geometry and
+Fifteen groups and the undo contributor claim the entries of the table, all 352 of the catalog golden: Geometry and
 Sectors (every entry of their type; Sectors also `ToggleClassicPortalMirror` and the three portal opacity toggles, the
 commands of the selected portal), Rooms (every entry of its type but `EditAmbientLight` and
 `ToggleClassicPortalMirror`), Lights (every entry of the type Lighting, plus `EditAmbientLight`), Objects (every entry
 of its type but `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`, plus `Delete`, `SelectAll`,
 `DeleteMissingObjects`, `DeleteAllObjects`, `DeleteAllTriggers`, `DeleteAllLights` and `SearchAndReplaceObjects` of the
 type Edit), LevelSetup (those four wad entries, by name), Texturing (every entry of its type but the three portal
-opacity toggles), LevelFiles (every entry of the type File but `BuildLevel`, `BuildAndPlay` and `BuildAndPlayPreview`),
-LevelBuild (those three, by name), Clipboard (`Cut`, `Copy` and `Paste`), Volumes (`EditVolumeEventSets` and
+opacity toggles), LevelFiles (every entry of the type File but `BuildLevel`, `BuildAndPlay`, `BuildAndPlayPreview` and
+`CheckLevel`), LevelBuild (those four, by name), Clipboard (`Cut`, `Copy` and `Paste`), Volumes (`EditVolumeEventSets` and
 `EditGlobalEventSets`), Navigation (`Search` and `WidenHalfSelection`), View (every entry of its type and
 `ToggleFlyMode`), Shell (every entry of the types Windows and Settings, and `QuitEditor`, `SamplePaletteFromTextures`,
 `ResetPalette`, the four `InPlaceSearch*` and `ShowCommandPalette` of the type General), Modes (every entry of the type

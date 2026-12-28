@@ -41,6 +41,7 @@
     <HotkeySet CommandName="BuildLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="CancelAnyAction" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ChangeTextureSelectionTileSize" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="CheckLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ClearAllTexturesInLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ClearAllTexturesInRoom" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ConvertCeilingToQuads" Hotkeys="UseDefault" />
@@ -289,6 +290,7 @@
     <HotkeySet CommandName="ShowImportedGeometryBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowItemBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowItemProperties" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowLevelProblems" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowLighting" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowObjectList" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowPalette" Hotkeys="UseDefault" />

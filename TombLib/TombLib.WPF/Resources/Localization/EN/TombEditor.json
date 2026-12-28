@@ -83,6 +83,7 @@
             "ConvertLevelToTombEngine": "Convert level to TombEngine...",
             "BuildAndPlay": "Build level and play",
             "BuildLevel": "Build level",
+            "CheckLevel": "Check level",
             "QuitEditor": "Quit editor"
         },
 
@@ -249,6 +250,7 @@
             "ShowTriggerList": "Trigger List",
             "ShowLighting": "Lighting",
             "ShowPalette": "Palette",
+            "ShowLevelProblems": "Level Problems",
             "ShowTexturePanel": "Texture Panel",
             "ShowObjectList": "Object List",
             "ShowStatistics": "Statistics",
@@ -304,7 +306,9 @@
         "OneSlopeGhostBlock": "Ghost block: {0} has no collision for its diagonal",
         "OneSlopeGhostBlockTooltip": "The ghost block has a diagonal of its own. {0} writes one slope for a whole floor or ceiling, so the two halves are not in the collision and a wall half is not solid.",
         "ReplacedDiagonal": "Ghost block: its diagonal replaces the drawn one",
-        "ReplacedDiagonalTooltip": "The diagonal of the ghost block runs along the other line than the drawn fold or step. The collision has one diagonal in every game, and it is the one of the ghost block, so Lara stands higher or lower than the drawn floor there."
+        "ReplacedDiagonalTooltip": "The diagonal of the ghost block runs along the other line than the drawn fold or step. The collision has one diagonal in every game, and it is the one of the ghost block, so Lara stands higher or lower than the drawn floor there.",
+        "ProblemsTooltip": "Problems of the level: {0} errors, {1} warnings, {2} notes. Click to show them.",
+        "ProblemsOutdatedTooltip": "Problems of the level: {0} errors, {1} warnings, {2} notes. The level was changed after this check. Click to show them."
     },
 
     "RoomOptions": {
@@ -1533,6 +1537,33 @@
         "Recent": "recently used",
         "Other": "other commands",
         "Unavailable": "Not available right now."
+    },
+    "LevelProblems": {
+        "CheckLevel": "Check level",
+        "Running": "Check level",
+        "ErrorsTip": "Errors: what breaks the level or the build",
+        "WarningsTip": "Warnings: what does not work as it looks",
+        "InformationTip": "Notes: what is worth a look",
+        "CheckTip": "Show the problems of one check only",
+        "AllChecks": "All checks",
+        "CheckChoice": "{0} ({1})",
+        "Outdated": "The level was changed after this check.",
+        "LimitNote": "Only the first {0} of a check are listed. Choose the check above to see all: {1}",
+        "NotChecked": "The level was not checked yet.",
+        "NoProblems": "The checks found no problems.",
+        "AllFiltered": "The filters above hide all problems.",
+        "RoomIsGone": "The room '{0}' is no longer in the level. Check the level again.",
+        "Severity": {
+            "Error": "Error",
+            "Warning": "Warning",
+            "Information": "Note"
+        },
+        "Columns": {
+            "Problem": "Problem",
+            "Room": "Room",
+            "Sector": "Sector",
+            "Check": "Check"
+        }
     },
     "LevelChecks": {
         "Lara": {
