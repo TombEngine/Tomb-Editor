@@ -42,7 +42,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                     editor.SelectAll();
                     return true;
 
-                case Key.Escape when modifiers == ModifierKeys.None:
+                // Without a selected node the key goes on to the window, which it closes.
+                case Key.Escape when modifiers == ModifierKeys.None && editor.HasSelectedNode:
                     editor.ClearSelection();
                     return true;
 

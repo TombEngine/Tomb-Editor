@@ -21,8 +21,8 @@ internal readonly struct BrightRoomLight(LevelSettings settings)
     private readonly LightRules _rules = settings.Engine.Lights;
     private readonly bool _isGray = settings.Engine.Lights.RoomLightDepth(settings) == LightColorDepth.Gray;
 
-    /// <summary>Gets a value indicating whether the light that a second face adds is plain, without the texture of the face.</summary>
-    public bool AddsPlainFaces
+    // Whether the light that a second face adds is plain, without the texture of the face.
+    private bool AddsPlainFaces
         => _rules.BrightRoomLight != BrightLight.BrightensTexture;
 
     /// <summary>Splits the light of a triangle into the part that its face draws and the part that a second face adds.</summary>

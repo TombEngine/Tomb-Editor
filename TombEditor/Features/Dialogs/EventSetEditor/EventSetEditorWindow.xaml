@@ -44,7 +44,7 @@
                 Orientation="Horizontal"
                 Spacing="{StaticResource Metric_MediumThicknessWidth}">
                 <Button Width="80" Command="{Binding OkCommand}" Content="{tombLib:Localize ~Common.OK}" />
-                <Button Width="80" Command="{Binding CancelCommand}" Content="{tombLib:Localize ~Common.Cancel}" />
+                <Button Width="80" Command="{Binding CancelCommand}" IsCancel="True" Content="{tombLib:Localize ~Common.Cancel}" />
             </spaced:SpacedStackPanel>
         </Grid>
 

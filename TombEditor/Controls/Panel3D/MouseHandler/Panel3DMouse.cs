@@ -64,6 +64,7 @@ namespace TombEditor.Controls.Panel3D
             }
 
             EndGesture();
+            EndTools();
         }
 
         protected override void OnPointerCanceled()
@@ -71,20 +72,15 @@ namespace TombEditor.Controls.Panel3D
             _rightClickPending = false;
             _noSelectionConfirm = false;
             _objectPlaced = false;
+            CancelGesture();
             AnnounceDraggedGhostBlock(); // The ghost block stays where the drag left it.
-            EndGesture();
+            EndTools();
         }
 
-        private void EndGesture()
+        private void EndTools()
         {
-            _toolHandler?.Disengage();
-            _doSectorSelection = false;
-            _sectorRegionDrag = null;
-            _sectorClick = null;
             _gizmoEnabled = false;
-            _dragObjectMoved = false;
-            _dragObjectPicked = false;
-            HandleBrushMouseUp();
+            _brushDirection.Angle = null;
             _gizmo?.MouseUp();
             Invalidate();
         }
@@ -107,10 +103,8 @@ namespace TombEditor.Controls.Panel3D
             if (button != MouseButtons.Left && (PressedButtons & MouseButtons.Left) != 0)
                 return;
 
-            _doSectorSelection = false;
-            _sectorRegionDrag = null;
-            _sectorClick = null;
             _objectPlaced = false;
+            CancelGesture();
 
             switch (button)
             {

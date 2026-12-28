@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.Lighting.Objects;
 
 namespace TombLib.LevelData.Engines.Specs;
 
@@ -29,6 +30,12 @@ internal static class Tr3X
         Sectors = Tr3.Spec.Sectors with
         {
             HasSlidesInQuicksand = false
+        },
+
+        Lights = Tr3.Spec.Lights with
+        {
+            // TRX draws TR3 with the light of the PlayStation game at first, where an object gets half of the light of its room. In the other lighting models of its settings it gets all of it.
+            ObjectLighting = new Tr3ObjectLighting(shareOfRoomLight: 0.5f)
         },
 
         Cameras = Tr3.Spec.Cameras with

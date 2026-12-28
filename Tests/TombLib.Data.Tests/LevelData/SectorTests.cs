@@ -73,6 +73,29 @@ public class SectorTests
     }
 
     [TestMethod]
+    [DataRow(SectorFace.Wall_PositiveX_QA)]
+    [DataRow(SectorFace.Wall_PositiveZ_Middle)]
+    [DataRow(SectorFace.Wall_NegativeZ_WS)]
+    public void ATriangularWallThatShowsAWholeTextureKeepsItThroughAMirror(SectorFace face)
+    {
+        // The texture of a square wall stays as it is when the wall becomes a triangle.
+        TextureArea texture = FaceTextures.Tile;
+        var sector = new Sector(0, 8 * Click);
+        sector.SetFaceTexture(face, texture);
+
+        sector.Transform(new RectTransformation { MirrorX = true }, null, static _ => FaceShape.Triangle);
+
+        (SectorFace mirroredFace, TextureArea mirrored) = sector.GetFaceTextures().Single();
+        Assert.AreEqual((texture.TexCoord1, texture.TexCoord0, texture.TexCoord2), (mirrored.TexCoord0, mirrored.TexCoord1, mirrored.TexCoord2));
+
+        // Undo and the loading of a level set the textures again.
+        var restored = new Sector(0, 8 * Click);
+        restored.SetFaceTexture(mirroredFace, mirrored);
+
+        Assert.AreEqual(mirrored, restored.GetFaceTexture(mirroredFace));
+    }
+
+    [TestMethod]
     public void FixingTheHeightsOnlyOnTheFloorLeavesTheCeilingStepHalf()
     {
         var sector = new Sector(0, 8 * Click);

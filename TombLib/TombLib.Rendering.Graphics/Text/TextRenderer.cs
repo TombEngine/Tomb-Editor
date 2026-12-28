@@ -131,7 +131,7 @@ public sealed class TextRenderer : IDisposable
             }
             else if (Project(label.WorldPosition, viewProjection, width, height, out var anchor))
             {
-                _projected.Add(TextLabel.Screen(label.Text, anchor + label.PixelOffset, label.Color, label.Background, label.Alignment));
+                _projected.Add(TextLabel.Screen(label.Text, anchor + label.PixelOffset, label.Color, label.Background, label.Alignment, label.StaysInView));
             }
         }
 
@@ -281,26 +281,38 @@ public sealed class TextRenderer : IDisposable
 
                 anchor = Vector2.Round(anchor + label.PixelOffset);
 
+                if (label.StaysInView && Layout(v, ref n, label.Text, anchor, label.Alignment, null, out InkBounds bounds))
+                    anchor += GetWayIntoView(GetBox(anchor, bounds), width, height);
+
                 if (!boxes)
                 {
                     Layout(v, ref n, label.Text, anchor, label.Alignment, PackRgba(label.Color), out _);
                 }
                 else if (Layout(v, ref n, label.Text, anchor, label.Alignment, null, out var ink))
                 {
-                    // The classic box grows the glyph cells by two pixels and covers one more
-                    // pixel on the right and on the top.
-                    float scale = _atlas.Scale;
-                    float left = anchor.X + MathF.Round((ink.Left - 2) * scale);
-                    float top = anchor.Y + MathF.Round((ink.Top - 3) * scale);
-                    float right = anchor.X + MathF.Round((ink.Right + 3) * scale);
-                    float bottom = anchor.Y + MathF.Round((ink.Bottom + 2) * scale);
-                    EmitSolidQuad(v, ref n, left, top, right - left, bottom - top, BackgroundColor);
+                    (Vector2 start, Vector2 end) = GetBox(anchor, ink);
+
+                    EmitSolidQuad(v, ref n, start.X, start.Y, end.X - start.X, end.Y - start.Y, BackgroundColor);
                 }
             }
         }
 
         return n;
     }
+
+    // The classic box grows the glyph cells by two pixels and covers one more pixel on the right and on the top.
+    private (Vector2 Start, Vector2 End) GetBox(Vector2 anchor, InkBounds ink)
+    {
+        float scale = _atlas.Scale;
+
+        return (
+            anchor + new Vector2(MathF.Round((ink.Left - 2) * scale), MathF.Round((ink.Top - 3) * scale)),
+            anchor + new Vector2(MathF.Round((ink.Right + 3) * scale), MathF.Round((ink.Bottom + 2) * scale)));
+    }
+
+    // A box that is larger than the view shows its start.
+    private static Vector2 GetWayIntoView((Vector2 Start, Vector2 End) box, int width, int height)
+        => Vector2.Max(Vector2.Min(new Vector2(width, height) - box.End, Vector2.Zero), -box.Start);
 
     /// <summary>
     /// Lays a label out the way the classic GDI renderer did, in atlas pixels relative to
