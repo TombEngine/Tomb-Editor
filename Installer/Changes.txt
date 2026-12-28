@@ -18,6 +18,7 @@ Please note:
  * The 3D views now use Vulkan first. If your graphics card has trouble, choose OpenGL or DirectX 11 as "Graphics API" on the "3D window" page of the options and restart.
  * TombIDE converts project files (.trproj) to a new format on first opening, keeps a ".v1.bak" copy, and older versions cannot open the new files.
  * Tomb Editor 2.0.2 opens levels with separate diagonal half heights, player movement values or the new boxes of the Gameplay page without them, and only read-only: it cannot save them.
+ * Levels and wads can hold data of extensions. Tomb Editor 2.0.2 opens such levels only read-only, but WadTool 2.0.2 and TombIDE 2.0.2 save such files without that data.
  * In the 3D view, a click on a split sector now selects only the half under the cursor. This can be turned off in the options.
  * Raising or lowering several sectors at once now also moves the diagonal halves that meet them at the same height. This can be turned off in the options.
  * In the 3D view, Ctrl+Shift now adds and removes sectors of a selection, and Alt+click picks a texture also while Shift or Ctrl are held.
@@ -64,6 +65,7 @@ Tomb Editor - new features:
    and in the list of keyboard shortcuts. They can be put into the toolbar. Extensions can have options of their own and can work with each other.
    They can read the open level and change its rooms, portals, objects, triggers, sectors and textures, which undo takes back like work by hand.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts and colored sectors there.
+   They can keep data of their own in the level file, such as notes of rooms. It stays in the file when the extension is not there, and a message names the missing extension.
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
  * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, for item properties and for renaming objects.
@@ -244,6 +246,7 @@ Tomb Editor - TombEngine and TRX:
 
 WadTool:
  * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
+   They can keep data of their own in the wad file, such as whose work a model is.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
