@@ -1916,9 +1916,7 @@
 			"GameChangeMenuImage": "Change Menu Image...",
 			"GameChangeTitleLoadingScreen": "Change Title Loading Screen...",
 			"GameChangeIntroImage": "Change Intro Image...",
-			"OutOfFocus": "This key works while the list has the focus.",
-			"Unavailable": "This command cannot run right now.",
-			"InStudio": "The Scripting Studio has this key while it has the focus."
+			"Unavailable": "This command cannot run right now."
 		},
 		"CommandCenter": {
 			"Placeholder": "Go to file or command",
@@ -2026,7 +2024,10 @@
 			"Cancel": "Cancel",
 			"NoPlugins": "Extensions belong to TombIDE. The plugins of a TRNG project are something else: they are part of the game, and the project has a page for them.",
 			"SaveFailed": "The changes could not be saved: {0}",
-			"Category": "Extensions"
+			"Category": "Extensions",
+			"WindowOpen": "Close the window that is open over the main window of TombIDE first.",
+			"PageWorks": "TombIDE is still working on the page in front. Wait until it is done, or cancel it, and try again.",
+			"Building": "The levels of {0} are being built. Wait until the build is done, or cancel it, and try again."
 		},
 		"Loading": {
 			"Title": "Opening {0}",

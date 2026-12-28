@@ -49,6 +49,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<IExtensionMessages, TombIdeExtensionMessages>();
 		services.AddSingleton<TombIdeExtensionSettings>();
 		services.AddSingleton<IExtensionSettings>(static provider => provider.GetRequiredService<TombIdeExtensionSettings>());
+		services.AddSingleton<IProgramActivity, ShellActivity>();
 
 		services.AddExtensionHosting();
 		services.AddExtensionCommands(static provider => [provider.GetRequiredService<ShellCommandContributor>()], TextFieldKeys.LeaveFree);
