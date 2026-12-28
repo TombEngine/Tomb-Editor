@@ -179,10 +179,26 @@ public class ExtensionPartsTests
         int size = Save(isWad, ExtensionParts.None).Length;
 
         // From the first byte of the content of the section on.
-        for (int length = size + (isWad ? "W2ExtensionData" : "TeExtensionData").Length + 2; length < whole.Length - 1; length++)
+        for (int length = size + (isWad ? "W2ExtensionData" : "TeExtensionData").Length + 2; length < whole.Length; length++)
             Assert.IsTrue(Load(isWad, whole[..length], expectDamage: true).Parts.Count() <= 2);
 
         Assert.IsNotNull(Load(isWad, whole[..^4], expectDamage: true).Find(s_generator.Id));
+    }
+
+    [TestMethod]
+    public void NumbersInTheListsOfAWadStayAsTheyAre()
+    {
+        byte[] section = SectionOf(ExtensionParts.None.With(s_notes));
+
+        // The part ends with the lengths of its two lists, and one byte ends the section.
+        byte[] later = [.. section[..^3], 2, 5, 6, 1, 7, section[^1]];
+        later["ExtensionPart".Length + 1] += 3;
+
+        ExtensionParts loaded = Load(isWad: true, Save(isWad: true, Read(later)));
+
+        Assert.AreEqual(2, loaded.Find(s_notes.Id)?.Rooms.Count);
+        CollectionAssert.AreEqual(later, SectionOf(loaded));
+        CollectionAssert.AreEqual(later, SectionOf(loaded.With(s_generator).Without(s_generator.Id)));
     }
 
     [TestMethod]

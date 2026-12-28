@@ -60,8 +60,8 @@ public sealed class ExtensionParts
         Stream stream = chunkIO.Raw.BaseStream;
         long left = stream.Length - stream.Position;
 
-        // What comes before the section was read, and is not lost with a file that was cut off.
-        if (size < 0 || size > left)
+        // What comes before the section was read, and is not lost with a file that was cut off. At least the end mark of the file comes behind the section.
+        if (size < 0 || size >= left)
         {
             chunkIO.EndEarly();
             size = left;
@@ -73,13 +73,13 @@ public sealed class ExtensionParts
     /// <summary>Writes the section, unless there is nothing in it.</summary>
     /// <param name="chunkIO">The writer, between two chunks of the file.</param>
     /// <param name="section">The chunk of the section, which each kind of file has its own one for.</param>
-    /// <param name="findNumber">Finds the number that a room or an object has in the file, or <see langword="null"/> for one that is not in it.</param>
+    /// <param name="findNumber">Finds the number that a room or an object has in the file, or <see langword="null"/> for one that is not in it. A wad has no finder: what was read stays as it is.</param>
     public void Write(ChunkWriter chunkIO, ChunkId section, Func<object, int?>? findNumber = null)
     {
         if (IsEmpty)
             return;
 
-        List<ArraySegment<byte>> pieces = [.. _entries.SelectMany(entry => entry.GetBytes(findNumber ?? (static _ => null))), _rest];
+        List<ArraySegment<byte>> pieces = [.. _entries.SelectMany(entry => entry.GetBytes(findNumber)), _rest];
 
         section.ToStream(chunkIO.Raw);
         LEB128.Write(chunkIO.Raw, pieces.Sum(static bytes => (long)bytes.Count));
@@ -261,9 +261,10 @@ public sealed class ExtensionParts
         /// <summary>Gets what is behind the numbers of the objects in the part.</summary>
         public ArraySegment<byte> Tail { get; init; } = ArraySegment<byte>.Empty;
 
-        public IReadOnlyList<ArraySegment<byte>> GetBytes(Func<object, int?> findNumber)
+        public IReadOnlyList<ArraySegment<byte>> GetBytes(Func<object, int?>? findNumber)
         {
-            if (Part is null || (Chunk.Count > 0 && Part.Rooms.Count == 0 && Part.Objects.Count == 0))
+            // Without a finder, as in a wad, the numbers of a part that was read stay as they are.
+            if (Part is null || (Chunk.Count > 0 && (findNumber is null || (Part.Rooms.Count == 0 && Part.Objects.Count == 0))))
                 return [Chunk];
 
             byte[] numbers = Build(writer =>
@@ -273,7 +274,7 @@ public sealed class ExtensionParts
                     LEB128.Write(writer, references.Count);
 
                     foreach (ExtensionReference reference in references)
-                        LEB128.Write(writer, reference.Find<object>(instance => findNumber(instance) is not null) is { } instance ? findNumber(instance) ?? Gone : Gone);
+                        LEB128.Write(writer, FindNumber(reference));
                 }
             });
 
@@ -284,6 +285,9 @@ public sealed class ExtensionParts
             });
 
             return [start, Head, numbers, Tail];
+
+            int FindNumber(ExtensionReference reference)
+                => reference.Find<object>(instance => findNumber?.Invoke(instance) is not null) is { } instance ? findNumber?.Invoke(instance) ?? Gone : Gone;
         }
     }
 
