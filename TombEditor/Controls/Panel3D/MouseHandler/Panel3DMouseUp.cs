@@ -57,9 +57,9 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            // Handle gizmo manipulation with ghostblock (to update room properties in 2D grid)
-            if (_gizmoEnabled && selection.Object is GhostBlockInstance)
-                _document.Value.AnnounceRoomSectorPropertiesChange(selection.Room!);
+            // Handle gizmo manipulation with ghostblock (to update room properties in 2D grid). Its room need not be the selected one.
+            if (_gizmoEnabled && selection.Object is GhostBlockInstance { Room: { } ghostRoom })
+                _document.Value.AnnounceRoomSectorPropertiesChange(ghostRoom);
 
             // Handle multiple object selection
             if (tool == EditorToolType.Selection && _toolHandler.Engaged && ModifierKeys.HasFlag(Keys.Control))
