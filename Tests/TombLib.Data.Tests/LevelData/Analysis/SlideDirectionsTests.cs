@@ -211,6 +211,32 @@ public class SlideDirectionsTests
         }
     }
 
+    // The floor data has 4 bits for a corner of a triangle: what is more than 15 clicks over the lowest corner counts as 15, so that the two tilts are alike.
+    [TestMethod]
+    [DynamicData(nameof(EnginesWithTriangles))]
+    public void ACornerOfATriangleCountsUpTo15Clicks(TRVersion.Game game)
+    {
+        Assert.AreEqual(Direction.NegativeZ, SlideAtTheLowCorner(game, 14, 15));
+        Assert.AreEqual(Direction.NegativeX, SlideAtTheLowCorner(game, 15, 16));
+        Assert.AreEqual(Direction.NegativeX, SlideAtTheLowCorner(game, 16, 20));
+
+        // A flat slope has a signed byte for each tilt.
+        RoomBuilder room = CreateRoom(game);
+        SetFloor(room, 16, 20);
+        Assert.AreEqual(Direction.NegativeZ, Slides(room)[0]);
+
+        static Direction SlideAtTheLowCorner(TRVersion.Game game, int riseX, int riseZ)
+        {
+            RoomBuilder room = CreateRoom(game);
+            var floor = new SectorSurface { XpZn = riseX * Click, XnZp = riseZ * Click };
+            floor.SplitDirectionIsXEqualsZ = false;
+            room.Room.Sectors[X, Z].Floor = floor;
+
+            // Without a diagonal along X = Z, the second face is the triangle at the corner of the lower X and Z.
+            return Slides(room)[1];
+        }
+    }
+
     [TestMethod]
     public void QuicksandHoldsLaraInTrxAndTombEngine()
     {

@@ -50,6 +50,16 @@ public class CompiledSlideTests
             room.FloorCorners(X, Z, riseZ * Click, (riseX + riseZ) * Click, riseX * Click, 0);
         });
 
+    // Corners up to 22 clicks apart, more than the 15 that the floor data has for a triangle.
+    [TestMethod]
+    [DynamicData(nameof(Games))]
+    public void ASteepFoldedFloor(TRVersion.Game game)
+        => AssertArrows(game, 2000, static (room, number) =>
+        {
+            var random = new Random(number);
+            room.FloorCorners(X, Z, random.Next(23) * Click, random.Next(23) * Click, random.Next(23) * Click, random.Next(23) * Click, splitToggled: number % 2 == 0);
+        });
+
     // Steps with a flat half and with heights of their own, also as diagonal walls.
     [TestMethod]
     [DynamicData(nameof(Games))]
