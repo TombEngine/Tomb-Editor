@@ -1,11 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.RecycleBin;
 using Nickelony.Toolkit.Undo;
-using System.Diagnostics;
 using System.IO;
 using System.Text;
 using TombIDE.ScriptingStudio.Documents;
@@ -26,6 +26,7 @@ public class StudioScriptEditTests
 {
 	private const string Script = "[Level]\r\nName= Caves\r\nLevel= DATA\\CAVES, 110\r\n";
 	private const string Strings = "[Strings]\r\nCaves\r\n";
+	private const string ChangedStrings = "[Strings]\r\nTemple\r\n";
 	private const int Many = 40;
 	private const int Few = 5;
 
@@ -33,6 +34,9 @@ public class StudioScriptEditTests
 		=> Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
 	private static Task<StudioHarness> StartAsync(TRVersion.Game game = TRVersion.Game.TRNG, string main = "Script.txt", params (string File, string Text)[] files)
+		=> StartWithAsync(new WatchedFiles(), game, main, files);
+
+	private static Task<StudioHarness> StartWithAsync(WatchedFiles disk, TRVersion.Game game = TRVersion.Game.TRNG, string main = "Script.txt", params (string File, string Text)[] files)
 		=> StudioHarness.StartAsync(
 			seed: studio =>
 			{
@@ -41,13 +45,13 @@ public class StudioScriptEditTests
 
 				File.WriteAllText(Path.Combine(studio.Root, "Notes.txt"), "notes\r\n");
 			},
-			configure: static services => services.AddSingleton<IRecycleBin>(new DeletingBin()),
+			configure: services => services.AddSingleton<IDocumentFileSystem>(disk).AddSingleton<IRecycleBin>(new DeletingBin()),
 			gameVersion: game,
 			mainScriptName: main,
 			hasLanguageFile: game is TRVersion.Game.TR4 or TRVersion.Game.TRNG);
 
-	private static Task<StudioHarness> StartWithManyAsync()
-		=> StartAsync(files: [("Script.txt", Script), ("English.txt", Strings), ("Index.txt", "; index\r\n"), .. Enumerable.Range(0, Many).Select(static index => (NameOf(index), Strings))]);
+	private static Task<StudioHarness> StartWithManyAsync(WatchedFiles? disk = null)
+		=> StartWithAsync(disk ?? new WatchedFiles(), files: [("Script.txt", Script), ("English.txt", Strings), ("Index.txt", "; index\r\n"), .. Enumerable.Range(0, Many).Select(static index => (NameOf(index), Strings))]);
 
 	private static string NameOf(int index)
 		=> $"Text{index:00}.txt";
@@ -384,7 +388,9 @@ public class StudioScriptEditTests
 	[TestMethod]
 	public void ANewFileThatAnotherProgramReadsForAMoment_KeepsNothingOfTheEditThere() => WpfTestHost.RunAsync(async () =>
 	{
-		await using StudioHarness studio = await StartAsync();
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
 
 		await CloseAllAsync(studio);
 
@@ -392,9 +398,12 @@ public class StudioScriptEditTests
 
 		Assert.IsTrue((await EditAsync(studio, new StudioReplaceText("Script.txt", At(0, 0, 0), "; before\r\n"))).IsChanged);
 
-		(StudioScriptEditReport report, bool wasHeld) = await EditWithAReaderAsync(studio, TimeSpan.FromSeconds(2.5), new StudioReplaceText("Script.txt", At(2, 6, 11), "Temple"), new StudioCreateScript("New.txt", "; new\r\n"));
+		Task<StudioScriptEditReport> edit = EditAsync(studio, new StudioReplaceText("Script.txt", At(2, 6, 11), "Temple"), new StudioCreateScript("New.txt", "; new\r\n"));
 
-		Assert.IsTrue(wasHeld);
+		await reader.LetGoAfterAsync(TimeSpan.FromSeconds(2.5));
+
+		StudioScriptEditReport report = await edit;
+
 		Assert.AreEqual(StudioScriptEditProblem.Failed, report.Problem, report.ToString());
 		Assert.AreEqual("; before\r\n" + Script, open.Editor.Text);
 		Assert.AreEqual(open.Editor.Text, ReadFile(studio, "Script.txt"));
@@ -406,7 +415,9 @@ public class StudioScriptEditTests
 	[TestMethod]
 	public void ANewFileThatAnotherProgramKeeps_IsAllThatStaysOfTheEdit() => WpfTestHost.RunAsync(async () =>
 	{
-		await using StudioHarness studio = await StartAsync(files: [("Script.txt", Script), ("English.txt", Strings), ("French.txt", Strings)]);
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk, files: [("Script.txt", Script), ("English.txt", Strings), ("French.txt", Strings)]);
+		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
 
 		await CloseAllAsync(studio);
 
@@ -415,15 +426,14 @@ public class StudioScriptEditTests
 
 		typed.Editor.Document.Insert(0, "; mine\r\n");
 
-		(StudioScriptEditReport report, bool wasHeld) = await EditWithAReaderAsync(
+		StudioScriptEditReport report = await EditAsync(
 			studio,
-			TimeSpan.FromSeconds(30),
 			new StudioReplaceText("Script.txt", At(1, 6, 11), "Temple"),
 			new StudioReplaceText("English.txt", At(1, 0, 5), "Temple"),
 			new StudioReplaceText("French.txt", At(2, 0, 5), "Temple"),
 			new StudioCreateScript("New.txt", "; new\r\n"));
 
-		Assert.IsTrue(wasHeld);
+		Assert.IsTrue(reader.IsReading);
 		Assert.AreEqual(StudioScriptEditProblem.Broken, report.Problem, report.ToString());
 		Assert.AreEqual(Script, open.Editor.Text);
 		Assert.AreEqual(Script, ReadFile(studio, "Script.txt"));
@@ -436,7 +446,9 @@ public class StudioScriptEditTests
 	[TestMethod]
 	public void AChangedFileThatAnotherProgramReadsForAMoment_IsTakenBackToo() => WpfTestHost.RunAsync(async () =>
 	{
-		await using StudioHarness studio = await StartWithManyAsync();
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithManyAsync(disk);
+		using var reader = new OtherProgram(disk, NameOf(0), ChangedStrings);
 
 		await CloseAllAsync(studio);
 
@@ -448,43 +460,16 @@ public class StudioScriptEditTests
 			]);
 
 		// The new file cannot be made any more when everything was checked, and by then somebody reads the first file that was changed.
-		Task<bool>? reader = null;
-		(StudioScriptEditReport report, _) = await studio.Services.GetRequiredService<ScriptEditing>().ApplyAsync(edit, (_, _) => Block(), CancellationToken.None);
+		Task<(StudioScriptEditReport Report, IReadOnlyList<string>)> made = studio.Services.GetRequiredService<ScriptEditing>()
+			.ApplyAsync(edit, (_, _) => Directory.CreateDirectory(PathOf(studio, "New.txt")), CancellationToken.None);
 
-		void Block()
-		{
-			_ = Directory.CreateDirectory(PathOf(studio, "New.txt"));
-			reader ??= Task.Run(() => ReadChangedAsync(PathOf(studio, NameOf(0))));
-		}
+		await reader.LetGoAfterAsync(TimeSpan.FromSeconds(0.7));
 
-		Assert.IsTrue(await reader!, report.ToString());
+		StudioScriptEditReport report = (await made).Report;
+
 		Assert.AreEqual(string.Empty, string.Join(", ", Enumerable.Range(0, Few).Select(NameOf).Where(file => ReadFile(studio, file) != Strings)));
 		Assert.AreEqual(StudioScriptEditProblem.Failed, report.Problem, report.ToString());
 		CollectionAssert.AreEqual(Array.Empty<string>(), Kept(studio));
-
-		static async Task<bool> ReadChangedAsync(string path)
-		{
-			for (var clock = Stopwatch.StartNew(); clock.Elapsed < TimeSpan.FromSeconds(20);)
-			{
-				try
-				{
-					if (new FileInfo(path).Length == Strings.Length)
-						continue;
-
-					using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-
-					await Task.Delay(700);
-
-					return true;
-				}
-				catch (IOException)
-				{
-					// The studio writes it.
-				}
-			}
-
-			return false;
-		}
 	});
 
 	[TestMethod]
@@ -517,40 +502,6 @@ public class StudioScriptEditTests
 
 	private static string[] Kept(StudioHarness studio)
 		=> [.. Documents(studio).Store.GetSnapshots().Select(static snapshot => Path.GetFileName(snapshot.DocumentUri.LocalPath)!).Order(StringComparer.Ordinal)];
-
-	// Another program, such as a virus scanner, opens New.txt as soon as it is there and lets nobody write or delete it.
-	private static async Task<(StudioScriptEditReport Report, bool WasHeld)> EditWithAReaderAsync(StudioHarness studio, TimeSpan time, params StudioScriptChange[] changes)
-	{
-		string path = PathOf(studio, "New.txt");
-		using var stop = new CancellationTokenSource();
-		Task<bool> reader = Task.Run(() => ReadAsync(path, time, stop.Token));
-		StudioScriptEditReport report = await EditAsync(studio, changes);
-
-		stop.Cancel();
-
-		return (report, await reader);
-
-		static async Task<bool> ReadAsync(string path, TimeSpan time, CancellationToken cancellationToken)
-		{
-			while (!cancellationToken.IsCancellationRequested)
-			{
-				try
-				{
-					using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-
-					await Task.Delay(time, cancellationToken).ContinueWith(static _ => { }, TaskScheduler.Default);
-
-					return true;
-				}
-				catch (IOException)
-				{
-					// The file is not there yet.
-				}
-			}
-
-			return false;
-		}
-	}
 
 	[TestMethod]
 	public void AFileIsRenamed_AndItsTabFollows_ButNotWithUnsavedText() => WpfTestHost.RunAsync(async () =>
@@ -600,6 +551,53 @@ public class StudioScriptEditTests
 		await WpfTestHost.WaitUntilAsync(() => told.Count >= 2, "both files were told again");
 		Assert.IsTrue(told.All(static notice => notice.Origin is null));
 	});
+
+	// The disk of the studio, which tells of each file that it has written before the studio hears of it.
+	private sealed class WatchedFiles() : DocumentFileSystemDecorator(new LocalDocumentFileSystem())
+	{
+		public Action<string, string>? Written { get; set; }
+
+		public override async Task<FileWriteResult> WriteAsync(string path, ReadOnlyMemory<byte> content, FileStamp expectedStamp, CancellationToken cancellationToken = default)
+		{
+			FileWriteResult result = await Inner.WriteAsync(path, content, expectedStamp, cancellationToken).ConfigureAwait(false);
+
+			if (result.Outcome == FileWriteOutcome.Replaced)
+				Written?.Invoke(path, Encoding.Latin1.GetString(content.Span));
+
+			return result;
+		}
+	}
+
+	// Another program, such as a virus scanner: it opens a file as soon as the studio has written a text into it, and lets nobody write or delete it.
+	private sealed class OtherProgram : IDisposable
+	{
+		private readonly TaskCompletionSource _begun = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		private FileStream? _stream;
+
+		public OtherProgram(WatchedFiles disk, string file, string text)
+			=> disk.Written = (path, written) =>
+			{
+				if (_begun.Task.IsCompleted || Path.GetFileName(path) != file || written != text)
+					return;
+
+				_stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+				_begun.SetResult();
+			};
+
+		public Task Begun => _begun.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+		public bool IsReading => _stream is { CanRead: true };
+
+		public async Task LetGoAfterAsync(TimeSpan time)
+		{
+			await Begun;
+			await Task.Delay(time);
+			Dispose();
+		}
+
+		public void Dispose()
+			=> _stream?.Dispose();
+	}
 
 	// Wine has no recycle bin, which takes what an undo deletes.
 	private sealed class DeletingBin : IRecycleBin

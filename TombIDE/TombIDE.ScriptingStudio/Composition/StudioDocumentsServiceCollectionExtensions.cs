@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.Toolkit.LocalPaths;
@@ -53,6 +54,7 @@ public static class StudioDocumentsServiceCollectionExtensions
 		// The commands that save, close and arrange the tabs, and the keys they declare up front (the key catalog is fixed when the key bindings are
 		// first created). The File menu comes before Edit and View: the menu order is the order of the first registration.
 		services.TryAddSingleton<IFileShell, WindowsFileShell>();
+		services.TryAddSingleton<IDocumentFileSystem, LocalDocumentFileSystem>();
 		services.TryAddSingleton<IRecycleBin, WindowsRecycleBin>();
 		services.TryAddSingleton<IFileDialogs, WindowsFileDialogs>();
 		services.AddScoped<NewFileService>();
