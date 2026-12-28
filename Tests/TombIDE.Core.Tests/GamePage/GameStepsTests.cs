@@ -44,6 +44,23 @@ public class GameStepsTests
 	}
 
 	[TestMethod]
+	public async Task AGameThatIsCanceledWhileThePagesWriteDoesNotStart()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+		using var cancellation = new CancellationTokenSource();
+
+		session.RegisterPendingWork(() =>
+		{
+			cancellation.Cancel();
+
+			return Task.CompletedTask;
+		});
+
+		_ = await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => _steps.StartAsync(session, cancellation.Token));
+		Assert.AreEqual(0, _parts.Starter.Programs.Count);
+	}
+
+	[TestMethod]
 	public async Task AGameThatRunsIsNotStartedAgain()
 	{
 		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple", EngineIds.Ten);
