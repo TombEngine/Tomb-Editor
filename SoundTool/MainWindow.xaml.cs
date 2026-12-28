@@ -3,6 +3,7 @@
 using DarkUI.WPF.Extensions;
 using SoundTool.Commands;
 using SoundTool.ExtensionHosting;
+using SoundTool.Extensions;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
@@ -48,6 +49,7 @@ public partial class MainWindow : Window
         DataContext = viewModel;
 
         extensions.Fill(ExtensionsMenuItem, id => commands[id]);
+        extensions.AddTo(SoundList.ContextMenu, SoundMenus.Sound, id => commands[id]);
         _extensionMessages.Shown += ShowExtensionMessage;
 
         // Like the WinForms list, sounds are shown sorted by id.

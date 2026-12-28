@@ -1,14 +1,35 @@
+using System;
+
 namespace SoundTool.Extensions;
 
 /// <summary>
-/// Tells about the sound catalog that is open in SoundTool. It can be used on any thread.
+/// Tells about the sound catalog that is open in SoundTool, and reads it. It can be used on any thread.
 /// </summary>
 /// <remarks>
-/// The file has the sounds as they were saved last. An extension changes the sounds in SoundTool only through the commands of the program (<see cref="TombLib.Extensions.IProgramCommands"/>), each of
-/// which is an undo step of its own; a change of the file itself shows when the user opens it again.
+/// The events are raised on the UI thread, shortly after what they tell. Several changes in a row can be one notice, but typing a name still gives many of them: read the catalog when its content is
+/// needed, not at each notice. An extension changes the sounds through the commands of the program
+/// (<see cref="TombLib.Extensions.IProgramCommands"/>). A change of the file itself shows only when the user opens it again.
 /// </remarks>
 public interface IOpenCatalog
 {
+    /// <summary>Raised after a catalog was opened, also a new one.</summary>
+    event Action Opened;
+
+    /// <summary>Raised after the sounds changed, whatever changed them, undo and redo among it. Opening a catalog raises only <see cref="Opened"/>.</summary>
+    event Action Changed;
+
+    /// <summary>Raised after the catalog was saved.</summary>
+    event Action Saved;
+
     /// <summary>Gets the full path of the XML file that the catalog is saved to, or <see langword="null"/> while it has none, such as a new catalog or one that was read from another kind of file.</summary>
     string? FileName { get; }
+
+    /// <summary>Gets a number that grows with each change of the sounds and with each catalog that is opened. As long as it is the same as <see cref="SoundCatalog.Revision"/>, that content is up to date.</summary>
+    long Revision { get; }
+
+    /// <summary>
+    /// Reads the open catalog as the user sees it, with the changes that are not saved yet.
+    /// </summary>
+    /// <returns>A copy of what the catalog holds now. It is empty when the user has not opened one.</returns>
+    SoundCatalog Read();
 }

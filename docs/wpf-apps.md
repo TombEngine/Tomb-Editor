@@ -48,8 +48,8 @@ live in that control and nowhere else.
 
 **Extensions.** Tomb Editor, WadTool, SoundTool and TombIDE start the extensions of the user before the main window is made (`ExtensionStartup`). `TombLib.Extensions` is what every extension builds
 against, `<Program>.Extensions` has what only one program gives, `TombLib.Extensions.Hosting` finds and runs them, and `TombLib.Workbench.Wpf.Hosting/Extensions` has the menu, the page and
-the dialogs. A program adds its `ExtensionEnvironment`, its settings and its messages in one call of its composition (`AddSoundToolExtensions` is the shortest one). In SoundTool and TombIDE an
-extension learns which file is open, and it changes the sounds or the project only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
+the dialogs. A program adds its `ExtensionEnvironment`, its settings and its messages in one call of its composition (`AddSoundToolExtensions` is the shortest one). In SoundTool an
+extension reads the open catalog with what is not saved yet, hears of its changes, and has commands in the menu of the list; it changes the sounds only through the commands of the program. In TombIDE it learns which project is in front, and it changes the project in the same way. A program registers an `IProgramActivity` that keeps those commands out of
 what it is in the middle of, such as an open dialog or a build. A start that ends before the main window, such as a batch build or one that hands its file to the running program, starts no
 extension.
 

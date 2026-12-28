@@ -287,7 +287,8 @@ WadTool:
 
 SoundTool:
  * Added undo and redo.
- * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu.
+ * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read the open catalog
+   and add commands to the context menu of the sounds.
  * Added changing the ID of a sound from the menus.
  * Fixed unreadable text catalogs not being reported.
 
