@@ -102,7 +102,7 @@ code) and TombEngine `CanExpandToBox` (`Game/control/box.cpp:1783-1813`):
 | TR1 to TR3 | flyers, sharks and barracudas (`objects/creatures/shark.c:164`, `barracuda.c:143`) | flyer (TR1, TR2); every box from TR3 on | any | any |
 | TR4 | the skeleton and Seth (`game/lot.cpp:184-190`) | skeleton | 1 click | 2 clicks, and jumps |
 | TR4 | Von Croy, the two baddies (`game/lot.cpp:155-164`) | human | 1 sector | 1 sector, jumps and swings |
-| TR4 | the crocodile (`game/croc.cpp:185-186`, `:219-220`, `:296-308`) | crocodile on land; every box in water | 1 click; any | 1 click; any |
+| TR4 | the crocodile (`game/lot.cpp:192-197`, `game/croc.cpp:185-186`, `:219-220`, `:296-308`) | crocodile | any; 1 click on land once it walked up to its target or left the water | the same |
 | TR4 | the bat, the harpy, the big beetle, the hammerhead (`game/lot.cpp:199-213`) | every box | any | any |
 | TR4 | all others (`game/lot.cpp:146-151`) | basic | 1 click | 2 clicks |
 | TRNG | as TR4: the source of TRNG-CE (commit 03bd620) changes none of these limits | - | - | - |
@@ -123,9 +123,20 @@ limits of its flight and is marked as one that varies, and an enemy that stands 
 at Lara does not use the boxes at all. An enemy that no source settles is left out: the ones that only TRNG has, whose
 routines the source of TRNG-CE lacks. The table does not mix in the zones: an enemy has to pass both.
 
-An enemy that goes on land and in water has limits for each (the crocodiles of TR1, TR4 and TombEngine, the big rat).
-`EnemyReach` gives it those of the box it steps out of, because it searches anew on its way. The crocodile of TR4 climbs
-out of a deep pool that way, but does not step down into one.
+The crocodile of TR4 keeps to its zone in water too. `SearchLOT` skips the zone while it swims (`game/box.cpp:240`), but
+`CreatureAnimation` stops every enemy at the border of its zone unless it jumps (`game/box.cpp:947-948`). So it goes in and
+out of a pool of any depth in its zone, and not onto a bank with another crocodile zone. Whether it gets up a high bank
+depends on its animation: near the shore its step falls to one click. The flyer zone joins all that overlaps, so the same
+test does not stop flyers.
+
+The search of the classic engines also leads enemies that swim over dry land, but the engines hold them under the surface
+(TOMB4 `CreatureUnderwater`, `game/box.cpp:1351`). `EnemyReach` therefore lets an enemy that lives in water step only into
+boxes in water. Flyers are kept above the surface in the same way, but they pass over an open pool, so `EnemyReach` does
+not keep them from boxes in water.
+
+Some enemies have limits for land and for water (the crocodiles of TR1 and TombEngine, the big rat). `EnemyReach` gives
+them those of the box they step out of. So it tells where such an enemy can be at some time, in stages; one search of the
+engine takes the limits of the moment for the whole way and can find none.
 
 Where the two disagree is listed below: an enemy that drops two clicks is held to one by the zones (classic item 3,
 TombEngine item 1), the TR1 to TR3 enemies that step two clicks get a zone built for one (classic item 1), and the flyer

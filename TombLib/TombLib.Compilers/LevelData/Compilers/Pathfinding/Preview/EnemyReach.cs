@@ -12,8 +12,11 @@ namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 /// </summary>
 /// <remarks>
 /// The engines search from the target back to the enemy, so an overlap of a box lets an enemy step into that box from the other one. An enemy with limits of its own for water has the limits of the
-/// box it steps out of. Boxes that can be blocked (<see cref="PathfindingBox.Blockable"/>) are never taken for open: the engines block most of them when the level starts, and only a door or another
-/// object opens them. A way around them comes first, and a way through them says so.
+/// box it steps out of. An enemy that lives in water stays there. A way around the boxes that can be blocked (<see cref="PathfindingBox.Blockable"/>) comes first, and a way through them says so:
+/// from TR3 on the engines block them when the level starts, until a door or another object opens them; in TR1 and TR2 they are open until something closes them.
+/// <para>
+/// Each call reads the flip rooms and the sizes of the rooms of the places from the level itself, so it belongs on the thread that changes the level, or where nothing can change it meanwhile.
+/// </para>
 /// </remarks>
 public static class EnemyReach
 {
@@ -27,7 +30,11 @@ public static class EnemyReach
     public static EnemyReachEnd Locate(PathfindingPreview preview, EnemyLimits limits, bool flipped, EnemyPlace place)
         => Locate(new Search(preview, limits, flipped), place);
 
-    /// <summary>Tells whether an enemy at one place gets to another, and over which boxes. The way stays clear of boxes that can be blocked as far as it can.</summary>
+    /// <summary>Tells whether an enemy at one place gets to another, and over which boxes. The way goes through as few boxes that can be blocked as possible.</summary>
+    /// <remarks>
+    /// For an enemy with limits of its own in water (<see cref="EnemyLimits.InWater"/>) the answer is whether it can be there at some time, when it goes in stages: one search of the engine, for the way
+    /// to Lara for example, takes the limits that the enemy has at that moment for the whole way and can find none.
+    /// </remarks>
     /// <param name="preview">The pathfinding data.</param>
     /// <param name="limits">The limits of the enemy, from <see cref="EnemyRules.Movements"/> of the engine of the level.</param>
     /// <param name="flipped">Whether the flip maps are on.</param>
@@ -63,7 +70,12 @@ public static class EnemyReach
         return EnemyReachResult.Without(isOtherZone ? EnemyReachOutcome.OtherZone : EnemyReachOutcome.NotConnected, start, goal);
     }
 
-    /// <summary>Gets every box that an enemy gets to from its place.</summary>
+    /// <summary>Gets every box that an enemy gets to from its place, at some time and in stages (<see cref="Find"/>).</summary>
+    /// <remarks>
+    /// Where <see cref="PathfindingPreview.OverlapLimitReached"/> says so, overlaps are missing, and with them ways, as in the game; <see cref="PathfindingPreview.BoxLimitReached"/> leaves no way at
+    /// all. An enemy that flies gets to boxes in water here, because the engines search over them and it can fly above an open pool; they keep it above the surface, so it does not get through a
+    /// flooded tunnel.
+    /// </remarks>
     /// <param name="preview">The pathfinding data.</param>
     /// <param name="limits">The limits of the enemy, from <see cref="EnemyRules.Movements"/> of the engine of the level.</param>
     /// <param name="flipped">Whether the flip maps are on.</param>
@@ -132,39 +144,40 @@ public static class EnemyReach
         public int FloorOf(int box)
             => Preview.FloorOf(Preview.Data.Boxes[box]);
 
-        // Goes from box to box, first around the boxes that can be blocked and then through them, until it is in the goal or nothing is left.
+        // Goes from box to box until it is in the goal or nothing is left. The boxes that can be blocked wait until all others are done, so each box is found over as few of them as possible.
         public Dictionary<int, Arrival> Run(int start, int? goal)
         {
             var arrivals = new Dictionary<int, Arrival> { [start] = new(Overlap: null, ThroughBlockable: false) };
+            var open = new Queue<int>();
+            var blockable = new Queue<int>();
+            bool throughBlockable = false;
 
-            if (!IsBlockable(start))
-                Expand(new Queue<int>([start]), isFree: true);
+            (IsBlockable(start) ? blockable : open).Enqueue(start);
 
-            // Every box of the first round can border one that can be blocked.
-            if (goal is not int wanted || !arrivals.ContainsKey(wanted))
-                Expand(new Queue<int>(arrivals.Keys), isFree: false);
-
-            return arrivals;
-
-            void Expand(Queue<int> queue, bool isFree)
+            while (open.Count + blockable.Count > 0)
             {
-                while (queue.TryDequeue(out int box))
+                if (!open.TryDequeue(out int box))
                 {
-                    if (box == goal)
-                        return;
+                    box = blockable.Dequeue();
+                    throughBlockable = true;
+                }
 
-                    foreach (PathfindingOverlap overlap in Preview.OverlapsTo(box))
-                    {
-                        int next = overlap.From;
+                if (box == goal)
+                    break;
 
-                        if (arrivals.ContainsKey(next) || isFree && IsBlockable(next) || !Takes(overlap))
-                            continue;
+                foreach (PathfindingOverlap overlap in Preview.OverlapsTo(box))
+                {
+                    int next = overlap.From;
 
-                        arrivals[next] = new Arrival(overlap, ThroughBlockable: !isFree);
-                        queue.Enqueue(next);
-                    }
+                    if (arrivals.ContainsKey(next) || !Takes(overlap))
+                        continue;
+
+                    arrivals[next] = new Arrival(overlap, throughBlockable || IsBlockable(next));
+                    (IsBlockable(next) ? blockable : open).Enqueue(next);
                 }
             }
+
+            return arrivals;
         }
 
         public IReadOnlyList<EnemyStep> StepsTo(int goal, Dictionary<int, Arrival> arrivals)
@@ -205,6 +218,10 @@ public static class EnemyReach
                 return false;
 
             if (limits.AvoidsBoxFlag && (IsBlockable(from) || IsBlockable(to)))
+                return false;
+
+            // The engines search over dry land for an enemy that swims, but hold it under the surface.
+            if (limits.Habitat == EnemyHabitat.Water && !Preview.IsInWater(to, Flipped))
                 return false;
 
             if (limits.Zone == EnemyZone.Amphibious && !TombEnginePathfindingRules.IsAmphibiousTraversable(Preview.Data.Boxes[to], Preview.Data.Boxes[from]))

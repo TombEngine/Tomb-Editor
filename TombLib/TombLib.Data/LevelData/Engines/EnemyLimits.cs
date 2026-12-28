@@ -8,7 +8,10 @@ namespace TombLib.LevelData.Engines;
 /// </summary>
 public sealed record EnemyLimits
 {
-    /// <summary>Gets where the enemy lives. It says what the enemy is; the search of the engine does not test it.</summary>
+    /// <summary>
+    /// Gets where the enemy lives. The search of the engines does not test it, but they hold an enemy that lives in <see cref="EnemyHabitat.Water"/> under the surface, so it does not enter a box on
+    /// dry land.
+    /// </summary>
     public required EnemyHabitat Habitat { get; init; }
 
     /// <summary>Gets the zone that the enemy searches. A box with another number in this zone is out of its reach, unless it <see cref="SearchesEveryBox"/>.</summary>

@@ -158,6 +158,12 @@ internal static partial class EnemyMovementTables
             307 // PRISONER
         ]),
 
+        // Its kind (HumanPlusJump) lets it look for a way over a jump, but it never jumps: it stops at the gap.
+        (Always(ClimberOfTombEngine),
+        [
+            301 // HYBRID_MUTANT
+        ]),
+
         // Some of her OCBs make her climb a tower and shoot from there.
         (Varies(ClimberOfTombEngine),
         [
@@ -170,8 +176,7 @@ internal static partial class EnemyMovementTables
             185, // SWAT_PLUS
             186, // GUARD1
             190, // MAFIA
-            276, // SCIENTIST
-            301 // HYBRID_MUTANT
+            276 // SCIENTIST
         ]),
 
         (Always(ClimberOfTombEngine with { Jumps = true, UsesMonkeySwings = true }),

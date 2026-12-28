@@ -11,7 +11,8 @@ public sealed record EnemyMovement(EnemyLimits? Limits)
 {
     /// <summary>
     /// Gets a value indicating whether the movement changes in a way that the limits do not tell: with the OCB of the enemy, with what it does or with an object that belongs to it. The limits are then
-    /// those of the enemy with OCB 0; when it changes by itself, between walking and flying for example, they are those that take it the furthest.
+    /// those of the enemy with OCB 0; when it changes by itself, between walking and flying for example, they are those that take it the furthest. An enemy whose way out of the water is not certain
+    /// counts too.
     /// </summary>
     public bool Varies { get; init; }
 }

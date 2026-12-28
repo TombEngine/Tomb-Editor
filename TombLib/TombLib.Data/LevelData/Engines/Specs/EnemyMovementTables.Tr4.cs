@@ -59,15 +59,9 @@ internal static partial class EnemyMovementTables
             43 // BADDY_2
         ]),
 
-        // On land it searches the zone of the crocodiles, and in water every box.
-        (Always(new EnemyLimits
-        {
-            Habitat = EnemyHabitat.LandAndWater,
-            Zone = EnemyZone.Crocodile,
-            StepUp = Click,
-            Drop = Click,
-            InWater = new EnemyLimits { Habitat = EnemyHabitat.LandAndWater, Zone = EnemyZone.Crocodile, SearchesEveryBox = true, StepUp = AnyHeight, Drop = AnyHeight }
-        }),
+        // It starts with these limits and has them in water. On land it steps one click only once it walks up to its target or has left the water. The search looks beyond its zone while it swims, but the
+        // engine stops it at the border.
+        (Varies(new EnemyLimits { Habitat = EnemyHabitat.LandAndWater, Zone = EnemyZone.Crocodile, StepUp = AnyHeight, Drop = AnyHeight }),
         [
             51 // CROCODILE
         ]),

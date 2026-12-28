@@ -16,7 +16,10 @@ public enum EnemyReachOutcome
     /// <summary>The enemy gets from one place to the other.</summary>
     Reachable,
 
-    /// <summary>The enemy gets there, but only through a sector with the Box flag, so it does not while that sector is blocked.</summary>
+    /// <summary>
+    /// The enemy gets there, but only through a sector with the Box flag, so it does not while that sector is blocked. From TR3 on it is blocked until something opens it, in TR1 and TR2 open until
+    /// something closes it.
+    /// </summary>
     ReachableThroughBlockable,
 
     /// <summary>The place of the enemy is in no box, so no enemy can stand there.</summary>
@@ -47,7 +50,10 @@ public enum EnemyBoxAccess
     /// <summary>The enemy gets to the box.</summary>
     Free,
 
-    /// <summary>The enemy gets to the box only through a sector with the Box flag, or the box is one.</summary>
+    /// <summary>
+    /// The enemy gets to the box only through a sector with the Box flag, or the box is one. From TR3 on such a sector is blocked until something opens it, in TR1 and TR2 it is open until something
+    /// closes it. The box where the enemy starts is always <see cref="Free"/>.
+    /// </summary>
     ThroughBlockable
 }
 

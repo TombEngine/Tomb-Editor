@@ -22,8 +22,9 @@ internal sealed class EngineBoxSearch(PathfindingPreview preview, bool flipped)
     /// <param name="closed">Whether every sector with the Box flag is blocked, as when a level starts from TR3 on.</param>
     public int[] ExitBoxes(EnemyLimits limits, int target, bool closed)
     {
-        // The classic engines skip the test of the zone for all that flies, which goes with these steps, but TR1 and TR2 have a zone for it (use_fixed_fly_zone). TombEngine skips it by the zone.
-        bool flies = _isTombEngine ? limits.Zone == EnemyZone.Flyer : limits.StepUp == FlyingStep && preview.GameVersion.Native() >= TRVersion.Game.TR3;
+        // The classic engines skip the test of the zone for all that flies, which goes with these steps, but TR1 and TR2 have a zone for it (use_fixed_fly_zone). TombEngine skips it by the zone. They
+        // skip it for the crocodile of TR4 in water too, but then CreatureAnimation (game/box.cpp:947) stops it at the border, so its zone counts here.
+        bool flies = limits.Zone == EnemyZone.Flyer && (_isTombEngine || limits.StepUp == FlyingStep && preview.GameVersion.Native() >= TRVersion.Game.TR3);
         IReadOnlyList<PathfindingBox> boxes = preview.Data.Boxes;
         int[] exits = [.. Enumerable.Repeat(-1, boxes.Count)];
         var seen = new bool[boxes.Count];
@@ -33,10 +34,15 @@ internal sealed class EngineBoxSearch(PathfindingPreview preview, bool flipped)
 
         while (queue.TryDequeue(out int head))
         {
+            // Not the search but CreatureUnderwater (game/box.cpp:1351) keeps an enemy that swims from stepping out of the water.
+            if (limits.Habitat == EnemyHabitat.Water && !preview.IsInWater(head, flipped))
+                continue;
+
             foreach (PathfindingOverlap overlap in preview.OverlapsOf(head))
             {
                 int box = overlap.Box;
 
+                // The engines do not test whether a box is there in the flip state. No enemy stands in one that is not.
                 if (seen[box] || !preview.Exists(box, flipped) || !flies && preview.ZoneOf(limits.Zone, flipped, box) != zone)
                     continue;
 

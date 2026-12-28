@@ -64,8 +64,9 @@ internal static partial class EnemyMovementTables
             9 // Bat
         ]),
 
-        // Each turns into the other where the water begins. On land its zone does not join water, so it does not go in by itself.
-        (Always(WalkerOfTr1 with { Habitat = EnemyHabitat.LandAndWater, InWater = FlyerOfTr1 with { Habitat = EnemyHabitat.LandAndWater } }),
+        // Each turns into the other where the water begins. On land its zone does not join water, so it does not go in by itself. In water the engine keeps it under the surface, so whether it gets
+        // out over a bank is not certain, though its limits allow it.
+        (Varies(WalkerOfTr1 with { Habitat = EnemyHabitat.LandAndWater, InWater = FlyerOfTr1 with { Habitat = EnemyHabitat.LandAndWater } }),
         [
             10, // Crocodile (on land)
             11 // Crocodile (in water)

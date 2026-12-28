@@ -229,17 +229,77 @@ public class EnemyReachTests
     }
 
     [TestMethod]
-    public void ACrocodileOfTr4LeavesDeepWaterButDoesNotStepDownIntoIt()
+    public void ACrocodileOfTr4GoesInAndOutOfADeepPoolOfItsZoneOnly()
     {
-        (PathfindingPreview preview, Room beach) = Preview("Water", TRVersion.Game.TR4, "Beach");
-        Room pool = preview.Rooms.Single(static room => room?.Name == "Pool")!;
-        EnemyLimits crocodile = LimitsOf(TRVersion.Game.TR4, 51);
-        var onBeach = new EnemyPlace(beach, 2, 2);
-        var inPool = new EnemyPlace(pool, 4, 2);
+        // A pool four clicks deep between two banks. The zone that starts on the first bank goes into the pool and ends there, and the other bank has a zone of its own.
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder west = builder.AddRoom("West", 6, 5);
+        RoomBuilder pool = builder.AddRoom("Pool", 6, 5, new VectorInt3(4, 0, 0));
+        RoomBuilder east = builder.AddRoom("East", 6, 5, new VectorInt3(8, 0, 0));
+        pool.Room.Properties.Type = RoomType.Water;
+        pool.Floor(new RectangleInt2(1, 1, 4, 3), -4 * Click);
+        west.Portal(new RectangleInt2(5, 1, 5, 3), PortalDirection.WallPositiveX, pool.Room);
+        pool.Portal(new RectangleInt2(5, 1, 5, 3), PortalDirection.WallPositiveX, east.Room);
+        PathfindingPreview preview = PathfindingPreview.Build(builder.Build());
+        var onWest = new EnemyPlace(west.Room, 2, 2);
+        var inPool = new EnemyPlace(pool.Room, 2, 2);
+        var onEast = new EnemyPlace(east.Room, 2, 2);
 
-        // In water it searches every box at any height, on land it steps one click up and down.
-        Assert.AreEqual(EnemyReachOutcome.Reachable, EnemyReach.Find(preview, crocodile, false, inPool, onBeach).Outcome);
-        Assert.AreEqual(EnemyReachOutcome.NotConnected, EnemyReach.Find(preview, crocodile, false, onBeach, inPool).Outcome);
+        Assert.AreEqual(EnemyReachOutcome.Reachable, OutcomeOf(onWest, inPool));
+        Assert.AreEqual(EnemyReachOutcome.Reachable, OutcomeOf(inPool, onWest));
+        Assert.AreEqual(EnemyReachOutcome.OtherZone, OutcomeOf(inPool, onEast));
+        Assert.AreEqual(EnemyReachOutcome.OtherZone, OutcomeOf(onEast, inPool));
+
+        EnemyReachOutcome OutcomeOf(EnemyPlace from, EnemyPlace to)
+            => EnemyReach.Find(preview, LimitsOf(TRVersion.Game.TR4, 51), false, from, to).Outcome;
+    }
+
+    [TestMethod]
+
+    // Shark, Killer whale, HAMMERHEAD, Submarine, SHARK.
+    [DataRow(TRVersion.Game.TR2, 25u)]
+    [DataRow(TRVersion.Game.TR3, 25u)]
+    [DataRow(TRVersion.Game.TR4, 93u)]
+    [DataRow(TRVersion.Game.TR5, 81u)]
+    [DataRow(TRVersion.Game.TombEngine, 129u)]
+    public void AFishStaysInItsPool(TRVersion.Game version, uint slot)
+    {
+        // A dry hall over two pools, which the search of the classic engines crosses at any height.
+        var builder = new LevelBuilder(version);
+        RoomBuilder hall = builder.AddRoom("Hall", 14, 5, new VectorInt3(0, 4 * Click, 0));
+        RoomBuilder one = builder.AddRoom("One", 5, 5, ceiling: 4 * Click);
+        RoomBuilder two = builder.AddRoom("Two", 5, 5, new VectorInt3(9, 0, 0), ceiling: 4 * Click);
+        one.Room.Properties.Type = two.Room.Properties.Type = RoomType.Water;
+        one.Floor(new RectangleInt2(1, 1, 1, 3), -Click);
+        hall.Portal(new RectangleInt2(1, 1, 3, 3), PortalDirection.Floor, one.Room);
+        hall.Portal(new RectangleInt2(10, 1, 12, 3), PortalDirection.Floor, two.Room);
+        PathfindingPreview preview = PathfindingPreview.Build(builder.Build());
+        EnemyReachArea area = EnemyReach.FindAll(preview, LimitsOf(version, slot), false, new EnemyPlace(one.Room, 2, 2));
+
+        Assert.AreEqual(EnemyBoxAccess.Free, AccessAt(one, 1), "the deeper part of its own pool");
+        Assert.AreEqual(EnemyBoxAccess.None, AccessAt(hall, 6));
+        Assert.AreEqual(EnemyBoxAccess.None, AccessAt(two, 2));
+
+        EnemyBoxAccess AccessAt(RoomBuilder room, int x)
+            => area.Boxes[preview.BoxAt(room.Room, x, 2)];
+    }
+
+    [TestMethod]
+    public void AnEnemyWithTwoSetsOfLimitsGetsInStagesWhereOneSearchFindsNoWay()
+    {
+        // A hall, then a wet shelf one click lower, then deep water: from the shelf on the crocodile has the limits for water, but the search that starts in the hall has those for land all the way.
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder hall = builder.AddRoom("Hall", 6, 5);
+        RoomBuilder pool = builder.AddRoom("Pool", 8, 5, new VectorInt3(4, 0, 0));
+        pool.Room.Properties.Type = RoomType.Water;
+        pool.Floor(new RectangleInt2(1, 1, 2, 3), -Click).Floor(new RectangleInt2(3, 1, 6, 3), -6 * Click);
+        hall.Portal(new RectangleInt2(5, 1, 5, 3), PortalDirection.WallPositiveX, pool.Room);
+        PathfindingPreview preview = PathfindingPreview.Build(builder.Build());
+        EnemyLimits crocodile = LimitsOf(TRVersion.Game.TombEngine, 117);
+        EnemyReachResult result = EnemyReach.Find(preview, crocodile, false, new EnemyPlace(hall.Room, 2, 2), new EnemyPlace(pool.Room, 5, 2));
+
+        Assert.AreEqual(EnemyReachOutcome.Reachable, result.Outcome);
+        Assert.AreEqual(-1, new EngineBoxSearch(preview, flipped: false).ExitBoxes(crocodile, result.To.Box, closed: false)[result.From.Box]);
     }
 
     [TestMethod]
@@ -275,6 +335,22 @@ public class EnemyReachTests
 
         Assert.AreEqual(EnemyReachOutcome.Reachable, result.Outcome);
         Assert.IsFalse(result.Path.Any(static step => step.Blockable));
+    }
+
+    [TestMethod]
+    public void AWayThroughOneBoxSectorComesBeforeAWayThroughTwo()
+    {
+        // Behind the first Box sector another one lies straight ahead, and a way with more boxes goes around it.
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 12, 6);
+        hall.Walls(new RectangleInt2(4, 1, 4, 1)).Walls(new RectangleInt2(4, 3, 4, 4)).Flags(new RectangleInt2(4, 2, 4, 2), SectorFlags.Box);
+        hall.Walls(new RectangleInt2(6, 1, 6, 1)).Walls(new RectangleInt2(6, 3, 7, 3)).Flags(new RectangleInt2(6, 2, 6, 2), SectorFlags.Box);
+        hall.Floor(new RectangleInt2(5, 4, 6, 4), Click).Floor(new RectangleInt2(7, 4, 7, 4), 2 * Click).Floor(new RectangleInt2(8, 4, 8, 4), Click);
+        PathfindingPreview preview = PathfindingPreview.Build(builder.Build());
+        EnemyReachResult result = EnemyReach.Find(preview, LimitsOf(TRVersion.Game.TR4, 47), false, new EnemyPlace(hall.Room, 1, 2), new EnemyPlace(hall.Room, 9, 2));
+
+        Assert.AreEqual(EnemyReachOutcome.ReachableThroughBlockable, result.Outcome);
+        Assert.AreEqual(1, result.Path.Count(static step => step.Blockable));
     }
 
     [TestMethod]
@@ -369,7 +445,8 @@ public class EnemyReachTests
         return result;
     }
 
-    // The same for an enemy with limits of its own in water. In every box it searches with the limits of that box, so each step is a search with the limits of the box it leaves.
+    // The same for an enemy with limits of its own in water, which goes in stages: it searches anew in every box with the limits of that box, so each step is a search of its own. This judges whether
+    // it can be there at some time, as EnemyReach says it, and not whether one search of the engine finds the whole way.
     private static EnemyBoxAccess[,] ByStepAndSearch(PathfindingPreview preview, EnemyLimits limits, bool flipped)
     {
         var search = new EngineBoxSearch(preview, flipped);

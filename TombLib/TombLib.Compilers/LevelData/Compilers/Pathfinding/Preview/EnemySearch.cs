@@ -24,7 +24,8 @@ public enum EnemySearch
 public static class EnemySearches
 {
     /// <summary>
-    /// Gets how the engine of a game version searches the zone of a kind of enemy. The zone of the crocodiles counts only while they are on land: in water the crocodile of TR4 searches every box.
+    /// Gets how the engine of a game version searches the zone of a kind of enemy. The search of the crocodile of TR4 looks at every box while it is in water, but the
+    /// engine stops it at the border of its zone.
     /// <see cref="EnemyLimits"/> says it for each enemy.
     /// </summary>
     /// <param name="version">The game version of the level.</param>

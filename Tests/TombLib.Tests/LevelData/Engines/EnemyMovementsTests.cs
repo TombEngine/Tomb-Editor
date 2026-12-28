@@ -189,9 +189,7 @@ public class EnemyMovementsTests
                     Assert.IsFalse(checkedLimits.UsesMonkeySwings && version.Native() < TRVersion.Game.TR4, where + ": no enemy uses a monkey swing before TR4");
                     Assert.IsFalse(checkedLimits.Jumps && !rules.UsesJumps, where);
 
-                    // Crocodiles of TR4 swim over every box, though their zone counts on land.
-                    if (checkedLimits.Zone != EnemyZone.Crocodile)
-                        Assert.AreEqual(search == EnemySearch.EveryBox, checkedLimits.SearchesEveryBox, where);
+                    Assert.AreEqual(search == EnemySearch.EveryBox, checkedLimits.SearchesEveryBox, where);
                 }
             }
         }
@@ -249,6 +247,9 @@ public class EnemyMovementsTests
     [DataRow(TRVersion.Game.TombEngine, 174u, EnemyZone.Human, true, true)]
     [DataRow(TRVersion.Game.TombEngine, 195u, EnemyZone.Human, false, false)]
     [DataRow(TRVersion.Game.TombEngine, 255u, EnemyZone.Skeleton, true, false)]
+
+    // HYBRID_MUTANT: LotType::HumanPlusJump (Objects/TR3/tr3_objects.cpp:501), but Objects/TR3/Entity/HybridMutant.cpp never starts a jump.
+    [DataRow(TRVersion.Game.TombEngine, 301u, EnemyZone.Human, false, false)]
     public void OnlySomeEnemiesJumpAndUseMonkeySwings(TRVersion.Game version, uint slot, EnemyZone zone, bool jumps, bool usesMonkeySwings)
     {
         EnemyLimits limits = LimitsOf(version, slot);
@@ -270,19 +271,22 @@ public class EnemyMovementsTests
     }
 
     [TestMethod]
-
-    // game/croc.cpp:185-186, 219-220 and 296-308.
-    [DataRow(TRVersion.Game.TR4, 51u, EnemyZone.Crocodile, Click, true)]
-
-    // Objects/TR4/Entity/tr4_crocodile.cpp:104-120.
-    [DataRow(TRVersion.Game.TombEngine, 117u, EnemyZone.Amphibious, 2 * Click, false)]
-    public void ACrocodileStepsOneClickOnLandAndAnyHeightInWater(TRVersion.Game version, uint slot, EnemyZone zone, int drop, bool searchesEveryBoxInWater)
+    public void TheCrocodileOfTombEngineStepsOneClickOnLandAndAnyHeightInWater()
     {
-        EnemyLimits onLand = LimitsOf(version, slot);
+        // Objects/TR4/Entity/tr4_crocodile.cpp:104-120.
+        EnemyLimits onLand = LimitsOf(TRVersion.Game.TombEngine, 117);
         EnemyLimits inWater = onLand.InWater!;
 
-        Assert.AreEqual((zone, Click, drop, false), (onLand.Zone, onLand.StepUp, onLand.Drop, onLand.SearchesEveryBox));
-        Assert.AreEqual((zone, AnyHeight, AnyHeight, searchesEveryBoxInWater), (inWater.Zone, inWater.StepUp, inWater.Drop, inWater.SearchesEveryBox));
+        Assert.AreEqual((EnemyZone.Amphibious, Click, 2 * Click), (onLand.Zone, onLand.StepUp, onLand.Drop));
+        Assert.AreEqual((EnemyZone.Amphibious, AnyHeight, AnyHeight), (inWater.Zone, inWater.StepUp, inWater.Drop));
+    }
+
+    [TestMethod]
+    public void TheCrocodileOfTr4StepsAnyHeightInItsZone_UntilItWalks()
+    {
+        // game/lot.cpp:192-197 at the start and in water, one click from game/croc.cpp:185-186 and 306-308 on. CreatureAnimation (game/box.cpp:947) stops it at the border of its zone, in water too.
+        var expected = new EnemyLimits { Habitat = EnemyHabitat.LandAndWater, Zone = EnemyZone.Crocodile, StepUp = AnyHeight, Drop = AnyHeight };
+        Assert.AreEqual(new EnemyMovement(expected) { Varies = true }, MovementsOf(TRVersion.Game.TR4)[51]);
     }
 
     [TestMethod]
