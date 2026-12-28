@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombEditor.Commands.View;
+using TombEditor.ExtensionHosting;
 using TombEditor.Modes;
 using TombEditor.Selection;
 using TombEditor.Settings;
@@ -24,13 +25,15 @@ namespace TombEditor.Commands.Modes;
 /// <param name="announcer">Tells the views that the settings changed.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="shell">The requests to the main window.</param>
+/// <param name="strokes">The strokes of the tools of extensions.</param>
 internal sealed class GeneralInteractiveCommands(
     ISelectionService selection,
     IModeService modes,
     ISettings settings,
     ISettingsAnnouncer announcer,
     EditorUndoManager history,
-    IShellCommands shell)
+    IShellCommands shell,
+    ToolStrokes strokes)
 {
     /// <summary>
     /// Adds the entries of the type <see cref="CommandType.General"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
@@ -112,11 +115,14 @@ internal sealed class GeneralInteractiveCommands(
         => shell.ShowCommandPalette();
 
     /// <summary>
-    /// Ends the action that the user performs; with none under way, drops the selected sectors and the selected object, keeps only the selected room among the selected rooms and ends the
+    /// Cancels the strokes of the tools of extensions that are not over; with none, ends the action that the user performs; with none under way, drops the selected sectors and the selected object, keeps only the selected room among the selected rooms and ends the
     /// highlighted split.
     /// </summary>
     private void CancelAnyAction()
     {
+        if (strokes.CancelAll())
+            return;
+
         if (modes.Action is not null)
         {
             modes.SetAction(null);

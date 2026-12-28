@@ -1,0 +1,62 @@
+using System;
+using System.Threading.Tasks;
+
+namespace TombEditor.Extensions;
+
+/// <summary>
+/// A tool for the left mouse button in the 3D view, described as plain data.
+/// </summary>
+/// <param name="Name">The name of the tool, which is also the one of its command (<see cref="TombLib.Extensions.ExtensionCommand.Name"/>).</param>
+/// <param name="Title">The title that the user sees. The undo step of a stroke has it too.</param>
+/// <param name="WorkAsync">
+/// Does the work of one stroke, from the press of the button on. It runs away from the UI thread, so the view goes on whatever it does. The strokes come one after the other: the next one waits until
+/// the work of the one before has ended.
+/// </param>
+/// <remarks>
+/// <para>
+/// A stroke can go on after the button was released, for example when the tool still works on the last moves. The user cancels it with Escape. While the button is held, it is also cancelled when the
+/// view loses the mouse or the focus. Another tool or another mode ends the stroke like a release, and another level cancels all strokes.
+/// </para>
+/// <para>
+/// What the work changes with <see cref="ILevelEdits"/> is one undo step, and cancelling the stroke takes it back at once. An edit that comes after that is cancelled too. When the user or a command does
+/// something of their own between the release and the end of the work, the step ends before it, and the edits that still come are refused.
+/// </para>
+/// <para>
+/// When the work throws an exception, the user is told and the changes of the stroke are taken back. An <see cref="OperationCanceledException"/> is not shown: the tool gave up the stroke by itself.
+/// </para>
+/// </remarks>
+public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task> WorkAsync)
+{
+    /// <summary>Gets one sentence about what the tool does.</summary>
+    public string Description { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets the icon as the path of a PNG file inside the folder of the extension, or <see langword="null"/> for the common icon of extensions (<see cref="TombLib.Extensions.ExtensionCommand.Icon"/>).
+    /// </summary>
+    public string? Icon { get; init; }
+
+    /// <summary>Gets what the tool works on. A press on something else begins no stroke, and the moves over it are left out.</summary>
+    public ToolTargets Targets { get; init; } = ToolTargets.Sectors;
+
+    /// <summary>
+    /// Gets whether the tool works in all rooms that are shown. Otherwise it works in the selected room, and a press in another room selects that room first when the user has turned that on for the
+    /// tools of the editor.
+    /// </summary>
+    public bool AllRooms { get; init; }
+}
+
+/// <summary>
+/// What a tool works on.
+/// </summary>
+[Flags]
+public enum ToolTargets
+{
+    /// <summary>Nothing.</summary>
+    None = 0,
+
+    /// <summary>The floors, ceilings and walls of the sectors. Without <see cref="Objects"/> the tool works through the objects that stand before them.</summary>
+    Sectors = 1,
+
+    /// <summary>The objects. A sector before an object hides it.</summary>
+    Objects = 2
+}

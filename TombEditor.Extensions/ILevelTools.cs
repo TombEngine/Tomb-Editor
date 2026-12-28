@@ -1,0 +1,42 @@
+using TombLib.Extensions;
+
+namespace TombEditor.Extensions;
+
+/// <summary>
+/// Adds tools for the left mouse button in the 3D view, beside those of the editor.
+/// </summary>
+/// <example>
+/// A tool that puts the place under the mouse into the clipboard, as a line for a script:
+/// <code>
+/// public sealed class PlaceCopier(ILevelTools tools, IExtensionMessages messages) : IExtension
+/// {
+///     public void Register(IExtensionRegistration registration)
+///         =&gt; registration.Add(tools.CreateCommand(new LevelTool("CopyPlace", "Copy a place", CopyAsync) { AllRooms = true }));
+///
+///     private Task CopyAsync(ToolStroke stroke)
+///     {
+///         Vector3 place = stroke.Press.Position;
+///
+///         Clipboard.Write($"Vec3({place.X:F0}, {-place.Y:F0}, {place.Z:F0})");
+///         messages.Show("Copied.");
+///
+///         return Task.CompletedTask;
+///     }
+/// }
+/// </code>
+/// </example>
+public interface ILevelTools
+{
+    /// <summary>
+    /// Makes the command that chooses a tool. Register it (<see cref="IExtensionRegistration.Add(ExtensionCommand)"/>): then the tool has a button in the tool palette, its command is in the menu
+    /// Extensions, and the user can give it a key and a button in the toolbar.
+    /// </summary>
+    /// <param name="tool">The tool.</param>
+    /// <returns>The command, whose menu and other properties can still be changed with <c>with</c>.</returns>
+    /// <remarks>
+    /// The tool stays chosen until the user chooses another one or another mode, as every tool of the editor. It is offered in all modes but the 2D map. The user finds the actions that come before a
+    /// tool there too: the gizmo of a selected object, an object that waits for its place, and the camera on the other mouse buttons.
+    /// </remarks>
+    /// <exception cref="System.ArgumentException">The tool works on nothing.</exception>
+    ExtensionCommand CreateCommand(LevelTool tool);
+}

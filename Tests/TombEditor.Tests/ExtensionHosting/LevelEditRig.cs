@@ -131,5 +131,7 @@ internal sealed class LevelEditRig : IDisposable
         public bool IsWindowOpen { get; set; }
 
         public bool IsDragging { get; set; }
+
+        public bool IsDraggingWithLeftButton { get; set; }
     }
 }

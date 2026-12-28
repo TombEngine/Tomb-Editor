@@ -24,6 +24,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="user">Tells what the user is in the middle of.</param>
 /// <param name="refusals">Says why an edit is refused.</param>
 /// <param name="runs">Knows the command that an edit comes from.</param>
+/// <param name="strokes">Knows whether the user is drawing with a tool of an extension.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
 internal sealed class LevelEdits(
     ILevelSessionHost sessions,
@@ -35,6 +36,7 @@ internal sealed class LevelEdits(
     IUserActivity user,
     LevelEditRefusals refusals,
     ExtensionRuns runs,
+    ToolStrokes strokes,
     IUiDispatcher? dispatcher = null) : ILevelEdits
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
@@ -50,19 +52,28 @@ internal sealed class LevelEdits(
         // The UI thread need not know who asked it.
         ExtensionRun? run = runs.Current;
 
+        // What a cancelled stroke goes on with must not come after the cancel.
+        if (run?.Owner is RunningStroke { IsCancelled: true } cancelled)
+            return Task.FromCanceled<LevelEditOutcome>(cancelled.CancellationToken);
+
         return dispatcher is null ? Task.FromResult(Apply(edit, run)) : dispatcher.InvokeAsync(() => Apply(edit, run), cancellationToken);
     }
 
     private LevelEditOutcome Apply(LevelEdit edit, ExtensionRun? run)
     {
-        if (GetRefusal(edit, run) is { } refusal)
+        // What a stroke has left behind when it ended is an edit like any other.
+        RunningStroke? stroke = run?.Owner is RunningStroke { IsEnded: false } running ? running : null;
+
+        stroke?.CancellationToken.ThrowIfCancellationRequested();
+
+        if (GetRefusal(edit, run, stroke) is { } refusal)
             return CreateRefusal(refusal);
 
         try
         {
             LevelEditPlan plan = check.Value.Check(edit);
 
-            if (!steps.Value.Run(run?.Title ?? edit.Title, plan, run))
+            if (!steps.Value.Run(run?.Title ?? edit.Title, plan, stroke?.Step ?? (object?)run))
                 return new LevelEditOutcome(LevelEditOutcomeKind.Unchanged, level.Revision);
 
             return new LevelEditOutcome(LevelEditOutcomeKind.Applied, level.Revision) { Added = [.. plan.Additions.Select(addition => ids.GetId(addition.Instance))] };
@@ -79,7 +90,7 @@ internal sealed class LevelEdits(
         }
     }
 
-    private string? GetRefusal(LevelEdit edit, ExtensionRun? run)
+    private string? GetRefusal(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke)
     {
         if (sessions.Current is null)
             return refusals.Describe("NoLevel");
@@ -90,7 +101,8 @@ internal sealed class LevelEdits(
         if (user.IsWindowOpen)
             return refusals.Describe("WindowOpen");
 
-        if (user.IsDragging)
+        // A stroke changes the level while its tool is held. The work that is left after the release may go on while the user moves the camera.
+        if (stroke is null ? user.IsDragging : user.IsDraggingWithLeftButton && !strokes.IsHeld)
             return refusals.Describe("Dragging");
 
         LegacyUndoBridge bridge = history.Value.Bridge;
@@ -100,6 +112,10 @@ internal sealed class LevelEdits(
 
         if (bridge.GetBlockReason() is { } reason)
             return reason;
+
+        // A step cannot take in what the user or a command has done after it began.
+        if (stroke is not null && (!stroke.Step.IsOpen || bridge.IsRunOpen))
+            return refusals.Describe(stroke.Step.IsOpen ? "CommandRunning" : "StrokeOverlaid");
 
         return edit.ExpectedRevision is { } expected && expected != level.Revision ? refusals.Describe("LevelChanged") : null;
     }

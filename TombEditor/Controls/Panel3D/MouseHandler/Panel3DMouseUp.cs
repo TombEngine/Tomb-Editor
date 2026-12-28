@@ -20,7 +20,7 @@ namespace TombEditor.Controls.Panel3D
             ISelectionService selection = _selection.Value;
             EditorToolType tool = _modes.Tool.Tool;
 
-            if (_modes.Mode == EditorMode.Geometry && !_gizmoEnabled && !_objectPlaced)
+            if (_modes.Mode == EditorMode.Geometry && _modes.Tool.ExtensionTool is null && !_gizmoEnabled && !_objectPlaced)
             {
                 var newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;
                 if (newSectorPicking != null && _gesture is not SteppedDragGesture { HasMoved: true })

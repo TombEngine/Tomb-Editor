@@ -77,6 +77,7 @@ public static class ToolOrder
 
             case 6:
                 tool.TextureUVFixer = !tool.TextureUVFixer;
+                tool.ExtensionTool = current.ExtensionTool;
                 break;
 
             default:

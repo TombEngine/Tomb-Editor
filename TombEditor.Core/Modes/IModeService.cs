@@ -17,6 +17,9 @@ namespace TombEditor.Modes;
 /// selected again: the one of the geometry mode in the geometry mode, the one of the texturing modes in every other mode.
 /// </para>
 /// <para>
+/// A tool of an extension (<see cref="EditorTool.ExtensionTool"/>) is not remembered: another mode leaves it, and applied settings let it be.
+/// </para>
+/// <para>
 /// The values can be read on any thread; the changes are made on the UI thread, and the recipients run on it.
 /// </para>
 /// </remarks>

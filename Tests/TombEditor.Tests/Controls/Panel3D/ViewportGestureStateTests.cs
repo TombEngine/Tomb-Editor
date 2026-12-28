@@ -1,19 +1,13 @@
 using System.Numerics;
-using System.Runtime.InteropServices;
 using TestSupport;
-using TombEditor.Navigation;
 using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.KeyBindings;
-using TombEditor.Tests.Surfaces;
 using TombLib;
-using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorStructs;
-using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Workbench.Settings;
+using static TombEditor.Tests.Controls.Panel3D.ViewportStage;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.Controls.Panel3D;
@@ -26,13 +20,6 @@ namespace TombEditor.Tests.Controls.Panel3D;
 [DoNotParallelize]
 public sealed class ViewportGestureStateTests
 {
-    private const uint MouseMove = 0x0200;
-    private const uint LeftDown = 0x0201;
-    private const uint LeftUp = 0x0202;
-    private const uint RightDown = 0x0204;
-    private const uint RightUp = 0x0205;
-    private const uint KillFocus = 0x0008;
-
     [TestMethod]
     [DataRow(EditorMode.Geometry, EditorToolType.Selection, false, true, DisplayName = "A selection of sectors")]
     [DataRow(EditorMode.Geometry, EditorToolType.Selection, true, true, DisplayName = "A selection of objects")]
@@ -280,54 +267,4 @@ public sealed class ViewportGestureStateTests
         Send(panel, LeftDown, 1, At(panel, workspace.Room, 2, 2));
         Assert.AreEqual(1, workspace.Room.Objects.Count);
     }
-
-    private static void WithView(Action<Workspace, LevelPanel, PostedKeys> test) => StaUiThread.Run(() =>
-    {
-        using var rig = SurfaceRig.Create();
-        using LevelPanel panel = ViewportRig.CreatePanel(rig);
-        using IDisposable window = ViewportRig.Show(panel);
-        using var keys = new PostedKeys();
-        Room room = rig.Handles.Hall;
-
-        keys.Hold();
-
-        foreach (SettingDescriptor<bool> animation in new[] { ViewportSettings.AnimateCameraOnReset, ViewportSettings.AnimateCameraOnRelocation })
-            rig.Workspace.Settings.SetAsync(animation, false).Wait();
-
-        rig.Workspace.Get<RoomNavigation>().SelectRoom(room);
-        rig.Workspace.Modes.SwitchMode(EditorMode.Geometry);
-        rig.Workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection });
-        rig.Workspace.Picks.SelectTexture(new TextureArea { Texture = rig.Handles.Texture, TexCoord1 = new(16, 0), TexCoord2 = new(16, 16), TexCoord3 = new(0, 16) });
-        rig.Workspace.Selection.SelectObject(null);
-        rig.Workspace.Selection.SelectSectors(SectorSelection.None);
-        panel.ShowMoveables = panel.ShowStatics = panel.ShowVolumes = panel.ShowGhostBlocks = panel.ShowImportedGeometry = false;
-
-        foreach (PositionBasedObjectInstance instance in room.Objects.ToArray())
-            room.RemoveObject(rig.Workspace.Level, instance);
-
-        panel.Camera = new ArcBallCamera(room.WorldPos + room.GetLocalCenter() with { Y = 0.0f }, 1.35f, 0.0f, -1.57f, 1.57f, 16384.0f, 10.0f, 1000000.0f, 1.0f);
-        panel.UpdateDisplayedCamera();
-        panel.CollectVisibleRooms();
-
-        // A pointer is over the view before it presses a button there, and the view does something when it comes in.
-        Send(panel, MouseMove, 0, At(panel, room, 2, 2));
-        test(rig.Workspace, panel, keys);
-    });
-
-    private static nint At(LevelPanel panel, Room room, int x, int z)
-        => At(panel, room.WorldPos + new Vector3((x + 0.4f) * Level.SectorSizeUnit, 0.0f, (z + 0.4f) * Level.SectorSizeUnit));
-
-    private static nint At(LevelPanel panel, Vector3 point)
-    {
-        var size = panel.ClientSize;
-        Vector4 clip = Vector4.Transform(new Vector4(point, 1.0f), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
-
-        return ((nint)((0.5f - clip.Y / clip.W * 0.5f) * size.Height) << 16) | (nint)((0.5f + clip.X / clip.W * 0.5f) * size.Width);
-    }
-
-    private static void Send(LevelPanel panel, uint message, nint buttons, nint position)
-        => _ = SendMessage(panel.Handle, message, buttons, position);
-
-    [DllImport("user32.dll", EntryPoint = "SendMessageW")]
-    private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);
 }
