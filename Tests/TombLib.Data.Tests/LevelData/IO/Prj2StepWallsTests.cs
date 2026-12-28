@@ -120,6 +120,29 @@ public class Prj2StepWallsTests
         }
     }
 
+    // The same on an outer wall of the main half: one end of the main half went below a flat step half and below the split, which stayed.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ASplitLeftPastOneEndOfTheMainHalfComesBack(bool isFloor)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            foreach (SectorEdge corner in Ends(split))
+            {
+                (Level level, Room room) = CreateRoom();
+                Sector sector = room.Sectors[Middle, Middle];
+                MakeStep(sector, isFloor, split, mainHalf: 8, stepHalf: 4);
+                (isFloor ? ref sector.Floor : ref sector.Ceiling).SetHeight(corner, Height(2, isFloor));
+                AddSplit(sector, isFloor, 5);
+                SurroundWith(room, isFloor, 5, isWalledIn: false);
+
+                Level loaded = AssertTheFacesComeBack(level, $"{split}, {corner}");
+                Assert.AreEqual(1, SplitsOf(loaded.Rooms[0]!.Sectors[Middle, Middle], isFloor).Count, $"{split}, {corner}");
+            }
+        }
+    }
+
     [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
