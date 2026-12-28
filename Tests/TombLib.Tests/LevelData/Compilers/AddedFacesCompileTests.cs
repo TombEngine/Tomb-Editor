@@ -194,6 +194,28 @@ public sealed class AddedFacesCompileTests
             StringAssert.Contains(warnings[0], "sector (1,1) in room Far");
     }
 
+    // The faces have the two faults in turn.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AGroupWithTwoFaults_HasOneWarningOfEach(TRVersion.Game version)
+    {
+        Level level = CompileLevels.Build(static builder => builder.AddRoom("Faults", 4, 4), version);
+        Room room = level.ExistingRooms.First();
+
+        TextureArea outside = new() { Texture = level.Settings.Textures[0], TexCoord0 = new Vector2(-900.0f, -900.0f), TexCoord1 = new Vector2(-800.0f, -900.0f), TexCoord2 = new Vector2(-800.0f, -800.0f) };
+        TextureArea missing = outside with { Texture = new LevelTexture(level.Settings, "missing.png") };
+
+        room.Sectors[1, 1].Looks.AddFaces(new AddedFaceGroup("test.faults", new AddedFaceTarget(SectorFace.Floor), s_square,
+            [new(0, 1, 2), new(0, 2, 3), new(0, 1, 2), new(0, 2, 3), new(0, 1, 2)], [outside, missing, outside, missing, outside]));
+        room.BuildGeometry();
+
+        CompiledLevel compiled = CompiledRooms.Compile(level, static _ => { });
+
+        Assert.AreEqual(1, compiled.Warnings.Count(static warning => warning.Contains("out of bounds at sector (1,1) in room Faults", StringComparison.Ordinal)));
+        Assert.AreEqual(1, compiled.Warnings.Count(static warning => warning.Contains("Missing texture at sector (1,1) in room Faults", StringComparison.Ordinal)));
+    }
+
     [TestMethod]
     [DataRow(TRVersion.Game.TR3, 1500)]
     [DataRow(TRVersion.Game.TR4, 8192)]

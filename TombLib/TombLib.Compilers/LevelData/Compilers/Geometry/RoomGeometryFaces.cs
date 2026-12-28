@@ -65,7 +65,7 @@ internal static class RoomGeometryFaces
         if (room.Properties.Hidden || room.Added is not { } added)
             yield break;
 
-        (AddedFaceGroup? Group, string? Fault) reported = default;
+        var reported = new HashSet<(AddedFaceGroup, string)>();
 
         foreach (AddedRoomFace face in added.Faces)
         {
@@ -85,10 +85,8 @@ internal static class RoomGeometryFaces
                 continue;
             }
 
-            if (reported != (face.Group, fault))
+            if (reported.Add((face.Group, fault)))
                 reporter?.ReportWarn(fault);
-
-            reported = (face.Group, fault);
         }
     }
 
