@@ -107,7 +107,7 @@ public class SoundToolExtensionTests
 
             WorkbenchKeyBinding[] keys = [.. host.Provider.GetServices<IKeyBindingContributor>().SelectMany(static contributor => contributor.CreateKeyBindings(PrimaryModifierProfile.Windows))];
 
-            Assert.AreEqual("Run", string.Join(", ", keys.Where(static key => key.CommandId.StartsWith("extension.") && key.DefaultBindings.Count > 0).Select(static key => key.CommandId.Split('.')[^1])));
+            Assert.AreEqual("run", string.Join(", ", keys.Where(static key => key.CommandId.StartsWith("extension.") && key.DefaultBindings.Count > 0).Select(static key => key.CommandId.Split('.')[^1])));
         });
 
     [TestMethod]

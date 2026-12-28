@@ -178,7 +178,7 @@ public class SoundToolCatalogExtensionTests
             AssertShown("Editor: False True\nFollower: False True");
 
             void RunAdd()
-                => Assert.AreEqual(CommandRunOutcome.Completed, host.Host.RunAsync(new CommandRunRequest("extension.test.Editor.Add")).GetAwaiter().GetResult().Outcome);
+                => Assert.AreEqual(CommandRunOutcome.Completed, host.Host.RunAsync(new CommandRunRequest("extension.test.editor.add")).GetAwaiter().GetResult().Outcome);
 
             void AssertShown(string expected)
             {

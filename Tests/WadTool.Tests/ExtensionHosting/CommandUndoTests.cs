@@ -166,7 +166,7 @@ public sealed class CommandUndoTests
     private sealed class Work(WadToolTestHost host, LongCommand command)
     {
         private readonly IWadEdits _edits = host.Provider.GetForExtension<IWadEdits>("A");
-        private readonly Task<CommandRunResult> _run = host.Host.RunAsync(new CommandRunRequest("extension.Test.A.Long"));
+        private readonly Task<CommandRunResult> _run = host.Host.RunAsync(new CommandRunRequest("extension.test.a.long"));
 
         public WadToolTestHost Host => host;
 

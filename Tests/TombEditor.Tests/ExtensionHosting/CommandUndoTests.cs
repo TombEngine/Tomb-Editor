@@ -21,7 +21,7 @@ namespace TombEditor.Tests.ExtensionHosting;
 [DoNotParallelize]
 public sealed class CommandUndoTests
 {
-    private const string Other = "extension.Test.B.Name";
+    private const string Other = "extension.test.b.name";
 
     [TestMethod]
     public void TheWorkOfTheUser_IsUndoneAtOnce_AndACommandThatChangesNothingLeavesNoStep()
@@ -294,7 +294,7 @@ public sealed class CommandUndoTests
             Rig = rig;
             NameBefore = Room.Name;
             _command = command;
-            _run = rig.Host.RunAsync(new CommandRunRequest("extension.Test.A.Long"));
+            _run = rig.Host.RunAsync(new CommandRunRequest("extension.test.a.long"));
         }
 
         public SurfaceRig Rig { get; }

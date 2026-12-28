@@ -95,7 +95,7 @@ public class WadToolExtensionTests
             Assert.AreEqual(1, Count("Function"));
 
             int Count(string command)
-                => keys.Single(key => key.CommandId == "extension.test.Both." + command).DefaultBindings.Count;
+                => keys.Single(key => key.CommandId == "extension.test.both." + command.ToLowerInvariant()).DefaultBindings.Count;
         });
 
     [TestMethod]
@@ -318,7 +318,7 @@ public class WadToolExtensionTests
             host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
 
             int objects = host.Wads.Destination.Moveables.Count;
-            Task<CommandOutcome> run = host.Provider.GetRequiredService<IProgramCommands>().RunAsync("extension.test.Both.Clear");
+            Task<CommandOutcome> run = host.Provider.GetRequiredService<IProgramCommands>().RunAsync("extension.test.both.clear");
             var watch = Stopwatch.StartNew();
 
             // The work in the background needs this thread to read the wad.
@@ -370,7 +370,7 @@ public class WadToolExtensionTests
                         {
                             await edits.ApplyAsync(new WadEdit("Light", [new SetLighting(new WadSlot(WadObjectKind.Static, 5), WadLighting.Normals)]));
                             await sorter.SortAsync();
-                            await commands.RunAsync("extension.test.Sorter.Clean");
+                            await commands.RunAsync("extension.test.sorter.clean");
                             await edits.ApplyAsync(new WadEdit("Move", [new MoveObject(new WadSlot(WadObjectKind.Static, 40), new WadSlot(WadObjectKind.Static, 41))]));
                         }));
                 }
@@ -386,7 +386,7 @@ public class WadToolExtensionTests
             host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
 
             string before = WadTextDump.Dump(host.Wads.Destination);
-            Task<CommandRunResult> run = host.Host.RunAsync(new CommandRunRequest("extension.test.User.Prepare"));
+            Task<CommandRunResult> run = host.Host.RunAsync(new CommandRunRequest("extension.test.user.prepare"));
 
             while (!run.IsCompleted)
                 Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);

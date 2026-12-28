@@ -7,6 +7,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// Lists the commands of the program, with those of all its extensions, and runs them. It can be used from <see cref="IProgram.Ready"/> on, and on any thread.
+/// Only the program implements it, and a later version can add members.
 /// </summary>
 public interface IProgramCommands
 {
@@ -27,7 +28,7 @@ public interface IProgramCommands
     /// The commands of the program may also be refused while the extension shows a window of its own that blocks the program, so close such a window before a command is run, or show one that
     /// does not block.
     /// </remarks>
-    /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>).</param>
+    /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>). The case does not count in the id of a command of an extension.</param>
     /// <param name="values">
     /// The values for a command of an extension that asks for some, by their names (<see cref="ProgramCommand.Values"/>); one that is not named has its default. With
     /// <see langword="null"/> the command asks the user.
@@ -41,7 +42,7 @@ public interface IProgramCommands
 /// <summary>
 /// A command of the program or of an extension.
 /// </summary>
-/// <param name="Id">The id. The one of a command of an extension is <c>extension.</c>, the id of the extension, a dot and the name of the command.</param>
+/// <param name="Id">The id. The one of a command of an extension is <c>extension.</c>, the id of the extension, a dot and the name of the command, all in lower case.</param>
 /// <param name="Title">The title that the user sees.</param>
 /// <param name="Category">The group in which lists show the command.</param>
 /// <param name="Description">What the command does, or an empty text.</param>

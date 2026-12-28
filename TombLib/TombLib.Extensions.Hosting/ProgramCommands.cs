@@ -38,6 +38,10 @@ public sealed class ProgramCommands(
         CommandHost host = GetHost();
         JsonElement? arguments = null;
 
+        // An extension writes the id of another one as its author does.
+        if (getExtensionCommands().Find(id) is { } entry)
+            id = entry.Id;
+
         if (!IsOffered(id))
             return CreateOutcome(CommandOutcomeKind.NotFound, "The program has no such command.");
 
