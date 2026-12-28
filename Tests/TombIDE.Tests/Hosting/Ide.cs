@@ -120,7 +120,11 @@ internal sealed class Ide : IDisposable
 
 		string start = $": {_answers}) ";
 
-		new HostCommand(Get<CommandHost>(), Get<ExtensionCommands>().All.Single(entry => entry.Command.Name == command).Id).Execute(null);
+		var item = new HostCommand(Get<CommandHost>(), Get<ExtensionCommands>().All.Single(entry => entry.Command.Name == command).Id);
+
+		// The answer is there a moment before the run that gave it ends, and until then the command does not start again.
+		WpfTestHost.WaitUntil(() => item.CanExecute(null), "the end of the run before of " + command);
+		item.Execute(null);
 		WpfTestHost.WaitUntil(() => Messages.Errors.Count > 0 || FindAnswer() is not null, "the answer to " + command, 60000);
 		Assert.AreEqual(string.Empty, string.Join(";", Messages.Errors));
 
