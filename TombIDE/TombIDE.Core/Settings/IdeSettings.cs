@@ -50,4 +50,10 @@ public sealed record IdeSettings
 
 	/// <summary>Whether TombIDE looks for a newer version of the suite by itself (a few seconds after it started, and every 12 hours while it stays open). On by default; the Check for Updates command of the Help menu works either way.</summary>
 	public bool CheckForUpdatesAutomatically { get; init; } = true;
+
+	/// <summary>The ids of the extensions that the user turned on in TombIDE, or <see langword="null"/> when they never changed one: no extension is on by itself.</summary>
+	public IReadOnlyList<string>? ExtensionsTurnedOn { get; init; }
+
+	/// <summary>The values of the options of the extensions, by the id of the extension and the id of the option, or <see langword="null"/> when the user never changed one.</summary>
+	public IReadOnlyDictionary<string, string>? ExtensionOptions { get; init; }
 }

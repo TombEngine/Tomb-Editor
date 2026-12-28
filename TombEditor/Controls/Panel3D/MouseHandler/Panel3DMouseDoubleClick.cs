@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib.Graphics;
@@ -16,6 +17,10 @@ namespace TombEditor.Controls.Panel3D
     {
         private void OnMouseDoubleClickedLeft(Point location)
         {
+            // Two quick clicks with a tool of an extension are two strokes.
+            if (_gesture is ExtensionToolGesture)
+                return;
+
             PickingResult newPicking = DoPicking(GetRay(location.X, location.Y), true);
             if (newPicking is PickingResultObject)
             {

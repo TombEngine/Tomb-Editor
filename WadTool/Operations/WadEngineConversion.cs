@@ -34,7 +34,7 @@ internal static class WadEngineConversion
     /// <returns>The new wad, which has no file.</returns>
     public static Wad2 ToTombEngine(Wad2 src, string referenceWadPath)
     {
-        Wad2 dest = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        Wad2 dest = new Wad2 { GameVersion = TRVersion.Game.TombEngine, ExtensionParts = src.ExtensionParts };
         Wad2 referenceWad = Wad2Loader.LoadFromFile(referenceWadPath, true);
 
         foreach (var (from, to) in Plan(src))

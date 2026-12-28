@@ -5,6 +5,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\SoundTool\SoundTool.csproj" />
   </ItemGroup>
+  <!-- The tests of the extensions compile small extensions. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(CodeAnalysisCSharpVersion)" />
+  </ItemGroup>
   <!-- The view tests run on one UI thread that gives the application the DarkUI.WPF templates, metrics and palette (shared with the other test projects).
        The tests of MAIN.SFX load the engine catalogs, which give the sample format of each game. -->
   <ItemGroup>
@@ -12,6 +16,7 @@
     <Compile Include="..\Shared\Characterization\EngineTable.cs" Link="Shared\Characterization\EngineTable.cs" />
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\DarkUiTestApplication.cs" Link="Shared\DarkUiTestApplication.cs" />
+    <Compile Include="..\Shared\ExtensionFolder.cs" Link="Shared\ExtensionFolder.cs" />
     <Compile Include="..\Shared\FactoryCycleGuard.cs" Link="Shared\FactoryCycleGuard.cs" />
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
     <Compile Include="..\Shared\LayoutFit.cs" Link="Shared\LayoutFit.cs" />

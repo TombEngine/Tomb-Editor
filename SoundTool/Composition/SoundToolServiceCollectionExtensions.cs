@@ -30,7 +30,7 @@ public static class SoundToolServiceCollectionExtensions
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Registers the view models, the dialogs, the settings, the command host with the commands and the key bindings of SoundTool, and the main window.
+    /// Registers the view models, the dialogs, the settings, the command host with the commands and the key bindings of SoundTool, the host of the extensions, and the main window.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="settings">The settings of the program.</param>
@@ -44,6 +44,7 @@ public static class SoundToolServiceCollectionExtensions
     /// <para>
     /// The contributor is one instance for the commands and the keys: two registrations would make two subscriptions to the view model.
     /// The undo history and its commands (<see cref="SoundToolUndoContributor"/>) are part of this root.
+    /// The extensions are found and started by the program (<see cref="SoundToolExtensionsServiceCollectionExtensions"/>), not by the container.
     /// </para>
     /// </remarks>
     public static IServiceCollection AddSoundTool(this IServiceCollection services, ISoundToolSettingsStore settings, string keyBindingsFile)
@@ -69,6 +70,8 @@ public static class SoundToolServiceCollectionExtensions
         services.AddSingleton<SoundToolCommandContributor>();
         services.AddSingleton<ICommandContributor>(static provider => provider.GetRequiredService<SoundToolCommandContributor>());
         services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<SoundToolCommandContributor>());
+
+        services.AddSoundToolExtensions();
 
         services.AddSingleton<HostCommands>();
         services.AddSingleton(static provider => new HostCommandTitles(provider.GetRequiredService<CommandHost>(), AppLocalization.Instance));

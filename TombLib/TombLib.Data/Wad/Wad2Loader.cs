@@ -105,6 +105,11 @@ namespace TombLib.Wad
                     return true;
                 else if (LoadAnimatedTextures(chunkIO, id, wad, textures))
                     return true;
+                else if (id == Wad2Chunks.ExtensionData)
+                {
+                    wad.ExtensionParts = ExtensionParts.Read(chunkIO, chunkSize);
+                    return true;
+                }
                 return false;
             });
 

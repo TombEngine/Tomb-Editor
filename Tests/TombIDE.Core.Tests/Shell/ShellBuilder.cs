@@ -72,7 +72,7 @@ internal sealed class ShellParts : IDisposable
 		StartPage = new StartPageViewModel(Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Starter, StatusBar, Prompts, Text, new ImmediateDispatcher(), Clock);
 		StartPageHost = new StartPageHostViewModel(StartPage, CreateNewProjectPage, CreateImportProjectPage);
 		RenameFlow = new ProjectRenameFlow(Dialogs, new ProjectRenamer(), Manager, Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), Prompts, StatusBar, Text);
-		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, new ExternalChangeReview(Questions, StatusBar, Text), RenameFlow, StartPageHost);
+		Shell = new ShellViewModel(Manager, Recents, factory, Dialogs, Prompts, Text, Host, TitleBar, Sidebar, StatusBar, Shortcuts, Extensions, new ExternalChangeReview(Questions, StatusBar, Text), RenameFlow, StartPageHost);
 	}
 
 	public FixtureWorkspace Workspace { get; }
@@ -306,6 +306,9 @@ internal sealed class ShellParts : IDisposable
 	public FakeGameProbe Probe { get; } = new();
 
 	public InMemoryShortcutBindings Shortcuts { get; } = new();
+
+	/// <summary>Who asked for the dialog of the extensions.</summary>
+	public FakeExtensionsEditor Extensions { get; } = new();
 
 	public Localizer Text { get; } = EchoLocalizer.Create();
 

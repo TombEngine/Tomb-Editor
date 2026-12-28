@@ -15,6 +15,9 @@ namespace TombEditor.Extensions;
 /// after a step of the user, an undo, a redo or a save, the next edit of the run starts another step with the same title. A run that changes nothing leaves no step.
 /// </para>
 /// <para>
+/// The edits of one stroke of a tool are one step as well, with the title of the tool. <see cref="LevelTool"/> tells what ends the step and what takes it back.
+/// </para>
+/// <para>
 /// All changes of an edit are checked before the first one is made. When one of them is not possible, the level stays as it is and the outcome tells why. No window asks or tells the user anything.
 /// </para>
 /// </remarks>

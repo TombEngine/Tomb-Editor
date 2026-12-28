@@ -15,6 +15,7 @@ using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Launching;
 using TombIDE.Core.Processes;
 using TombIDE.Core.Projects;
+using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
@@ -52,8 +53,9 @@ internal sealed class PlayCommands(
 	private const int MaxLogLines = 2000;
 	private const int MaxScriptProblems = 200;
 
-	private static readonly TimeSpan s_stopWait = TimeSpan.FromSeconds(10);
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	private readonly GameSteps _game = new(launcher, stopper, status, text);
 
 	// When game.start last started the game of each session, so a log can be told to be of that run.
 	private readonly ConcurrentDictionary<Guid, DateTime> _starts = new();
@@ -231,20 +233,14 @@ internal sealed class PlayCommands(
 		// The game reads the levels that a build writes, and the files that a page writes.
 		AgentProjects.RequireIdle(session);
 
-		// The game reads the files of the project: what a page kept back for a moment is written first.
-		await session.FlushPendingWorkAsync().ConfigureAwait(true);
-
-		Project project = session.Session.Project;
 		GameLaunchDecision decision;
 
 		try
 		{
-			decision = launcher.Launch(project);
+			decision = await _game.StartAsync(session).ConfigureAwait(true);
 		}
 		catch (ProcessStartException exception)
 		{
-			s_logger.Warn(exception, "An agent could not start the game of {0}.", session.Name);
-
 			throw new CommandUnavailableException($"The game could not be started: {exception.Message}", exception);
 		}
 
@@ -255,9 +251,6 @@ internal sealed class PlayCommands(
 				DateTime started = time.GetUtcNow().UtcDateTime;
 
 				_starts[session.Session.Id] = started;
-
-				status.Report(text.Format("TombIDE.Shell.Launch.Started", session.Name));
-				s_logger.Info("An agent started the game of {0}.", session.Name);
 
 				return new GameStartResult(Started: true, decision.Status.ToString(), decision.LauncherPath, decision.Arguments, [], started);
 			}
@@ -276,10 +269,7 @@ internal sealed class PlayCommands(
 	private async Task<GameStopEntry> StopAsync(ProjectArguments arguments, CommandContext context, CancellationToken cancellationToken)
 	{
 		ProjectSessionViewModel session = AgentProjects.Find(shell, arguments.Project);
-		GameStopResult result = await stopper.StopAsync(session.Session.Project, s_stopWait, cancellationToken).ConfigureAwait(true);
-
-		if (result.Stopped.Count > 0)
-			s_logger.Info("An agent stopped the game of {0}: {1}.", session.Name, string.Join(", ", result.Stopped));
+		GameStopResult result = await _game.StopAsync(session, cancellationToken).ConfigureAwait(true);
 
 		return new GameStopEntry(result.Stopped, result.Failed);
 	}

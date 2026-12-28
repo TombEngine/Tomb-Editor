@@ -2,6 +2,7 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Rooms;
 using TombLib;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 
@@ -72,6 +73,60 @@ public sealed class RoomMergeTests
         Assert.AreEqual(new Vector3(1536.0f + (1024.0f * (Size - 2)), 512.0f, 2560.0f), camera.Position);
         CollectionAssert.AreEqual(new[] { other }, merge.PointTriggersAtKeptRoom(_level).ToArray());
         Assert.AreSame(kept, trigger.Timer);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void WhatExtensionsKeepStillMeansTheObjectsOfBothRooms(bool withFlipRoom)
+    {
+        Room kept = AddRoom(0, 0);
+        Room merged = AddRoom(1, Size - 2);
+        Room third = AddRoom(2, 2 * (Size - 2));
+
+        if (withFlipRoom)
+        {
+            Room flip = AddRoom(3, 0);
+
+            kept.AlternateRoom = flip;
+            kept.AlternateGroup = 1;
+            flip.AlternateBaseRoom = kept;
+            flip.AlternateGroup = 1;
+        }
+
+        var inKept = new TriggerInstance(new RectangleInt2(2, 2, 2, 2));
+        var inMerged = new TriggerInstance(new RectangleInt2(2, 2, 3, 3));
+        var ghost = new GhostBlockInstance { SectorPosition = new VectorInt2(3, 2) };
+        var camera = new CameraInstance { Position = new Vector3(1536.0f, 0.0f, 2560.0f) };
+
+        kept.AddObject(_level, inKept);
+        merged.AddObject(_level, inMerged);
+        merged.AddObject(_level, ghost);
+        merged.AddObject(_level, camera);
+
+        ObjectInstance[] objects =
+        [
+            inKept, inMerged, ghost, camera,
+            .. merged.AddObject(_level, new PortalInstance(new RectangleInt2(Size - 1, 1, Size - 1, Size - 2), PortalDirection.WallPositiveX, third))
+        ];
+
+        string before = string.Join(", ", objects.Select(static instance => instance.GetType().Name));
+
+        _level.ExtensionParts = ExtensionParts.None.With(new ExtensionPart("sample.notes", "Notes", 1, new byte[1]) { Objects = [.. objects.Select(static instance => new ExtensionReference(instance))] });
+
+        var merge = new RoomMerge([kept, merged]);
+
+        merge.Run(_level);
+        merge.PointTriggersAtKeptRoom(_level);
+        _level.DeleteRoomWithAlternate(merged);
+
+        ObjectInstance?[] found = [.. _level.ExtensionParts.Find("sample.notes")!.Objects.Select(reference
+            => reference.Find<ObjectInstance>(_level.ExistingRooms.SelectMany(static room => room.AnyObjects).Contains))];
+
+        Assert.AreEqual(before, string.Join(", ", found.Select(static instance => instance?.GetType().Name ?? "gone")));
+        Assert.IsTrue(found[..^1].All(instance => instance?.Room == kept), "Not the ones of the flip room.");
+        Assert.AreEqual(new RectangleInt2(Size, 2, Size + 1, 3), ((TriggerInstance)found[1]!).Area);
+        Assert.AreSame(third, found[^1]?.Room);
     }
 
     [TestMethod]

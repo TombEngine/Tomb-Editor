@@ -1,12 +1,10 @@
 using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Editor.Problems;
 using Nickelony.CodeKit.Text.Diagnostics;
-using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,9 +24,8 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// <remarks>
 /// <para>
 /// The languages check the script all the time (a language server analyzes every open file as it changes, and the files on the disk as it finds them), so an agent that wrote a file
-/// needs the moment at which the problems describe its text. A file is current when the diagnostics of its language name the version of the text that the editor holds; a language
-/// that names no version gives no such moment, so the check also waits until the Problems list has been quiet for a short time. Both waits end at the time limit, and the answer then
-/// names the files that are not current.
+/// needs the moment at which the problems describe its text (<see cref="ProblemsAnalysisState"/>). The wait ends at the time limit, and the answer then names the files that are not
+/// current.
 /// </para>
 /// <para>
 /// The compiler of an engine that compiles its script is not run here: it writes the compiled script and saves every modified file first, so it stays the build (<c>build.start</c>),
@@ -39,10 +36,10 @@ internal sealed class AgentCheckCommand(
 	CommandHost host,
 	DocumentSession documents,
 	ProblemsService problems,
+	ProblemsAnalysisState analysis,
 	BuildService build,
 	AgentDocumentWriter writer,
-	ScriptWorkspace workspace,
-	IUiDispatcher dispatcher) : IStudioStartupStep, IDisposable
+	ScriptWorkspace workspace) : IStudioStartupStep, IDisposable
 {
 	/// <summary>The time limit of a check when the agent names none, in seconds.</summary>
 	internal const int DefaultTimeoutSeconds = 10;
@@ -53,9 +50,6 @@ internal sealed class AgentCheckCommand(
 	private const int MaxTimeoutSeconds = 60;
 	private const int MaxProblemsLimit = 500;
 	private const int MaxListedFiles = 200;
-
-	private static readonly TimeSpan s_quietPeriod = TimeSpan.FromMilliseconds(750);
-	private static readonly TimeSpan s_pollInterval = TimeSpan.FromMilliseconds(100);
 
 	private IDisposable? _registration;
 
@@ -102,68 +96,9 @@ internal sealed class AgentCheckCommand(
 		// The documents whose analysis is waited for: the open files that were named, or every open file of the script folder.
 		List<DocumentUri> open = [.. documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(static tab => tab.DocumentUri).Distinct(comparer).Where(uri => named?.Contains(uri) ?? IsInScriptFolder(uri))];
 
-		foreach (DocumentUri uri in open)
-			_ = await documents.PublishPendingEditsAsync(uri, cancellationToken).ConfigureAwait(true);
-
-		HashSet<DocumentUri> pending = await WaitAsync(open, TimeSpan.FromSeconds(arguments.TimeoutSeconds), cancellationToken).ConfigureAwait(true);
+		HashSet<DocumentUri> pending = await analysis.WaitUntilCurrentAsync(open, TimeSpan.FromSeconds(arguments.TimeoutSeconds), cancellationToken).ConfigureAwait(true);
 
 		return Report(arguments, named, open, pending);
-	}
-
-	// Waits until every document is current and the list has been quiet, or the time is up; answers the documents that are still not current.
-	private async Task<HashSet<DocumentUri>> WaitAsync(List<DocumentUri> open, TimeSpan timeout, CancellationToken cancellationToken)
-	{
-		long lastChange = Stopwatch.GetTimestamp();
-		void HandleChanged(object? sender, EventArgs e) => lastChange = Stopwatch.GetTimestamp();
-
-		long started = Stopwatch.GetTimestamp();
-		HashSet<DocumentUri> pending = new(documents.IdentityPolicy.Comparer);
-
-		problems.Tracker.Changed += HandleChanged;
-
-		try
-		{
-			while (true)
-			{
-				pending.Clear();
-				pending.UnionWith(open.Where(uri => !IsCurrent(uri)));
-
-				if ((pending.Count == 0 && Stopwatch.GetElapsedTime(lastChange) >= s_quietPeriod) || Stopwatch.GetElapsedTime(started) >= timeout)
-					break;
-
-				await Task.Delay(s_pollInterval, cancellationToken).ConfigureAwait(true);
-			}
-
-			// The Problems list takes in what the languages reported at background priority, so the answer reads it after that work.
-			await YieldToBackgroundAsync().ConfigureAwait(true);
-		}
-		finally
-		{
-			problems.Tracker.Changed -= HandleChanged;
-		}
-
-		return pending;
-	}
-
-	// A document is current when the diagnostics of its language name the version of the text that the editor holds; a language that names no version, or no diagnostics at all, cannot say.
-	private bool IsCurrent(DocumentUri uri)
-	{
-		if (!documents.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot) || uri.LocalPath is not { } path)
-			return true;
-
-		if (documents.BindingOfPath(path) is not { HasFeatures: true } binding || binding.GetFeatures().Features.DiagnosticsSource is not { } source)
-			return true;
-
-		return source.GetDiagnostics(uri).Version is not { } version || version >= snapshot.Version;
-	}
-
-	private Task YieldToBackgroundAsync()
-	{
-		var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-		dispatcher.Post(done.SetResult, UiDispatcherPriority.Background);
-
-		return done.Task;
 	}
 
 	private CheckScriptResult Report(CheckScriptArguments arguments, HashSet<DocumentUri>? named, List<DocumentUri> open, HashSet<DocumentUri> pending)
@@ -207,10 +142,10 @@ internal sealed class AgentCheckCommand(
 
 	private CheckedFile Describe(DocumentUri uri, (int Errors, int Warnings) count, List<DocumentUri> open, HashSet<DocumentUri> pending)
 	{
-		string analysis = !open.Contains(uri, documents.IdentityPolicy.Comparer) ? "Closed" : pending.Contains(uri) ? "Pending" : "Current";
+		string state = !open.Contains(uri, documents.IdentityPolicy.Comparer) ? "Closed" : pending.Contains(uri) ? "Pending" : "Current";
 		long? version = documents.Layout.FindTab(uri) is not null && documents.Store.TryGetSnapshot(uri, out DocumentSnapshot? snapshot) ? snapshot.Version : null;
 
-		return new CheckedFile(Relative(uri), count.Errors, count.Warnings, analysis, version);
+		return new CheckedFile(Relative(uri), count.Errors, count.Warnings, state, version);
 	}
 
 	private string Summarize(int errors, int warnings, HashSet<DocumentUri> pending)

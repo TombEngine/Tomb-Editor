@@ -1,9 +1,12 @@
+using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Localization;
 using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Extensions.Hosting;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 
 namespace TombIDE.Hosting;
@@ -50,6 +53,18 @@ public sealed class UnexpectedErrorReporter
 		// The error is in the log in any case; a second box is not opened over the first.
 		return Interlocked.Exchange(ref _isBoxOpen, 1) == 1 ? Task.CompletedTask : ShowAsync();
 	}
+
+	/// <summary>
+	/// Reports the commands of the shell that a key started and that failed, as the failure of their buttons is reported. Those of extensions have a report of their own
+	/// (<see cref="TombLib.Workbench.Wpf.Commands.CommandFailureReporter"/>).
+	/// </summary>
+	/// <param name="host">The host that runs the commands for the keys.</param>
+	public void Follow(CommandHost host)
+		=> host.CommandRunCompleted += (_, e) =>
+		{
+			if (e.Result is { Outcome: CommandRunOutcome.Failed, Exception: { } exception } && !ExtensionCommands.IsExtensionCommand(e.Request.CommandId))
+				_ = ReportAsync(exception);
+		};
 
 	/// <summary>
 	/// Logs an exception of a task that nobody awaited. Nobody is told: a task that fails in the background is not an event of the user, and a box for each would be noise.

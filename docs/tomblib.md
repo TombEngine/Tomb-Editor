@@ -144,6 +144,11 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   `SkiaImageDecoder` in `TombLib`, which adds itself to `ImageDecoders` with a module initializer when code of the
   `TombLib` assembly first runs. The applications use `TombLib` from the start of `Main`; a program or test that uses
   `TombLib.Data` alone, or `TombLib.Data` with `TombLib.Compilers`, reads neither format unless it adds that decoder.
+- **Data of extensions.** `IO/ExtensionParts` reads and writes the one section that extensions have in a level (`TeExtensionData`) and in a wad (`W2ExtensionData`). It is the last chunk of the file and is only written
+  when there is data, never for rooms or objects in the clipboard. It holds one `ExtensionPart` chunk for each extension: the id and the name as UTF-8 with their lengths, the version, the bytes with their length, and the numbers of the
+  rooms and of the objects that the bytes name, each list with its count (-1 is one that is gone; a wad has two empty lists); all numbers are LEB128. The numbers are those that rooms and objects have in the rest of the
+  file, and are the only bytes of a part that a save can change. New values go behind these, and new kinds of chunks beside them: what a version does not know or cannot read is kept and written back as it was, and does not make the file read-only. A file that was
+  cut off in the section opens with all that came before it, marked as damaged.
 - **Image encoding.** `ImageC.SaveToFile` writes the format that the file extension names through `Imaging/ImageEncoders`.
   PNG and 24-bit BMP are written in managed code; `SkiaJpegEncoder` in `TombLib` writes JPEG and adds itself the way the
   decoder does. The names of other image formats, such as GIF, TGA and DDS, are refused with an error; a name of no known

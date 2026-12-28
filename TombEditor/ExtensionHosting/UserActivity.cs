@@ -15,6 +15,9 @@ internal interface IUserActivity
 
     /// <summary>Gets whether the user holds a mouse button to drag something, such as an object or a stroke of a brush.</summary>
     bool IsDragging { get; }
+
+    /// <summary>Gets whether the user drags something with the left mouse button. The other buttons only move the camera or the map.</summary>
+    bool IsDraggingWithLeftButton { get; }
 }
 
 /// <summary>
@@ -32,6 +35,9 @@ internal sealed class UserActivity : IUserActivity
     /// <inheritdoc />
     /// <remarks>The WPF controls and the native 3D view take the mouse for a drag. An open menu takes it too, but without a button.</remarks>
     public bool IsDragging => GetCapture() != 0 && (IsDown(LeftButton) || IsDown(RightButton) || IsDown(MiddleButton));
+
+    /// <inheritdoc />
+    public bool IsDraggingWithLeftButton => GetCapture() != 0 && IsDown(LeftButton);
 
     private static bool IsDown(int button)
         => GetKeyState(button) < 0;

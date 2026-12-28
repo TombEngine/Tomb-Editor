@@ -2,6 +2,7 @@
 
 using NLog;
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
@@ -73,8 +74,8 @@ public sealed class SoundToolSettingsStore : JsonRecordStore<SoundToolSettings>,
         Normalize = Normalize,
         Upgrades = Upgrades,
 
-        // Two instances add recent files at the same time: a merge keeps the files that each added, and not only the list of the one that saved last.
-        SetValuedProperties = ["recentFiles"],
+        // Two instances add recent files or turn on extensions at the same time: a merge keeps what each added, and not only the list of the one that saved last.
+        SetValuedProperties = ["recentFiles", "extensionsTurnedOn"],
         SetAside = static path => UnreadableFile.SetAside(path)
     };
 
@@ -91,6 +92,8 @@ public sealed class SoundToolSettingsStore : JsonRecordStore<SoundToolSettings>,
             // The list stays as it is: the merge writes the raw list and removes only what the document of the session held, so folding or capping it here would leave the
             // dropped entries in the file for good. RecentFileList.Open folds and caps before the save, and RecentFileList.NewestFirst shows at most the cap.
             RecentFiles = settings.RecentFiles ?? [],
+            ExtensionsTurnedOn = settings.ExtensionsTurnedOn ?? [],
+            ExtensionOptions = settings.ExtensionOptions ?? FrozenDictionary<string, string>.Empty,
             Window = settings.Window ?? new SoundToolWindowPlacement()
         };
 

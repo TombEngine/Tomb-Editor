@@ -257,7 +257,7 @@ public class BuildTests
 		await WpfTestHost.WaitUntilAsync(() => onSave.BuildsOnSave(script, DocumentSaveOrigin.User), "the setting is on");
 
 		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.Autosave), "An autosave never builds.");
-		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.Automation), "An automation save never builds.");
+		Assert.IsFalse(onSave.BuildsOnSave(script, DocumentSaveOrigin.Program), "A save of the program never builds.");
 		Assert.IsFalse(onSave.BuildsOnSave(Path.Combine(studio.Root, "Notes.md"), DocumentSaveOrigin.User), "A file no language owns triggers nothing.");
 
 		// A real user save builds, once.

@@ -7,6 +7,7 @@ using Nickelony.Toolkit.Undo.Commands;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
@@ -14,12 +15,12 @@ using TombLib.WPF.Services.Abstract;
 namespace SoundTool.Commands;
 
 /// <summary>
-/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, with their keys, and makes every command run (of the menus and the keys) one undo step.
+/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, with their keys, and makes every run of a command of SoundTool (of the menus and the keys) one undo step.
 /// </summary>
 /// <remarks>
 /// <para>
 /// The host calls <see cref="CreateCommands"/> with itself, which is where the group source is added: <see cref="UndoCommandSet.BeginGroup"/> opens a group for every run of a command
-/// that changes state. <see cref="UndoCommandSet.Attach"/> tells the runner of the host to read the titles and the availability of the two commands again when the history changes.
+/// that changes state. A command of an extension gets none, so each command of SoundTool that it runs is a step under its own title. <see cref="UndoCommandSet.Attach"/> tells the runner of the host to read the titles and the availability of the two commands again when the history changes.
 /// </para>
 /// <para>
 /// Both commands are Editor commands (<see cref="KeyScope.Editor"/>): while a text input has the focus (see <see cref="SoundEditingFocus"/>) the key belongs to the text box, which has an undo of its own.
@@ -55,7 +56,7 @@ public sealed class SoundToolUndoContributor : ICommandContributor, IKeyBindingC
         if (state is not CommandHost host)
             throw new InvalidOperationException("The undo commands are registered by the command host, which opens the undo groups of the runs.");
 
-        host.AddUndoGroupSource(_undo.BeginGroup);
+        host.AddUndoGroupSource(BeginGroup);
         _undo.Attach(host.Runner);
 
         return [.. _undo.Commands.Select(Localize)];
@@ -67,6 +68,10 @@ public sealed class SoundToolUndoContributor : ICommandContributor, IKeyBindingC
         yield return WorkbenchKeyBinding.Create(UndoCommandSet.UndoCommandId, KeyScope.Editor, primary.Stroke(KeyCode.Z));
         yield return WorkbenchKeyBinding.Create(UndoCommandSet.RedoCommandId, KeyScope.Editor, primary.Stroke(KeyCode.Y), primary.Stroke(KeyCode.Z, KeyModifiers.Shift));
     }
+
+    // An open group would hold back the steps of the commands that an extension runs, so a save or an undo among them would not see what the ones before it changed.
+    private IDisposable? BeginGroup(CommandDescriptor descriptor)
+        => ExtensionCommands.IsExtensionCommand(descriptor.Id) ? null : _undo.BeginGroup(descriptor);
 
     // The title, the category and the title with the next step ("Undo Edit volume") speak the language of the program; the Toolkit makes the last one in English.
     private CommandDescriptor Localize(CommandDescriptor descriptor)

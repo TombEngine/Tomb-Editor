@@ -86,10 +86,11 @@ namespace TombEditor.Controls.Panel3D
             return picked;
         }
 
-        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false)
+        // Picking a ghost block also chooses which part of it the gizmo moves. A caller that only looks leaves that as it is, and finds no gizmo.
+        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false)
         {
             // The gizmo has the priority because it always drawn on top
-            PickingResult? result = CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
+            PickingResult? result = !onlyLooks && CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
             if (result != null)
                 return result;
 
@@ -167,7 +168,7 @@ namespace TombEditor.Controls.Panel3D
                 if (!skipObjects && ShowGhostBlocks)
                     foreach (var ghost in _levelRenderer is null ? [.. room.GhostBlocks] : _levelRenderer.GetGhostBlocks(room))
                     {
-                        if (selectedObject == ghost && ghost.Editable)
+                        if (!onlyLooks && selectedObject == ghost && ghost.Editable)
                         {
                             if (PickGhostBlockHandle(ghost, ray, result?.Distance ?? float.PositiveInfinity) is { } handleDistance)
                                 result = new PickingResultObject(handleDistance, ghost);
@@ -183,7 +184,9 @@ namespace TombEditor.Controls.Panel3D
                             if (hit && (result is null || distance < result.Distance))
                             {
                                 result = new PickingResultObject(distance, ghost);
-                                ghost.SelectedCorner = null;
+
+                                if (!onlyLooks)
+                                    ghost.SelectedCorner = null;
                             }
                         }
                     }

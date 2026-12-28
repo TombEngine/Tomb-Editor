@@ -87,7 +87,7 @@ internal sealed class ObjectDeletionRecord
             int index = instance.Room is null ? -1 : GetIndex(indexes, room, instance);
             string? uniqueName = instance is IHasLuaName { LuaName: { Length: > 0 } luaName } && uniqueNames.Contains(luaName) ? luaName : null;
 
-            removedObjects.Add(new RemovedObject(instance, room, index, uniqueName, IsOverSector(room, instance)));
+            removedObjects.Add(new RemovedObject(instance, room, index, uniqueName));
         }
 
         var removedTriggers = CollectTriggers(present, triggers, triggersByReference, out int pointingTriggerCount);
@@ -208,8 +208,8 @@ internal sealed class ObjectDeletionRecord
     }
 
     /// <summary>
-    /// Tells whether <see cref="Restore"/> can run without damaging the level: the rooms of the objects and triggers exist and still have
-    /// their sectors, no other object took over a script ID, and no other object took over a Lua name that was unique.
+    /// Tells whether <see cref="Restore"/> can run without damaging the level: the rooms of the objects and triggers exist, the rooms of
+    /// the triggers have their sectors, no other object took over a script ID, and no other object took over a Lua name that was unique.
     /// </summary>
     public bool CanRestore(Level level)
     {
@@ -221,10 +221,8 @@ internal sealed class ObjectDeletionRecord
             if (removed.Instance.Room is not null)
                 continue;
 
-            var room = removed.Room;
-
-            // An object that stood outside already, such as a volume that reaches through a wall, goes back there. For the others the room became smaller.
-            if (!room.ExistsInLevel || (removed.WasOverSector && !IsOverSector(room, removed.Instance)))
+            // The place of the object does not matter: it is a coordinate and no sector, and a room keeps the objects outside of it when it gets smaller.
+            if (!removed.Room.ExistsInLevel)
                 return false;
 
             if (removed.Instance is IHasScriptID { ScriptId: { } scriptId } &&
@@ -364,10 +362,7 @@ internal sealed class ObjectDeletionRecord
         return counts;
     }
 
-    private static bool IsOverSector(Room room, PositionBasedObjectInstance instance)
-        => instance.SectorPosition.X < room.LocalArea.Width && instance.SectorPosition.Y < room.LocalArea.Height;
-
-    private sealed record RemovedObject(PositionBasedObjectInstance Instance, Room Room, int Index, string? UniqueLuaName, bool WasOverSector);
+    private sealed record RemovedObject(PositionBasedObjectInstance Instance, Room Room, int Index, string? UniqueLuaName);
 
     // A trigger with the trigger lists of its sectors as they were.
     private sealed class RemovedTrigger

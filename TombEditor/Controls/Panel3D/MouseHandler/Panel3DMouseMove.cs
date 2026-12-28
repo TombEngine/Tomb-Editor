@@ -50,6 +50,12 @@ namespace TombEditor.Controls.Panel3D
 
         private bool OnMouseMovedNone(Point location)
         {
+            if (_modes.Tool.ExtensionTool is { } extensionTool)
+            {
+                HoverExtensionTool(extensionTool, location);
+                return false;
+            }
+
             MoveBrush(location);
 
             if (_modes.Tool.Tool != EditorToolType.GridPaint)

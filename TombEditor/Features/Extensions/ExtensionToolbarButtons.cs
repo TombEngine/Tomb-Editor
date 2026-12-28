@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TombEditor.Commands;
+using TombEditor.ExtensionHosting;
 using TombEditor.Features.Dialogs.ToolBarLayout;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Wpf.Extensions;
@@ -23,6 +24,11 @@ internal sealed class ExtensionToolbarButtons(ExtensionCommands commands, Extens
     /// <returns>The rows, in the order of the commands.</returns>
     public IEnumerable<ToolBarLayoutEntry> GetEntries()
         => commands.All.Select(entry => new ToolBarLayoutEntry(entry.Id, title: entry.Command.Title, icon: icons.Find(entry.Id) ?? ExtensionIcons.Default));
+
+    /// <summary>Makes the buttons of the tools for the 3D view, which are toggles.</summary>
+    /// <returns>The buttons, in the order of the commands.</returns>
+    public IReadOnlyList<ButtonBase> CreateTools()
+        => [.. commands.All.Where(static entry => LevelTools.IsTool(entry.Command)).Select(entry => Create(entry.Id)).OfType<ButtonBase>()];
 
     /// <summary>
     /// Makes the button of a command.

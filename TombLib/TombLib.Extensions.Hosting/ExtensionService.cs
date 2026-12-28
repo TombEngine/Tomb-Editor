@@ -6,8 +6,8 @@ namespace TombLib.Extensions.Hosting;
 /// A service that a program gives to its extensions beside the ones that every program has.
 /// </summary>
 /// <param name="Type">The type that the constructor of an extension names, which is in the library of the program.</param>
-/// <param name="GetFor">Gets the service for the extension with the name.</param>
-public sealed record ExtensionService(Type Type, Func<string, object> GetFor)
+/// <param name="GetFor">Gets the service for an extension.</param>
+public sealed record ExtensionService(Type Type, Func<ExtensionManifest, object> GetFor)
 {
     /// <summary>
     /// Names a service by its type. All extensions get the same one.
@@ -23,9 +23,9 @@ public sealed record ExtensionService(Type Type, Func<string, object> GetFor)
     /// Names a service by its type that each extension gets one of.
     /// </summary>
     /// <typeparam name="T">The type that the constructor of an extension names.</typeparam>
-    /// <param name="create">Makes the service for the extension with the name, which the user sees.</param>
+    /// <param name="create">Makes the service for an extension.</param>
     /// <returns>The service with its type.</returns>
-    public static ExtensionService CreateForEach<T>(Func<string, T> create)
+    public static ExtensionService CreateForEach<T>(Func<ExtensionManifest, T> create)
         where T : class
         => new(typeof(T), create);
 }

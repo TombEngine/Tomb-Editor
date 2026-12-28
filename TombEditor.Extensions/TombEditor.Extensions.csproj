@@ -12,6 +12,8 @@
     <FileVersion>1.0.0.0</FileVersion>
   </PropertyGroup>
   <ItemGroup>
+    <!-- The editor makes what an extension only gets, such as the stroke of a tool. -->
+    <InternalsVisibleTo Include="TombEditor" />
     <ProjectReference Include="..\TombLib\TombLib.Extensions\TombLib.Extensions.csproj" />
   </ItemGroup>
 </Project>

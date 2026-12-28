@@ -2,6 +2,8 @@ using System.Reflection;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
 using TombEditor.Rooms;
 using TombEditor.Tests.Infrastructure;
+using TombEditor.Tests.RoomStructureUndo;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 
@@ -85,6 +87,33 @@ public class RoomOptionsUndoTests
         ((Action<RoomOptionsViewModel>)write)(viewModel);
 
         Assert.IsFalse(workspace.Undo.UndoPossible, name);
+    }
+
+    /// <summary>The undo of a crop puts back the rooms beside the cropped one too, with what they had then.</summary>
+    [TestMethod]
+    public void OptionsOfARoomBesideACroppedOne_GoWithTheUndoOfBoth()
+    {
+        using var scenario = new RoomStructureScenario();
+        RoomProperties properties = scenario.Room0.Properties;
+        string before = Describe(properties);
+
+        scenario.Workspace.Get<RoomCropping>().Crop(scenario.Room1, new RectangleInt2(0, 0, 14, 19), useFloor: false);
+        scenario.Workspace.Undo.PushRoomPropertiesChanged(scenario.Room0);
+        (properties.Locked, properties.FlagCold, properties.Tags) = (true, true, ["dark"]);
+
+        string after = Describe(properties);
+
+        for (int i = 0; i < 2; i++)
+        {
+            scenario.Workspace.Undo.Undo();
+            Assert.AreEqual(before, Describe(scenario.Room0.Properties));
+            scenario.Workspace.Undo.Undo();
+            Assert.AreEqual(before, Describe(scenario.Room0.Properties));
+            scenario.Workspace.Undo.Redo();
+            Assert.AreEqual(before, Describe(scenario.Room0.Properties));
+            scenario.Workspace.Undo.Redo();
+            Assert.AreEqual(after, Describe(scenario.Room0.Properties));
+        }
     }
 
     [TestMethod]

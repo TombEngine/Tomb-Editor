@@ -7,7 +7,7 @@ namespace TombLib.Extensions;
 /// </summary>
 public interface IProgram
 {
-    /// <summary>Gets the name of the program in the description file of an extension, such as <c>TombEditor</c> or <c>WadTool</c>.</summary>
+    /// <summary>Gets the name of the program in the description file of an extension, such as <c>TombEditor</c>, <c>WadTool</c>, <c>SoundTool</c> or <c>TombIDE</c>.</summary>
     string Id { get; }
 
     /// <summary>Gets the name of the program that the user sees, such as <c>Tomb Editor</c>.</summary>

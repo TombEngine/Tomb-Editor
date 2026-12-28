@@ -20,6 +20,12 @@ namespace TombEditor.Controls.Panel3D
     {
         private void OnMouseButtonDownLeft(Point location)
         {
+            if (_modes.Tool.ExtensionTool is { } extensionTool && IsPressForTool(location))
+            {
+                PressExtensionTool(extensionTool, location);
+                return;
+            }
+
             // Do picking on the scene
             bool skipObjectPicking = _modes.Mode == EditorMode.ObjectPlacement && _modes.Tool.Tool != EditorToolType.Selection && !ModifierKeys.HasFlag(Keys.Alt);
             var newPicking = DoPicking(GetRay(location.X, location.Y), _settings.Get(ViewportSettings.SelectObjectsInAnyRoom), skipObjectPicking);

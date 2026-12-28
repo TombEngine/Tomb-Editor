@@ -216,6 +216,11 @@ namespace TombLib.Rendering
         public List<SectorColoringType> PreviousPriority = Enum.GetValues(typeof(SectorColoringType)).Cast<SectorColoringType>().ToList();
         public float TransitionValue = 0.0f;
 
+        /// <summary>
+        /// Gets or sets what finds a color that a single sector has in place of the one of its kind, by its room, X and Z, or <see langword="null"/> while no sector has one.
+        /// </summary>
+        public Func<Room, int, int, Vector4?>? FindMark { get; set; }
+
         private static readonly List<SectorColoringShape> _allShapes = Enum.GetValues(typeof(SectorColoringShape)).Cast<SectorColoringShape>().ToList();
 
         public SectorColoringInfo(ColorScheme colorScheme)
@@ -450,6 +455,9 @@ namespace TombLib.Rendering
 
         internal Vector4 GetFaceColor(Room room, int x, int z, bool probeThroughPortals, HashSet<SectorColoringType> ignored)
         {
+            if (FindMark?.Invoke(room, x, z) is { } mark)
+                return mark;
+
             var sector = room.Sectors[x, z];
             var bottom = room.ProbeLowestSector(x, z, probeThroughPortals).Sector ?? Sector.Empty;
             return GetColor(SectorColorScheme, room, x, z, sector, bottom, SectorColoringShape.Rectangle, ignored) ?? SectorColorScheme.ColorFloor;
@@ -469,7 +477,9 @@ namespace TombLib.Rendering
 
             foreach (var shape in shapesToList ?? _allShapes)
             {
-                if (GetColor(colorScheme, room, x, z, sector, bottom, shape, typesToIgnore) is not { } color)
+                Vector4? mark = shape == SectorColoringShape.Rectangle ? FindMark?.Invoke(room, x, z) : null;
+
+                if ((mark ?? GetColor(colorScheme, room, x, z, sector, bottom, shape, typesToIgnore)) is not { } color)
                     continue;
 
                 colors ??= [];

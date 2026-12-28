@@ -83,12 +83,15 @@ public sealed class ModeService : IModeService, IDisposable
     {
         State previous = _state;
 
-        if (tool.Tool == previous.Tool.Tool && tool.GridSize == previous.Tool.GridSize && tool.TextureUVFixer == previous.Tool.TextureUVFixer)
+        if (tool == previous.Tool && tool.GridSize == previous.Tool.GridSize)
             return;
 
         Volatile.Write(ref _state, previous with { Tool = tool });
 
-        _lastTools.Remember(previous.Mode, tool);
+        // The extension may be off at the next start.
+        if (tool.ExtensionTool is null)
+            _lastTools.Remember(previous.Mode, tool);
+
         EndSectorHighlight();
 
         _messenger.Send(new ToolChangedMessage(previous.Tool, tool));
@@ -131,7 +134,11 @@ public sealed class ModeService : IModeService, IDisposable
 
     // Applied settings may keep another tool: the geometry mode takes the tool that they keep for it, and every other mode the one that they keep for the texturing modes.
     private void RestoreToolOfSettings()
-        => RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
+    {
+        // The settings know nothing of the tools of the extensions, so one of these stays.
+        if (Tool.ExtensionTool is null)
+            RestoreTool(Mode == EditorMode.Geometry ? EditorMode.Geometry : EditorMode.FaceEdit);
+    }
 
     // A sector stays highlighted until the pointer moves again, so a change of the mode or the tool, which changes what the pointer would do, ends it.
     private void EndSectorHighlight()

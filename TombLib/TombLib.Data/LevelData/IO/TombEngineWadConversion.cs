@@ -43,6 +43,7 @@ internal sealed class TombEngineWadConversion(TRVersion.Game sourceVersion, Wad2
         }
 
         newWad.Sounds = wad.Sounds;
+        newWad.ExtensionParts = wad.ExtensionParts;
 
         return newWad;
     }

@@ -27,8 +27,15 @@ public interface IOpenLevel
     long Revision { get; }
 
     /// <summary>
-    /// Reads the whole level. It takes a moment in a large level, and the user interface waits for it.
+    /// Reads the whole level, except the sectors of its rooms (<see cref="ReadSectors"/>). It takes a moment in a large level, and the user interface waits for it.
     /// </summary>
     /// <returns>A copy of what the level holds now, or <see langword="null"/> when no level is open.</returns>
     LevelContent? Read();
+
+    /// <summary>
+    /// Reads the sectors of one room, with their heights, flags and textures. Read only the rooms that are needed; a large level has many thousand sectors.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <returns>A copy of what the sectors hold now, or <see langword="null"/> when the open level does not have the room any more.</returns>
+    RoomSectors? ReadSectors(RoomId room);
 }

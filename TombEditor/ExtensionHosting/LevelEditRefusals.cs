@@ -1,5 +1,9 @@
 #nullable enable
 
+using System;
+using TombEditor.Extensions;
+using TombLib;
+using TombLib.LevelData;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -26,4 +30,32 @@ internal sealed class LevelEditRefusals(ILocalizationService? text = null)
     /// <returns>The exception to throw.</returns>
     public LevelEditRefusedException Create(string reason, params object[] arguments)
         => new(Describe(reason, arguments));
+
+    /// <summary>Refuses a value that its type does not have, such as one of a later version.</summary>
+    /// <typeparam name="T">The type.</typeparam>
+    /// <param name="value">The value, or <see langword="null"/> when none is given.</param>
+    /// <exception cref="LevelEditRefusedException">There is no such value.</exception>
+    public void CheckKnown<T>(T? value) where T : struct, Enum
+    {
+        // A value without a name, also one of flags with an unknown one among them, is written as a number.
+        if (value is { } given && !char.IsLetter(given.ToString()[0]))
+            throw Create("NoValue", typeof(T).Name, given);
+    }
+
+    /// <summary>Refuses sectors that are not all in a room.</summary>
+    /// <param name="sectors">The sectors.</param>
+    /// <param name="room">The room, with the size that it has after the edit.</param>
+    /// <returns>The sectors.</returns>
+    /// <exception cref="LevelEditRefusedException">There are none, or one is outside.</exception>
+    public RectangleInt2 CheckArea(SectorArea sectors, Room room)
+    {
+        // The size comes first, because the sum with a huge one would be past the last number.
+        bool isInside = sectors.Width >= 1 && sectors.Length >= 1 && sectors.X >= 0 && sectors.Z >= 0 &&
+            sectors.Width <= room.NumXSectors && sectors.Length <= room.NumZSectors &&
+            sectors.X <= room.NumXSectors - sectors.Width && sectors.Z <= room.NumZSectors - sectors.Length;
+
+        return isInside
+            ? new RectangleInt2(sectors.X, sectors.Z, sectors.X + sectors.Width - 1, sectors.Z + sectors.Length - 1)
+            : throw Create("SectorOutside", room.NumXSectors, room.NumZSectors);
+    }
 }

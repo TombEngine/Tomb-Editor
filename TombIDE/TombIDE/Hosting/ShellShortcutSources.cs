@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Shortcuts;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services.Abstract;
 
@@ -22,6 +23,7 @@ public sealed class ShellShortcutSources : IShortcutSourceProvider
 {
 	private readonly Func<WorkbenchKeyBindingsFactory> _shellKeys;
 	private readonly Func<ShellCommandCatalog> _commands;
+	private readonly Func<ExtensionCommands> _extensions;
 	private readonly Func<StudioContainers?> _studios;
 	private readonly ILocalizationService _localization;
 
@@ -30,13 +32,15 @@ public sealed class ShellShortcutSources : IShortcutSourceProvider
 	/// </summary>
 	/// <param name="shellKeys">Gets the key bindings of the shell.</param>
 	/// <param name="commands">Gets the commands of the shell.</param>
+	/// <param name="extensions">Gets the commands of the extensions, whose keys are with those of the shell.</param>
 	/// <param name="studios">Gets the containers of the Scripting Studio, or <see langword="null"/> when the IDE has no studio.</param>
-	/// <param name="localization">The texts of the commands of the Studio.</param>
+	/// <param name="localization">The texts of the commands of the Studio and of the group of the extensions.</param>
 	/// <remarks>The parts are read when the table opens: the shell, whose commands the key bindings declare, opens the table itself, so they cannot be dependencies of this object.</remarks>
-	public ShellShortcutSources(Func<WorkbenchKeyBindingsFactory> shellKeys, Func<ShellCommandCatalog> commands, Func<StudioContainers?> studios, ILocalizationService localization)
+	public ShellShortcutSources(Func<WorkbenchKeyBindingsFactory> shellKeys, Func<ShellCommandCatalog> commands, Func<ExtensionCommands> extensions, Func<StudioContainers?> studios, ILocalizationService localization)
 	{
 		_shellKeys = shellKeys;
 		_commands = commands;
+		_extensions = extensions;
 		_studios = studios;
 		_localization = localization;
 	}
@@ -49,7 +53,7 @@ public sealed class ShellShortcutSources : IShortcutSourceProvider
 
 		_ = await shell.ReloadAsync(cancellationToken).ConfigureAwait(true);
 
-		List<IShortcutSource> sources = [ShellShortcutSource.Create(shell, _commands())];
+		List<IShortcutSource> sources = [ShellShortcutSource.Create(shell, _commands(), _extensions().All, _localization["TombIDE.Shell.Extensions.Category"])];
 
 		if (_studios() is { } studios)
 		{

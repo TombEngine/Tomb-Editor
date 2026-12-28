@@ -16,6 +16,7 @@ public sealed class GameLauncher : IGameLauncher
 	private readonly IGameProcessProbe _probe;
 	private readonly IProgramStarter _starter;
 	private readonly ILauncherFiles _files;
+	private readonly GameRuns? _runs;
 
 	/// <summary>
 	/// Creates the launcher.
@@ -32,11 +33,13 @@ public sealed class GameLauncher : IGameLauncher
 	/// <param name="probe">Finds the programs of the project that run.</param>
 	/// <param name="starter">Starts the launcher of the project.</param>
 	/// <param name="files">Tells whether the launcher of a project is TombIDE's own, for the preview of the splash screen.</param>
-	public GameLauncher(IGameProcessProbe probe, IProgramStarter starter, ILauncherFiles files)
+	/// <param name="runs">Remembers the games that were started, or <see langword="null"/> when nobody asks for them.</param>
+	public GameLauncher(IGameProcessProbe probe, IProgramStarter starter, ILauncherFiles files, GameRuns? runs = null)
 	{
 		_probe = probe;
 		_starter = starter;
 		_files = files;
+		_runs = runs;
 	}
 
 	/// <inheritdoc/>
@@ -86,8 +89,16 @@ public sealed class GameLauncher : IGameLauncher
 	{
 		GameLaunchDecision decision = Evaluate(project);
 
-		if (decision.Status == GameLaunchStatus.Ready && decision.LauncherPath is { } launcher)
-			_starter.Start(launcher, decision.Arguments, Path.GetDirectoryName(launcher));
+		if (decision.Status != GameLaunchStatus.Ready || decision.LauncherPath is not { } launcher)
+			return decision;
+
+		if (_starter.StartAndHold(launcher, decision.Arguments, Path.GetDirectoryName(launcher)) is not { } program)
+			return decision;
+
+		if (_runs is null)
+			program.Dispose();
+		else
+			_runs.Add(project, program);
 
 		return decision;
 	}
