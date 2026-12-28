@@ -3,6 +3,7 @@ using Nickelony.Toolkit.Commands;
 using System.Diagnostics;
 using System.IO;
 using System.Numerics;
+using TestSupport;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Rooms;
@@ -136,7 +137,7 @@ internal static class ExtensionToolStage
         {
             Room target = room ?? Room;
 
-            return rig.Provider.GetRequiredService<ILevelEdits>().ApplyAsync(new LevelEdit("Add", [new AddObject(LevelObjectKind.Memo, IdOf(target), place + target.WorldPos)]));
+            return rig.Provider.GetForExtension<ILevelEdits>().ApplyAsync(new LevelEdit("Add", [new AddObject(LevelObjectKind.Memo, IdOf(target), place + target.WorldPos)]));
         }
 
         public string Save()

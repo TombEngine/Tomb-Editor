@@ -138,12 +138,12 @@ public sealed record TombEditor.Extensions.FaceTexture
     public float Radius { get; init; }
 
 public interface TombEditor.Extensions.ILevelBackups
-    event Action<string> Failed
-    event Action<LevelBackup> Written
+    event Func<LevelBackupFailure, Task> Failed
+    event Func<LevelBackup, Task> Written
 
 public interface TombEditor.Extensions.ILevelBuilds
     void AddStep(Func<LevelBuildRun, Task> step)
-    event Action<BuiltLevel> Finished
+    event Func<BuiltLevel, Task> Finished
 
 public interface TombEditor.Extensions.ILevelEdits
     Task<LevelEditOutcome> ApplyAsync(LevelEdit edit, CancellationToken cancellationToken = default(CancellationToken))
@@ -160,14 +160,14 @@ public interface TombEditor.Extensions.ILevelHistory
 
 public interface TombEditor.Extensions.ILevelPicks
     IReadOnlyList<PickedItem> Items { get; }
-    event Action ItemsChanged
+    event Func<LevelPicksNotice, Task> ItemsChanged
     void PickItems(IReadOnlyList<PickedItem> items)
     void PickTexture(PickedTexture? texture)
     PickedTexture? Texture { get; }
-    event Action TextureChanged
+    event Func<LevelPicksNotice, Task> TextureChanged
 
 public interface TombEditor.Extensions.ILevelSelection
-    event Action Changed
+    event Func<LevelSelectionNotice, Task> Changed
     IReadOnlyList<ObjectId> Objects { get; }
     IReadOnlyList<RoomId> Rooms { get; }
     IReadOnlyList<SectorArea> Sectors { get; }
@@ -180,18 +180,22 @@ public interface TombEditor.Extensions.ILevelSelection
     void SetShape(string name, ToolShape? shape)
 
 public interface TombEditor.Extensions.IOpenLevel
-    event Action Changed
+    event Func<LevelNotice, Task> Changed
     string? FileName { get; }
-    event Action Opened
+    event Func<LevelNotice, Task> Opened
     LevelContent? Read()
     RoomSectors? ReadSectors(RoomId room)
     long Revision { get; }
-    event Action Saved
+    event Func<LevelNotice, Task> Saved
 
 public sealed record TombEditor.Extensions.LevelBackup
     public LevelBackup(string FileName, DateTimeOffset Time)
     public string FileName { get; init; }
     public DateTimeOffset Time { get; init; }
+
+public sealed record TombEditor.Extensions.LevelBackupFailure
+    public LevelBackupFailure(string Reason)
+    public string Reason { get; init; }
 
 public abstract class TombEditor.Extensions.LevelBuildRun
     protected LevelBuildRun()
@@ -280,6 +284,11 @@ public enum TombEditor.Extensions.LevelHistoryKind : int
     public RoomId Room { get; init; }
     public string Text { get; init; }
 
+public sealed record TombEditor.Extensions.LevelNotice
+    public LevelNotice(long Revision)
+    public bool IsOwn { get; init; }
+    public long Revision { get; init; }
+
 public sealed record TombEditor.Extensions.LevelObject
     public LevelObject()
     public SectorArea? Area { get; init; }
@@ -323,6 +332,9 @@ public enum TombEditor.Extensions.LevelObjectKind : int
     GhostBlock = 12
     Trigger = 13
     Portal = 14
+
+public sealed record TombEditor.Extensions.LevelPicksNotice
+    public LevelPicksNotice()
 
 public sealed record TombEditor.Extensions.LevelPortal
     public LevelPortal(PortalSide Side, LevelPortalOpacity Opacity, LevelPortalEffect Effect, MirrorContents Mirrored)
@@ -419,6 +431,9 @@ public enum TombEditor.Extensions.LevelSectorKind : int
     Wall = 1
     DiagonalWall = 2
     Border = 3
+
+public sealed record TombEditor.Extensions.LevelSelectionNotice
+    public LevelSelectionNotice()
 
 public sealed record TombEditor.Extensions.LevelSurface
     public LevelSurface()

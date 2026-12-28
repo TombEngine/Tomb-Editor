@@ -15,17 +15,20 @@ using TombLib.WPF.Services.Abstract;
 namespace SoundTool.ExtensionHosting;
 
 /// <summary>
-/// Applies the edits of the extensions to the open catalog.
+/// Applies the edits of one extension to the open catalog.
 /// </summary>
+/// <param name="extension">The extension.</param>
 /// <param name="viewModel">Holds the open catalog.</param>
 /// <param name="catalog">Knows the revision of the catalog.</param>
 /// <param name="check">Checks an edit.</param>
 /// <param name="activity">Tells whether SoundTool waits for the user in a window.</param>
 /// <param name="runs">Knows the command that an edit comes from.</param>
+/// <param name="notices">Tells the extensions of the change, and this one that it is its own.</param>
 /// <param name="text">The texts of SoundTool.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
 internal sealed class SoundEdits(
-    MainViewModel viewModel, IOpenCatalog catalog, SoundEditCheck check, IProgramActivity activity, ExtensionRuns runs, ILocalizationService text, IUiDispatcher? dispatcher = null) : ISoundEdits
+    ExtensionManifest extension, MainViewModel viewModel, IOpenCatalog catalog, SoundEditCheck check, IProgramActivity activity, ExtensionRuns runs, ExtensionNotices notices, ILocalizationService text,
+    IUiDispatcher? dispatcher = null) : ISoundEdits
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -57,7 +60,7 @@ internal sealed class SoundEdits(
         try
         {
             SoundEditPlan plan = check.Check(edit, [.. viewModel.Sounds.Select(static sound => sound.ToState())]);
-            bool isChanged = viewModel.ApplyChange(run?.Title ?? edit.Title, plan.Kept, plan.Added, run);
+            bool isChanged = notices.ChangeAs(extension.Id, () => viewModel.ApplyChange(run?.Title ?? edit.Title, plan.Kept, plan.Added, run));
 
             return new SoundEditOutcome(isChanged ? OutcomeKind.Done : OutcomeKind.Unchanged, catalog.Revision);
         }

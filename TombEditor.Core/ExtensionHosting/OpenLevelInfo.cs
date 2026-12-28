@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
@@ -21,6 +22,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     private readonly SectorReader _sectors;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
+    private readonly ExtensionNotices _notices;
     private readonly NoticeQueue<Notice> _queue;
 
     private long _revision;
@@ -44,7 +46,8 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
         _sectors = sectors;
         _messenger = messenger;
         _dispatcher = dispatcher;
-        _queue = new NoticeQueue<Notice>(dispatcher, notice => notices.Raise(GetHandlers(notice), static handler => handler()));
+        _notices = notices;
+        _queue = new NoticeQueue<Notice>(dispatcher, Raise, notices);
 
         messenger.Register<OpenLevelInfo, LevelOpenedMessage>(this, static (level, _) => level.AddRevision(Notice.Opened));
         messenger.Register<OpenLevelInfo, LevelChangedMessage>(this, static (level, _) => level.AddRevision(Notice.Changed));
@@ -52,13 +55,13 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     }
 
     /// <inheritdoc />
-    public event Action? Opened;
+    public event Func<LevelNotice, Task>? Opened;
 
     /// <inheritdoc />
-    public event Action? Changed;
+    public event Func<LevelNotice, Task>? Changed;
 
     /// <inheritdoc />
-    public event Action? Saved;
+    public event Func<LevelNotice, Task>? Saved;
 
     // In the order in which they are told.
     private enum Notice
@@ -108,12 +111,15 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     public void Dispose()
         => _messenger.UnregisterAll(this);
 
-    private Action? GetHandlers(Notice notice) => notice switch
+    private Func<LevelNotice, Task>? GetHandlers(Notice notice) => notice switch
     {
         Notice.Opened => Opened,
         Notice.Changed => Changed,
         _ => Saved
     };
+
+    private void Raise(Notice notice, string? author)
+        => _ = _notices.RaiseAsync(GetHandlers(notice), extension => new LevelNotice(Revision) { IsOwn = author is not null && author == extension });
 
     private void AddRevision(Notice notice)
     {

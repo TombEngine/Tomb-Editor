@@ -125,6 +125,10 @@ public static class ExtensionOptionValues
     private static ArgumentException CreateUnknownKind(ExtensionOption option)
         => new($"The option {option.Name} is of a kind that the program does not know.", nameof(option));
 
-    private static string GetKey(string extensionId, string optionName)
+    /// <summary>Gets the key under which the settings hold the value of an option.</summary>
+    /// <param name="extensionId">The id of the extension.</param>
+    /// <param name="optionName">The name of the option, or an empty text for the beginning of all keys of the extension.</param>
+    /// <returns>The key.</returns>
+    public static string GetKey(string extensionId, string optionName)
         => $"{extensionId}/{optionName}";
 }

@@ -95,7 +95,12 @@ public class LevelFileCommandTests
 
             var level = workspace.Get<IOpenLevel>();
             (string? File, bool HasUnsavedChanges)? saved = null;
-            level.Saved += () => saved = (level.FileName, level.Read()!.HasUnsavedChanges);
+            level.Saved += _ =>
+            {
+                saved = (level.FileName, level.Read()!.HasUnsavedChanges);
+
+                return Task.CompletedTask;
+            };
 
             FilesOf(workspace, new RecordedRecentLevelFiles()).WriteTo(cellar);
             SurfaceRig.Pump();

@@ -53,6 +53,10 @@ extension reads the open catalog with what is not saved yet, hears of its change
 `MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In TombIDE it reads the open projects and their levels, hears of changes, and opens and closes projects; it changes a project only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
 what it is in the middle of, such as an open dialog or a build. A start that ends before the main window, such as a batch build or one that hands its file to the running program, starts no
 extension.
+`ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
+file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
+`ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then, so
+a program with this call shuts down in `ExtensionStartup` and not by its `ShutdownMode`. Extensions start with the context of the UI thread in all programs, so an `await` in them goes on there.
 The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
 change means for the extensions that exist; the project file of `TombLib.Extensions` says which version it raises.
 

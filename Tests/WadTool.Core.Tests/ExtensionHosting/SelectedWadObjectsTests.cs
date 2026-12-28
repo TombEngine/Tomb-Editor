@@ -26,7 +26,12 @@ public sealed class SelectedWadObjectsTests
         using var selection = new SelectedWadObjects(workspace, services.GetRequiredService<IMessenger>(), new ExtensionNotices(new SilentMessages()), dispatcher);
         var heard = new List<string>();
 
-        selection.Changed += place => heard.Add($"{place}: {selection.Get(place).Count}");
+        selection.Changed += notice =>
+        {
+            heard.Add($"{notice.Place}: {selection.Get(notice.Place).Count}");
+
+            return Task.CompletedTask;
+        };
 
         WadSession destination = workspace.Open(WadArea.Destination, new Wad2());
         WadSession source = workspace.Open(WadArea.Source, new Wad2());

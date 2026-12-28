@@ -3,6 +3,7 @@
 using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Undo;
 using SoundTool.ExtensionHosting;
 using SoundTool.Extensions;
@@ -25,6 +26,7 @@ using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace SoundTool.Tests;
 
@@ -39,7 +41,7 @@ public class SoundToolCatalogExtensionTests
         using SoundTool.Extensions;
         using System.Linq;
 
-        public sealed class Entry(IOpenCatalog catalog, ISoundEdits edits, ISoundSelection selection, IExtensionMessages messages) : IExtension
+        public sealed class Entry(IOpenCatalog catalog, ISoundEdits edits, ISoundSelection selection, IExtensionMessages messages, IProgram program) : IExtension
         {
             public void Register(IExtensionRegistration registration)
             {
@@ -112,21 +114,21 @@ public class SoundToolCatalogExtensionTests
         => StaUiThread.Run(static () =>
         {
             const string Follow = """
-                catalog.Opened += () => messages.Show("Opened " + catalog.Read().Sounds.Count);
-                catalog.Changed += () => messages.Show("Changed " + catalog.Read().Sounds.Count);
-                catalog.Saved += () => messages.Show("Saved " + catalog.Read().HasUnsavedChanges);
+                catalog.Opened += async _ => messages.Show("Opened " + catalog.Read().Sounds.Count);
+                catalog.Changed += async _ => messages.Show("Changed " + catalog.Read().Sounds.Count);
+                catalog.Saved += async _ => messages.Show("Saved " + catalog.Read().HasUnsavedChanges);
                 """;
 
             using var folder = new ExtensionFolder();
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
-            using SoundToolTestHost host = Create(folder, Add(folder, "Faulty", "catalog.Changed += () => throw new InvalidOperationException(\"No luck.\");"), Add(folder, "Follower", Follow));
+            using SoundToolTestHost host = Create(folder, Add(folder, "Faulty", "catalog.Changed += _ => throw new InvalidOperationException(\"No luck.\");"), Add(folder, "Follower", Follow));
             List<string> shown = Listen(host);
 
             host.ViewModel.CreateSound(1, "ONE");
             host.ViewModel.CreateSound(2, "TWO");
             Assert.AreEqual(0, shown.Count, "They are told in a turn of their own.");
             Settle();
-            Assert.AreEqual("The extension Faulty.SoundTool failed: No luck.\nFollower: Changed 2", string.Join("\n", shown), "Several changes in a row are one notice.");
+            Assert.AreEqual("The extension Faulty failed: No luck.\nFollower: Changed 2", string.Join("\n", shown), "Several changes in a row are one notice.");
 
             shown.Clear();
             host.Dialogs.SavePath = Path.Combine(folder.Path, "sounds.xml");
@@ -143,6 +145,104 @@ public class SoundToolCatalogExtensionTests
             host.ViewModel.SelectSound(2);
             Settle();
             Assert.AreEqual(0, shown.Count, "Nothing was undone, and a selection is no change.");
+        });
+
+    // An extension that keeps a rule edits the catalog when it changes, and must not answer itself.
+    [TestMethod]
+    [Timeout(60000)]
+    public void ANoticeTellsAnExtensionThatTheChangeIsItsOwn_ButNoOtherOne()
+        => StaUiThread.Run(static () =>
+        {
+            const string Follow = "catalog.Changed += async notice => messages.Show(notice.IsOwn + \" \" + (notice.Revision == catalog.Revision));";
+            const string Editor = Follow + """
+
+                registration.Add(new ExtensionCommand("Add", "Add", async run =>
+                {
+                    long revision = catalog.Revision;
+                    int id = catalog.Read().Sounds.Count + 1;
+
+                    await edits.ApplyAsync(new SoundEdit("Add", [new AddSound(new CatalogSound(id))]) { ExpectedRevision = revision });
+                }));
+                """;
+
+            using var folder = new ExtensionFolder();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            using SoundToolTestHost host = Create(folder, Add(folder, "Editor", Editor), Add(folder, "Follower", Follow));
+            List<string> shown = Listen(host);
+
+            RunAdd();
+            AssertShown("Editor: True True\nFollower: False True");
+
+            RunAdd();
+            host.ViewModel.CreateSound(9);
+            AssertShown("Editor: False True\nFollower: False True");
+
+            host.Host.Start("edit.undo");
+            AssertShown("Editor: False True\nFollower: False True");
+
+            void RunAdd()
+                => Assert.AreEqual(CommandRunOutcome.Completed, host.Host.RunAsync(new CommandRunRequest("extension.test.Editor.Add")).GetAwaiter().GetResult().Outcome);
+
+            void AssertShown(string expected)
+            {
+                Settle();
+                Assert.AreEqual(expected, string.Join("\n", shown));
+                shown.Clear();
+            }
+        });
+
+    // Nothing sets the context of the UI thread here, as in a program whose message loop has not begun when the extensions start.
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnExtensionGoesOnInTheThreadOfTheWindow_AndTheWindowWaitsForItsWorker()
+        => StaUiThread.Run(static () =>
+        {
+            const string Worker = """
+                Task worker = null;
+                int started = Environment.CurrentManagedThreadId;
+
+                StartAsync();
+                program.Ready += _ => { worker = Task.Run(WorkAsync); return Task.CompletedTask; };
+                program.Ending += async _ => { await worker; messages.Show("ended " + (started == Environment.CurrentManagedThreadId)); };
+
+                async void StartAsync()
+                {
+                    await Task.Delay(1);
+                    messages.Show("started " + (started == Environment.CurrentManagedThreadId));
+                }
+
+                async Task WorkAsync()
+                {
+                    try
+                    {
+                        await Task.Delay(Timeout.Infinite, program.CancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        // The program still answers.
+                        messages.Show("read " + catalog.Read().Sounds.Count);
+                    }
+                }
+                """;
+
+            SynchronizationContext.SetSynchronizationContext(null);
+            using var folder = new ExtensionFolder();
+            string id = Add(folder, "Worker", Worker);
+            using SoundToolTestHost host = Build(folder, id);
+            List<string> shown = Listen(host);
+            ExtensionStartup startup = ActivatorUtilities.CreateInstance<ExtensionStartup>(host.Provider);
+
+            startup.Start([]);
+            Assert.IsNull(SynchronizationContext.Current);
+            WaitUntil(() => shown.Count > 0);
+
+            MainWindow window = host.Provider.GetRequiredService<MainWindow>();
+            startup.Follow(window);
+            window.Show();
+            WaitUntil(() => host.Provider.GetRequiredService<ExtensionProgram>().IsReady);
+            window.Close();
+
+            Assert.AreEqual("Worker: started True\nWorker: read 0\nWorker: ended True", string.Join("\n", shown));
         });
 
     [TestMethod]
@@ -377,7 +477,7 @@ public class SoundToolCatalogExtensionTests
         {
             using var folder = new ExtensionFolder();
             using SoundToolTestHost host = Create(folder);
-            var edits = host.Provider.GetRequiredService<ISoundEdits>();
+            var edits = host.Provider.GetForExtension<ISoundEdits>();
             var catalog = host.Provider.GetRequiredService<IOpenCatalog>();
 
             Fill(host);
@@ -414,7 +514,7 @@ public class SoundToolCatalogExtensionTests
         => StaUiThread.Run(static () =>
         {
             const string Code = """
-                selection.Changed += () => messages.Show("Selected " + string.Join(", ", selection.Get()));
+                selection.Changed += async notice => messages.Show("Selected " + string.Join(", ", notice.Sounds));
                 registration.Add(new ExtensionCommand("Name", "Tell the names", _ => { messages.Show("Names " + string.Join(", ", selection.Get())); return Task.CompletedTask; }) { ContextMenus = [SoundMenus.Sound] });
                 """;
 
@@ -710,7 +810,7 @@ public class SoundToolCatalogExtensionTests
     }
 
     private static SoundEditOutcome Apply(SoundToolTestHost host, params SoundChange[] changes)
-        => host.Provider.GetRequiredService<ISoundEdits>().ApplyAsync(new SoundEdit("Rework", changes)).GetAwaiter().GetResult();
+        => host.Provider.GetForExtension<ISoundEdits>().ApplyAsync(new SoundEdit("Rework", changes)).GetAwaiter().GetResult();
 
     private static string Save(SoundToolTestHost host, ExtensionFolder folder, string name)
     {
@@ -744,10 +844,13 @@ public class SoundToolCatalogExtensionTests
         }
     }
 
+    private static SoundToolTestHost Build(ExtensionFolder folder, params string[] turnedOn)
+        => new(new SoundToolSettings { ExtensionsTurnedOn = turnedOn }, configure: services => services.AddSingleton(
+            new ExtensionEnvironment(SuiteUserData.SoundTool, "SoundTool", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(IOpenCatalog).Assembly }));
+
     private static SoundToolTestHost Create(ExtensionFolder folder, params string[] turnedOn)
     {
-        var host = new SoundToolTestHost(new SoundToolSettings { ExtensionsTurnedOn = turnedOn }, configure: services => services.AddSingleton(
-            new ExtensionEnvironment(SuiteUserData.SoundTool, "SoundTool", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(IOpenCatalog).Assembly }));
+        SoundToolTestHost host = Build(folder, turnedOn);
         var extensions = host.Provider.GetRequiredService<ExtensionHost>();
 
         extensions.Find();

@@ -6,6 +6,7 @@ using SoundTool.ViewModels;
 using System;
 using System.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Threading;
 
@@ -35,7 +36,7 @@ public sealed class OpenCatalog : IOpenCatalog
         _runs = runs;
         _dispatcher = dispatcher;
 
-        var queue = new NoticeQueue<Notice>(dispatcher, notice => notices.Raise(GetHandlers(notice), static handler => handler()));
+        var queue = new NoticeQueue<Notice>(dispatcher, Raise, notices);
 
         viewModel.CatalogOpened += () => AddRevision(Notice.Opened);
         viewModel.CatalogChanged += () => AddRevision(Notice.Changed);
@@ -46,16 +47,19 @@ public sealed class OpenCatalog : IOpenCatalog
             Interlocked.Increment(ref _revision);
             queue.Add(notice);
         }
+
+        void Raise(Notice notice, string? author)
+            => _ = notices.RaiseAsync(GetHandlers(notice), extension => new CatalogNotice(Revision) { IsOwn = author is not null && author == extension });
     }
 
     /// <inheritdoc />
-    public event Action? Opened;
+    public event Func<CatalogNotice, Task>? Opened;
 
     /// <inheritdoc />
-    public event Action? Changed;
+    public event Func<CatalogNotice, Task>? Changed;
 
     /// <inheritdoc />
-    public event Action? Saved;
+    public event Func<CatalogNotice, Task>? Saved;
 
     // In the order in which they are told.
     private enum Notice
@@ -95,7 +99,7 @@ public sealed class OpenCatalog : IOpenCatalog
         return catalog;
     }
 
-    private Action? GetHandlers(Notice notice) => notice switch
+    private Func<CatalogNotice, Task>? GetHandlers(Notice notice) => notice switch
     {
         Notice.Opened => Opened,
         Notice.Changed => Changed,

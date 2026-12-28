@@ -41,8 +41,7 @@ public static class SoundToolExtensionsServiceCollectionExtensions
         services.TryAddSingleton<ISampleFiles, SampleFiles>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ISampleFiles>()));
         services.TryAddSingleton<SoundEditCheck>();
-        services.TryAddSingleton<ISoundEdits, SoundEdits>();
-        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ISoundEdits>()));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach<ISoundEdits>(extension => ActivatorUtilities.CreateInstance<SoundEdits>(provider, extension)));
         services.AddSingleton<SoundToolExtensionMessages>();
         services.TryAddSingleton<IExtensionMessages>(static provider => provider.GetRequiredService<SoundToolExtensionMessages>());
         services.TryAddSingleton<IExtensionSettings, SoundToolExtensionSettings>();

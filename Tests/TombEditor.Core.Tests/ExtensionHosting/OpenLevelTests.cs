@@ -267,11 +267,18 @@ public sealed class OpenLevelTests
             var ids = new LevelIds();
             var notices = new ExtensionNotices(new SilentMessages());
             _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), Messenger, notices);
-            _extension.Opened += () => _heard.Add("Opened");
-            _extension.Changed += () => _heard.Add("Changed");
-            _extension.Saved += () => _heard.Add("Saved");
+            _extension.Opened += _ => Hear("Opened");
+            _extension.Changed += _ => Hear("Changed");
+            _extension.Saved += _ => Hear("Saved");
             _selection = new LevelSelection(Sessions, _services.GetRequiredService<ICurrent<ISelectionService>>(), ids, Messenger, notices);
-            _selection.Changed += () => _heard.Add("Selected");
+            _selection.Changed += _ => Hear("Selected");
+
+            Task Hear(string what)
+            {
+                _heard.Add(what);
+
+                return Task.CompletedTask;
+            }
         }
 
         public ILevelSessionHost Sessions { get; }

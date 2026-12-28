@@ -17,7 +17,9 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="progress">Shows how far a command is, or <see langword="null"/> to show nothing.</param>
 /// <param name="logger">Takes the states that could not be read.</param>
 /// <param name="runs">Marks what a run does, so the changes of one run can be one undo step, or <see langword="null"/> when nothing asks for it.</param>
-public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ICommandProgressWindows? progress = null, ILogger<ExtensionCommandContributor>? logger = null, ExtensionRuns? runs = null) : ICommandContributor
+/// <param name="program">Ends the runs with the program, or <see langword="null"/> to leave them.</param>
+public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ICommandProgressWindows? progress = null, ILogger<ExtensionCommandContributor>? logger = null, ExtensionRuns? runs = null,
+    IProgram? program = null) : ICommandContributor
 {
     /// <summary>The category of the commands, which the lists of commands show.</summary>
     public const string Category = "Extensions";
@@ -51,8 +53,8 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
         if (GetValues(entry, arguments) is not { } values)
             return new ExtensionCommandAnswer(IsCancelled: true);
 
-        // The window of the progress can cancel the run too, which is no cancel of who started it.
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        // The window of the progress and the end of the program can cancel the run too, which is no cancel of who started it.
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, program?.CancellationToken ?? CancellationToken.None);
         using ICommandProgressWindow? window = progress?.Begin(entry, cancellation.Cancel);
         CommandRun run = window is null
             ? new CommandRun { CancellationToken = cancellation.Token, Values = values }

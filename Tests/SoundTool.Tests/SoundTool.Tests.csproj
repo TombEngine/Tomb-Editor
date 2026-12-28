@@ -17,6 +17,7 @@
     <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
     <Compile Include="..\Shared\DarkUiTestApplication.cs" Link="Shared\DarkUiTestApplication.cs" />
     <Compile Include="..\Shared\ExtensionFolder.cs" Link="Shared\ExtensionFolder.cs" />
+    <Compile Include="..\Shared\ExtensionServiceAccess.cs" Link="Shared\ExtensionServiceAccess.cs" />
     <Compile Include="..\Shared\FactoryCycleGuard.cs" Link="Shared\FactoryCycleGuard.cs" />
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
     <Compile Include="..\Shared\LayoutFit.cs" Link="Shared\LayoutFit.cs" />

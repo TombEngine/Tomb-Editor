@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace TombLib.Extensions;
 
@@ -10,10 +12,15 @@ namespace TombLib.Extensions;
 /// <code>
 /// private readonly System.Timers.Timer _timer = new();
 ///
-/// options.Changed += SetInterval;
-/// program.Ready += () =&gt; { SetInterval(); _timer.Start(); };
+/// options.Changed += _ =&gt; SetIntervalAsync();
+/// program.Ready += _ =&gt; { _timer.Start(); return SetIntervalAsync(); };
 ///
-/// void SetInterval() =&gt; _timer.Interval = TimeSpan.FromMinutes(options.Get(s_minutes)).TotalMilliseconds;
+/// private Task SetIntervalAsync()
+/// {
+///     _timer.Interval = TimeSpan.FromMinutes(options.Get(s_minutes)).TotalMilliseconds;
+///
+///     return Task.CompletedTask;
+/// }
 /// </code>
 /// </example>
 public interface IExtensionOptions
@@ -22,7 +29,7 @@ public interface IExtensionOptions
     /// Raised on the UI thread after the user has changed options of this extension, once for all that changed together. <see cref="Get{T}"/> gives the new values then. The options of other extensions do
     /// not raise it.
     /// </summary>
-    event Action Changed;
+    event Func<OptionsNotice, Task> Changed;
 
     /// <summary>
     /// Gets the value of an option. Ask each time that the value is used, because the user can change it.
@@ -32,3 +39,9 @@ public interface IExtensionOptions
     /// <returns>The value of the user, or the default.</returns>
     T Get<T>(ExtensionOption<T> option);
 }
+
+/// <summary>
+/// Tells that the user has changed options.
+/// </summary>
+/// <param name="Names">The names of the options that changed (<see cref="ExtensionOption.Name"/>).</param>
+public sealed record OptionsNotice(IReadOnlyList<string> Names);

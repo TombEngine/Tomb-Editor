@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading.Tasks;
 using TombLib.Extensions;
 
 namespace TombEditor.Extensions;
@@ -12,10 +13,10 @@ namespace TombEditor.Extensions;
 public interface ILevelPicks
 {
     /// <summary>Raised after another texture was picked.</summary>
-    event Action TextureChanged;
+    event Func<LevelPicksNotice, Task> TextureChanged;
 
     /// <summary>Raised after other items were picked.</summary>
-    event Action ItemsChanged;
+    event Func<LevelPicksNotice, Task> ItemsChanged;
 
     /// <summary>Gets the picked texture, or <see langword="null"/> for none.</summary>
     PickedTexture? Texture { get; }
@@ -39,6 +40,11 @@ public interface ILevelPicks
     /// <exception cref="InvalidOperationException">No level is open.</exception>
     void PickItems(IReadOnlyList<PickedItem> items);
 }
+
+/// <summary>
+/// Tells that the user picked something else. The picks have it by then.
+/// </summary>
+public sealed record LevelPicksNotice;
 
 /// <summary>
 /// A part of a texture file, as faces get it.

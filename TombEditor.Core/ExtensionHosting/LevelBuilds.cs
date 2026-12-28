@@ -19,7 +19,7 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
 {
     private readonly List<(string Extension, Func<LevelBuildRun, Task> Step)> _steps = [];
 
-    private event Action<BuiltLevel>? Finished;
+    private event Func<BuiltLevel, Task>? Finished;
 
     /// <summary>
     /// Gets the builds as an extension knows them.
@@ -80,11 +80,12 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
     }
 
     /// <summary>
-    /// Tells the extensions that a level was built, and waits for them.
+    /// Tells the extensions that a level was built, and waits for them on a thread that can wait.
     /// </summary>
     /// <param name="level">The level that was built.</param>
-    public void AnnounceFinished(BuiltLevel level)
-        => notices.Raise(Finished, handler => handler(level));
+    /// <param name="cancellationToken">Ends the wait.</param>
+    public void AnnounceFinished(BuiltLevel level, CancellationToken cancellationToken = default)
+        => notices.RaiseAsync(Finished, _ => level).WaitAsync(cancellationToken).GetAwaiter().GetResult();
 
     // The mark lasts as long as the step, which goes on when the user has ended the build and the level can be changed again.
     private async Task WorkAsync(Func<LevelBuildRun, Task> step, LevelBuildRun run)
@@ -96,7 +97,7 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
 
     private sealed class ExtensionBuilds(LevelBuilds builds, string extension) : ILevelBuilds
     {
-        public event Action<BuiltLevel> Finished
+        public event Func<BuiltLevel, Task> Finished
         {
             add => builds.Finished += value;
             remove => builds.Finished -= value;
