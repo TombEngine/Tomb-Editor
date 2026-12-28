@@ -14,15 +14,26 @@ internal sealed class RoomTagsDialog(MatchingRooms rooms, LevelWindows windows)
 {
     /// <summary>Shows the window and selects the rooms.</summary>
     /// <param name="owner">The window that owns the dialog.</param>
-    public void Select(IWindowOwner? owner)
+    /// <param name="tags">The tags, with spaces between them, or <see langword="null"/> to ask for them in the window.</param>
+    /// <param name="needsAll">Whether a room needs all of the given tags.</param>
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Select(IWindowOwner? owner, string? tags = null, bool needsAll = false)
     {
-        SelectRoomByTagsWindowViewModel viewModel = windows.Create<SelectRoomByTagsWindowViewModel>();
+        if (tags is null)
+        {
+            SelectRoomByTagsWindowViewModel viewModel = windows.Create<SelectRoomByTagsWindowViewModel>();
 
-        if (!windows.Show(viewModel, owner))
-            return;
+            if (!windows.Show(viewModel, owner))
+                return false;
 
-        string[] tags = viewModel.TagSearchText.Split(' ');
+            tags = viewModel.TagSearchText;
+            needsAll = viewModel.FindAllTags;
+        }
 
-        rooms.Select(room => RoomTags.Match(room.Properties.Tags, tags, viewModel.FindAllTags));
+        string[] searched = tags.Split(' ');
+
+        rooms.Select(room => RoomTags.Match(room.Properties.Tags, searched, needsAll));
+
+        return true;
     }
 }

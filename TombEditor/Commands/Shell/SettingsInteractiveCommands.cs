@@ -79,7 +79,7 @@ internal sealed class SettingsInteractiveCommands(LevelSession session, INotific
 
         if (ServiceLocator.GetService<WorkbenchKeyBindingsFactory>()?.GetAsync() is not { IsCompletedSuccessfully: true } keys)
         {
-            notifications.NotifyOrClear("The keyboard shortcuts are not available.", PopupType.Error);
+            notifications.Refuse("The keyboard shortcuts are not available.", PopupType.Error);
             return;
         }
 

@@ -27,13 +27,14 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
 {
     /// <summary>Asks for a file and for the settings of its format, and exports the selected rooms on a thread of its own.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void ExportSelected(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool ExportSelected(IWindowOwner? owner)
         => Export(selection.Rooms, owner);
 
-    private void Export(IEnumerable<Room> rooms, IWindowOwner? owner)
+    private bool Export(IEnumerable<Room> rooms, IWindowOwner? owner)
     {
         if (AskForExportFile(owner) is not { } fileName)
-            return;
+            return false;
 
         var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryExportSettingsPresets, new() { Export = true, ExportRoom = true });
 
@@ -41,7 +42,7 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
         DialogHost.Show(viewModel, owner);
 
         if (viewModel.DialogResult != true)
-            return;
+            return false;
 
         _ = settings.SetAsync(UiStateSettings.GeometryExportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
 
@@ -52,11 +53,14 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
 
         // The level can be closed while the thread writes, so the thread works with what this class has already and asks the session for nothing.
         new Thread(() => files.Export(rooms, exporter, fileName)).Start();
+
+        return true;
     }
 
     /// <summary>Asks for a file and imports the rooms that it holds.</summary>
     /// <param name="owner">The window that owns the dialog.</param>
-    public void Import(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Import(IWindowOwner? owner)
     {
         var dialog = new OpenFileDialog
         {
@@ -65,8 +69,12 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
             FileName = selection.Room?.Name ?? string.Empty
         };
 
-        if (dialog.ShowDialog(owner) == true)
-            files.Import(dialog.FileName);
+        if (dialog.ShowDialog(owner) != true)
+            return false;
+
+        files.Import(dialog.FileName);
+
+        return true;
     }
 
     // Asks until the path has only characters that the exporters can write.

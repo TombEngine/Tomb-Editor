@@ -14,6 +14,7 @@ using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.LevelBuild;
@@ -29,21 +30,24 @@ internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager 
     /// <summary>Builds the level to the file that its settings name. What the level lacks for it is filled in first, as an undo step.</summary>
     /// <param name="closeWhenDone">Whether the window closes when the build succeeded; the user closes it otherwise.</param>
     /// <param name="owner">The window that owns the progress window.</param>
-    /// <returns>Whether the level was built.</returns>
-    public bool Build(bool closeWhenDone, IWindowOwner? owner)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Build(bool closeWhenDone, IWindowOwner? owner)
     {
         Level level = session.Level;
 
         if (LevelBuildServices.GetBuildRefusal(level, out string path) is { } refusal)
         {
-            notifications.NotifyOrClear(refusal, PopupType.Error);
-            return false;
+            notifications.Refuse(refusal, PopupType.Error);
+
+            return CommandEnd.NotPossible(refusal);
         }
 
         string[] filledIn = [];
 
-        if (CommandRefusedException.ReportOn(notifications, () => filledIn = LevelBuildServices.Prepare(level, history)))
-            return false;
+        CommandEnd prepared = CommandRefusedException.Run(notifications, () => filledIn = LevelBuildServices.Prepare(level, history));
+
+        if (!prepared.IsDone)
+            return prepared;
 
         if (filledIn.Length > 0)
             notifications.NotifyOrClear(string.Join("\n", filledIn), PopupType.Info);
@@ -62,25 +66,39 @@ internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager 
         });
 
         DialogHost.Show(operation, owner);
-        return operation.DialogResult == true;
+
+        return operation.GetEnd();
     }
 
     /// <summary>Builds the level and starts the game with it.</summary>
     /// <param name="preview">Whether the build skips the steps that take long. The fast mode of the settings is off afterwards.</param>
     /// <param name="owner">The window that owns the progress window.</param>
-    public void BuildAndPlay(bool preview, IWindowOwner? owner)
+    /// <returns>How it ended.</returns>
+    public CommandEnd BuildAndPlay(bool preview, IWindowOwner? owner)
     {
         if (!LaraStart.IsPlayable(session.Level))
         {
-            notifications.NotifyOrClear("No Lara found. Place Lara to play level.", PopupType.Error);
-            return;
+            const string message = "No Lara found. Place Lara to play level.";
+
+            notifications.Refuse(message, PopupType.Error);
+
+            return CommandEnd.NotPossible(message);
         }
 
         session.Level.Settings.FastMode = preview;
 
-        if (Build(true, owner) && TombLauncher.TryLaunch(session.Level.Settings) is { } error)
-            notifications.NotifyOrClear(error + "\nGo to Tools -> Level Settings -> Game Paths to set a valid executable path.", PopupType.Error);
+        CommandEnd end = Build(true, owner);
+
+        if (end.IsDone && TombLauncher.TryLaunch(session.Level.Settings) is { } error)
+        {
+            string message = error + "\nGo to Tools -> Level Settings -> Game Paths to set a valid executable path.";
+
+            notifications.NotifyOrClear(message, PopupType.Error);
+            end = CommandEnd.Failed(message);
+        }
 
         session.Level.Settings.FastMode = false;
+
+        return end;
     }
 }

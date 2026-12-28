@@ -45,7 +45,7 @@ internal sealed class ObjectSelectionCommands(
     {
         if (instance is not PositionBasedObjectInstance positioned)
         {
-            notifications.NotifyOrClear("Please select an object.", PopupType.Error);
+            notifications.Refuse("Please select an object.", PopupType.Error);
             return;
         }
 
@@ -53,7 +53,7 @@ internal sealed class ObjectSelectionCommands(
 
         if (room is null)
         {
-            notifications.NotifyOrClear("Current object position is out of room bounds.", PopupType.Error);
+            notifications.Refuse("Current object position is out of room bounds.", PopupType.Error);
             return;
         }
 
@@ -73,7 +73,7 @@ internal sealed class ObjectSelectionCommands(
     {
         if (instance is not ISpatial)
         {
-            notifications.NotifyOrClear("No object selected. \nYou have to select position-based object before you can copy it.", PopupType.Info);
+            notifications.Refuse("No object selected. \nYou have to select position-based object before you can copy it.", PopupType.Info);
             return;
         }
 
@@ -121,7 +121,7 @@ internal sealed class ObjectSelectionCommands(
     {
         if (selection.Room is not { } room || !area.Valid)
         {
-            notifications.NotifyOrClear("Please define a valid group of sectors.", PopupType.Error);
+            notifications.Refuse("Please define a valid group of sectors.", PopupType.Error);
             return;
         }
 
@@ -139,7 +139,7 @@ internal sealed class ObjectSelectionCommands(
 
         if (!hasFound && selected is null)
         {
-            notifications.NotifyOrClear("Defined area has no objects. None were selected.", PopupType.Info);
+            notifications.Refuse("Defined area has no objects. None were selected.", PopupType.Info);
             return;
         }
 
@@ -154,7 +154,7 @@ internal sealed class ObjectSelectionCommands(
             ItemType item = clicks.GetChosenItem();
 
             if (!search.ShowNext(instance => instance is ItemInstance found && found.ItemType == item))
-                notifications.NotifyOrClear("No object of the selected item type found.", PopupType.Info);
+                notifications.Refuse("No object of the selected item type found.", PopupType.Info);
         });
 
     /// <summary>Shows the next object that shows an imported geometry.</summary>
@@ -165,7 +165,7 @@ internal sealed class ObjectSelectionCommands(
             return;
 
         if (!search.ShowNext(instance => instance is ImportedGeometryInstance found && found.Model?.UniqueID == geometry.UniqueID))
-            notifications.NotifyOrClear("No such imported geometry found.", PopupType.Info);
+            notifications.Refuse("No such imported geometry found.", PopupType.Info);
     }
 
     /// <summary>Selects every room in the 2D map, or every sector of the selected room in the other modes.</summary>

@@ -102,21 +102,23 @@ public sealed class LevelTextureFiles(
     /// Asks the user, then unloads every texture (<see cref="UnloadAll()"/>).
     /// </summary>
     /// <param name="owner">The window that owns the confirmation.</param>
-    public void UnloadAll(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool UnloadAll(IWindowOwner? owner)
     {
         if (UserDialogs.Show(owner, "Are you sure to unload ALL " + Settings.Textures.Count + " texture files loaded?", "Are you sure?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
-            return;
+            return false;
 
-        UnloadAll();
+        return UnloadAll();
     }
 
     /// <summary>
     /// Forgets the path and the image of every texture but keeps the texture entries and what uses them. The path is level data, so this is one undo step; the image comes back with the path.
     /// </summary>
-    public void UnloadAll()
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool UnloadAll()
     {
         if (!history.EnsureNoResourceChangePending())
-            return;
+            return false;
 
         using var undo = history.BeginResourceChange();
 
@@ -124,30 +126,34 @@ public sealed class LevelTextureFiles(
             texture.SetPath(Settings, null);
 
         document.AnnounceLoadedTexturesChange();
+
+        return true;
     }
 
     /// <summary>
     /// Asks the user, then removes every texture (<see cref="RemoveAll()"/>).
     /// </summary>
     /// <param name="owner">The window that owns the confirmation.</param>
-    public void RemoveAll(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool RemoveAll(IWindowOwner? owner)
     {
         if (UserDialogs.Show(owner, "Are you sure to DELETE ALL " + Settings.Textures.Count + " texture files loaded? Everything will be untextured.", "Are you sure?",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
         {
-            return;
+            return false;
         }
 
-        RemoveAll();
+        return RemoveAll();
     }
 
     /// <summary>
     /// Removes every texture and animated texture set, and untextures everything that used them. One undo step brings it all back.
     /// </summary>
-    public void RemoveAll()
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool RemoveAll()
     {
         if (!history.EnsureNoResourceChangePending())
-            return;
+            return false;
 
         // The replacement settings are applied like the level settings window does, which strips the faces, frames and the
         // default texture of the removed textures, and which the undo step records.
@@ -158,6 +164,8 @@ public sealed class LevelTextureFiles(
 
         picks.SelectTexture(TextureArea.None);
         history.UpdateLevelSettingsWithUndo(settings);
+
+        return true;
     }
 
     /// <summary>
@@ -216,16 +224,17 @@ public sealed class LevelTextureFiles(
     /// One undo step holds all the converted textures, also when the conversion stops half way. The new PNG files stay on disk, and the undo points the textures at their old files again.
     /// Two limits: an old file that was deleted since shows the image that was in memory, and an existing PNG that the user let it overwrite cannot be restored.
     /// </remarks>
-    public void ConvertAllToPng(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool ConvertAllToPng(IWindowOwner? owner)
     {
         if (Settings.Textures.Count == 0)
         {
-            notifications.NotifyOrClear("No texture loaded. Nothing to convert.", PopupType.Error);
-            return;
+            notifications.Refuse("No texture loaded. Nothing to convert.", PopupType.Error);
+            return false;
         }
 
         if (!history.EnsureNoResourceChangePending())
-            return;
+            return false;
 
         using var undo = history.BeginResourceChange();
 
@@ -234,7 +243,7 @@ public sealed class LevelTextureFiles(
             if (texture.LoadException is not null)
             {
                 notifications.NotifyOrClear("The texture that should be converted to *.png could not be loaded. " + texture.LoadException.Message, PopupType.Error);
-                return;
+                return false;
             }
 
             string currentTexturePath = Settings.MakeAbsolute(texture.Path);
@@ -244,7 +253,7 @@ public sealed class LevelTextureFiles(
                 && UserDialogs.Show(owner, "There is already a file at \"" + pngFilePath + "\". Continue and overwrite the file?", "File already exists",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != MessageBoxOutcome.Yes)
             {
-                return;
+                return false;
             }
 
             texture.Image.SaveToFile(pngFilePath);
@@ -254,5 +263,7 @@ public sealed class LevelTextureFiles(
         }
 
         document.AnnounceLoadedTexturesChange();
+
+        return true;
     }
 }

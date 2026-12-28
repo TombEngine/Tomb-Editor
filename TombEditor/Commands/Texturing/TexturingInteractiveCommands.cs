@@ -144,17 +144,20 @@ internal sealed class TexturingInteractiveCommands(
 
     /// <summary>Asks for image files and loads them as level textures.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void Add(IWindowOwner? owner)
-        => files.Add(owner);
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Add(IWindowOwner? owner)
+        => files.Add(owner).Count > 0;
 
     /// <summary>Asks the user, then removes every texture.</summary>
     /// <param name="owner">The window that owns the confirmation.</param>
-    public void RemoveAll(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool RemoveAll(IWindowOwner? owner)
         => files.RemoveAll(owner);
 
     /// <summary>Asks the user, then unloads every texture.</summary>
     /// <param name="owner">The window that owns the confirmation.</param>
-    public void UnloadAll(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool UnloadAll(IWindowOwner? owner)
         => files.UnloadAll(owner);
 
     /// <summary>Reads every texture file again.</summary>
@@ -163,6 +166,7 @@ internal sealed class TexturingInteractiveCommands(
 
     /// <summary>Converts every texture to a PNG file.</summary>
     /// <param name="owner">The window that owns the confirmations.</param>
-    public void ConvertAllToPng(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool ConvertAllToPng(IWindowOwner? owner)
         => files.ConvertAllToPng(owner);
 }

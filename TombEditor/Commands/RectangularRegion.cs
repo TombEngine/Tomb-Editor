@@ -40,7 +40,7 @@ public static class RectangularRegion
         if (region.TryGetRectangle(out rectangle))
             return true;
 
-        notifications.NotifyOrClear(RefusalOf(operation), PopupType.Info);
+        notifications.Refuse(RefusalOf(operation), PopupType.Info);
         return false;
     }
 

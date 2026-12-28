@@ -18,7 +18,7 @@ internal static class InteractiveChecks
         if (selection.Room is not null && selection.Sectors.Valid)
             return true;
 
-        notifications.NotifyOrClear("Please select a valid group of sectors.", PopupType.Error);
+        notifications.Refuse("Please select a valid group of sectors.", PopupType.Error);
         return false;
     }
 
@@ -30,7 +30,7 @@ internal static class InteractiveChecks
     public static bool IsSupported(INotificationService notifications, bool isSupported, string feature)
     {
         if (!isSupported)
-            notifications.NotifyOrClear(feature + " is not supported in current game version.", PopupType.Info);
+            notifications.Refuse(feature + " is not supported in current game version.", PopupType.Info);
 
         return isSupported;
     }

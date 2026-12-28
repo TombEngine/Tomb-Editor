@@ -44,11 +44,9 @@ internal sealed class ObjectWindows(
 {
     /// <summary>Lets the user edit the selected object.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void EditSelected(IWindowOwner? owner)
-    {
-        if (selection.Object is { } selected)
-            Edit(selected, owner);
-    }
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool EditSelected(IWindowOwner? owner)
+        => selection.Object is { } selected && Edit(selected, owner);
 
     /// <summary>
     /// Lets the user edit an object. Ctrl opens the color picker of an object that has a window as well. An object that has neither is left alone, and one that the engine of the level does not have
@@ -56,85 +54,51 @@ internal sealed class ObjectWindows(
     /// </summary>
     /// <param name="instance">The object.</param>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void Edit(ObjectInstance instance, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Edit(ObjectInstance instance, IWindowOwner? owner)
     {
         ObjectRules rules = session.Level.Settings.Engine.Objects;
         bool wantsColor = KeyboardState.ModifierKeys.HasFlag(Keys.Control);
 
-        switch (instance)
+        return instance switch
         {
-            case MoveableInstance moveable:
-                if (moveable.CanBeColored() && wantsColor)
-                    colors.Pick(moveable);
-                else
-                    editing.Edit<MoveableWindowViewModel>(moveable, owner);
+            MoveableInstance moveable when moveable.CanBeColored() && wantsColor => colors.Pick(moveable),
+            MoveableInstance moveable => editing.Edit<MoveableWindowViewModel>(moveable, owner),
+            StaticInstance staticMesh => EditStatic(staticMesh, rules, wantsColor, owner),
+            FlybyCameraInstance flybyCamera => flybyCameras.Edit(flybyCamera, owner),
+            CameraInstance camera => editing.Edit<CameraWindowViewModel>(camera, owner),
+            SpriteInstance sprite => InteractiveChecks.IsSupported(notifications, rules.HasRoomSprites, "Room sprite") && editing.Edit<SpriteWindowViewModel>(sprite, owner),
+            SinkInstance sink => editing.Edit<SinkWindowViewModel>(sink, owner),
+            SoundSourceInstance soundSource => editing.Edit<SoundSourceWindowViewModel>(soundSource, owner),
+            TriggerInstance trigger => triggers.Edit(trigger, owner),
+            ImportedGeometryInstance geometry => wantsColor ? colors.Pick(geometry) : editing.EditGeometry(geometry, session.Level.Settings, owner),
+            LightInstance => colors.PickOfSelectedLight(),
+            VolumeInstance volume => InteractiveChecks.IsSupported(notifications, rules.HasVolumes, "Trigger volume") && EditVolume(volume, owner),
+            MemoInstance memo => editing.Edit<MemoWindowViewModel>(memo, owner),
+            PortalInstance portal => InteractiveChecks.IsSupported(notifications, rules.HasPortalMirror, "Portal properties") && editing.EditPortal(portal, owner),
+            _ => false
+        };
+    }
 
-                break;
+    // The window of a static mesh holds the OCB and the color, so an engine without an OCB for them needs the color picker alone.
+    private bool EditStatic(StaticInstance staticMesh, ObjectRules rules, bool wantsColor, IWindowOwner? owner)
+    {
+        if (staticMesh.CanBeColored() && (!rules.HasStaticOcb || wantsColor))
+            return colors.Pick(staticMesh);
 
-            case StaticInstance staticMesh:
-                // The window of a static mesh holds the OCB and the color, so an engine without an OCB for them needs the color picker alone.
-                if (staticMesh.CanBeColored() && (!rules.HasStaticOcb || wantsColor))
-                    colors.Pick(staticMesh);
-                else if (rules.HasStaticOcb)
-                    editing.Edit<StaticWindowViewModel>(staticMesh, owner);
-                else
-                    notifications.NotifyOrClear("Light mode for this static mesh was set to dynamic. Color can't be edited.", PopupType.Info);
+        if (rules.HasStaticOcb)
+            return editing.Edit<StaticWindowViewModel>(staticMesh, owner);
 
-                break;
+        notifications.Refuse("Light mode for this static mesh was set to dynamic. Color can't be edited.", PopupType.Info);
 
-            case FlybyCameraInstance flybyCamera:
-                flybyCameras.Edit(flybyCamera, owner);
-                break;
+        return false;
+    }
 
-            case CameraInstance camera:
-                editing.Edit<CameraWindowViewModel>(camera, owner);
-                break;
+    // The editor of the event sets stays open beside the main window.
+    private bool EditVolume(VolumeInstance volume, IWindowOwner? owner)
+    {
+        eventSets.Open(global: false, owner, volume);
 
-            case SpriteInstance sprite:
-                if (InteractiveChecks.IsSupported(notifications, rules.HasRoomSprites, "Room sprite"))
-                    editing.Edit<SpriteWindowViewModel>(sprite, owner);
-
-                break;
-
-            case SinkInstance sink:
-                editing.Edit<SinkWindowViewModel>(sink, owner);
-                break;
-
-            case SoundSourceInstance soundSource:
-                editing.Edit<SoundSourceWindowViewModel>(soundSource, owner);
-                break;
-
-            case TriggerInstance trigger:
-                triggers.Edit(trigger, owner);
-                break;
-
-            case ImportedGeometryInstance geometry when wantsColor:
-                colors.Pick(geometry);
-                break;
-
-            case ImportedGeometryInstance geometry:
-                editing.EditGeometry(geometry, session.Level.Settings, owner);
-                break;
-
-            case LightInstance:
-                colors.PickOfSelectedLight();
-                break;
-
-            case VolumeInstance volume:
-                if (InteractiveChecks.IsSupported(notifications, rules.HasVolumes, "Trigger volume"))
-                    eventSets.Open(global: false, owner, volume);
-
-                break;
-
-            case MemoInstance memo:
-                editing.Edit<MemoWindowViewModel>(memo, owner);
-                break;
-
-            case PortalInstance portal:
-                if (InteractiveChecks.IsSupported(notifications, rules.HasPortalMirror, "Portal properties"))
-                    editing.EditPortal(portal, owner);
-
-                break;
-        }
+        return true;
     }
 }

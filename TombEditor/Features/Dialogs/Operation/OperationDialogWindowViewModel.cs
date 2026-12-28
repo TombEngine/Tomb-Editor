@@ -12,6 +12,7 @@ using System.Windows.Threading;
 using TombLib;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -47,6 +48,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
     private readonly ILocalizationService _localizationService;
 
     private Task? _task;
+    private string? _failure;
     private IntPtr _hwnd = IntPtr.Zero;
 
     [ObservableProperty] private bool _isProgressVisible = true;
@@ -75,6 +77,11 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
 
     /// <summary>Provided by the View on Loaded; owns sub-dialogs raised during the operation.</summary>
     public void SetWindowHandle(IntPtr hwnd) => _hwnd = hwnd;
+
+    /// <summary>Gets how the operation ended, once the window is closed.</summary>
+    /// <returns>The end, with the message of the error when it failed.</returns>
+    public CommandEnd GetEnd()
+        => DialogResult == true ? CommandEnd.Done : _failure is { } failure ? CommandEnd.Failed(failure) : CommandEnd.Cancelled;
 
     public async void Start()
     {
@@ -114,6 +121,7 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
         // has ended, so the red error bar keeps its last value.
         State = ex is not OperationCanceledException ? OperationState.Failed : OperationState.Cancelled;
 
+        _failure = State is OperationState.Failed ? ex.Message : null;
         Progress = 0;
         IsCancelEnabled = true;
         IsOkEnabled = false;

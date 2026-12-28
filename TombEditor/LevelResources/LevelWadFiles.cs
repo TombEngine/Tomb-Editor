@@ -161,22 +161,25 @@ public sealed class LevelWadFiles(
 
     /// <summary>Removes every wad from the level once the user has agreed (<see cref="RemoveAll()"/>).</summary>
     /// <param name="owner">The window that owns the question.</param>
-    public void RemoveAll(IWindowOwner owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool RemoveAll(IWindowOwner owner)
     {
-        if (UserDialogs.Show(owner, "Are you sure to delete ALL " + Settings.Wads.Count + " wad files loaded?", "Are you sure?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes)
-            RemoveAll();
+        return UserDialogs.Show(owner, "Are you sure to delete ALL " + Settings.Wads.Count + " wad files loaded?", "Are you sure?", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == MessageBoxOutcome.Yes && RemoveAll();
     }
 
     /// <summary>Removes every wad from the level. The sound catalogs stay.</summary>
-    public void RemoveAll()
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool RemoveAll()
     {
         if (!history.EnsureNoResourceChangePending())
-            return;
+            return false;
 
         LevelSettings settings = Settings.Clone();
 
         settings.Wads.Clear();
         history.UpdateLevelSettingsWithUndo(settings);
+
+        return true;
     }
 
     private static MessageBoxOutcome AskAboutUnreadable(IWindowOwner owner, string path, Exception exception, bool isOnly)

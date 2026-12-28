@@ -55,12 +55,13 @@ public sealed class LightEdits(
     /// message.
     /// </summary>
     /// <param name="light">The light.</param>
-    public void PickColor(LightInstance light)
+    /// <returns><see langword="false"/> when the user cancelled, or when the light has no color.</returns>
+    public bool PickColor(LightInstance light)
     {
         if (light.Type == LightType.FogBulb && !session.Level.Settings.Engine.Lights.HasFogBulbColor)
         {
-            notifications.NotifyOrClear("To edit fog bulb intensity, use 'Intensity' field.", PopupType.Info);
-            return;
+            notifications.Refuse("To edit fog bulb intensity, use 'Intensity' field.", PopupType.Info);
+            return false;
         }
 
         Vector3 before = light.Color;
@@ -74,6 +75,8 @@ public sealed class LightEdits(
             history.Push(step);
 
         SetColor(light, color);
+
+        return picked is not null;
     }
 
     private void SetColor(LightInstance light, Vector3 color)

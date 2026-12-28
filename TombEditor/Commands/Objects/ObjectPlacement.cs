@@ -56,7 +56,7 @@ internal sealed class ObjectPlacement(
     {
         if (ClipboardHelper.Get<ObjectClipboardData>() is not { } data)
         {
-            notifications.NotifyOrClear("Clipboard contains no object data.", PopupType.Error);
+            notifications.Refuse("Clipboard contains no object data.", PopupType.Error);
             return;
         }
 

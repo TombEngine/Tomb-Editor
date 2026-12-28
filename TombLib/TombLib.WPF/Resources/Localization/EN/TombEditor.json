@@ -1534,11 +1534,19 @@
         "Failed": "{0} failed: {1}",
         "FailedAndKept": "{0} failed: {1} What it has changed is a step that can be undone."
     },
+    "CommandValues": {
+        "Clicks": "Steps",
+        "Step": "Step height",
+        "Path": "Level file",
+        "Tags": "Tags",
+        "AllTags": "Only rooms with all tags"
+    },
     "LevelEdits": {
         "NoLevel": "No level is open.",
         "BeforeBuild": "The level cannot be changed by the work before a build.",
         "WindowOpen": "Close the window that is open over the main window first.",
         "CommandRunning": "Another command is still running: {0}",
+        "CommandUnavailable": "The command cannot be used at the moment, because it does not fit the selection, the mode or the engine of the level.",
         "Dragging": "Something is being dragged right now.",
         "UndoPlaying": "A step is being undone or redone right now.",
         "StrokeOverlaid": "The undo step of the stroke has ended, because something else was done with the level meanwhile.",

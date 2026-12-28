@@ -837,7 +837,7 @@ namespace TombEditor
             if (_pendingBackgroundResourceChanges == 0)
                 return true;
 
-            Notifications.Notify("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
+            Notifications.Refuse("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
             return false;
         }
 
