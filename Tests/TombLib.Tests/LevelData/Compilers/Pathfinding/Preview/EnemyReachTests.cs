@@ -2,6 +2,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
+using TombLib.LevelData.Engines;
 
 namespace TombLib.Tests.LevelData.Compilers.Pathfinding.Preview;
 

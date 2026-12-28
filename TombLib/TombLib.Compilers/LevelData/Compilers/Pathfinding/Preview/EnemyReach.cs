@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using TombLib.LevelData.Engines;
 
 namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 

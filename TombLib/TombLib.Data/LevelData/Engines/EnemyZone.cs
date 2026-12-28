@@ -1,10 +1,10 @@
 #nullable enable
 
-namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
+namespace TombLib.LevelData.Engines;
 
 /// <summary>
-/// The kinds of enemy that get zones in the pathfinding data, under the names the engines give them. The classic engines have five (<see cref="ClassicZone"/>), TombEngine
-/// six (<see cref="TombEngineZone"/>); <see cref="PathfindingPreview.Zones"/> names those of a level.
+/// The kinds of enemy that get zones in the pathfinding data, the groups of joined boxes that they search, under the names the engines give them. The classic engines have five, without the two for
+/// water; TombEngine has six, without the one for crocodiles.
 /// </summary>
 public enum EnemyZone
 {

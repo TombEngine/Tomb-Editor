@@ -4,6 +4,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
