@@ -52,6 +52,9 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   instead of the hash code would do, but the loader also finds trigger targets in the level by that id.
 - **`IllegalSlopes`** (TombLib.Data) compares a slope with the stored corners of the next sector, so beside a
   detached diagonal half it reads the wrong heights. Only the tint of illegal slopes in the 3D view reads it.
+- **Flip rooms and rooms two portals away can keep old colors, slide arrows and marks of illegal slopes** in the 3D view.
+  `Panel3D.InvalidateRoomAndNeighbours` renews the rooms directly beyond the portals of a changed room, but not the flip rooms of the
+  room and its neighbors, and the color of a floor can come from a room two open portals below. Edits of the geometry have the same gap.
 - **A diagonal step whose halves do not cross can open more of a floor or ceiling portal than it meets.** `PortalConnections`
   takes the nearer half at each corner for itself, so corners of both halves together count as a triangle or as the whole sector. A main
   half that has only its own corner in the plane of the portal, over a flat step half in it, opens both triangles; with heights of 0 and 1

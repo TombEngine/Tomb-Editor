@@ -126,7 +126,7 @@ internal partial class Panel3D
     {
         _visibility.InvalidatePortals();
 
-        // Lara falls through a floor portal where the two sides fit, so a ghost block below it changes the arrows and marks of the room above.
+        // The floor above a portal shows the triggers and flags of the room below, and ghost blocks open and close portals, so the rooms beyond change too.
         InvalidateRoomAndNeighbours(room);
         RedrawLevel();
     }
