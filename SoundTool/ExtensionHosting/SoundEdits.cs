@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Threading;
 
 namespace SoundTool.ExtensionHosting;
 
@@ -37,13 +38,10 @@ internal sealed class SoundEdits(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
 
-        if (cancellationToken.IsCancellationRequested)
-            return Task.FromCanceled<SoundEditOutcome>(cancellationToken);
-
         // The UI thread need not know who asked it.
         ExtensionRun? run = runs.Current;
 
-        return dispatcher is null ? Task.FromResult(Apply(edit, run)) : dispatcher.InvokeAsync(() => Apply(edit, run), cancellationToken);
+        return dispatcher.RunOnUiThreadAsync(() => Apply(edit, run), cancellationToken);
     }
 
     private SoundEditOutcome Apply(SoundEdit edit, ExtensionRun? run)

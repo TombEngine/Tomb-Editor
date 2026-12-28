@@ -38,7 +38,7 @@ public interface SoundTool.Extensions.IOpenCatalog
     event Func<CatalogNotice, Task> Changed
     string? FileName { get; }
     event Func<CatalogNotice, Task> Opened
-    SoundCatalog Read()
+    Task<SoundCatalog> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
     long Revision { get; }
     event Func<CatalogNotice, Task> Saved
 

@@ -34,7 +34,7 @@ public sealed record ToolPoint
     public SectorArea? Area { get; init; }
 
     /// <summary>
-    /// Gets the face of the sector under the mouse, or <see langword="null"/> when an object is there. It has the name that <see cref="IOpenLevel.ReadSectors"/> gives it and that
+    /// Gets the face of the sector under the mouse, or <see langword="null"/> when an object is there. It has the name that <see cref="IOpenLevel.ReadSectorsAsync"/> gives it and that
     /// <see cref="ChangeSector.Textures"/> takes, so a floor of two halves gives the half. Under a <see cref="FloorBrush"/> it is always the whole floor (<see cref="LevelFace.Floor"/>).
     /// </summary>
     public LevelFace? Face { get; init; }

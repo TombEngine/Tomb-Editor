@@ -33,7 +33,7 @@ namespace TombEditor.Extensions;
 /// </para>
 /// <para>
 /// A tool that changes sectors makes an edit for each point of the stroke: <see cref="ToolPoint.Face"/> is the face to paint, and <see cref="ToolPoint.Area"/> has the sectors of a patch. All these edits
-/// are the one step too. The stroke can come back to a sector that it has changed, so read the sectors for each point (<see cref="IOpenLevel.ReadSectors"/>) when the new heights depend on the old ones.
+/// are the one step too. The stroke can come back to a sector that it has changed, so read the sectors for each point (<see cref="IOpenLevel.ReadSectorsAsync"/>) when the new heights depend on the old ones.
 /// </para>
 /// </remarks>
 /// <example>

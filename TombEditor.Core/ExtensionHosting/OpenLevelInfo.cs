@@ -78,32 +78,12 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     public long Revision => Interlocked.Read(ref _revision);
 
     /// <inheritdoc />
-    public LevelContent? Read()
-    {
-        LevelContent? content = null;
-
-        _dispatcher.RunOnUiThread(() =>
-        {
-            if (_sessions.Current is { } session)
-                content = _reader.Read(session.Level, _document.Value.HasUnsavedChanges, Revision);
-        });
-
-        return content;
-    }
+    public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _reader.Read(session.Level, _document.Value.HasUnsavedChanges, Revision) : null, cancellationToken);
 
     /// <inheritdoc />
-    public RoomSectors? ReadSectors(RoomId room)
-    {
-        RoomSectors? content = null;
-
-        _dispatcher.RunOnUiThread(() =>
-        {
-            if (_sessions.Current is { } session)
-                content = _sectors.Read(session.Level, room, Revision);
-        });
-
-        return content;
-    }
+    public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _sectors.Read(session.Level, room, Revision) : null, cancellationToken);
 
     /// <summary>
     /// Stops listening.

@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace SoundTool.Extensions;
@@ -30,8 +31,10 @@ public interface IOpenCatalog
     /// <summary>
     /// Reads the open catalog as the user sees it, with the changes that are not saved yet.
     /// </summary>
-    /// <returns>A copy of what the catalog holds now. It is empty when the user has not opened one.</returns>
-    SoundCatalog Read();
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>A copy of what the catalog holds then. It is empty when the user has not opened one.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or SoundTool has ended.</exception>
+    Task<SoundCatalog> ReadAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>

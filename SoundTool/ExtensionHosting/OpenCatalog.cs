@@ -73,18 +73,15 @@ public sealed class OpenCatalog : IOpenCatalog
     public long Revision => Interlocked.Read(ref _revision);
 
     /// <inheritdoc />
-    public SoundCatalog Read()
-    {
-        var catalog = new SoundCatalog([], Revision);
+    public Task<SoundCatalog> ReadAsync(CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(Read, cancellationToken);
 
-        _dispatcher.RunOnUiThread(() => catalog = new SoundCatalog([.. _viewModel.Sounds.OrderBy(static sound => sound.Id).Select(static sound => sound.ToState().ToCatalogSound())], Revision)
+    private SoundCatalog Read()
+        => new([.. _viewModel.Sounds.OrderBy(static sound => sound.Id).Select(static sound => sound.ToState().ToCatalogSound())], Revision)
         {
             FileName = _viewModel.CurrentArchive,
             HasUnsavedChanges = _viewModel.IsDirty
-        });
-
-        return catalog;
-    }
+        };
 
     private Func<CatalogNotice, Task>? GetHandlers(Notice notice) => notice switch
     {

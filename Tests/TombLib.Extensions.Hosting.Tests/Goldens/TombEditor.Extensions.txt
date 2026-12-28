@@ -183,8 +183,8 @@ public interface TombEditor.Extensions.IOpenLevel
     event Func<LevelNotice, Task> Changed
     string? FileName { get; }
     event Func<LevelNotice, Task> Opened
-    LevelContent? Read()
-    RoomSectors? ReadSectors(RoomId room)
+    Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
     long Revision { get; }
     event Func<LevelNotice, Task> Saved
 

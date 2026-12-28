@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace TombEditor.Extensions;
@@ -28,17 +29,22 @@ public interface IOpenLevel
     long Revision { get; }
 
     /// <summary>
-    /// Reads the whole level, except the sectors of its rooms (<see cref="ReadSectors"/>). It takes a moment in a large level, and the user interface waits for it.
+    /// Reads the whole level, except the sectors of its rooms (<see cref="ReadSectorsAsync"/>). It takes a moment in a large level, and the user interface waits for it.
     /// </summary>
-    /// <returns>A copy of what the level holds now, or <see langword="null"/> when no level is open.</returns>
-    LevelContent? Read();
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>A copy of what the level holds then, or <see langword="null"/> when no level is open.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
+    /// <remarks>On the UI thread the content is there at once, so nothing can change the level before an <c>await</c> goes on.</remarks>
+    Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the sectors of one room, with their heights, flags and textures. Read only the rooms that are needed; a large level has many thousand sectors.
     /// </summary>
     /// <param name="room">The room.</param>
-    /// <returns>A copy of what the sectors hold now, or <see langword="null"/> when the open level does not have the room any more.</returns>
-    RoomSectors? ReadSectors(RoomId room);
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>A copy of what the sectors hold then, or <see langword="null"/> when the open level does not have the room any more.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
+    Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

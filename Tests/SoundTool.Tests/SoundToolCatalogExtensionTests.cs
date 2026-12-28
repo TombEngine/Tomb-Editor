@@ -111,9 +111,9 @@ public class SoundToolCatalogExtensionTests
         => StaUiThread.Run(static () =>
         {
             const string Follow = """
-                catalog.Opened += async _ => messages.Show("Opened " + catalog.Read().Sounds.Count);
-                catalog.Changed += async _ => messages.Show("Changed " + catalog.Read().Sounds.Count);
-                catalog.Saved += async _ => messages.Show("Saved " + catalog.Read().HasUnsavedChanges);
+                catalog.Opened += async _ => messages.Show("Opened " + (await catalog.ReadAsync()).Sounds.Count);
+                catalog.Changed += async _ => messages.Show("Changed " + (await catalog.ReadAsync()).Sounds.Count);
+                catalog.Saved += async _ => messages.Show("Saved " + (await catalog.ReadAsync()).HasUnsavedChanges);
                 """;
 
             using var folder = new ExtensionFolder();
@@ -156,7 +156,7 @@ public class SoundToolCatalogExtensionTests
                 registration.Add(new ExtensionCommand("Add", "Add", async run =>
                 {
                     long revision = catalog.Revision;
-                    int id = catalog.Read().Sounds.Count + 1;
+                    int id = (await catalog.ReadAsync()).Sounds.Count + 1;
 
                     await edits.ApplyAsync(new SoundEdit("Add", [new AddSound(new CatalogSound(id))]) { ExpectedRevision = revision });
                 }));
@@ -217,7 +217,7 @@ public class SoundToolCatalogExtensionTests
                     catch (OperationCanceledException)
                     {
                         // The program still answers.
-                        messages.Show("read " + catalog.Read().Sounds.Count);
+                        messages.Show("read " + (await catalog.ReadAsync()).Sounds.Count);
                     }
                 }
                 """;
@@ -423,7 +423,7 @@ public class SoundToolCatalogExtensionTests
                 {
                     foreach (int step in new[] { 1, 2, 3 })
                     {
-                        SoundCatalog content = catalog.Read();
+                        SoundCatalog content = await catalog.ReadAsync();
                         SoundEditOutcome outcome = await Task.Run(() => edits.ApplyAsync(new SoundEdit("Step", [.. content.Sounds.Select(sound => new SetSound(sound with { Volume = sound.Volume - 10 }))]) { ExpectedRevision = content.Revision }));
 
                         messages.Show(outcome.Kind + " " + step);
