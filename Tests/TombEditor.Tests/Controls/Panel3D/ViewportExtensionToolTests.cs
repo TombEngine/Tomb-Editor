@@ -8,9 +8,11 @@ using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.Panel3D.ToolPalette;
 using TombEditor.Rooms;
+using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorStructs;
 using static TombEditor.Tests.Controls.Panel3D.ExtensionToolStage;
@@ -519,6 +521,61 @@ public sealed class ViewportExtensionToolTests
                 view.WaitForWork();
 
                 return string.Join("; ", points.Select(point => point.Object is { } id ? id == view.IdOf(sink) ? "sink" : "?" : $"{point.SectorX},{point.SectorZ} {point.Surface}"));
+            }
+        });
+    }
+
+    // Without a tool, a double click opens the window of an object, or selects the room under the pointer.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void ADoubleClick_IsTwoStrokes_AndNothingElse()
+    {
+        List<ToolPoint> presses = [];
+
+        Task Paint(ToolStroke stroke)
+        {
+            presses.Add(stroke.Press);
+
+            return Task.CompletedTask;
+        }
+
+        LevelTool[] tools = [Tool("Everywhere", Paint) with { AllRooms = true }, Tool("InTheRoom", Paint)];
+
+        WithTools(tools, view =>
+        {
+            Room hall = view.Room;
+            Room annex = view.Rig.Handles.Annex;
+
+            view.Choose(tools[0]);
+            ClickTwice(hall);
+            CollectionAssert.AreEqual(new[] { view.IdOf(hall), view.IdOf(hall) }, presses.Select(static press => press.Room).ToArray());
+
+            view.Panel.ShowAllRooms = true;
+            view.Panel.Camera = new ArcBallCamera(annex.WorldPos + annex.GetLocalCenter() with { Y = 0.0f }, 1.35f, 0.0f, -1.57f, 1.57f, 16384.0f, 10.0f, 1000000.0f, 1.0f);
+            view.Panel.UpdateDisplayedCamera();
+            view.Panel.CollectVisibleRooms();
+            ClickTwice(annex);
+            CollectionAssert.AreEqual(new[] { view.IdOf(annex), view.IdOf(annex) }, presses.Select(static press => press.Room).ToArray());
+            Assert.AreSame(hall, view.Room, "The tool works in all rooms.");
+
+            // Where the tool does not work, the double click does what it does with every tool.
+            view.Workspace.Settings.SetAsync(ViewportSettings.AutoswitchCurrentRoom, false).Wait();
+            view.Choose(tools[1]);
+            ClickTwice(annex);
+            Assert.AreEqual(0, presses.Count);
+            Assert.AreSame(annex, view.Room);
+
+            void ClickTwice(Room room)
+            {
+                nint place = At(view.Panel, room, 3, 3);
+
+                presses.Clear();
+                Send(view.Panel, LeftDown, 1, place);
+                Send(view.Panel, LeftUp, 0, place);
+                Send(view.Panel, LeftDoubleClick, 1, place);
+                Send(view.Panel, LeftUp, 0, place);
+                Assert.IsFalse(view.Panel.IsGestureRunning);
+                view.WaitForWork();
             }
         });
     }
