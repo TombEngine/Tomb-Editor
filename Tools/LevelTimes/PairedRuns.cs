@@ -30,11 +30,7 @@ internal static class PairedRuns
         Console.WriteLine($"New: {GetVersion(newFolder)}");
         Console.WriteLine($"Level: {Path.GetFileName(levelPath)}, pairs: {pairs}");
 
-        using KeptScripts? scripts = onlyOpening ? null : KeptScripts.Of(levelPath);
-
-        if (scripts is not null)
-            Console.Error.WriteLine(scripts.Notice);
-
+        using KeptScripts? scripts = onlyOpening ? null : KeptScripts.Of(LevelRun.ReadSettings(levelPath), Console.Error);
         DirectoryInfo work = Directory.CreateTempSubdirectory("level-times-");
 
         try
@@ -43,6 +39,7 @@ internal static class PairedRuns
             var newReports = new List<LevelReport>();
             byte[]? expected = null;
             bool same = true;
+            string? differentFiles = null;
 
             for (int pair = 0; pair <= pairs; pair++)
             {
@@ -55,7 +52,12 @@ internal static class PairedRuns
                     byte[] file = output is null ? [] : FileWithoutMachine(output);
 
                     expected ??= file;
-                    same &= file.AsSpan().SequenceEqual(expected);
+
+                    if (!file.AsSpan().SequenceEqual(expected))
+                    {
+                        same = false;
+                        differentFiles ??= KeepFiles(expected, file, isNew);
+                    }
 
                     string number = pair == 0 ? "warm-up" : $"pair {pair}";
                     Console.Error.WriteLine($"{number}, {(isNew ? "new" : "old")}: {report.Steps.Sum(step => step.Cost.Seconds):F1} s");
@@ -72,6 +74,9 @@ internal static class PairedRuns
 
             Print(oldReports, newReports);
             Console.WriteLine($"{(onlyOpening ? "Messages" : $"Level file: {expected?.Length} bytes. Files and messages")} of all runs: {(same ? "the same" : "DIFFERENT")}.");
+
+            if (differentFiles is not null)
+                Console.WriteLine($"Two level files that differ are in {differentFiles}.");
 
             if (otherMessages is not null)
                 PrintDifference(expectedMessages, otherMessages);
@@ -97,6 +102,16 @@ internal static class PairedRuns
         return LevelReport.Read(reportPath);
     }
 
+    // The first run is one of the old program.
+    private static string KeepFiles(byte[] expected, byte[] other, bool isNew)
+    {
+        string folder = Directory.CreateTempSubdirectory("level-times-different-").FullName;
+
+        File.WriteAllBytes(Path.Combine(folder, "old.out"), expected);
+        File.WriteAllBytes(Path.Combine(folder, isNew ? "new.out" : "old-again.out"), other);
+        return folder;
+    }
+
     // The usage that the program prints without arguments names its commands.
     private static bool CanOpen(string folder)
     {
@@ -115,6 +130,7 @@ internal static class PairedRuns
         string program = GetProgram(folder);
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = !showErrors };
 
+        start.Environment[LevelRun.ScriptsAreKeptVariable] = "1";
         start.ArgumentList.Add(program);
 
         foreach (string argument in arguments)

@@ -11,11 +11,28 @@ namespace LevelTimes;
 /// <summary>Opens a level and builds it once, as the editor does, and times the steps.</summary>
 internal static class LevelRun
 {
+    /// <summary>
+    /// The variable that a comparison sets for the programs that it starts: it keeps the node scripts of the game folder itself, for all of them, and holds the lock of the folder.
+    /// </summary>
+    public const string ScriptsAreKeptVariable = "LEVEL_TIMES_SCRIPTS_ARE_KEPT";
+
     /// <summary>Loads the catalogs that lie beside the program, as the editor does when it starts.</summary>
     public static void LoadCatalogs()
     {
         CatalogSetup.EnsureLoaded();
         NgCatalog.LoadCatalog(Path.Combine(AppContext.BaseDirectory, "Catalogs", "NgCatalog.xml"));
+    }
+
+    /// <summary>Reads the settings of a level without its wads, textures and sounds.</summary>
+    /// <param name="levelPath">The path of the .prj2 file.</param>
+    public static LevelSettings ReadSettings(string levelPath)
+    {
+        LoadCatalogs();
+
+        using FileStream stream = File.OpenRead(levelPath);
+
+        var onlyPaths = new Prj2Loader.Settings { IgnoreWads = true, IgnoreTextures = true, IgnoreSoundsCatalogs = true };
+        return Prj2Loader.LoadFromPrj2OnlyObjects(levelPath, null, stream, onlyPaths).Settings;
     }
 
     /// <summary>Opens a level and builds it into a file. The report has the messages of the last of the two.</summary>
@@ -38,7 +55,7 @@ internal static class LevelRun
             return report;
         }
 
-        using KeptScripts? scripts = KeptScripts.Of(level.Settings);
+        using KeptScripts? scripts = Environment.GetEnvironmentVariable(ScriptsAreKeptVariable) is null ? KeptScripts.Of(level.Settings, Console.Error) : null;
 
         // What the opening left behind is not work of the build.
         GC.Collect();

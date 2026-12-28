@@ -38,6 +38,12 @@ internal static class Program
             Console.Error.WriteLine(exception.Message);
             return 2;
         }
+        catch (Exception exception)
+        {
+            // Caught, so that everything that a run has to clean up is cleaned up.
+            Console.Error.WriteLine(exception);
+            return 2;
+        }
     }
 
     private static int Run(string[] args, CancellationToken cancelToken)

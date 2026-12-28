@@ -17,15 +17,16 @@ Build it in Release: `dotnet build Tools/LevelTimes -c Release -p:Platform=x64`.
 - **open** measures one opening without a build.
 - **compare** measures two builds of this program, each with its own libraries: the program copied from the older commit and the program of this tree. The two run by turns in
   processes of their own, one pair to warm up and then five pairs, and the medians are printed side by side. It also compares the level files byte by byte and the messages of the compilers, and
-  ends with 1 when anything differs. The step `Build: Sounds` is nearly all conversion of samples. (A TombEngine file holds a number of the computer that is another one in each process; it is left out.)
+  ends with 1 when anything differs. Two level files that differ are kept in the folder for temporary files, in `level-times-different-...`, which the last lines name. The step `Build: Sounds` is nearly all conversion of samples. (A TombEngine file holds a number of the computer that is another one in each process; it is left out.)
 - **compare-open** compares only the opening. Both programs must know `open`, so neither can be older than that command; `compare` measures the opening too. There is no file to compare then, only the messages of the loader. Most of an opening is work that the program does for the first time, so each
   opening needs a process of its own, as here.
 - **generate** writes a level from fixed formulas. It has the size of a big custom level, but the mix of work in it is a guess: a number from it has to say "generated level". The large
   level has 155 rooms, 12 textures, 100,000 polygons in 3 wads and 800 samples; the middle one about a third.
 
 A TombEngine build empties the folder `Scripts/Engine/NodeCatalogs` of the game and copies its node scripts there. **run** and **compare** copy the files of that folder aside and put them back at the end,
-also after an error or Ctrl+C. When the program is killed, the scripts of the last build stay there, and the copy lies in the folder for temporary files, in `level-times-scripts-...`; **compare** prints its
-name at the start. Nothing else in the project is written.
+also after an error or Ctrl+C. The copies lie in the folder for temporary files, in `level-times-scripts-...`, and the name is printed at the start. When a file cannot be put back, the others still are, and
+the program names the file and the folder with the copies, which stays. It stays too when the program is killed; the scripts of the last build are in the game folder then. Nothing else in the project is
+written. While one **run** or **compare** works with a game folder, another one with the same folder ends with a message before it changes anything.
 
 The loader reads the wads, textures, sound catalogs and imported geometry while it reads the rooms, so their work is in the steps of the rooms. What is not read by then is the step `Open: Rest of the files`.
 An older program reads one kind after the other and has a step for each, so compare the lines `Open, all`.
@@ -42,7 +43,8 @@ measured. Both need Git and the .NET SDK 10.
 
 1. Close Tomb Editor and other large programs, plug a laptop in, and choose the power mode for the best performance. Leave the virus scanner as it is and write down which one it is: it looks at every file that
    is opened, so it is a part of the times.
-2. Copy the whole project with its wads, textures, sounds and game folder, and use only the copy.
+2. Copy the whole project with its wads, textures, sounds and game folder, and use only the copy. A level can name its game folder with a full path, and then its copy still builds in the real one: open the
+   copied level in the Tomb Editor that it was saved with, look at the game folder in the level settings, set it to the copied folder when it lies outside of the copy, save, and close Tomb Editor.
 3. In PowerShell, in an empty folder, build both programs and copy them out of the clone:
 
    ```text
@@ -66,6 +68,8 @@ measured. Both need Git and the .NET SDK 10.
    dotnet new/LevelTimes.dll run "C:/copy/level.prj2"
    ```
 
+   For a TombEngine level the first line names the folder of the node scripts. It has to lie in the copy. Never start the program in `old` by itself: it does not put the node scripts back. Step 5 does.
+
 5. Compare the two. One command measures the opening and the building, each step on its own:
 
    ```text
@@ -74,6 +78,5 @@ measured. Both need Git and the .NET SDK 10.
 
    The number of pairs is the last number. Each pair runs both programs once, and one more pair runs before them. Take 5 when the old program needs less than a minute, 3 when it needs a few minutes, and 1 above
    ten minutes. Do nothing else on the computer meanwhile.
-6. Keep `level.txt` of each level. It names the computer, both commits and the level, has the table, and says in its last line whether the level files and messages of all runs were the same. Add the numbers of
-   rooms, wads and textures of the level, and the virus scanner. When the last line says that something differs, build the level file with both programs (`run` with the path of an output file) and keep
-   the two files.
+6. Keep `level.txt` of each level. It names the computer, both commits and the level, has the table, and says below it whether the level files and messages of all runs were the same. Add the numbers of
+   rooms, wads and textures of the level, and the virus scanner. When it says that something differs, keep the two level files too, from the folder that is named below.
