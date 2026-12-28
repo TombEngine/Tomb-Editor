@@ -453,7 +453,7 @@ namespace TombLib.LevelData.Compilers
                 else
                 {
                     color = PackColorTo24Bit(light.Color);
-                    intensity = (ushort)Math.Min(_format.MaxLightIntensity, Math.Abs(light.Intensity) * 8191.0f);
+                    intensity = (ushort)Math.Min(_fileEngine.Lights.MaxFileIntensity.Value, Math.Abs(light.Intensity) * LightRules.FileIntensityOfOne);
                 }
 
                 if (intensity == 0 || color.Red == 0 && color.Green == 0 && color.Blue == 0)
@@ -570,12 +570,12 @@ namespace TombLib.LevelData.Compilers
                     compiledSector.FloorDataIndex = 0;
 
                     // Setup portals
-                    if (room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal)
+                    if (PortalConnections.OfFloor(room, new VectorInt2(x, z), true).TraversableType != RoomConnectionType.NoPortal)
                         compiledSector.RoomBelow = (byte)_roomRemapping[sector.FloorPortal.AdjoiningRoom];
                     else
                         compiledSector.RoomBelow = 255;
 
-                    if (room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal)
+                    if (PortalConnections.OfCeiling(room, new VectorInt2(x, z), true).TraversableType != RoomConnectionType.NoPortal)
                         compiledSector.RoomAbove = (byte)_roomRemapping[sector.CeilingPortal.AdjoiningRoom];
                     else
                         compiledSector.RoomAbove = 255;

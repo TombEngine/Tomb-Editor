@@ -343,7 +343,7 @@ public class WadToolUndoTests
     }
 
     [TestMethod]
-    public void CtrlZInATextBoxIsTheTextBoxs_AndInTheDestinationTreeItIsTheUndoOfTheWad()
+    public void CtrlZInATextBoxIsTheTextBoxs_AndEverywhereElseItIsTheUndoOfTheWad()
     {
         StaUiThread.Run(() =>
         {
@@ -367,16 +367,16 @@ public class WadToolUndoTests
             Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(ctrlZ), "The text box keeps Ctrl+Z for its text.");
             Assert.IsFalse(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(5)));
 
-            focused = new Button();
+            foreach (IInputElement? place in new IInputElement?[] { inTree, new Button(), new ComboBox(), null })
+            {
+                focused = place;
 
-            Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(ctrlZ), "Nor does the rest of the window take it: the 3D view and the source tree have no wad undo.");
+                Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(ctrlZ), place?.ToString());
+                Assert.IsTrue(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(5)));
+                Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(ctrlY));
+                Assert.IsFalse(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(5)));
+            }
 
-            focused = inTree;
-
-            Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(ctrlZ));
-            Assert.IsTrue(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(5)));
-            Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(ctrlY));
-            Assert.IsFalse(host.Wads.Destination.Statics.ContainsKey(new WadStaticId(5)));
             Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(ctrlY), "Nothing is left to redo, so the key goes on to the control.");
         });
     }

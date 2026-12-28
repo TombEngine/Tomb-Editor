@@ -3,6 +3,7 @@ using System.Threading;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -35,8 +36,8 @@ public class Prj2PortalWallSplitsTests
         // As the keys and commands that raise a part of a wall make them.
         foreach (SectorEdge edge in Enum.GetValues<SectorEdge>().Where(edge => edge < SectorEdge.Count))
         {
-            room.ChangeSectorHeight(WallX, PortalZ, SectorVerticalPart.Floor2, edge, 3 * Click);
-            room.ChangeSectorHeight(WallX, PortalZ, SectorVerticalPart.Ceiling2, edge, -3 * Click);
+            SectorHeights.ChangeCorner(room, WallX, PortalZ, SectorVerticalPart.Floor2, edge, 3 * Click);
+            SectorHeights.ChangeCorner(room, WallX, PortalZ, SectorVerticalPart.Ceiling2, edge, -3 * Click);
         }
 
         Assert.AreEqual(1, room.Sectors[WallX, PortalZ].ExtraFloorSplits.Count);
@@ -129,7 +130,7 @@ public class Prj2PortalWallSplitsTests
     }
 
     private static SectorFace[] Faces(Room room, int z)
-        => [.. room.RoomGeometry.VertexRangeLookup.Keys.Where(key => key.Position.X == WallX && key.Position.Y == z).Select(key => key.Face).Order()];
+        => [.. room.Drawn.SectorFaces().Where(key => key.Position.X == WallX && key.Position.Y == z).Select(key => key.Face).Order()];
 
     private static string Describe(Room room, int z)
     {

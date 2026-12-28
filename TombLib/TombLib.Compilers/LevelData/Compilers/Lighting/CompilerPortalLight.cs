@@ -6,7 +6,6 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using TombLib.LevelData.Compilers.Geometry;
-using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.LevelData.Compilers.Lighting;
 
@@ -37,17 +36,17 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
 
     public override IReadOnlyList<Vector3> GetColors(Room room)
     {
-        List<Vector3> colors = room.RoomGeometry.VertexColors;
+        RoomFaces faces = room.Drawn;
 
         if (!_isMatched)
-            return colors;
+            return faces.Colors;
 
         MatchedColor[] matched = GetMatched(room).Colors;
 
         if (matched.Length == 0)
-            return colors;
+            return faces.Colors;
 
-        Vector3[] result = [.. colors];
+        Vector3[] result = [.. faces.ColorSpan];
 
         foreach ((int vertex, Vector3 light) in matched)
             result[vertex] = light;
@@ -138,8 +137,7 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
             }
         }
 
-        List<Vector3> positions = room.RoomGeometry.VertexPositions;
-        int[] vertices = places.Count == 0 ? [] : [.. Enumerable.Range(0, positions.Count).Where(vertex => places.Contains(PlaceOf(room, positions[vertex])))];
+        int[] vertices = places.Count == 0 ? [] : [.. Enumerable.Range(0, room.Drawn.Positions.Count).Where(vertex => places.Contains(PlaceOf(room, vertex)))];
 
         return new PortalMeeting([.. rooms.OrderBy(PositionInFile).Select(other => new MeetingRoom(other, GetCorners(other), CornersAt(other, places)))], vertices);
     }
@@ -185,33 +183,29 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
 
         var all = new List<RoomCorner>();
         var byPlace = new Dictionary<Vector3, List<int>>();
-        List<Vector3> positions = room.RoomGeometry.VertexPositions;
+        RoomFaces faces = room.Drawn;
 
-        foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, _level.Settings.Engine.Textures.MaxFaceSpan, reporter: null))
+        foreach (WrittenRoomFace face in RoomGeometryFaces.Written(room, _level.Settings.Engine.Textures.MaxFaceSpan, reporter: null))
         {
-            Add(face.Corner0, 0);
-            Add(face.Corner1, 1);
-            Add(face.Corner2, 2);
-
-            if (face.Shape == FaceShape.Quad)
-                Add(face.Corner3, 3);
+            for (int number = 0; number < faces.CornerCount(face.Face); number++)
+                Add(faces.Corner(face.Face, number), number);
         }
 
-        var corners = new RoomCorners(room.RoomGeometry, room.RoomGeometry.Version, room.WorldPos, all, byPlace);
+        var corners = new RoomCorners(faces, faces.Version, room.WorldPos, all, byPlace);
         _corners[room] = corners;
         return corners;
 
         void Add(int vertex, int corner)
         {
-            ref List<int>? there = ref CollectionsMarshal.GetValueRefOrAddDefault(byPlace, PlaceOf(room, positions[vertex]), out _);
+            ref List<int>? there = ref CollectionsMarshal.GetValueRefOrAddDefault(byPlace, PlaceOf(room, vertex), out _);
             (there ??= []).Add(all.Count);
             all.Add(new RoomCorner(vertex, corner));
         }
     }
 
-    // The place in the level where the compiler writes a point of the geometry of a room. The matcher joins the vertices of two rooms that have the same one.
-    private Vector3 PlaceOf(Room room, Vector3 position)
-        => _rules.PositionOf(_rules.Geometry.CreateVertex(room, position, default, 0)) + new Vector3(room.WorldPos.X, 0.0f, room.WorldPos.Z);
+    // The place in the level where the compiler writes a vertex of the faces of a room. The matcher joins the vertices of two rooms that have the same one.
+    private Vector3 PlaceOf(Room room, int vertex)
+        => _rules.PositionOf(_rules.Geometry.CreateVertex(room, room.Drawn.SectorPositionOf(vertex), default, 0)) + new Vector3(room.WorldPos.X, 0.0f, room.WorldPos.Z);
 
     private int PositionInFile(Room room)
     {
@@ -252,11 +246,11 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
             numberOfVertex.Add(vertices[own][i], i);
 
         var colors = new List<MatchedColor>(meeting.Vertices.Length);
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
 
         foreach (int vertex in meeting.Vertices)
         {
-            TVertex compiled = _rules.Geometry.CreateVertex(room, geometry.VertexPositions[vertex], geometry.VertexColors[vertex], 0);
+            TVertex compiled = _rules.Geometry.CreateVertex(room, faces.Positions[vertex], faces.Colors[vertex], 0);
 
             if (numberOfVertex.TryGetValue(compiled, out int number) && rooms[own].OnPortal[number] && matcher.TryGetColor(rooms[own], number, out TColor color))
                 colors.Add(new MatchedColor(vertex, _rules.Colors.ToLight(color)));
@@ -299,26 +293,26 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
     // In the order of how much has to be worked out again.
     private enum MatchState { Current, OldLight, OldRooms }
 
-    /// <summary>A corner of a face that the compiler writes: the vertex of the room geometry, and the corner of the face that it is.</summary>
+    /// <summary>A corner of a face that the compiler writes: the vertex in the faces of the room, and the corner of the face that it is.</summary>
     private readonly record struct RoomCorner(int Vertex, int Corner);
 
     /// <summary>The corners of the faces of a room in the order of the level file, and which of them lie at a place.</summary>
-    private sealed record RoomCorners(RoomGeometry Geometry, int GeometryVersion, VectorInt3 Position, List<RoomCorner> All, Dictionary<Vector3, List<int>> ByPlace)
+    private sealed record RoomCorners(RoomFaces Faces, int FacesVersion, VectorInt3 Position, List<RoomCorner> All, Dictionary<Vector3, List<int>> ByPlace)
     {
         public (PortalInstance Instance, IReadOnlyList<VectorInt3> Corners)[]? Portals { get; set; }
 
-        /// <summary>Tells whether the room still has the geometry that the corners were read from, at the same place.</summary>
+        /// <summary>Tells whether the room still has the faces that the corners were read from, at the same place.</summary>
         public bool IsOf(Room room)
-            => ReferenceEquals(room.RoomGeometry, Geometry) && Geometry.Version == GeometryVersion && room.WorldPos == Position;
+            => ReferenceEquals(room.Drawn, Faces) && Faces.Version == FacesVersion && room.WorldPos == Position;
     }
 
     /// <summary>A room that takes part where a room meets others, with all its corners and those there.</summary>
     private readonly record struct MeetingRoom(Room Room, RoomCorners Corners, RoomCorner[] CornersThere);
 
-    /// <summary>Where a room meets others: the rooms in the order of the level file, itself among them, and the vertices of its own geometry there.</summary>
+    /// <summary>Where a room meets others: the rooms in the order of the level file, itself among them, and the vertices of its own faces there.</summary>
     private sealed record PortalMeeting(MeetingRoom[] Rooms, int[] Vertices);
 
-    /// <summary>The light that the compiler gives a vertex of the room geometry.</summary>
+    /// <summary>The light that the compiler gives a vertex of the faces of a room.</summary>
     private readonly record struct MatchedColor(int Vertex, Vector3 Light);
 
     private sealed class MatchedRoom(PortalMeeting meeting, MatchedColor[] colors)

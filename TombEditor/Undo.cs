@@ -322,6 +322,9 @@ namespace TombEditor
             {
                 UndoObject.SetShape(Floor, Ceiling, _hasWallHalf);
                 Parent.Document.AnnounceObjectChange(UndoObject, ObjectChangeType.Change);
+
+                // The arrows of the slides and the marks of the illegal slopes follow the ghost block.
+                Parent.Document.AnnounceRoomSectorPropertiesChange(UndoObject.Room);
             };
             RedoInstance = () => new TransformGhostBlockUndoInstance(Parent, UndoObject);
         }

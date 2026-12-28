@@ -7,6 +7,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using DarkUI.WPF.Extensions;
 using DarkUI.WPF.Theming;
 
@@ -98,6 +99,7 @@ public sealed class FloatingToolbox : Popup, IDisposable
 
         if (_owner is not null)
         {
+            _owner.DpiChanged += OnOwnerDpiChanged;
             _owner.LocationChanged += OnOwnerLocationChanged;
             _owner.StateChanged += OnOwnerStateChanged;
         }
@@ -117,6 +119,7 @@ public sealed class FloatingToolbox : Popup, IDisposable
         if (_owner is null)
             return;
 
+        _owner.DpiChanged -= OnOwnerDpiChanged;
         _owner.LocationChanged -= OnOwnerLocationChanged;
         _owner.StateChanged -= OnOwnerStateChanged;
         _owner = null;
@@ -143,6 +146,13 @@ public sealed class FloatingToolbox : Popup, IDisposable
     }
 
     private void OnOwnerLocationChanged(object? sender, EventArgs e) => UpdatePosition();
+
+    // A popup keeps the scale that it opened with, so it opens again on a screen of another scale, once the window has its new size.
+    private void OnOwnerDpiChanged(object sender, DpiChangedEventArgs e)
+    {
+        IsOpen = false;
+        _ = Dispatcher.BeginInvoke(UpdateVisibility, DispatcherPriority.Loaded);
+    }
 
     private void OnOwnerStateChanged(object? sender, EventArgs e) => UpdateVisibility();
 

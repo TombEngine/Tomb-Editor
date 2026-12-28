@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -118,7 +119,7 @@ public static class SectorArrowEdit
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The whole face of a split surface whose step half is not detached, and of a surface with no split, moves as the diagonal step always has (<see cref="Room.RaiseSectorStepWise"/>):
+    /// The whole face of a split surface whose step half is not detached, and of a surface with no split, moves as the diagonal step always has (<see cref="SectorHeights.RaiseStepWise"/>):
     /// the main half stops where its halves touch, and the drag tool turns a step round there. A detached half moves whole until it meets the other half at a diagonal corner.
     /// </para>
     /// <para>
@@ -150,7 +151,7 @@ public static class SectorArrowEdit
 
         if (arrow == ArrowType.EntireFace && !surface.StepHalfDetached)
         {
-            room.RaiseSectorStepWise(x, z, vertical, half == SurfaceHalf.Step, increment, autoSwitchDiagonals);
+            SectorHeights.RaiseStepWise(room, x, z, vertical, half == SurfaceHalf.Step, increment, autoSwitchDiagonals);
             return true;
         }
 
@@ -164,7 +165,7 @@ public static class SectorArrowEdit
             for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
             {
                 if ((moved & corner.ToCorners()) != 0)
-                    room.ChangeSectorHeight(x, z, vertical, corner, increment);
+                    SectorHeights.ChangeCorner(room, x, z, vertical, corner, increment);
             }
 
             return true;
@@ -259,7 +260,7 @@ public static class SectorArrowEdit
             return false;
         }
 
-        room.ChangeSectorHeight(x, z, vertical, corner, increment);
+        SectorHeights.ChangeCorner(room, x, z, vertical, corner, increment);
 
         return true;
     }
@@ -340,7 +341,7 @@ public static class SectorArrowEdit
     {
         if (arrow == ArrowType.EntireFace)
         {
-            room.RaiseSector(x, z, vertical, increment, false);
+            SectorHeights.Raise(room, x, z, vertical, increment, false);
             return true;
         }
 
@@ -354,7 +355,7 @@ public static class SectorArrowEdit
         for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
         {
             if ((moved & corner.ToCorners()) != 0)
-                room.ChangeSectorHeight(x, z, vertical, corner, increment);
+                SectorHeights.ChangeCorner(room, x, z, vertical, corner, increment);
         }
 
         return true;

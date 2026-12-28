@@ -1,7 +1,5 @@
 #nullable enable
 
-using static TombLib.LevelData.Room;
-
 namespace TombLib.LevelData.Compilers.Lighting;
 
 /// <summary>
@@ -75,5 +73,5 @@ internal readonly struct PortalCorner
         => new(room, x, z, direction == PortalDirection.Floor);
 
     private static RoomConnectionInfo ConnectionOf(Room room, VectorInt2 position, bool floor)
-        => floor ? room.GetFloorRoomConnectionInfo(position) : room.GetCeilingRoomConnectionInfo(position);
+        => floor ? PortalConnections.OfFloor(room, position) : PortalConnections.OfCeiling(room, position);
 }

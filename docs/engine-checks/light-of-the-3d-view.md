@@ -43,7 +43,7 @@ TR3 in TRX expands 5 bits as `(c<<3)|(c>>2)`, so it is up to about 3% brighter t
 
 ## (b) Differences, most noticeable first
 
-**1. Objects show no lights of the room. Proven. Size L (M for a first step), risk medium.**
+**1. Objects show no lights of the room. Proven. Repaired after this check, with "Show room lights on objects" on (`LightRules.ObjectLighting`; [feature-proposals.md](../feature-proposals.md), 11).**
 - Preview: `TombEditor.Core/Rendering/ObjectRenderer.cs:219-284`. Moveables get the room ambient only; statics and imported geometry get a tint. A static that the compiler merges into the room is drawn as an ordinary static.
 - Engines: TR4 `tomb4-legacy/TOMB4/specific/lighting.cpp:432` (all lights of the room); TombEngine `RendererFrame.cpp:668` (best 8 lights, neighbor rooms too); TRX TR1/2 brightest light only (`lights/tr12.c`); TR3 sun plus brightest bulb.
 - Tried to refute: ordinary statics in TR4 really get no room lights (`output.cpp:388-420`), so the preview is right for them.
@@ -58,7 +58,7 @@ TR3 in TRX expands 5 bits as `(c<<3)|(c>>2)`, so it is up to about 3% brighter t
 
 **3. Quads are cut along the other diagonal. Proven by reading, NOT seen in a game. Size S for unturned faces, risk low to medium. Needs a new engine rule.**
 - Preview: RG:850-886 cuts floors, ceilings and walls along p0-p2.
-- Compiler corner order (`Geometry/RoomGeometryFace.cs`): floors and walls p3,p0,p1,p2; ceilings p2,p1,p0,p3.
+- Compiler corner order (`RoomFaces.Corner`): floors and walls p3,p0,p1,p2; ceilings p2,p1,p0,p3.
 - TR4/TR5 (`polyinsert.cpp:1454-1523`), TR3 PC (`hwinsert.cpp:958`) and TRX (`mesh_builder.c`, `pc_fan`) cut 0-2. For **floors and walls that is the opposite diagonal of the preview**; ceilings match.
 - TombEngine cuts 1-3 (`RendererCompatibility.cpp:500-505`): floors and walls match, **ceilings are opposite**.
 - Size: the middle of a face differs by 0.15 to 0.2 light in my examples (light 0.5 sector above the floor, range 1-3 or 0.5-1.5), so 19 to 26 of 255 on a mid texture. Soft wide lights: 6. It shows as a pool of light that leans the other way.

@@ -129,7 +129,7 @@ public sealed class TextureAtlas : IDisposable
 
         foreach (var room in level.Rooms)
         {
-            if (room?.RoomGeometry is not null)
+            if (room is not null)
                 _mappedRooms.Add(room);
         }
 
@@ -137,8 +137,8 @@ public sealed class TextureAtlas : IDisposable
             () => new HashSet<TexRegion>(),
             (room, _, localSet) =>
             {
-                if (room?.RoomGeometry != null)
-                    foreach (var ta in room.RoomGeometry.TriangleTextureAreas)
+                if (room is not null)
+                    foreach (TextureArea ta in GetTexturesOfTriangles(room))
                         CollectFace(localSet, ta.Texture, ta.TexCoord0, ta.TexCoord1, ta.TexCoord2);
                 return localSet;
             },
@@ -392,10 +392,10 @@ public sealed class TextureAtlas : IDisposable
 
         foreach (var room in rooms)
         {
-            if (room.RoomGeometry is not { } geometry || _mappedRooms.Contains(room))
+            if (_mappedRooms.Contains(room))
                 continue;
 
-            foreach (var area in geometry.TriangleTextureAreas)
+            foreach (TextureArea area in GetTexturesOfTriangles(room))
             {
                 if (!TryComputeRegion(area, out var region) || _regions.ContainsKey(region))
                     continue;
@@ -507,6 +507,9 @@ public sealed class TextureAtlas : IDisposable
         return tiles;
     }
 
+    private static IEnumerable<TextureArea> GetTexturesOfTriangles(Room room)
+        => room.Drawn.GetTriangles().Select(triangle => room.Drawn.TextureOfTriangle(triangle.Face, triangle.FirstVertex));
+
     private static bool TryComputeRegion(in TextureArea area, out TexRegion region)
     {
         ReadOnlySpan<Vector2> coordinates = [area.TexCoord0, area.TexCoord1, area.TexCoord2];
@@ -547,10 +550,10 @@ public sealed class TextureAtlas : IDisposable
 
         foreach (var room in _level.Rooms)
         {
-            if (room?.RoomGeometry is not { } geometry)
+            if (room is null)
                 continue;
 
-            foreach (var area in geometry.TriangleTextureAreas)
+            foreach (TextureArea area in GetTexturesOfTriangles(room))
             {
                 if (TryComputeRegion(area, out var region) && IsFirstOnItsLayer(region, referenced) && --remaining == 0)
                     return;

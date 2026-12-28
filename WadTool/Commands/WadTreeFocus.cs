@@ -20,7 +20,8 @@ namespace WadTool.Commands;
 /// The key Delete worked on the destination tree only: the handler hung on the key event of that tree, and it let the text inputs that the tree hosts (the notes, the
 /// search box, the game version) keep their own Delete. The editor tier is where the commands of the objects live, so the probe says yes inside the tree and no inside a
 /// <see cref="TextBoxBase"/>, a <see cref="PasswordBox"/> or a <see cref="ComboBox"/>, and no in the 3D view, the source tree and the rest of the window. The commands of the
-/// file, the reference level and the tools are <see cref="KeyScope.Global"/> and work wherever the focus is, text boxes included, as the window-level keys did.
+/// history work everywhere but in a text input (<see cref="KeyScope.OutsideText"/>). The commands of the file, the reference level and the tools are <see cref="KeyScope.Global"/>
+/// and work wherever the focus is, text boxes included, as the window-level keys did.
 /// </para>
 /// </remarks>
 public sealed class WadTreeFocus : IEditorFocusProbe
@@ -42,6 +43,11 @@ public sealed class WadTreeFocus : IEditorFocusProbe
         _getFocusedElement = getFocusedElement;
         _getTree = getTree;
     }
+
+    /// <inheritdoc />
+    /// <remarks>A closed drop-down list has no text, so it counts only when it can be edited, and then the focus is in its text box.</remarks>
+    public bool IsTextFocused
+        => _getFocusedElement() is TextBoxBase or PasswordBox;
 
     /// <inheritdoc />
     public bool IsEditorFocused

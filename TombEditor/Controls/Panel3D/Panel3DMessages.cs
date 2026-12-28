@@ -125,7 +125,9 @@ internal partial class Panel3D
     private void OnRoomSectorPropertiesChanged(Room room)
     {
         _visibility.InvalidatePortals();
-        InvalidateRoom(room);
+
+        // The floor above a portal shows the triggers and flags of the room below, and ghost blocks open and close portals, so the rooms beyond change too.
+        InvalidateRoomAndNeighbours(room);
         RedrawLevel();
     }
 
@@ -183,7 +185,7 @@ internal partial class Panel3D
 
             // Reset tool handler state
             if (_modes.Tool.Tool != EditorToolType.PortalDigger)
-                _toolHandler.Disengage();
+                ChangeToolOfGesture();
         }
 
         RedrawLevel();
@@ -211,13 +213,13 @@ internal partial class Panel3D
         _brushWheelRemainder = 0;
 
         // Reset tool handler state
-        _toolHandler.Disengage();
+        ChangeToolOfGesture();
         RedrawLevel();
     }
 
     private void OnToolChanged()
     {
-        _toolHandler.Disengage();
+        ChangeToolOfGesture();
         RedrawLevel();
     }
 

@@ -8,6 +8,7 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 
 namespace TombEditor.Rooms;
 
@@ -38,10 +39,10 @@ public sealed class RoomCropping(
         HashSet<Room> changed = [.. room.Portals.Select(static portal => portal.AdjoiningRoom)];
 
         if (room.AlternateOpposite is { } flipRoom)
-            flipRoom.Resize(session.Level, area, flipRoom.GetLowestCorner(), flipRoom.GetHighestCorner(), useFloor);
+            RoomArea.Resize(flipRoom, session.Level, area, flipRoom.GetLowestCorner(), flipRoom.GetHighestCorner(), useFloor);
 
-        room.Resize(session.Level, area, room.GetLowestCorner(), room.GetHighestCorner(), useFloor);
-        Room.FixupNeighborPortals(session.Level, [room], [room], ref changed);
+        RoomArea.Resize(room, session.Level, area, room.GetLowestCorner(), room.GetHighestCorner(), useFloor);
+        NeighborPortals.Fixup(session.Level, [room], [room], ref changed);
         Parallel.ForEach(changed, roomRebuild.Rebuild);
 
         if ((selection.Room == room || selection.Room == room.AlternateOpposite) && selection.Sectors.Valid)

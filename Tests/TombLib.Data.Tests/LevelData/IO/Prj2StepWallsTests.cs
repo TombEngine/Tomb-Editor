@@ -4,6 +4,7 @@ using System.Threading;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -41,7 +42,7 @@ public class Prj2StepWallsTests
                     (Level level, Room room) = CreateRoom();
                     Sector sector = room.Sectors[Middle, Middle];
                     MakeStep(sector, isFloor, split, mainHalf, stepHalf: 0);
-                    room.ChangeSectorHeight(Middle, Middle, isFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, corner, isFloor ? -7 * Click : 7 * Click);
+                    SectorHeights.ChangeCorner(room, Middle, Middle, isFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS, corner, isFloor ? -7 * Click : 7 * Click);
                     sector.FixHeights();
                     room.BuildGeometry();
 
@@ -388,7 +389,7 @@ public class Prj2StepWallsTests
     // The heights of the halves of each sector and its faces, with their corners and textures.
     private static Dictionary<VectorInt2, string> Describe(Room room)
     {
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Plain;
         var sectors = new Dictionary<VectorInt2, string>();
 
         for (int x = 0; x < room.NumXSectors; x++)
@@ -400,11 +401,12 @@ public class Prj2StepWallsTests
             }
         }
 
-        foreach ((SectorFaceIdentity face, VertexRange range) in geometry.VertexRangeLookup)
+        foreach (RoomFace face in faces.Faces)
         {
-            IEnumerable<string> corners = Enumerable.Range(range.Start, range.Count).Select(i => $"{geometry.VertexPositions[i]}");
-            IEnumerable<string> textures = Enumerable.Range(range.Start / 3, range.Count / 3).Select(i => geometry.TriangleTextureAreas[i]).Select(static area => $"{area.TexCoord0} {area.TexCoord1} {area.TexCoord2}");
-            sectors[face.Position] += $"\n{face.Face}: {string.Join(" ", corners)} {string.Join(" ", textures)}";
+            IEnumerable<string> corners = Enumerable.Range(face.FirstVertex, face.VertexCount).Select(i => $"{faces.Positions[i]} {faces.TextureCoordinates[i]}");
+
+            if (face.Id.TryGetSector(out SectorFaceIdentity sector))
+                sectors[sector.Position] += $"\n{sector.Face}: {string.Join(" ", corners)}";
         }
 
         return sectors;

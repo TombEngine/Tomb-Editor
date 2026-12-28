@@ -275,19 +275,19 @@ namespace TombLib.Rendering
                                     return colorScheme.ColorFloor;
                                 break;
                             case SectorColoringType.Portal:
-                                if((room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal) ||
-                                   (room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType != Room.RoomConnectionType.NoPortal) ||
+                                if((PortalConnections.OfFloor(room, new VectorInt2(x, z), true).TraversableType != RoomConnectionType.NoPortal) ||
+                                   (PortalConnections.OfCeiling(room, new VectorInt2(x, z), true).TraversableType != RoomConnectionType.NoPortal) ||
                                    (sector.WallPortal != null && sector.WallPortal.IsTraversable))
                                     return colorScheme.ColorPortal;
                                 break;
                             case SectorColoringType.FloorPortal:
                                 if (sector.FloorPortal != null && sector.FloorPortal.IsTraversable &&
-                                    room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.FullPortal)
+                                    PortalConnections.OfFloor(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.FullPortal)
                                     return colorScheme.ColorPortalFace;
                                 break;
                             case SectorColoringType.CeilingPortal:
                                 if (sector.CeilingPortal != null && sector.CeilingPortal.IsTraversable &&
-                                    room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.FullPortal)
+                                    PortalConnections.OfCeiling(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.FullPortal)
                                     return colorScheme.ColorPortalFace;
                                 break;
                         }
@@ -327,11 +327,11 @@ namespace TombLib.Rendering
 
                             case SectorColoringType.Portal:
                                 {
-                                    var floorInfo = room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true);
-                                    var ceilingInfo = room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true);
+                                    var floorInfo = PortalConnections.OfFloor(room, new VectorInt2(x, z), true);
+                                    var ceilingInfo = PortalConnections.OfCeiling(room, new VectorInt2(x, z), true);
 
-                                    if ((floorInfo.Portal   != null && floorInfo.VisualType   == Room.RoomConnectionType.NoPortal) ||
-                                        (ceilingInfo.Portal != null && ceilingInfo.VisualType == Room.RoomConnectionType.NoPortal) ||
+                                    if ((floorInfo.Portal   != null && floorInfo.VisualType   == RoomConnectionType.NoPortal) ||
+                                        (ceilingInfo.Portal != null && ceilingInfo.VisualType == RoomConnectionType.NoPortal) ||
                                         (sector.WallPortal != null && !sector.WallPortal.IsTraversable))
                                         return colorScheme.ColorPortal;
                                 }
@@ -347,12 +347,12 @@ namespace TombLib.Rendering
                                 break;
                             case SectorColoringType.FloorPortal:
                                 if (sector.FloorPortal != null && sector.FloorPortal.IsTraversable &&
-                                    room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.TriangularPortalXpZp)
+                                    PortalConnections.OfFloor(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.TriangularPortalXpZp)
                                     return colorScheme.ColorFloor;
                                 break;
                             case SectorColoringType.CeilingPortal:
                                 if (sector.CeilingPortal != null && sector.CeilingPortal.IsTraversable &&
-                                    room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.TriangularPortalXpZp)
+                                    PortalConnections.OfCeiling(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.TriangularPortalXpZp)
                                     return colorScheme.ColorFloor;
                                 break;
                         }
@@ -366,12 +366,12 @@ namespace TombLib.Rendering
                                 break;
                             case SectorColoringType.FloorPortal:
                                 if (sector.FloorPortal != null && sector.FloorPortal.IsTraversable &&
-                                    room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.TriangularPortalXpZn)
+                                    PortalConnections.OfFloor(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.TriangularPortalXpZn)
                                     return colorScheme.ColorFloor;
                                 break;
                             case SectorColoringType.CeilingPortal:
                                 if (sector.CeilingPortal != null && sector.CeilingPortal.IsTraversable &&
-                                    room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.TriangularPortalXpZn)
+                                    PortalConnections.OfCeiling(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.TriangularPortalXpZn)
                                     return colorScheme.ColorFloor;
                                 break;
                         }
@@ -385,12 +385,12 @@ namespace TombLib.Rendering
                                 break;
                             case SectorColoringType.FloorPortal:
                                 if (sector.FloorPortal != null && sector.FloorPortal.IsTraversable &&
-                                    room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.TriangularPortalXnZp)
+                                    PortalConnections.OfFloor(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.TriangularPortalXnZp)
                                     return colorScheme.ColorFloor;
                                 break;
                             case SectorColoringType.CeilingPortal:
                                 if (sector.CeilingPortal != null && sector.CeilingPortal.IsTraversable &&
-                                    room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.TriangularPortalXnZp)
+                                    PortalConnections.OfCeiling(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.TriangularPortalXnZp)
                                     return colorScheme.ColorFloor;
                                 break;
                         }
@@ -404,12 +404,12 @@ namespace TombLib.Rendering
                                 break;
                             case SectorColoringType.FloorPortal:
                                 if (sector.FloorPortal != null && sector.FloorPortal.IsTraversable &&
-                                    room.GetFloorRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.TriangularPortalXnZn)
+                                    PortalConnections.OfFloor(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.TriangularPortalXnZn)
                                     return colorScheme.ColorFloor;
                                 break;
                             case SectorColoringType.CeilingPortal:
                                 if (sector.CeilingPortal != null && sector.CeilingPortal.IsTraversable &&
-                                    room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z), true).TraversableType == Room.RoomConnectionType.TriangularPortalXnZn)
+                                    PortalConnections.OfCeiling(room, new VectorInt2(x, z), true).TraversableType == RoomConnectionType.TriangularPortalXnZn)
                                     return colorScheme.ColorFloor;
                                 break;
                         }

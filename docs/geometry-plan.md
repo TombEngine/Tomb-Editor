@@ -1,9 +1,9 @@
 # The geometry plan: rooms, sectors, sculpting, painting, decals and brushes
 
 **On hold (owner, 2026-12-25):** everything built on the rework (closing seams, decals, divided faces, sculpting, painting, brushes) is off the queue and has no date. The plan stays as
-it is for the day they come back. The rework itself comes before the speed work now.
+it is for the day they come back. The rework itself is done.
 
-The one plan for two things that belong together: the rework of `Room`, `Sector` and `RoomGeometry`, and the features that are built on it. Nothing is built yet. The other
+The one plan for two things that belong together: the rework of `Room`, `Sector` and `RoomGeometry`, and the features that are built on it. Of the features nothing is built yet. The other
 documents hold the details and are linked where they are needed. Where one of them says something else, this plan counts.
 
 Much of it was learned from the editor of **Jujumanjiji**, who tried sculpting, recesses and texture painting in a test version of Tomb Editor 2.0.2 for TombEngine. See
@@ -392,7 +392,7 @@ Sizes compare the steps with each other. Every step can be merged alone, and eve
 
 ### The rework
 
-The details are in [room-geometry-rework.md](room-geometry-rework.md). After every step levels compile to the same bytes. Users see nothing.
+The details are in [room-geometry-rework.md](room-geometry-rework.md). After every step levels compile to the same bytes. Users see nothing. All steps are done.
 
 | Step | Contains | How it is tested | Size |
 |---|---|---|---|

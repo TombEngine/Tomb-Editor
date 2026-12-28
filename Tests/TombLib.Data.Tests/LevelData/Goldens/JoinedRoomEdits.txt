@@ -1,0 +1,224 @@
+illegal slopes in TR4: 2853 of n=7668 fnv=e9742fb11f7ff344
+illegal slopes in TombEngine: 2880 of n=7668 fnv=07a001200b4a89c9
+extra splits: n=2100 fnv=9f6383e48265cb7a
+whether QA is in the void: 767 of n=2100 fnv=f85922be2c3ac751
+whether WS is in the void: 681 of n=2100 fnv=6d513cce5f7e0f40
+whether Floor2 is in the void: 1442 of n=2100 fnv=5595b3d707a8bae4
+whether Ceiling2 is in the void: 1253 of n=2100 fnv=86cac5ddb836ec3a
+whether Floor3 is in the void: 1825 of n=2100 fnv=112d9aae1e20083b
+whether Ceiling3 is in the void: 1711 of n=2100 fnv=7bdf2e8af3415ce8
+portals without ghost blocks: NoPortal 4037, TriangularPortalXnZn 13, TriangularPortalXpZn 24, TriangularPortalXnZp 22, TriangularPortalXpZp 12, FullPortal 92, n=4200 fnv=62b9a7d8d7627d3d
+portals with ghost blocks: NoPortal 4110, TriangularPortalXnZn 10, TriangularPortalXpZn 19, TriangularPortalXnZp 14, TriangularPortalXpZp 8, FullPortal 39, n=4200 fnv=50a4a4f605b797db
+sectors below: n=2100 fnv=a85a9f1023ac6292
+rooms that an edit builds: n=400 fnv=e9d9e650bd57865d
+move QA by 256: n=400 fnv=cf5b7f8a43af8739
+move QA by 256 step by step: n=400 fnv=cf5b7f8a43af8739
+move QA by 256 step by step and turn the step round: n=400 fnv=cf5b7f8a43af8739
+move the step half of QA by 256: n=400 fnv=3a3ac0f7ad7f5a4b
+move the step half of QA by 256 step by step: n=400 fnv=21cb4c97cd25a0a7
+move the step half of QA by 256 step by step and turn the step round: n=400 fnv=d10f0b1ffa5b3b91
+move the corners of QA by 256 for each corner more: n=400 fnv=aca0643102fb87d5
+move QA by -256: n=400 fnv=347c8db5ea809f0c
+move QA by -256 step by step: n=400 fnv=049f360883734e65
+move QA by -256 step by step and turn the step round: n=400 fnv=28f4b4e1ddafbc23
+move the step half of QA by -256: n=400 fnv=4fcace73fc4d45a8
+move the step half of QA by -256 step by step: n=400 fnv=4fcace73fc4d45a8
+move the step half of QA by -256 step by step and turn the step round: n=400 fnv=4fcace73fc4d45a8
+move the corners of QA by -256 for each corner more: n=400 fnv=984c3b4af1523f53
+move QA by 1280: n=400 fnv=324c1da119ab137a
+move QA by 1280 step by step: n=400 fnv=324c1da119ab137a
+move QA by 1280 step by step and turn the step round: n=400 fnv=324c1da119ab137a
+move the step half of QA by 1280: n=400 fnv=48cca62122eee781
+move the step half of QA by 1280 step by step: n=400 fnv=a260c5d7edea1af3
+move the step half of QA by 1280 step by step and turn the step round: n=400 fnv=15fa4c27d53272cf
+move the corners of QA by 1280 for each corner more: n=400 fnv=cad8f371b1cbf585
+move QA by -128: n=400 fnv=174ba70836d56cfb
+move QA by -128 step by step: n=400 fnv=53f62ea82468dfe1
+move QA by -128 step by step and turn the step round: n=400 fnv=b8a0410ff1e2a526
+move the step half of QA by -128: n=400 fnv=df48a40fef6ae2be
+move the step half of QA by -128 step by step: n=400 fnv=df48a40fef6ae2be
+move the step half of QA by -128 step by step and turn the step round: n=400 fnv=df48a40fef6ae2be
+move the corners of QA by -128 for each corner more: n=400 fnv=d9061a20f7408a7f
+move the corners of the grid in <0, 0> to <4, 4> for QA: n=400 fnv=e32e8d6e0bc75f5c
+move the corners of the grid in <1, 1> to <2, 3> for QA: n=400 fnv=0967bfa2dc0ec5d3
+move the corners of the grid in <3, 2> to <4, 2> for QA: n=400 fnv=f93b2ea4473edbd1
+move WS by 256: n=400 fnv=f94f0c6fcf88278e
+move WS by 256 step by step: n=400 fnv=cc2425ddde9fd7ad
+move WS by 256 step by step and turn the step round: n=400 fnv=ca95fc1c442f5929
+move the step half of WS by 256: n=400 fnv=b87d323515aa0655
+move the step half of WS by 256 step by step: n=400 fnv=b87d323515aa0655
+move the step half of WS by 256 step by step and turn the step round: n=400 fnv=b87d323515aa0655
+move the corners of WS by 256 for each corner more: n=400 fnv=f2f81f9ebca61716
+move WS by -256: n=400 fnv=a78bf1e26cf58450
+move WS by -256 step by step: n=400 fnv=a78bf1e26cf58450
+move WS by -256 step by step and turn the step round: n=400 fnv=a78bf1e26cf58450
+move the step half of WS by -256: n=400 fnv=2a47a54fc68e2bbd
+move the step half of WS by -256 step by step: n=400 fnv=4d53bc6caeb537e5
+move the step half of WS by -256 step by step and turn the step round: n=400 fnv=0da4e3192a25bf8a
+move the corners of WS by -256 for each corner more: n=400 fnv=de025a52d43df1a2
+move WS by 1280: n=400 fnv=2019680ab19b0e53
+move WS by 1280 step by step: n=400 fnv=b432c641ff635e5b
+move WS by 1280 step by step and turn the step round: n=400 fnv=6b31fc92b1f6270f
+move the step half of WS by 1280: n=400 fnv=4bf30989a7811121
+move the step half of WS by 1280 step by step: n=400 fnv=4bf30989a7811121
+move the step half of WS by 1280 step by step and turn the step round: n=400 fnv=4bf30989a7811121
+move the corners of WS by 1280 for each corner more: n=400 fnv=79c8a8c0be3fce59
+move WS by -128: n=400 fnv=edec5822667e7420
+move WS by -128 step by step: n=400 fnv=edec5822667e7420
+move WS by -128 step by step and turn the step round: n=400 fnv=edec5822667e7420
+move the step half of WS by -128: n=400 fnv=333aa5d8406cb367
+move the step half of WS by -128 step by step: n=400 fnv=05ab52865ea26477
+move the step half of WS by -128 step by step and turn the step round: n=400 fnv=fcdb4ad3d7116cfc
+move the corners of WS by -128 for each corner more: n=400 fnv=9d8fa15cd1c5395c
+move the corners of the grid in <0, 0> to <4, 4> for WS: n=400 fnv=c9b8e9067bebf045
+move the corners of the grid in <1, 1> to <2, 3> for WS: n=400 fnv=1db46df7b0fbfecd
+move the corners of the grid in <3, 2> to <4, 2> for WS: n=400 fnv=5f27933cb12008b4
+move Floor2 by 256: n=400 fnv=4405aa60a2a813f6
+move Floor2 by 256 step by step: n=400 fnv=4405aa60a2a813f6
+move Floor2 by 256 step by step and turn the step round: n=400 fnv=4405aa60a2a813f6
+move the step half of Floor2 by 256: n=400 fnv=cd627b7eca42c7b0
+move the step half of Floor2 by 256 step by step: n=400 fnv=5c83db1a8a2b89ba
+move the step half of Floor2 by 256 step by step and turn the step round: n=400 fnv=e46ca22124f6094f
+move the corners of Floor2 by 256 for each corner more: n=400 fnv=123bd37a2b720e2c
+move Floor2 by -256: n=400 fnv=03bb090d63e1fa92
+move Floor2 by -256 step by step: n=400 fnv=2d38682ef7448df1
+move Floor2 by -256 step by step and turn the step round: n=400 fnv=90447f86e29ff361
+move the step half of Floor2 by -256: n=400 fnv=30d43331add3011d
+move the step half of Floor2 by -256 step by step: n=400 fnv=30d43331add3011d
+move the step half of Floor2 by -256 step by step and turn the step round: n=400 fnv=30d43331add3011d
+move the corners of Floor2 by -256 for each corner more: n=400 fnv=0093219dab839650
+move Floor2 by 1280: n=400 fnv=06452505aa0b6136
+move Floor2 by 1280 step by step: n=400 fnv=06452505aa0b6136
+move Floor2 by 1280 step by step and turn the step round: n=400 fnv=06452505aa0b6136
+move the step half of Floor2 by 1280: n=400 fnv=4ede0e4f94b0bde4
+move the step half of Floor2 by 1280 step by step: n=400 fnv=26de5d76e0d83202
+move the step half of Floor2 by 1280 step by step and turn the step round: n=400 fnv=9c7999a7c5fa43e2
+move the corners of Floor2 by 1280 for each corner more: n=400 fnv=e7b569fad5702322
+move Floor2 by -128: n=400 fnv=e4d953c39479796e
+move Floor2 by -128 step by step: n=400 fnv=40ad989a216524ff
+move Floor2 by -128 step by step and turn the step round: n=400 fnv=2bf26e72d57eec7c
+move the step half of Floor2 by -128: n=400 fnv=4dc6c38ee3fcfbf5
+move the step half of Floor2 by -128 step by step: n=400 fnv=4dc6c38ee3fcfbf5
+move the step half of Floor2 by -128 step by step and turn the step round: n=400 fnv=4dc6c38ee3fcfbf5
+move the corners of Floor2 by -128 for each corner more: n=400 fnv=fd696a9fc0fa6c24
+move the corners of the grid in <0, 0> to <4, 4> for Floor2: n=400 fnv=e89fc80c31749277
+move the corners of the grid in <1, 1> to <2, 3> for Floor2: n=400 fnv=474e512781d5580c
+move the corners of the grid in <3, 2> to <4, 2> for Floor2: n=400 fnv=677e71469ab3b19f
+move Ceiling2 by 256: n=400 fnv=b70535a7d8a3ab8c
+move Ceiling2 by 256 step by step: n=400 fnv=257df8d8b154833a
+move Ceiling2 by 256 step by step and turn the step round: n=400 fnv=8ccdaf9f9180ad9e
+move the step half of Ceiling2 by 256: n=400 fnv=b89e4d5a37a11a3c
+move the step half of Ceiling2 by 256 step by step: n=400 fnv=b89e4d5a37a11a3c
+move the step half of Ceiling2 by 256 step by step and turn the step round: n=400 fnv=b89e4d5a37a11a3c
+move the corners of Ceiling2 by 256 for each corner more: n=400 fnv=b4b36b57bf03eedf
+move Ceiling2 by -256: n=400 fnv=3cae515ca9c89338
+move Ceiling2 by -256 step by step: n=400 fnv=3cae515ca9c89338
+move Ceiling2 by -256 step by step and turn the step round: n=400 fnv=3cae515ca9c89338
+move the step half of Ceiling2 by -256: n=400 fnv=eef49566321299fe
+move the step half of Ceiling2 by -256 step by step: n=400 fnv=2b2331cc5715f3a3
+move the step half of Ceiling2 by -256 step by step and turn the step round: n=400 fnv=71747c7afad09a79
+move the corners of Ceiling2 by -256 for each corner more: n=400 fnv=04287b51db876b7c
+move Ceiling2 by 1280: n=400 fnv=823c15dc6523791c
+move Ceiling2 by 1280 step by step: n=400 fnv=9e090187a477046a
+move Ceiling2 by 1280 step by step and turn the step round: n=400 fnv=df6611381043626a
+move the step half of Ceiling2 by 1280: n=400 fnv=bf967434421c887f
+move the step half of Ceiling2 by 1280 step by step: n=400 fnv=bf967434421c887f
+move the step half of Ceiling2 by 1280 step by step and turn the step round: n=400 fnv=bf967434421c887f
+move the corners of Ceiling2 by 1280 for each corner more: n=400 fnv=15bc9f20c02fe1e9
+move Ceiling2 by -128: n=400 fnv=715adbc030612859
+move Ceiling2 by -128 step by step: n=400 fnv=715adbc030612859
+move Ceiling2 by -128 step by step and turn the step round: n=400 fnv=715adbc030612859
+move the step half of Ceiling2 by -128: n=400 fnv=64b302b69f0b0fef
+move the step half of Ceiling2 by -128 step by step: n=400 fnv=4157c01757c92824
+move the step half of Ceiling2 by -128 step by step and turn the step round: n=400 fnv=35d7299bae80183a
+move the corners of Ceiling2 by -128 for each corner more: n=400 fnv=67e9fa83b5e7c828
+move the corners of the grid in <0, 0> to <4, 4> for Ceiling2: n=400 fnv=cb5223ba228108f6
+move the corners of the grid in <1, 1> to <2, 3> for Ceiling2: n=400 fnv=2b573c7cbfe0b312
+move the corners of the grid in <3, 2> to <4, 2> for Ceiling2: n=400 fnv=24acbfea821f02b9
+move Floor3 by 256: n=400 fnv=0b98a8774d510aae
+move Floor3 by 256 step by step: n=400 fnv=0b98a8774d510aae
+move Floor3 by 256 step by step and turn the step round: n=400 fnv=0b98a8774d510aae
+move the step half of Floor3 by 256: n=400 fnv=265b70ed99f40067
+move the step half of Floor3 by 256 step by step: n=400 fnv=aa89f54f429a0f73
+move the step half of Floor3 by 256 step by step and turn the step round: n=400 fnv=99c4e32a1605a46d
+move the corners of Floor3 by 256 for each corner more: n=400 fnv=69517ca1341cbe33
+move Floor3 by -256: n=400 fnv=ace9d4183283b841
+move Floor3 by -256 step by step: n=400 fnv=42afea1200354baa
+move Floor3 by -256 step by step and turn the step round: n=400 fnv=2eb3429d11291d8f
+move the step half of Floor3 by -256: n=400 fnv=be05609388eeadd4
+move the step half of Floor3 by -256 step by step: n=400 fnv=be05609388eeadd4
+move the step half of Floor3 by -256 step by step and turn the step round: n=400 fnv=be05609388eeadd4
+move the corners of Floor3 by -256 for each corner more: n=400 fnv=7a81c7824dee17b3
+move Floor3 by 1280: n=400 fnv=09253ad4bc60a7ac
+move Floor3 by 1280 step by step: n=400 fnv=09253ad4bc60a7ac
+move Floor3 by 1280 step by step and turn the step round: n=400 fnv=09253ad4bc60a7ac
+move the step half of Floor3 by 1280: n=400 fnv=495bc1dce47f03bc
+move the step half of Floor3 by 1280 step by step: n=400 fnv=5a638ced59e2617f
+move the step half of Floor3 by 1280 step by step and turn the step round: n=400 fnv=31358aa74f762600
+move the corners of Floor3 by 1280 for each corner more: n=400 fnv=d391aa646ccd2c14
+move Floor3 by -128: n=400 fnv=db098c533f430305
+move Floor3 by -128 step by step: n=400 fnv=85c246d041950983
+move Floor3 by -128 step by step and turn the step round: n=400 fnv=c0e5665a3c591dc8
+move the step half of Floor3 by -128: n=400 fnv=619895e23555ab97
+move the step half of Floor3 by -128 step by step: n=400 fnv=619895e23555ab97
+move the step half of Floor3 by -128 step by step and turn the step round: n=400 fnv=619895e23555ab97
+move the corners of Floor3 by -128 for each corner more: n=400 fnv=ededab92643be8b6
+move the corners of the grid in <0, 0> to <4, 4> for Floor3: n=400 fnv=57b89076243dd08e
+move the corners of the grid in <1, 1> to <2, 3> for Floor3: n=400 fnv=1f3ff4fafdcf8f39
+move the corners of the grid in <3, 2> to <4, 2> for Floor3: n=400 fnv=a71e7db3bdbc737c
+move Ceiling3 by 256: n=400 fnv=1184624184effa31
+move Ceiling3 by 256 step by step: n=400 fnv=a434df480023972b
+move Ceiling3 by 256 step by step and turn the step round: n=400 fnv=f4ff36e9a3002235
+move the step half of Ceiling3 by 256: n=400 fnv=deef03d856ada4ad
+move the step half of Ceiling3 by 256 step by step: n=400 fnv=deef03d856ada4ad
+move the step half of Ceiling3 by 256 step by step and turn the step round: n=400 fnv=deef03d856ada4ad
+move the corners of Ceiling3 by 256 for each corner more: n=400 fnv=dac9347104efdd1f
+move Ceiling3 by -256: n=400 fnv=18617360d1e10a77
+move Ceiling3 by -256 step by step: n=400 fnv=18617360d1e10a77
+move Ceiling3 by -256 step by step and turn the step round: n=400 fnv=18617360d1e10a77
+move the step half of Ceiling3 by -256: n=400 fnv=4f64bb94affd565d
+move the step half of Ceiling3 by -256 step by step: n=400 fnv=0e96f34899cda34e
+move the step half of Ceiling3 by -256 step by step and turn the step round: n=400 fnv=0f3d55037ec9e08e
+move the corners of Ceiling3 by -256 for each corner more: n=400 fnv=bb7de412da2999b6
+move Ceiling3 by 1280: n=400 fnv=6a9f917eba938767
+move Ceiling3 by 1280 step by step: n=400 fnv=410782e843988aa4
+move Ceiling3 by 1280 step by step and turn the step round: n=400 fnv=18b1a42accd713d6
+move the step half of Ceiling3 by 1280: n=400 fnv=3df096a53d6af132
+move the step half of Ceiling3 by 1280 step by step: n=400 fnv=3df096a53d6af132
+move the step half of Ceiling3 by 1280 step by step and turn the step round: n=400 fnv=3df096a53d6af132
+move the corners of Ceiling3 by 1280 for each corner more: n=400 fnv=db89387176350326
+move Ceiling3 by -128: n=400 fnv=8d135712bfde7c70
+move Ceiling3 by -128 step by step: n=400 fnv=8d135712bfde7c70
+move Ceiling3 by -128 step by step and turn the step round: n=400 fnv=8d135712bfde7c70
+move the step half of Ceiling3 by -128: n=400 fnv=c215ceffd1e1526c
+move the step half of Ceiling3 by -128 step by step: n=400 fnv=84b34b64fac4d693
+move the step half of Ceiling3 by -128 step by step and turn the step round: n=400 fnv=f1709a0186e7dd9d
+move the corners of Ceiling3 by -128 for each corner more: n=400 fnv=188d707e58f1a6f1
+move the corners of the grid in <0, 0> to <4, 4> for Ceiling3: n=400 fnv=400e53e2f6ec31c4
+move the corners of the grid in <1, 1> to <2, 3> for Ceiling3: n=400 fnv=066b8373627eae66
+move the corners of the grid in <3, 2> to <4, 2> for Ceiling3: n=400 fnv=7df7dd6f81081723
+cut a room: n=16 fnv=d1df4675888631ce
+cut a room and keep the floor: n=16 fnv=cd0df34122efbe09
+enlarge a room: n=16 fnv=f48dcf7969c46c2d
+enlarge a room with walls: n=16 fnv=f160867e1381ecf2
+cut a room on one side and enlarge it on another: n=16 fnv=5bbe4495392a144e
+move the floor and the ceiling of a room: n=16 fnv=82c49fad35b5609a
+split a room at <0, 0> to <2, 4>: n=16 fnv=1c0a8b28dad3d197
+split a room at <2, 0> to <4, 4>: n=16 fnv=12d3ff9b9506a357
+split a room at <0, 0> to <4, 2>: n=16 fnv=f955cb685d821136
+split a room at <0, 2> to <4, 4>: n=16 fnv=54b88a5feee9a955
+split a room at <1, 1> to <3, 3>: n=16 fnv=15688881dab6cb6f
+split a room at <0, 1> to <2, 3>: n=16 fnv=9ebded007567e674
+split a room at <0, 0> to <4, 4>: n=16 fnv=b8991da07945231d
+copy a room: n=16 fnv=c0a51d172f514029
+copy a room with all that flip rooms have: n=16 fnv=13e4fe7eee143e45
+copy a room without its objects: n=16 fnv=f7850d283f822f05
+resize a room to <1, 1> to <4, 4> and repair the portals around it: n=32 fnv=2d6c801086430617
+resize a room to <-2, 0> to <4, 3> and repair the portals around it: n=32 fnv=973f78c4008cd350
+resize a room to <0, 0> to <3, 4> and repair the portals around it: n=32 fnv=dc766a7a8292edad
+split a room at <0, 0> to <4, 2> and repair the portals around it: n=32 fnv=a732f949452d42ab
+split a room at <1, 1> to <3, 3> and repair the portals around it: n=32 fnv=886a93a185b350b1
+give the rooms around a room the portals that they lost: n=32 fnv=7c6fed19ac2bf34c
+take away the portals to other rooms: n=32 fnv=6ae3465110d8d714
+take away the portals to other rooms, which is refused: n=32 fnv=f4ae090f77266cc5
+take away the portals to other rooms of all rooms: n=32 fnv=45ea71e793e766e1

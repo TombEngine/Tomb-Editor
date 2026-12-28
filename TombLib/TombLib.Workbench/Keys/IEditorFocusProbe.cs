@@ -11,4 +11,10 @@ public interface IEditorFocusProbe
 {
     /// <summary>Gets a value that tells whether the keyboard focus is inside an editor surface now.</summary>
     bool IsEditorFocused { get; }
+
+    /// <summary>
+    /// Gets a value that tells whether the user can type text where the keyboard focus is now, so the text keeps its own keys. Only the commands that are declared
+    /// <see cref="KeyScope.OutsideText"/> ask for it.
+    /// </summary>
+    bool IsTextFocused => false;
 }

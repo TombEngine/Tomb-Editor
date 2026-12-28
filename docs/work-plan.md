@@ -28,10 +28,9 @@ As of 26 December 2026. Work from the same row can run side by side.
 | 1 | **In work:** the undo of several authors in the Toolkit | [open-work.md](open-work.md), "Code" of Tomb Editor |
 | 2 | One Windows run for all of it, then the pull requests | [windows-checks.md](windows-checks.md) |
 | 3 | Light above 1.0 on objects in the 3D view as in the game (rooms and the light at portals are built; objects need a shader change) | [feature-proposals.md](feature-proposals.md), 11 |
-| 4 | The lights of a room on moveables and on statics that are not merged, in the 3D view (merged statics and imported geometry are built, off by default) | [feature-proposals.md](feature-proposals.md), 11 |
-| 5 | The rework of `Room`, `Sector` and `RoomGeometry`, steps R0 to R6 | [geometry-plan.md](geometry-plan.md), [room-geometry-rework.md](room-geometry-rework.md) |
-| 6 | The mouse tools of the 3D view (package 7) | [code-cleanup.md](code-cleanup.md) |
-| 7 | Speed and memory | [speed-and-memory.md](speed-and-memory.md) |
+| 4 | The rework of `Room`, `Sector` and `RoomGeometry`, steps R0 to R6 | [geometry-plan.md](geometry-plan.md), [room-geometry-rework.md](room-geometry-rework.md) |
+| 5 | The mouse tools of the 3D view (package 7) | [code-cleanup.md](code-cleanup.md) |
+| 6 | Speed and memory | [speed-and-memory.md](speed-and-memory.md) |
 
 In between, when there is room: the rest of the findings of the review ([review](review/README.md)), the known faults of the texture packers ([texture-packing.md](texture-packing.md)), and other
 entries of [open-work.md](open-work.md).
@@ -50,7 +49,7 @@ Nothing here is dropped. "Waits for" says what has to happen first; "a decision"
 | Shape tools on split sectors: ramps, stairs and noise that keep the diagonal ([diagonal-halves.md](diagonal-halves.md), 13) | Designed, not queued | a decision |
 | Fog in the 3D view ([feature-proposals.md](feature-proposals.md), 6) | Not queued | a decision |
 | Water tint, shadow quality after an edit, the diagonal of a face in the 3D view ([light-of-the-3d-view.md](engine-checks/light-of-the-3d-view.md)) | Small differences. The diagonal needs a look at one lit floor in a game first | rows 3 and 4 |
-| Slide directions and illegal slopes exactly as each engine has them ([feature-proposals.md](feature-proposals.md), 13) | No date | - |
+| Illegal slopes as the engines have them; the slide directions are built ([feature-proposals.md](feature-proposals.md), 13) | No date | - |
 | The highlight of split sectors drawn in the shader, not with extra faces | An idea; the present way works | - |
 
 ### Tomb Editor

@@ -19,6 +19,12 @@ public interface ILevelDocument
     /// <summary>Gets a value that tells whether the level has changes that were not saved.</summary>
     bool HasUnsavedChanges { get; }
 
+    /// <summary>
+    /// Gets a number that is another one after each <see cref="MarkChanged"/> and each <see cref="MarkSaved"/>, so that a tool that takes its own changes back can tell whether anything else
+    /// happened to the level in the meantime.
+    /// </summary>
+    int ChangeNumber { get; }
+
     /// <summary>Gets a value that tells whether the step height of the settings applies to the level: a TombEngine level, or any level when the settings enable it for every engine.</summary>
     bool IsPreciseGeometryAllowed { get; }
 

@@ -309,7 +309,7 @@ public class ConnectedHalvesPlanTests
     {
         room.BuildGeometry();
 
-        IList<Vector3> points = room.RoomGeometry.VertexPositions;
+        IReadOnlyList<Vector3> points = room.Drawn.Positions;
         var triangles = new List<string>();
 
         for (int i = 0; i < points.Count; i += 3)
@@ -335,7 +335,7 @@ public class ConnectedHalvesPlanTests
             if (!ConnectedHalvesPlan.Apply(sector, surface, plan.MoveOf(position.X, position.Y), increment))
             {
                 bool stepHalf = region.PartAt(position).HalfOn(sector, surface) == SurfaceHalf.Step;
-                room.RaiseSectorStepWise(position.X, position.Y, surface, stepHalf, increment);
+                SectorHeights.RaiseStepWise(room, position.X, position.Y, surface, stepHalf, increment);
             }
 
             sector.FixHeights(surface);

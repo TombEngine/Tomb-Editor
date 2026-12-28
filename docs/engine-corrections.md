@@ -77,4 +77,4 @@ The owner of the suite decided these. They are not open any more:
 - TR1 has no source here, so about half of its rules rest on TRX.
 - TRNG: what NGLE writes for a negative timer, and how most of the overruns look in the game.
 - TR1 and TR2: whether the timer of a sector has a sign, as in all others.
-- TR2: trigger types, slopes and enemy zones.
+- TR2: trigger types, enemy zones, and the slides of Lara, which the editor shows by the rule of TRX and TR3.

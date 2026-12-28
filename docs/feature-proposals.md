@@ -22,7 +22,7 @@ phases and a design that the owner approves first.
 | 10 | Hide and show objects, one by one or as a named group | small, then medium | open, with two questions |
 | 11 | Lights in the 3D view as the engine shows them | medium | planned |
 | 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is built, the rest is only noted |
-| 13 | Slide directions and illegal slopes as each engine has them | small to medium | open |
+| 13 | Slide directions and illegal slopes as each engine has them | small to medium | the directions are built, the illegal slopes are open |
 
 ## 2. Export of animations and models
 
@@ -169,7 +169,7 @@ share at a portal (`PortalShadeMatcher`), so the game fades from one room to the
 because a change would alter existing levels, and the lighting mode of the 3D view shows the same.
 
 - `PortalLight` (`TombLib.Compilers/LevelData/Compilers/Lighting`) makes the vertices where rooms meet as the compiler does and runs its matcher over them. The colors of the room itself
-  (`RoomGeometry.VertexColors`) stay as they are, or the compiler would blend twice.
+  (`RoomFaces.Colors`) stay as they are, or the compiler would blend twice.
 - A change of a light also draws the edges of the neighbor rooms again, without a new light calculation for them.
 - **Left out:** the compilers also blend the vertices of imported geometry and of merged statics that lie on a portal. The view does not show the room lights on them yet.
 - **Not wanted:** light that shines through a portal into the next room. The games do not do it either.
@@ -185,17 +185,35 @@ once more on top, which adds the rest.
   value for `Object.hlsl`, the share of gray (0.25, or 0 for the engines that multiply), and `texture * light` in place of `texture * min(light, 1)` when it is 0. With the same value in
   `RoomGeometry.hlsl`, the second face of the rooms could go.
 
-**The lights of the room on objects**, with one switch, "Show room lights on objects". Today an object gets only its tint and the ambient light of the room.
+**The lights of the room on objects (built)**, with one switch, "Show room lights on objects". Without it an object gets only its tint and the ambient light of the room.
 
-- **Built:** imported geometry with "Calculate from room lights", and statics that are merged into the room. The compiler bakes their light, and the view takes the same code
+- **Merged objects:** imported geometry with "Calculate from room lights", and statics that are merged into the room. The compiler bakes their light, and the view takes the same code
   (`ObjectVertexLight`): each such object gets a mesh of its own with the light in the colors of its vertices. `RoomLitObjects` makes the light in the frames, about 4 ms in each, and an object
   keeps its old light until the new one is ready.
 - **Not exact:** the portals do not blend these objects, and in the classic engines a vertex of imported geometry at the same place as one of the room or of another object is joined with it
   by the build and takes its light. TR5: the build writes the light of these objects to fields that are not in a TR5 file, so they should be black there; the view shows the light as meant.
-- **Next:** moveables, and statics of TombEngine whose mesh is lit by normals. Each engine picks the lights in its own way: TR4 takes all of the room, TombEngine the strongest eight nearby, TRX
-  the brightest one in TR1 and TR2 and the sun with the brightest bulb in TR3. Other statics of TR4 get no light of the room.
+- **Moveables, and statics of TombEngine whose mesh is lit by normals:** the game lights these while it runs, each engine in its own way. `LightRules.ObjectLighting` names the class for it
+  (`TombLib.Data/LevelData/Lighting/Objects`), `GameVertexLight` makes the light of the vertices, and the rest is as for merged objects. An object is lit again only when it, the ambient
+  light or a light that lights it changes. Read in the sources of tomb4, tomb5, TRX and TombEngine:
+
+  | Engine | Lights that count | How |
+  |---|---|---|
+  | TR1, TR2 (TRX) | the brightest bulb of the room | measured at the center of the object, gray, half strength at half of the outer range, soft around the object |
+  | TR3 (TRX) | the last sun and the brightest bulb; every other bulb in reach raises the ambient light | a bulb reaches twice its range; TR3X shows the light of the room, the sun and the brightest bulb at half, as the PlayStation game does (the default of its "Lighting model"), TR3 on the PC in full; in both, the bulbs raise the ambient light by half of their strength; before that, the bulb is cut at 2.0 |
+  | TR4, TRNG | all of the room that reach the object | for each vertex, as if each mesh stood at the center of the object; a point light counts twice; the cone has a hard edge at the outer angle; from slot 108 (`GAME_PIECE1`) on, spotlights count twice too and point lights also raise the ambient light |
+  | TR5 | as TR4 | once for each mesh; the file has no intensity but for shadow bulbs; point lights are soft around the object, the sun has 3/4 |
+  | TombEngine | the strongest eight of the room and of the rooms up to two portals away, the sun of the own room only | the intensity counts twice, one light gives 2.0 at most; tint and vertex colors multiply all of it |
+
+  Shadow bulbs take from the ambient light in TR4, TR5 and TombEngine. Fog bulbs give no light. A mesh with vertex colors, a moveable of a classic engine with a tint of its own, and a static
+  mesh that is not merged of any other engine than TombEngine get no light of the room lights. An intensity
+  above the highest one that the game gets (`LightRules.MaxFileIntensity`: 4.0, and 8.0 for the shadow bulbs of TR5) counts as that one; TombEngine has no limit, and TRX cuts TR3 at 4.0.
+- **Not exact for them:** TombEngine lights each pixel, the view each vertex. The first frame of the first animation counts, and Lara is measured 512 units above her position from TR3 to TR5. Light above 2.0
+  is cut. The room is the one of the object, not the one that its center is in, and the rooms around are taken unflipped. Left out: the fade over time, water, distance fog, sheen,
+  cast shadows and ambient occlusion. The old games TR1 to TR3 were not read (TRX stands for them), and neither was TRNG (tomb4 stands for it).
 - **Off by default**, by measurement (processor time, a room of 20 x 20 sectors with 8 lights, a busy machine). With 100 merged statics of 300 vertices a frame took 1.3 ms and not 1.0, and a
-  frame while a light is dragged 6.8 ms and not 2.3; the objects followed about 60 frames later. With 1000 of them the light needed more than 500 frames. Faster
+  frame while a light is dragged 6.8 ms and not 2.3; the objects followed about 60 frames later. With 1000 of them the light needed more than 500 frames. With 50
+  moveables (22500 vertices) a frame took 0.4 to 0.5 ms and not 0.2, and 4.6 to 5.1 ms and not 0.2 while a light is dragged; they followed 3 to 9 frames later.
+  To look for changed lights in 1000 rooms in a row with 8 lights each takes 1.4 ms of a frame, and 1.7 ms for TombEngine, which looks into the rooms around too. Faster
   would be: only the vertices that the changed light reaches, as `LitRoomState` does it for rooms, and one draw for all lit objects.
 
 ## 12. The gizmo
@@ -210,19 +228,29 @@ The switch between the axes of the world and those of the object is built. **Onl
 
 ## 13. Slide directions and illegal slopes
 
-The arrows of "Draw slide directions" and the tint of "Draw illegal slopes" are to follow
-the engines and not an estimate. Read in the sources so far:
+**Built: the directions.** The arrows of "Draw slide directions" (`SlideDirections` in TombLib.Data) follow the engines and not an estimate.
+They are read from the collision that the compiler writes (`RoomSectorShape`), not from the drawn floor:
 
-- **When she slides.** TR3, TR4, TR5 and TRX: more than two clicks along X or along Z, each for itself (`TestLaraSlide`, `Lara_Col_TestSlide`; TRX
-  leaves swamps out). Tomb Engine: a plane of 36 degrees or more. The editor has both rules (`SectorSurface.IsSlide`). TR1, TR2 and TRNG are to be read.
+- **When she slides.** TR3, TR4, TR5, the tomb4.exe under TRNG, and TRX: more than two clicks along X or along Z, each for itself (`TestLaraSlide`,
+  `Lara_Col_TestSlide`). Tomb Engine: a plane of 36 degrees or more. TRX and Tomb Engine leave quicksand out.
 - **Which way.** All of them choose one of four directions by the steeper axis, and X wins when both are equal. TR3, TR4, TR5 and TRX compare the exact
-  tilts in clicks. Tomb Engine rounds them to whole sectors first (`GetSurfaceTilt`).
-- **The fault.** For the old engines the editor compares rounded normals (`Sector.GetSlopeDirection`), so two different tilts often look equal and it
-  shows X. By calculation, 42 of the 280 steep slopes up to 16 clicks along X and Z get a wrong arrow, for example 4 clicks along X and 5 along Z.
-  With the tilts of the triangle in whole clicks, one function serves the old engines and TRX, and one Tomb Engine.
-- **Illegal slopes** (`Room.IsIllegalSlope`) are a rule of the editor's own, with no function of an engine behind it. To be compared with what
-  the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
-- Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
+  tilts in clicks. Tomb Engine rounds them to whole sectors first (`GetSurfaceTilt`), with single precision, so that 5 clicks along X and 6 along Z
+  count as alike there.
+- **What the level file does to a slope.** The classic level file has each corner in whole clicks, one step for both ends of a diagonal (so a half that
+  is drawn flat beside a slope tilts too), and in TR1 and TR2 one slope for the whole sector. A triangle that a diagonal step raises so far that its
+  lowest corner is two clicks over the height of the sector is flat for Lara in TR3, TR4, TR5 and TRX. The arrows show all of it.
+- **Not proven.** TR1 and TR2 themselves (the rule there is that of TRX and TR3), and that the original TRNG library leaves the function of TR4 as it is.
+- Left: a few slopes in a game ([windows-checks.md](windows-checks.md)).
+
+**Open: illegal slopes** (`IllegalSlopes`). They use the same directions, but where she is held up is a rule of the editor's own, with no function of an
+engine behind it. It reads the drawn heights, without ghost blocks. **In TR1 and TR2 marks can be missing on folded floors and diagonal steps**: the
+direction is that of the one slope that the level file has for the sector, and the drawn corners at that side can show no step where she stops. An
+example is a diagonal step with the corners XnZp 768, XpZp 2304, XpZn 0 and XnZn 1536 beside a flat floor at 1280 toward the higher X: she slides
+there and stops at a step of 5 clicks. Measured for TR2 against a check of the compiled shapes: in 160 rooms with everything 1102 marks went away with
+the new directions, 63 of them where she is held up, and in 200 rooms of whole clicks 1430, 54 of them where she is held up. Marks on places that do
+not hold her fell from 1330 to 297 and from 1635 to 303. To be compared with what the engines do when Lara slides against something, diagonal
+steps, detached halves and portals included. The other questions about steep floors (`SectorSurface.HasSlope`, `SurfaceTriangle.IsSteep`,
+`MovementRules`) still judge the drawn heights, so between two and two and a half clicks they say steep where a classic level file has two clicks.
 
 ## Other improvements for level designers
 

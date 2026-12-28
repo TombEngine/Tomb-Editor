@@ -35,8 +35,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **Another level file in the level settings** (typed or chosen there, not with Save as) leaves the other paths as they are, so files
   that are stored relative to the level are missing at the next open, and an existing file at a typed path is replaced without a
   question. `LevelFileMove` could run when the settings are applied. The owner decides.
-- **Autosaves of a damaged level.** After it is opened and edited, its autosaves push out the older whole backups after ten rounds. The
-  message about the damage does not say so (`AutoSaveBackups.DeleteOldest`).
 - **WadTool: a damaged reference project is reported at every start.** "Unload reference project" is greyed out then, because it needs a
   loaded one. Loading another project ends it (`WadToolCommandContributor.cs`).
 - **A `.prj` handed to a running Tomb Editor.** The window comes to the front and the file is dropped without a message. Old.
@@ -47,12 +45,12 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   the level settings and in no room. Old, the same in `develop`.
 - **After Save as into a copy of the level folder** the watcher of changed files stays on the files of the old folder until the settings
   or a resource list change (`LevelFileWatcher`).
-- **Paste can lose an object.** `Prj2Writer.SaveToPrj2OnlyObjects` gives each object an id of its room and 22 bits of
-  its hash code; when two objects of a room agree, `Prj2Loader.LoadFromPrj2OnlyObjects` keeps the first only. A counter
-  instead of the hash code would do, but the loader also finds trigger targets in the level by that id.
-- **`Room.IsIllegalSlope`** (TombLib.Data) compares a slope with the stored corners of the next sector, so beside a
+- **`IllegalSlopes`** (TombLib.Data) compares a slope with the stored corners of the next sector, so beside a
   detached diagonal half it reads the wrong heights. Only the tint of illegal slopes in the 3D view reads it.
-- **A diagonal step whose halves do not cross can open more of a floor or ceiling portal than it meets.** `Room.MatchPortalSurfaces`
+- **Flip rooms and rooms two portals away can keep old colors, slide arrows and marks of illegal slopes** in the 3D view.
+  `Panel3D.InvalidateRoomAndNeighbours` renews the rooms directly beyond the portals of a changed room, but not the flip rooms of the
+  room and its neighbors, and the color of a floor can come from a room two open portals below. Edits of the geometry have the same gap.
+- **A diagonal step whose halves do not cross can open more of a floor or ceiling portal than it meets.** `PortalConnections`
   takes the nearer half at each corner for itself, so corners of both halves together count as a triangle or as the whole sector. A main
   half that has only its own corner in the plane of the portal, over a flat step half in it, opens both triangles; with heights of 0 and 1
   click there are 64 such shapes (8 for each split, on the floor and the ceiling). The drawn faces and the collision of the raised half are
@@ -68,8 +66,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
 - **A merge of rooms can cut a trigger or a floor portal that lies over a border wall.** `RoomMerge.IsSectorOfRoom` compares the position of
   the wall in its room with the areas of the other rooms in the level. So it depends on the position of the rooms whether the part over
   the wall stays.
-- **The crop asks about portals and triggers although none goes**, for every room with a portal in a wall whose wall
-  stays (`RoomResize.RemovesPortalsOrTriggers`).
 - **The rotate tool records the undo of the selected room**, not of the room whose sectors turn (`SectorGestures.Turn`). The click of the 3D
   view turns sectors of the selected room only, so nobody sees it until another caller names another room. The turn and the mirror of the
   texture of a face do the same (`FaceTextureClicks.Replace`).
@@ -104,7 +100,6 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   that a file is missing.
 - **Splitting a room names its flip room with an unbalanced ")"**: "Room 5 Split from Hall)", while the base room is called
   "Room 5 (split from Hall)" (`RoomSplitting.Split`).
-- **A room that is resized past a wall portal keeps the portal inside the room** (`RoomResize`).
 - **Import of old levels**: the trigger of a flyby keeps the number of its sequence, which the import takes for the id
   of an object, so it can end up at another object or at none, and only some of these are reported. The names that a
   conversion to Tomb Engine gives to objects can be those of another slot. A texture animation with speed 0 moves after
@@ -113,7 +108,7 @@ Wrong behavior that was found and not fixed. Paths are relative to the repositor
   right: the atlas of the animation is exactly the frame, and faces that leave out 0.6 pixels at each edge still go from edge to edge of it, on a
   static mesh as in a room (`ScrollingWadTextureTests`). The engine draws both in the same way. The cause is not known; it needs the level or the wad.
 - **The first press that adds a split to a wall with a portal starts at the wrong height when the two rooms do not lie at the same height**
-  (`Room.IsFloorSplitInVoid` and `IsCeilingSplitInVoid` take the height of the room behind the portal away, but the split belongs to
+  (`ExtraSplits.IsFloorSplitInVoid` and `IsCeilingSplitInVoid` take the height of the room behind the portal away, but the split belongs to
   this room). The split then lies below the floor or above the ceiling and is not seen until it is moved far enough.
 - **A merge of rooms counts walls as overlap**, so it asks about rooms that share only inner walls, and a wall inside the first room wins
   over a floor of the next one (`RoomMerge.AddSectors`).
@@ -312,7 +307,7 @@ The numbers are the points of the seventh Windows run, unless another run is nam
   `LevelAutoSave.cs` lies at the root of the project.
 - Nothing checks in Debug that the state services are called on the UI thread.
 - `PaletteViewModel` keeps the colors of the last texture palette and nobody reads them; `PaletteGridFeed` has the copy that is used.
-- `RoomGeometry.Build(useLegacyCode: true)` throws for a sector without an extra floor split. Only the PRJ import calls
+- `RoomFaceBuilder.Build` with `useLegacyCode: true` throws for a sector without an extra floor split. Only the PRJ import calls
   it, whose sectors always have one.
 - **Follow-ups of the command palette:** the one-time changes of key bindings exist twice (`TombEditor/Commands/KeyBindingMigrations.cs` and
   `TombIDE/TombIDE/Hosting/KeyBindingMigrations.cs`; the shared part belongs in `TombLib.Workbench/Keys/SharedKeyBindingOverrideStore.cs`), and their
@@ -362,8 +357,8 @@ references](agents) list; the entries below are wider than one command.
 - Both level compilers start and end alike (the check for a wad, the game limits, the statistics) and prepare items in
   the same way up to the structures they write.
 - Portal and ghost block properties of `Sector` have no nullable annotations.
-- Room.cs, Sector.cs and RoomGeometry.cs are the next large files. The plan for them, and for decals, divided faces, sculpting, painting and brushes, is [geometry-plan.md](geometry-plan.md); the details of the rework are in
-  [room-geometry-rework.md](room-geometry-rework.md). The rework can begin; the features are on hold without a date. The first of these features also credits Jujumanjiji in the About window, `README.md` and the patch notes (section 11 of the plan). The level loaders stay as they are.
+- The rework of Room.cs, Sector.cs and RoomGeometry.cs is done. The plan for decals, divided faces, sculpting, painting and brushes is [geometry-plan.md](geometry-plan.md); the details of the rework are in
+  [room-geometry-rework.md](room-geometry-rework.md). The features are on hold without a date. The first of these features also credits Jujumanjiji in the About window, `README.md` and the patch notes (section 11 of the plan). The level loaders stay as they are.
 - To try in a game before divided faces are built ([geometry-plan.md](geometry-plan.md), section 12): a compiled TombEngine level in which a face with a scrolling texture shows only a part of it. Does the part scroll like the whole?
 - Edges that Lara can grab (attractors, #729) are for later: they need the engine first, and they would also make edges of brushes and divided sectors grabbable. The review of the old branch and
   the plan are in [attractors.md](attractors.md).

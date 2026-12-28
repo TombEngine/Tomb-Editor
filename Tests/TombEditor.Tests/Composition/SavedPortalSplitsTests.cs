@@ -146,5 +146,5 @@ public class SavedPortalSplitsTests
     }
 
     private static string[] Describe(Room room)
-        => [.. room.RoomGeometry.VertexRangeLookup.Select(entry => $"{entry.Key.Position} {entry.Key.Face} at {string.Join(" ", Enumerable.Range(entry.Value.Start, entry.Value.Count).Select(i => room.RoomGeometry.VertexPositions[i]))} texture {room.RoomGeometry.TriangleTextureAreas[entry.Value.Start / 3].TexCoord1.Y}").Order(StringComparer.Ordinal)];
+        => [.. room.Plain.Faces.Select(face => $"{face.Id} {string.Join(" ", Enumerable.Range(face.FirstVertex, face.VertexCount).Select(i => $"{room.Plain.Positions[i]} {room.Plain.TextureCoordinates[i]}"))}").Order(StringComparer.Ordinal)];
 }

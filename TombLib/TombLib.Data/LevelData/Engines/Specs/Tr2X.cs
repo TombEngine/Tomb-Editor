@@ -33,7 +33,8 @@ internal static class Tr2X
             HasBeetle = true,
             HasTriggerTriggerer = true,
             HasMineCart = true,
-            HasTriangles = true
+            HasTriangles = true,
+            HasSlidesInQuicksand = false
         },
 
         Lara = Tr2.Spec.Lara with
