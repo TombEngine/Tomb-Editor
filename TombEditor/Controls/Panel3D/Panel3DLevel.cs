@@ -9,6 +9,7 @@ using TombEditor.Rendering;
 using TombEditor.Selection;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting.Fog;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.WPF.Controls.Rendering;
@@ -123,7 +124,20 @@ internal partial class Panel3D
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
             crosshairScale: ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
-            animationTime: animationTime);
+            animationTime: animationTime,
+            fog: CreateFog(selection.Room!, mode));
+    }
+
+    // The fog shows the light of the game, so only the lighting mode has it. The distance needs a camera that stands where the one of the game can.
+    private SceneFog? CreateFog(Room selectedRoom, EditorMode mode)
+    {
+        if (mode != EditorMode.Lighting || !(ShowFogBulbs || ShowDistanceFog))
+            return null;
+
+        bool isGameView = _displayedInFlight || _viewport.CameraPreview != CameraPreviewType.None;
+        var switches = new FogSwitches(ShowFogBulbs, ShowDistanceFog);
+
+        return SceneFog.Create(_document.Value.Level, selectedRoom.IsAlternate, LevelFog.Unknown, switches, _displayedCameraPosition, isGameView);
     }
 
     private void InvalidateRoom(Room? room)

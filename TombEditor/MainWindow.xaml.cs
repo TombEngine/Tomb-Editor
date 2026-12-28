@@ -445,6 +445,8 @@ internal partial class MainWindow : Window, IShellCommands
         _panel3D.ShowLightingWhiteTextureOnly = settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
         _panel3D.ShowRealTintForObjects = settings.Get(ViewportSettings.ShowRealTintForObjects);
         _panel3D.ShowRoomLightsOnObjects = settings.Get(ViewportSettings.ShowRoomLightsOnObjects);
+        _panel3D.ShowFogBulbs = settings.Get(ViewportSettings.ShowFogBulbs);
+        _panel3D.ShowDistanceFog = settings.Get(ViewportSettings.ShowDistanceFog);
         _panel3D.ShowFlyModeCrosshair = settings.Get(ViewportSettings.ShowFlyModeCrosshair);
 
         _panel3D.Invalidate();

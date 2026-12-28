@@ -112,7 +112,9 @@
             "ToggleFlyMode": "Toggle fly mode",
             "DrawWhiteTextureLightingOnly": "Draw untextured in lighting mode",
             "ShowRealTintForObjects": "Show real tint for objects",
-            "ShowRoomLightsOnObjects": "Show room lights on objects"
+            "ShowRoomLightsOnObjects": "Show room lights on objects",
+            "ShowFogBulbs": "Show fog bulbs",
+            "ShowDistanceFog": "Show distance fog"
         },
 
         "RoomsMenu": {

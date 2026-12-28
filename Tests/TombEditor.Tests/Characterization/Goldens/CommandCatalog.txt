@@ -1,4 +1,4 @@
-commands: 350
+commands: 352
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -300,7 +300,9 @@ SharpRandomFloorDown | Geometry | Sharp random floor down | Ctrl+Alt+F[70]
 SharpRandomFloorUp | Geometry | Sharp random floor up | Ctrl+Alt+E[69]
 ShowCommandPalette | General | Command palette... | Ctrl+Shift+P[80]
 ShowContentBrowser | Windows | Show content browser | -
+ShowDistanceFog | View | Show distance fog | -
 ShowFlybyTimeline | Windows | Flyby timeline | -
+ShowFogBulbs | View | Show fog bulbs | -
 ShowImportedGeometryBrowser | Windows | Show imported geometry browser | -
 ShowItemBrowser | Windows | Show item browser | -
 ShowItemProperties | Windows | Show item properties | -
@@ -409,6 +411,8 @@ View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
 View > Animate textures [AnimateTextures]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
+View > Show fog bulbs [ShowFogBulbs]
+View > Show distance fog [ShowDistanceFog]
 Rooms > New room > New room up [NewRoomUp]
 Rooms > New room > New room down [NewRoomDown]
 Rooms > New room > New room left [NewRoomLeft]
@@ -556,6 +560,8 @@ BilinearFilter | BilinearFilter | Toggle | flag viewport.bilinearFilter
 DrawWhiteLighting | DrawWhiteTextureLightingOnly | Toggle | flag viewport.showLightingWhiteTextureOnly
 DrawStaticTint | ShowRealTintForObjects | Toggle | flag viewport.showRealTintForObjects
 DrawRoomLightsOnObjects | ShowRoomLightsOnObjects | Toggle | flag viewport.showRoomLightsOnObjects
+DrawFogBulbs | ShowFogBulbs | Toggle | flag viewport.showFogBulbs
+DrawDistanceFog | ShowDistanceFog | Toggle | flag viewport.showDistanceFog
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections

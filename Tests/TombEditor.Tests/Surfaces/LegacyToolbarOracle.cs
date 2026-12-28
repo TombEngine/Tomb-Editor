@@ -113,7 +113,7 @@ internal sealed class LegacyToolbarOracle : IDisposable
     // ----- ToolbarEnableRules -----
 
     private static bool HasRule(string command) => command is "Undo" or "Redo" or "Copy" or "StampObject" or "Paste"
-        or "ResetCamera" or "ToggleFlipMap" or "AddBoxVolume" or "AddSphereVolume" or "AddSprite";
+        or "ResetCamera" or "ToggleFlipMap" or "AddBoxVolume" or "AddSphereVolume" or "AddSprite" or "ShowFogBulbs" or "ShowDistanceFog";
 
     private void AttachRule(ButtonBase button, string command)
     {
@@ -172,6 +172,15 @@ internal sealed class LegacyToolbarOracle : IDisposable
 
             case "AddSprite":
                 button.IsEnabled = workspace.Level is { } level && level.Settings.GameVersion.Native() <= Game.TR2;
+                break;
+
+            // The switches of the fog came after the old program.
+            case "ShowFogBulbs":
+                button.IsEnabled = workspace.Level is { } fogLevel && fogLevel.Settings.GameVersion.Native() >= Game.TR4;
+                break;
+
+            case "ShowDistanceFog":
+                button.IsEnabled = workspace.Level is { } farLevel && farLevel.Settings.GameVersion != Game.TR5;
                 break;
         }
     }
