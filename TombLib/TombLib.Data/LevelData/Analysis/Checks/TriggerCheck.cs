@@ -24,7 +24,13 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class TriggerCheck : ILevelCheck
 {
-    private static readonly FindingFormat s_leftOut = new("Triggers.LeftOut", "The compiler leaves out the trigger '{0}': {1} does not have its type or its target, or one of its values does not fit them.");
+    private static readonly FindingFormat s_leftOut = new("Triggers.LeftOut", "The compiler leaves out the trigger '{0}': {1} does not take {2}.");
+    private static readonly FindingFormat s_invalidType = new("Triggers.InvalidType", "the trigger type {0}");
+    private static readonly FindingFormat s_invalidTargetType = new("Triggers.InvalidTargetType", "the target type {0}");
+    private static readonly FindingFormat s_invalidTarget = new("Triggers.InvalidTarget", "its target ({0})");
+    private static readonly FindingFormat s_invalidTimer = new("Triggers.InvalidTimer", "its timer ({0})");
+    private static readonly FindingFormat s_invalidExtra = new("Triggers.InvalidExtra", "its extra value ({0})");
+    private static readonly FindingFormat s_noValue = new("Triggers.NoValue", "none");
     private static readonly FindingFormat s_replaceIt = new("Triggers.ReplaceIt", "Replace it with a trigger that the engine has, or delete it.");
     private static readonly FindingFormat s_noEventSet = new("Triggers.NoEventSet", "The trigger '{0}' runs an event set that the level does not have, so the compiler leaves it out.");
     private static readonly FindingFormat s_nameEventSet = new("Triggers.NameEventSet", "Name an event set that the level has, or delete the trigger.");
@@ -62,10 +68,10 @@ public sealed class TriggerCheck : ILevelCheck
     {
         foreach (TriggerInstance trigger in room.Triggers)
         {
-            if (!NgParameterInfo.TriggerIsValid(settings, trigger))
+            if (NgParameterInfo.FindInvalidPart(settings, trigger) is { } part)
             {
                 yield return new LevelFinding(CheckId, LevelFindingSeverity.Error, room, trigger.Area.Start,
-                    s_leftOut.With(trigger, settings.GameVersion), s_replaceIt) { Object = trigger };
+                    s_leftOut.With(trigger, settings.GameVersion, Describe(part, trigger)), s_replaceIt) { Object = trigger };
             }
             else if (trigger.TargetType is TriggerTargetType.VolumeEvent or TriggerTargetType.GlobalEvent && TriggerEventSets.IndexOf(settings, trigger) < 0)
             {
@@ -113,6 +119,18 @@ public sealed class TriggerCheck : ILevelCheck
             }
         }
     }
+
+    private static FindingText Describe(TriggerPart part, TriggerInstance trigger) => part switch
+    {
+        TriggerPart.TriggerType => s_invalidType.With(trigger.TriggerType),
+        TriggerPart.TargetType => s_invalidTargetType.With(trigger.TargetType),
+        TriggerPart.Target => s_invalidTarget.With(ValueOf(trigger.Target)),
+        TriggerPart.Timer => s_invalidTimer.With(ValueOf(trigger.Timer)),
+        _ => s_invalidExtra.With(ValueOf(trigger.Extra))
+    };
+
+    private static object ValueOf(ITriggerParameter? value)
+        => value ?? (object)(FindingText)s_noValue;
 
     // The values of a trigger that its action would use and that the setup trigger of the sector overrides, in words: what the trigger has and what the game uses.
     private static List<FindingText> OverriddenValues(TriggerInstance setup, TriggerInstance trigger, LevelSettings settings)

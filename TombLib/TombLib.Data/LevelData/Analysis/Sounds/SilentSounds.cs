@@ -17,8 +17,10 @@ public static class SilentSounds
     private const int MaxNamedSounds = 10;
 
     private static readonly FindingFormat s_unknown = new("Sounds.Unknown", "{0} selected sounds are left out of the level, because no loaded sound catalog has them: {1}.");
+    private static readonly FindingFormat s_unknownOne = new("Sounds.UnknownOne", "The selected sound {0} is left out of the level, because no loaded sound catalog has it.");
     private static readonly FindingFormat s_checkCatalogs = new("Sounds.CheckCatalogs", "Check the sound catalogs in the level settings.");
     private static readonly FindingFormat s_missing = new("Sounds.MissingSamples", "{0} of the {1} selected sounds are left out of the level, because none of their samples were found: {2}.");
+    private static readonly FindingFormat s_missingOne = new("Sounds.MissingSamplesOne", "1 of the {0} selected sounds is left out of the level, because none of its samples were found: {1}.");
     private static readonly FindingFormat s_checkFolders = new("Sounds.CheckFolders", "Check the sound sample folders in the level settings.");
 
     /// <summary>Finds the selected sounds of a level that are silent.</summary>
@@ -43,7 +45,9 @@ public static class SilentSounds
         if (unknown.Count == 0)
             return null;
 
-        return (s_unknown.With(unknown.Count, FindingText.List(unknown.Select(static id => "#" + id), MaxNamedSounds)), s_checkCatalogs);
+        FindingText names = FindingText.List(unknown.Select(static id => "#" + id), MaxNamedSounds);
+
+        return (unknown.Count == 1 ? s_unknownOne.With(names) : s_unknown.With(unknown.Count, names), s_checkCatalogs);
     }
 
     // A sound with no samples at all in its catalog is silent on purpose, so only sounds that name samples count.
@@ -57,6 +61,8 @@ public static class SilentSounds
         if (missing.Count == 0)
             return null;
 
-        return (s_missing.With(missing.Count, withSamples.Count, FindingText.List(missing.Select(static sound => "#" + sound.Id + " " + sound.Name), MaxNamedSounds)), s_checkFolders);
+        FindingText names = FindingText.List(missing.Select(static sound => "#" + sound.Id + " " + sound.Name), MaxNamedSounds);
+
+        return (missing.Count == 1 ? s_missingOne.With(withSamples.Count, names) : s_missing.With(missing.Count, withSamples.Count, names), s_checkFolders);
     }
 }

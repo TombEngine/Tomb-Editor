@@ -18,7 +18,9 @@ public static class UnheardSounds
     private const int MaxNamedSounds = 20;
 
     private static readonly FindingFormat s_notSelected = new("Sounds.NotSelected", "The animations of the placed objects play {0} sounds that the level does not select, so the game is silent there: {1}.");
+    private static readonly FindingFormat s_notSelectedOne = new("Sounds.NotSelectedOne", "The animations of the placed objects play a sound that the level does not select, so the game is silent there: {0}.");
     private static readonly FindingFormat s_withoutSamples = new("Sounds.WithoutSamples", "{0} selected sounds have no sample in their sound catalog, so the game plays nothing for them: {1}.");
+    private static readonly FindingFormat s_withoutSamplesOne = new("Sounds.WithoutSamplesOne", "The selected sound {0} has no sample in its sound catalog, so the game plays nothing for it.");
 
     /// <summary>Finds the sounds that the animations of placed moveables play, that a loaded catalog has with samples, and that the level does not select.</summary>
     /// <param name="level">The level.</param>
@@ -54,7 +56,12 @@ public static class UnheardSounds
         Dictionary<int, WadSoundInfo> known = settings.GlobalSoundMap.Where(static sound => sound.Samples.Count > 0).DistinctBy(static sound => sound.Id).ToDictionary(static sound => sound.Id);
         string[] missing = [.. players.Where(entry => known.ContainsKey(entry.Key)).Select(entry => $"#{entry.Key} {known[entry.Key].Name} ({string.Join(", ", entry.Value)})")];
 
-        return missing.Length == 0 ? null : s_notSelected.With(missing.Length, FindingText.List(missing, MaxNamedSounds));
+        return missing.Length switch
+        {
+            0 => null,
+            1 => s_notSelectedOne.With(missing[0]),
+            _ => s_notSelected.With(missing.Length, FindingText.List(missing, MaxNamedSounds))
+        };
     }
 
     /// <summary>Finds the selected sounds that have no sample in the catalog that the level takes them from.</summary>
@@ -65,6 +72,11 @@ public static class UnheardSounds
         HashSet<int> selected = [.. settings.SelectedSounds];
         string[] empty = [.. settings.GlobalSoundMap.Where(sound => selected.Contains(sound.Id) && sound.Samples.Count == 0).OrderBy(static sound => sound.Id).Select(static sound => $"#{sound.Id} {sound.Name}")];
 
-        return empty.Length == 0 ? null : s_withoutSamples.With(empty.Length, FindingText.List(empty, MaxNamedSounds));
+        return empty.Length switch
+        {
+            0 => null,
+            1 => s_withoutSamplesOne.With(empty[0]),
+            _ => s_withoutSamples.With(empty.Length, FindingText.List(empty, MaxNamedSounds))
+        };
     }
 }

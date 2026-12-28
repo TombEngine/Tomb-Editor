@@ -16,7 +16,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <remarks>
 /// A face with the invisible texture is left out on purpose and passes, and so does a hidden room, which the compilers do not write. A room is one finding, so
 /// a level that is not textured yet does not bury the other problems. The face of a portal passes when the other room draws the same surface with a double-sided texture. In a room with an
-/// imported geometry the finding is an information, since the geometry can be all that the room shows.
+/// imported geometry and few textured faces the finding is an information, since the geometry can be all that the room shows.
 /// <para>
 /// A level can have a default texture, which each face gets that the geometry adds (<see cref="LevelSettings.DefaultTexture"/>). In a new level it is the white placeholder
 /// (<see cref="PlaceholderTexture"/>), and a face that still has it was never textured; where the default texture is another one, or none, the face got the picture by choice and passes. Another default texture is one that the builder chose, and a face that has it may be meant so: those faces are one
@@ -99,9 +99,9 @@ public sealed class UntexturedCheck : ILevelCheck
         if (untextured.Count + blank.Count == 0)
             return [];
 
-        // The geometry can be the look of the room, and its own faces only the collision.
-        bool hasGeometry = room.Objects.Any(static instance => instance is ImportedGeometryInstance { Model: not null });
-        LevelFindingSeverity missing = hasGeometry ? LevelFindingSeverity.Information : LevelFindingSeverity.Warning;
+        // The geometry can be the look of the room, and its own faces only the collision. Where most faces are textured, they are the look, and the geometry only stands in the room.
+        bool isShownByGeometry = textured < untextured.Count && room.Objects.Any(static instance => instance is ImportedGeometryInstance { Model: not null });
+        LevelFindingSeverity missing = isShownByGeometry ? LevelFindingSeverity.Information : LevelFindingSeverity.Warning;
 
         if (textured == 0)
         {

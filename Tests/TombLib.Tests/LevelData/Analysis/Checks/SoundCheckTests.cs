@@ -21,7 +21,7 @@ public class SoundCheckTests
         LevelFinding finding = Findings(level).Single();
 
         Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
-        StringAssert.Contains(finding.Message.ToString(), "play 1 sounds");
+        StringAssert.Contains(finding.Message.ToString(), "play a sound that the level does not select");
         StringAssert.Contains(finding.Message.ToString(), "#11 SOUND_11 (" + TombLib.Wad.Catalog.TrCatalog.GetMoveableName(TRVersion.Game.TombEngine, Block) + ")");
 
         level.Settings.SelectedSounds.Add(11);

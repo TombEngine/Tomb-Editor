@@ -68,6 +68,17 @@ public class UntexturedCheckTests
     }
 
     [TestMethod]
+    public void AHoleInATexturedRoomStaysAWarning_AlsoWithAnImportedGeometryInTheRoom()
+    {
+        Level level = OneRoom(out RoomBuilder room);
+        FaceTextures.Fill(level);
+        _ = room.Add(new ImportedGeometryInstance { Model = new ImportedGeometry() });
+        room.Room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, TextureArea.None);
+
+        Assert.AreEqual(LevelFindingSeverity.Warning, new UntexturedCheck().Run(level).Single().Severity);
+    }
+
+    [TestMethod]
     public void AFaceThatIsInvisibleOnPurposePasses_AndATextureLeftOnAFaceThatIsNotDrawnDoesNotCount()
     {
         Level level = OneRoom(out RoomBuilder room);

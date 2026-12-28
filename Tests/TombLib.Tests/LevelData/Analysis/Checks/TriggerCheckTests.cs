@@ -35,6 +35,28 @@ public class TriggerCheckTests
         Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
         Assert.AreEqual(new VectorInt2(2, 2), finding.Sector);
         StringAssert.Contains(finding.Message.ToString(), "leaves out");
+        StringAssert.EndsWith(finding.Message.ToString(), ": TR4 does not take the trigger type ConditionNg.");
+    }
+
+    [TestMethod]
+    public void ATriggerThatIsLeftOutNamesTheValueThatTheEngineDoesNotTake()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TR4);
+        TriggerInstance trigger = rig.Add(TriggerTargetType.VolumeEvent);
+
+        void AssertNames(string value)
+            => StringAssert.EndsWith(rig.Run().Single().Message.ToString(), ": TR4 does not take " + value + ".");
+
+        AssertNames("the target type VolumeEvent");
+
+        trigger.TargetType = TriggerTargetType.Camera;
+        trigger.Target = null;
+        AssertNames("its target (none)");
+
+        trigger.TargetType = TriggerTargetType.FinishLevel;
+        trigger.Target = new TriggerParameterUshort(1);
+        trigger.Extra = new TriggerParameterUshort(3);
+        AssertNames("its extra value (3)");
     }
 
     [TestMethod]

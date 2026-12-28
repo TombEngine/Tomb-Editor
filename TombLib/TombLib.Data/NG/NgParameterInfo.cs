@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.Triggers;
 using TombLib.Utils;
 
 namespace TombLib.NG
@@ -323,19 +324,31 @@ namespace TombLib.NG
         public static NgParameterRange GetPluginRange(LevelSettings levelSettings)
             => new(levelSettings.GetPluginRange(), NgParameterKind.PluginEnumeration);
 
+        /// <summary>Gets whether the engine of a level has a trigger with these values. The compiler leaves out one that it does not have.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="trigger">The trigger.</param>
+        /// <returns><see langword="true"/> if the trigger is written.</returns>
         public static bool TriggerIsValid(LevelSettings levelSettings, TriggerInstance trigger)
+            => FindInvalidPart(levelSettings, trigger) is null;
+
+        /// <summary>Finds the first part of a trigger that the engine of a level does not take. The later parts depend on the ones before them.</summary>
+        /// <param name="levelSettings">The settings of the level.</param>
+        /// <param name="trigger">The trigger.</param>
+        /// <returns>The part, or <see langword="null"/> for a trigger that the engine has.</returns>
+        public static TriggerPart? FindInvalidPart(LevelSettings levelSettings, TriggerInstance trigger)
         {
             if (!GetTriggerTypeRange(levelSettings, trigger).Contains(trigger.TriggerType))
-                return false;
+                return TriggerPart.TriggerType;
             if (!GetTargetTypeRange(levelSettings, trigger.TriggerType, trigger).Contains(trigger.TargetType))
-                return false;
+                return TriggerPart.TargetType;
             if (!GetTargetRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Timer, trigger.Plugin).ParameterMatches(trigger.Target, false))
-                return false;
+                return TriggerPart.Target;
             if (!GetTimerRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Target, trigger.Plugin).ParameterMatches(trigger.Timer, false))
-                return false;
+                return TriggerPart.Timer;
             if (!GetExtraRange(levelSettings, trigger.TriggerType, trigger.TargetType, trigger.Target, trigger.Timer, trigger.Plugin, out _).ParameterMatches(trigger.Extra, false))
-                return false;
-            return true;
+                return TriggerPart.Extra;
+
+            return null;
         }
 
         public delegate ushort BoundedValueCallback(ushort upperBound);

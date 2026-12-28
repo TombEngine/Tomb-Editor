@@ -274,17 +274,17 @@ is it reported as left out: a trigger of the type Crawl            | yes       |
 is it reported as left out: a trigger of the type Climb            | yes       | yes       | yes       | yes       | no        | no        | no        | no        | yes       | yes       | no
 is it reported as left out: a trigger of the type Monkey           | yes       | yes       | yes       | no        | no        | no        | no        | no        | yes       | yes       | no
 reason why a trigger of the type Skeleton is left out              | a         | b         | c         | d         | e         | f         | g         | h         | i         | j         | k
-    a = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR1 does not have its type or its target, or one of its values does not fit them.
-    b = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR2 does not have its type or its target, or one of its values does not fit them.
-    c = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR3 does not have its type or its target, or one of its values does not fit them.
-    d = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR4 does not have its type or its target, or one of its values does not fit them.
+    a = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR1 does not take the trigger type Skeleton.
+    b = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR2 does not take the trigger type Skeleton.
+    c = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR3 does not take the trigger type Skeleton.
+    d = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR4 does not take the trigger type Skeleton.
     e = none
-    f = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR1X does not have its type or its target, or one of its values does not fit them.
-    g = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR2X does not have its type or its target, or one of its values does not fit them.
-    h = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR3X does not have its type or its target, or one of its values does not fit them.
-    i = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TRNG does not have its type or its target, or one of its values does not fit them.
-    j = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TRNGCE does not have its type or its target, or one of its values does not fit them.
-    k = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TombEngine does not have its type or its target, or one of its values does not fit them.
+    f = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR1X does not take the trigger type Skeleton.
+    g = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR2X does not take the trigger type Skeleton.
+    h = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TR3X does not take the trigger type Skeleton.
+    i = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TRNG does not take the trigger type Skeleton.
+    j = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TRNGCE does not take the trigger type Skeleton.
+    k = The compiler leaves out the trigger 'Skeleton [FlipMap] #0 (Timer: 0) in 'Room'': TombEngine does not take the trigger type Skeleton.
 smallest flip effect that can have the timer 0                     | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0
 smallest flip effect that can have the timer 5                     | 0         | 0         | 0         | 10        | 0         | 0         | 0         | 0         | 10        | 10        | 0
 
