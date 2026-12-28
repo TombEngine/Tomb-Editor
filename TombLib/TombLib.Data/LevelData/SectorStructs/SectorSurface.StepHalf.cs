@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 
@@ -178,6 +179,66 @@ public partial struct SectorSurface
 
         (int atLowXEnd, int atHighXEnd) = GetStepDepth(isFloor);
         return atLowXEnd < 0 != atHighXEnd < 0;
+    }
+
+    /// <summary>
+    /// Counts the extra splits, from the first on, that cut a wall of the diagonal step though they do not reach past the sectors beside it. The main half limits the splits, not the step half,
+    /// so a split can be past the step half at an end of the diagonal (above it on a floor, below it on a ceiling). There it cuts the wall between the halves. Halves that cross have that wall
+    /// at one end only; for others the split may not be on the other side of the step half at the other end. It also takes the place of the outer wall under a tilted step half, when that has
+    /// one. Splits behind one that cuts no such wall are not drawn there.
+    /// </summary>
+    /// <param name="splits">The extra splits. When one is past the main half or past the split before it, as old files can hold, all of them count.</param>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    /// <param name="heightBeside">The lowest floor or the highest ceiling beside the sector, from the same zero as the surface.</param>
+    /// <returns>The number of splits; zero for a surface with no diagonal split.</returns>
+    internal readonly int CountSplitsOfStep(IReadOnlyList<SectorSplit> splits, bool isFloor, long heightBeside)
+    {
+        if (DiagonalSplit == DiagonalSplit.None)
+            return 0;
+
+        int side = isFloor ? 1 : -1;
+
+        // Such a split is drawn in the place of another line, on the outer walls of the main half too, so none is left out.
+        if (HasSplitOutOfOrder(splits, side))
+            return splits.Count;
+
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = DiagonalSplit.GetDiagonalCorners();
+        (int stepAtLowXEnd, int stepAtHighXEnd) = GetStepDiagonal();
+        bool hasReverseWall = HasReverseWall(isFloor);
+        bool hasOuterWall = side * (GetHeight(DiagonalSplit.GetApex()) - heightBeside) > 0;
+
+        for (int i = 0; i < splits.Count; i++)
+        {
+            int atLowXEnd = side * (splits[i].GetEdge(lowXEnd) - stepAtLowXEnd);
+            int atHighXEnd = side * (splits[i].GetEdge(highXEnd) - stepAtHighXEnd);
+
+            bool isPastStep = atLowXEnd > 0 || atHighXEnd > 0;
+            bool cutsWall = hasOuterWall || hasReverseWall || (atLowXEnd >= 0 && atHighXEnd >= 0);
+
+            if (!isPastStep || !cutsWall)
+                return i;
+        }
+
+        return splits.Count;
+    }
+
+    // Whether a split is past the main half, or past the split before it, at a corner of the main half. The height rules allow neither.
+    private readonly bool HasSplitOutOfOrder(IReadOnlyList<SectorSplit> splits, int side)
+    {
+        SectorEdge apex = DiagonalSplit.GetApex();
+
+        for (int i = 0; i < splits.Count; i++)
+        {
+            for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
+            {
+                int limit = i == 0 ? GetHeight(edge) : splits[i - 1].GetEdge(edge);
+
+                if (edge != apex && side * (splits[i].GetEdge(edge) - limit) > 0)
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>

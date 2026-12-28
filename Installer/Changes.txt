@@ -111,6 +111,9 @@ Tomb Editor - fixes:
  * Fixed triggers still pointing at deleted, rotated, mirrored or merged objects and rooms, which could stop the compile or act on the wrong object.
  * Fixed holes, double faces and missing walls beside extra splits and diagonal steps, especially under sloped ceilings and behind portals.
  * Fixed the extra splits of walls with a portal, and their textures, getting lost when the level is saved.
+ * Fixed the extra splits of diagonal steps and walls, and their textures, getting lost when the level is saved and the sectors around are as high as the step.
+ * Fixed the extra splits of walls beside a portal, and their textures, getting lost when the level is saved and only one of the two rooms has a flip room.
+ * Fixed a covered extra split of a portal wall showing up without a texture after the level is saved and loaded.
  * Fixed "Add portal" removing the extra splits of the selected wall, and their textures, also below and above the opening.
  * Fixed textures lying turned on the halves of diagonal steps and beside triangular portals with "Fix Texture Coordinates" on, and after such a room is rotated or mirrored.
  * Fixed triangular walls turning invisible after an undo or a reload of the level, when their room was mirrored and their texture was from when they were square.
@@ -279,6 +282,7 @@ WadTool:
  * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
  * Fixed scrolling grid of the animation editor moving too far in some animations.
  * Fixed crash when all animations were deleted during chained playback and the playback was stopped.
+ * Fixed crash when an animation command with a negative distance is changed to a sound or a flipeffect.
  * Fixed the animation editor hanging when footstep sounds are previewed and the reference level has exactly two of them.
  * Fixed the "Linear reverse" and "Smooth reverse" modes of the animation editor not fading out when the selection starts later in the animation.
  * Fixed the key frame at the cursor not changing when it is the first one selected and several key frames are changed at once.
