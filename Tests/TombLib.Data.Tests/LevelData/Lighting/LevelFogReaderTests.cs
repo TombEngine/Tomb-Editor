@@ -88,6 +88,32 @@ public sealed class LevelFogReaderTests
     }
 
     [TestMethod]
+    public void OfTwoGamesOfOneEngine_TheOneWithTheLevelInItsFolderCounts()
+    {
+        using var folder = new GameFolder();
+        folder.Write("games/tr1/gameflow.json5", """{"engine": 1, "levels": [{"path": "levels/level1.phd"}]}""");
+        folder.Write("games/wolf/gameflow.json5", """{"engine": 1, "levels": [{"path": "levels/level1.phd", "fog_start": 2, "fog_end": 7}]}""");
+        folder.Write("games/wolf2/gameflow.json5", """{"engine": 1, "levels": [{"path": "levels/level1.phd", "fog_start": 3, "fog_end": 8}]}""");
+
+        Assert.AreEqual((22.0f, 30.0f), folder.Read(TRVersion.Game.TR1X, "games/tr1/levels/level1.phd").Range);
+        Assert.AreEqual((2.0f, 7.0f), folder.Read(TRVersion.Game.TR1X, "games/wolf/levels/level1.phd").Range);
+        Assert.AreEqual((3.0f, 8.0f), folder.Read(TRVersion.Game.TR1X, "games/wolf2/levels/level1.phd").Range);
+        Assert.AreEqual((22.0f, 30.0f), folder.Read(TRVersion.Game.TR1X, "data/level1.phd").Range);
+    }
+
+    [TestMethod]
+    [DataRow("data/level1.tr2")]
+    [DataRow("cfg/tr2/levels/level1.tr2")]
+    public void ACopyInAFolderBelowDoesNotCount(string level)
+    {
+        using var folder = new GameFolder();
+        folder.Write("cfg/tr2/backup/gameflow.json5", """{"engine": 2, "levels": [{"path": "data/level1.tr2", "fog_end": 99}]}""");
+        folder.Write("cfg/tr2/gameflow.json5", """{"engine": 2, "levels": [{"path": "data/level1.tr2", "fog_start": 2, "fog_end": 7}]}""");
+
+        Assert.AreEqual((2.0f, 7.0f), folder.Read(TRVersion.Game.TR2X, level).Range);
+    }
+
+    [TestMethod]
     public void TheGameFlowOfTombEngine()
     {
         Assert.AreEqual(new LevelFog { Source = LevelFogSource.Script, Color = new Vector3(1.0f, 0.0f, 0.2f), Range = (2.0f, 12.5f) }, ReadLua("first"));
@@ -161,6 +187,7 @@ public sealed class LevelFogReaderTests
         LevelFogQuery query = LevelFogQuery.Create(settings);
 
         Assert.AreEqual("My.Level", query.LevelName);
+        Assert.AreEqual(settings.GameLevelFilePath, query.LevelFilePath);
         Assert.AreEqual(Path.Combine(Path.GetTempPath(), "game"), query.GameDirectory);
         Assert.AreEqual(Path.Combine(Path.GetTempPath(), "engine"), query.ExecutableDirectory);
         Assert.AreEqual(query, LevelFogQuery.Create(settings));
@@ -195,7 +222,7 @@ public sealed class LevelFogReaderTests
         }
 
         public LevelFog Read(TRVersion.Game version, string level)
-            => LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, Path, Path, level));
+            => LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, Path, Path, System.IO.Path.Combine(Path, level)));
 
         public void Dispose()
             => _folder.Delete(true);

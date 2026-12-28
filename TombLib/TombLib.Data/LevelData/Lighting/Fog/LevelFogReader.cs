@@ -27,7 +27,7 @@ public static class LevelFogReader
             return query.Rules.Script switch
             {
                 FogScript.Tr4Script or FogScript.TrngScript => ReadFirst(query, FindFiles(query.ExecutableDirectory, "script.dat", s_anyCase), ReadScriptDat),
-                FogScript.TrxGameFlow => ReadFirst(query, s_trxFolders.SelectMany(folder => FindFiles(Path.Combine(query.GameDirectory, folder), "*gameflow.json5", s_below)), ReadTrx),
+                FogScript.TrxGameFlow => ReadFirst(query, FindTrxFiles(query), ReadTrx),
                 FogScript.TombEngineGameFlow => ReadFirst(query, FindFiles(Path.Combine(query.GameDirectory, "Scripts"), "Gameflow.lua", s_anyCase), ReadTombEngine),
                 _ => new LevelFog { Source = LevelFogSource.NotScripted }
             };
@@ -65,6 +65,13 @@ public static class LevelFogReader
 
     private static LevelFog ReadTombEngine(LevelFogQuery query, string file)
         => TombEngineGameFlowFog.Read(File.ReadAllText(file), query);
+
+    // Several games of one engine can have levels of the same name. The game whose folder has the level counts, and a copy of a game flow in a folder below the one that is used does not.
+    private static IEnumerable<string> FindTrxFiles(LevelFogQuery query)
+        => s_trxFolders
+            .SelectMany(folder => FindFiles(Path.Combine(query.GameDirectory, folder), "*gameflow.json5", s_below))
+            .OrderByDescending(file => query.LevelFilePath.StartsWith(Path.GetDirectoryName(file) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(static file => file.Count(static letter => letter == Path.DirectorySeparatorChar));
 
     private static IEnumerable<string> FindFiles(string folder, string pattern, EnumerationOptions options)
         => Directory.Exists(folder) ? Directory.EnumerateFiles(folder, pattern, options).Order(StringComparer.OrdinalIgnoreCase) : [];

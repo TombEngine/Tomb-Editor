@@ -10,8 +10,8 @@ namespace TombLib.LevelData.Lighting.Fog;
 /// <param name="Rules">The fog of the engine.</param>
 /// <param name="GameDirectory">The folder of the game.</param>
 /// <param name="ExecutableDirectory">The folder of its program.</param>
-/// <param name="LevelName">The file name of the compiled level, without its extension. The scripts name a level by its file.</param>
-public sealed record LevelFogQuery(FogRules Rules, string GameDirectory, string ExecutableDirectory, string LevelName)
+/// <param name="LevelFilePath">The full path of the compiled level.</param>
+public sealed record LevelFogQuery(FogRules Rules, string GameDirectory, string ExecutableDirectory, string LevelFilePath)
 {
     /// <summary>Gives the query for a level.</summary>
     /// <param name="settings">The settings of the level.</param>
@@ -20,7 +20,11 @@ public sealed record LevelFogQuery(FogRules Rules, string GameDirectory, string 
             settings.Engine.Fog,
             settings.MakeAbsolute(settings.GameDirectory) ?? string.Empty,
             Path.GetDirectoryName(settings.MakeAbsolute(settings.GameExecutableFilePath)) ?? string.Empty,
-            GetName(settings.MakeAbsolute(settings.GameLevelFilePath) ?? string.Empty));
+            settings.MakeAbsolute(settings.GameLevelFilePath) ?? string.Empty);
+
+    /// <summary>Gets the file name of the compiled level, without its extension. The scripts name a level by its file.</summary>
+    public string LevelName
+        => GetName(LevelFilePath);
 
     /// <summary>Gets a value indicating whether a path in a script names the level.</summary>
     /// <param name="path">The path, with slashes of either kind.</param>
