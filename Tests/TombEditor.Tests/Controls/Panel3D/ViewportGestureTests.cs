@@ -93,6 +93,7 @@ public sealed class ViewportGestureTests
     // The parts that hand something of the level to Windows or WPF, each alone, so that a failure names the one that keeps the level.
     [TestMethod]
     [DataRow("a click")]
+    [DataRow("an object that is selected")]
     [DataRow("an object that is dragged out of the view")]
     [DataRow("a menu that was closed")]
     [DataRow("a menu that is still open")]
@@ -984,6 +985,12 @@ public sealed class ViewportGestureTests
             {
                 case "a click":
                     Click(3, 3);
+                    break;
+
+                case "an object that is selected":
+                    _panel.ShowOtherObjects = true;
+                    Press(LeftDown, 1, At(_handles.Camera!), LeftUp);
+                    Assert.AreSame(_handles.Camera, Workspace.Selection.Object);
                     break;
 
                 case "an object that is dragged out of the view":
