@@ -11,7 +11,7 @@ namespace TombLib.IO;
 /// </summary>
 /// <remarks>
 /// Some work puts another instance in the place of the one that is meant, such as turning a room. The reference knows them all in their order, and means the first one that the level has. So an undo that puts the old
-/// instance back needs nothing more.
+/// instance back needs nothing more. Of several pieces of a cut one it takes the first, so a deleted piece is gone and does not mean another one.
 /// </remarks>
 public sealed class ExtensionReference
 {
@@ -33,9 +33,9 @@ public sealed class ExtensionReference
     public T? Find<T>(Func<T, bool> present) where T : class
         => _instances.OfType<T>().FirstOrDefault(present);
 
-    internal bool Knows(object instance)
-        => _instances.Contains(instance);
+    internal bool EndsWith(object instance)
+        => _instances.Count > 0 && _instances[^1] == instance;
 
     internal ExtensionReference Follow(object old, object current)
-        => Knows(old) && !Knows(current) ? new([.. _instances, current]) : this;
+        => EndsWith(old) && !_instances.Contains(current) ? new([.. _instances, current]) : this;
 }

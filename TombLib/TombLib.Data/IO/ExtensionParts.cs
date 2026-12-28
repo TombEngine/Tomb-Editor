@@ -88,13 +88,13 @@ public sealed class ExtensionParts
             chunkIO.Raw.Write(bytes.Array ?? [], bytes.Offset, bytes.Count);
     }
 
-    /// <summary>Lets the references to a room or an object mean the one that takes its place in the level.</summary>
+    /// <summary>Lets the references to a room or an object mean the one that takes its place in the level. When several take it, the pieces of a cut object, the references follow the first call only.</summary>
     /// <param name="old">The room or the object.</param>
     /// <param name="current">The other one.</param>
-    /// <returns>The parts with these references, or the same ones when no extension names the old one.</returns>
+    /// <returns>The parts with these references, or the same ones when no reference to the old one is left.</returns>
     public ExtensionParts Follow(object old, object current)
     {
-        return Parts.Any(part => part.Rooms.Concat(part.Objects).Any(reference => reference.Knows(old)))
+        return Parts.Any(part => part.Rooms.Concat(part.Objects).Any(reference => reference.EndsWith(old)))
             ? new([.. _entries.Select(FollowIn)], _rest)
             : this;
 

@@ -123,6 +123,39 @@ public class ExtensionReferenceTests
     }
 
     [TestMethod]
+    [DataRow(PortalDirection.WallPositiveX, 7, 2, 7, 4, DisplayName = "A portal that the hole does not touch")]
+    [DataRow(PortalDirection.Floor, 1, 1, 6, 6, DisplayName = "A portal around the hole")]
+    public void AfterAHoleIsCutIntoItsRoom_APortalIsStillTheOneOfTheOldRoom(PortalDirection direction, int x0, int z0, int x1, int z1)
+    {
+        Level level = CreateWithPortal(direction, new RectangleInt2(x0, z0, x1, z1), out PortalInstance portal);
+        Room hall = portal.Room;
+
+        Keep(level, [], [portal]);
+        SplitOff(level, hall, new RectangleInt2(1, 1, 5, 5));
+
+        Assert.AreSame(hall, FindObjects(level).Single()?.Room);
+    }
+
+    [TestMethod]
+    public void AfterItsRoomWasSplit_APortalMeansOneOfTheTwo_AndIsGoneWhenThatOneIsDeleted()
+    {
+        Level level = CreateWithPortal(PortalDirection.Floor, new RectangleInt2(1, 1, 6, 6), out PortalInstance portal);
+        Room hall = portal.Room;
+        PortalInstance opposite = portal.AdjoiningRoom.Portals.Single();
+
+        Keep(level, [], [portal, opposite]);
+        SplitOff(level, hall, new RectangleInt2(0, 0, 4, 7));
+
+        PortalInstance left = hall.Portals.Single(static portal => portal.Direction == PortalDirection.Floor);
+        Assert.AreSame(left, FindObjects(level)[0]);
+        Assert.AreSame(hall, ((PortalInstance?)FindObjects(level)[1])?.AdjoiningRoom);
+
+        hall.RemoveObject(level, left);
+
+        CollectionAssert.AreEqual(new ObjectInstance?[] { null, null }, FindObjects(level));
+    }
+
+    [TestMethod]
     public void ARoomThatWasMergedMeansTheOneThatTookItIn()
     {
         Level level = Create(out Room[] rooms, out _);
@@ -217,6 +250,31 @@ public class ExtensionReferenceTests
         objects = [eye, notes, trigger, portal];
 
         return level;
+    }
+
+    private static Level CreateWithPortal(PortalDirection direction, RectangleInt2 area, out PortalInstance portal)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        Room hall = builder.AddRoom("Hall", 8, 8, slot: 0).Room;
+        Room other = builder.AddRoom("Other", 8, 8, slot: 1).Room;
+
+        hall.Position = VectorInt3.Zero;
+        other.Position = direction == PortalDirection.Floor ? new VectorInt3(0, -Room.DefaultHeight, 0) : new VectorInt3(6, 0, 0);
+
+        Level level = builder.Build();
+        portal = (PortalInstance)hall.AddObject(level, new PortalInstance(area, direction, other)).First();
+
+        return level;
+    }
+
+    // What the editor does with the area.
+    private static void SplitOff(Level level, Room room, RectangleInt2 area)
+    {
+        HashSet<Room> neighbors = [.. room.Portals.Select(static portal => portal.AdjoiningRoom)];
+        Room split = RoomSplit.Split(room, level, area);
+
+        level.AssignRoomToFree(split);
+        NeighborPortals.Fixup(level, [room, split], [room, split], ref neighbors);
     }
 
     private static void RemovePortals(Level level, Room room)

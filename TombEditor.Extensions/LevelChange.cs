@@ -173,7 +173,8 @@ public sealed record ChangeSector(RoomId Room, int X, int Z) : LevelChange
 /// </para>
 /// <para>
 /// A room or an object in the lists stays the same one when the level is saved, opened again, or changed: also a room that was turned, and a portal or a trigger that was cut with its room. A room that was merged into
-/// another one means that one then. A deleted one is gone, and an undo of the delete brings it back. A copy is another one, and so is an object that was cut and pasted.
+/// another one means that one then, and a portal, a trigger or a ghost block that was split means one of its pieces. A deleted one is gone, and an undo of the delete brings it back. A copy is another one, and so is an object that was
+/// cut and pasted. When a part of a room is split off, a trigger that ends up in the new room is gone for the data; a camera or another object that stands there stays the same one.
 /// </para>
 /// </remarks>
 /// <example>
