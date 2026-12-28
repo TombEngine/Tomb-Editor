@@ -220,6 +220,21 @@ public class TombIdeExtensionTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void AnExtensionForEveryProgramLearnsTheEngines_AndTheProgramTellsWhenItIsBusy() => WpfTestHost.Run(() =>
+	{
+		using var folder = new ExtensionFolder();
+		string id = folder.AddFor(["TombEditor", "TombIDE"], "Engines", "TombIDE",
+			"public sealed class Entry(IEngineCatalog engines) : IExtension { public void Register(IExtensionRegistration registration) => _ = engines.ToString(); }");
+		using var ide = new Ide(folder, id);
+
+		_ = ide.Start();
+
+		Assert.AreEqual(1, ide.Get<ExtensionHost>().Running.Count, ide.Get<ExtensionHost>().Failures.FirstOrDefault()?.Reason);
+		Assert.IsNull(ide.Get<IProgramActivity>().GetBusyReason());
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void TheMenuStandsBeforeHelp_InTheForegroundOfTheTitleBar() => WpfTestHost.Run(() =>
 	{
 		using var parts = new ShellParts();

@@ -22,6 +22,7 @@ using TestSupport;
 using TombLib.Extensions.Hosting;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Services;
@@ -52,6 +53,34 @@ public class SoundToolExtensionTests
                 registration.Add(new ExtensionCommand("Letter", "Letter", _ => Task.CompletedTask) { DefaultKey = "Shift+K" });
                 registration.Add(new ExtensionCommand("Fail", "Fail", _ => throw new InvalidOperationException("No luck.")));
                 registration.Add(new ExtensionCommand("Later", "Later", _ => Task.Run(() => messages.Show("Done"))));
+            }
+        }
+        """;
+
+    private const string ProgramCommands = """
+        public sealed class Entry(IProgramCommands commands, IExtensionMessages messages) : IExtension
+        {
+            public void Register(IExtensionRegistration registration)
+            {
+                Add("sound.excludeAll", "file.save");
+                Add("sound.excludeAll", "edit.undo");
+                Add("sound.excludeAll", "sound.includeAll");
+                Add("file.new");
+                Add("file.saveAs");
+
+                void Add(params string[] ids)
+                    => registration.Add(new ExtensionCommand("Run" + string.Join("", ids).Replace(".", ""), string.Join(" ", ids), async _ =>
+                    {
+                        string answer = "";
+
+                        foreach (string id in ids)
+                        {
+                            CommandOutcome outcome = await commands.RunAsync(id);
+                            answer += outcome.Kind + "." + outcome.Message;
+                        }
+
+                        messages.Show(answer);
+                    }));
             }
         }
         """;
@@ -143,6 +172,115 @@ public class SoundToolExtensionTests
             host.ViewModel.New();
             item.Command.Execute(null);
             Assert.AreEqual("Names: none", shown[^1]);
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void ACommandOfAnExtensionChangesAndSavesTheCatalog()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = CreateForCommands(folder, out List<string> shown);
+
+            host.ViewModel.CreateSound(1, "ONE").Indexed = true;
+            host.Dialogs.SavePath = Path.Combine(folder.Path, "sounds.xml");
+            Assert.IsTrue(host.ViewModel.SaveAs());
+
+            Run(host, "sound.excludeAll file.save");
+
+            Assert.AreEqual("Commands: Done.Done.", shown.Single());
+            Assert.IsFalse(host.ViewModel.IsDirty);
+            Assert.IsFalse(WadSounds.ReadFromFile(host.Dialogs.SavePath).SoundInfos.Single().Indexed, "The change is in the file.");
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void EachCommandThatAnExtensionRunsIsAnUndoStepUnderItsOwnTitle()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = CreateForCommands(folder, out _);
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+
+            host.ViewModel.CreateSound(1, "ONE").Indexed = true;
+            host.ViewModel.CreateSound(2, "TWO").Indexed = true;
+
+            int steps = history.UndoDescriptions.Count;
+
+            Run(host, "sound.excludeAll edit.undo");
+            Assert.IsTrue(host.ViewModel.Sounds.All(static sound => sound.Indexed), "Undo takes back the step of the extension and not the last one of the user.");
+            Assert.AreEqual(steps, history.UndoDescriptions.Count);
+
+            Run(host, "sound.excludeAll sound.includeAll");
+            Assert.AreEqual(steps + 2, history.UndoDescriptions.Count);
+            CollectionAssert.DoesNotContain(history.UndoDescriptions.ToArray(), "sound.excludeAll sound.includeAll");
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void NoCommandRunsForAnExtensionWhileAWindowWaitsForTheUser()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = CreateForCommands(folder, out List<string> shown);
+
+            host.ViewModel.CreateSound(1, "ONE");
+            host.Provider.GetRequiredService<UndoHistory>().MarkSaved();
+            host.ViewModel.SelectSound(1);
+            host.Dialogs.Prompts.Enqueue("door");
+            host.Dialogs.Prompting = () =>
+            {
+                var window = new Window { Width = 100.0, Height = 100.0, Left = -10000.0, Top = -10000.0, ShowInTaskbar = false };
+
+                // The window is modal once it is shown.
+                window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+                {
+                    Run(host, "file.new");
+                    window.Close();
+                });
+                window.ShowDialog();
+            };
+
+            host.ViewModel.AddSample();
+
+            Assert.AreEqual("Commands: Unavailable.Close the window that is open over the main window of SoundTool first.", shown.Single());
+            Assert.AreEqual("door.wav", host.ViewModel.SelectedSound?.Samples.Single().FileName);
+
+            Run(host, "file.new");
+            Assert.AreEqual("Commands: Done.", shown[^1]);
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void ASaveThatSavedNothingIsNotDone_AndTheUserIsToldNoMoreThanBefore()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = CreateForCommands(folder, out List<string> shown);
+
+            Run(host, "file.saveAs");
+            Assert.AreEqual("Commands: Unavailable.The catalog was not saved.", shown.Single());
+            Assert.AreEqual(0, host.Messages.Errors.Count, "The user cancelled.");
+
+            host.Dialogs.SavePath = Path.Combine(folder.Path, "absent", "sounds.xml");
+            Run(host, "file.saveAs");
+            Assert.AreEqual("Commands: Unavailable.The catalog was not saved.", shown[^1]);
+
+            host.Host.Start("file.saveAs");
+            Assert.AreEqual(2, host.Messages.Errors.Count, "One message for each save that failed.");
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnExtensionForEveryProgramLearnsTheEngines()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            string id = folder.AddFor(["TombEditor", "SoundTool"], "Engines", "SoundTool",
+                "public sealed class Entry(IEngineCatalog engines) : IExtension { public void Register(IExtensionRegistration registration) => _ = engines.ToString(); }");
+            using SoundToolTestHost host = Create(folder, id);
+
+            Assert.AreEqual(1, host.Provider.GetRequiredService<ExtensionHost>().Running.Count);
         });
 
     [TestMethod]
@@ -261,6 +399,21 @@ public class SoundToolExtensionTests
             Directory.Delete(folder, recursive: true);
         }
     }
+
+    private static SoundToolTestHost CreateForCommands(ExtensionFolder folder, out List<string> shown)
+    {
+        SoundToolTestHost host = Create(folder, folder.AddFor(["SoundTool"], "Commands", "SoundTool", ProgramCommands));
+        var messages = new List<string>();
+
+        host.Provider.GetRequiredService<SoundToolExtensionMessages>().Shown += (text, _) => messages.Add(text);
+        host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+        shown = messages;
+
+        return host;
+    }
+
+    private static void Run(SoundToolTestHost host, string title)
+        => host.Provider.GetRequiredService<MainWindow>().ExtensionsMenuItem.Items.Cast<MenuItem>().Single(item => item.Header as string == title).Command.Execute(null);
 
     private static void WaitUntil(Func<bool> condition)
     {
