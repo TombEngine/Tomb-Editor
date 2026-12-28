@@ -40,11 +40,16 @@ public sealed class PathfindingGenerator
     private bool _crossedWallPortal;
     private bool _jump;
 
-    private PathfindingGenerator(PathfindingRules rules, IProgressReporter reporter, Room firstRoom)
+    // A probe that goes through more portals than there are rooms came back to a room and would never end, because the sector that it looks for stays the same.
+    private readonly int _roomCount;
+    private bool _reportedLoop;
+
+    private PathfindingGenerator(PathfindingRules rules, IProgressReporter reporter, Room firstRoom, int roomCount)
     {
         _rules = rules;
         _reporter = reporter;
         _room = firstRoom;
+        _roomCount = roomCount;
     }
 
     /// <summary>Builds the pathfinding data of a set of rooms.</summary>
@@ -80,7 +85,7 @@ public sealed class PathfindingGenerator
         if (firstRoom is null)
             return new PathfindingData([], [], NewZones(rules, 0), sectorBoxes);
 
-        var generator = new PathfindingGenerator(rules, reporter, firstRoom);
+        var generator = new PathfindingGenerator(rules, reporter, firstRoom, sectorBoxes.Count);
 
         if (generator.BuildBoxes(rooms, sectorBoxes))
             generator.BuildOverlaps();
@@ -340,6 +345,7 @@ public sealed class PathfindingGenerator
         int localX;
         int localZ;
         Sector sector;
+        int followed = 0;
 
         while (NeedsClamping(x, z))
         {
@@ -367,6 +373,9 @@ public sealed class PathfindingGenerator
                 lastRoom = room;
             }
 
+            if (++followed > _roomCount)
+                return EndLoop(room);
+
             _room = adjoiningRoom;
             room = adjoiningRoom;
 
@@ -390,6 +399,10 @@ public sealed class PathfindingGenerator
             if (room.Properties.Type == RoomType.Water != (adjoiningRoom.Properties.Type == RoomType.Water))
                 break;
 
+            // The wall portals before counted too.
+            if (++followed > 2 * _roomCount)
+                return EndLoop(room);
+
             _room = adjoiningRoom;
             room = adjoiningRoom;
             localX = x - room.Position.X;
@@ -398,6 +411,16 @@ public sealed class PathfindingGenerator
         }
 
         return true;
+    }
+
+    // Ends a probe that goes round in portals, which only a broken level has: the sector counts as out of reach. One such place is met by many probes, so only the first is told.
+    private bool EndLoop(Room room)
+    {
+        if (!_reportedLoop)
+            _reporter.ReportWarn("Portals that lead back to room " + room + " found while building the pathfinding data. Remove the invalid portals.");
+
+        _reportedLoop = true;
+        return false;
     }
 
     // The test of the original tools compares world sector coordinates with the size of the room.
@@ -506,10 +529,16 @@ public sealed class PathfindingGenerator
 
             localX = x - room.Position.X;
             localZ = z - room.Position.Z;
+
+            // A portal of a broken level can name a room that is somewhere else.
+            if (localX < 0 || localX > room.NumXSectors - 1 || localZ < 0 || localZ > room.NumZSectors - 1)
+                return false;
+
             sector = room.Sectors[localX, localZ];
         }
 
         sectorRoom = room;
+        int followed = 0;
 
         // The portals are those of the collision: a ghost block can close one, and enemies then stand on it as Lara does.
         var connection = PortalConnections.OfFloor(room, new VectorInt2(localX, localZ), true);
@@ -523,6 +552,9 @@ public sealed class PathfindingGenerator
 
             if (sector.FloorPortal.Opacity == PortalOpacity.SolidFaces && sameWater)
                 break;
+
+            if (++followed > _roomCount)
+                return EndLoop(room);
 
             _room = roomBelow;
             room = roomBelow;

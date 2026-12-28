@@ -58,7 +58,7 @@ crosses a slope is decided by the generator alone: by the box a steep floor gets
 a gentle one.
 
 **Steep floors.** The generator calls a floor steep when its edges rise by three clicks or more in one of the patterns
-of `IsSteep` (`Pathfinding/PathfindingGenerator.cs:532-556`): a ramp of three clicks or more per sector, or two or three
+of `IsSteep` (`Pathfinding/PathfindingGenerator.cs:564-588`): a ramp of three clicks or more per sector, or two or three
 corners raised that far.
 
 | Engine | A dry steep floor | A steep floor in a water room |
@@ -169,21 +169,21 @@ zones are not read where the engine gives flyers every box.
    monkey bit (`pathing/box.c:232-238`). The generator's human zone crosses any height into a box that has a monkey
    swing (`Pathfinding/ClassicPathfindingRules.cs:97`), whatever the overlap bit says and whether the box it leaves has
    one. The zone can be wider than the search; it is not narrower where the bit is set, because the bit needs both boxes
-   to have a swing (`Pathfinding/PathfindingGenerator.cs:692-693`).
+   to have a swing (`Pathfinding/PathfindingGenerator.cs:724-725`).
 6. **The jump bit plays no part in the classic zones.** Jumps join boxes of the same height, so every ground zone takes
    them in (`Pathfinding/ClassicPathfindingRules.cs:95-97`, step 0); the engine refuses them later to enemies that
    cannot jump (`pathing/box.c:240-243`). Harmless, listed for completeness.
 7. **The last box number of TR3 to TR5 is lost.** The box limit is 2048 (`Catalogs/Engines/TR3/Limits.xml:12`, same
-   for TR4 and TR5; checked in `Pathfinding/PathfindingGenerator.cs:134`), so a level can get box 2047. From TR3 on a
+   for TR4 and TR5; checked in `Pathfinding/PathfindingGenerator.cs:139`), so a level can get box 2047. From TR3 on a
    sector stores its box in eleven bits and 0x7FF means no box (TRX `level/sections/rooms.c:19` and `:356-362`), so the
    sectors of box 2047 have no box in the game. The limit would have to be 2047.
 8. **Box flags.** TRX blocks every blockable box from TR3 on (`level/sections/pathing.c:45-50`), and in TR1 and TR2
    only the beast setup heeds blockable boxes (`pathing/lot.c:26-33`). The generator marks a box blockable when its
-   sector has the box flag (`Pathfinding/PathfindingGenerator.cs:198-205`, written by `Pathfinding.cs:50-59`). This
+   sector has the box flag (`Pathfinding/PathfindingGenerator.cs:203-210`, written by `Pathfinding.cs:50-59`). This
    agrees; listed because the meaning differs by version.
 9. **Steep floors.** Lara slides on a sector whose tilt is more than two clicks (`MAX_SLOPE`, `rooms/const.h:9`, used in
    `rooms/geometry.c:65` and `collision/common.c:902-992`). The generator calls a floor steep when edges of the sector
-   rise by three clicks or more in one of several patterns (`IsSteep`, `Pathfinding/PathfindingGenerator.cs:532-556`).
+   rise by three clicks or more in one of several patterns (`IsSteep`, `Pathfinding/PathfindingGenerator.cs:564-588`).
    Before TR3 a steep floor makes a slope box that no ground zone enters; from TR3 on a dry steep floor gets no box at
    all (`Pathfinding/ClassicPathfindingRules.cs:51-57`). The engines have no slope flag on boxes, so the difference is
    only where the edge test and the tilt test disagree (a sector with one corner raised, for example); not measured.
@@ -220,7 +220,7 @@ zones are not read where the engine gives flyers every box.
 7. **Steep floors.** TombEngine calls a floor steep by the angle of each triangle, 36 degrees by default
    (`DEFAULT_STEEP_FLOOR_SLOPE_ANGLE`, `Game/collision/collide_room.h:19`, set per triangle in
    `Specific/level.cpp:1121-1122`, tested in `Game/collision/Point.cpp:408-416`). The generator tests the edges of the
-   whole sector for three clicks (`Pathfinding/PathfindingGenerator.cs:532-556`), which is 36.9 degrees along one axis;
+   whole sector for three clicks (`Pathfinding/PathfindingGenerator.cs:564-588`), which is 36.9 degrees along one axis;
    a sector with one steep triangle and one flat one can fall either way. Walking enemies do not enter a slope box
    (`Pathfinding/TombEnginePathfindingRules.cs:72-73`). Not measured.
 8. **Blockable boxes** agree: the generator writes the flag TombEngine calls `BLOCKABLE` (`TombEngine/Pathfinding.cs:80`,
@@ -235,36 +235,37 @@ goldens pin the output; each is a candidate fix.
    but the floor without it (`Pathfinding/ClassicPathfindingRules.cs:59-61`), so it is right only for rooms at height 0.
    TombEngine measures both with the room's height (`Pathfinding/TombEnginePathfindingRules.cs:39-47`).
 2. **The monkey bit of an overlap can come from the last sector probed.** The overlap test clears the monkey state, then
-   probes sectors, each of which sets it (`Pathfinding/PathfindingGenerator.cs:461` and `:631`); an overlap found by a
-   jump or an edge test keeps the monkey state of the last sector probed (`:622`), not of the two boxes.
+   probes sectors, each of which sets it (`Pathfinding/PathfindingGenerator.cs:488` and `:675`); an overlap found by a
+   jump or an edge test keeps the monkey state of the last sector probed (`:666`), not of the two boxes.
 3. **Room bounds tested in world coordinates.** `NeedsClamping` compares world sector coordinates with the size of the
-   room (`Pathfinding/PathfindingGenerator.cs:396-397`), so the probe only looks for a neighbouring room through
+   room (`Pathfinding/PathfindingGenerator.cs:409-410`), so the probe only looks for a neighbouring room through
    portals when the coordinates fall outside the room's size from the origin of the map.
-4. **TombEngine has no portal loop guard.** The classic walk through wall portals stops with a warning when it comes
-   back to the room it came from (`Pathfinding/PathfindingGenerator.cs:351-360`); TombEngine's does not
-   (`Pathfinding/TombEnginePathfindingRules.cs:49`), so a portal loop could hang the TombEngine compile. TombEngine also
-   follows floor portals for a sector that needed no clamping (`ResolvesSectorOnlyAfterClamping`,
-   `Pathfinding/PathfindingGenerator.cs:325-328`).
+4. **Wall portals that lead back.** The classic walk through wall portals stops with a warning when it comes back to the
+   room it came from (`Pathfinding/PathfindingGenerator.cs:362-371`); TombEngine's does not
+   (`Pathfinding/TombEnginePathfindingRules.cs:49`). For a circle of portals, wall or floor, that only a damaged level has,
+   both end after as many portals as the level has rooms, with one warning; the sector then counts as out of reach. TombEngine
+   also follows floor portals for a sector that needed no clamping (`ResolvesSectorOnlyAfterClamping`,
+   `Pathfinding/PathfindingGenerator.cs:340-341`).
 5. **The TombEngine jump test starts the second side in the other box's room** (`JumpProbeStartsBeforeGap`,
-   `Pathfinding/PathfindingGenerator.cs:744`); the classic one starts in the first box's room.
+   `Pathfinding/PathfindingGenerator.cs:776`); the classic one starts in the first box's room.
 6. **TombEngine stops filling a zone at a box without overlaps** (`ZoneEndsAtBoxWithoutOverlaps`,
-   `Pathfinding/PathfindingGenerator.cs:822-828`): boxes still waiting on the stack get zones of their own, so connected
+   `Pathfinding/PathfindingGenerator.cs:854-860`): boxes still waiting on the stack get zones of their own, so connected
    boxes can end up in different zones. The classic fill skips such a box and goes on.
 7. **Classic zone number 2047 is the "no zone yet" marker** (`Pathfinding/ClassicPathfindingRules.cs:73`): in a level
    with more than 2046 zones of one kind, the box that gets zone 2047 is numbered again by the next box. Only TR1 and TR2
    allow that many boxes.
 8. **Duplicate boxes.** The classic generator keeps two boxes with the same rectangle and height apart when one is in
    water; TombEngine merges them and takes over the room and the water flags (`DuplicateBoxesMatchWater`,
-   `Pathfinding/PathfindingGenerator.cs:132-156`). The classic box takes its water flag from the room the probe started
-   in, TombEngine's from the room it ended in (`BoxWaterFromStartRoom`, `:187`).
+   `Pathfinding/PathfindingGenerator.cs:137-161`). The classic box takes its water flag from the room the probe started
+   in, TombEngine's from the room it ended in (`BoxWaterFromStartRoom`, `:195`).
 9. **Diagonal floor steps are read by their four stored corners.** The generator takes the average of the four stored
-   corners of a floor and tests its edges (`Pathfinding/PathfindingGenerator.cs:405-440`), whatever its diagonal split.
+   corners of a floor and tests its edges (`Pathfinding/PathfindingGenerator.cs:428-463`), whatever its diagonal split.
    The step half of a diagonal floor step counts only through its apex, and a detached step half's own heights at the
    two diagonal corners are not read, so enemies see a detached floor step half as the flat step at the height of its
    apex. The collision of both compilers follows the true halves (`SectorCollision/RoomSectorShape.cs`). A box has one height
    per sector, so reading the halves means choosing one height for two triangles, and it would change the boxes of every
    existing diagonal step as well; it is left as it is. The ceiling is read differently: its height is
-   `SectorSurface.Max` (`:421`), the highest corner, which includes a detached step half's own diagonal heights. It
+   `SectorSurface.Max` (`:492`), the highest corner, which includes a detached step half's own diagonal heights. It
    decides only where a water surface lies under a ceiling portal.
 
 ## Copied code in the compilers (follow-ups)
