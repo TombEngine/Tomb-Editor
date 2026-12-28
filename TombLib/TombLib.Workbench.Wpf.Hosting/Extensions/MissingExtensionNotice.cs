@@ -21,8 +21,15 @@ public sealed class MissingExtensionNotice(ExtensionHost extensions, ILocalizati
     /// <param name="parts">What the extensions keep in it.</param>
     /// <returns>The warning with the names of the extensions, or <see langword="null"/> when there is nothing to say.</returns>
     public string? Describe(string file, ExtensionParts parts)
+        => Describe(file, parts.Parts.Select(static part => (part.Id, part.Name)));
+
+    /// <summary>Gets the warning for a file of another kind that the user opens to change it, also only once.</summary>
+    /// <param name="file">The full path of the file.</param>
+    /// <param name="keepers">The ids and the names of the extensions that keep data in it.</param>
+    /// <returns>The warning with the names of the extensions, or <see langword="null"/> when there is nothing to say.</returns>
+    public string? Describe(string file, IEnumerable<(string Id, string Name)> keepers)
     {
-        string names = string.Join(", ", parts.Parts.Where(part => !IsRunning(part.Id)).Select(static part => part.Name.Length > 0 ? part.Name : part.Id));
+        string names = string.Join(", ", keepers.Where(keeper => !IsRunning(keeper.Id)).Select(static keeper => keeper.Name.Length > 0 ? keeper.Name : keeper.Id));
 
         return names.Length > 0 && _told.Add((file.ToUpperInvariant(), names)) ? text.Format("~TombLib.Extensions.DataWithoutExtension", names) : null;
     }

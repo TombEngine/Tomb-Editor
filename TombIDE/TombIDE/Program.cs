@@ -294,6 +294,7 @@ internal static class Program
 		_ = ShellKeys.StartAsync(provider, window);
 
 		window.ShowExtensionCommands(provider.GetRequiredService<ExtensionsMenu>(), provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<OpenStudios>());
+		provider.GetRequiredService<MissingProjectExtensions>().Follow();
 		_ = provider.GetRequiredService<CommandFailureReporter>();
 		errors.Follow(provider.GetRequiredService<CommandHost>());
 

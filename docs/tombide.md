@@ -101,7 +101,7 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   the choice is in `IdeSettings.json`. Their keys are with those of the shell, and in the Scripting Studio they get only what the studio lets through (`StudioKeyGate`). Of the commands of the host
   they see the ones of `ShellCommandCatalog`. `IOpenProjects` gives them the open projects with their levels, tells what changes, and opens and closes projects as the user does (`ProjectOpening`): the user is
   asked about unsaved work and can keep the project open, and what cannot be done is a reason for the extension and never a box. `IProjectGame` starts the game of a project, stops one that TombIDE started (`GameRuns` knows them), and
-  finds its logs. The next points are about the scripts and the builds. `--no-extensions` starts without them; a relaunch does not hand the switch on.
+  finds its logs. The next points are about the scripts, the builds and the project file. `--no-extensions` starts without them; a relaunch does not hand the switch on.
 - **Scripts for extensions.** An extension works with the script files through the studio of the project (`IStudioAccess`, `OpenStudios`), which starts when it has to, so it sees what the user sees: `IProjectScripts` lists the
   files of the classic scripts, of Lua and of the game flow of TRX, reads their texts with what is not saved yet, tells which file and selection is in front, hears of changes and shows a place. A name outside of the script
   folder finds nothing. `IScriptEdits` changes several files at once (`ScriptEditing` in the studio): the whole edit is one undo step; a text that had no unsaved changes is saved with it and one that had some keeps them unsaved;
@@ -112,6 +112,9 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Builds.** `IProjectBuilds` builds all levels or some, in the build output of the Level Manager as "Rebuild" does (a build that runs is waited for), and the script as the Build command does. Every build that ran is told with
   its result, also those of the user.
 - **Menu of the script editor.** A command with `ScriptMenus.Editor` stands in the menu of a right click in every text editor of the studio.
+- **Data in the project file.** `IOwnProjectData` keeps an `ExtensionData` of the extension in `extensionData` of the `.trproj`: the id, the name, the version and the bytes as Base64. Each extension reaches only its own, and what
+  belongs to an extension that does not run stays as it is; the status bar names such extensions when the project opens (`MissingExtensionNotice`). A project without such data has no `extensionData`. A rename of the project
+  takes it along.
 - **Closing.** The first close is canceled; the shell asks (a Close Projects review, then the studio of each project) and closes again once everyone agrees.
 
 **Start.** `Program` first checks for the agent relay switch (`--mcp-relay`, followed by `projects` for the bridge of the shell; it creates no window and loads no UI type), then resolves the

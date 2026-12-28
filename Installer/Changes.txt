@@ -300,6 +300,7 @@ TombIDE:
    keyboard shortcuts. They are something else than the plugins of a TRNG project.
    Extensions can list the open projects with their levels, open and close projects, start the game, stop a game that TombIDE started, and find its logs.
    They can read and change the scripts, with one undo step for a whole change, add lines to the Problems list, build levels and the script, and have commands in the menu of the script editor.
+   They can keep data of their own in the project file, such as the settings of a build step. It stays there when the extension is missing, and a message names the missing extension.
  * Changed the windows for projects, levels, plugins, engine updates and publishing to a new design.
  * Changed the Utilities page to a Game page, which sets the icon, launcher name, splash screen, title logo, menu image and loading screens.
  * Added a way to open the game log from the Game page and the Command Center.

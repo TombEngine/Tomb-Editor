@@ -43,6 +43,10 @@ public interface TombIDE.Extensions.IOpenProjects
     Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default(CancellationToken))
     event Func<ProjectNotice, Task> Opened
 
+public interface TombIDE.Extensions.IOwnProjectData
+    ExtensionData? Read(ProjectId project)
+    Task<ProjectOutcome> WriteAsync(ProjectId project, ExtensionData? data, CancellationToken cancellationToken = default(CancellationToken))
+
 public interface TombIDE.Extensions.IProjectBuilds
     Task<LevelBuildOutcome> BuildLevelsAsync(ProjectId project, IReadOnlyList<string>? folders = null, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptBuildOutcome> BuildScriptAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
