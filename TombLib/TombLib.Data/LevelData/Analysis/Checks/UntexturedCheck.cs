@@ -25,6 +25,18 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class UntexturedCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_nothing = new("Untextured.Nothing", "No face of the room has a texture ({0} faces), so the game shows nothing of the room.");
+    private static readonly FindingFormat s_notYet = new("Untextured.NotYet", "No face of the room is textured yet ({0} faces); {1} of them show the white placeholder {2}.");
+    private static readonly FindingFormat s_textureRoom = new("Untextured.TextureRoom", "Texture the floors, the ceilings and the walls of the room.");
+    private static readonly FindingFormat s_face = new("Untextured.Face", "The {2} of sector ({0}, {1}) has no texture, so the game shows a hole there.");
+    private static readonly FindingFormat s_faces = new("Untextured.Faces", "{3} faces of sector ({0}, {1}) have no texture, so the game shows holes there: {2}.");
+    private static readonly FindingFormat s_blankFace = new("Untextured.BlankFace", "The {2} of sector ({0}, {1}) still has the white placeholder {4} that a new face gets.");
+    private static readonly FindingFormat s_blankFaces = new("Untextured.BlankFaces", "{3} faces of sector ({0}, {1}) still have the white placeholder {4} that a new face gets: {2}.");
+    private static readonly FindingFormat s_textureFace = new("Untextured.TextureFace", "Give each face a texture, or make it invisible if nothing should be seen there.");
+    private static readonly FindingFormat s_default = new("Untextured.DefaultTexture", "{0} faces have the default texture of the level in rooms that mostly have other textures. A new face gets it by itself, so nobody may have chosen it there: {1}.");
+    private static readonly FindingFormat s_roomWithCount = new("Untextured.RoomWithCount", "{0} ({1})");
+    private static readonly FindingFormat s_lookAtFaces = new("Untextured.LookAtFaces", "Look at the faces, and texture those that a change of the shape added.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "untextured";
 
@@ -34,10 +46,11 @@ public sealed class UntexturedCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Untextured faces: faces of the room geometry that have no texture. The compiler leaves them out, so the game shows a hole there through which the sky or another room is seen. "
-            + "Faces that still show the white placeholder of a new level count too while it is the default texture of the level, since a new face then gets it by itself. Faces that were made invisible on purpose pass, and so does the side of a portal whose other side has a "
-            + "double-sided texture. Faces with another default texture of the level are one information.";
+    public FindingText Name { get; } = new FindingFormat("Untextured.Name", "Faces without a texture");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("Untextured.Description",
+        "Looks for faces of rooms that have no texture, so the game shows a hole there, or that still show the white placeholder of a new level. Faces that are invisible on purpose do not count.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -85,14 +98,14 @@ public sealed class UntexturedCheck : ILevelCheck
 
         if (textured == 0)
         {
-            string problem = blank.Count == 0
-                ? $"No face of the room has a texture ({untextured.Count} faces), so the game shows nothing of the room."
-                : $"No face of the room is textured yet ({untextured.Count + blank.Count} faces); {blank.Count} of them show the white placeholder {PlaceholderTexture.FileName}.";
+            FindingText problem = blank.Count == 0
+                ? s_nothing.With(untextured.Count)
+                : s_notYet.With(untextured.Count + blank.Count, blank.Count, PlaceholderTexture.FileName);
 
-            return [new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, null, problem, "Texture the floors, the ceilings and the walls of the room.")];
+            return [new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, null, problem, s_textureRoom)];
         }
 
-        return [.. BySector(untextured, (sector, faces) => Finding(room, sector, faces)), .. BySector(blank, (sector, faces) => BlankFinding(room, sector, faces))];
+        return [.. BySector(untextured, (sector, faces) => Finding(room, sector, faces, isBlank: false)), .. BySector(blank, (sector, faces) => Finding(room, sector, faces, isBlank: true))];
     }
 
     private static IEnumerable<LevelFinding> BySector(IEnumerable<(VectorInt2 Sector, SectorFace Face)> faces, Func<VectorInt2, IReadOnlyList<SectorFace>, LevelFinding> finding)
@@ -124,14 +137,10 @@ public sealed class UntexturedCheck : ILevelCheck
         if (counts.Count == 0)
             return [];
 
-        string places = string.Join(", ", counts.OrderBy(static entry => entry.Faces).Take(MaxNamedRooms).Select(static entry => $"{entry.Room.Name} ({entry.Faces})"));
-
-        if (counts.Count > MaxNamedRooms)
-            places += $" and {counts.Count - MaxNamedRooms} more rooms";
+        var places = FindingText.List(counts.OrderBy(static entry => entry.Faces).Select(static entry => s_roomWithCount.With(entry.Room.Name, entry.Faces)), MaxNamedRooms);
 
         return [new LevelFinding(CheckId, LevelFindingSeverity.Information, null, null,
-            $"{counts.Sum(static entry => entry.Faces)} faces have the default texture of the level in rooms that mostly have other textures. A new face gets it by itself, so nobody may have chosen it there: {places}.",
-            "Look at the faces, and texture those that a change of the shape added.")];
+            s_default.With(counts.Sum(static entry => entry.Faces), places), s_lookAtFaces)];
     }
 
     // Both rooms of a portal with an opacity build its surface. A double-sided texture on one of the two is seen from both rooms. A floor and a ceiling are one surface only where
@@ -203,25 +212,17 @@ public sealed class UntexturedCheck : ILevelCheck
         return drawn.Length > 0 && drawn.All(face => other.Sectors[there.X, there.Y].GetFaceTexture(face) is { Texture: not null, DoubleSided: true, TextureIsInvisible: false });
     }
 
-    private static LevelFinding Finding(Room room, VectorInt2 sector, IReadOnlyList<SectorFace> faces)
+    private static LevelFinding Finding(Room room, VectorInt2 sector, IReadOnlyList<SectorFace> faces, bool isBlank)
     {
-        string names = string.Join(", ", faces.Select(SeamText.FaceName));
-        string message = faces.Count == 1
-            ? $"The face {names} of sector ({sector.X}, {sector.Y}) has no texture, so the game shows a hole there."
-            : $"{faces.Count} faces of sector ({sector.X}, {sector.Y}) have no texture, so the game shows holes there: {names}.";
-
-        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sector, message,
-            "Give each face a texture, or make it invisible if nothing should be seen there.");
-    }
-
-    private static LevelFinding BlankFinding(Room room, VectorInt2 sector, IReadOnlyList<SectorFace> faces)
-    {
-        string names = string.Join(", ", faces.Select(SeamText.FaceName));
-        string subject = faces.Count == 1 ? $"The face {names} of sector ({sector.X}, {sector.Y}) still has" : $"{faces.Count} faces of sector ({sector.X}, {sector.Y}) still have";
-        string list = faces.Count == 1 ? string.Empty : $": {names}";
+        FindingFormat format = (isBlank, faces.Count == 1) switch
+        {
+            (false, true) => s_face,
+            (false, false) => s_faces,
+            (true, true) => s_blankFace,
+            _ => s_blankFaces
+        };
 
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sector,
-            $"{subject} the white placeholder {PlaceholderTexture.FileName} that a new face gets{list}.",
-            "Give each face a texture, or make it invisible if nothing should be seen there.");
+            format.With(sector.X, sector.Y, PlaceTexts.Faces(faces), faces.Count, PlaceholderTexture.FileName), s_textureFace);
     }
 }

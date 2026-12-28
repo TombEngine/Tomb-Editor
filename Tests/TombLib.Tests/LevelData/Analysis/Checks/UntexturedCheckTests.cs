@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
@@ -37,11 +38,7 @@ public class UntexturedCheckTests
         CollectionAssert.AreEquivalent(untextured.Select(static face => (VectorInt2?)face.Position).Distinct().ToArray(), findings.Select(static finding => finding.Sector).ToArray());
 
         foreach (SectorFaceIdentity face in untextured)
-        {
-            string name = char.ToLowerInvariant(face.Face.ToString()[0]) + face.Face.ToString()[1..];
-
-            StringAssert.Contains(findings.Single(finding => finding.Sector == face.Position).Message, name);
-        }
+            StringAssert.Contains(findings.Single(finding => finding.Sector == face.Position).Message.ToString(), PlaceTexts.Face(face.Face).ToString());
     }
 
     [TestMethod]
@@ -62,7 +59,7 @@ public class UntexturedCheckTests
         LevelFinding finding = new UntexturedCheck().Run(level).Single();
 
         Assert.AreEqual(new VectorInt2(1, 1), finding.Sector);
-        StringAssert.Contains(finding.Message, "floor");
+        StringAssert.Contains(finding.Message.ToString(), "floor");
     }
 
     [TestMethod]
@@ -74,7 +71,7 @@ public class UntexturedCheckTests
 
         Assert.AreSame(room.Room, finding.Room);
         Assert.IsNull(finding.Sector);
-        StringAssert.Contains(finding.Message, room.Room.RoomGeometry.VertexRangeLookup.Count + " faces");
+        StringAssert.Contains(finding.Message.ToString(), room.Room.RoomGeometry.VertexRangeLookup.Count + " faces");
 
         room.Room.Properties.Hidden = true;
 
@@ -139,7 +136,7 @@ public class UntexturedCheckTests
         LevelFinding whole = new UntexturedCheck().Run(level).Single();
 
         Assert.IsNull(whole.Sector);
-        StringAssert.Contains(whole.Message, "default.png");
+        StringAssert.Contains(whole.Message.ToString(), "default.png");
 
         FaceTextures.Fill(level);
         room.Floor(new RectangleInt2(2, 2, 2, 2), 512);
@@ -149,7 +146,7 @@ public class UntexturedCheckTests
 
         Assert.AreEqual(new VectorInt2(2, 2), raised.Sector);
         Assert.AreEqual(LevelFindingSeverity.Warning, raised.Severity);
-        StringAssert.Contains(raised.Message, "4 faces of sector (2, 2) still have the white placeholder");
+        StringAssert.Contains(raised.Message.ToString(), "4 faces of sector (2, 2) still have the white placeholder");
     }
 
     [TestMethod]
@@ -189,8 +186,8 @@ public class UntexturedCheckTests
         LevelFinding finding = new UntexturedCheck().Run(level).Single();
 
         Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
-        StringAssert.Contains(finding.Message, "4 faces");
-        StringAssert.Contains(finding.Message, "First (4)");
+        StringAssert.Contains(finding.Message.ToString(), "4 faces");
+        StringAssert.Contains(finding.Message.ToString(), "First (4)");
     }
 
     private static void CheckSide(Level level, Room room, Room other, VectorInt2 sector, VectorInt2 otherSector, SectorFace face, SectorFace otherFace)

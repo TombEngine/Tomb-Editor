@@ -19,17 +19,24 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class ThinStepsCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_found = new("ThinSteps.Found", "Two floors miss each other by less than a quarter of a click at one corner, so a thin strip of wall texture shows. The higher floor is that of {0}.");
+    private static readonly FindingFormat s_level = new("ThinSteps.MakeLevel", "Give the corners of the two floors the same height there.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "thinSteps";
 
+    private const int MaxListed = 10;
     private const float LowestStep = Level.FullClickHeight / 4.0f;
 
     /// <inheritdoc />
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Thin steps: two floors that meet at one corner of their edge and miss each other by less than a quarter of a click (64 units) at the other, so a thin strip of wall texture shows between them. One finding per room.";
+    public FindingText Name { get; } = new FindingFormat("ThinSteps.Name", "Thin steps");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("ThinSteps.Description",
+        "Looks for two floors that meet at one corner of their edge and miss each other by a few units at the other, so a thin strip of wall texture shows.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -48,9 +55,7 @@ public sealed class ThinStepsCheck : ILevelCheck
         if (sectors.Length == 0)
             return null;
 
-        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0],
-            $"Two floors miss each other by less than a quarter of a click at one corner, so a thin strip of wall texture shows. The higher floor is that of {PlacedObjects.Sectors(sectors)}.",
-            "Give the corners of the two floors the same height there.");
+        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0], s_found.With(PlaceTexts.Sectors(sectors, MaxListed)), s_level);
     }
 
     // The step between two floors is the lowest wall face of the higher sector. It is a triangle where the floors meet at one corner.

@@ -21,8 +21,8 @@ public class SoundCheckTests
         LevelFinding finding = Findings(level).Single();
 
         Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
-        StringAssert.Contains(finding.Message, "play 1 sounds");
-        StringAssert.Contains(finding.Message, "#11 SOUND_11 (" + TombLib.Wad.Catalog.TrCatalog.GetMoveableName(TRVersion.Game.TombEngine, Block) + ")");
+        StringAssert.Contains(finding.Message.ToString(), "play 1 sounds");
+        StringAssert.Contains(finding.Message.ToString(), "#11 SOUND_11 (" + TombLib.Wad.Catalog.TrCatalog.GetMoveableName(TRVersion.Game.TombEngine, Block) + ")");
 
         level.Settings.SelectedSounds.Add(11);
         Assert.AreEqual(0, Findings(level).Length);
@@ -47,12 +47,12 @@ public class SoundCheckTests
         LevelFinding finding = Findings(level).Single();
 
         Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
-        StringAssert.Contains(finding.Message, "#13 SOUND_13");
+        StringAssert.Contains(finding.Message.ToString(), "#13 SOUND_13");
     }
 
     // The sample files are not on the disk, which is another finding of the check.
     private static LevelFinding[] Findings(Level level)
-        => [.. new SoundCheck().Run(level).Where(static finding => !finding.Message.Contains("samples were found", StringComparison.Ordinal))];
+        => [.. new SoundCheck().Run(level).Where(static finding => !finding.Message.ToString().Contains("samples were found", StringComparison.Ordinal))];
 
     // A level with a block that plays the sounds 11, 13 and 99, a lion in the wad alone that plays 12, and a catalog with the given sounds and their numbers of samples.
     private static Level Build(params (int Id, int Samples)[] sounds)

@@ -45,10 +45,10 @@ public class SeamCheckTests
         CollectionAssert.Contains(south.Meeting.ToArray(), new SeamFace(corridor, new VectorInt2(3, Row), SectorFace.Wall_NegativeX_QA), "The step of the raised sector meets the edge.");
         Assert.IsTrue(south.Meeting.All(face => face.Face.IsWall()), "Only the walls that end at the junction are listed, not the floor that touches it at a point.");
         Assert.IsFalse(south.IsAcrossPortal);
-        StringAssert.Contains(south.Message, "sector (2, 0) in room Corridor");
-        StringAssert.Contains(south.Message, "2 clicks");
-        StringAssert.Contains(south.Message, "xpZp corner", "The message names the corner as the answer does.");
-        StringAssert.Contains(south.SuggestedFix, "sector (3, 1)");
+        StringAssert.Contains(south.Message.ToString(), "north wall of sector (2, 0)");
+        StringAssert.Contains(south.Message.ToString(), "2 clicks");
+        StringAssert.Contains(south.Message.ToString(), "north-east corner");
+        StringAssert.Contains(south.SuggestedFix.ToString(), "sector (3, 1)");
     }
 
     [TestMethod]
@@ -78,8 +78,8 @@ public class SeamCheckTests
 
         Assert.AreEqual(SectorEdge.XnZp, step.Corner);
         CollectionAssert.AreEqual(new[] { 256 }, step.Heights.ToArray());
-        StringAssert.Contains(step.SuggestedFix, "floor subdivision");
-        StringAssert.Contains(step.SuggestedFix, "xnZp corner at 1 click,", "The fix names the corner.");
+        StringAssert.Contains(step.SuggestedFix.ToString(), "floor subdivision");
+        StringAssert.Contains(step.SuggestedFix.ToString(), "north-west corner at 1 click,", "The fix names the corner.");
     }
 
     [TestMethod]

@@ -37,7 +37,7 @@ public class DiagonalStepsCheckTests
 
         Assert.AreSame(room, findings[0].Room);
         Assert.AreEqual(LevelFindingSeverity.Warning, findings[0].Severity);
-        StringAssert.Contains(findings[0].Message, expected);
+        StringAssert.Contains(findings[0].Message.ToString(), expected);
         Assert.IsNull(findings[0].Sector, "More than one sector is listed in the text.");
     }
 
@@ -56,7 +56,7 @@ public class DiagonalStepsCheckTests
             if (findings.Length == 0)
                 continue;
 
-            StringAssert.Contains(findings[0].Message, "cross", engine.Name);
+            StringAssert.Contains(findings[0].Message.ToString(), "cross", engine.Name);
             Assert.AreEqual(new VectorInt2(2, 3), findings[0].Sector, engine.Name);
         }
     }
@@ -86,7 +86,7 @@ public class DiagonalStepsCheckTests
         if (!canMiss)
             return;
 
-        StringAssert.StartsWith(findings[0].Message, "The diagonal step of (2, 3) floor has two halves that cross exactly in the middle of the diagonal. The heights are right in Tomb Engine");
+        StringAssert.StartsWith(findings[0].Message.ToString(), "The diagonal step of (2, 3) floor has two halves that cross exactly in the middle of the diagonal. The heights are right in Tomb Engine");
         Assert.AreEqual(new VectorInt2(2, 3), findings[0].Sector);
     }
 
@@ -109,7 +109,7 @@ public class DiagonalStepsCheckTests
 
         LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
 
-        StringAssert.StartsWith(findings.Single().Message, "The diagonal step of (2, 2) floor, (4, 4) floor has two halves that cross exactly in the middle");
+        StringAssert.StartsWith(findings.Single().Message.ToString(), "The diagonal step of (2, 2) floor, (4, 4) floor has two halves that cross exactly in the middle");
     }
 
     [TestMethod]
@@ -156,7 +156,7 @@ public class DiagonalStepsCheckTests
         Assert.AreEqual(expected.Length == 0 ? 0 : 1, findings.Length);
 
         if (findings.Length > 0)
-            StringAssert.Contains(findings[0].Message, "(2, 2) floor, (2, 2) ceiling is one of a ghost block. " + EngineSpec.Of(game).Name + " writes " + expected);
+            StringAssert.Contains(findings[0].Message.ToString(), "(2, 2) floor, (2, 2) ceiling is one of a ghost block. " + EngineSpec.Of(game).Name + " writes " + expected);
     }
 
     [TestMethod]
@@ -178,7 +178,7 @@ public class DiagonalStepsCheckTests
         if (expected == 0)
             return;
 
-        StringAssert.Contains(findings[0].Message, "runs along the other line than the drawn fold or step");
+        StringAssert.Contains(findings[0].Message.ToString(), "runs along the other line than the drawn fold or step");
         Assert.AreEqual(new VectorInt2(2, 3), findings[0].Sector);
     }
 

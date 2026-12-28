@@ -21,6 +21,10 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class ReachabilityCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_solidOnly = new("Reachability.SolidOnly", "The way to this room from the room '{0}', where Lara starts, is through portals with solid faces only.");
+    private static readonly FindingFormat s_none = new("Reachability.None", "No chain of portals leads to this room from the room '{0}', where Lara starts.");
+    private static readonly FindingFormat s_connect = new("Reachability.Connect", "Connect the room with a portal, or leave it if Lara is not meant to get there, as a room for flyby cameras or a store of objects.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "reachability";
 
@@ -28,9 +32,11 @@ public sealed class ReachabilityCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Unreachable rooms: rooms that no chain of portals that can be passed joins to the room where Lara starts. It follows portals, not the floor: whether Lara can walk, climb or jump "
-            + "there is not checked. Flip rooms go with their rooms. Without a placed Lara it finds nothing.";
+    public FindingText Name { get; } = new FindingFormat("Reachability.Name", "Rooms without a way in");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("Reachability.Description",
+        "Looks for rooms that no chain of portals joins to the room where Lara starts.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -43,16 +49,13 @@ public sealed class ReachabilityCheck : ILevelCheck
         Room start = laraRoom.AlternateBaseRoom ?? laraRoom;
         HashSet<Room> passable = RoomConnections.JoinedTo(start, passableOnly: true);
         HashSet<Room> any = RoomConnections.JoinedTo(start, passableOnly: false);
-        string from = " from the room '" + start.Name + "' where Lara starts";
 
         return [.. level.ExistingRooms.Where(room => room.AlternateBaseRoom is null && !passable.Contains(room)).Select(room => new LevelFinding(
             CheckId,
             LevelFindingSeverity.Warning,
             room,
             null,
-            any.Contains(room)
-                ? "No chain of portals that can be passed leads to this room" + from + ": the way in is through portals with solid faces only."
-                : "No chain of portals leads to this room" + from + ".",
-            "Connect the room with a portal, or leave it if it is not meant to be reached (a room for flyby cameras or a store of objects)."))];
+            (any.Contains(room) ? s_solidOnly : s_none).With(start.Name),
+            s_connect))];
     }
 }

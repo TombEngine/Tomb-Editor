@@ -24,6 +24,20 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class TriggerCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_leftOut = new("Triggers.LeftOut", "The compiler leaves out the trigger '{0}': {1} does not have its type or its target, or one of its values does not fit them.");
+    private static readonly FindingFormat s_replaceIt = new("Triggers.ReplaceIt", "Replace it with a trigger that the engine has, or delete it.");
+    private static readonly FindingFormat s_noEventSet = new("Triggers.NoEventSet", "The trigger '{0}' runs an event set that the level does not have, so the compiler leaves it out.");
+    private static readonly FindingFormat s_nameEventSet = new("Triggers.NameEventSet", "Name an event set that the level has, or delete the trigger.");
+    private static readonly FindingFormat s_timerRange = new("Triggers.TimerRange", "Give the trigger a timer in this range, or add a trigger with the target type " + nameof(TriggerTargetType.TimerfieldNg) + " to the sector, which takes a longer time.");
+    private static readonly FindingFormat s_typeNotFirst = new("Triggers.TypeNotFirst", "the type {0} (only the first one waits for its object)");
+    private static readonly FindingFormat s_type = new("Triggers.TypeValue", "the type {0} (the game uses {1})");
+    private static readonly FindingFormat s_timer = new("Triggers.TimerValue", "the timer {0} (the game uses {1})");
+    private static readonly FindingFormat s_oneShot = new("Triggers.OneShotValue", "one-shot (the game uses no one-shot)");
+    private static readonly FindingFormat s_noOneShot = new("Triggers.NoOneShotValue", "no one-shot (the game uses one-shot)");
+    private static readonly FindingFormat s_codeBits = new("Triggers.CodeBitsValue", "the code bits {0} (the game uses {1})");
+    private static readonly FindingFormat s_ignoredValues = new("Triggers.IgnoredValues", "The game ignores these values of the trigger '{0}': {1}. A sector has one type, timer, one-shot flag and set of code bits, and here they are those of the trigger '{2}'.");
+    private static readonly FindingFormat s_giveToSetup = new("Triggers.GiveToSetup", "Give the values to the trigger that sets up the sector, when they are meant for the whole sector, or move this trigger to a sector of its own.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "triggers";
 
@@ -33,10 +47,11 @@ public sealed class TriggerCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Triggers: triggers that the compiler leaves out because the engine of the level does not have them, triggers that run an event set that does not exist, timers, extra values and flip maps that are too "
-            + "large for the engine, and triggers whose type, timer, one-shot flag or code bits do nothing because another trigger of the sector sets them for the whole sector. "
-            + "Also switch, key and pickup sectors whose first target is not the switch, the hole or the item that they wait for, and items that their pickup trigger does not notice because of their OCB.";
+    public FindingText Name { get; } = new FindingFormat("Triggers.Name", "Triggers");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("Triggers.Description",
+        "Looks for triggers that the game does not run as they are set up: the engine does not have them, a value has no room, or another trigger of the sector takes its place.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -49,26 +64,23 @@ public sealed class TriggerCheck : ILevelCheck
             if (!NgParameterInfo.TriggerIsValid(settings, trigger))
             {
                 yield return new LevelFinding(CheckId, LevelFindingSeverity.Error, room, trigger.Area.Start,
-                    $"The compiler leaves out the trigger '{trigger}': {settings.GameVersion} does not have its type or its target, or one of its values does not fit them.",
-                    "Replace it with a trigger that the engine has, or delete it.");
+                    s_leftOut.With(trigger, settings.GameVersion), s_replaceIt) { Object = trigger };
             }
             else if (trigger.TargetType is TriggerTargetType.VolumeEvent or TriggerTargetType.GlobalEvent && TriggerEventSets.IndexOf(settings, trigger) < 0)
             {
                 yield return new LevelFinding(CheckId, LevelFindingSeverity.Error, room, trigger.Area.Start,
-                    $"The trigger '{trigger}' runs an event set that the level does not have, so the compiler leaves it out.",
-                    "Name an event set that the level has, or delete the trigger.");
+                    s_noEventSet.With(trigger), s_nameEventSet) { Object = trigger };
             }
             else
             {
                 foreach (TriggerMisread misread in TriggerMisreads.Of(settings, trigger))
-                    yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, trigger.Area.Start, misread.Problem, misread.Advice);
+                    yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, trigger.Area.Start, misread.Problem, misread.Advice) { Object = trigger };
             }
         }
 
         foreach (SectorTimer timer in SectorTimer.MisreadIn(settings, room))
         {
-            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, timer.Sector, timer.Describe(settings),
-                $"Give the trigger a timer in this range, or add a trigger with the target type {TriggerTargetType.TimerfieldNg} to the sector, which takes a longer time.");
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, timer.Sector, timer.Describe(settings), s_timerRange) { Object = timer.Setup };
         }
 
         // A trigger covers several sectors, so the same two triggers can meet more than once.
@@ -88,7 +100,7 @@ public sealed class TriggerCheck : ILevelCheck
                     continue;
 
                 if (AwaitedObjects.ProblemOf(settings, chain) is { } problem && awaiting.Add(setup))
-                    yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, new VectorInt2(x, z), problem.Problem, problem.Advice);
+                    yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, new VectorInt2(x, z), problem.Problem, problem.Advice) { Object = setup };
 
                 foreach (TriggerInstance trigger in chain.Triggers.Skip(1))
                 {
@@ -100,27 +112,27 @@ public sealed class TriggerCheck : ILevelCheck
     }
 
     // The values of a trigger that its action would use and that the setup trigger of the sector overrides, in words: what the trigger has and what the game uses.
-    private static List<string> OverriddenValues(TriggerInstance setup, TriggerInstance trigger, LevelSettings settings)
+    private static List<FindingText> OverriddenValues(TriggerInstance setup, TriggerInstance trigger, LevelSettings settings)
     {
-        var values = new List<string>();
+        var values = new List<FindingText>();
         bool leads = TriggerInstance.LeadsSector(setup.TriggerType);
 
         // A second switch, key or pickup trigger does not wait for its object, even beside one of its type.
         bool waits = trigger.TriggerType is TriggerType.Switch or TriggerType.Key or TriggerType.Pickup;
 
         if (waits || (trigger.TriggerType != setup.TriggerType && !(leads && trigger.TriggerType == TriggerType.Trigger)))
-            values.Add(waits && trigger.TriggerType == setup.TriggerType ? $"the type {trigger.TriggerType} (only the first one waits for its object)" : $"the type {trigger.TriggerType} (the game uses {setup.TriggerType})");
+            values.Add(waits && trigger.TriggerType == setup.TriggerType ? s_typeNotFirst.With(trigger.TriggerType) : s_type.With(trigger.TriggerType, setup.TriggerType));
 
         if (UsesTimer(trigger, settings) && !StoresTimerElsewhere(setup, settings))
         {
             int timer = TimerOf(trigger);
 
             if (timer != TimerOf(setup) && !(leads && timer == 0))
-                values.Add($"the timer {timer} (the game uses {TimerOf(setup)})");
+                values.Add(s_timer.With(timer, TimerOf(setup)));
         }
 
         if (UsesOneShot(trigger, settings) && trigger.OneShot != setup.OneShot && !(leads && !trigger.OneShot))
-            values.Add(trigger.OneShot ? "one-shot (the game uses no one-shot)" : "no one-shot (the game uses one-shot)");
+            values.Add(trigger.OneShot ? s_oneShot : s_noOneShot);
 
         if (UsesCodeBits(trigger) && SectorTriggerChain.HasCodeBits(settings, setup))
         {
@@ -128,17 +140,16 @@ public sealed class TriggerCheck : ILevelCheck
             int setupBits = setup.CodeBits & AllCodeBits;
 
             if (bits != setupBits && !(leads && bits == AllCodeBits))
-                values.Add($"the code bits {bits} (the game uses {setupBits})");
+                values.Add(s_codeBits.With(bits, setupBits));
         }
 
         return values;
     }
 
-    private static LevelFinding Overridden(Room room, VectorInt2 sector, TriggerInstance setup, TriggerInstance trigger, IReadOnlyList<string> values)
+    private static LevelFinding Overridden(Room room, VectorInt2 sector, TriggerInstance setup, TriggerInstance trigger, IReadOnlyList<FindingText> values)
     {
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sector,
-            $"The game ignores these values of the trigger '{trigger}': {string.Join(", ", values)}. A sector has one type, timer, one-shot flag and set of code bits, and here they are those of the trigger '{setup}'.",
-            "Give the values to the trigger that sets up the sector, when they are meant for the whole sector, or move this trigger to a sector of its own.");
+            s_ignoredValues.With(trigger, FindingText.List(values), setup), s_giveToSetup) { Object = trigger };
     }
 
     private static int TimerOf(TriggerInstance trigger)

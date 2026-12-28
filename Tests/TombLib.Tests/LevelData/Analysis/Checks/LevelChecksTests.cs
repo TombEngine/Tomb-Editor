@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -50,7 +51,7 @@ public class LevelChecksTests
 
         IReadOnlyList<LevelFinding> findings = LevelChecks.Run(level, [new FixedCheck("first", LevelFindingSeverity.Warning, LevelFindingSeverity.Error), new FixedCheck("second", LevelFindingSeverity.Error)]);
 
-        CollectionAssert.AreEqual(new[] { "first 1", "second 0", "first 0" }, findings.Select(static finding => finding.Message).ToArray());
+        CollectionAssert.AreEqual(new[] { "first 1", "second 0", "first 0" }, findings.Select(static finding => finding.Message.ToString()).ToArray());
     }
 
     [TestMethod]
@@ -64,7 +65,7 @@ public class LevelChecksTests
         Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
         Assert.AreSame(first.Room, finding.Room);
         Assert.AreEqual(new VectorInt2(2, 3), finding.Sector);
-        StringAssert.Contains(finding.Message, "no loaded wad has her");
+        StringAssert.Contains(finding.Message.ToString(), "no loaded wad has her");
     }
 
     [TestMethod]
@@ -95,7 +96,7 @@ public class LevelChecksTests
         LevelFinding finding = new PortalCheck().Run(builder.Build()).First(finding => finding.Room == first.Room);
 
         Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
-        StringAssert.Contains(finding.Message, "stands inside the room, not at its east wall");
+        StringAssert.Contains(finding.Message.ToString(), "stands inside the room, not at its east wall");
     }
 
     [TestMethod]
@@ -121,8 +122,8 @@ public class LevelChecksTests
         Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
         Assert.AreSame(first.Room, finding.Room);
         Assert.AreEqual(new VectorInt2(5, 1), finding.Sector);
-        StringAssert.Contains(finding.Message, "one-sided");
-        StringAssert.Contains(finding.Message, "3 of its 3 sectors");
+        StringAssert.Contains(finding.Message.ToString(), "one-sided");
+        StringAssert.Contains(finding.Message.ToString(), "3 of its 3 sectors");
     }
 
     [TestMethod]
@@ -139,8 +140,8 @@ public class LevelChecksTests
 
         Assert.AreSame(first.Room, finding.Room);
         Assert.AreEqual(new VectorInt2(1, 1), finding.Sector);
-        StringAssert.Contains(finding.Message, "disjointed");
-        StringAssert.Contains(finding.Message, "2 of its 3 sectors");
+        StringAssert.Contains(finding.Message.ToString(), "disjointed");
+        StringAssert.Contains(finding.Message.ToString(), "2 of its 3 sectors");
     }
 
     [TestMethod]
@@ -154,7 +155,7 @@ public class LevelChecksTests
 
         LevelFinding[] ofFirst = [.. new PortalCheck().Run(builder.Build()).Where(finding => finding.Room == first.Room)];
 
-        Assert.IsTrue(ofFirst.Any(static finding => finding.Message.Contains("recursive", StringComparison.Ordinal) && finding.Sector == new VectorInt2(5, 1)),
+        Assert.IsTrue(ofFirst.Any(static finding => finding.Message.ToString().Contains("recursive", StringComparison.Ordinal) && finding.Sector == new VectorInt2(5, 1)),
             string.Join(Environment.NewLine, ofFirst.Select(static finding => finding.Message)));
     }
 
@@ -168,7 +169,7 @@ public class LevelChecksTests
         LevelFinding finding = new PortalCheck().Run(builder.Level).Single();
 
         Assert.AreSame(first.Room, finding.Room);
-        StringAssert.Contains(finding.Message, "no longer in the level");
+        StringAssert.Contains(finding.Message.ToString(), "no longer in the level");
     }
 
     [TestMethod]
@@ -188,8 +189,8 @@ public class LevelChecksTests
 
         CollectionAssert.AreEqual(new[] { third.Room, island.Room }, findings.Select(static finding => finding.Room).ToArray(), "The flip room of the island goes with it.");
         Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Warning && finding.Sector is null));
-        StringAssert.Contains(findings[0].Message, "solid faces");
-        Assert.IsFalse(findings[1].Message.Contains("solid faces", StringComparison.Ordinal));
+        StringAssert.Contains(findings[0].Message.ToString(), "solid faces");
+        Assert.IsFalse(findings[1].Message.ToString().Contains("solid faces", StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -203,7 +204,7 @@ public class LevelChecksTests
         LevelFinding[] findings = [.. LevelChecks.Run(level).Where(static finding => finding.Check == SeamLevelCheck.CheckId)];
 
         Assert.AreEqual(4, findings.Length, "The walls of the border rows on both sides of the raised sector.");
-        Assert.IsTrue(findings.All(finding => finding.Severity == LevelFindingSeverity.Warning && finding.Room == room.Room));
+        Assert.IsTrue(findings.All(finding => finding.Severity == LevelFindingSeverity.Information && finding.Room == room.Room), "Most seams are never seen, and a level can have hundreds.");
         CollectionAssert.Contains(findings.Select(static finding => finding.Sector).ToArray(), new VectorInt2(1, 0));
         Assert.IsTrue(findings.All(static finding => finding.Suggestion is not null));
     }
@@ -215,9 +216,37 @@ public class LevelChecksTests
         ILevelCheck portals = LevelChecks.Find("PORTALS") ?? throw new AssertFailedException("The portal check is found whatever the case.");
 
         Assert.AreEqual(LevelChecks.All.Count, LevelChecks.All.Select(static check => check.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count());
-        Assert.IsTrue(LevelChecks.All.All(static check => !string.IsNullOrWhiteSpace(check.Description)));
+        Assert.IsTrue(LevelChecks.All.All(static check => check.Name.ToString().Length > 0 && check.Description.ToString().Length > 0));
         Assert.AreEqual(0, LevelChecks.Run(level, [portals]).Count, "The missing Lara is a finding of another check.");
         Assert.IsNull(LevelChecks.Find("nothing"));
+    }
+
+    [TestMethod]
+    public void ARunSaysWhichCheckStarts_AndEndsBeforeTheNextOneWhenItIsCancelled()
+    {
+        Level level = new LevelBuilder(TRVersion.Game.TR4).Level;
+        using var cancellation = new CancellationTokenSource();
+        List<string> started = [];
+
+        Assert.ThrowsException<OperationCanceledException>(() => LevelChecks.Run(level, [new FixedCheck("first"), new FixedCheck("second"), new FixedCheck("third")], check =>
+        {
+            started.Add(check.Id);
+
+            if (check.Id == "second")
+                cancellation.Cancel();
+        }, cancellation.Token));
+
+        CollectionAssert.AreEqual(new[] { "first", "second" }, started);
+    }
+
+    [TestMethod]
+    public void AFindingOfAnObjectNamesTheObject()
+    {
+        LevelBuilder builder = Connected(out RoomBuilder first, out _);
+        PlaceLara(first, 2, 3);
+
+        Assert.AreSame(first.Room.Objects.OfType<MoveableInstance>().Single(), new LaraCheck().Run(builder.Build()).Single().Object);
+        Assert.IsNull(new LaraCheck().Run(new LevelBuilder(TRVersion.Game.TR4).Level).Single().Object, "No Lara is no object.");
     }
 
     // Two rooms that overlap by two sectors on X, with no portal yet.
@@ -247,7 +276,9 @@ public class LevelChecksTests
     {
         public string Id => id;
 
-        public string Description => id;
+        public FindingText Name => id;
+
+        public FindingText Description => id;
 
         public IEnumerable<LevelFinding> Run(Level level)
             => severities.Select((severity, index) => new LevelFinding(id, severity, null, null, $"{id} {index}", null));

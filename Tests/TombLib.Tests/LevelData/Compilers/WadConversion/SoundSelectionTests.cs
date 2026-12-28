@@ -54,7 +54,7 @@ public class SoundSelectionTests
 
         LevelFinding silent = findings.Single(static finding => finding.Severity is LevelFindingSeverity.Information);
 
-        StringAssert.Contains(silent.Message, "#3 SILENT", "The check also names it, but as information.");
+        StringAssert.Contains(silent.Message.ToString(), "#3 SILENT", "The check also names it, but as information.");
         Assert.AreEqual(2, findings.Length);
     }
 

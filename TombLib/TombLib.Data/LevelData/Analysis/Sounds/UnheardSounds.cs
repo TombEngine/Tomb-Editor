@@ -17,10 +17,13 @@ public static class UnheardSounds
 {
     private const int MaxNamedSounds = 20;
 
+    private static readonly FindingFormat s_notSelected = new("Sounds.NotSelected", "The animations of the placed objects play {0} sounds that the level does not select, so the game is silent there: {1}.");
+    private static readonly FindingFormat s_withoutSamples = new("Sounds.WithoutSamples", "{0} selected sounds have no sample in their sound catalog, so the game plays nothing for them: {1}.");
+
     /// <summary>Finds the sounds that the animations of placed moveables play, that a loaded catalog has with samples, and that the level does not select.</summary>
     /// <param name="level">The level.</param>
     /// <returns>The problem, or <see langword="null"/>.</returns>
-    public static string? NotSelected(Level level)
+    public static FindingText? NotSelected(Level level)
     {
         LevelSettings settings = level.Settings;
 
@@ -51,20 +54,17 @@ public static class UnheardSounds
         Dictionary<int, WadSoundInfo> known = settings.GlobalSoundMap.Where(static sound => sound.Samples.Count > 0).DistinctBy(static sound => sound.Id).ToDictionary(static sound => sound.Id);
         string[] missing = [.. players.Where(entry => known.ContainsKey(entry.Key)).Select(entry => $"#{entry.Key} {known[entry.Key].Name} ({string.Join(", ", entry.Value)})")];
 
-        return missing.Length == 0 ? null : $"The animations of the placed objects play {missing.Length} sounds that the level does not select, so the game is silent there: {FirstOf(missing)}.";
+        return missing.Length == 0 ? null : s_notSelected.With(missing.Length, FindingText.List(missing, MaxNamedSounds));
     }
 
     /// <summary>Finds the selected sounds that have no sample in the catalog that the level takes them from.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <returns>The fact, or <see langword="null"/>.</returns>
-    public static string? WithoutSamples(LevelSettings settings)
+    public static FindingText? WithoutSamples(LevelSettings settings)
     {
         HashSet<int> selected = [.. settings.SelectedSounds];
         string[] empty = [.. settings.GlobalSoundMap.Where(sound => selected.Contains(sound.Id) && sound.Samples.Count == 0).OrderBy(static sound => sound.Id).Select(static sound => $"#{sound.Id} {sound.Name}")];
 
-        return empty.Length == 0 ? null : $"{empty.Length} selected sounds have no sample in their sound catalog, so the game plays nothing for them: {FirstOf(empty)}.";
+        return empty.Length == 0 ? null : s_withoutSamples.With(empty.Length, FindingText.List(empty, MaxNamedSounds));
     }
-
-    private static string FirstOf(IReadOnlyCollection<string> names)
-        => string.Join(", ", names.Take(MaxNamedSounds)) + (names.Count > MaxNamedSounds ? $" and {names.Count - MaxNamedSounds} more" : string.Empty);
 }

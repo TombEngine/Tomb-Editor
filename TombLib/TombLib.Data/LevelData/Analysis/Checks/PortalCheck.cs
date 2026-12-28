@@ -25,19 +25,31 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class PortalCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_floorAbove = new("Portals.FloorAbove", "One floor corner at the {0} portal to the room '{1}' stands {2:0} units above the floor of that room, so Lara slides there or cannot pass. Sectors like this at the portal: {3}.");
+    private static readonly FindingFormat s_floorBelow = new("Portals.FloorBelow", "One floor corner at the {0} portal to the room '{1}' stands {2:0} units below the floor of that room, so Lara slides there or cannot pass. Sectors like this at the portal: {3}.");
+    private static readonly FindingFormat s_setCorner = new("Portals.SetCorner", "Set the corner to the height that the other room has there.");
+    private static readonly FindingFormat s_roomIsGone = new("Portals.RoomIsGone", "The {0} portal leads to the room '{1}', which is no longer in the level.");
+    private static readonly FindingFormat s_remake = new("Portals.Remake", "Delete the portal and add it again where the two rooms meet.");
+    private static readonly FindingFormat s_ownRoom = new("Portals.OwnRoom", "The {0} portal leads to its own room.");
+    private static readonly FindingFormat s_delete = new("Portals.Delete", "Delete the portal.");
+    private static readonly FindingFormat s_notAtWall = new("Portals.NotAtWall", "The {0} portal to the room '{1}' stands inside the room, not at its {0}, so it is no opening there. The room was resized after the portal was made.");
+    private static readonly FindingFormat s_disjointed = new("Portals.Disjointed", "The {0} portal to the room '{1}' is disjointed: {2} of its {3} sectors fall outside that room, so the compiler skips them.");
+    private static readonly FindingFormat s_oneSided = new("Portals.OneSided", "The {0} portal to the room '{1}' is one-sided: that room has no portal back at {2} of its {3} sectors, so the opening works from this side only.");
+    private static readonly FindingFormat s_recursive = new("Portals.Recursive", "The {0} portal to the room '{1}' is recursive: at {2} of its {3} sectors it leads into a wall portal of that room straight back to this one, so the compiler cannot find a way through it.");
+    private static readonly FindingFormat s_separate = new("Portals.Separate", "Delete the wall portal of one of the two rooms that overlaps the other, then add the portal again where the rooms meet.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "portals";
-
-    private const string RemakeSuggestion = "Delete the portal and add it again where the two rooms meet.";
 
     /// <inheritdoc />
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Bad portals: a portal that leads to a room that is no longer in the level or to its own room, a portal whose sectors fall outside the other room (disjointed), a portal that the other room "
-            + "has no portal back for (one-sided), a wall portal that leads into a wall portal of the other room straight back (recursive), and a wall portal that is not at the wall of its room. Rooms that were moved, resized, split or merged "
-            + "after their portals were made leave these behind. Also a floor corner at a wall portal that was moved in one of the two rooms only, so that Lara slides there or cannot pass.";
+    public FindingText Name { get; } = new FindingFormat("Portals.Name", "Portals");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("Portals.Description",
+        "Looks for portals that do not work: they lead to a room that is gone, stand away from their wall, lie outside the other room, have no way back, or have a floor corner that does not meet the floor of the other room.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -66,35 +78,33 @@ public sealed class PortalCheck : ILevelCheck
         if (torn.Length == 0)
             return;
 
+        FindingFormat format = torn[0].Gap > 0 ? s_floorAbove : s_floorBelow;
+
         findings.Add(new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, torn[0].Sector,
-            $"One floor corner at the {Describe(portal.Direction)} portal to room '{portal.AdjoiningRoom.Name}' stands {MathF.Abs(torn[0].Gap):0} units {(torn[0].Gap > 0 ? "above" : "below")} the floor "
-                + $"of that room, so Lara slides there or cannot pass ({torn.Length} such sector{(torn.Length == 1 ? string.Empty : "s")} at this portal).",
-            "Set the corner to the height that the other room has there."));
+            format.With(PlaceTexts.Side(portal.Direction), portal.AdjoiningRoom.Name, MathF.Abs(torn[0].Gap), torn.Length), s_setCorner) { Object = portal });
     }
 
     private static void Check(Level level, Room room, PortalInstance portal, List<LevelFinding> findings)
     {
         Room other = portal.AdjoiningRoom;
         Room self = room.AlternateBaseRoom ?? room;
-        string what = "The " + Describe(portal.Direction) + " portal";
+        FindingText side = PlaceTexts.Side(portal.Direction);
 
         if (Array.IndexOf(level.Rooms, other) < 0)
         {
-            findings.Add(Finding(room, portal.Area.Start, what + " leads to the room '" + other.Name + "', which is no longer in the level.", RemakeSuggestion));
+            findings.Add(Finding(portal, portal.Area.Start, s_roomIsGone.With(side, other.Name), s_remake));
             return;
         }
 
         if (other == self)
         {
-            findings.Add(Finding(room, portal.Area.Start, what + " leads to its own room.", "Delete the portal."));
+            findings.Add(Finding(portal, portal.Area.Start, s_ownRoom.With(side), s_delete));
             return;
         }
 
         if (IsWall(portal.Direction) && !IsAtItsWall(room, portal))
         {
-            findings.Add(Finding(room, portal.Area.Start, $"{what} to room '{other.Name}' stands inside the room, not at its {Describe(portal.Direction)}, so it is no opening there. The room was resized after the portal was made.",
-                RemakeSuggestion));
-
+            findings.Add(Finding(portal, portal.Area.Start, s_notAtWall.With(side, other.Name), s_remake));
             return;
         }
 
@@ -124,25 +134,15 @@ public sealed class PortalCheck : ILevelCheck
         }
 
         int count = (portal.Area.Width + 1) * (portal.Area.Height + 1);
-        string into = " room '" + other.Name + "'";
 
         if (disjointed.First is { } outside)
-        {
-            findings.Add(Finding(room, outside, $"{what} to{into} is disjointed: {disjointed.Count} of its {count} sectors fall outside that room, so the compiler skips them.",
-                RemakeSuggestion));
-        }
+            findings.Add(Finding(portal, outside, s_disjointed.With(side, other.Name, disjointed.Count, count), s_remake));
 
         if (oneSided.First is { } noWayBack)
-        {
-            findings.Add(Finding(room, noWayBack, $"{what} to{into} is one-sided: that room has no portal back at {oneSided.Count} of its {count} sectors, so the opening works from this side only.",
-                RemakeSuggestion));
-        }
+            findings.Add(Finding(portal, noWayBack, s_oneSided.With(side, other.Name, oneSided.Count, count), s_remake));
 
         if (recursive.First is { } loop)
-        {
-            findings.Add(Finding(room, loop, $"{what} to{into} is recursive: at {recursive.Count} of its {count} sectors it leads into a wall portal of that room straight back to this one, "
-                + "so the pathfinding of the compiler cannot pass it.", "Delete the wall portal of one of the two rooms that overlaps the other, then add the portal again where the rooms meet."));
-        }
+            findings.Add(Finding(portal, loop, s_recursive.With(side, other.Name, recursive.Count, count), s_separate));
     }
 
     // The editor reads the sector of a wall portal in the other room at the same place in the world (Room.GetSectorTryThroughPortal): that sector is inside the other room and is not a
@@ -175,18 +175,8 @@ public sealed class PortalCheck : ILevelCheck
     private static bool Contains(Room room, VectorInt2 sector)
         => sector.X >= 0 && sector.Y >= 0 && sector.X < room.NumXSectors && sector.Y < room.NumZSectors;
 
-    private static string Describe(PortalDirection direction) => direction switch
-    {
-        PortalDirection.Floor => "floor",
-        PortalDirection.Ceiling => "ceiling",
-        PortalDirection.WallPositiveZ => "north wall",
-        PortalDirection.WallNegativeZ => "south wall",
-        PortalDirection.WallPositiveX => "east wall",
-        _ => "west wall"
-    };
-
-    private static LevelFinding Finding(Room room, VectorInt2 sector, string message, string suggestion)
-        => new(CheckId, LevelFindingSeverity.Error, room, sector, message, suggestion);
+    private static LevelFinding Finding(PortalInstance portal, VectorInt2 sector, FindingText message, FindingText suggestion)
+        => new(CheckId, LevelFindingSeverity.Error, portal.Room, sector, message, suggestion) { Object = portal };
 
     // The sectors of a portal that have one problem: how many, and the first of them.
     private sealed class Tally

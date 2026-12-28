@@ -10,23 +10,16 @@ internal static class PlacedObjects
 {
     private const int MaxSectors = 10;
 
+    private static readonly FindingFormat s_once = new("PlacedObjects.Once", "It is placed at {0}.");
+    private static readonly FindingFormat s_several = new("PlacedObjects.Several", "It is placed {0} times in the room, at {1}.");
+
     /// <summary>Tells how many objects there are and on which sectors, in a sentence.</summary>
     /// <param name="objects">The objects of one kind in one room, at least one.</param>
     /// <returns>The sentence, with the first sectors of a long list.</returns>
-    public static string Describe(IReadOnlyList<PositionBasedObjectInstance> objects)
+    public static FindingText Describe(IReadOnlyList<PositionBasedObjectInstance> objects)
     {
-        string count = objects.Count == 1 ? "It is placed" : $"It is placed {objects.Count} times in the room,";
-        return $"{count} at {Sectors(objects.Select(static instance => instance.SectorPosition))}.";
-    }
+        FindingText sectors = PlaceTexts.Sectors(objects.Select(static instance => instance.SectorPosition), MaxSectors);
 
-    /// <summary>Lists sectors, each of them once, and cuts a long list.</summary>
-    /// <param name="sectors">The sectors.</param>
-    /// <returns>The sectors in words.</returns>
-    public static string Sectors(IEnumerable<VectorInt2> sectors)
-    {
-        VectorInt2[] distinct = [.. sectors.Distinct()];
-        string text = string.Join(", ", distinct.Take(MaxSectors).Select(static sector => $"({sector.X}, {sector.Y})"));
-
-        return distinct.Length > MaxSectors ? $"{text} and {distinct.Length - MaxSectors} more" : text;
+        return objects.Count == 1 ? s_once.With(sectors) : s_several.With(objects.Count, sectors);
     }
 }

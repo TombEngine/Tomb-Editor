@@ -17,6 +17,13 @@ public sealed class DiagonalStepsCheck : ILevelCheck
 {
     private const int MaxListed = 16;
 
+    private static readonly FindingFormat s_fixUneven = new("DiagonalSteps.FixUneven", "Give the step the same height at both ends of the diagonal, or keep Lara away from it.");
+    private static readonly FindingFormat s_fixOneSlopeStep = new("DiagonalSteps.FixOneSlopeStep", "Make both halves flat, or keep Lara away from it.");
+    private static readonly FindingFormat s_fixCrossing = new("DiagonalSteps.FixCrossing", "Move one end of a half until the halves no longer cross, or keep Lara away from it.");
+    private static readonly FindingFormat s_fixMissedStep = new("DiagonalSteps.FixMissedStep", "Move one end of a half until the halves cross elsewhere or no longer, or leave it if nothing runs along the step.");
+    private static readonly FindingFormat s_fixOneSlope = new("DiagonalSteps.FixOneSlope", "Give the ghost block no diagonal in this game, or keep Lara away from it.");
+    private static readonly FindingFormat s_fixReplaced = new("DiagonalSteps.FixReplacedDiagonal", "Turn the diagonal of the ghost block by a quarter, if the drawn floor is meant to be in the collision.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "diagonalSteps";
 
@@ -24,9 +31,11 @@ public sealed class DiagonalStepsCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Diagonal steps: steps that the collision of the engine does not hold as they are drawn, because a step is a different height at the two ends of the diagonal, its two halves "
-            + "cross, or a half is tilted in a game with one slope for a whole surface, and diagonals of ghost blocks that do not fit the drawn sector or the game.";
+    public FindingText Name { get; } = new FindingFormat("DiagonalSteps.Name", "Diagonal steps");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("DiagonalSteps.Description",
+        "Looks for diagonal steps that Lara does not collide with as they are drawn, because the engine of the level cannot hold them.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -49,7 +58,7 @@ public sealed class DiagonalStepsCheck : ILevelCheck
 
         return found.GroupBy(static step => step.Issue).OrderBy(static steps => steps.Key).Select(steps =>
         {
-            string message = DiagonalStepTexts.Describe(steps.Key, [.. steps.Select(static step => (step.Position, step.Floor))], MaxListed, room.Level.Settings.Engine.Name);
+            FindingText message = DiagonalStepTexts.Describe(steps.Key, [.. steps.Select(static step => (step.Position, step.Floor))], MaxListed, room.Level.Settings.Engine.Name);
 
             return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, found.Count == 1 ? found[0].Position : null, message, Advise(steps.Key));
         });
@@ -63,14 +72,14 @@ public sealed class DiagonalStepsCheck : ILevelCheck
         }
     }
 
-    private static string Advise(DiagonalStepIssue issue) => issue switch
+    private static FindingText Advise(DiagonalStepIssue issue) => issue switch
     {
-        DiagonalStepIssue.Uneven => "Give the step the same height at both ends of the diagonal, or keep Lara away from it.",
-        DiagonalStepIssue.OneSlopeStep => "Make both halves flat, or keep Lara away from it.",
-        DiagonalStepIssue.Crossing => "Move one end of a half until the halves no longer cross, or keep Lara away from it.",
-        DiagonalStepIssue.MissedStep => "Move one end of a half until the halves cross elsewhere or no longer, or leave it if nothing runs along the step.",
-        DiagonalStepIssue.OneSlope => "Give the ghost block no diagonal in this game, or keep Lara away from it.",
-        DiagonalStepIssue.ReplacedDiagonal => "Turn the diagonal of the ghost block by a quarter, if the drawn floor is meant to be in the collision.",
+        DiagonalStepIssue.Uneven => s_fixUneven,
+        DiagonalStepIssue.OneSlopeStep => s_fixOneSlopeStep,
+        DiagonalStepIssue.Crossing => s_fixCrossing,
+        DiagonalStepIssue.MissedStep => s_fixMissedStep,
+        DiagonalStepIssue.OneSlope => s_fixOneSlope,
+        DiagonalStepIssue.ReplacedDiagonal => s_fixReplaced,
         _ => throw new ArgumentOutOfRangeException(nameof(issue), issue, "No finding of this check.")
     };
 }

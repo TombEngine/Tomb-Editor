@@ -31,8 +31,8 @@ public class FlipRoomsCheckTests
 
         Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
         Assert.AreSame(room.Room, finding.Room);
-        StringAssert.Contains(finding.Message, "Only in 'Hall': (2)");
-        StringAssert.Contains(finding.Message, "Only in 'Hall (Flipped)': (4)");
+        StringAssert.Contains(finding.Message.ToString(), "Only in 'Hall': (2)");
+        StringAssert.Contains(finding.Message.ToString(), "Only in 'Hall (Flipped)': (4)");
     }
 
     private static StaticInstance Place(RoomBuilder room, uint id, int x)

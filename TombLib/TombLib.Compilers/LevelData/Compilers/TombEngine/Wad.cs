@@ -462,7 +462,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 // A box that does not fit would end up as a plate beside the mesh and hide it.
                 newStaticMesh.VisibilityBox = ObjectReach.Fits(oldStaticMesh.VisibilityBox) ? ToStoredBox(oldStaticMesh.VisibilityBox) : s_largestBox;
 
-                if (ObjectReach.ProblemOf(oldStaticMesh, _level.Settings.Engine) is string problem)
+                if (ObjectReach.ProblemOf(oldStaticMesh, _level.Settings.Engine) is { } problem)
                     _progressReporter.ReportWarn("Static " + oldStaticMesh.ToString(_level.Settings.GameVersion) + " reaches too far from its origin. " + problem + " " + ObjectReach.SplitAdvice);
 
                 newStaticMesh.Flags = (ushort)oldStaticMesh.Flags;

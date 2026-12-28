@@ -12,6 +12,11 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </summary>
 public sealed class FlipRoomsCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_found = new("FlipRooms.Found", "The two versions of the room do not have the same static meshes. {0}.");
+    private static readonly FindingFormat s_onlyIn = new("FlipRooms.OnlyIn", "Only in '{0}': {1}");
+    private static readonly FindingFormat s_staticAt = new("FlipRooms.StaticAt", "{0} at ({1}, {2})");
+    private static readonly FindingFormat s_copyThem = new("FlipRooms.CopyThem", "Copy the static meshes that both versions are meant to have.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "flipRooms";
 
@@ -21,8 +26,11 @@ public sealed class FlipRoomsCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Flip rooms: static meshes that only one of the two versions of a room has, so they appear or vanish with the flip map. Information, one finding per pair of rooms: later changes of one version are not copied to the other.";
+    public FindingText Name { get; } = new FindingFormat("FlipRooms.Name", "Flip rooms");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("FlipRooms.Description",
+        "Lists static meshes that only one of the two versions of a flip room has, so they appear or vanish with the flip map. Later changes of one version are not copied to the other.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -45,11 +53,9 @@ public sealed class FlipRoomsCheck : ILevelCheck
         if (here.Count + there.Count == 0)
             return null;
 
-        string only = string.Join("; ", new[] { Describe(room, here), Describe(flipped, there) }.OfType<string>());
+        FindingText only = FindingText.List(new[] { Describe(room, here), Describe(flipped, there) }.OfType<FindingText>(), separator: "; ");
 
-        return new LevelFinding(CheckId, LevelFindingSeverity.Information, room, null,
-            $"The two versions of the room do not have the same static meshes. {only}.",
-            "Copy the static meshes that both versions are meant to have.");
+        return new LevelFinding(CheckId, LevelFindingSeverity.Information, room, null, s_found.With(only), s_copyThem);
     }
 
     private static void Match(List<StaticInstance> here, List<StaticInstance> there, Func<StaticInstance, StaticInstance, bool> isSame)
@@ -66,14 +72,10 @@ public sealed class FlipRoomsCheck : ILevelCheck
         }
     }
 
-    private static string? Describe(Room room, IReadOnlyList<StaticInstance> statics)
+    private static FindingText? Describe(Room room, IReadOnlyList<StaticInstance> statics)
     {
-        if (statics.Count == 0)
-            return null;
-
-        string names = string.Join(", ", statics.Take(MaxNamed).Select(static mesh => $"{mesh.ItemType} at ({mesh.SectorPosition.X}, {mesh.SectorPosition.Y})"));
-        string more = statics.Count > MaxNamed ? $" and {statics.Count - MaxNamed} more" : string.Empty;
-
-        return $"Only in '{room.Name}': {names}{more}";
+        return statics.Count == 0
+            ? null
+            : s_onlyIn.With(room.Name, FindingText.List(statics.Select(static mesh => s_staticAt.With(mesh.ItemType, mesh.SectorPosition.X, mesh.SectorPosition.Y)), MaxNamed));
     }
 }

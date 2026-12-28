@@ -26,8 +26,8 @@ public class MissingObjectCheckTests
         Assert.AreEqual(2, findings.Length);
         Assert.IsTrue(findings.All(finding => finding.Severity == LevelFindingSeverity.Error && finding.Room == room.Room));
         CollectionAssert.AreEqual(new VectorInt2?[] { new VectorInt2(2, 1), new VectorInt2(3, 2) }, findings.Select(static finding => finding.Sector).ToArray());
-        StringAssert.Contains(findings[0].Message, "moveable (36)");
-        StringAssert.Contains(findings[1].Message, "static mesh (7)");
+        StringAssert.Contains(findings[0].Message.ToString(), "moveable (36)");
+        StringAssert.Contains(findings[1].Message.ToString(), "static mesh (7)");
     }
 
     [TestMethod]
@@ -40,9 +40,9 @@ public class MissingObjectCheckTests
 
         LevelFinding finding = new MissingObjectCheck().Run(builder.Build()).Single();
 
-        StringAssert.Contains(finding.Message, "12 times");
-        StringAssert.Contains(finding.Message, "(1, 1), (2, 1)");
-        StringAssert.Contains(finding.Message, "and 2 more");
+        StringAssert.Contains(finding.Message.ToString(), "12 times");
+        StringAssert.Contains(finding.Message.ToString(), "(1, 1), (2, 1)");
+        StringAssert.Contains(finding.Message.ToString(), "and 2 more");
     }
 
     [TestMethod]
@@ -73,7 +73,7 @@ public class MissingObjectCheckTests
         LevelBuilder builder = Level(out RoomBuilder room);
         room.Add(new ImportedGeometryInstance { Position = Center(2, 2) });
 
-        StringAssert.Contains(new MissingObjectCheck().Run(builder.Build()).Single().Message, "has no model");
+        StringAssert.Contains(new MissingObjectCheck().Run(builder.Build()).Single().Message.ToString(), "has no model");
     }
 
     // A room of 8 by 8 sectors, and a wad with one moveable.

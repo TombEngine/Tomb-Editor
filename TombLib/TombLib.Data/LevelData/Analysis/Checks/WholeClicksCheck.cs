@@ -22,6 +22,12 @@ public sealed class WholeClicksCheck : ILevelCheck
 
     private static readonly SectorEdge[] s_corners = [SectorEdge.XnZp, SectorEdge.XpZp, SectorEdge.XpZn, SectorEdge.XnZn];
 
+    private static readonly FindingFormat s_room = new("WholeClicks.Room", "The room stands at the height {0}, which is not a whole number of clicks ({1} units).");
+    private static readonly FindingFormat s_sector = new("WholeClicks.Sector", "The floor or the ceiling of one sector is not at a whole number of clicks ({0} units): {1}.");
+    private static readonly FindingFormat s_sectors = new("WholeClicks.Sectors", "The floor or the ceiling of {2} sectors is not at a whole number of clicks ({0} units): {1}.");
+    private static readonly FindingFormat s_effect = new("WholeClicks.Effect", "It is drawn there, but Lara collides with it at whole clicks, so she sinks in or floats.");
+    private static readonly FindingFormat s_move = new("WholeClicks.Move", "Move the heights to whole clicks, unless the offset is meant for looks, such as deep snow.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "wholeClicks";
 
@@ -29,9 +35,11 @@ public sealed class WholeClicksCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Whole clicks: floors, ceilings and rooms at heights that are not a multiple of 256 units, in levels of every engine except Tomb Engine. The room is drawn at that height, but the "
-            + "collision of these engines knows whole clicks only, so Lara sinks into the floor or floats over it.";
+    public FindingText Name { get; } = new FindingFormat("WholeClicks.Name", "Heights between clicks");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("WholeClicks.Description",
+        "Looks for floors, ceilings and rooms that are not at whole clicks, in the engines whose collision knows whole clicks only.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -62,22 +70,18 @@ public sealed class WholeClicksCheck : ILevelCheck
         if (sectors.Count == 0 && roomIsWhole)
             return null;
 
-        string message = string.Empty;
+        List<FindingText> sentences = [];
 
         if (!roomIsWhole)
-            message = $"The room stands at y {room.Position.Y}, which is not a whole number of clicks ({grain} units). ";
+            sentences.Add(s_room.With(room.Position.Y, grain));
 
         if (sectors.Count > 0)
-        {
-            string listed = string.Join(", ", sectors.Take(MaxListed).Select(static sector => $"({sector.X}, {sector.Y})"));
-            string more = sectors.Count > MaxListed ? $" and {sectors.Count - MaxListed} more" : string.Empty;
+            sentences.Add((sectors.Count == 1 ? s_sector : s_sectors).With(grain, PlaceTexts.Sectors(sectors, MaxListed), sectors.Count));
 
-            message += $"The floor or the ceiling of {sectors.Count} {(sectors.Count == 1 ? "sector" : "sectors")} is not at a whole number of clicks ({grain} units): {listed}{more}. ";
-        }
+        sentences.Add(s_effect);
 
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors.Count == 1 ? sectors[0] : null,
-            message + "It is drawn there, but the engine of the level collides at whole clicks, so Lara sinks in or floats.",
-            "Move the heights to whole clicks, unless the offset is meant for looks, such as deep snow.");
+            FindingText.List(sentences, separator: " "), s_move);
     }
 
     private static bool IsWhole(Room room, int x, int z, bool floor, int grain)
