@@ -1,0 +1,89 @@
+WadTool.Extensions 1.0.0
+
+public sealed record WadTool.Extensions.ExportedModel
+    public ExportedModel(int AnimationCount, string Note = "")
+    public int AnimationCount { get; init; }
+    public string Note { get; init; }
+
+public interface WadTool.Extensions.IOpenWads
+    event Action<WadPlace> Changed
+    event Action<WadPlace> Closed
+    OpenWad? Get(WadPlace place)
+    event Action<WadPlace> Opened
+    event Action<WadPlace> Saved
+
+public interface WadTool.Extensions.IWadEdit
+    IReadOnlyList<WadSlot> Copy(WadPlace from, IReadOnlyList<WadCopy> copies, WadCopyOptions? options = null)
+    void Delete(WadSlot slot)
+    void Move(WadSlot from, WadSlot to)
+    void SetLighting(WadSlot slot, WadLighting lighting)
+    void SetMesh(WadSlot slot, IWadMesh mesh)
+
+public interface WadTool.Extensions.IWadEdits
+    WadEditOutcome Run(string title, Action<IWadEdit> change)
+
+public interface WadTool.Extensions.IWadMesh
+    string Name { get; }
+    int PolygonCount { get; }
+
+public interface WadTool.Extensions.IWadModels
+    Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, string? preset = null)
+    IReadOnlyList<string> ExportPresets { get; }
+    IReadOnlyList<string> ImportPresets { get; }
+    Task<IWadMesh> ReadAsync(string file, string? preset = null)
+
+public interface WadTool.Extensions.IWadSelection
+    event Action<WadPlace> Changed
+    IReadOnlyList<WadSlot> Get(WadPlace place)
+
+public sealed record WadTool.Extensions.OpenWad
+    public OpenWad()
+    public required string Engine { get; init; }
+    public required string? FileName { get; init; }
+    public required bool HasUnsavedChanges { get; init; }
+    public required IReadOnlyList<WadObject> Objects { get; init; }
+
+public readonly struct WadTool.Extensions.WadCopy : IEquatable<WadCopy>
+    public WadCopy()
+    public WadCopy(WadSlot From, WadSlot? To = null)
+    public WadSlot From { get; init; }
+    public WadSlot? To { get; init; }
+
+public sealed record WadTool.Extensions.WadCopyOptions
+    public WadCopyOptions()
+    public bool Replace { get; init; }
+    public bool UseShippedLara { get; init; }
+
+public sealed record WadTool.Extensions.WadEditOutcome
+    public WadEditOutcome(WadEditOutcomeKind Kind, string Reason = "")
+    public WadEditOutcomeKind Kind { get; init; }
+    public string Reason { get; init; }
+
+public enum WadTool.Extensions.WadEditOutcomeKind : int
+    Done = 0
+    Unchanged = 1
+    Unavailable = 2
+
+public enum WadTool.Extensions.WadLighting : int
+    Dynamic = 0
+    Static = 1
+
+public static class WadTool.Extensions.WadMenus
+    public static ContextMenuPlace DestinationMoveable { get; }
+    public static ContextMenuPlace DestinationSpriteSequence { get; }
+    public static ContextMenuPlace DestinationStatic { get; }
+    public static ContextMenuPlace Source { get; }
+
+public sealed record WadTool.Extensions.WadObject
+    public WadObject()
+    public int AnimationCount { get; init; }
+    public WadLighting? Lighting { get; init; }
+    public int MeshCount { get; init; }
+    public required string Name { get; init; }
+    public int PolygonCount { get; init; }
+    public required WadSlot Slot { get; init; }
+    public int SpriteCount { get; init; }
+
+public enum WadTool.Extensions.WadPlace : int
+    Destination = 0
+    Source = 1

@@ -172,7 +172,7 @@ public class OpenProjectsTests
 		string file = _parts.CreateProject("First");
 		ProjectOutcome opened = WpfTestHost.Await(projects.OpenAsync(file));
 
-		Assert.AreEqual((ProjectOutcomeKind.Done, string.Empty), (opened.Kind, opened.Reason));
+		Assert.AreEqual((OutcomeKind.Done, null), (opened.Kind, opened.Reason));
 		Assert.AreEqual(projects.Front, opened.Project);
 		Assert.IsFalse(_parts.Shell.ActiveSession!.IsStarting);
 		Assert.AreEqual(opened.Project!.FileName, WpfTestHost.Await(_parts.Recents.LoadAsync()).Single().ProjectFile, "It is in the list of the start page.");
@@ -181,16 +181,16 @@ public class OpenProjectsTests
 
 		ProjectOutcome again = WpfTestHost.Await(projects.OpenAsync(opened.Project.FileName));
 
-		Assert.AreEqual((ProjectOutcomeKind.Unchanged, opened.Project), (again.Kind, again.Project));
+		Assert.AreEqual((OutcomeKind.Unchanged, opened.Project), (again.Kind, again.Project));
 		Assert.AreEqual("First", projects.Front?.Name, "It came to the front.");
 
 		ProjectId id = opened.Project.Id;
 		FakeStudio studio = _parts.Studios.Studios["First"];
 
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.CloseAsync(id)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.CloseAsync(id)).Kind);
 		Assert.AreEqual((1, 1), (studio.CloseRequests, studio.Stops));
 		Assert.AreEqual("Second", projects.GetAll().Single().Name);
-		Assert.AreEqual(ProjectOutcomeKind.Unchanged, WpfTestHost.Await(projects.CloseAsync(id)).Kind, "It is not open any more.");
+		Assert.AreEqual(OutcomeKind.Unchanged, WpfTestHost.Await(projects.CloseAsync(id)).Kind, "It is not open any more.");
 		Assert.AreNotEqual(id, WpfTestHost.Await(projects.OpenAsync(opened.Project.FileName)).Project!.Id, "A project that is opened again is another one.");
 	});
 
@@ -212,17 +212,19 @@ public class OpenProjectsTests
 
 		ProjectOutcome kept = WpfTestHost.Await(projects.CloseAsync(id));
 
-		Assert.AreEqual(ProjectOutcomeKind.Refused, kept.Kind);
+		Assert.AreEqual(OutcomeKind.Refused, kept.Kind);
 		StringAssert.Contains(kept.Reason, "KeptOpen");
+		Assert.AreEqual(RefusalKind.Declined, kept.Refusal);
 		Assert.AreEqual(projects.Front, kept.Project);
 		Assert.AreEqual(1, studio.CloseRequests);
-		Assert.AreEqual(ProjectOutcomeKind.Refused, second?.Kind);
+		Assert.AreEqual(OutcomeKind.Refused, second?.Kind);
 		StringAssert.Contains(second!.Reason, "Closing");
+		Assert.AreEqual(RefusalKind.Busy, second.Refusal);
 		CollectionAssert.Contains(_parts.Shell.Sessions, first);
 
 		studio.WhenAsked = null;
 		studio.AgreesToClose = true;
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.CloseAsync(id)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.CloseAsync(id)).Kind);
 	});
 
 	[TestMethod]
@@ -252,7 +254,7 @@ public class OpenProjectsTests
 	{
 		ProjectOutcome outcome = WpfTestHost.Await(refused);
 
-		Assert.AreEqual(ProjectOutcomeKind.Refused, outcome.Kind);
+		Assert.AreEqual(OutcomeKind.Refused, outcome.Kind);
 		StringAssert.Contains(outcome.Reason, reason);
 	}
 
@@ -269,7 +271,7 @@ public class OpenProjectsTests
 		_ = WpfTestHost.Await(_parts.OpenAsync("First"));
 
 		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseAllAsync()));
-		Assert.AreEqual(ProjectOutcomeKind.Refused, outcome?.Kind);
+		Assert.AreEqual(OutcomeKind.Refused, outcome?.Kind);
 		StringAssert.Contains(outcome!.Reason, "ProgramCloses");
 		Assert.AreEqual(0, projects.GetAll().Count);
 	});
@@ -319,11 +321,11 @@ public class OpenProjectsTests
 		_parts.Studios.Studios["First"].HasUnsavedWork = true;
 		_parts.Studios.Studios["First"].AgreesToClose = false;
 		Assert.IsFalse(WpfTestHost.Await(_parts.Shell.CloseAllToEndAsync()), "The user keeps it open.");
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
 
 		_parts.Studios.Studios["First"].AgreesToClose = true;
 		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseAllAsync()), "An update closes the projects first and may not be installed.");
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(first.ProjectFile)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(first.ProjectFile)).Kind);
 	});
 
 	[TestMethod]
@@ -354,7 +356,7 @@ public class OpenProjectsTests
 
 		Assert.IsFalse(closing.IsCompleted);
 		gate.SetResult();
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(closing).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(closing).Kind);
 	});
 
 	[TestMethod]
@@ -374,8 +376,9 @@ public class OpenProjectsTests
 
 		ProjectOutcome outcome = WpfTestHost.Await(opening);
 
-		Assert.AreEqual((ProjectOutcomeKind.Refused, null), (outcome.Kind, outcome.Project));
+		Assert.AreEqual((OutcomeKind.Refused, null), (outcome.Kind, outcome.Project));
 		StringAssert.Contains(outcome.Reason, "OpenCanceled");
+		Assert.AreEqual(RefusalKind.Declined, outcome.Refusal);
 	});
 
 	[TestMethod]

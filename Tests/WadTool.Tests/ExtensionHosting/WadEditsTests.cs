@@ -176,7 +176,7 @@ public sealed class WadEditsTests
             string before = WadTextDump.Dump(host.Wads.Destination);
 
             using (host.OpenEditor(new WadStaticId(5)))
-                Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Close the window that is open over the main window of WadTool first."), Undo(host));
+                Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Close the window that is open over the main window of WadTool first." }, Undo(host));
 
             Assert.AreEqual(before, WadTextDump.Dump(host.Wads.Destination));
             Assert.AreEqual(CommandOutcomeKind.Done, Undo(host).Kind);

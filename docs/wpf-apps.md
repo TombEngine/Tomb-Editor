@@ -53,6 +53,8 @@ extension reads the open catalog with what is not saved yet, hears of its change
 `MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In TombIDE it reads the open projects and their levels, hears of changes, and opens and closes projects; it changes a project only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
 what it is in the middle of, such as an open dialog or a build. A start that ends before the main window, such as a batch build or one that hands its file to the running program, starts no
 extension.
+The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
+change means for the extensions that exist; the project file of `TombLib.Extensions` says which version it raises.
 
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette

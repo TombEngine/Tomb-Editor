@@ -8,6 +8,7 @@ using TombIDE.Extensions;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.Shell;
 using TombIDE.Tests.Infrastructure;
+using TombLib.Extensions;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Tests.Hosting;
@@ -60,7 +61,7 @@ public class ProjectGameTests
 
 		ProjectOutcome outcome = WpfTestHost.Await(_game.StartAsync(first));
 
-		Assert.AreEqual((ProjectOutcomeKind.Done, string.Empty, first), (outcome.Kind, outcome.Reason, outcome.Project!.Id));
+		Assert.AreEqual((OutcomeKind.Done, null, first), (outcome.Kind, outcome.Reason, outcome.Project!.Id));
 
 		(string file, string[] arguments, string? folder) = _parts.Starter.Programs.Single();
 
@@ -80,7 +81,7 @@ public class ProjectGameTests
 		Assert.IsFalse(WpfTestHost.Await(_game.IsRunningAsync(id)));
 		_parts.Probe.Running.Add("TombEngine.exe");
 		Assert.IsTrue(WpfTestHost.Await(_game.IsRunningAsync(id)));
-		Assert.AreEqual(ProjectOutcomeKind.Unchanged, WpfTestHost.Await(_game.StartAsync(id)).Kind);
+		Assert.AreEqual(OutcomeKind.Unchanged, WpfTestHost.Await(_game.StartAsync(id)).Kind);
 		Assert.AreEqual(0, _parts.Starter.Programs.Count);
 	});
 
@@ -110,13 +111,13 @@ public class ProjectGameTests
 	{
 		ProjectId id = Open("First", EngineIds.Ten, out ProjectSessionViewModel session);
 
-		Assert.AreEqual(ProjectOutcomeKind.Unchanged, WpfTestHost.Await(_game.StopAsync(id)).Kind, "Nothing runs.");
+		Assert.AreEqual(OutcomeKind.Unchanged, WpfTestHost.Await(_game.StopAsync(id)).Kind, "Nothing runs.");
 
 		_parts.Probe.Running.Add("TombEngine.exe");
 		Check("NotStartedHere", _game.StopAsync(id));
 
 		_stopper.Result = new GameStopResult(["TombEngine.exe"], []);
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(_game.StopAsync(id)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(_game.StopAsync(id)).Kind);
 
 		_stopper.Result = new GameStopResult([], ["TombEngine.exe"]);
 		Check("StopFailed", _game.StopAsync(id));
@@ -171,7 +172,7 @@ public class ProjectGameTests
 	{
 		ProjectOutcome outcome = WpfTestHost.Await(refused);
 
-		Assert.AreEqual(ProjectOutcomeKind.Refused, outcome.Kind);
+		Assert.AreEqual(OutcomeKind.Refused, outcome.Kind);
 		StringAssert.Contains(outcome.Reason, reason);
 	}
 

@@ -21,6 +21,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -101,7 +102,7 @@ public class SoundToolCatalogExtensionTests
 
             host.ViewModel.CreateSound(1);
 
-            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new AddSound(new CatalogSound(2))).Kind);
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new AddSound(new CatalogSound(2))).Kind);
             Assert.AreEqual(host.ViewModel.FindSound(1).ToState() with { Id = 2 }, host.ViewModel.FindSound(2).ToState());
         });
 
@@ -172,7 +173,7 @@ public class SoundToolCatalogExtensionTests
                 new DeleteSound(4),
                 new AddSound(new CatalogSound(4) { Name = "NEW" }));
 
-            Assert.AreEqual((SoundEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+            Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
             Assert.AreEqual(host.Provider.GetRequiredService<IOpenCatalog>().Revision, outcome.Revision);
             Assert.AreEqual(steps + 1, history.UndoDescriptions.Count);
             Assert.AreEqual("Rework", history.NextUndoDescription);
@@ -243,11 +244,11 @@ public class SoundToolCatalogExtensionTests
             Refuse("A sample needs a file name.", new SetSound(one with { Samples = [" "] }));
 
             SoundEditOutcome failed = Apply(host, new DeleteSound(2), new SetSound(one with { Name = null! }));
-            Assert.AreEqual(SoundEditOutcomeKind.Refused, failed.Kind);
+            Assert.AreEqual(OutcomeKind.Refused, failed.Kind);
             StringAssert.StartsWith(failed.Reason, "The change failed: ");
 
-            Assert.AreEqual(SoundEditOutcomeKind.Unchanged, Apply(host, new SetSound(one)).Kind);
-            Assert.AreEqual(SoundEditOutcomeKind.Unchanged, Apply(host).Kind);
+            Assert.AreEqual(OutcomeKind.Unchanged, Apply(host, new SetSound(one)).Kind);
+            Assert.AreEqual(OutcomeKind.Unchanged, Apply(host).Kind);
             Assert.AreEqual((steps, false, revision), (history.UndoDescriptions.Count, host.ViewModel.IsDirty, host.Provider.GetRequiredService<IOpenCatalog>().Revision));
             Assert.AreEqual(before, Save(host, folder, "after.xml"));
 
@@ -256,7 +257,7 @@ public class SoundToolCatalogExtensionTests
             {
                 SoundEditOutcome outcome = Apply(host, [new DeleteSound(4), .. changes]);
 
-                Assert.AreEqual((SoundEditOutcomeKind.Refused, reason, changes.Length, revision), (outcome.Kind, outcome.Reason, outcome.RefusedChange, outcome.Revision));
+                Assert.AreEqual((RefusalKind.NotPossible, reason, changes.Length, revision), (outcome.Refusal, outcome.Reason, outcome.RefusedChange, outcome.Revision));
             }
         });
 
@@ -277,8 +278,8 @@ public class SoundToolCatalogExtensionTests
             CatalogSound loud = host.Provider.GetRequiredService<IOpenCatalog>().Read().Sounds[0];
 
             Assert.AreEqual("Several sound infos have the ID 5. Change the ID of one of them first.", Apply(host, new DeleteSound(5)).Reason);
-            Assert.AreEqual(SoundEditOutcomeKind.Refused, Apply(host, new SetSound(loud with { Volume = 151 })).Kind);
-            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new SetSound(loud with { Name = "STILL_LOUD" }), new ChangeSoundId(1, 6)).Kind);
+            Assert.AreEqual(OutcomeKind.Refused, Apply(host, new SetSound(loud with { Volume = 151 })).Kind);
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new SetSound(loud with { Name = "STILL_LOUD" }), new ChangeSoundId(1, 6)).Kind);
             Assert.AreEqual("6 STILL_LOUD 150, 5 FIRST 100, 5 SECOND 100", string.Join(", ", host.ViewModel.Sounds.Select(static sound => $"{sound.Id} {sound.Name} {sound.Volume}")));
         });
 
@@ -300,7 +301,7 @@ public class SoundToolCatalogExtensionTests
 
             SoundEditOutcome outcome = Apply(host, new DeleteSound(1), new AddSound(new CatalogSound(9)));
 
-            Assert.AreEqual((SoundEditOutcomeKind.Refused, "The change failed: No luck."), (outcome.Kind, outcome.Reason));
+            Assert.AreEqual((RefusalKind.Failed, "The change failed: No luck."), (outcome.Refusal, outcome.Reason));
             Assert.AreEqual((steps, false), (history.UndoDescriptions.Count, host.ViewModel.IsDirty));
             Assert.AreEqual(before, Save(host, folder, "after.xml"));
 
@@ -389,7 +390,7 @@ public class SoundToolCatalogExtensionTests
             host.ViewModel.Open(file);
 
             Task<SoundEditOutcome> stale = edits.ApplyAsync(new SoundEdit("Late", [new SetSound(closed.Sounds[0] with { Volume = 1 })]) { ExpectedRevision = closed.Revision });
-            Assert.AreEqual((SoundEditOutcomeKind.Refused, "The catalog has changed since it was read."), (stale.Result.Kind, stale.Result.Reason), "The sounds of a catalog that was closed do not go into the next one.");
+            Assert.AreEqual((RefusalKind.Changed, "The catalog has changed since it was read."), (stale.Result.Refusal, stale.Result.Reason), "The sounds of a catalog that was closed do not go into the next one.");
 
             SoundEditOutcome? whileOpen = null;
             var window = new Window { Width = 100.0, Height = 100.0, Left = -10000.0, Top = -10000.0, ShowInTaskbar = false };
@@ -400,7 +401,7 @@ public class SoundToolCatalogExtensionTests
                 window.Close();
             });
             window.ShowDialog();
-            Assert.AreEqual((SoundEditOutcomeKind.Refused, "Close the window that is open over the main window of SoundTool first."), (whileOpen!.Kind, whileOpen.Reason));
+            Assert.AreEqual((RefusalKind.Busy, "Close the window that is open over the main window of SoundTool first."), (whileOpen!.Refusal, whileOpen.Reason));
 
             Assert.IsTrue(edits.ApplyAsync(new SoundEdit("Never", [new DeleteSound(1)]), new CancellationToken(canceled: true)).IsCanceled);
             Assert.ThrowsException<ArgumentException>(() => { _ = edits.ApplyAsync(new SoundEdit(" ", [])); });
@@ -572,13 +573,13 @@ public class SoundToolCatalogExtensionTests
                 foreach (string text in new[] { "-", "" })
                 {
                     pitch.Text = text;
-                    Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new SetSound(new CatalogSound(1) { Name = "OTHER" + text })).Kind);
-                    Assert.AreEqual(SoundEditOutcomeKind.Refused, Apply(host, new DeleteSound(99)).Kind);
+                    Assert.AreEqual(OutcomeKind.Done, Apply(host, new SetSound(new CatalogSound(1) { Name = "OTHER" + text })).Kind);
+                    Assert.AreEqual(OutcomeKind.Refused, Apply(host, new DeleteSound(99)).Kind);
                     Assert.AreEqual((text, 0), (pitch.Text, host.ViewModel.FindSound(4).PitchFactor));
                 }
 
                 pitch.Text = "-20";
-                Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new DeleteSound(1)).Kind);
+                Assert.AreEqual(OutcomeKind.Done, Apply(host, new DeleteSound(1)).Kind);
                 Assert.AreEqual(("-20", -20), (pitch.Text, host.ViewModel.FindSound(4).PitchFactor));
             }
             finally
@@ -607,8 +608,8 @@ public class SoundToolCatalogExtensionTests
             host.ViewModel.SelectedSound = second;
             host.ViewModel.PropertyChanged += (_, e) => passed.Add(e.PropertyName == nameof(MainViewModel.SelectedSound) ? host.ViewModel.SelectedSound?.Name : null);
 
-            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new SetSound(new CatalogSound(1) { Name = "OTHER" })).Kind);
-            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new DeleteSound(1)).Kind);
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new SetSound(new CatalogSound(1) { Name = "OTHER" })).Kind);
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new DeleteSound(1)).Kind);
             Assert.AreSame(second, host.ViewModel.SelectedSound);
             Assert.IsTrue(passed.All(static name => name is null), "It does not go to the other one in between.");
         });
@@ -622,11 +623,11 @@ public class SoundToolCatalogExtensionTests
             using SoundToolTestHost host = Create(folder);
             var catalog = host.Provider.GetRequiredService<IOpenCatalog>();
 
-            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new AddSound(new CatalogSound(1) { Samples = ["a.wav", "b.wav"] }), new AddSound(new CatalogSound(2) { Samples = ["a.wav"] })).Kind);
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new AddSound(new CatalogSound(1) { Samples = ["a.wav", "b.wav"] }), new AddSound(new CatalogSound(2) { Samples = ["a.wav"] })).Kind);
 
             IReadOnlyList<CatalogSound> before = catalog.Read().Sounds;
 
-            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new SetSound(before[1] with { Samples = ["b.wav"] })).Kind);
+            Assert.AreEqual(OutcomeKind.Done, Apply(host, new SetSound(before[1] with { Samples = ["b.wav"] })).Kind);
 
             IReadOnlyList<CatalogSound> after = catalog.Read().Sounds;
 

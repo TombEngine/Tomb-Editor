@@ -73,7 +73,7 @@ public sealed class LevelEditsTests
         {
             LevelEditOutcome outcome = rig.Apply(new ChangeObject(rig.IdOf(rig.Memo)) { Text = "Changed" }, new ChangeRoom(rig.IdOf(rig.Hall)) { Name = "Changed" }, change(rig));
 
-            Assert.AreEqual((LevelEditOutcomeKind.Refused, reason, 2, revision), (outcome.Kind, outcome.Reason, outcome.RefusedChange, outcome.Revision), name);
+            Assert.AreEqual((OutcomeKind.Refused, RefusalKind.NotPossible, reason, 2, revision), (outcome.Kind, outcome.Refusal, outcome.Reason, outcome.RefusedChange, outcome.Revision), name);
             Assert.AreEqual(before, rig.Save(), name);
         }
 
@@ -125,12 +125,12 @@ public sealed class LevelEditsTests
 
         LevelEditOutcome outcome = rig.Apply(changes);
 
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "The change failed: The view is broken.", null), (outcome.Kind, outcome.Reason, outcome.RefusedChange));
+        Assert.AreEqual((RefusalKind.Failed, "The change failed: The view is broken.", null), (outcome.Refusal, outcome.Reason, outcome.RefusedChange));
         Assert.AreEqual(before, rig.Save());
         Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
         Assert.IsFalse(rig.Workspace.Undo.RedoPossible);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(changes).Kind, "The next edit is a step again.");
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(changes).Kind, "The next edit is a step again.");
         rig.Workspace.Undo.Undo();
         Assert.AreEqual(before, rig.Save());
     }
@@ -141,10 +141,10 @@ public sealed class LevelEditsTests
         using var rig = new LevelEditRig();
         ObjectId wolf = rig.IdOf(rig.Wolf);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new ChangeObject(wolf) { Ocb = 1 }).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeObject(wolf) { Ocb = 1 }).Kind);
         rig.Services.GetRequiredService<IMessenger>().Register<ObjectChangedMessage>(this, static (_, _) => throw new InvalidOperationException("The view is broken."));
 
-        Assert.AreEqual(LevelEditOutcomeKind.Refused, rig.Apply(new ChangeObject(wolf) { Ocb = 2 }).Kind);
+        Assert.AreEqual(OutcomeKind.Refused, rig.Apply(new ChangeObject(wolf) { Ocb = 2 }).Kind);
         Assert.AreEqual(1, rig.Wolf.Ocb);
         Assert.IsFalse(rig.Workspace.Undo.UndoPossible, "They may not fit the level any more.");
     }
@@ -169,11 +169,11 @@ public sealed class LevelEditsTests
 
             LevelEditOutcome outcome = rig.Apply(changes);
 
-            Assert.AreEqual((LevelEditOutcomeKind.Unchanged, content.Revision, null), (outcome.Kind, outcome.Revision, outcome.Reason));
+            Assert.AreEqual((OutcomeKind.Unchanged, content.Revision, null, null), (outcome.Kind, outcome.Revision, outcome.Reason, outcome.Refusal));
             Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
             Assert.IsFalse(rig.Workspace.Document.HasUnsavedChanges);
-            Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply().Kind, "An edit without changes.");
-            Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply(new ChangeObject(rig.IdOf(rig.Lamp)) { RotationY = 360 }).Kind, "A full turn.");
+            Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply().Kind, "An edit without changes.");
+            Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply(new ChangeObject(rig.IdOf(rig.Lamp)) { RotationY = 360 }).Kind, "A full turn.");
         }
     }
 
@@ -184,14 +184,14 @@ public sealed class LevelEditsTests
         long read = rig.Extension.Read()!.Revision;
 
         LevelEditOutcome first = rig.Apply(new LevelEdit("First", [new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 1 }]) { ExpectedRevision = read });
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, first.Kind);
+        Assert.AreEqual(OutcomeKind.Done, first.Kind);
 
         LevelEditOutcome late = rig.Apply(new LevelEdit("Late", [new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 2 }]) { ExpectedRevision = read });
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "The level has changed since it was read.", null), (late.Kind, late.Reason, late.RefusedChange));
+        Assert.AreEqual((RefusalKind.Changed, "The level has changed since it was read.", null), (late.Refusal, late.Reason, late.RefusedChange));
         Assert.AreEqual(1, rig.Wolf.Ocb);
 
         LevelEditOutcome second = rig.Apply(new LevelEdit("Second", [new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 2 }]) { ExpectedRevision = first.Revision });
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, second.Kind);
+        Assert.AreEqual(OutcomeKind.Done, second.Kind);
 
         Assert.AreEqual("Second", rig.Workspace.Undo.Bridge.NextUndoDescription);
         rig.Workspace.Undo.Undo();
@@ -207,24 +207,31 @@ public sealed class LevelEditsTests
         LevelChange change = new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 1 };
 
         rig.User.IsDragging = true;
-        Assert.AreEqual("Something is being dragged right now.", rig.Apply(change).Reason);
+        AssertBusy("Something is being dragged right now.");
 
         rig.User.IsWindowOpen = true;
-        Assert.AreEqual("Close the window that is open over the main window first.", rig.Apply(change).Reason);
+        AssertBusy("Close the window that is open over the main window first.");
 
         rig.User.IsDragging = rig.User.IsWindowOpen = false;
 
         using (rig.Workspace.Undo.BlockUndo("The settings are open."))
-            Assert.AreEqual("The settings are open.", rig.Apply(change).Reason);
+            AssertBusy("The settings are open.");
 
         Assert.AreEqual(0, rig.Wolf.Ocb);
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(change).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(change).Kind);
 
         LevelEditOutcome? inside = null;
         rig.Services.GetRequiredService<IMessenger>().Register<ObjectChangedMessage>(this, (_, _) => inside = rig.Apply(new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 9 }));
         rig.Workspace.Undo.Undo();
-        Assert.AreEqual("A step is being undone or redone right now.", inside?.Reason);
+        Assert.AreEqual((RefusalKind.Busy, "A step is being undone or redone right now."), (inside?.Refusal, inside?.Reason));
         Assert.AreEqual(0, rig.Wolf.Ocb);
+
+        void AssertBusy(string reason)
+        {
+            LevelEditOutcome refused = rig.Apply(change);
+
+            Assert.AreEqual((OutcomeKind.Refused, RefusalKind.Busy, reason), (refused.Kind, refused.Refusal, refused.Reason));
+        }
     }
 
     [TestMethod]
@@ -242,7 +249,9 @@ public sealed class LevelEditsTests
         using var rig = new LevelEditRig();
         var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, sessions.Object);
 
-        Assert.AreEqual("No level is open.", edits.ApplyAsync(new LevelEdit("Tidy up", [])).Result.Reason);
+        LevelEditOutcome refused = edits.ApplyAsync(new LevelEdit("Tidy up", [])).Result;
+
+        Assert.AreEqual((RefusalKind.NothingOpen, "No level is open."), (refused.Refusal, refused.Reason));
     }
 
     [TestMethod]
@@ -253,8 +262,8 @@ public sealed class LevelEditsTests
 
         using (rig.Workspace.Undo.BeginNamedStep("Clear the room"))
         {
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 3 }).Kind);
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new DeleteObject(rig.IdOf(rig.Wolf))).Kind);
+            Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 3 }).Kind);
+            Assert.AreEqual(OutcomeKind.Done, rig.Apply(new DeleteObject(rig.IdOf(rig.Wolf))).Kind);
         }
 
         Assert.AreEqual("Clear the room", rig.Workspace.Undo.Bridge.NextUndoDescription);
@@ -323,10 +332,10 @@ public sealed class LevelEditsTests
         goOn.SetResult();
 
         foreach (LevelEditOutcome outcome in await outcomes.Task)
-            Assert.AreEqual((LevelEditOutcomeKind.Refused, "The level cannot be changed by the work before a build."), (outcome.Kind, outcome.Reason));
+            Assert.AreEqual((OutcomeKind.Refused, "The level cannot be changed by the work before a build."), (outcome.Kind, outcome.Reason));
 
         Assert.AreEqual(0, rig.Wolf.Ocb);
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(edit).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(edit).Kind);
     }
 
     [TestMethod]
@@ -337,7 +346,7 @@ public sealed class LevelEditsTests
         ObjectId wolf = rig.IdOf(rig.Wolf);
         ObjectId tree = rig.IdOf(rig.Tree);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new ChangeObject(wolf) { LuaName = "tree" }, new ChangeObject(tree) { LuaName = "wolf" }).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeObject(wolf) { LuaName = "tree" }, new ChangeObject(tree) { LuaName = "wolf" }).Kind);
         Assert.AreEqual(("tree", "wolf"), (rig.Wolf.LuaName, rig.Tree.LuaName));
         rig.Workspace.Undo.Undo();
         Assert.AreEqual(before, rig.Save());
@@ -350,7 +359,7 @@ public sealed class LevelEditsTests
         AddObject camera = new(LevelObjectKind.Camera, rig.IdOf(rig.Hall), default);
         LevelEditOutcome added = rig.Apply(new DeleteObject(tree), camera, camera with { LuaName = "tree" }, camera with { LuaName = generated });
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, added.Kind, added.Reason);
+        Assert.AreEqual(OutcomeKind.Done, added.Kind, added.Reason);
 
         Dictionary<ObjectId, string?> names = rig.Extension.Read()!.Objects.ToDictionary(static instance => instance.Id, static instance => instance.LuaName);
         CollectionAssert.AreEqual(new[] { "tree", generated }, added.Added.Skip(1).Select(id => names[id]).ToArray());
@@ -397,7 +406,7 @@ public sealed class LevelEditsTests
         Task<LevelEditOutcome> waiting = edits.ApplyAsync(edit);
         Assert.IsFalse(waiting.IsCompleted);
         thread.Run();
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, (short)1), (waiting.Result.Kind, rig.Wolf.Ocb));
+        Assert.AreEqual((OutcomeKind.Done, (short)1), (waiting.Result.Kind, rig.Wolf.Ocb));
 
         canceled.Cancel();
         Assert.IsTrue(edits.ApplyAsync(edit, canceled.Token).IsCanceled);

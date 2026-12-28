@@ -39,37 +39,40 @@ public sealed class ProgramCommands(
         JsonElement? arguments = null;
 
         if (!IsOffered(id))
-            return new CommandOutcome(CommandOutcomeKind.NotFound, "The program has no such command.");
+            return CreateOutcome(CommandOutcomeKind.NotFound, "The program has no such command.");
 
         // The commands of the extensions change the open file through the services of the program, which ask the same.
         if (runs?.Current is { IsReadOnly: true } run && !ExtensionCommands.IsExtensionCommand(id))
-            return new CommandOutcome(CommandOutcomeKind.Unavailable, $"The commands of the program cannot be run here: {run.Title}.");
+            return CreateOutcome(CommandOutcomeKind.Unavailable, $"The commands of the program cannot be run here: {run.Title}.");
 
         if (values is not null && host.Catalog.TryGetDescriptor(id, out _))
         {
             if (ExtensionCommands.IsExtensionCommand(id))
                 arguments = JsonSerializer.SerializeToElement(new { values = values.ToDictionary(static pair => pair.Key, static pair => ExtensionOptionValues.ToText(pair.Value)) });
             else if (values.Count > 0)
-                return new CommandOutcome(CommandOutcomeKind.InvalidValues, "The command takes no values.");
+                return CreateOutcome(CommandOutcomeKind.InvalidValues, "The command takes no values.");
         }
 
         CommandRunResult result = await _runner.Value.RunAsync(new CommandRunRequest(id, arguments), cancellationToken);
 
         if (result.Exception is ProgramBusyException busy)
-            return new CommandOutcome(CommandOutcomeKind.Unavailable, busy.Message);
+            return CreateOutcome(CommandOutcomeKind.Unavailable, busy.Message);
 
         // A command that the user cancelled in its own dialog says so with this cause. The runner itself knows only a cancel of the whole run.
         if (result is { Outcome: CommandRunOutcome.Unavailable, Exception: OperationCanceledException })
-            return new CommandOutcome(CommandOutcomeKind.Cancelled, result.Message ?? string.Empty);
+            return CreateOutcome(CommandOutcomeKind.Cancelled, result.Message);
 
         if (result.Outcome is CommandRunOutcome.Failed)
             logger?.LogWarning(result.Exception, "The command {Command}, which an extension ran, failed.", id);
 
         if (ExtensionCommands.IsExtensionCommand(id) && result.Value?.Deserialize<ExtensionCommandAnswer>(JsonSerializerOptions.Web) is { } answer)
-            return new CommandOutcome(answer.IsCancelled ? CommandOutcomeKind.Cancelled : CommandOutcomeKind.Done, Answer: answer.Text);
+            return new CommandOutcome(answer.IsCancelled ? CommandOutcomeKind.Cancelled : CommandOutcomeKind.Done) { Answer = answer.Text };
 
-        return new CommandOutcome(GetKind(result.Outcome), result.Message ?? string.Empty);
+        return CreateOutcome(GetKind(result.Outcome), result.Message);
     }
+
+    private static CommandOutcome CreateOutcome(CommandOutcomeKind kind, string? reason)
+        => new(kind) { Reason = string.IsNullOrEmpty(reason) ? null : reason };
 
     // The command of an extension changes the open file through services that ask by themselves, and through this one.
     private static IDisposable? AskWhetherBusy(CommandDescriptor command, IProgramActivity? activity)

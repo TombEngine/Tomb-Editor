@@ -10,6 +10,7 @@ using TombEditor.Lighting;
 using TombEditor.Rooms;
 using TombEditor.SectorEditing;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
@@ -79,7 +80,7 @@ public sealed class SectorEditsTests
                 Floor(Flat, new SurfaceChange { Heights = new CornerHeights(Click) }) with { Textures = [new FaceTexture(LevelFace.Floor, tile)] },
                 new ChangeRoom(rig.Base.IdOf(rig.Hall)) { Name = "Changed" }, change);
 
-            Assert.AreEqual((LevelEditOutcomeKind.Refused, reason, 2), (outcome.Kind, outcome.Reason, outcome.RefusedChange), name);
+            Assert.AreEqual((OutcomeKind.Refused, reason, 2), (outcome.Kind, outcome.Reason, outcome.RefusedChange), name);
             Assert.AreEqual(before, rig.Save(), name);
         }
 
@@ -113,13 +114,13 @@ public sealed class SectorEditsTests
         LevelChange[] changes = [.. new[] { rig.Hall, rig.Next }.SelectMany(room => rig.Read(room).Sectors.Select(sector => Copy(rig.Base.IdOf(room), sector)))];
         LevelEditOutcome outcome = rig.Apply(changes);
 
-        Assert.AreEqual((LevelEditOutcomeKind.Unchanged, null, 0), (outcome.Kind, outcome.Reason, outcome.MissingFaces.Count));
+        Assert.AreEqual((OutcomeKind.Unchanged, null, 0), (outcome.Kind, outcome.Reason, outcome.MissingFaces.Count));
         Assert.AreEqual(before, rig.Save());
         Assert.IsFalse(rig.Base.Workspace.Undo.UndoPossible);
         Assert.IsFalse(rig.Base.Workspace.Document.HasUnsavedChanges);
 
         outcome = rig.Apply(rig.Change(Flat) with { Floor = new SurfaceChange { Fold = SurfaceFold.NorthWestToSouthEast } }, rig.Change(Slope));
-        Assert.AreEqual((LevelEditOutcomeKind.Unchanged, null), (outcome.Kind, outcome.Reason), "A flat floor shows no fold.");
+        Assert.AreEqual((OutcomeKind.Unchanged, null), (outcome.Kind, outcome.Reason), "A flat floor shows no fold.");
     }
 
     [TestMethod]
@@ -135,7 +136,7 @@ public sealed class SectorEditsTests
         LevelEditOutcome outcome = rig.Apply(Copy(rig.Base.IdOf(rig.Hall), read));
 
         Assert.AreEqual((LevelSectorKind.Border, SectorCorner.NorthWest), (read.Kind, read.Floor.Diagonal));
-        Assert.AreEqual((LevelEditOutcomeKind.Unchanged, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Unchanged, null), (outcome.Kind, outcome.Reason));
 
         const string Refusal = "A whole wall has no diagonal.";
         Assert.AreEqual(Refusal, rig.Apply(rig.Change(border) with { Floor = new SurfaceChange { Diagonal = SectorCorner.SouthEast } }).Reason);
@@ -157,7 +158,7 @@ public sealed class SectorEditsTests
         LevelEditOutcome outcome = rig.Apply(rig.Change(DiagonalWall) with { Kind = LevelSectorKind.Floor, Floor = new SurfaceChange { Diagonal = before.Floor.Diagonal } });
         LevelSector after = rig.Read(DiagonalWall);
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
         Assert.AreEqual((LevelSectorKind.Floor, before.Floor.Heights, before.Floor.Diagonal, before.Floor.Step), (after.Kind, after.Floor.Heights, after.Floor.Diagonal, after.Floor.Step));
         Assert.AreEqual((before.Ceiling.Heights, SectorCorner.None), (after.Ceiling.Heights, after.Ceiling.Diagonal), "A step that is not named goes.");
 
@@ -180,7 +181,7 @@ public sealed class SectorEditsTests
         rig.Rebuild();
 
         LevelEditOutcome outcome = rig.Apply(rig.Change(DiagonalWall) with { Kind = LevelSectorKind.Floor, Floor = new SurfaceChange { Diagonal = SectorCorner.SouthWest } });
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
         Assert.AreEqual((new CornerHeights(6 * Click), new StepEnds(6 * Click, 6 * Click)), (rig.Read(DiagonalWall).Floor.Heights, rig.Read(DiagonalWall).Floor.Step));
     }
 
@@ -220,7 +221,7 @@ public sealed class SectorEditsTests
         LevelSector Make(ChangeSector change)
         {
             LevelEditOutcome outcome = rig.Apply(change with { Kind = LevelSectorKind.DiagonalWall });
-            Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+            Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
 
             LevelSector read = rig.Read(new VectorInt2(change.X, change.Z));
             rig.Base.Workspace.Undo.Undo();
@@ -259,14 +260,14 @@ public sealed class SectorEditsTests
         {
             LevelEditOutcome outcome = rig.Apply(change);
 
-            Assert.AreEqual((LevelEditOutcomeKind.Refused, "The floor would be above the ceiling."), (outcome.Kind, outcome.Reason), name);
+            Assert.AreEqual((OutcomeKind.Refused, "The floor would be above the ceiling."), (outcome.Kind, outcome.Reason), name);
             Assert.AreEqual(before, rig.Save(), name);
         }
 
         // New splits do not put the surface in order.
         LevelSector read = rig.Read(CeilingStep);
         LevelEditOutcome split = rig.Apply(rig.Change(CeilingStep) with { Ceiling = new SurfaceChange { Splits = [new CornerHeights(25 * Click)] } });
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (split.Kind, split.Reason));
+        Assert.AreEqual((OutcomeKind.Done, null), (split.Kind, split.Reason));
         Assert.AreEqual((read.Ceiling.Heights, read.Ceiling.Step, read.Floor.Heights), (rig.Read(CeilingStep).Ceiling.Heights, rig.Read(CeilingStep).Ceiling.Step, rig.Read(CeilingStep).Floor.Heights));
     }
 
@@ -291,7 +292,7 @@ public sealed class SectorEditsTests
         (CornerHeights Heights, StepEnds? Step) Make(ChangeSector change)
         {
             LevelEditOutcome outcome = rig.Apply(change);
-            Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+            Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
 
             LevelSurface made = rig.Read(Slope).Ceiling;
             rig.Base.Workspace.Undo.Undo();
@@ -306,9 +307,9 @@ public sealed class SectorEditsTests
         using var rig = new SectorEditRig();
         ChangeSector change = rig.Change(DiagonalWall) with { Floor = new SurfaceChange { Heights = new CornerHeights(6 * Click, 9 * Click, 6 * Click, 6 * Click), Step = new StepEnds(9 * Click, 9 * Click) } };
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(change).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(change).Kind);
         Assert.AreEqual((change.Floor.Heights, change.Floor.Step), (rig.Read(DiagonalWall).Floor.Heights, rig.Read(DiagonalWall).Floor.Step));
-        Assert.AreEqual(LevelEditOutcomeKind.Refused, rig.Apply(change with { Floor = change.Floor with { Step = new StepEnds(8 * Click, 9 * Click) } }).Kind);
+        Assert.AreEqual(OutcomeKind.Refused, rig.Apply(change with { Floor = change.Floor with { Step = new StepEnds(8 * Click, 9 * Click) } }).Kind);
     }
 
     [TestMethod]
@@ -321,23 +322,23 @@ public sealed class SectorEditsTests
         LevelEditOutcome? inBuild = null;
 
         rig.Base.User.IsDragging = true;
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "Something is being dragged right now."), GetEnd(rig.Apply(changes)));
+        Assert.AreEqual((OutcomeKind.Refused, "Something is being dragged right now."), GetEnd(rig.Apply(changes)));
         rig.Base.User.IsDragging = false;
 
         // The window of a build stays open as long as it works.
         rig.Base.User.IsWindowOpen = true;
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "Close the window that is open over the main window first."), GetEnd(rig.Apply(changes)));
+        Assert.AreEqual((OutcomeKind.Refused, "Close the window that is open over the main window first."), GetEnd(rig.Apply(changes)));
         rig.Base.User.IsWindowOpen = false;
 
         builds.For("Late").AddStep(async _ => inBuild = await rig.Base.Edits.ApplyAsync(new LevelEdit("Tidy up", changes)));
         await Task.Run(() => builds.RunSteps("Level.ten", isPreview: false, new Mock<IProgressReporter>().Object, CancellationToken.None));
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "The level cannot be changed by the work before a build."), GetEnd(inBuild!));
+        Assert.AreEqual((OutcomeKind.Refused, "The level cannot be changed by the work before a build."), GetEnd(inBuild!));
 
         Assert.AreEqual(before, rig.Save());
         Assert.IsFalse(rig.Base.Workspace.Undo.UndoPossible);
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(changes).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(changes).Kind);
 
-        static (LevelEditOutcomeKind Kind, string? Reason) GetEnd(LevelEditOutcome outcome)
+        static (OutcomeKind Kind, string? Reason) GetEnd(LevelEditOutcome outcome)
             => (outcome.Kind, outcome.Reason);
     }
 
@@ -361,7 +362,7 @@ public sealed class SectorEditsTests
         Assert.IsFalse(waiting.IsCompleted);
         Assert.AreEqual(before, rig.Save());
         thread.Run();
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, 2 * Click), ((await waiting).Kind, rig.Read(Flat).Floor.Heights.Highest));
+        Assert.AreEqual((OutcomeKind.Done, 2 * Click), ((await waiting).Kind, rig.Read(Flat).Floor.Heights.Highest));
 
         rig.Base.Workspace.Undo.Undo();
         Assert.AreEqual(before, rig.Save());
@@ -384,12 +385,12 @@ public sealed class SectorEditsTests
             rig.Change(Flat) with { Floor = new SurfaceChange { Heights = new CornerHeights(Click) }, Textures = [new FaceTexture(step, tile), new FaceTexture(half, tile)] },
             rig.Change(Saddle) with { Textures = [new FaceTexture(LevelFace.Floor, tile) { IsFitted = true }] });
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         CollectionAssert.AreEqual(new[] { new MissingFace(rig.Base.IdOf(rig.Hall), Flat.X, Flat.Y, half), new MissingFace(rig.Base.IdOf(rig.Hall), Saddle.X, Saddle.Y, LevelFace.Floor) }, outcome.MissingFaces.ToArray());
         Assert.AreEqual(tile, rig.Read(Flat).Faces.Single(face => face.Face == step).Texture);
 
         outcome = rig.Apply(rig.Change(Slope) with { Textures = [new FaceTexture(LevelFace.Wall(SectorSide.Diagonal, WallPart.Middle), tile)] });
-        Assert.AreEqual((LevelEditOutcomeKind.Unchanged, 1), (outcome.Kind, outcome.MissingFaces.Count));
+        Assert.AreEqual((OutcomeKind.Unchanged, 1), (outcome.Kind, outcome.MissingFaces.Count));
     }
 
     [TestMethod]
@@ -421,7 +422,7 @@ public sealed class SectorEditsTests
             new AddObject(LevelObjectKind.Light, rig.Base.IdOf(rig.Base.Attic), rig.Base.Attic.WorldPos + new Vector3(2048))
         ]);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         CollectionAssert.AreEqual(new[] { build, build, 0 }, rooms.Zip(versions, static (room, version) => room.Drawn.Version - version).ToArray());
         Assert.AreEqual("built Room 0, built Next, marked Room 0, lit Attic", string.Join(", ", heard));
         Assert.IsFalse(rooms.Any(static room => room.PendingRelight));
@@ -466,11 +467,11 @@ public sealed class SectorEditsTests
 
             LevelEditOutcome outcome = rig.Apply(changes);
 
-            Assert.AreEqual((LevelEditOutcomeKind.Refused, "The change failed: The view is broken."), (outcome.Kind, outcome.Reason));
+            Assert.AreEqual((OutcomeKind.Refused, "The change failed: The view is broken."), (outcome.Kind, outcome.Reason));
             Assert.AreEqual(before, rig.Save());
             Assert.IsFalse(rig.Base.Workspace.Undo.UndoPossible);
 
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(changes).Kind);
+            Assert.AreEqual(OutcomeKind.Done, rig.Apply(changes).Kind);
             rig.Base.Workspace.Undo.Undo();
             Assert.AreEqual(before, rig.Save());
             Assert.IsFalse(rig.Base.Workspace.Undo.UndoPossible);
@@ -499,7 +500,7 @@ public sealed class SectorEditsTests
         int[] versions = [.. new[] { rig.Hall, rig.Next, flipped }.Select(static room => room.Drawn.Version)];
         LevelEditOutcome outcome = rig.Apply(new ChangeSector(rig.Base.IdOf(rig.Next), DoorBehind.X, DoorBehind.Y) { Floor = new SurfaceChange { Heights = new CornerHeights(5 * Click) } });
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual((5 * Click, 2 * Click), (rig.Next.GetSector(DoorBehind).Floor.Max, flipped.GetSector(DoorBehind).Floor.Max));
         Assert.IsTrue(new[] { rig.Hall, rig.Next, flipped }.Zip(versions).All(static room => room.First.Drawn.Version > room.Second));
 

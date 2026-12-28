@@ -3,6 +3,7 @@ using Nickelony.Toolkit.Commands;
 using System.Numerics;
 using TombEditor.Extensions;
 using TombEditor.Tests.ExtensionHosting;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using static TombEditor.Tests.Controls.Panel3D.ExtensionToolStage;
 
@@ -58,7 +59,7 @@ public sealed class ViewportToolRoomTests
             view.Move(4, 2);
             view.Move(4, 4);
             view.WaitUntil(() => outcomes.Count == 4, "An edit for each point.");
-            Assert.IsTrue(outcomes.All(static outcome => outcome.Kind == LevelEditOutcomeKind.Applied), string.Join("\n", outcomes));
+            Assert.IsTrue(outcomes.All(static outcome => outcome.Kind == OutcomeKind.Done), string.Join("\n", outcomes));
 
             string after = view.Save();
 

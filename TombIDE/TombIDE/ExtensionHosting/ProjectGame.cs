@@ -11,6 +11,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Extensions;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.Shell;
+using TombLib.Extensions;
 using TombLib.Workbench.Threading;
 
 namespace TombIDE.ExtensionHosting;
@@ -68,7 +69,7 @@ internal sealed class ProjectGame(ShellViewModel shell, ProjectOpening opening, 
 			return RefuseClosed();
 
 		if (opening.GetWorkReason(session) is { } busy)
-			return Refuse(session, busy);
+			return ProjectOpening.Refuse(RefusalKind.Busy, busy, session);
 
 		try
 		{
@@ -76,15 +77,15 @@ internal sealed class ProjectGame(ShellViewModel shell, ProjectOpening opening, 
 
 			return decision.Status switch
 			{
-				GameLaunchStatus.Ready => Answer(session, ProjectOutcomeKind.Done),
-				GameLaunchStatus.AlreadyRunning => Answer(session, ProjectOutcomeKind.Unchanged),
-				GameLaunchStatus.NeedsCompiledScript => Refuse(session, text["TombIDE.Shell.Launch.NeedsCompiledScript"]),
-				_ => Refuse(session, text.Format("TombIDE.Shell.Launch.NoLauncher", session.Name))
+				GameLaunchStatus.Ready => Answer(session, OutcomeKind.Done),
+				GameLaunchStatus.AlreadyRunning => Answer(session, OutcomeKind.Unchanged),
+				GameLaunchStatus.NeedsCompiledScript => ProjectOpening.Refuse(RefusalKind.NotPossible, text["TombIDE.Shell.Launch.NeedsCompiledScript"], session),
+				_ => ProjectOpening.Refuse(RefusalKind.NotPossible, text.Format("TombIDE.Shell.Launch.NoLauncher", session.Name), session)
 			};
 		}
 		catch (ProcessStartException exception)
 		{
-			return Refuse(session, text.Format("TombIDE.Shell.Launch.Failed", session.Name, exception.Message));
+			return ProjectOpening.Refuse(RefusalKind.Failed, text.Format("TombIDE.Shell.Launch.Failed", session.Name, exception.Message), session);
 		}
 	}
 
@@ -96,14 +97,14 @@ internal sealed class ProjectGame(ShellViewModel shell, ProjectOpening opening, 
 		GameStopResult result = await game.StopStartedAsync(session, cancellationToken).ConfigureAwait(true);
 
 		if (result.Failed.Count > 0)
-			return Refuse(session, text.Format("TombIDE.Shell.Extensions.StopFailed", string.Join(", ", result.Failed)));
+			return ProjectOpening.Refuse(RefusalKind.Failed, text.Format("TombIDE.Shell.Extensions.StopFailed", string.Join(", ", result.Failed)), session);
 
 		if (result.Stopped.Count > 0)
-			return Answer(session, ProjectOutcomeKind.Done);
+			return Answer(session, OutcomeKind.Done);
 
 		return await IsRunningAsync(session.Session.Project, cancellationToken).ConfigureAwait(true)
-			? Refuse(session, text.Format("TombIDE.Shell.Extensions.NotStartedHere", session.Name))
-			: Answer(session, ProjectOutcomeKind.Unchanged);
+			? ProjectOpening.Refuse(RefusalKind.NotPossible, text.Format("TombIDE.Shell.Extensions.NotStartedHere", session.Name), session)
+			: Answer(session, OutcomeKind.Unchanged);
 	}
 
 	private Project? FindProject(ProjectId id)
@@ -120,11 +121,8 @@ internal sealed class ProjectGame(ShellViewModel shell, ProjectOpening opening, 
 		=> Task.Run(() => probe.FindRunning(project.Root).Count > 0, cancellationToken);
 
 	private ProjectOutcome RefuseClosed()
-		=> new(ProjectOutcomeKind.Refused, text["TombIDE.Shell.Extensions.NotOpen"]);
+		=> ProjectOpening.Refuse(RefusalKind.NothingOpen, text["TombIDE.Shell.Extensions.NotOpen"]);
 
-	private static ProjectOutcome Refuse(ProjectSessionViewModel session, string reason)
-		=> new(ProjectOutcomeKind.Refused, reason) { Project = ProjectCopies.Copy(session.Session) };
-
-	private static ProjectOutcome Answer(ProjectSessionViewModel session, ProjectOutcomeKind kind)
+	private static ProjectOutcome Answer(ProjectSessionViewModel session, OutcomeKind kind)
 		=> new(kind) { Project = ProjectCopies.Copy(session.Session) };
 }

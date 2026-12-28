@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 
 namespace TombEditor.Extensions;
@@ -52,6 +53,7 @@ namespace TombEditor.Extensions;
 /// }
 /// </code>
 /// </example>
+[Experimental(ExperimentalTypes.Tools)]
 public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task> WorkAsync)
 {
     /// <summary>Gets one sentence about what the tool does.</summary>
@@ -81,6 +83,7 @@ public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task>
 /// <summary>
 /// What a tool works on.
 /// </summary>
+[Experimental(ExperimentalTypes.Tools)]
 [Flags]
 public enum ToolTargets
 {

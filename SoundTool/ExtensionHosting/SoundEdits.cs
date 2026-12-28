@@ -8,6 +8,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF.Services.Abstract;
 
@@ -45,33 +46,33 @@ internal sealed class SoundEdits(
     private SoundEditOutcome Apply(SoundEdit edit, ExtensionRun? run)
     {
         if (activity.GetBusyReason() is { } reason)
-            return Refuse(reason);
+            return Refuse(RefusalKind.Busy, reason);
 
         // A number that is still being typed is a step of the user, and it comes before this one.
         viewModel.CommitFinishedInput?.Invoke();
 
         if (edit.ExpectedRevision is { } expected && expected != catalog.Revision)
-            return Refuse(text["~SoundTool.SoundEdits.CatalogChanged"]);
+            return Refuse(RefusalKind.Changed, text["~SoundTool.SoundEdits.CatalogChanged"]);
 
         try
         {
             SoundEditPlan plan = check.Check(edit, [.. viewModel.Sounds.Select(static sound => sound.ToState())]);
             bool isChanged = viewModel.ApplyChange(run?.Title ?? edit.Title, plan.Kept, plan.Added, run);
 
-            return new SoundEditOutcome(isChanged ? SoundEditOutcomeKind.Applied : SoundEditOutcomeKind.Unchanged, catalog.Revision);
+            return new SoundEditOutcome(isChanged ? OutcomeKind.Done : OutcomeKind.Unchanged, catalog.Revision);
         }
         catch (SoundEditRefusedException exception)
         {
-            return Refuse(exception.Message) with { RefusedChange = exception.Change };
+            return Refuse(RefusalKind.NotPossible, exception.Message) with { RefusedChange = exception.Change };
         }
         catch (Exception exception)
         {
             s_logger.Error(exception, "The edit '{0}' of an extension failed.", edit.Title);
 
-            return Refuse(text.Format("~SoundTool.SoundEdits.Failed", exception.Message));
+            return Refuse(RefusalKind.Failed, text.Format("~SoundTool.SoundEdits.Failed", exception.Message));
         }
     }
 
-    private SoundEditOutcome Refuse(string reason)
-        => new(SoundEditOutcomeKind.Refused, catalog.Revision) { Reason = reason };
+    private SoundEditOutcome Refuse(RefusalKind kind, string reason)
+        => new(OutcomeKind.Refused, catalog.Revision) { Refusal = kind, Reason = reason };
 }

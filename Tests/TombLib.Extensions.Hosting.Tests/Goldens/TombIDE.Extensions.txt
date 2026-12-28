@@ -1,0 +1,45 @@
+TombIDE.Extensions 1.0.0
+
+public sealed record TombIDE.Extensions.GameProject
+    public GameProject()
+    public required string EngineFolder { get; init; }
+    public required string EngineId { get; init; }
+    public required string FileName { get; init; }
+    public required string Folder { get; init; }
+    public required ProjectId Id { get; init; }
+    public required string LevelsFolder { get; init; }
+    public required string Name { get; init; }
+    public required string ScriptFolder { get; init; }
+
+public interface TombIDE.Extensions.IOpenProjects
+    event Action<GameProject>? Changed
+    Task<ProjectOutcome> CloseAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+    event Action<ProjectId>? Closed
+    GameProject? Front { get; }
+    event Action? FrontChanged
+    IReadOnlyList<GameProject> GetAll()
+    Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default(CancellationToken))
+    event Action<GameProject>? Opened
+
+public interface TombIDE.Extensions.IProjectGame
+    Task<IReadOnlyList<string>?> GetLogFilesAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+    Task<bool> IsRunningAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ProjectOutcome> StartAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ProjectOutcome> StopAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+
+public readonly struct TombIDE.Extensions.ProjectId : IEquatable<ProjectId>
+    public ProjectId()
+    public ProjectId(Guid Value)
+    public Guid Value { get; init; }
+
+public sealed record TombIDE.Extensions.ProjectLevel
+    public ProjectLevel()
+    public string? FileName { get; init; }
+    public required string Folder { get; init; }
+    public bool IsMissing { get; init; }
+    public required string Name { get; init; }
+
+public sealed record TombIDE.Extensions.ProjectOutcome : Outcome
+    public ProjectOutcome(OutcomeKind Kind)
+    public GameProject? Project { get; init; }

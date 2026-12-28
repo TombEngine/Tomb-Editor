@@ -71,14 +71,14 @@ public sealed class ExtensionCommandRunTests
         using var program = new Program(null, null, activity, new ExtensionCommand("Save", "Save", async run =>
         {
             CommandOutcome outcome = await commands!.RunAsync("file.save");
-            run.Answer = $"{outcome.Kind}: {outcome.Message}";
+            run.Answer = $"{outcome.Kind}: {outcome.Reason}";
         }));
 
         commands = program.Commands;
         program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, (_, _) => { saved++; return Task.CompletedTask; }).WithTitle("Save").WithCategory("File")]);
 
         activity.Reason = "The level is built.";
-        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "The level is built."), await commands.RunAsync("file.save"));
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "The level is built." }, await commands.RunAsync("file.save"));
         Assert.AreEqual("Unavailable: The level is built.", (await commands.RunAsync("extension.Test.A.Save")).Answer);
         Assert.AreEqual(0, saved);
 
@@ -125,7 +125,7 @@ public sealed class ExtensionCommandRunTests
         var prompt = new Prompt(new Dictionary<string, object> { ["steps"] = 7.0 });
         using var program = new Program(prompt, s_build);
 
-        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Done, Answer: "7 False"), await program.Commands.RunAsync(BuildId));
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Done) { Answer = "7 False" }, await program.Commands.RunAsync(BuildId));
         Assert.AreEqual(1, prompt.Count);
 
         Assert.AreEqual("4 True", (await program.Commands.RunAsync(BuildId, new Dictionary<string, object> { ["mirrored"] = true })).Answer);
@@ -180,7 +180,7 @@ public sealed class ExtensionCommandRunTests
 
         program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.saveAs", CommandKind.Interactive, static (_, _) => throw new CommandUnavailableException("Not saved.", new OperationCanceledException())).WithTitle("Save As")]);
 
-        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Cancelled, "Not saved."), await program.Commands.RunAsync("file.saveAs"));
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Cancelled) { Reason = "Not saved." }, await program.Commands.RunAsync("file.saveAs"));
         Assert.AreEqual(CommandRunOutcome.Unavailable, (await program.Host.RunAsync(new CommandRunRequest("file.saveAs"))).Outcome);
     }
 
@@ -196,7 +196,7 @@ public sealed class ExtensionCommandRunTests
         CommandOutcome outcome = await program.Commands.RunAsync(BuildId, new Dictionary<string, object> { [name] = value });
 
         Assert.AreEqual(CommandOutcomeKind.InvalidValues, outcome.Kind);
-        StringAssert.Contains(outcome.Message, name);
+        StringAssert.Contains(outcome.Reason, name);
     }
 
     [TestMethod]
@@ -220,10 +220,10 @@ public sealed class ExtensionCommandRunTests
         Assert.AreEqual(CommandOutcomeKind.NotFound, (await program.Commands.RunAsync("file.other")).Kind);
 
         CommandOutcome failed = await program.Commands.RunAsync("extension.Test.A.Fail");
-        Assert.AreEqual((CommandOutcomeKind.Failed, "It broke."), (failed.Kind, failed.Message));
+        Assert.AreEqual((CommandOutcomeKind.Failed, "It broke."), (failed.Kind, failed.Reason));
 
         CommandOutcome gray = await program.Commands.RunAsync("extension.Test.A.Gray");
-        Assert.AreEqual((CommandOutcomeKind.Unavailable, "Nothing is selected."), (gray.Kind, gray.Message));
+        Assert.AreEqual((CommandOutcomeKind.Unavailable, "Nothing is selected."), (gray.Kind, gray.Reason));
         Assert.AreEqual(0, shown, "The program shows the user the failures of the runs that it hears of.");
     }
 
