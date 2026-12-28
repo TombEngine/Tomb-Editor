@@ -83,11 +83,11 @@ internal sealed class ProjectBuilds : IProjectBuilds
 
 		cancellationToken.ThrowIfCancellationRequested();
 
-		if (!_shell.Sessions.Contains(session) || session.GetPage(ShellPageIds.Levels) is not LevelManagerPageViewModel page)
-			return RefuseLevels(RefusalKind.NothingOpen, _text["TombIDE.Shell.Extensions.NotOpen"]);
+		if (FindLevelRefusal(session) is { } refusal)
+			return refusal;
 
-		if (_opening.GetOperationReason(session) is { } busy)
-			return RefuseLevels(RefusalKind.Busy, busy);
+		if (session.GetPage(ShellPageIds.Levels) is not LevelManagerPageViewModel page)
+			return RefuseLevels(RefusalKind.NothingOpen, _text["TombIDE.Shell.Extensions.NotOpen"]);
 
 		string[] all = [.. session.Session.Project.ListLevels().Select(static level => level.Directory)];
 
@@ -96,6 +96,12 @@ internal sealed class ProjectBuilds : IProjectBuilds
 
 		await page.List.ReloadFromAsync(session.Session.Project).ConfigureAwait(true);
 
+		cancellationToken.ThrowIfCancellationRequested();
+
+		// The user can have closed the project while the list was read.
+		if (FindLevelRefusal(session) is { } laterRefusal)
+			return laterRefusal;
+
 		BuildResult result = await page.Build.BuildLevelsAsync(folders ?? all, cancellationToken).ConfigureAwait(true);
 
 		cancellationToken.ThrowIfCancellationRequested();
@@ -103,6 +109,14 @@ internal sealed class ProjectBuilds : IProjectBuilds
 		return result.Outcome == BuildOutcome.NothingToBuild
 			? RefuseLevels(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoLevels", session.Name))
 			: Copy(session.Session.Project.ListLevels(), result);
+	}
+
+	private LevelBuildOutcome? FindLevelRefusal(ProjectSessionViewModel session)
+	{
+		if (!_shell.Sessions.Contains(session))
+			return RefuseLevels(RefusalKind.NothingOpen, _text["TombIDE.Shell.Extensions.NotOpen"]);
+
+		return _opening.GetOperationReason(session) is { } busy ? RefuseLevels(RefusalKind.Busy, busy) : null;
 	}
 
 	private async Task<Extensions.ScriptBuildOutcome> BuildScriptOnUiThreadAsync(ProjectId project, CancellationToken cancellationToken)
