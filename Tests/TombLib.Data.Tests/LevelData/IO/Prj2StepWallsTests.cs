@@ -87,6 +87,39 @@ public class Prj2StepWallsTests
         }
     }
 
+    // Files of older versions can hold a split that stayed where it was when the main half went down past it, and one past the split before it. Loading does not move them.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void SplitsPastTheLineBeforeThemComeBack(bool isFloor)
+    {
+        foreach (DiagonalSplit split in s_splits)
+        {
+            foreach (SectorEdge corner in Ends(split))
+            {
+                (Level level, Room room) = CreateRoom();
+                Sector sector = room.Sectors[Middle, Middle];
+                MakeStep(sector, isFloor, split, mainHalf: 8, stepHalf: 0);
+                SurroundWith(room, isFloor, 12, isWalledIn: false);
+
+                // The first one is drawn in the place of the main half, the third one in the place of the second.
+                foreach (int height in new[] { 10, 4, 6 })
+                {
+                    AddSplit(sector, isFloor, height == 4 ? 4 : -2);
+
+                    if (height != 4)
+                        SplitsOf(sector, isFloor)[^1].SetEdge(corner, Height(height, isFloor));
+                }
+
+                room.BuildGeometry();
+                Assert.IsTrue(room.IsFaceDefined(Middle, Middle, isFloor ? SectorFace.Wall_Diagonal_Floor4 : SectorFace.Wall_Diagonal_Ceiling4), $"{split}, {corner}: the third split draws the wall.");
+
+                Level loaded = AssertTheFacesComeBack(level, $"{split}, {corner}");
+                Assert.AreEqual(3, SplitsOf(loaded.Rooms[0]!.Sectors[Middle, Middle], isFloor).Count, $"{split}, {corner}");
+            }
+        }
+    }
+
     [TestMethod]
     [DataRow(true)]
     [DataRow(false)]

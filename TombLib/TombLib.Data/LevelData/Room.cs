@@ -1876,13 +1876,11 @@ namespace TombLib.LevelData
         {
             Sector sector = Sectors[x, z];
             int lowestNeighborFloor = GetLowestNeighborFloor(x, z);
-            bool cutsStep = true; // No split behind one that does not cut the step is drawn there.
+            int splitsOfStep = sector.Floor.CountSplitsOfStep(sector.ExtraFloorSplits, isFloor: true, (long)lowestNeighborFloor - Position.Y);
 
             for (int i = 0; i < sector.ExtraFloorSplits.Count; i++)
             {
-                cutsStep = cutsStep && sector.Floor.IsStepCutBy(sector.ExtraFloorSplits[i], isFloor: true, (long)lowestNeighborFloor - Position.Y);
-
-                if (sector.WallPortal is not null || cutsStep || sector.ExtraFloorSplits[i].Max + Position.Y > lowestNeighborFloor)
+                if (sector.WallPortal is not null || i < splitsOfStep || sector.ExtraFloorSplits[i].Max + Position.Y > lowestNeighborFloor)
                     yield return SectorVerticalPartExtensions.GetExtraFloorSplit(i);
             }
         }
@@ -1931,13 +1929,11 @@ namespace TombLib.LevelData
         {
             Sector sector = Sectors[x, z];
             int highestNeighborCeiling = GetHighestNeighborCeiling(x, z);
-            bool cutsStep = true;
+            int splitsOfStep = sector.Ceiling.CountSplitsOfStep(sector.ExtraCeilingSplits, isFloor: false, (long)highestNeighborCeiling - Position.Y);
 
             for (int i = 0; i < sector.ExtraCeilingSplits.Count; i++)
             {
-                cutsStep = cutsStep && sector.Ceiling.IsStepCutBy(sector.ExtraCeilingSplits[i], isFloor: false, (long)highestNeighborCeiling - Position.Y);
-
-                if (sector.WallPortal is not null || cutsStep || sector.ExtraCeilingSplits[i].Min + Position.Y < highestNeighborCeiling)
+                if (sector.WallPortal is not null || i < splitsOfStep || sector.ExtraCeilingSplits[i].Min + Position.Y < highestNeighborCeiling)
                     yield return SectorVerticalPartExtensions.GetExtraCeilingSplit(i);
             }
         }
