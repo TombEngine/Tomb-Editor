@@ -114,7 +114,8 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 
 		_logger.LogInformation(reading.Failure, "The script file {Path} was not read: {Problem}.", filePath, reading.Problem);
 
-		return null;
+		// The file can have gone while it was read.
+		return File.Exists(filePath) ? throw new IOException($"The script file {filePath} cannot be read: {reading.Failure?.Message ?? reading.Problem.ToString()}", reading.Failure) : null;
 	}
 
 	/// <inheritdoc/>

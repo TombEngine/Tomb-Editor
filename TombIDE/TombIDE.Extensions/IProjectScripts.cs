@@ -25,7 +25,7 @@ public interface IProjectScripts
 	/// <summary>Raised when the text of a script file is different, or the file is new or gone: the user types in it, an extension edits it, or another program writes it.</summary>
 	event Func<ScriptFileNotice, Task> Changed;
 
-	/// <summary>Raised when a file that a tab shows was saved.</summary>
+	/// <summary>Raised when TombIDE saved a script file: the user or the autosave did, or an edit of an extension, also when no tab shows the file.</summary>
 	event Func<ScriptFileNotice, Task> Saved;
 
 	/// <summary>Raised when a file was opened in a tab, or a tab was closed.</summary>
@@ -49,7 +49,7 @@ public interface IProjectScripts
 	/// <param name="fileName">The file.</param>
 	/// <param name="cancellationToken">Cancels the reading.</param>
 	/// <returns>The text, or <see langword="null"/> when the project is not open, or has no such script file.</returns>
-	/// <exception cref="System.IO.IOException">The file cannot be read.</exception>
+	/// <exception cref="System.IO.IOException">The file cannot be read, for example because another program has it in use, or its text is longer than TombIDE takes.</exception>
 	Task<ScriptText?> ReadAsync(ProjectId project, string fileName, CancellationToken cancellationToken = default);
 
 	/// <summary>

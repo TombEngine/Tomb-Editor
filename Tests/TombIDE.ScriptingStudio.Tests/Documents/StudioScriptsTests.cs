@@ -122,6 +122,22 @@ public class StudioScriptsTests
 	});
 
 	[TestMethod]
+	public void AFileThatAnotherProgramHolds_IsNotTakenForAMissingOne() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartClassicAsync();
+
+		var scripts = studio.Services.GetRequiredService<StudioScripts>();
+
+		using (new FileStream(Path.Combine(studio.ScriptFolder, "English.txt"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+			_ = await Assert.ThrowsExceptionAsync<IOException>(() => scripts.ReadAsync("English.txt"));
+
+		File.WriteAllText(Path.Combine(studio.ScriptFolder, "Long.txt"), new string('x', ScriptFileRules.MaxCharacters + 1));
+		_ = await Assert.ThrowsExceptionAsync<IOException>(() => scripts.ReadAsync("Long.txt"));
+		Assert.IsNotNull(await scripts.ReadAsync("English.txt"));
+		Assert.IsNull(await scripts.ReadAsync("Missing.txt"));
+	});
+
+	[TestMethod]
 	public void ASaveIsOfTheEditOnlyWhenTheEditMadeIt() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartClassicAsync();

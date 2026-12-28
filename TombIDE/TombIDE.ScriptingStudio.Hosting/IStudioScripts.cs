@@ -27,7 +27,7 @@ public interface IStudioScripts
 	event EventHandler<StudioScriptEventArgs>? Changed;
 
 	/// <summary>
-	/// Raised when the studio wrote the unsaved text of a file.
+	/// Raised when the studio wrote the text of a file: the user saved it, or an edit did, also in a file that no tab shows.
 	/// </summary>
 	event EventHandler<StudioScriptEventArgs>? Saved;
 
@@ -55,7 +55,8 @@ public interface IStudioScripts
 	/// </summary>
 	/// <param name="path">The path of the file.</param>
 	/// <param name="cancellationToken">A token that cancels the read.</param>
-	/// <returns>The text, or <see langword="null"/> when the path names no script file, or one that cannot be read.</returns>
+	/// <returns>The text, or <see langword="null"/> when the path names no script file.</returns>
+	/// <exception cref="System.IO.IOException">The file cannot be read, or its text is longer than the studio takes.</exception>
 	Task<StudioScriptText?> ReadAsync(string path, CancellationToken cancellationToken = default);
 
 	/// <summary>

@@ -19,7 +19,7 @@ public interface IProjectBuilds
 	/// <summary>Raised when a build of levels ended, also one that failed or that the user cancelled.</summary>
 	event Func<LevelsBuiltNotice, Task> LevelsBuilt;
 
-	/// <summary>Raised when a build of the script ended, also one that failed. One that a newer build took over is not told.</summary>
+	/// <summary>Raised when a build of the script ended, also one that failed. One that was cancelled, or that a newer build took over, is not told.</summary>
 	event Func<ScriptBuiltNotice, Task> ScriptBuilt;
 
 	/// <summary>
