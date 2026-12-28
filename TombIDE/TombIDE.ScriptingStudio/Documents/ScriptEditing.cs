@@ -88,16 +88,26 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 	}
 
 	/// <summary>
+	/// Waits until the edits that were asked for so far are made, or taken back.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the wait.</param>
+	/// <returns>A task that ends with the last of them.</returns>
+	public async Task WaitAsync(CancellationToken cancellationToken)
+	{
+		await _gate.WaitAsync(cancellationToken).ConfigureAwait(true);
+		_ = _gate.Release();
+	}
+
+	/// <summary>
 	/// Waits for the edit that is being made, before the documents go. Those that wait behind it, and any later one, are refused.
 	/// </summary>
 	/// <param name="cancellationToken">Not used, because half an edit is worse than a late stop.</param>
 	/// <returns>A task that ends with the edit.</returns>
-	public async Task StopAsync(CancellationToken cancellationToken)
+	public Task StopAsync(CancellationToken cancellationToken)
 	{
 		_isClosed = true;
 
-		await _gate.WaitAsync(CancellationToken.None).ConfigureAwait(true);
-		_ = _gate.Release();
+		return WaitAsync(CancellationToken.None);
 	}
 
 	private async Task<StudioScriptEditReport> MakeAsync(string title, ScriptEditPlan plan)

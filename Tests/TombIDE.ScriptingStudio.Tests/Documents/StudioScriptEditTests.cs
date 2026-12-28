@@ -581,6 +581,29 @@ public class StudioScriptEditTests
 	});
 
 	[TestMethod]
+	public void ACloseWhileAnEditIsTakenBack_AsksNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
+
+		await CloseAllAsync(studio);
+		_ = await OpenAsync(studio, "Script.txt");
+
+		Task<bool>? close = null;
+		StudioScriptEditReport report = await FailAsync(studio, reader, () =>
+		{
+			close = studio.Services.GetRequiredService<StudioCloseCoordinator>().CanCloseAsync(CancellationToken.None);
+
+			return Task.CompletedTask;
+		});
+
+		Assert.IsTrue(await close!);
+		Assert.AreEqual(0, ((ScriptedMessageBox)studio.Provider.GetRequiredService<IMessageBoxService>()).Questions.Count);
+		Assert.AreEqual(StudioScriptEditProblem.Failed, report.Problem, report.ToString());
+	});
+
+	[TestMethod]
 	public void AStudioThatStopsWhileAnEditIsTakenBack_LeavesTheFormerTexts() => WpfTestHost.RunAsync(async () =>
 	{
 		var disk = new WatchedFiles();
