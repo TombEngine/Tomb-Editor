@@ -19,6 +19,15 @@ public interface IGameStopper
 	/// <param name="cancellationToken">A token that cancels the waits; the programs that were told to stop are stopped anyway.</param>
 	/// <returns>The programs that were stopped and the ones that could not be.</returns>
 	Task<GameStopResult> StopAsync(Project project, TimeSpan wait, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Stops the game of a project as <see cref="StopAsync"/> does, but only the programs that TombIDE started, or that were started by them. A game or a tool that the user started another way goes on.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="wait">How long to wait for each program to end after it was told to stop.</param>
+	/// <param name="cancellationToken">A token that cancels the waits; the programs that were told to stop are stopped anyway.</param>
+	/// <returns>The programs that were stopped and the ones that could not be.</returns>
+	Task<GameStopResult> StopStartedAsync(Project project, TimeSpan wait, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

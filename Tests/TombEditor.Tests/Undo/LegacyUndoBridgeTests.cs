@@ -187,7 +187,50 @@ public class LegacyUndoBridgeTests
     }
 
     [TestMethod]
-    public void AnOlderStepOfARunThatNoLongerFitsEndsThePlay_AndTheNewerStepsStayRedoable()
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AStepOfARunThatNoLongerFits_RefusesTheWholeRun(bool isUndo)
+    {
+        using var workspace = Workspace.Create();
+        var before = new Cell();
+        Cell[] cells = [new(), new(), new()];
+        var messages = new List<string>();
+
+        workspace.Undo.MessageSent += (_, e) => messages.Add(e.Message);
+        before.Set(1);
+        workspace.Undo.Push(before.Instance(0));
+
+        using (workspace.Undo.Bridge.BeginRun("Run"))
+        {
+            foreach (Cell cell in cells)
+            {
+                cell.Set(1);
+                workspace.Undo.Push(cell.Instance(0));
+            }
+        }
+
+        if (!isUndo)
+            workspace.Undo.Undo();
+
+        // The last one to play, after two that fit.
+        cells[isUndo ? 0 : 2].Valid = false;
+
+        if (isUndo)
+            workspace.Undo.Undo();
+        else
+            workspace.Undo.Redo();
+
+        CollectionAssert.AreEqual(Enumerable.Repeat(isUndo ? 1 : 0, 3).ToArray(), cells.Select(static cell => cell.Value).ToArray(), "Nothing of the run is left played.");
+        StringAssert.Contains(messages.Single(), "ignored");
+        Assert.IsFalse(workspace.Undo.RedoPossible);
+        Assert.AreEqual(1, workspace.Undo.Bridge.History.UndoDescriptions.Count);
+
+        workspace.Undo.Undo();
+        Assert.AreEqual(0, before.Value, "The older step can still be undone.");
+    }
+
+    [TestMethod]
+    public void AnOlderStepOfARunThatNoLongerFitsEndsThePlay_WhenANewerOneHasNoWayBack()
     {
         using var workspace = Workspace.Create();
         var cell = new Cell();
@@ -201,7 +244,7 @@ public class LegacyUndoBridgeTests
             cell.Set(1);
             workspace.Undo.Push(cell.Instance(0));
             other.Set(1);
-            workspace.Undo.Push(other.Instance(0));
+            workspace.Undo.Push(other.Instance(0, reversibleStep: false));
         }
 
         cell.Valid = false;
@@ -211,12 +254,6 @@ public class LegacyUndoBridgeTests
         Assert.AreEqual(1, cell.Value, "The older step did not fit and did not run.");
         Assert.AreEqual(1, messages.Count);
         StringAssert.Contains(messages[0], "ignored");
-
-        cell.Valid = true;
-        workspace.Undo.Redo();
-
-        Assert.AreEqual(1, other.Value);
-        Assert.AreEqual(1, cell.Value, "The step that was dropped is not redone.");
     }
 
     [TestMethod]

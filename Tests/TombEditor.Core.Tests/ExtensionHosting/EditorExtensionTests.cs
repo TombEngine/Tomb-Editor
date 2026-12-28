@@ -42,7 +42,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton(ExtensionService.Create<IOpenLevel>(level))
             .AddSingleton(ExtensionService.Create<ILevelHistory>(new NoHistory()))
-            .AddSingleton(static provider => ExtensionService.CreateForEach<ILevelBuilds>(new LevelBuilds(provider.GetRequiredService<ExtensionNotices>()).For))
+            .AddSingleton(static provider => ExtensionService.CreateForEach<ILevelBuilds>(extension => new LevelBuilds(provider.GetRequiredService<ExtensionNotices>()).For(extension.Name)))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();
@@ -219,7 +219,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(notifications))
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton<LevelBuilds>()
-            .AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For))
+            .AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();
@@ -287,7 +287,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(new RecordedNotifications()))
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton<LevelBuilds>()
-            .AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For))
+            .AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();
@@ -301,6 +301,22 @@ public sealed class EditorExtensionTests
         Assert.AreEqual("No luck.", host.Failures.Single().Reason);
         Assert.AreEqual(log, string.Join("\n", lines.Lines));
         Assert.AreEqual(problem, string.Join(", ", host.Links.FindProblems(host.Found.Single(static extension => extension.Name == "Good")).Select(static found => found.Kind)));
+    }
+
+    [TestMethod]
+    public async Task TheSettingsTellOfNewOptions_WhenTheyAreInForce()
+    {
+        using var settings = TombEditorSettingsHost.CreateInMemory();
+        var extensions = new EditorExtensionSettings(settings.Settings);
+        var heard = new List<string>();
+
+        extensions.OptionsChanged += () => heard.Add(string.Join(", ", extensions.Options.Values));
+
+        await settings.Settings.SetAsync(ExtensionSettings.TurnedOn, ["test.Half"]);
+        Assert.AreEqual(0, heard.Count);
+
+        await settings.Settings.SetAsync(ExtensionSettings.Options, new Dictionary<string, string> { ["test.Half/Loud"] = "True" });
+        Assert.AreEqual("True", string.Join("\n", heard));
     }
 
     private sealed class Log : IProgressReporter
@@ -333,6 +349,9 @@ public sealed class EditorExtensionTests
         public long Revision => 0;
 
         public LevelContent? Read()
+            => null;
+
+        public RoomSectors? ReadSectors(RoomId room)
             => null;
     }
 }

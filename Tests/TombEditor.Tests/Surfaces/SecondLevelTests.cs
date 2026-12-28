@@ -178,7 +178,7 @@ public sealed class SecondLevelTests
     public void NoClassKeepsAnEditClassLongerThanItsLevel()
     {
         HashSet<Type> edits = [.. new ServiceCollection().AddTombEditorRooms().AddTombEditorSectorEditing().AddTombEditorTriggers().AddTombEditorLights().AddTombEditorObjects().AddTombEditorTexturing()
-            .AddTombEditorLevelResources().AddTombEditorCommandServices().AddTombEditorInteractiveCommands().AddTombEditorDockPanels().AddTombEditorWindows()
+            .AddTombEditorLevelResources().AddTombEditorCommandServices().AddTombEditorInteractiveCommands().AddTombEditorDockPanels().AddTombEditorWindows().AddTombEditorExtensions()
             .Where(static service => service.Lifetime == ServiceLifetime.Scoped)
             .SelectMany(static service => new[] { service.ServiceType, service.ImplementationType, service.ImplementationType?.BaseType }.OfType<Type>())
             .Where(static type => type != typeof(object))];

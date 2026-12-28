@@ -19,13 +19,13 @@ namespace WadTool.ExtensionHosting;
 /// <summary>
 /// Runs the changes that an extension makes to the destination wad.
 /// </summary>
-/// <param name="extension">The name of the extension, which the undo list shows.</param>
+/// <param name="extension">The extension, whose name the undo list shows.</param>
 /// <param name="workspace">The open wads.</param>
 /// <param name="content">Finds and copies objects.</param>
 /// <param name="text">The texts of WadTool.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
 /// <param name="runs">Knows the command that a change comes from, or <see langword="null"/> when no change comes from one.</param>
-public sealed class WadEdits(string extension, IWadWorkspace workspace, WadContentService content, ILocalizationService text, IUiDispatcher? dispatcher = null, ExtensionRuns? runs = null) : IWadEdits
+public sealed class WadEdits(ExtensionManifest extension, IWadWorkspace workspace, WadContentService content, ILocalizationService text, IUiDispatcher? dispatcher = null, ExtensionRuns? runs = null) : IWadEdits
 {
     /// <inheritdoc />
     public WadEditOutcome Run(string title, Action<IWadEdit> change)
@@ -39,7 +39,7 @@ public sealed class WadEdits(string extension, IWadWorkspace workspace, WadConte
         // The UI thread need not know who asked it.
         ExtensionRun? run = runs?.Current;
 
-        dispatcher.RunOnUiThread(() => outcome = RunNow(run?.Title ?? extension + ": " + title, change, run));
+        dispatcher.RunOnUiThread(() => outcome = RunNow(run?.Title ?? extension.Name + ": " + title, change, run));
 
         return outcome;
     }
@@ -59,7 +59,7 @@ public sealed class WadEdits(string extension, IWadWorkspace workspace, WadConte
             return CreateUnavailable("ExtensionEditWindowOpen");
 
         MainSelection? selection = workspace.MainSelection is { WadArea: WadArea.Destination } selected ? selected : null;
-        var edit = new WadEdit(content, selection?.Id);
+        var edit = new WadEdit(content, extension, selection?.Id);
 
         // Only the lighting is changed in the meshes themselves, and the objects that get a new one are not known yet.
         List<WadMesh> meshes = WadObjectOperations.GatherObjectMeshes(destination.Wad, [.. destination.Wad.Moveables.Keys, .. destination.Wad.Statics.Keys], out _);

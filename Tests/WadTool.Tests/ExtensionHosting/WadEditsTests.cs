@@ -203,7 +203,7 @@ public sealed class WadEditsTests
     }
 
     private static WadEdits Create(ToolScope scope)
-        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, "Sorter");
+        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, ExtensionServiceAccess.Describe("Sorter"));
 
     private static UndoHistory GetHistory(ToolScope scope)
         => WadHistory.Of(scope.Workspace.Destination!).History;

@@ -60,9 +60,23 @@ namespace TombLib.LevelData.IO
                 // Write settings
                 LevelSettingsIds levelSettingIds = WriteLevelSettings(chunkIO, settingsToSave);
 
+                // Allocate object indices
+                var objectInstanceLookup = new Dictionary<ObjectInstance, int>();
+                foreach (Room room in rooms.Keys)
+                    foreach (ObjectInstance objectInstance in room.AnyObjects)
+                        objectInstanceLookup.Add(objectInstance, objectInstanceLookup.Count);
+
                 // Write rooms
-                WriteRooms(chunkIO, rooms, levelSettingIds, level);
+                WriteRooms(chunkIO, rooms, objectInstanceLookup, levelSettingIds, level);
+
+                // What extensions keep belongs to the file. It comes last, so a file that was cut off in it has all of the level.
+                if (filter is null)
+                    level.ExtensionParts.Write(chunkIO, Prj2Chunks.ExtensionData, FindNumber);
+
                 chunkIO.WriteChunkEnd();
+
+                int? FindNumber(object instance)
+                    => (instance is Room room && rooms.TryGetValue(room, out int number)) || (instance is ObjectInstance other && objectInstanceLookup.TryGetValue(other, out number)) ? number : null;
             }
         }
 
@@ -414,14 +428,8 @@ namespace TombLib.LevelData.IO
             return levelSettingIds;
         }
 
-        private static void WriteRooms(ChunkWriter chunkIO, Dictionary<Room, int> rooms, LevelSettingsIds levelSettingIds, Level level)
+        private static void WriteRooms(ChunkWriter chunkIO, Dictionary<Room, int> rooms, Dictionary<ObjectInstance, int> objectInstanceLookup, LevelSettingsIds levelSettingIds, Level level)
         {
-            // Allocate object indices
-            var objectInstanceLookup = new Dictionary<ObjectInstance, int>();
-            foreach (Room room in rooms.Keys)
-                foreach (ObjectInstance objectInstance in room.AnyObjects)
-                    objectInstanceLookup.Add(objectInstance, objectInstanceLookup.Count);
-
             // Save
             using (var chunkRooms = chunkIO.WriteChunk(Prj2Chunks.Rooms, long.MaxValue))
             {

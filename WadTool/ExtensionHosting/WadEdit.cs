@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
+using TombLib.Extensions.Hosting;
 using TombLib.Wad;
 using WadTool.Extensions;
 using WadTool.Operations;
@@ -16,8 +17,9 @@ namespace WadTool.ExtensionHosting;
 /// One change of an extension. It changes the wad and tells nobody: what runs the change does that when it is complete.
 /// </summary>
 /// <param name="content">Finds the wads and copies objects.</param>
+/// <param name="extension">The extension.</param>
 /// <param name="selected">The object that is selected in the destination tree, or <see langword="null"/>.</param>
-internal sealed class WadEdit(WadContentService content, IWadObjectId? selected) : IWadEdit
+internal sealed class WadEdit(WadContentService content, ExtensionManifest extension, IWadObjectId? selected) : IWadEdit
 {
     private readonly Wad2 _wad = content.RequireWad(WadArea.Destination);
     private bool _isEnded;
@@ -94,6 +96,14 @@ internal sealed class WadEdit(WadContentService content, IWadObjectId? selected)
         replacement.ScaleNote = null;
 
         WadObjectEdits.Replace(_wad, replacement);
+    }
+
+    /// <inheritdoc />
+    public void SetOwnData(ExtensionData? data)
+    {
+        CheckNotEnded();
+
+        _wad.ExtensionParts = OwnData.Set(_wad.ExtensionParts, extension, data);
     }
 
     private IWadObjectId Require(WadSlot slot)

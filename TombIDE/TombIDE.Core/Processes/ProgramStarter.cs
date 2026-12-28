@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using TombLib.Utils;
 
@@ -14,6 +15,16 @@ public sealed class ProgramStarter : IProgramStarter
 	/// <inheritdoc/>
 	public void Start(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null)
 		=> Run(fileName, () => ShellLauncher.Start(fileName, arguments, workingDirectory));
+
+	/// <inheritdoc/>
+	public Process? StartAndHold(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null)
+	{
+		Process? program = null;
+
+		Run(fileName, () => program = ShellLauncher.StartAndHold(fileName, arguments, workingDirectory));
+
+		return program;
+	}
 
 	/// <inheritdoc/>
 	public void OpenFolder(string folder)

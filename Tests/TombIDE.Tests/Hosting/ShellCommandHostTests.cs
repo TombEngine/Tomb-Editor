@@ -6,6 +6,7 @@ using TombIDE.Hosting;
 using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.ProjectSetup;
 using TombIDE.Presentation.Shell;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.AgentBridge.Reference;
 using TombLib.Workbench.Commands;
 
@@ -29,6 +30,9 @@ public class ShellCommandHostTests
 
 			if (serviceType == typeof(Localizer))
 				return parts.Text;
+
+			if (serviceType == typeof(ExtensionCommands))
+				return new ExtensionCommands([]);
 
 			if (serviceType == typeof(TimeProvider))
 				return TimeProvider.System;
@@ -120,7 +124,7 @@ public class ShellCommandHostTests
 		var environment = new AppEnvironment(Path.Combine(folder, "program"), Path.Combine(folder, "program", "TombIDE.exe"), Path.Combine(folder, "config"), null, "instance");
 		var services = new ServiceCollection();
 
-		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment).AddTombIdeAgent();
+		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment).AddTombIdeExtensions(environment).AddTombIdeAgent();
 
 		using ShellParts parts = new();
 

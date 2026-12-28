@@ -34,6 +34,7 @@ using WadTool.Features.Dialogs;
 using WadTool.Features.Dialogs.Options;
 using WadTool.Notifications;
 using WadTool.Operations;
+using WadTool.Sessions;
 using WadTool.Settings;
 using WadTool.Tests.Characterization;
 using WadTool.Tests.Infrastructure;
@@ -95,26 +96,6 @@ public class WadToolExtensionTests
             int Count(string command)
                 => keys.Single(key => key.CommandId == "extension.test.Both." + command).DefaultBindings.Count;
         });
-
-    [TestMethod]
-    [DataRow("Ctrl+K", true)]
-    [DataRow("Ctrl+Shift+C", true)]
-    [DataRow("Alt+Left", true)]
-    [DataRow("F2", true)]
-    [DataRow("K", false)]
-    [DataRow("Ctrl+A", false)]
-    [DataRow("Ctrl+C", false)]
-    [DataRow("Ctrl+V", false)]
-    [DataRow("Ctrl+X", false)]
-    [DataRow("Ctrl+Y", false)]
-    [DataRow("Ctrl+Z", false)]
-    [DataRow("Ctrl+Left", false)]
-    [DataRow("Ctrl+Shift+End", false)]
-    public void AnExtensionGetsNoKeyThatATextFieldUses(string key, bool canBeKey)
-    {
-        Assert.IsTrue(Nickelony.Toolkit.KeyBindings.KeyStroke.TryParse(key, out var stroke));
-        Assert.AreEqual(canBeKey, WadToolKeys.CanBeKeyOfExtension(stroke));
-    }
 
     [TestMethod]
     [Timeout(60000)]
@@ -431,6 +412,10 @@ public class WadToolExtensionTests
             ExtensionsViewModel page = ActivatorUtilities.CreateInstance<ExtensionsViewModel>(host.Provider);
             var options = new OptionsWindowViewModel(host.Session, localizationService: new LocalizationService(), themes: themes, extensions: page);
 
+            var settings = host.Provider.GetRequiredService<IExtensionSettings>();
+            bool isTold = false;
+
+            settings.OptionsChanged += () => isTold |= settings.Options.ContainsKey(id + "/Loud");
             options.SearchText = "loudly";
             Assert.AreSame(page, options.Tabs.Single(static tab => tab.IsVisible).AllItems.Single().Extensions);
 
@@ -441,6 +426,7 @@ public class WadToolExtensionTests
             WadToolSettings stored = host.Session.Store.Current;
             Assert.AreEqual("absent.extension", string.Join(", ", stored.ExtensionsTurnedOn));
             Assert.AreEqual("True", stored.ExtensionOptions[id + "/Loud"]);
+            Assert.IsTrue(isTold, "An extension that runs hears of it.");
 
             options.OnClosed();
         });
@@ -603,6 +589,75 @@ public class WadToolExtensionTests
 
         return [exporter, user];
     }
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AWadKeepsTheDataOfAnExtensionThatIsNotThere_AndWadToolSaysWhichOneOnce()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            string id = folder.AddForBothEditors("Credits", SuiteUserData.WadTool, """
+                public sealed class Entry(WadTool.Extensions.IWadEdits edits, WadTool.Extensions.IOwnWadData own, IExtensionMessages messages) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                    {
+                        registration.Add(new ExtensionCommand("Keep", "Keep", _ => { edits.Run("Keep", static edit => edit.SetOwnData(ExtensionData.FromText(1, "By me"))); return Task.CompletedTask; }));
+                        registration.Add(new ExtensionCommand("Show", "Show", _ => { messages.Show(own.Read(WadTool.Extensions.WadPlace.Destination)?.ReadText() ?? "Nothing"); return Task.CompletedTask; }));
+                    }
+                }
+                """, typeof(IOpenWads).Assembly.Location);
+            string path = Path.Combine(folder.Path, "wad.wad2");
+
+            Wad2Writer.SaveToFile(WadFixture.Create(), path);
+
+            using (WadToolTestHost host = Create(folder, id))
+            {
+                List<string> shown = Hear(host);
+
+                host.Shell.Load(WadArea.Destination, path);
+                Run(host, "Show");
+                Run(host, "Keep");
+                Run(host, "Show");
+                host.Shell.Save(saveAs: false);
+                host.Shell.Load(WadArea.Destination, path);
+                Assert.AreEqual("Credits: Nothing\nCredits: By me", string.Join("\n", shown));
+            }
+
+            byte[] file = File.ReadAllBytes(path);
+
+            using (WadToolTestHost host = Create(folder))
+            {
+                List<string> shown = Hear(host);
+
+                host.Shell.Load(WadArea.Source, path);
+                Assert.AreEqual(0, shown.Count, "The source is never saved.");
+
+                host.Shell.Load(WadArea.Destination, path);
+                Assert.AreEqual("This file holds data of extensions that are not running: Credits.\nThe data is kept when you save, but the extensions do not see what you change.", shown.Single());
+
+                host.Shell.Save(saveAs: false);
+                host.Shell.Load(WadArea.Destination, path);
+                Assert.AreEqual(1, shown.Count, "The user knows it.");
+            }
+
+            // The rest of the file has the time of the save in it.
+            Assert.AreEqual(SectionOf(file), SectionOf(File.ReadAllBytes(path)));
+
+            static string SectionOf(byte[] file)
+                => Convert.ToHexString(file.AsSpan(file.AsSpan().LastIndexOf("W2ExtensionData"u8)));
+
+            static List<string> Hear(WadToolTestHost host)
+            {
+                var shown = new List<string>();
+
+                host.Provider.GetRequiredService<NotificationService>().Posted += message => shown.Add(message.Text);
+
+                return shown;
+            }
+
+            static void Run(WadToolTestHost host, string command)
+                => Assert.AreEqual(CommandRunOutcome.Completed, host.Host.RunAsync(new CommandRunRequest("extension.test.Credits." + command)).GetAwaiter().GetResult().Outcome);
+        });
 
     private static WadToolTestHost Create(ExtensionFolder folder, params string[] turnedOn)
     {

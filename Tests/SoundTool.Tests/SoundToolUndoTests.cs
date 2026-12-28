@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using TestSupport;
+using TombLib.Wad;
 
 namespace SoundTool.Tests;
 
@@ -312,6 +313,46 @@ public class SoundToolUndoTests
                 Run(host, UndoCommandSet.UndoCommandId);
 
                 Assert.AreEqual(before, Dump(host.ViewModel));
+            }
+        });
+    }
+
+    [TestMethod]
+    public void TheUndoKeepsBothSoundsOfAFileThatHaveTheSameId()
+    {
+        StaUiThread.Run(() =>
+        {
+            string file = Path.Combine(Path.GetTempPath(), "soundtool-undo-test-" + Guid.NewGuid().ToString("N") + ".xml");
+            var catalog = new WadSounds();
+
+            catalog.SoundInfos.AddRange([new WadSoundInfo(5) { Name = "FIRST" }, new WadSoundInfo(5) { Name = "SECOND" }, new WadSoundInfo(7) { Name = "THIRD" }]);
+            WadSounds.SaveToXml(file, catalog);
+
+            try
+            {
+                using var host = new SoundToolTestHost();
+                host.ViewModel.Open(file);
+
+                string opened = Dump(host.ViewModel);
+
+                host.ViewModel.FindSound(7).Volume = 33;
+                Run(host, UndoCommandSet.UndoCommandId);
+                Assert.AreEqual(opened, Dump(host.ViewModel));
+
+                host.ViewModel.SelectedSounds = [host.ViewModel.Sounds[1]];
+                host.ViewModel.DeleteSounds();
+                Assert.AreEqual("FIRST, THIRD", Names());
+                Run(host, UndoCommandSet.UndoCommandId);
+                Assert.AreEqual(opened, Dump(host.ViewModel));
+                Run(host, UndoCommandSet.RedoCommandId);
+                Assert.AreEqual("FIRST, THIRD", Names());
+
+                string Names()
+                    => string.Join(", ", host.ViewModel.Sounds.Select(static sound => sound.Name));
+            }
+            finally
+            {
+                File.Delete(file);
             }
         });
     }

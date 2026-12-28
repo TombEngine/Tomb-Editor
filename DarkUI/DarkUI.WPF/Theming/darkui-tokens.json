@@ -829,6 +829,7 @@
         "TombEditor/Features/FlybyTimeline/UI/FlybyTimelinePalette.cs",
         "TombIDE/TombIDE.ScriptingStudio/Languages/IrisScript/StringTable/StringTableEditorView.xaml",
         "TombIDE/TombIDE/Views/BuildOutputView.xaml",
+        "TombIDE/TombIDE/Views/ExtensionsDialogView.xaml",
         "TombIDE/TombIDE/Views/LevelDetailsView.xaml",
         "TombIDE/TombIDE/Views/LevelListView.xaml",
         "TombIDE/TombIDE/Views/NewProjectView.xaml",

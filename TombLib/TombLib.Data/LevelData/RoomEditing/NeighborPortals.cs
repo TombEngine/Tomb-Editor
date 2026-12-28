@@ -16,7 +16,9 @@ public static class NeighborPortals
     /// <param name="newRooms_">The edited rooms. A flip room stands for its base room.</param>
     /// <param name="oldRooms_">The rooms whose portals in the neighbors are replaced.</param>
     /// <param name="relevantRooms">The neighbors that had portals to the old rooms. The rooms whose geometry can be another one now are added.</param>
-    public static void Fixup(Level level, IEnumerable<Room> newRooms_, IEnumerable<Room> oldRooms_, ref HashSet<Room> relevantRooms)
+    /// <param name="replaced">Hears of each portal of a neighbor that another one takes the place of, first the old one.</param>
+    public static void Fixup(Level level, IEnumerable<Room> newRooms_, IEnumerable<Room> oldRooms_, ref HashSet<Room> relevantRooms,
+        Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced = null)
     {
         // Required base room
         List<Room> newRooms = newRooms_.Select(room => room.AlternateBaseRoom ?? room).ToList();
@@ -41,7 +43,7 @@ public static class NeighborPortals
                     }
 
         // A helper function
-        Func<Room, Room, PortalInstance, PortalInstance> findBestMatch = (room, roomForWhichToFindMatch, portal) =>
+        Func<Room, Room, PortalInstance, (PortalInstance? Old, PortalInstance Portal)> findBestMatch = (room, roomForWhichToFindMatch, portal) =>
         {
             RectangleInt2 oppositeArea = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + room.SectorPos;
             PortalDirection oppositeDirection = PortalInstance.GetOppositeDirection(portal.Direction);
@@ -65,29 +67,40 @@ public static class NeighborPortals
             if (bestMatch != null)
             {
                 bestMatch.AdjoiningRoom = room;
-                return (PortalInstance)bestMatch.Clone(oppositeArea - portal.AdjoiningRoom.SectorPos);
+                var copy = (PortalInstance)bestMatch.Clone(oppositeArea - portal.AdjoiningRoom.SectorPos);
+                replaced?.Invoke(bestMatch, copy);
+                return (bestMatch, copy);
             }
-            return new PortalInstance(oppositeArea - portal.AdjoiningRoom.SectorPos, PortalInstance.GetOppositeDirection(portal.Direction), room);
+            return (null, new PortalInstance(oppositeArea - portal.AdjoiningRoom.SectorPos, PortalInstance.GetOppositeDirection(portal.Direction), room));
         };
+
+        // Only a portal that was added takes the place of the old one.
+        void follow(PortalInstance? oldPortal, PortalInstance newPortal)
+        {
+            if (oldPortal is not null)
+                level.ExtensionParts = level.ExtensionParts.Follow(oldPortal, newPortal);
+        }
 
         // Add new portals where necessary
         foreach (Room room in newRooms)
             foreach (PortalInstance portal in room.Portals)
                 if (!newRooms.Contains(portal.AdjoiningRoom))
                 {
-                    var newPortal = findBestMatch(room, portal.AdjoiningRoom, portal);
+                    var (oldPortal, newPortal) = findBestMatch(room, portal.AdjoiningRoom, portal);
                     if (newPortal.IsValid(portal.AdjoiningRoom))
                     {
                         portal.AdjoiningRoom.AddObjectAndSingularPortal(level, newPortal);
                         relevantRooms.Add(portal.AdjoiningRoom);
+                        follow(oldPortal, newPortal);
                     }
                     if (portal.AdjoiningRoom.AlternateOpposite != null)
                     {
-                        newPortal = findBestMatch(room, portal.AdjoiningRoom.AlternateOpposite, portal);
+                        (oldPortal, newPortal) = findBestMatch(room, portal.AdjoiningRoom.AlternateOpposite, portal);
                         if (newPortal.IsValid(portal.AdjoiningRoom.AlternateOpposite))
                         {
                             portal.AdjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, newPortal);
                             relevantRooms.Add(portal.AdjoiningRoom.AlternateOpposite);
+                            follow(oldPortal, newPortal);
                         }
                     }
                 }

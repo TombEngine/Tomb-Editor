@@ -75,7 +75,7 @@ public class DocumentsCoreTests
 
 		DocumentSavedEventArgs automation = saved.Single();
 
-		Assert.AreEqual(DocumentSaveOrigin.Automation, automation.Origin);
+		Assert.AreEqual(DocumentSaveOrigin.Program, automation.Origin);
 		Assert.IsTrue(documents.IdentityPolicy.Comparer.Equals(closed, automation.DocumentUri));
 
 		// One undo step reverts both files.
@@ -243,7 +243,7 @@ public class DocumentsCoreTests
 
 		DocumentSavedEventArgs only = saved.Single();
 
-		Assert.AreEqual(DocumentSaveOrigin.Automation, only.Origin, "An automation save never triggers build on save.");
+		Assert.AreEqual(DocumentSaveOrigin.Program, only.Origin, "A save of the program never triggers build on save.");
 		Assert.IsTrue(documents.IdentityPolicy.Comparer.Equals(clean.DocumentUri, only.DocumentUri));
 	});
 

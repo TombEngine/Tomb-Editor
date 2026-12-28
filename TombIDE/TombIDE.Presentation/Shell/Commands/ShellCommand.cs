@@ -1,3 +1,5 @@
+using CommunityToolkit.Mvvm.Input;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace TombIDE.Presentation.Shell.Commands;
@@ -15,4 +17,27 @@ public sealed record ShellCommand(string Id, string TitleKey, string Category, s
 {
 	/// <summary>Gets a value indicating whether the command can run now.</summary>
 	public bool CanRun => Command.CanExecute(null);
+
+	/// <summary>
+	/// Runs the command and waits for the end of its work, such as a build. A button that runs <see cref="Command"/> does not wait.
+	/// </summary>
+	/// <returns>Why the work was not done, or <see langword="null"/> when it was. The task fails when the work fails.</returns>
+	public Task<ShellCommandStop?> RunAsync()
+		=> RunAsync(Command);
+
+	internal static async Task<ShellCommandStop?> RunAsync(ICommand command)
+	{
+		if (!command.CanExecute(null))
+			return ShellCommandStop.CannotRun;
+
+		if (command is IWrappingCommand wrapper)
+			return await wrapper.RunAsync();
+
+		if (command is IAsyncRelayCommand work)
+			await work.ExecuteAsync(null);
+		else
+			command.Execute(null);
+
+		return null;
+	}
 }

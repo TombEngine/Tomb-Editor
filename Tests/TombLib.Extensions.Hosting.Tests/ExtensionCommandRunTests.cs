@@ -172,6 +172,18 @@ public sealed class ExtensionCommandRunTests
         Assert.AreEqual(CommandOutcomeKind.Cancelled, (await program.Commands.RunAsync("extension.Test.A.Ask")).Kind);
     }
 
+    // The host reports a run that failed to the user, and one that was unavailable not, so a command of the program ends like this when the user cancels its dialog.
+    [TestMethod]
+    public async Task ACommandOfTheProgramThatTheUserCancelled_IsCancelled()
+    {
+        using var program = new Program(null, s_build);
+
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.saveAs", CommandKind.Interactive, static (_, _) => throw new CommandUnavailableException("Not saved.", new OperationCanceledException())).WithTitle("Save As")]);
+
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Cancelled, "Not saved."), await program.Commands.RunAsync("file.saveAs"));
+        Assert.AreEqual(CommandRunOutcome.Unavailable, (await program.Host.RunAsync(new CommandRunRequest("file.saveAs"))).Outcome);
+    }
+
     [TestMethod]
     [DataRow("steps", 10)]
     [DataRow("steps", "many")]
@@ -280,6 +292,23 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task ACommandThatTheProgramDoesNotOffer_IsNeitherListedNorRun()
+    {
+        var ran = new List<string>();
+        using var program = new Program(null, s_build) { OffersCommand = static id => id != "program.part" };
+
+        program.Host.Register("program", [Create("program.whole"), Create("program.part")]);
+
+        CollectionAssert.AreEquivalent(new[] { BuildId, "program.whole" }, program.Commands.GetAll().Select(static command => command.Id).ToArray());
+        Assert.AreEqual(CommandOutcomeKind.Done, (await program.Commands.RunAsync("program.whole")).Kind);
+        Assert.AreEqual(CommandOutcomeKind.NotFound, (await program.Commands.RunAsync("program.part")).Kind);
+        CollectionAssert.AreEqual(new[] { "program.whole" }, ran);
+
+        CommandDescriptor Create(string id)
+            => CommandDescriptor.CreateWithoutResult(id, CommandKind.Action, (_, _) => { ran.Add(id); return Task.CompletedTask; }).WithTitle(id);
+    }
+
+    [TestMethod]
     public void BeforeTheProgramIsReady_ThereAreNoCommands()
     {
         using var rig = new ExtensionRig();
@@ -348,7 +377,8 @@ public sealed class ExtensionCommandRunTests
 
             Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs));
             _rig.Get<ExtensionProgram>().AnnounceReady();
-            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, activity: activity);
+            Commands = new ProgramCommands(
+                _rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, activity: activity, offersCommand: id => OffersCommand(id));
         }
 
         public CommandHost Host { get; } = new();
@@ -356,6 +386,8 @@ public sealed class ExtensionCommandRunTests
         public ExtensionRuns Runs { get; } = new();
 
         public IProgramCommands Commands { get; }
+
+        public Func<string, bool> OffersCommand { get; init; } = static _ => true;
 
         public void Dispose()
         {
