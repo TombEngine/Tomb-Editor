@@ -23,6 +23,7 @@ internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedS
 
     private readonly List<TextureAnimation> _prepared = [];
     private readonly List<TextureAnimation> _shown = [];
+    private readonly AnimatedPartIndex _shownParts = new();
 
     /// <summary>Gets a value that says whether an object that carries a copy of a frame in its own texture shows the animation too.</summary>
     public bool FindCopies { get; init; }
@@ -134,16 +135,19 @@ internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedS
 
         var partRequest = new TextureRequest(part.Shown, request.Destination, request.IsForTriangle);
 
-        foreach (TextureAnimation shown in _shown)
+        foreach (TextureAnimation shown in _shownParts.FindNear(part, request.IsForTriangle))
         {
-            if (shown.ShowsPart && shown.Origin == part.Origin && FindIn(shown) is { } existing)
+            if (FindIn(shown) is { } existing)
                 return existing;
         }
 
         TextureAnimation animation = CreateAnimation(part.Origin, true);
         animation.AddFrames(part.CutFrames(request.IsForTriangle), request.Destination, request.IsForTriangle, maxJoinedSize);
 
-        return FindIn(Show(animation, partRequest)) ?? throw new InvalidOperationException("The part of an animation frame is not in the animation made from it.");
+        TextureAnimation copy = Show(animation, partRequest);
+        _shownParts.Add(copy);
+
+        return FindIn(copy) ?? throw new InvalidOperationException("The part of an animation frame is not in the animation made from it.");
 
         FaceTexture? FindIn(TextureAnimation parts)
             => parts.Areas.FindNear(partRequest, AnimatedTexturePart.LookupMargin, false, false) is { } match ? GetTexture(match, parts) : null;
