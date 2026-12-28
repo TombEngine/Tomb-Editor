@@ -50,7 +50,7 @@ Nothing here is dropped. "Waits for" says what has to happen first; "a decision"
 | Shape tools on split sectors: ramps, stairs and noise that keep the diagonal ([diagonal-halves.md](diagonal-halves.md), 13) | Designed, not queued | a decision |
 | Fog in the 3D view ([feature-proposals.md](feature-proposals.md), 6) | Not queued | a decision |
 | Water tint, shadow quality after an edit, the diagonal of a face in the 3D view ([light-of-the-3d-view.md](engine-checks/light-of-the-3d-view.md)) | Small differences. The diagonal needs a look at one lit floor in a game first | rows 3 and 4 |
-| Slide directions and illegal slopes exactly as each engine has them ([feature-proposals.md](feature-proposals.md), 13) | No date | - |
+| Illegal slopes as the engines have them; the slide directions are built ([feature-proposals.md](feature-proposals.md), 13) | No date | - |
 | The highlight of split sectors drawn in the shader, not with extra faces | An idea; the present way works | - |
 
 ### Tomb Editor

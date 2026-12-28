@@ -22,7 +22,7 @@ phases and a design that the owner approves first.
 | 10 | Hide and show objects, one by one or as a named group | small, then medium | open, with two questions |
 | 11 | Lights in the 3D view as the engine shows them | medium | planned |
 | 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is built, the rest is only noted |
-| 13 | Slide directions and illegal slopes as each engine has them | small to medium | open |
+| 13 | Slide directions and illegal slopes as each engine has them | small to medium | the directions are built, the illegal slopes are open |
 
 ## 2. Export of animations and models
 
@@ -210,19 +210,24 @@ The switch between the axes of the world and those of the object is built. **Onl
 
 ## 13. Slide directions and illegal slopes
 
-The arrows of "Draw slide directions" and the tint of "Draw illegal slopes" are to follow
-the engines and not an estimate. Read in the sources so far:
+**Built: the directions.** The arrows of "Draw slide directions" (`SlideDirections` in TombLib.Data) follow the engines and not an estimate.
+They are read from the collision that the compiler writes (`RoomSectorShape`), not from the drawn floor:
 
-- **When she slides.** TR3, TR4, TR5 and TRX: more than two clicks along X or along Z, each for itself (`TestLaraSlide`, `Lara_Col_TestSlide`; TRX
-  leaves swamps out). Tomb Engine: a plane of 36 degrees or more. The editor has both rules (`SectorSurface.IsSlide`). TR1, TR2 and TRNG are to be read.
+- **When she slides.** TR3, TR4, TR5, the tomb4.exe under TRNG, and TRX: more than two clicks along X or along Z, each for itself (`TestLaraSlide`,
+  `Lara_Col_TestSlide`). Tomb Engine: a plane of 36 degrees or more. TRX and Tomb Engine leave quicksand out.
 - **Which way.** All of them choose one of four directions by the steeper axis, and X wins when both are equal. TR3, TR4, TR5 and TRX compare the exact
-  tilts in clicks. Tomb Engine rounds them to whole sectors first (`GetSurfaceTilt`).
-- **The fault.** For the old engines the editor compares rounded normals (`Sector.GetSlopeDirection`), so two different tilts often look equal and it
-  shows X. By calculation, 42 of the 280 steep slopes up to 16 clicks along X and Z get a wrong arrow, for example 4 clicks along X and 5 along Z.
-  With the tilts of the triangle in whole clicks, one function serves the old engines and TRX, and one Tomb Engine.
-- **Illegal slopes** (`IllegalSlopes`) are a rule of the editor's own, with no function of an engine behind it. To be compared with what
-  the engines do when Lara slides against something, diagonal steps, detached halves and portals included.
-- Small to medium. Tests for each engine with all pairs of tilts; then a few slopes in a game.
+  tilts in clicks. Tomb Engine rounds them to whole sectors first (`GetSurfaceTilt`), with single precision, so that 5 clicks along X and 6 along Z
+  count as alike there.
+- **What the level file does to a slope.** The classic level file has each corner in whole clicks, one step for both ends of a diagonal (so a half that
+  is drawn flat beside a slope tilts too), and in TR1 and TR2 one slope for the whole sector. A triangle that a diagonal step raises so far that its
+  lowest corner is two clicks over the height of the sector is flat for Lara in TR3, TR4, TR5 and TRX. The arrows show all of it.
+- **Not proven.** TR1 and TR2 themselves (the rule there is that of TRX and TR3), and that the original TRNG leaves the function of TR4 as it is.
+- Left: a few slopes in a game ([windows-checks.md](windows-checks.md)).
+
+**Open: illegal slopes** (`IllegalSlopes`). They use the same directions, but where she is held up is a rule of the editor's own, with no function of an
+engine behind it. It reads the drawn heights, without ghost blocks. To be compared with what the engines do when Lara slides against something, diagonal
+steps, detached halves and portals included. The other questions about steep floors (`SectorSurface.HasSlope`, `SurfaceTriangle.IsSteep`,
+`MovementRules`) still judge the drawn heights, so between two and two and a half clicks they say steep where a classic level file has two clicks.
 
 ## Other improvements for level designers
 
