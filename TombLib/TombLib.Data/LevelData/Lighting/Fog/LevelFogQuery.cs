@@ -31,6 +31,11 @@ public sealed record LevelFogQuery(FogRules Rules, string GameDirectory, string 
     internal bool IsNamedBy(string path)
         => LevelName.Length > 0 && string.Equals(GetName(path), LevelName, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Gets a value indicating whether a path without an extension names the level, as in the scripts of TR4 and TRNG. A dot in it belongs to the name.</summary>
+    /// <param name="path">The path, with slashes of either kind.</param>
+    internal bool IsNamedWithoutExtension(string path)
+        => LevelName.Length > 0 && string.Equals(Path.GetFileName(path.Replace('\\', '/')), LevelName, StringComparison.OrdinalIgnoreCase);
+
     private static string GetName(string path)
         => Path.GetFileNameWithoutExtension(path.Replace('\\', '/'));
 }

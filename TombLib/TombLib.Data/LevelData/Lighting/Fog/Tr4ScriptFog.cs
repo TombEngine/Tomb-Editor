@@ -60,7 +60,7 @@ internal static class Tr4ScriptFog
         {
             (int name, Vector3? color) = ReadLevel(commands[ReadWord(rest, level * 2)..]);
 
-            if (name < 0 || name >= nameCount || !query.IsNamedBy(ReadName(names[ReadWord(nameOffsets, name * 2)..])))
+            if (name < 0 || name >= nameCount || !query.IsNamedWithoutExtension(ReadName(names[ReadWord(nameOffsets, name * 2)..])))
                 continue;
 
             var fog = new LevelFog { Source = LevelFogSource.Script, Color = color };

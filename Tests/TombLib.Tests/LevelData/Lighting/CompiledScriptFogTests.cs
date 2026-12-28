@@ -57,8 +57,14 @@ public sealed class CompiledScriptFogTests
         Assert.AreEqual(LevelFogSource.NoLevel, Compile(IrisScriptDialect.Trng, TRVersion.Game.TRNG, "", "", "third").Source);
     }
 
+    [TestMethod]
+    [DataRow("SnowBurnA")]
+    [DataRow("Cave v1.2")]
+    public void TheNameOfALevelCanHaveADot(string name)
+        => Assert.AreEqual((1.0f, 3.0f), Compile(IrisScriptDialect.Trng, TRVersion.Game.TRNG, "", "FogRange= 1, 3", name, first: name).Range);
+
     // The first level gets the given lines. The title and the second one have a fog of their own, so that a mix-up shows.
-    private static LevelFog Compile(IrisScriptDialect dialect, TRVersion.Game version, string options, string level, string name = "first")
+    private static LevelFog Compile(IrisScriptDialect dialect, TRVersion.Game version, string options, string level, string name = "first", string first = "first")
     {
         DirectoryInfo folder = Directory.CreateTempSubdirectory();
 
@@ -95,7 +101,7 @@ public sealed class CompiledScriptFogTests
                 UVRotate= 3
                 LoadCamera= 0,0,0,0,0,0,0
                 Puzzle= 1,First Level,0,0,0,0,0,0
-                Level= data\first,1
+                Level= data\{first},1
 
                 [Level]
                 Name= Second Level
@@ -109,7 +115,7 @@ public sealed class CompiledScriptFogTests
             CompileResult result = new IrisScriptCompiler().Compile(compilerOptions);
 
             Assert.IsTrue(result.Success, string.Join("\n", result.Diagnostics.Where(static diagnostic => diagnostic.IsError)));
-            return LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, engine, engine, name));
+            return LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, engine, engine, Path.Combine(engine, "data", name + ".tr4")));
         }
         finally
         {
