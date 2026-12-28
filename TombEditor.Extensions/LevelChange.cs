@@ -115,6 +115,10 @@ public sealed record ChangeRoom(RoomId Room) : LevelChange
 /// Only this sector changes, not the one behind a portal and not the same sector of a flip room. At a portal in an outer wall, the height of the opening comes from the sector behind it, so a floor that runs through takes a
 /// change of both.
 /// </para>
+/// <para>
+/// A shape that another sector has can be refused. The work by hand puts only the surface in order that it moves, so a sector can have a floor corner above a part of its ceiling, or a diagonal step that is the wrong way
+/// round. Such a sector takes its own values back, which changes nothing, but an edit cannot give them to another one.
+/// </para>
 /// </remarks>
 /// <param name="Room">The room.</param>
 /// <param name="X">The place along X (<see cref="LevelSector.X"/>).</param>
@@ -123,6 +127,7 @@ public sealed record ChangeSector(RoomId Room, int X, int Z) : LevelChange
 {
     /// <summary>
     /// Gets what the sector becomes. A sector of the outer wall stays one, and no other sector can become one. A diagonal wall stands along the step that the floor has or gets, or else at the highest corner of the floor.
+    /// A diagonal wall that becomes a floor loses its steps, except where <see cref="SurfaceChange.Diagonal"/> names the corner that it has.
     /// </summary>
     public LevelSectorKind? Kind { get; init; }
 

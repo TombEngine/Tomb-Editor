@@ -70,7 +70,8 @@ public sealed record LevelSurface
 
     /// <summary>
     /// Gets the corner of the main half of a diagonal step, or <see cref="SectorCorner.None"/> for a surface without one. The main half has the heights of this corner and of the two beside it. The other half has the
-    /// height of the corner across, and <see cref="Step"/> at the diagonal. In a diagonal wall the main half is the wall.
+    /// height of the corner across, and <see cref="Step"/> at the diagonal. In a diagonal wall the main half is the wall. A
+    /// whole wall can have a corner that it does not show, after a paste by hand.
     /// </summary>
     public SectorCorner Diagonal { get; init; }
 
@@ -87,8 +88,8 @@ public sealed record SurfaceChange
     public CornerHeights? Heights { get; init; }
 
     /// <summary>
-    /// Gets the extra splits, which replace all that the surface has, 8 at most (<see cref="LevelSurface.Splits"/>). None can be on the wrong side of the one before it. A saved level leaves out the splits that cut no wall,
-    /// such as one below the lowest floor beside the sector.
+    /// Gets the extra splits, which replace all that the surface has, 8 at most (<see cref="LevelSurface.Splits"/>). None can be on the wrong side of the one before it. A saved level keeps only the splits that cut a wall
+    /// towards a sector beside this one. It leaves out one below the lowest floor beside the sector, and also one that cuts nothing but the wall between the two halves of a diagonal step.
     /// </summary>
     public IReadOnlyList<CornerHeights>? Splits { get; init; }
 
