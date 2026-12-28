@@ -26,7 +26,7 @@ internal sealed class HeldUndoStep(string title)
     /// <summary>Gets a value indicating whether the step has taken in a change. It stays so when the step ends.</summary>
     public bool HasChanges { get; private set; }
 
-    /// <summary>Takes in changes.</summary>
+    /// <summary>Takes in changes (<see cref="UndoStepJoin"/>).</summary>
     /// <param name="steps">What undoes them, the oldest first.</param>
     /// <exception cref="InvalidOperationException">The step has ended.</exception>
     internal void Add(List<List<UndoRedoInstance>> steps)
@@ -34,7 +34,7 @@ internal sealed class HeldUndoStep(string title)
         if (_steps is null)
             throw new InvalidOperationException("The step takes no more changes.");
 
-        _steps.AddRange(steps);
+        UndoStepJoin.Append(_steps, steps);
         HasChanges |= steps.Count > 0;
     }
 

@@ -81,10 +81,10 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     public bool CanRedo
         => _lostCounterOnUndo is { } lost ? !lost && _steps.Count > 0 : IsReversible;
 
-    /// <summary>Adds the steps of a change that continues the one of the entry.</summary>
+    /// <summary>Adds the steps of a change that continues the one of the entry (<see cref="UndoStepJoin"/>).</summary>
     /// <param name="steps">The steps, oldest first.</param>
     public void Extend(List<List<UndoRedoInstance>> steps)
-        => _steps.AddRange(steps);
+        => UndoStepJoin.Append(_steps, steps);
 
     /// <inheritdoc />
     public ValueTask<UndoReadiness> CheckUndoAsync(CancellationToken cancellationToken)
