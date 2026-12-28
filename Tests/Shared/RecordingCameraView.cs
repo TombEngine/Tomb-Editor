@@ -22,8 +22,8 @@ internal sealed class RecordingCameraView : ICameraRequests
         => Requests.Add($"reset {newCamera}");
 
     /// <inheritdoc/>
-    public void MoveCameraToSector(VectorInt2 sector)
-        => Requests.Add($"sector {sector.X} {sector.Y}");
+    public void MoveCameraToSector(VectorInt2 sector, float? height = null)
+        => Requests.Add($"sector {sector.X} {sector.Y}" + (height is null ? string.Empty : $" at {height}"));
 
     /// <inheritdoc/>
     public void ToggleFlyMode(bool flying)

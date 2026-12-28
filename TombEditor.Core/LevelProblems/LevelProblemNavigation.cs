@@ -18,7 +18,7 @@ public sealed class LevelProblemNavigation(LevelSession session, ISelectionServi
 {
     /// <summary>
     /// Selects the object of a problem, or its sector, or its room, and shows it in the 3D view. The level can have changed since the problem was found: of an object that is gone the sector is shown, and of a sector
-    /// that is gone the room.
+    /// that is gone the room. The camera looks at the height of the object, or between the floor and the ceiling of the sector. An object that was selected before is no longer selected.
     /// </summary>
     /// <param name="finding">The problem.</param>
     /// <returns><see langword="false"/> when the problem has no room, or a room that is no longer in the level; nothing is selected then.</returns>
@@ -30,6 +30,7 @@ public sealed class LevelProblemNavigation(LevelSession session, ISelectionServi
         navigation.SelectRoom(room);
 
         VectorInt2? sector = finding.Sector;
+        float? height = null;
 
         if (finding.Object is { } instance && instance.Room == room)
         {
@@ -37,18 +38,32 @@ public sealed class LevelProblemNavigation(LevelSession session, ISelectionServi
 
             // An object can have been moved since.
             if (instance is PositionBasedObjectInstance placed)
+            {
                 sector = placed.SectorPosition;
+                height = placed.Position.Y;
+            }
         }
-        else if (sector is { } found && !room.CoordinateInvalid(found))
+        else
         {
-            selection.SelectSectors(new SectorSelection { Start = found, End = found });
+            selection.SelectObject(null);
+
+            if (sector is { } found && !room.CoordinateInvalid(found))
+                selection.SelectSectors(new SectorSelection { Start = found, End = found });
         }
 
         if (sector is { } shown && !room.CoordinateInvalid(shown))
-            camera.MoveCameraToSector(shown);
+            camera.MoveCameraToSector(shown, height ?? MiddleOf(room, shown));
         else
             camera.ResetCamera();
 
         return true;
+    }
+
+    // A wall has no floor and no ceiling of its own, so the camera stays at the middle of the room there.
+    private static float? MiddleOf(Room room, VectorInt2 sector)
+    {
+        var area = new RectangleInt2(sector, sector);
+
+        return room.Sectors[sector.X, sector.Y].IsAnyWall ? null : (room.GetLowestCorner(area) + room.GetHighestCorner(area)) * 0.5f;
     }
 }

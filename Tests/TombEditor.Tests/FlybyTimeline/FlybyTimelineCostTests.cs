@@ -87,7 +87,7 @@ public sealed class FlybyTimelineCostTests
         public void ResetCamera(bool newCamera = false, Room? room = null)
         { }
 
-        public void MoveCameraToSector(VectorInt2 sector)
+        public void MoveCameraToSector(VectorInt2 sector, float? height = null)
         { }
 
         public void ToggleFlyMode(bool flying)

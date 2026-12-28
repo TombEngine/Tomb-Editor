@@ -108,6 +108,14 @@ public sealed class LevelProblemListTests
 
         Assert.ThrowsException<OperationCanceledException>(() => rig.Problems.Check(null, new CancellationToken(canceled: true)));
 
+        // Too late for the last check to start, and still in time for the list.
+        using var stop = new CancellationTokenSource();
+        Assert.ThrowsException<OperationCanceledException>(() => rig.Problems.Check(check =>
+        {
+            if (check == rig.Problems.Checks[^1])
+                stop.Cancel();
+        }, stop.Token));
+
         Assert.AreSame(before, rig.Problems.Findings);
         Assert.AreEqual(1, rig.Announced.Count);
     }
@@ -134,12 +142,46 @@ public sealed class LevelProblemListTests
         rig.Other.AddObject(rig.Level, camera);
         LevelFinding finding = Finding(rig.Other, new VectorInt2(2, 3)) with { Object = camera };
 
-        camera.Position = Center(4, 5);
+        camera.Position = Center(4, 5) + new Vector3(0.0f, 300.0f, 0.0f);
 
         Assert.IsTrue(rig.Navigation.GoTo(finding));
         Assert.AreSame(rig.Other, rig.Selection.Room);
         Assert.AreSame(camera, rig.Selection.Object);
-        Assert.AreEqual("sector 4 5", rig.View.Requests.Last());
+        Assert.AreEqual("sector 4 5 at 300", rig.View.Requests.Last());
+    }
+
+    [TestMethod]
+    public void TheCameraLooksBetweenTheFloorAndTheCeilingOfASector_AndAtTheMiddleOfTheRoomInAWall()
+    {
+        using var rig = new Rig();
+        Sector sector = rig.Other.Sectors[2, 3];
+        sector.Floor.XnZp = sector.Floor.XpZp = sector.Floor.XnZn = sector.Floor.XpZn = 1024;
+        sector.Ceiling.XnZp = sector.Ceiling.XpZp = sector.Ceiling.XnZn = sector.Ceiling.XpZn = 2048;
+
+        rig.Navigation.GoTo(Finding(rig.Other, new VectorInt2(2, 3)));
+        Assert.AreEqual("sector 2 3 at 1536", rig.View.Requests.Last());
+
+        rig.Navigation.GoTo(Finding(rig.Other, new VectorInt2(0, 3)));
+        Assert.AreEqual("sector 0 3", rig.View.Requests.Last());
+    }
+
+    [TestMethod]
+    public void AProblemWithoutAnObjectLeavesNoObjectSelected()
+    {
+        using var rig = new Rig();
+        var camera = new CameraInstance { Position = Center(2, 3) };
+        rig.Other.AddObject(rig.Level, camera);
+        LevelFinding ofCamera = Finding(rig.Other, new VectorInt2(2, 3)) with { Object = camera };
+
+        foreach (VectorInt2? sector in new VectorInt2?[] { new VectorInt2(3, 3), null })
+        {
+            rig.Navigation.GoTo(ofCamera);
+            Assert.AreSame(camera, rig.Selection.Object);
+
+            rig.Navigation.GoTo(Finding(rig.Room, sector));
+            Assert.AreSame(rig.Room, rig.Selection.Room);
+            Assert.IsNull(rig.Selection.Object, "The object of the other room would be deleted out of sight.");
+        }
     }
 
     [TestMethod]
@@ -154,7 +196,7 @@ public sealed class LevelProblemListTests
         Assert.IsTrue(rig.Navigation.GoTo(finding));
         Assert.IsNull(rig.Selection.Object);
         Assert.AreEqual((new VectorInt2(2, 3), new VectorInt2(2, 3)), (rig.Selection.Sectors.Start, rig.Selection.Sectors.End));
-        Assert.AreEqual("sector 2 3", rig.View.Requests.Last());
+        Assert.AreEqual($"sector 2 3 at {rig.Other.GetLocalCenter().Y}", rig.View.Requests.Last());
 
         rig.Selection.ClearSectors();
 
