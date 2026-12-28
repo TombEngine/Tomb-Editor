@@ -18,11 +18,13 @@ namespace TombEditor.Extensions;
 /// view loses the mouse or the focus. Another tool or another mode ends the stroke like a release, and another level cancels all strokes.
 /// </para>
 /// <para>
-/// What the work changes with <see cref="ILevelEdits"/> is one undo step, and cancelling the stroke takes it back at once. An edit that comes after that is cancelled too. When the user or a command does
-/// something of their own between the release and the end of the work, the step ends before it, and the edits that still come are refused.
+/// What the work changes with <see cref="ILevelEdits"/> is one undo step, and cancelling the stroke takes it back at once. An edit that comes after that is cancelled too. The step ends before the work
+/// does when something else changes the level, the user saves it, or a window opens that blocks undo, such as the event set editor: what the tool has changed until then stays, and the edits that still
+/// come are refused. Edits are also refused while a command runs, a window is open over the main one, or the user drags something else with the left button after the release, but the step goes on.
 /// </para>
 /// <para>
-/// When the work throws an exception, the user is told and the changes of the stroke are taken back. An <see cref="OperationCanceledException"/> is not shown: the tool gave up the stroke by itself.
+/// When the work throws an exception, the user is told and the changes of the stroke are taken back. They stay as an undo step when the level cannot be changed at that moment, because a window is open
+/// over the main one, a command runs, or the user drags something. An <see cref="OperationCanceledException"/> does the same without a message: the tool gave up the stroke by itself.
 /// </para>
 /// </remarks>
 public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task> WorkAsync)
