@@ -613,6 +613,46 @@ public class SoundToolCatalogExtensionTests
             Assert.IsTrue(passed.All(static name => name is null), "It does not go to the other one in between.");
         });
 
+    [TestMethod]
+    [Timeout(60000)]
+    public void TwoReadsOfASoundThatNobodyChangedAreEqual()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            var catalog = host.Provider.GetRequiredService<IOpenCatalog>();
+
+            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new AddSound(new CatalogSound(1) { Samples = ["a.wav", "b.wav"] }), new AddSound(new CatalogSound(2) { Samples = ["a.wav"] })).Kind);
+
+            IReadOnlyList<CatalogSound> before = catalog.Read().Sounds;
+
+            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new SetSound(before[1] with { Samples = ["b.wav"] })).Kind);
+
+            IReadOnlyList<CatalogSound> after = catalog.Read().Sounds;
+
+            Assert.AreEqual(before[0], after[0]);
+            Assert.AreEqual(before[0].GetHashCode(), after[0].GetHashCode());
+            Assert.AreNotEqual(before[1], after[1]);
+            Assert.AreNotEqual(before[0], before[0] with { Samples = ["b.wav", "a.wav"] });
+
+            // A value that is forgotten in the comparison would hide a change.
+            foreach (var property in typeof(CatalogSound).GetProperties().Where(static property => property.CanWrite))
+            {
+                var other = before[0] with { };
+
+                property.SetValue(other, property.GetValue(other) switch
+                {
+                    bool value => !value,
+                    int value => value + 1,
+                    string value => value + "x",
+                    SoundLoop => SoundLoop.Looped,
+                    _ => Array.Empty<string>()
+                });
+
+                Assert.AreNotEqual(before[0], other, property.Name);
+            }
+        });
+
     private static MainWindow Show(SoundToolTestHost host)
     {
         MainWindow window = host.Provider.GetRequiredService<MainWindow>();
