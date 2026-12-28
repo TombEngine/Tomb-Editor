@@ -7,7 +7,7 @@ namespace TombLib.Tests.LevelData.Engines;
 
 /// <summary>
 /// What a light does in an engine (<see cref="LightRules"/>) is what the agent answers state, so its baked part must follow the baking that the compilers run
-/// (<see cref="RoomGeometry.CalculateLightForVertex"/>), and the ambient light of a room keeps the rule of the editor's ambient light dialog.
+/// (<see cref="VertexLighting.CalculateLightForVertex"/>), and the ambient light of a room keeps the rule of the editor's ambient light dialog.
 /// </summary>
 [TestClass]
 public class LightRulesTests
@@ -37,7 +37,7 @@ public class LightRulesTests
                 IsObstructedByRoomGeometry = false
             };
 
-            Vector3 baked = RoomGeometry.CalculateLightForVertex(room, light, vertex, Vector3.UnitY, true, false);
+            Vector3 baked = VertexLighting.CalculateLightForVertex(room, light, vertex, Vector3.UnitY, true, false);
 
             Assert.AreEqual(baked != Vector3.Zero, LightTypeTraits.IsBaked(type), $"{type}: baked light {baked}.");
         }

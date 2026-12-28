@@ -198,14 +198,14 @@ public class RoomWallTests
     {
         var walls = new List<string>();
 
-        foreach ((SectorFaceIdentity identity, VertexRange range) in room.RoomGeometry.VertexRangeLookup)
+        foreach (SectorFaceIdentity identity in room.Drawn.SectorFaces())
         {
             if (!identity.Face.IsWall())
                 continue;
 
-            string points = string.Join(" ", Enumerable.Range(range.Start, range.Count).Select(index =>
+            string points = string.Join(" ", room.Drawn.PositionsOf(new FaceId(identity)).Select(position =>
             {
-                Vector3 point = turn.TransformVec3(room.RoomGeometry.VertexPositions[index], RandomRooms.Size * Level.SectorSizeUnit, RandomRooms.Size * Level.SectorSizeUnit);
+                Vector3 point = turn.TransformVec3(position, RandomRooms.Size * Level.SectorSizeUnit, RandomRooms.Size * Level.SectorSizeUnit);
 
                 // The point where the halves of a step cross is a fraction, which a turn rounds in another place.
                 return FormattableString.Invariant($"({point.X:0.#}, {point.Y:0.#}, {point.Z:0.#})");

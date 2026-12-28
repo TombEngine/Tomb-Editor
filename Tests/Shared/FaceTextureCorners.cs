@@ -3,8 +3,6 @@ using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
-using TombLib.Utils;
 
 namespace TestSupport;
 
@@ -20,21 +18,11 @@ internal static class FaceTextureCorners
     {
         var corners = new Dictionary<SectorEdge, Vector2>();
 
-        if (!room.RoomGeometry.VertexRangeLookup.TryGetValue(new SectorFaceIdentity(position.X, position.Y, face), out VertexRange range))
+        if (!room.Drawn.TryGet(new FaceId(position.X, position.Y, face), out RoomFace drawn))
             return corners;
 
-        for (int i = range.Start; i < range.Start + range.Count; i++)
-        {
-            Vector3 vertex = room.RoomGeometry.VertexPositions[i];
-            TextureArea texture = room.RoomGeometry.TriangleTextureAreas[i / 3];
-
-            corners[CornerOf(vertex, position)] = (i % 3) switch
-            {
-                0 => texture.TexCoord0,
-                1 => texture.TexCoord1,
-                _ => texture.TexCoord2
-            };
-        }
+        for (int i = drawn.FirstVertex; i < drawn.FirstVertex + drawn.VertexCount; i++)
+            corners[CornerOf(room.Drawn.Positions[i], position)] = room.Drawn.TextureCoordinates[i];
 
         return corners;
     }

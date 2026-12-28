@@ -9,6 +9,7 @@ using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Rooms;
@@ -71,7 +72,7 @@ public sealed class NewRooms(
         // The undo removes the copy with its script IDs, and the redo brings back the same room.
         using var undo = new RoomStructureUndoInstance(history, []);
 
-        Room copy = source.Clone(session.Level);
+        Room copy = RoomCopy.Create(source, session.Level);
 
         copy.Name = CopyName.Of(source.Name);
         roomRebuild.Rebuild(copy);

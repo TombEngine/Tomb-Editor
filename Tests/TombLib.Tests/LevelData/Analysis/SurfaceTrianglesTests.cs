@@ -3,7 +3,6 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.Tests.LevelData.Analysis;
 
@@ -42,8 +41,7 @@ public class SurfaceTrianglesTests
             Assert.AreEqual(!isApex, triangles.Higher == triangle.Face);
 
             // The geometry of the room draws the face at the same height and through the corner of the triangle.
-            VertexRange range = drawn!.RoomGeometry.VertexRangeLookup[new SectorFaceIdentity(2, 2, triangle.Face)];
-            Vector3[] vertices = [.. Enumerable.Range(range.Start, range.Count).Select(index => drawn.RoomGeometry.VertexPositions[index])];
+            Vector3[] vertices = drawn!.Drawn.PositionsOf(new FaceId(2, 2, triangle.Face));
 
             Assert.IsTrue(vertices.All(vertex => vertex.Y == triangle.Lowest), triangle.Face.ToString());
             Assert.IsTrue(vertices.Any(vertex => (vertex.X, vertex.Z) == CornerPosition(triangle.Corner)), $"{triangle.Face} has the corner {triangle.Corner}.");
@@ -70,9 +68,9 @@ public class SurfaceTrianglesTests
 
         foreach (SurfaceTriangle triangle in new[] { triangles.First, triangles.Second })
         {
-            VertexRange range = drawn!.RoomGeometry.VertexRangeLookup[new SectorFaceIdentity(2, 2, triangle.Face)];
+            Vector3[] vertices = drawn!.Drawn.PositionsOf(new FaceId(2, 2, triangle.Face));
 
-            Assert.IsTrue(Enumerable.Range(range.Start, range.Count).Select(index => drawn.RoomGeometry.VertexPositions[index]).Any(vertex => (vertex.X, vertex.Z) == CornerPosition(triangle.Corner)),
+            Assert.IsTrue(vertices.Any(vertex => (vertex.X, vertex.Z) == CornerPosition(triangle.Corner)),
                 $"{triangle.Face} has the corner {triangle.Corner}.");
         }
 

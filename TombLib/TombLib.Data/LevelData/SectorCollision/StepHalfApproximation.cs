@@ -1,6 +1,6 @@
 #nullable enable
 
-namespace TombLib.LevelData.Compilers.Collision;
+namespace TombLib.LevelData.SectorCollision;
 
 /// <summary>
 /// How the collision of the step half of a diagonal step differs from its drawn shape, when the encoding of an engine cannot write that shape.

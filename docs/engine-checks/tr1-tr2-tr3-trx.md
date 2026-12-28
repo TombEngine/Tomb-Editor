@@ -17,12 +17,12 @@ How far a verdict reaches:
 
 engine | MATCHES | DIFFERS | CANNOT CHECK | rows
 --- | --- | --- | --- | ---
-TR1 | 42 | 3 | 52 | 97
-TR2 | 59 | 6 | 33 | 98
-TR3 | 77 | 12 | 10 | 99
-TR1X | 82 | 12 | 7 | 101
-TR2X | 81 | 13 | 7 | 101
-TR3X | 80 | 14 | 7 | 101
+TR1 | 42 | 3 | 53 | 98
+TR2 | 59 | 6 | 34 | 99
+TR3 | 78 | 12 | 10 | 100
+TR1X | 83 | 12 | 7 | 102
+TR2X | 82 | 13 | 7 | 102
+TR3X | 81 | 14 | 7 | 102
 
 One cause can give several rows (R4 and R5; R8b and the flip map limit).
 
@@ -154,6 +154,12 @@ S6 slide rule | TR3 | more than 2 clicks per sector | abs(tilt) > 2 | MATCHES | 
 S6 slide rule | TR1X | more than 2 clicks per sector | MAX_SLOPE 2 | MATCHES | x:rooms/geometry.c:64-68; x:lara/col/land.c:702 | -
 S6 slide rule | TR2X | more than 2 clicks per sector | MAX_SLOPE 2 | MATCHES | x:rooms/geometry.c:64-68; x:lara/col/land.c:702 | -
 S6 slide rule | TR3X | more than 2 clicks per sector | MAX_SLOPE 2 | MATCHES | x:rooms/geometry.c:64-68; x:lara/col/land.c:702 | -
+S6 slide direction | TR1 | steeper axis, X on a tie, one slope for the sector | - | CANNOT CHECK | - | the rule is that of TRX; the one slope is certain, the file has no more
+S6 slide direction | TR2 | steeper axis, X on a tie, one slope for the sector | - | CANNOT CHECK | - | tr2main names the address of TestLaraSlide only
+S6 slide direction | TR3 | steeper axis, X on a tie | the same, in whole clicks | MATCHES | t3:game/lara.cpp:282; t3:game/collide.cpp:79 | tomb3 bfeef1d; GetTiltType gives 0 more than 512 above the height of the sector
+S6 slide direction | TR1X | steeper axis, X on a tie, none in quicksand | the same | MATCHES | x:lara/col/land.c:953-1010; x:rooms/geometry.c:399 | TRX be1aa52
+S6 slide direction | TR2X | steeper axis, X on a tie, none in quicksand | the same | MATCHES | x:lara/col/land.c:953-1010; x:rooms/geometry.c:399 | TRX be1aa52
+S6 slide direction | TR3X | steeper axis, X on a tie, none in quicksand | the same | MATCHES | x:lara/col/land.c:953-1010; x:rooms/geometry.c:399 | TRX be1aa52; original TR3 slides at the bottom of quicksand
 S7 footstep sounds | TR1 | no | no material bits in the sector | MATCHES | x:level/sections/rooms.c:363-366 | by the file format
 S7 footstep sounds | TR2 | no | no material bits in the sector | MATCHES | x:level/sections/rooms.c:363-366 | by the file format
 S7 footstep sounds | TR3 | yes | 4 bits pick the sound; 0-4 leave prints | MATCHES | t3:game/footprnt.cpp:7,31-43 | table of 14 sounds

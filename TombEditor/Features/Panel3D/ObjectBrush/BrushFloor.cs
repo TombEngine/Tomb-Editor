@@ -88,7 +88,7 @@ internal static class BrushFloor
         VectorInt2 sector = SectorOf(place);
 
         if (room.GetSectorTry(sector)?.FloorPortal is not { IsTraversable: true } portal ||
-            room.GetFloorRoomConnectionInfo(sector, true).TraversableType != Room.RoomConnectionType.FullPortal)
+            PortalConnections.OfFloor(room, sector, true).TraversableType != RoomConnectionType.FullPortal)
             return (room, place);
 
         Room below = portal.AdjoiningRoom;
@@ -106,7 +106,7 @@ internal static class BrushFloor
         VectorInt2 sector = SectorOf(place);
 
         return room.GetSectorTry(sector)?.FloorPortal is not null &&
-            room.GetFloorRoomConnectionInfo(sector, true).TraversableType is not (Room.RoomConnectionType.NoPortal or Room.RoomConnectionType.FullPortal);
+            PortalConnections.OfFloor(room, sector, true).TraversableType is not (RoomConnectionType.NoPortal or RoomConnectionType.FullPortal);
     }
 
     /// <summary>Gets the rooms that the brush reaches from a room.</summary>

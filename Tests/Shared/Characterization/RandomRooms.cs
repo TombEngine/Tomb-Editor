@@ -4,6 +4,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
 
 namespace TestSupport;
 
@@ -17,6 +18,9 @@ public sealed class RandomRooms(int seed, int maxSplits)
     public const int Size = 5;
 
     private const int MaxSlope = 3;
+
+    // The number of extra splits of the floor and of the ceiling whose walls get textures.
+    private const int TexturedSplits = 2;
 
     private readonly Random _random = new(seed);
 
@@ -67,6 +71,64 @@ public sealed class RandomRooms(int seed, int maxSplits)
         static SectorSplit Split(SectorSurface heights)
             => new() { XnZp = heights.XnZp, XpZp = heights.XpZp, XpZn = heights.XpZn, XnZn = heights.XnZn };
     }
+
+    /// <summary>
+    /// Gives most faces of a sector a random texture, also faces that its shape does not have, in random order. Some are taken away again and some of those set anew, so the order has the
+    /// gaps that edits leave.
+    /// </summary>
+    public void Texture(Sector sector, IReadOnlyList<Texture> textures)
+    {
+        SectorFace[] order = [.. Enum.GetValues<SectorFace>().Where(static face => face != SectorFace.Count && !IsOfHigherSplit(face))];
+        _random.Shuffle(order);
+
+        foreach (SectorFace face in order)
+        {
+            if (_random.Next(5) != 0)
+                sector.SetFaceTexture(face, RandomTexture(textures));
+        }
+
+        _random.Shuffle(order);
+
+        foreach (SectorFace face in order.Take(6))
+            sector.SetFaceTexture(face, TextureArea.None);
+
+        foreach (SectorFace face in order.Take(3))
+            sector.SetFaceTexture(face, RandomTexture(textures));
+    }
+
+    // A square of a picture, turned or mirrored, or half of it, or no picture that can be seen.
+    private TextureArea RandomTexture(IReadOnlyList<Texture> textures)
+    {
+        if (_random.Next(8) == 0)
+            return TextureArea.Invisible;
+
+        Vector2 start = new Vector2(_random.Next(4), _random.Next(4)) * 64.0f;
+
+        var texture = new TextureArea
+        {
+            Texture = textures[_random.Next(textures.Count)],
+            TexCoord0 = start + new Vector2(0.0f, 64.0f),
+            TexCoord1 = start,
+            TexCoord2 = start + new Vector2(64.0f, 0.0f),
+            TexCoord3 = start + new Vector2(64.0f, 64.0f),
+            ParentArea = _random.Next(2) == 0 ? new Rectangle2(start, start + new Vector2(64.0f)) : Rectangle2.Zero,
+            BlendMode = OneOf(BlendMode.Normal, BlendMode.Normal, BlendMode.Additive),
+            DoubleSided = _random.Next(4) == 0
+        };
+
+        texture.Rotate(_random.Next(4));
+
+        if (_random.Next(3) == 0)
+            texture.Mirror();
+
+        if (_random.Next(4) == 0)
+            texture.TexCoord3 = texture.TexCoord2;
+
+        return texture;
+    }
+
+    private static bool IsOfHigherSplit(SectorFace face)
+        => (face.IsExtraFloorSplit() || face.IsExtraCeilingSplit()) && face.GetVertical() is { } vertical && vertical.GetExtraSplitIndex() >= TexturedSplits;
 
     private DiagonalSplit RandomSplit()
         => _random.Next(3) == 0 ? (DiagonalSplit)_random.Next((int)DiagonalSplit.XnZp, (int)DiagonalSplit.XnZn + 1) : DiagonalSplit.None;

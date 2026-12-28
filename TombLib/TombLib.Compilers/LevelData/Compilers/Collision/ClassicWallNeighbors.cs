@@ -75,7 +75,7 @@ internal sealed class ClassicWallNeighbors
     {
         bool isOnBorder = position.X == 0 || position.Y == 0 || position.X == _room.NumXSectors - 1 || position.Y == _room.NumZSectors - 1;
 
-        if (isOnBorder || _room.GetCeilingRoomConnectionInfo(position).TraversableType != Room.RoomConnectionType.NoPortal)
+        if (isOnBorder || PortalConnections.OfCeiling(_room, position).TraversableType != RoomConnectionType.NoPortal)
             return true;
 
         if (PortalNeighbors.SectorBehind(sector.CeilingPortal ?? nearPortal, position) is { } sectorAbove)

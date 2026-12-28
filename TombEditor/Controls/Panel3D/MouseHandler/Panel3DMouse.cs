@@ -73,6 +73,7 @@ namespace TombEditor.Controls.Panel3D
             _noSelectionConfirm = false;
             _objectPlaced = false;
             CancelGesture();
+            AnnounceDraggedGhostBlock(); // The ghost block stays where the drag left it.
             EndTools();
         }
 

@@ -77,7 +77,7 @@ internal sealed class PortalDigGesture(
         if (!IsRoomSize(area.Width) || !IsRoomSize(area.Height))
             return true;
 
-        Room.Resize(document.Value.Level, area, floor, ceiling, IsAtWall ? true : null);
+        RoomArea.Resize(Room, document.Value.Level, area, floor, ceiling, IsAtWall ? true : null);
         edits.RoomMoves.Move(Room.Versions, new VectorInt3(0, rise, 0));
         HighlightRoom();
 

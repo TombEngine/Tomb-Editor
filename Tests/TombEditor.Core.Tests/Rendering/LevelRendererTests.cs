@@ -601,7 +601,7 @@ public sealed class LevelRendererTests
         var room = level.Rooms[0];
         var tile = room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor);
         tile.BlendMode = mode;
-        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
+        room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), tile);
 
         using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
@@ -657,7 +657,7 @@ public sealed class LevelRendererTests
             TexCoord2 = new Vector2(320, 16),
             TexCoord3 = new Vector2(0, 16)
         };
-        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
+        room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), tile);
         using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         using var surface = new OffscreenSurface(device, 65, 65);
@@ -679,7 +679,7 @@ public sealed class LevelRendererTests
         CollectionAssert.AreEqual(warning, Draw(TRVersion.Game.TR4));
 
         tile.ParentArea = new Rectangle2(400, 0, 512, 16);
-        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, false);
+        room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), tile);
         renderer.InvalidateRoomTextures(room);
         CollectionAssert.AreEqual(warning, Draw(TRVersion.Game.TombEngine));
         AssertNoValidationErrors(device);
@@ -712,10 +712,9 @@ public sealed class LevelRendererTests
 
         void Paint(bool doubleSided, BlendMode blend)
         {
-            bool previous = tile.DoubleSided;
             tile.DoubleSided = doubleSided;
             tile.BlendMode = blend;
-            room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, tile, previous);
+            room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), tile);
             renderer.InvalidateRoomTextures(room);
         }
 
@@ -982,7 +981,7 @@ public sealed class LevelRendererTests
         room.Properties.Hidden = false;
         var additive = room.Sectors[3, 3].GetFaceTexture(SectorFace.Floor);
         additive.BlendMode = BlendMode.Additive;
-        room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, additive, additive.DoubleSided);
+        room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), additive);
         renderer.InvalidateRoomMesh(room);
 
         Assert.AreEqual(0xFF3333u, Sample(false, true, 12));
@@ -996,8 +995,8 @@ public sealed class LevelRendererTests
         var (level, camera, projection) = CreateRedFloor();
         var room = level.Rooms[0];
 
-        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-            room.RoomGeometry.VertexColors[i] = new Vector3(0.58f, 0.0f, 1.5f);
+        for (int i = 0; i < room.Drawn.Colors.Count; i++)
+            room.Drawn.ColorSpan[i] = new Vector3(0.58f, 0.0f, 1.5f);
 
         using var device = CreateDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
@@ -1024,8 +1023,8 @@ public sealed class LevelRendererTests
         level.Settings.Room32BitLighting = true;
         Assert.AreEqual(0x940020u, Sample(TRVersion.Game.TRNG));
 
-        for (int i = 0; i < room.RoomGeometry.VertexColors.Count; i++)
-            room.RoomGeometry.VertexColors[i] = Vector3.UnitY;
+        for (int i = 0; i < room.Drawn.Colors.Count; i++)
+            room.Drawn.ColorSpan[i] = Vector3.UnitY;
 
         renderer.InvalidateRoomLighting(room);
         Assert.AreEqual(0x00FF00u, Sample(TRVersion.Game.TRNG, white: true));
@@ -1088,10 +1087,10 @@ public sealed class LevelRendererTests
             }
 
             Assert.AreEqual(expected, Sample());
-            room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(64), false);
+            room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), Tile(64));
             renderer.InvalidateRoom(room);
             Assert.AreEqual(mode == BlendMode.Additive ? 0x00FFFFu : 0x00FF00u, Sample());
-            room.RoomGeometry.UpdateFaceTexture(3, 3, SectorFace.Floor, Tile(0), false);
+            room.Drawn.SetTexture(new FaceId(3, 3, SectorFace.Floor), Tile(0));
             renderer.InvalidateRoom(room);
             Assert.AreEqual(expected, Sample());
         }

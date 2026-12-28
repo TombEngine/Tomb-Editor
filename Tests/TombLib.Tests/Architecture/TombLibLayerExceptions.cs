@@ -12,8 +12,6 @@ internal static class TombLibLayerExceptions
         // Core files that still name level types.
         new("Utils/IDialogDescription.cs", "The unloadable-file dialog descriptions name level resources; they move to LevelData, the handler interfaces stay.",
             "TombLib.LevelData.LevelSettings", "TombLib.LevelData.LevelTexture", "TombLib.LevelData.ReferencedSoundCatalog", "TombLib.LevelData.ReferencedWad"),
-        new("Utils/RectTransformation.cs", "TransformValueQuad takes a dictionary keyed by sector faces; it becomes an extension method in LevelData.",
-            "TombLib.LevelData.SectorEnums.SectorFace"),
         new("Utils/ScriptingUtils.cs",
             "The visual scripting node parser shares the file with the Lua syntax helpers; the Lua part stays, the rest moves to LevelData.",
             "TombLib.LevelData.EventType", "TombLib.LevelData.VisualScripting.ArgumentLayout", "TombLib.LevelData.VisualScripting.ArgumentType",

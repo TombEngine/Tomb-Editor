@@ -139,7 +139,9 @@ internal partial class Panel3D
     private void OnRoomSectorPropertiesChanged(Room room)
     {
         _visibility.InvalidatePortals();
-        InvalidateRoom(room);
+
+        // The floor above a portal shows the triggers and flags of the room below, and ghost blocks open and close portals, so the rooms beyond change too.
+        InvalidateRoomAndNeighbours(room);
         RedrawLevel();
     }
 

@@ -20,7 +20,7 @@ update it, and the order of the entries must stay the order of the sectors). I r
 - Where: `TombEditor/RoomClipboardData.cs` l.129-137 (`CreateLevel`) and l.139-160 (`MergeInto`); `TombLib/TombLib.Data/LevelData/IO/Prj2Loader.cs` l.777-794.
 - Why slow: the copy holds all level settings, and the paste loads them with `IgnoreWads` only. So **every paste reads and decodes every texture file and every
   sound catalog of the level again, and every imported geometry model one after the other**. They are then compared with the loaded ones and thrown away
-  (`Room.CopyDependentLevelSettings`, Room.cs l.1697). In TombEngine levels each pasted object then collects all names of the level again (l.157).
+  (`DependentLevelSettings.Copy`). In TombEngine levels each pasted object then collects all names of the level again (l.157).
 - Now: 1-5 s with 20 textures of 4096x4096 or many models; about 0.2 s more for 500 pasted objects in a TombEngine level. After: under 0.1 s.
 - Change: load the copy without files. Match textures and models by path and flags, and read a file only when the level does not have it yet.
   Count the names once and keep the count up to date. The unused `Settings.Clone()` in l.150 goes away. Size: medium.

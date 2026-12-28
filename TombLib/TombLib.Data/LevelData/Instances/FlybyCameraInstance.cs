@@ -141,7 +141,7 @@ namespace TombLib.LevelData
 
         public string ShortName() => "Flyby cam (" + Sequence + ":" + Number + ")"  + GetScriptIDOrName() + " (" + (Room?.ToString() ?? "NULL") + ")";
 
-        public override void CopyDependentLevelSettings(Room.CopyDependentLevelSettingsArgs args)
+        public override void CopyDependentLevelSettings(CopyDependentLevelSettingsArgs args)
         {
             base.CopyDependentLevelSettings(args);
             Sequence = args.ReassociateFlyBySequence(Sequence);

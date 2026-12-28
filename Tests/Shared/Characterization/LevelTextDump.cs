@@ -359,12 +359,13 @@ public static class LevelTextDump
         // The geometry that the room built (vertices, UVs and the texture of each triangle) shows a change that was not followed by a rebuild.
         private string DescribeGeometry(Room room)
         {
-            RoomGeometry geometry = room.RoomGeometry;
-            string positions = TextChecksum.OfLines(geometry.VertexPositions.Select(position => Format(position)));
-            string uvs = TextChecksum.OfLines(geometry.VertexEditorUVs.Select(uv => Format(uv)));
-            string textures = TextChecksum.OfLines(geometry.TriangleTextureAreas.Select(FormatTextureArea));
+            RoomFaces faces = room.Drawn;
+            TextureArea[] triangles = faces.TriangleTextures();
+            string positions = TextChecksum.OfLines(faces.Positions.Select(position => Format(position)));
+            string uvs = TextChecksum.OfLines(faces.EditorCoordinates.Select(uv => Format(uv)));
+            string textures = TextChecksum.OfLines(triangles.Select(FormatTextureArea));
 
-            return $"vertices={geometry.VertexPositions.Count} triangles={geometry.TriangleTextureAreas.Count} positions=({positions}) uvs=({uvs}) textures=({textures})";
+            return $"vertices={faces.Positions.Count} triangles={triangles.Length} positions=({positions}) uvs=({uvs}) textures=({textures})";
         }
 
         private void WriteSectorObjects(Room room, string prefix)

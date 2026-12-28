@@ -966,14 +966,13 @@ public sealed class LevelRenderer : IDisposable
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)
     {
-        var geom = room.RoomGeometry;
-        int triCount = geom.VertexPositions.Count / 3;
+        RoomFaces faces = room.Drawn;
 
-        if (triCount == 0 || _atlas is null)
+        if (faces.Faces.Count == 0 || _atlas is null)
             return default;
 
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
-        IReadOnlyList<Vector3>? light = kind != RenderScene.RoomDrawKind.Lighting ? null : _portalLight?.GetColors(room) ?? geom.VertexColors;
+        IReadOnlyList<Vector3>? light = kind != RenderScene.RoomDrawKind.Lighting ? null : _portalLight?.GetColors(room) ?? faces.Colors;
         var brightLight = new BrightRoomLight(room.Level.Settings);
 
         // The faces that move come behind all others and go into a buffer of their own.
@@ -985,14 +984,17 @@ public sealed class LevelRenderer : IDisposable
         counts.Clear();
         bool sectorColored = !textured;
 
-        for (int i = 0; i < triCount; i++)
+        foreach ((RoomFace face, int firstVertex) in faces.GetTriangles())
         {
-            var texture = geom.TriangleTextureAreas[i];
+            // The mesh names the sector of each face.
+            if (!face.Id.TryGetSector(out _))
+                continue;
 
-            AnimatedFacePictures? pictures = animated.Find(i);
+            TextureArea texture = faces.TextureOfTriangle(face, firstVertex);
+            AnimatedFacePictures? pictures = animated.Find(firstVertex);
             int count = DrawsBackFace(texture, textured) ? 6 : 3;
 
-            if (light is not null && !texture.TextureIsInvisible && GetAddedLight(brightLight, light, i, texture, _atlas, pictures, out _) is not null)
+            if (light is not null && !texture.TextureIsInvisible && GetAddedLight(brightLight, light, firstVertex, texture, _atlas, pictures, out _) is not null)
                 count += count;
 
             sectorColored |= texture.Texture is null;
@@ -1050,10 +1052,10 @@ public sealed class LevelRenderer : IDisposable
         => pictures is not null ? FacePassCount + (int)pictures.Pass : (int)GetPass(texture, textured, atlas);
 
     // Gives the light of a triangle, and the light that a second face adds to it.
-    private static BrightRoomLight.AddedLight? GetAddedLight(BrightRoomLight brightLight, IReadOnlyList<Vector3> light, int triangle, in TextureArea texture, TextureAtlas atlas,
+    private static BrightRoomLight.AddedLight? GetAddedLight(BrightRoomLight brightLight, IReadOnlyList<Vector3> light, int firstVertex, in TextureArea texture, TextureAtlas atlas,
         AnimatedFacePictures? pictures, out BrightRoomLight.TriangleLight own)
     {
-        own = new(light[triangle * 3], light[(triangle * 3) + 1], light[(triangle * 3) + 2]);
+        own = new(light[firstVertex], light[firstVertex + 1], light[firstVertex + 2]);
 
         if (!own.IsAboveOne)
             return null;
@@ -1083,8 +1085,7 @@ public sealed class LevelRenderer : IDisposable
         IReadOnlyList<Vector3>? light, TextureAtlas atlas, Span<RoomVertex> verts, (AnimatedRoomFace, AnimatedFacePictures)[] animatedFaces, Span<int> nextOfRange)
     {
         var animated = new AnimatedFaceCursor(animatedFaces);
-        var geom = room.RoomGeometry;
-        int triCount = geom.VertexPositions.Count / 3;
+        RoomFaces faces = room.Drawn;
         bool textured = kind != RenderScene.RoomDrawKind.Geometry;
         bool lighting = light is not null;
 
@@ -1095,15 +1096,17 @@ public sealed class LevelRenderer : IDisposable
         SectorTextureResult faceTexture = default;
         Vector3 wp = room.WorldPos;
 
-        for (int i = 0; i < triCount; i++)
+        foreach ((RoomFace face, int firstVertex) in faces.GetTriangles())
         {
-            var ta = geom.TriangleTextureAreas[i];
-            AnimatedFacePictures? pictures = animated.Find(i);
+            if (!face.Id.TryGetSector(out SectorFaceIdentity faceId))
+                continue;
 
-            SectorFaceIdentity faceId = geom.TriangleSectorInfo[i];
-            Vector2 eu0 = geom.VertexEditorUVs[i * 3 + 0];
-            Vector2 eu1 = geom.VertexEditorUVs[i * 3 + 1];
-            Vector2 eu2 = geom.VertexEditorUVs[i * 3 + 2];
+            TextureArea ta = faces.TextureOfTriangle(face, firstVertex);
+            AnimatedFacePictures? pictures = animated.Find(firstVertex);
+
+            Vector2 eu0 = faces.EditorCoordinates[firstVertex];
+            Vector2 eu1 = faces.EditorCoordinates[firstVertex + 1];
+            Vector2 eu2 = faces.EditorCoordinates[firstVertex + 2];
 
             Vector3 c0, c1, c2;
             Vector2 uv0, uv1, uv2;
@@ -1145,7 +1148,7 @@ public sealed class LevelRenderer : IDisposable
 
                 if (light is not null)
                 {
-                    addedLight = GetAddedLight(brightLight, light, i, ta, atlas, pictures, out BrightRoomLight.TriangleLight own);
+                    addedLight = GetAddedLight(brightLight, light, firstVertex, ta, atlas, pictures, out BrightRoomLight.TriangleLight own);
                     (c0, c1, c2) = own;
                 }
                 else
@@ -1155,8 +1158,8 @@ public sealed class LevelRenderer : IDisposable
             }
             else
             {
-                // A quad contributes two adjacent triangles with identical sector attributes.
-                if (i == 0 || !faceId.Equals(geom.TriangleSectorInfo[i - 1]))
+                // All triangles of a face have the same sector attributes.
+                if (firstVertex == face.FirstVertex)
                     faceTexture = sectorTextureGet(room, faceId.Position.X, faceId.Position.Y, faceId.Face);
 
                 var res = faceTexture;
@@ -1194,7 +1197,7 @@ public sealed class LevelRenderer : IDisposable
 
             verts[next++] = new RoomVertex
             {
-                Position   = geom.VertexPositions[i * 3 + 0] + wp,
+                Position   = faces.Positions[firstVertex] + wp,
                 ColorRgba8 = PackColor(c0, alphaByte, scale),
                 UvU        = PackUNorm16(uv0.X),
                 UvV        = PackUNorm16(uv0.Y),
@@ -1204,7 +1207,7 @@ public sealed class LevelRenderer : IDisposable
             };
             verts[next++] = new RoomVertex
             {
-                Position   = geom.VertexPositions[i * 3 + 1] + wp,
+                Position   = faces.Positions[firstVertex + 1] + wp,
                 ColorRgba8 = PackColor(c1, alphaByte, scale),
                 UvU        = PackUNorm16(uv1.X),
                 UvV        = PackUNorm16(uv1.Y),
@@ -1214,7 +1217,7 @@ public sealed class LevelRenderer : IDisposable
             };
             verts[next++] = new RoomVertex
             {
-                Position   = geom.VertexPositions[i * 3 + 2] + wp,
+                Position   = faces.Positions[firstVertex + 2] + wp,
                 ColorRgba8 = PackColor(c2, alphaByte, scale),
                 UvU        = PackUNorm16(uv2.X),
                 UvV        = PackUNorm16(uv2.Y),
