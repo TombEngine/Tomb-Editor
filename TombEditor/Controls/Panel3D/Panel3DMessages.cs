@@ -44,6 +44,7 @@ internal partial class Panel3D
             .On<SectorHighlightChangedMessage>(static (view, _) => view.RedrawLevel())
 
             // The mode, the settings and the view.
+            .On<LevelFogReadMessage>(static (view, _) => view.RedrawLevel())
             .On<ModeChangedMessage>(static (view, _) => view.OnModeChanged())
             .On<ToolChangedMessage>(static (view, _) => view.OnToolChanged())
             .On<ActionChangedMessage>(static (view, message) => view.OnActionChanged(message.Current))

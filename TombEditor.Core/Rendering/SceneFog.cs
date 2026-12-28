@@ -51,6 +51,27 @@ public sealed class SceneFog
         return bulbs.Length > 0 || distance is not null ? new SceneFog(rules, bulbs, distance) : null;
     }
 
+    /// <summary>Tells why the fog may not be the one of the game.</summary>
+    /// <param name="rules">The fog of the engine.</param>
+    /// <param name="script">The fog that the script gives the level.</param>
+    /// <param name="switches">What the user wants to see.</param>
+    /// <param name="isGameView">Whether the camera stands where the one of the game can.</param>
+    /// <returns>The note, which is <see cref="FogNote.None"/> as well when nothing that is shown comes from the script.</returns>
+    public static FogNote GetNote(FogRules rules, LevelFog script, FogSwitches switches, bool isGameView)
+    {
+        // The script gives the distance fog, and its color to the bulbs that have none of their own.
+        bool usesScript = (switches.ShowsDistance && rules.HasDistance && isGameView) || (switches.ShowsBulbs && rules.HasBulbsOrDistanceColor);
+
+        return script.Source switch
+        {
+            _ when !usesScript => FogNote.None,
+            LevelFogSource.NoScript => FogNote.NoScript,
+            LevelFogSource.NoLevel => FogNote.NoLevel,
+            LevelFogSource.NotPlain => FogNote.NotPlain,
+            _ => switches.ShowsBulbs && script.ForcesBulbs == false ? FogNote.NoBulbs : FogNote.None
+        };
+    }
+
     /// <summary>Changes the light of a sprite, which has the same fog everywhere. No engine has both sprites and fog bulbs, so only the distance counts.</summary>
     /// <param name="light">The light of the sprite, which gets lower.</param>
     /// <param name="center">The center of the sprite.</param>

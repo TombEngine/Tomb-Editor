@@ -2,6 +2,7 @@ using System.Numerics;
 using TombEditor.Rendering;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.Lighting.Fog;
 
 namespace TombEditor.Tests.Rendering;
@@ -131,6 +132,31 @@ public sealed class SceneFogTests
 
         float Find(bool flipped)
             => SceneFog.Create(level, flipped, LevelFog.Unknown, s_all, Vector3.Zero, isGameView: false)!.Bulbs.ToArray().Single().Center.X;
+    }
+
+    [TestMethod]
+    // The color of the bulbs of TR4 comes from the script, the ones of Tomb Engine have their own.
+    [DataRow(TRVersion.Game.TR4, LevelFogSource.NoScript, true, false, false, FogNote.NoScript)]
+    [DataRow(TRVersion.Game.TombEngine, LevelFogSource.NoScript, true, false, true, FogNote.None)]
+    // The distance fog shows in the view of the game only.
+    [DataRow(TRVersion.Game.TombEngine, LevelFogSource.NoScript, true, true, true, FogNote.NoScript)]
+    [DataRow(TRVersion.Game.TR2X, LevelFogSource.NoLevel, false, true, false, FogNote.None)]
+    [DataRow(TRVersion.Game.TR2X, LevelFogSource.NoLevel, true, true, true, FogNote.NoLevel)]
+    [DataRow(TRVersion.Game.TR2X, LevelFogSource.NotPlain, false, true, true, FogNote.NotPlain)]
+    [DataRow(TRVersion.Game.TR2X, LevelFogSource.Script, false, true, true, FogNote.None)]
+    [DataRow(TRVersion.Game.TR2, LevelFogSource.NotScripted, false, true, true, FogNote.None)]
+    public void TheNoteTellsWhyTheFogIsNotTheOneOfTheScript(TRVersion.Game version, LevelFogSource source, bool showsBulbs, bool showsDistance, bool isGameView, FogNote expected)
+        => Assert.AreEqual(expected, SceneFog.GetNote(EngineSpec.Of(version).Fog, new LevelFog { Source = source }, new FogSwitches(showsBulbs, showsDistance), isGameView));
+
+    [TestMethod]
+    public void TheNoteTellsThatTheScriptTurnsTheBulbsOff()
+    {
+        FogRules rules = EngineSpec.Of(TRVersion.Game.TRNG).Fog;
+        var script = new LevelFog { Source = LevelFogSource.Script, ForcesBulbs = false };
+
+        Assert.AreEqual(FogNote.NoBulbs, SceneFog.GetNote(rules, script, s_all, isGameView: false));
+        Assert.AreEqual(FogNote.None, SceneFog.GetNote(rules, script, s_all with { ShowsBulbs = false }, isGameView: true));
+        Assert.AreEqual(FogNote.None, SceneFog.GetNote(rules, script with { ForcesBulbs = true }, s_all, isGameView: true));
     }
 
     private static Level CreateLevel(TRVersion.Game version, params (float Sectors, int Count)[] bulbs)

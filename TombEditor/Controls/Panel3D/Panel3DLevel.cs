@@ -125,20 +125,26 @@ internal partial class Panel3D
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
             crosshairScale: ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
             animationTime: animationTime,
-            fog: CreateFog(selection.Room!, mode));
+            fog: CreateFog(selection.Room!));
     }
 
     // The fog shows the light of the game, so only the lighting mode has it. The distance needs a camera that stands where the one of the game can.
-    private SceneFog? CreateFog(Room selectedRoom, EditorMode mode)
-    {
-        if (mode != EditorMode.Lighting || !(ShowFogBulbs || ShowDistanceFog))
-            return null;
+    private SceneFog? CreateFog(Room selectedRoom)
+        => ShowsFog
+            ? SceneFog.Create(_document.Value.Level, selectedRoom.IsAlternate, _levelFog.Value.Fog ?? LevelFog.Unknown, new FogSwitches(ShowFogBulbs, ShowDistanceFog), _displayedCameraPosition, IsGameView)
+            : null;
 
-        bool isGameView = _displayedInFlight || _viewport.CameraPreview != CameraPreviewType.None;
-        var switches = new FogSwitches(ShowFogBulbs, ShowDistanceFog);
+    // What the user has to know about the fog, or nothing while the script is still being read.
+    private FogNote GetFogNote()
+        => ShowsFog && _levelFog.Value.Fog is { } fog
+            ? SceneFog.GetNote(_document.Value.Level.Settings.Engine.Fog, fog, new FogSwitches(ShowFogBulbs, ShowDistanceFog), IsGameView)
+            : FogNote.None;
 
-        return SceneFog.Create(_document.Value.Level, selectedRoom.IsAlternate, LevelFog.Unknown, switches, _displayedCameraPosition, isGameView);
-    }
+    private bool ShowsFog
+        => _modes.Mode == EditorMode.Lighting && (ShowFogBulbs || ShowDistanceFog);
+
+    private bool IsGameView
+        => _displayedInFlight || _viewport.CameraPreview != CameraPreviewType.None;
 
     private void InvalidateRoom(Room? room)
     {

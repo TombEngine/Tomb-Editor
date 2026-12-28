@@ -21,6 +21,7 @@ using TombEditor.Features.ContextMenus;
 using TombEditor.Features.DockableViews;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.LevelFiles;
+using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
@@ -33,6 +34,7 @@ using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Controls.Rendering;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Controls.Panel3D
 {
@@ -156,6 +158,7 @@ namespace TombEditor.Controls.Panel3D
         private readonly ICurrent<ISelectionService> _selection;
         private readonly ICurrent<IPickService> _picks;
         private readonly ICurrent<ILevelDocument> _document;
+        private readonly ICurrent<ILevelFogReading> _levelFog;
         private readonly ICurrent<EditorUndoManager> _undo;
         private readonly ICurrent<RoomNavigation> _navigation;
         private readonly ViewportEdits _edits;
@@ -175,6 +178,7 @@ namespace TombEditor.Controls.Panel3D
         private readonly SplitHighlightKeys? _splitKeys;
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
         private readonly DroppedFiles _droppedFiles;
+        private readonly ILocalizationService _localization;
         private readonly IDisposable? _cameraAttachment;
         private Vector3? _currentRoomLastPos;
 
@@ -238,6 +242,7 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="selection">The selection of the open level.</param>
         /// <param name="picks">What the user picked in the open level.</param>
         /// <param name="document">The document of the open level.</param>
+        /// <param name="levelFog">The fog that the script of the game gives the open level.</param>
         /// <param name="undo">The undo history of the open level.</param>
         /// <param name="navigation">Goes to the rooms of the open level.</param>
         /// <param name="edits">What the pointer changes in the open level.</param>
@@ -253,11 +258,13 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="actions">Opens the window of an object.</param>
         /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
         /// <param name="droppedFiles">Opens files that were dropped on the view.</param>
+        /// <param name="localization">The texts of the view.</param>
         /// <param name="splitKeys">The keys that highlight a split, or <see langword="null"/> without key bindings.</param>
         public Panel3D(
             ICurrent<ISelectionService> selection,
             ICurrent<IPickService> picks,
             ICurrent<ILevelDocument> document,
+            ICurrent<ILevelFogReading> levelFog,
             ICurrent<EditorUndoManager> undo,
             ICurrent<RoomNavigation> navigation,
             ViewportEdits edits,
@@ -273,6 +280,7 @@ namespace TombEditor.Controls.Panel3D
             IPanelActions actions,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
             DroppedFiles droppedFiles,
+            ILocalizationService localization,
             SplitHighlightKeys? splitKeys = null)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
@@ -280,6 +288,7 @@ namespace TombEditor.Controls.Panel3D
             _selection = selection;
             _picks = picks;
             _document = document;
+            _levelFog = levelFog;
             _undo = undo;
             _navigation = navigation;
             _edits = edits;
@@ -294,6 +303,7 @@ namespace TombEditor.Controls.Panel3D
             _actions = actions;
             _createGizmo = createGizmo;
             _droppedFiles = droppedFiles;
+            _localization = localization;
             _splitKeys = splitKeys;
 
             _view = new SettingsSnapshot<Panel3DSettings>(settings, Panel3DSettings.Read);

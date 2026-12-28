@@ -84,7 +84,7 @@ public static class TombEditorServiceCollectionExtensions
     /// (<c>AddTombEditorRoomNavigation</c>), the level document, the watcher of the level files
     /// (<see cref="AddTombEditorLevelFileWatcher"/>), the undo history
     /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>) and the lighting of the rooms
-    /// (<c>AddTombEditorLighting</c>) of each level session, and the announcer of applied settings (<c>AddTombEditorSettingsAnnouncer</c>). <see cref="AddTombEditor"/> registers them
+    /// (<c>AddTombEditorLighting</c>) and the fog of its script (<c>AddTombEditorLevelFog</c>) of each level session, and the announcer of applied settings (<c>AddTombEditorSettingsAnnouncer</c>). <see cref="AddTombEditor"/> registers them
     /// for the program; a test that needs no command host is content with them.
     /// </summary>
     /// <param name="services">The service collection, with the settings.</param>
@@ -105,6 +105,7 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorUndo()
             .AddTombEditorStatistics()
             .AddTombEditorLighting()
+            .AddTombEditorLevelFog()
             .AddTombEditorSettingsAnnouncer()
             .AddTombEditorRooms()
             .AddTombEditorSectorEditing()
