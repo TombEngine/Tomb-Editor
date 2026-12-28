@@ -1,6 +1,6 @@
 # Speed and memory: the plan
 
-Faster builds, opening and editing with the same output, and less memory. Building a level and the textures at opening are done; the rest is not. It comes after the rework of the room geometry
+Faster builds, opening and editing with the same output, and less memory. Building a level, reading its files at opening, and the closed level that stayed in memory are done; the rest is not. It comes after the rework of the room geometry
 (order of 2026-12-25; see [work-plan.md](work-plan.md)). The details, with the places in the code, the causes, risks and tests, are in the folder [speed](speed).
 
 **Only the numbers under "Measured" in [level-builds.md](speed/level-builds.md) are measured.** All others in the folder are estimates from reading the code, which can be off by two or three times.
@@ -11,7 +11,7 @@ What is promised: levels and wads stay the same byte for byte, unless an entry s
 
 ## 1. Building a level ([level-builds.md](speed/level-builds.md))
 
-Generated levels, Linux: the large TRNG level builds in 7 s instead of 34 s, the large TombEngine level in 8 s instead of 21 s. What is left:
+Generated levels, Linux: the large TRNG level builds in 6 s instead of 26 s, the large TombEngine level in 7 s instead of 21 s. What is left:
 
 | What is slow | Games | Size |
 |---|---|---|
@@ -20,12 +20,17 @@ Generated levels, Linux: the large TRNG level builds in 7 s instead of 34 s, the
 
 ## 2. Opening, saving, importing and exporting ([wads-models-textures.md](speed/wads-models-textures.md))
 
+Generated levels, Linux: the large TRNG level opens in 1.3 s instead of 2.5 s, the large TombEngine level in 1.3 s instead of 4.7 s. What is left:
+
 | What is slow | Size |
 |---|---|
 | Export of many rooms as a 3D model | S, needs a reference file first |
 | Import of a large 3D model in WadTool | S |
 | Opening a level: imported models are read one after another. The library is not safe in threads when two models are broken | M |
-| Opening a level: all rooms are lit twice, and the content browser is built three times | S |
+| Opening a level: about half of the processor time goes to compiling the code of the editor while it runs. A release that is compiled ahead (`PublishReadyToRun`) opens the large levels in two thirds of the time | S, in the packaging; needs a test on Windows |
+| Opening a level: a new room makes and lights the geometry of an empty room, which the loader makes again | S |
+| Opening a level: all rooms are lit twice (0.1 to 0.4 s) | S |
+| Opening a level: the content browser is built three times (0.02 to 0.03 s) | S |
 | Conversion of a wad to TombEngine, copies of many objects | S to M |
 | Saving a wad, opening an old one | S |
 
@@ -57,7 +62,6 @@ Generated levels, Linux: the large TRNG level builds in 7 s instead of 34 s, the
 
 | What | Cure |
 |---|---|
-| **The old level stays in memory after another one is opened**, held by a few leftover references ([garbage-collections.md](speed/garbage-collections.md)) | a few lines, with a test that the level is gone |
 | A TombEngine build fills a pool of buffers that is probably never emptied | a limit |
 | The peak of a TombEngine build | work page by page |
 | Undo steps keep old wads and textures alive after a reload | drop them and read them again at an undo, which then shows the new file |
@@ -65,15 +69,15 @@ Generated levels, Linux: the large TRNG level builds in 7 s instead of 34 s, the
 | Saving holds a file two or three times | one line each |
 | Graphics buffers that are kept after an upload; pictures of the Game page in full size; scripts kept by symbol queries | small |
 
-## 6. The seven forced garbage collections ([garbage-collections.md](speed/garbage-collections.md))
+## 6. The forced garbage collections ([garbage-collections.md](speed/garbage-collections.md))
 
-Those at save and at a new level go. Those at opening and importing run too early, while the old level is still held: first the leftover references, then at most one gentle collection later.
+A new, opened or imported level is followed by one collection beside the program, once the program is idle and nothing holds the closed level. The one at save goes.
 Those after a build move behind the end of the dialog. The one of the batch build stays, a few lines later.
 
 ## 7. Order
 
 1. The samples of level builds, measured on Windows.
-2. The old levels in memory and the forced collections.
+2. A release that is compiled ahead, and the forced collections that are left.
 3. Editing: delete, paste, undo, content browser, 3D scene, 2D map.
 4. The rest in small groups.
 

@@ -81,6 +81,7 @@ The list is sorted by the time that users probably save. "Quadratic" = double th
 - Now: est. 20-100 ms per model; 200 models = 4-20 s.
 - After: 3-4 times faster on 4 cores, more on 8. No 10x, but many seconds at each open.
 - Change: import in parallel, share one load per texture file, then assign the results in the old order. Size: medium.
+- They load beside the rooms, so only levels whose models take longer than their rooms and textures wait for them.
 - Not possible yet: Assimp 6 is not safe in threads when two models are broken, see "Opening a level" in
   [level-builds.md](level-builds.md).
 - Risk: the shared texture lookup, the order of `Textures`, and the order of the warnings. Held in part by the PRJ2 goldens.
@@ -207,7 +208,7 @@ Risk: an error in the middle leaves a broken `.tmp`, never a broken wad. The byt
 `Prj2Writer.SaveToPrj2(filename)` has the same pattern.
 
 ### M4. Decode a picture (peak)
-`ImageC.FromStream` holds the bytes of the file, the decoded picture and a second picture with red and blue swapped. For
+For all but the usual PNG files, `ImageC.FromStream` holds the bytes of the file, the decoded picture and a second picture with red and blue swapped. For
 4096 x 4096 that is 128 MB + the file, where 64 MB are needed; DDS has one copy more. Times the number of parallel loads. Cure:
 swap in place when the decoder gives us its own array. Size: small. Held by the image decoder tests.
 
