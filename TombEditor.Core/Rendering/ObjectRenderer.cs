@@ -336,7 +336,8 @@ internal sealed class ObjectRenderer : IDisposable
         _atlas = atlas;
         var level = scene.Level;
         var highlighted = scene.HideObjectSelection ? null : scene.Highlighted;
-        var selTint = scene.SelectionTint with { W = 1.0f };
+        // Object.hlsl draws a tint with this alpha without fog.
+        var selTint = scene.SelectionTint with { W = 2.0f };
         var opaque = scene.HideTransparentFaces ? scene.Highlighted?.SingleSelection : null;
         bool allowAlphaTest = level.Settings.Engine.Objects.HasAlphaTestOfImportedGeometry && scene.HideTransparentFaces && !scene.DisablePickingForImportedGeometry;
 

@@ -50,417 +50,426 @@ layout(location = 0) out vec4 out_var_SV_Target;
 
 void main()
 {
-    vec4 _103 = texture(SPIRV_Cross_CombinedAtlasAtlasSamp, vec3(in_var_TEXCOORD0, float(in_var_TEXCOORD1 & 1073741823u)));
-    bool _111;
+    vec4 _104 = texture(SPIRV_Cross_CombinedAtlasAtlasSamp, vec3(in_var_TEXCOORD0, float(in_var_TEXCOORD1 & 536870911u)));
+    bool _112;
     if ((in_var_TEXCOORD1 & 2147483648u) != 0u)
     {
-        _111 = ViewParams.AlphaCutoff >= 0.0;
+        _112 = ViewParams.AlphaCutoff >= 0.0;
     }
     else
     {
-        _111 = false;
+        _112 = false;
     }
-    float _117;
-    if (_111)
+    float _118;
+    if (_112)
     {
-        _117 = 0.0500000007450580596923828125;
+        _118 = 0.0500000007450580596923828125;
     }
     else
     {
-        _117 = ViewParams.AlphaCutoff;
+        _118 = ViewParams.AlphaCutoff;
     }
-    vec4 _125;
+    vec4 _126;
     if ((in_var_TEXCOORD1 & 1073741824u) != 0u)
     {
-        vec4 _124 = _103;
-        _124.w = step(0.5, _103.w);
-        _125 = _124;
+        vec4 _125 = _104;
+        _125.w = step(0.5, _104.w);
+        _126 = _125;
     }
     else
     {
-        _125 = _103;
+        _126 = _104;
     }
-    if (_125.w <= _117)
+    if (_126.w <= _118)
     {
         discard;
     }
-    vec3 _130 = in_var_COLOR - vec3(1.0);
-    bvec3 _537 = isnan(_130);
-    bvec3 _538 = isnan(vec3(0.0));
-    vec3 _539 = max(_130, vec3(0.0));
-    vec3 _540 = vec3(_537.x ? vec3(0.0).x : _539.x, _537.y ? vec3(0.0).y : _539.y, _537.z ? vec3(0.0).z : _539.z);
-    vec3 _132 = vec3(_538.x ? _130.x : _540.x, _538.y ? _130.y : _540.y, _538.z ? _130.z : _540.z) * 0.37000000476837158203125;
-    bvec3 _542 = isnan(in_var_COLOR);
-    bvec3 _543 = isnan(vec3(1.0));
-    vec3 _544 = min(in_var_COLOR, vec3(1.0));
-    vec3 _545 = vec3(_542.x ? vec3(1.0).x : _544.x, _542.y ? vec3(1.0).y : _544.y, _542.z ? vec3(1.0).z : _544.z);
-    vec3 _134 = vec3(_543.x ? in_var_COLOR.x : _545.x, _543.y ? in_var_COLOR.y : _545.y, _543.z ? in_var_COLOR.z : _545.z);
-    bool _145;
+    vec3 _131 = in_var_COLOR - vec3(1.0);
+    bvec3 _543 = isnan(_131);
+    bvec3 _544 = isnan(vec3(0.0));
+    vec3 _545 = max(_131, vec3(0.0));
+    vec3 _546 = vec3(_543.x ? vec3(0.0).x : _545.x, _543.y ? vec3(0.0).y : _545.y, _543.z ? vec3(0.0).z : _545.z);
+    vec3 _133 = vec3(_544.x ? _131.x : _546.x, _544.y ? _131.y : _546.y, _544.z ? _131.z : _546.z) * 0.37000000476837158203125;
+    bvec3 _548 = isnan(in_var_COLOR);
+    bvec3 _549 = isnan(vec3(1.0));
+    vec3 _550 = min(in_var_COLOR, vec3(1.0));
+    vec3 _551 = vec3(_548.x ? vec3(1.0).x : _550.x, _548.y ? vec3(1.0).y : _550.y, _548.z ? vec3(1.0).z : _550.z);
+    vec3 _135 = vec3(_549.x ? in_var_COLOR.x : _551.x, _549.y ? in_var_COLOR.y : _551.y, _549.z ? in_var_COLOR.z : _551.z);
+    bool _146;
     if (ViewParams.FogBulbCount <= 0)
     {
-        _145 = ViewParams.FogDistanceFormula != 0;
+        _146 = ViewParams.FogDistanceFormula != 0;
     }
     else
     {
-        _145 = true;
+        _146 = true;
     }
-    vec3 _373;
-    SPIRV_CROSS_BRANCH
-    if (_145)
+    bool _151;
+    if (_146)
     {
-        vec4 _151;
-        _151 = vec4(0.0);
-        vec4 _152;
-        for (int _154 = 0; _154 < ViewParams.FogBulbCount; _151 = _152, _154++)
+        _151 = (in_var_TEXCOORD1 & 536870912u) == 0u;
+    }
+    else
+    {
+        _151 = false;
+    }
+    vec3 _379;
+    SPIRV_CROSS_BRANCH
+    if (_151)
+    {
+        vec4 _157;
+        _157 = vec4(0.0);
+        vec4 _158;
+        for (int _160 = 0; _160 < ViewParams.FogBulbCount; _157 = _158, _160++)
         {
-            int _159 = _154 * 2;
-            int _162 = _159 + 1;
-            float _239;
+            int _165 = _160 * 2;
+            int _168 = _165 + 1;
+            float _245;
             if (ViewParams.FogBulbFormula == 1)
             {
-                float _238;
+                float _244;
                 do
                 {
-                    vec3 _207 = in_var_TEXCOORD2 - ViewParams.FogEye;
-                    vec3 _209 = ViewParams.FogBulbs[_159].xyz - ViewParams.FogEye;
-                    float _210 = length(_207);
-                    float _211 = length(_209);
-                    float _212 = isnan(0.001000000047497451305389404296875) ? _211 : (isnan(_211) ? 0.001000000047497451305389404296875 : max(_211, 0.001000000047497451305389404296875));
-                    vec3 _218;
-                    if (_210 > _212)
+                    vec3 _213 = in_var_TEXCOORD2 - ViewParams.FogEye;
+                    vec3 _215 = ViewParams.FogBulbs[_165].xyz - ViewParams.FogEye;
+                    float _216 = length(_213);
+                    float _217 = length(_215);
+                    float _218 = isnan(0.001000000047497451305389404296875) ? _217 : (isnan(_217) ? 0.001000000047497451305389404296875 : max(_217, 0.001000000047497451305389404296875));
+                    vec3 _224;
+                    if (_216 > _218)
                     {
-                        _218 = _207 * (_212 / _210);
+                        _224 = _213 * (_218 / _216);
                     }
                     else
                     {
-                        _218 = _207;
+                        _224 = _213;
                     }
-                    vec3 _219 = _218 - _209;
-                    vec3 _222 = _209 / vec3(-_212);
-                    float _223 = dot(_219, _222);
-                    if (_223 < (-ViewParams.FogBulbs[_159].w))
+                    vec3 _225 = _224 - _215;
+                    vec3 _228 = _215 / vec3(-_218);
+                    float _229 = dot(_225, _228);
+                    if (_229 < (-ViewParams.FogBulbs[_165].w))
                     {
-                        _238 = 0.0;
+                        _244 = 0.0;
                         break;
                     }
-                    vec3 _231 = _219 - (_222 * (isnan(0.0) ? _223 : (isnan(_223) ? 0.0 : max(_223, 0.0))));
-                    _238 = ViewParams.FogBulbs[_162].w * clamp(1.0 - (dot(_231, _231) / (ViewParams.FogBulbs[_159].w * ViewParams.FogBulbs[_159].w)), 0.0, 1.0);
+                    vec3 _237 = _225 - (_228 * (isnan(0.0) ? _229 : (isnan(_229) ? 0.0 : max(_229, 0.0))));
+                    _244 = ViewParams.FogBulbs[_168].w * clamp(1.0 - (dot(_237, _237) / (ViewParams.FogBulbs[_165].w * ViewParams.FogBulbs[_165].w)), 0.0, 1.0);
                     break;
                 } while(false);
-                _239 = _238;
+                _245 = _244;
             }
             else
             {
-                float _199;
+                float _205;
                 do
                 {
-                    vec3 _175 = in_var_TEXCOORD2 - ViewParams.FogEye;
-                    float _176 = length(_175);
-                    float _177 = isnan(0.001000000047497451305389404296875) ? _176 : (isnan(_176) ? 0.001000000047497451305389404296875 : max(_176, 0.001000000047497451305389404296875));
-                    vec3 _179 = ViewParams.FogBulbs[_159].xyz - ViewParams.FogEye;
-                    float _182 = dot(_179, _175 / vec3(_177));
-                    float _188 = (ViewParams.FogBulbs[_159].w * ViewParams.FogBulbs[_159].w) - (dot(_179, _179) - (_182 * _182));
-                    if (_188 <= 0.0)
+                    vec3 _181 = in_var_TEXCOORD2 - ViewParams.FogEye;
+                    float _182 = length(_181);
+                    float _183 = isnan(0.001000000047497451305389404296875) ? _182 : (isnan(_182) ? 0.001000000047497451305389404296875 : max(_182, 0.001000000047497451305389404296875));
+                    vec3 _185 = ViewParams.FogBulbs[_165].xyz - ViewParams.FogEye;
+                    float _188 = dot(_185, _181 / vec3(_183));
+                    float _194 = (ViewParams.FogBulbs[_165].w * ViewParams.FogBulbs[_165].w) - (dot(_185, _185) - (_188 * _188));
+                    if (_194 <= 0.0)
                     {
-                        _199 = 0.0;
+                        _205 = 0.0;
                         break;
                     }
-                    float _192 = sqrt(_188);
-                    float _193 = _182 + _192;
-                    float _195 = _182 - _192;
-                    float _197 = (isnan(_177) ? _193 : (isnan(_193) ? _177 : min(_193, _177))) - (isnan(0.0) ? _195 : (isnan(_195) ? 0.0 : max(_195, 0.0)));
-                    _199 = isnan(0.0) ? _197 : (isnan(_197) ? 0.0 : max(_197, 0.0));
+                    float _198 = sqrt(_194);
+                    float _199 = _188 + _198;
+                    float _201 = _188 - _198;
+                    float _203 = (isnan(_183) ? _199 : (isnan(_199) ? _183 : min(_199, _183))) - (isnan(0.0) ? _201 : (isnan(_201) ? 0.0 : max(_201, 0.0)));
+                    _205 = isnan(0.0) ? _203 : (isnan(_203) ? 0.0 : max(_203, 0.0));
                     break;
                 } while(false);
-                _239 = _199 * ViewParams.FogBulbs[_162].w;
+                _245 = _205 * ViewParams.FogBulbs[_168].w;
             }
-            _152 = _151 + (vec4(ViewParams.FogBulbs[_162].xyz, 1.0) * _239);
+            _158 = _157 + (vec4(ViewParams.FogBulbs[_168].xyz, 1.0) * _245);
         }
-        bool _247 = ViewParams.FogBulbFormula == 1;
-        bool _252;
-        if (_247)
+        bool _253 = ViewParams.FogBulbFormula == 1;
+        bool _258;
+        if (_253)
         {
-            _252 = _151.w > 1.0;
+            _258 = _157.w > 1.0;
         }
         else
         {
-            _252 = false;
+            _258 = false;
         }
-        vec4 _260;
-        if (_252)
+        vec4 _266;
+        if (_258)
         {
-            vec3 _258 = _151.xyz / vec3(_151.w);
-            _260 = vec4(_258.x, _258.y, _258.z, _151.w);
+            vec3 _264 = _157.xyz / vec3(_157.w);
+            _266 = vec4(_264.x, _264.y, _264.z, _157.w);
         }
         else
         {
-            _260 = _151;
+            _266 = _157;
         }
-        vec4 _261 = clamp(_260, vec4(0.0), vec4(1.0));
-        float _266;
-        if (_247)
+        vec4 _267 = clamp(_266, vec4(0.0), vec4(1.0));
+        float _272;
+        if (_253)
         {
-            _266 = 0.0;
+            _272 = 0.0;
         }
         else
         {
-            _266 = _261.w;
+            _272 = _267.w;
         }
-        float _303;
-        float _304;
+        float _309;
+        float _310;
         if (ViewParams.FogDistanceFormula != 0)
         {
-            float _286;
+            float _292;
             if (ViewParams.FogDistanceFormula <= 2)
             {
-                _286 = dot(ViewParams.ViewProjection[3u], vec4(in_var_TEXCOORD2, 1.0));
+                _292 = dot(ViewParams.ViewProjection[3u], vec4(in_var_TEXCOORD2, 1.0));
             }
             else
             {
-                _286 = distance(in_var_TEXCOORD2, ViewParams.FogEye);
+                _292 = distance(in_var_TEXCOORD2, ViewParams.FogEye);
             }
-            float _292 = ViewParams.FogEnd - ViewParams.FogStart;
-            float _295 = clamp((_286 - ViewParams.FogStart) / (isnan(1.0) ? _292 : (isnan(_292) ? 1.0 : max(_292, 1.0))), 0.0, 1.0);
-            bool _296 = ViewParams.FogDistanceFormula == 1;
-            float _301;
-            if (_296)
+            float _298 = ViewParams.FogEnd - ViewParams.FogStart;
+            float _301 = clamp((_292 - ViewParams.FogStart) / (isnan(1.0) ? _298 : (isnan(_298) ? 1.0 : max(_298, 1.0))), 0.0, 1.0);
+            bool _302 = ViewParams.FogDistanceFormula == 1;
+            float _307;
+            if (_302)
             {
-                _301 = _266 + (_295 * 2.0);
+                _307 = _272 + (_301 * 2.0);
             }
             else
             {
-                _301 = _266;
+                _307 = _272;
             }
-            _303 = _296 ? 0.0 : _295;
-            _304 = _301;
+            _309 = _302 ? 0.0 : _301;
+            _310 = _307;
         }
         else
         {
-            _303 = 0.0;
-            _304 = _266;
+            _309 = 0.0;
+            _310 = _272;
         }
-        float _310;
+        float _316;
         if (ViewParams.FogFaceKind >= 2)
         {
-            float _308 = _304 - 1.0;
-            _310 = isnan(0.0) ? _308 : (isnan(_308) ? 0.0 : max(_308, 0.0));
+            float _314 = _310 - 1.0;
+            _316 = isnan(0.0) ? _314 : (isnan(_314) ? 0.0 : max(_314, 0.0));
         }
         else
         {
-            _310 = _304;
+            _316 = _310;
         }
-        vec3 _312 = _134 - vec3(_310);
-        bvec3 _587 = isnan(_312);
-        bvec3 _588 = isnan(vec3(0.0));
-        vec3 _589 = max(_312, vec3(0.0));
-        vec3 _590 = vec3(_587.x ? vec3(0.0).x : _589.x, _587.y ? vec3(0.0).y : _589.y, _587.z ? vec3(0.0).z : _589.z);
-        vec3 _315 = (_125.xyz * vec3(_588.x ? _312.x : _590.x, _588.y ? _312.y : _590.y, _588.z ? _312.z : _590.z)) + _132;
-        bool _320;
+        vec3 _318 = _135 - vec3(_316);
+        bvec3 _593 = isnan(_318);
+        bvec3 _594 = isnan(vec3(0.0));
+        vec3 _595 = max(_318, vec3(0.0));
+        vec3 _596 = vec3(_593.x ? vec3(0.0).x : _595.x, _593.y ? vec3(0.0).y : _595.y, _593.z ? vec3(0.0).z : _595.z);
+        vec3 _321 = (_126.xyz * vec3(_594.x ? _318.x : _596.x, _594.y ? _318.y : _596.y, _594.z ? _318.z : _596.z)) + _133;
+        bool _326;
         if (ViewParams.FogFaceKind != 1)
         {
-            _320 = ViewParams.FogFaceKind == 3;
+            _326 = ViewParams.FogFaceKind == 3;
         }
         else
         {
-            _320 = true;
+            _326 = true;
         }
-        vec3 _341;
-        if (!_247)
+        vec3 _347;
+        if (!_253)
         {
-            bool _328;
+            bool _334;
             if (ViewParams.FogFaceKind != 0)
             {
-                _328 = ViewParams.FogFaceKind == 1;
+                _334 = ViewParams.FogFaceKind == 1;
             }
             else
             {
-                _328 = true;
+                _334 = true;
             }
-            bool _333;
-            if (_320)
+            bool _339;
+            if (_326)
             {
-                _333 = ViewParams.FogBulbFormula == 3;
+                _339 = ViewParams.FogBulbFormula == 3;
             }
             else
             {
-                _333 = false;
+                _339 = false;
             }
-            float _337;
-            if (_333)
+            float _343;
+            if (_339)
             {
-                _337 = dot(_315, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
+                _343 = dot(_321, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
             }
             else
             {
-                _337 = float(_328);
+                _343 = float(_334);
             }
-            _341 = _315 + (_261.xyz * _337);
+            _347 = _321 + (_267.xyz * _343);
         }
         else
         {
-            _341 = _315;
+            _347 = _321;
         }
-        bool _342 = ViewParams.FogFaceKind == 0;
-        bool _347;
-        if (_320)
+        bool _348 = ViewParams.FogFaceKind == 0;
+        bool _353;
+        if (_326)
         {
-            _347 = ViewParams.FogDistanceFormula == 4;
-        }
-        else
-        {
-            _347 = false;
-        }
-        float _351;
-        if (_347)
-        {
-            _351 = dot(_341, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
+            _353 = ViewParams.FogDistanceFormula == 4;
         }
         else
         {
-            _351 = float(_342);
+            _353 = false;
         }
-        vec3 _356 = mix(_341, ViewParams.FogColor * _351, vec3(_303));
-        bool _360;
-        if (_247)
+        float _357;
+        if (_353)
         {
-            _360 = !_320;
+            _357 = dot(_347, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875));
         }
         else
         {
-            _360 = false;
+            _357 = float(_348);
         }
-        vec3 _372;
-        if (_360)
+        vec3 _362 = mix(_347, ViewParams.FogColor * _357, vec3(_309));
+        bool _366;
+        if (_253)
         {
-            vec3 _370;
-            if (_342)
+            _366 = !_326;
+        }
+        else
+        {
+            _366 = false;
+        }
+        vec3 _378;
+        if (_366)
+        {
+            vec3 _376;
+            if (_348)
             {
-                _370 = _261.xyz;
+                _376 = _267.xyz;
             }
             else
             {
-                _370 = vec3(0.0);
+                _376 = vec3(0.0);
             }
-            _372 = (_356 * (1.0 - _261.w)) + _370;
+            _378 = (_362 * (1.0 - _267.w)) + _376;
         }
         else
         {
-            _372 = _356;
+            _378 = _362;
         }
-        _373 = _372;
+        _379 = _378;
     }
     else
     {
-        _373 = (_125.xyz * _134) + _132;
+        _379 = (_126.xyz * _135) + _133;
     }
-    vec3 _469;
+    vec3 _475;
     do
     {
         if (ViewParams.BrushShape == 0)
         {
-            _469 = _373;
+            _475 = _379;
             break;
         }
-        vec2 _387 = in_var_TEXCOORD2.xz - ViewParams.BrushCenter.xz;
-        bool _388 = ViewParams.BrushShape == 1;
-        float _398;
-        if (_388)
+        vec2 _393 = in_var_TEXCOORD2.xz - ViewParams.BrushCenter.xz;
+        bool _394 = ViewParams.BrushShape == 1;
+        float _404;
+        if (_394)
         {
-            _398 = length(_387);
+            _404 = length(_393);
         }
         else
         {
-            float _393 = abs(_387.x);
-            float _395 = abs(_387.y);
-            _398 = isnan(_395) ? _393 : (isnan(_393) ? _395 : max(_393, _395));
+            float _399 = abs(_393.x);
+            float _401 = abs(_393.y);
+            _404 = isnan(_401) ? _399 : (isnan(_399) ? _401 : max(_399, _401));
         }
-        float _403 = ViewParams.GridLineWidth * gl_FragCoord.w;
-        float _404 = 2048.0 * _403;
-        float _405 = fwidth(_398);
-        vec3 _430 = mix(mix(_373, clamp(((_373 + ViewParams.BrushColor.xyz) - ((_373 * 2.0) * ViewParams.BrushColor.xyz)) + abs(_373 - ViewParams.BrushColor.xyz), vec3(0.0), vec3(1.0)), vec3(step(_398, ViewParams.BrushCenter.w) * ViewParams.BrushColor.w)), vec3(1.0), vec3(clamp(1.0 - ((abs(_398 - ViewParams.BrushCenter.w) / (isnan(0.001000000047497451305389404296875) ? _405 : (isnan(_405) ? 0.001000000047497451305389404296875 : max(_405, 0.001000000047497451305389404296875)))) / (isnan(0.001000000047497451305389404296875) ? _404 : (isnan(_404) ? 0.001000000047497451305389404296875 : max(_404, 0.001000000047497451305389404296875)))), 0.0, 1.0)));
-        vec3 _468;
+        float _409 = ViewParams.GridLineWidth * gl_FragCoord.w;
+        float _410 = 2048.0 * _409;
+        float _411 = fwidth(_404);
+        vec3 _436 = mix(mix(_379, clamp(((_379 + ViewParams.BrushColor.xyz) - ((_379 * 2.0) * ViewParams.BrushColor.xyz)) + abs(_379 - ViewParams.BrushColor.xyz), vec3(0.0), vec3(1.0)), vec3(step(_404, ViewParams.BrushCenter.w) * ViewParams.BrushColor.w)), vec3(1.0), vec3(clamp(1.0 - ((abs(_404 - ViewParams.BrushCenter.w) / (isnan(0.001000000047497451305389404296875) ? _411 : (isnan(_411) ? 0.001000000047497451305389404296875 : max(_411, 0.001000000047497451305389404296875)))) / (isnan(0.001000000047497451305389404296875) ? _410 : (isnan(_410) ? 0.001000000047497451305389404296875 : max(_410, 0.001000000047497451305389404296875)))), 0.0, 1.0)));
+        vec3 _474;
         if (ViewParams.BrushRotation >= 0.0)
         {
-            float _436 = ViewParams.BrushRotation * 0.0174532942473888397216796875;
-            float _437 = sin(_436);
-            float _438 = cos(_436);
-            float _440 = dot(_387, vec2(_437, _438));
-            float _444 = abs(dot(_387, vec2(-_438, _437)));
-            float _445 = fwidth(_444);
-            float _455;
-            if (_388)
+            float _442 = ViewParams.BrushRotation * 0.0174532942473888397216796875;
+            float _443 = sin(_442);
+            float _444 = cos(_442);
+            float _446 = dot(_393, vec2(_443, _444));
+            float _450 = abs(dot(_393, vec2(-_444, _443)));
+            float _451 = fwidth(_450);
+            float _461;
+            if (_394)
             {
-                _455 = ViewParams.BrushCenter.w;
+                _461 = ViewParams.BrushCenter.w;
             }
             else
             {
-                float _451 = abs(_437);
-                float _452 = abs(_438);
-                _455 = ViewParams.BrushCenter.w / (isnan(_452) ? _451 : (isnan(_451) ? _452 : max(_451, _452)));
+                float _457 = abs(_443);
+                float _458 = abs(_444);
+                _461 = ViewParams.BrushCenter.w / (isnan(_458) ? _457 : (isnan(_457) ? _458 : max(_457, _458)));
             }
-            float _460 = _403 * 1433.5999755859375;
-            _468 = mix(_430, vec3(1.0), vec3(clamp(1.0 - ((_444 / (isnan(0.001000000047497451305389404296875) ? _445 : (isnan(_445) ? 0.001000000047497451305389404296875 : max(_445, 0.001000000047497451305389404296875)))) / (isnan(0.001000000047497451305389404296875) ? _460 : (isnan(_460) ? 0.001000000047497451305389404296875 : max(_460, 0.001000000047497451305389404296875)))), 0.0, 1.0) * (step(0.0, _440) * step(_440, isnan(1024.0) ? _455 : (isnan(_455) ? 1024.0 : max(_455, 1024.0))))));
+            float _466 = _409 * 1433.5999755859375;
+            _474 = mix(_436, vec3(1.0), vec3(clamp(1.0 - ((_450 / (isnan(0.001000000047497451305389404296875) ? _451 : (isnan(_451) ? 0.001000000047497451305389404296875 : max(_451, 0.001000000047497451305389404296875)))) / (isnan(0.001000000047497451305389404296875) ? _466 : (isnan(_466) ? 0.001000000047497451305389404296875 : max(_466, 0.001000000047497451305389404296875)))), 0.0, 1.0) * (step(0.0, _446) * step(_446, isnan(1024.0) ? _461 : (isnan(_461) ? 1024.0 : max(_461, 1024.0))))));
         }
         else
         {
-            _468 = _430;
+            _474 = _436;
         }
-        _469 = _468;
+        _475 = _474;
         break;
     } while(false);
-    vec3 _529;
+    vec3 _535;
     do
     {
-        int _475 = int(roundEven(ViewParams.DofColorStrength.w));
-        if (_475 == 0)
+        int _481 = int(roundEven(ViewParams.DofColorStrength.w));
+        if (_481 == 0)
         {
-            _529 = _469;
+            _535 = _475;
             break;
         }
-        float _482 = length(ViewParams.DofDirectionDistance.xyz);
-        if (_482 <= 9.9999997473787516355514526367188e-05)
+        float _488 = length(ViewParams.DofDirectionDistance.xyz);
+        if (_488 <= 9.9999997473787516355514526367188e-05)
         {
-            _529 = _469;
+            _535 = _475;
             break;
         }
-        vec3 _487 = ViewParams.DofDirectionDistance.xyz / vec3(_482);
-        float _496 = dot(in_var_TEXCOORD2 - (ViewParams.DofCenterRange.xyz + (_487 * ViewParams.DofDirectionDistance.w)), _487);
-        float _514;
-        if (_475 == 2)
+        vec3 _493 = ViewParams.DofDirectionDistance.xyz / vec3(_488);
+        float _502 = dot(in_var_TEXCOORD2 - (ViewParams.DofCenterRange.xyz + (_493 * ViewParams.DofDirectionDistance.w)), _493);
+        float _520;
+        if (_481 == 2)
         {
-            if (_496 >= 0.0)
+            if (_502 >= 0.0)
             {
-                _529 = _469;
+                _535 = _475;
                 break;
             }
-            _514 = -_496;
+            _520 = -_502;
         }
         else
         {
-            float _509;
-            if (_475 == 3)
+            float _515;
+            if (_481 == 3)
             {
-                if (_496 <= 0.0)
+                if (_502 <= 0.0)
                 {
-                    _529 = _469;
+                    _535 = _475;
                     break;
                 }
-                _509 = _496;
+                _515 = _502;
             }
             else
             {
-                _509 = abs(_496);
+                _515 = abs(_502);
             }
-            _514 = _509;
+            _520 = _515;
         }
-        float _519 = clamp(_514 / (isnan(1.0) ? ViewParams.DofCenterRange.w : (isnan(ViewParams.DofCenterRange.w) ? 1.0 : max(ViewParams.DofCenterRange.w, 1.0))), 0.0, 1.0);
-        if (_519 <= 0.0)
+        float _525 = clamp(_520 / (isnan(1.0) ? ViewParams.DofCenterRange.w : (isnan(ViewParams.DofCenterRange.w) ? 1.0 : max(ViewParams.DofCenterRange.w, 1.0))), 0.0, 1.0);
+        if (_525 <= 0.0)
         {
-            _529 = _469;
+            _535 = _475;
             break;
         }
-        _529 = _469 * mix(vec3(1.0), ViewParams.DofColorStrength.xyz, vec3(_519));
+        _535 = _475 * mix(vec3(1.0), ViewParams.DofColorStrength.xyz, vec3(_525));
         break;
     } while(false);
-    out_var_SV_Target = vec4(_529, _125.w);
+    out_var_SV_Target = vec4(_535, _126.w);
 }

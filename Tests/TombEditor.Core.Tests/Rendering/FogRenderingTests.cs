@@ -240,6 +240,41 @@ public sealed class FogRenderingTests
 #if !WINDOWS
     [TestCategory("Vulkan")]
 #endif
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void ASelectedObjectShowsItsSelectionInTheFog(TRVersion.Game version)
+    {
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry()) { FinishesObjectLight = true };
+        using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
+
+        foreach (Face face in new[] { Face.Object, Face.AdditiveObject, Face.LitObject })
+        {
+            Room room = CreateRoom(version, face, light: 1.75f);
+            AddBulb(room, 2048.0f, radius: 1.2f, new Vector3(1.0f, 0.5f, 0.0f)).Intensity = 2.0f;
+            ArcBallCamera camera = CreateCamera(room);
+            SceneFog? fog = SceneFog.Create(room.Level, false, GetScript(version, 0.0f, 4.0f), s_all, camera.GetPosition(), isGameView: true);
+            PositionBasedObjectInstance selected = room.Objects.OfType<PositionBasedObjectInstance>().Single(static instance => instance is MoveableInstance or StaticInstance);
+
+            Assert.IsNotNull(fog);
+            Vector3 plain = Pixel(Draw(room, camera, surface, renderer, fog, showRoomLights: true), 34, 36);
+            Vector3 withoutFog = Pixel(Draw(room, camera, surface, renderer, null, showRoomLights: true, selected: selected), 34, 36);
+            Vector3 withFog = Pixel(Draw(room, camera, surface, renderer, fog, showRoomLights: true, selected: selected), 34, 36);
+
+            Assert.AreNotEqual(plain, withFog, $"{face}");
+            Assert.AreEqual(withoutFog, withFog, $"{face}");
+        }
+
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
     public void WhatTheEditorDrawsHasNoFog()
     {
         using var device = CreateDevice();
@@ -342,11 +377,12 @@ public sealed class FogRenderingTests
         return eye + (direction * ((room.WorldPos.Y + height - eye.Y) / direction.Y));
     }
 
-    private static byte[] Draw(Room room, ArcBallCamera camera, OffscreenSurface surface, LevelRenderer renderer, SceneFog? fog, bool showHorizon = false, bool showRooms = true, RectangleInt2? highlight = null, bool showRoomLights = false)
+    private static byte[] Draw(Room room, ArcBallCamera camera, OffscreenSurface surface, LevelRenderer renderer, SceneFog? fog, bool showHorizon = false, bool showRooms = true, RectangleInt2? highlight = null, bool showRoomLights = false, PositionBasedObjectInstance? selected = null)
     {
         var scene = new RenderScene(room.Level, camera, new System.Drawing.Size(ImageSize, ImageSize), camera.GetViewProjectionMatrix(ImageSize, ImageSize), room,
             default, highlight ?? new RectangleInt2(-1, -1, -1, -1), default, new SectorColoringInfo(new ColorScheme()), false, false, false, false,
-            true, true, true, true, false, false, showHorizon, EditorMode.Lighting, 0.0f, cameraPreview: true, showRealTintForObjects: true, showRoomLightsOnObjects: showRoomLights, fog: fog);
+            true, true, true, true, false, false, showHorizon, EditorMode.Lighting, 0.0f, cameraPreview: true, showRealTintForObjects: true, showRoomLightsOnObjects: showRoomLights,
+            highlighted: selected is null ? null : HighlightedObjects.Create(selected), selectionTint: new Vector4(1.0f, 0.0f, 0.0f, 1.0f), fog: fog);
 
         return surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, showRooms ? [room] : []));
     }

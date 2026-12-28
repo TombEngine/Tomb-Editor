@@ -58,6 +58,11 @@ struct VsIn
 #endif
 };
 
+#ifdef LEVEL_OBJECT
+// Layer bit that the vertex shader passes on: the instance is selected, so it has no fog.
+static const uint SelectedOut = 0x20000000u;
+#endif
+
 struct VsOut
 {
     float4 PositionCS : SV_Position;
@@ -110,6 +115,10 @@ VsOut vs_main(VsIn input)
     // Keep the alpha-test bit only for eligible faces of opted-in imported instances.
     if (input.NormalTint.x == 0.0)
         o.Layer &= ~0x40000000u;
+
+    // The tint of a selected instance has an alpha of 2.0.
+    if (tint.a > 1.5)
+        o.Layer |= SelectedOut;
 #endif
     return o;
 }
@@ -125,7 +134,7 @@ float4 ps_main(VsOut input) : SV_Target
 {
     // The high bit distinguishes imported faces from WAD faces in mixed batches.
 #ifdef LEVEL_OBJECT
-    uint layer = input.Layer & 0x3fffffffu;
+    uint layer = input.Layer & 0x1fffffffu;
 #else
     uint layer = input.Layer & 0x7fffffffu;
 #endif
@@ -142,7 +151,7 @@ float4 ps_main(VsOut input) : SV_Target
     float3 rgb = sampled.rgb * min(input.Color.rgb, 1.0) + highlight;
 #ifdef LEVEL_OVERLAYS
     [branch]
-    if (HasFog())
+    if (HasFog() && (input.Layer & SelectedOut) == 0)
         rgb = ShadeInFog(sampled.rgb, input.Color.rgb, input.WorldPosition, FogFaceKind);
 
     ApplyBrushOverlay(rgb, sampled.a, false, input.PositionCS, input.WorldPosition, GridLineWidth);

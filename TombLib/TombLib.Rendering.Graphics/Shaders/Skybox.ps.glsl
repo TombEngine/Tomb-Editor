@@ -50,7 +50,7 @@ layout(location = 0) out vec4 out_var_SV_Target;
 
 void main()
 {
-    vec4 _76 = texture(SPIRV_Cross_CombinedAtlasAtlasSamp, vec3(in_var_TEXCOORD0, float(in_var_TEXCOORD1 & 1073741823u)));
+    vec4 _76 = texture(SPIRV_Cross_CombinedAtlasAtlasSamp, vec3(in_var_TEXCOORD0, float(in_var_TEXCOORD1 & 536870911u)));
     bool _84;
     if ((in_var_TEXCOORD1 & 2147483648u) != 0u)
     {
