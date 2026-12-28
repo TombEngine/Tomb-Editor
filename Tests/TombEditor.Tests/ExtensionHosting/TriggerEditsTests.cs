@@ -194,6 +194,8 @@ public sealed class TriggerEditsTests
             ([new AddTrigger(hall, s_sector, plain with { Type = (LevelTriggerType)99 })], 0, "The level has no triggers of the type '99'."),
             ([new AddTrigger(hall, s_sector, plain with { TargetType = LevelTriggerTargetType.VolumeEvent, Target = "Fire" })], 0, "A trigger of this type cannot have the target type 'VolumeEvent' in this level."),
             ([new AddTrigger(hall, new SectorArea(18, 3, 3, 1), plain)], 0, "The room has 20 by 20 sectors, and this one is outside of it."),
+            ([new AddTrigger(hall, new SectorArea(3, 3, int.MaxValue, 1), plain)], 0, "The room has 20 by 20 sectors, and this one is outside of it."),
+            ([new ChangeTrigger(toWolf) { Area = new SectorArea(1, 6, 1, int.MaxValue) }], 0, "The room has 8 by 10 sectors, and this one is outside of it."),
             ([new AddTrigger(hall, new SectorArea(3, 3, 0, 1), plain)], 0, "The room has 20 by 20 sectors, and this one is outside of it."),
             ([new DeleteObject(wolf), new AddTrigger(hall, s_sector, plain)], 1, "The edit deletes what the trigger points at."),
             ([new ChangeTrigger(toBear) { Values = plain }, new DeleteRoom(hall) { WithPortals = true, WithTriggers = true }], 0, "The edit deletes what the trigger points at."),

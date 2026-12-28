@@ -465,11 +465,7 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
     private PortalAdditionPlan CheckPortal(AddPortal added, Room room, Room target, RoomDrafts drafts)
     {
         Room draft = drafts.Get(room);
-        SectorArea sectors = added.Area;
-        var area = new RectangleInt2(sectors.X, sectors.Z, sectors.X + sectors.Width - 1, sectors.Z + sectors.Length - 1);
-
-        if (sectors.Width < 1 || sectors.Length < 1 || !draft.LocalArea.Contains(area))
-            throw refusals.Create("SectorOutside", draft.NumXSectors, draft.NumZSectors);
+        RectangleInt2 area = refusals.CheckArea(added.Area, draft);
 
         if (draft.CornerSelected(area))
             throw refusals.Create("PortalCorner");

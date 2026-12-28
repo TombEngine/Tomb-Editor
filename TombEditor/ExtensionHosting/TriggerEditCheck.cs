@@ -74,12 +74,7 @@ internal sealed class TriggerEditCheck(LevelSession session, LevelEditRefusals r
         });
 
         RectangleInt2 CheckArea(SectorArea sectors, Room room)
-        {
-            Room draft = drafts?.Get(room) ?? room;
-            var area = new RectangleInt2(sectors.X, sectors.Z, sectors.X + sectors.Width - 1, sectors.Z + sectors.Length - 1);
-
-            return sectors.Width >= 1 && sectors.Length >= 1 && draft.LocalArea.Contains(area) ? area : throw refusals.Create("SectorOutside", draft.NumXSectors, draft.NumZSectors);
-        }
+            => refusals.CheckArea(sectors, drafts?.Get(room) ?? room);
     }
 
     private void CheckTargets(TriggerState state, LostTargets lost)

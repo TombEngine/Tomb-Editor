@@ -81,6 +81,7 @@ public sealed class RoomEditsTests
             ("portal to itself", [new AddPortal(flipped, PortalSide.Floor, new SectorArea(5, 5, 1, 1), attic)], "A portal cannot lead to its own room."),
             ("portal outside", [new AddPortal(hall, PortalSide.Floor, new SectorArea(9, 9, 1, 12), cellar)], "The room has 20 by 20 sectors, and this one is outside of it."),
             ("portal of nothing", [new AddPortal(hall, PortalSide.Floor, new SectorArea(9, 9, 0, 1), cellar)], "The room has 20 by 20 sectors, and this one is outside of it."),
+            ("portal past the last number", [new AddPortal(hall, PortalSide.Floor, new SectorArea(9, 9, int.MaxValue, 1), cellar)], "The room has 20 by 20 sectors, and this one is outside of it."),
             ("portal in a corner", [new AddPortal(hall, PortalSide.East, new SectorArea(19, 0, 1, 3), next)], "A portal cannot be on a corner of a room."),
             ("portal away from the room", [new AddPortal(hall, PortalSide.Floor, new SectorArea(5, 9, 3, 3), cellar)], "The rooms do not meet at these sectors on this side."),
             ("portal at another side", [new AddPortal(hall, PortalSide.Ceiling, new SectorArea(9, 9, 1, 1), cellar)], "The rooms do not meet at these sectors on this side."),
