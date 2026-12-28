@@ -32,6 +32,10 @@ public sealed class ViewportGestureStateTests
     private const uint RightDown = 0x0204;
     private const uint RightUp = 0x0205;
     private const uint KillFocus = 0x0008;
+    private const int CaptureChanged = 0x0215;
+
+    // What was running when the view lost the capture of the mouse, for the message of a test that fails.
+    private static string s_captureLoss = string.Empty;
 
     [TestMethod]
     [DataRow(EditorMode.Geometry, EditorToolType.Selection, false, true, DisplayName = "A selection of sectors")]
@@ -259,13 +263,13 @@ public sealed class ViewportGestureStateTests
 
         Send(panel, MouseMove, 1, At(panel, room, added, 2));
         Assert.AreEqual(height, room.Sectors[added, 2].Floor.XnZn);
-        Assert.IsTrue(panel.IsGestureRunning);
+        Assert.IsTrue(panel.IsGestureRunning, s_captureLoss);
         Send(panel, LeftUp, 0, At(panel, room, added, 2));
     });
 
     // Without the focus or the capture of the mouse, the view takes the moves for ones without a button.
     private static void AssertHoldsThePointer(LevelPanel panel, string when)
-        => Assert.AreEqual("gesture True, focus True, capture True", $"gesture {panel.IsGestureRunning}, focus {panel.Focused}, capture {panel.Capture}", when);
+        => Assert.AreEqual("gesture True, focus True, capture True", $"gesture {panel.IsGestureRunning}, focus {panel.Focused}, capture {panel.Capture}", when + s_captureLoss);
 
     private static int CountObjects(Level level)
         => level.ExistingRooms.Sum(static room => room.Objects.Count);
@@ -287,6 +291,12 @@ public sealed class ViewportGestureStateTests
         using LevelPanel panel = ViewportRig.CreatePanel(rig);
         using IDisposable window = ViewportRig.Show(panel);
         using var keys = new PostedKeys();
+
+        // What the new window still has to do would otherwise be done in the middle of a press, as soon as the program waits for another thread there.
+        ShownView.Pump();
+        s_captureLoss = string.Empty;
+        panel.MessageHook += NoteCaptureLoss;
+
         Room room = rig.Handles.Hall;
 
         keys.Hold();
@@ -313,6 +323,14 @@ public sealed class ViewportGestureStateTests
         Send(panel, MouseMove, 0, At(panel, room, 2, 2));
         test(rig.Workspace, panel, keys);
     });
+
+    private static nint NoteCaptureLoss(nint window, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message == CaptureChanged)
+            s_captureLoss += $"\nThe capture went to the window {lParam:x}:\n{Environment.StackTrace}";
+
+        return 0;
+    }
 
     private static nint At(LevelPanel panel, Room room, int x, int z)
         => At(panel, room.WorldPos + new Vector3((x + 0.4f) * Level.SectorSizeUnit, 0.0f, (z + 0.4f) * Level.SectorSizeUnit));
