@@ -94,6 +94,8 @@ Tomb Editor - new features:
  * Added "Check for updates" to the Help menu.
 
 Tomb Editor - changes and improvements:
+ * Improved building and opening large levels: building is much faster, opening is faster, and the built level is the same.
+ * Improved memory use: a closed level leaves the memory soon after another one is opened.
  * Improved lighting of large rooms: it is faster, and an edit only calculates the lights that it can reach.
  * Improved the node editor: copy and paste between volume and global events, Ctrl+mouse wheel zoom, and nodes stay on the canvas.
  * Improved the toolbar: the button for fly mode stays pressed while fly mode is on.

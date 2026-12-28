@@ -19,6 +19,8 @@ is here; changes that only an agent sees are summed up at the end.
 | Tomb Editor | behaves differently | Panels could be made so small that their controls were cut off | A splitter stops at the smallest useful size. If the window is too small for all panels, a panel scrolls. The left column is 290 wide instead of 286 |
 | Tomb Editor | looks different | Text in the 3D view was heavier and spaced differently | Weight, spacing and line height as in the classic editor; labels no longer cover each other's text |
 | Tomb Editor | new (speed) | A light or sector edit in lighting mode lit the whole room again on one core | Only the part the light reaches, on all cores. The colors are the same |
+| Tomb Editor | new (speed) | Building a large level took long, most of it to search the textures of the faces, and opening one read its files one kind after another and made a color palette of every texture | Building is much faster, opening is faster, and the built level is the same. Generated level, Linux: a large TRNG level builds in 6 s instead of 26 s and opens in 1.3 s instead of 2.5 s, a large TombEngine level builds in 7 s instead of 21 s and opens in 1.3 s instead of 4.7 s |
+| Tomb Editor | fix (memory) | A closed level could stay in memory, with its wads and textures, until a tool of the 3D view was used again | It leaves the memory soon after the next level is open |
 | Tomb Editor | new | - | New compile warnings, see "Old levels" |
 | WadTool | behaves differently | In the static editor, "Y min" held the top of a box and "Y max" the bottom | "Y min" is always the lowest value, as for X and Z |
 | All | behaves differently | Closing a question with X or Alt+F4 counted as "yes, go on" | It counts as No or Cancel |
@@ -307,6 +309,7 @@ A level compiles as before, with these exceptions:
 | --- | --- | --- |
 | fix (Tomb Engine) | A trigger that runs an event set that no longer exists could run the triggers of another sector, for example "finish level" | The sector gets no trigger; the warning is the same as before |
 | fix (TR4, Tomb Engine) | A wall textured with a group tool from an animated frame did not animate, or not in step | All parts animate in step |
+| fix | In a build that animates the parts of an animated texture from a group tool, a part could lie turned to another side in the game and with "Animate textures", by a quarter with a texture just as it is selected on the texture map | The part lies as in the editor, however its texture is turned or mirrored, on ceilings and on both sides of a face too. Whole frames were always right. Build the level again |
 | fix (TR4, TR5, TRNG) | A scrolling texture stood still on a triangle whose texture was turned in the editor, while the faces around it scrolled | It scrolls |
 | fix (TR4, TR5, TRNG) | Triangles of merged statics, imported geometry and objects, and the back of double-sided triangles, could show a scrolling texture turned to the wrong side | They show it as in the editor |
 | fix | A picture at the right or lower edge of its image that a group tool spread over several faces could be black on some faces, or show another texture, for example 64 x 64 pixels over 7 sectors. The same happened to parts of animated frames | All faces show their part |
