@@ -83,7 +83,8 @@ public static class TombEditorServiceCollectionExtensions
     /// the 3D view and the requests to the views of the program; the repair of the selection (<c>AddTombEditorSelectionRepair</c>), the way to rooms and objects
     /// (<c>AddTombEditorRoomNavigation</c>), the level document, the watcher of the level files
     /// (<see cref="AddTombEditorLevelFileWatcher"/>), the undo history
-    /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>) and the lighting of the rooms
+    /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>), the list of the problems
+    /// (<c>AddTombEditorLevelProblems</c>) and the lighting of the rooms
     /// (<c>AddTombEditorLighting</c>) of each level session, and the announcer of applied settings (<c>AddTombEditorSettingsAnnouncer</c>). <see cref="AddTombEditor"/> registers them
     /// for the program; a test that needs no command host is content with them.
     /// </summary>
@@ -104,6 +105,7 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorLevelFileWatcher()
             .AddTombEditorUndo()
             .AddTombEditorStatistics()
+            .AddTombEditorLevelProblems()
             .AddTombEditorLighting()
             .AddTombEditorSettingsAnnouncer()
             .AddTombEditorRooms()

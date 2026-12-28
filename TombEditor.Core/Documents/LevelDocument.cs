@@ -45,6 +45,9 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     }
 
     /// <inheritdoc/>
+    public event Action? Changed;
+
+    /// <inheritdoc/>
     public Level Level => _session.Level;
 
     /// <inheritdoc/>
@@ -169,10 +172,13 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
 
         Interlocked.Increment(ref _changeNumber);
 
-        if (value == _hasUnsavedChanges)
-            return;
+        if (value != _hasUnsavedChanges)
+        {
+            _hasUnsavedChanges = value;
+            _messenger.Send(new UnsavedChangesChangedMessage(!value, value));
+        }
 
-        _hasUnsavedChanges = value;
-        _messenger.Send(new UnsavedChangesChangedMessage(!value, value));
+        if (value)
+            Changed?.Invoke();
     }
 }

@@ -1,0 +1,223 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using System.Numerics;
+using TestSupport;
+using TombEditor.Composition;
+using TombEditor.Documents;
+using TombEditor.LevelProblems;
+using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombEditor.Settings;
+using TombEditor.Tests.Infrastructure;
+using TombEditor.Viewport;
+using TombLib;
+using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Checks;
+
+namespace TombEditor.Tests.LevelProblems;
+
+/// <summary>
+/// The list of the problems of a level session: empty until the checks are asked to run, kept when a run is cancelled, outdated from the first change of the level after a run began, and gone with its level; and the way
+/// to a problem, also when its object, its sector or its room is gone.
+/// </summary>
+[TestClass]
+public sealed class LevelProblemListTests
+{
+    [TestMethod]
+    public void ALevelIsNotCheckedBeforeItIsAskedFor_AndACheckFindsItsProblems()
+    {
+        using var rig = new Rig();
+
+        Assert.IsNull(rig.Problems.Findings);
+        Assert.IsFalse(rig.Problems.IsOutdated);
+
+        List<string> started = [];
+        rig.Problems.Check(check => started.Add(check.Id));
+
+        CollectionAssert.AreEqual(rig.Problems.Checks.Select(static check => check.Id).ToArray(), started);
+        CollectionAssert.Contains(rig.Problems.Findings!.Select(static finding => finding.Check).ToArray(), LaraCheck.CheckId);
+        Assert.AreEqual(1, rig.Announced.Count);
+        Assert.IsFalse(rig.Problems.IsOutdated);
+    }
+
+    [TestMethod]
+    public void TheChecksOfTheEditorAreAllButTheOneThatCanCallAGoodLevelImpossible()
+    {
+        using var rig = new Rig();
+
+        CollectionAssert.AreEqual(LevelChecks.All.Where(static check => check.Id != PlayabilityCheck.CheckId).ToArray(), rig.Problems.Checks.ToArray());
+    }
+
+    [TestMethod]
+    public void TheFirstChangeAfterACheckMakesTheListOutdated_AndASaveDoesNot()
+    {
+        using var rig = new Rig();
+
+        rig.Document.MarkChanged();
+        rig.Problems.Check();
+        rig.Document.MarkSaved();
+
+        Assert.IsFalse(rig.Problems.IsOutdated);
+        Assert.AreEqual(1, rig.Announced.Count);
+
+        rig.Document.Announce(new RoomGeometryChangedMessage(rig.Room));
+        rig.Document.Announce(new RoomGeometryChangedMessage(rig.Room));
+
+        Assert.IsTrue(rig.Problems.IsOutdated);
+        Assert.IsNotNull(rig.Problems.Findings, "What was found stays in the list.");
+        Assert.AreEqual(2, rig.Announced.Count, "The second change tells nothing new.");
+
+        rig.Problems.Check();
+
+        Assert.IsFalse(rig.Problems.IsOutdated);
+    }
+
+    [TestMethod]
+    public void AChangeWhileTheChecksRunMakesTheirListOutdated()
+    {
+        using var rig = new Rig();
+
+        rig.Problems.Check(check =>
+        {
+            if (check.Id == SoundCheck.CheckId)
+                rig.Document.MarkChanged();
+        });
+
+        Assert.IsTrue(rig.Problems.IsOutdated);
+    }
+
+    [TestMethod]
+    public void ACancelledCheckLeavesTheListAsItWas()
+    {
+        using var rig = new Rig();
+        rig.Problems.Check();
+        IReadOnlyList<LevelFinding>? before = rig.Problems.Findings;
+
+        Assert.ThrowsException<OperationCanceledException>(() => rig.Problems.Check(null, new CancellationToken(canceled: true)));
+
+        Assert.AreSame(before, rig.Problems.Findings);
+        Assert.AreEqual(1, rig.Announced.Count);
+    }
+
+    [TestMethod]
+    public void AnotherLevelStartsUnchecked_AndTheListOfTheClosedOneSaysNothingMore()
+    {
+        using var rig = new Rig();
+        ILevelProblemList closed = rig.Problems;
+        closed.Check();
+
+        rig.Open(Level.CreateSimpleLevel());
+        closed.Check();
+
+        Assert.IsNull(rig.Problems.Findings);
+        Assert.AreEqual(1, rig.Announced.Count);
+    }
+
+    [TestMethod]
+    public void TheProblemOfAnObjectSelectsIt_AndShowsTheSectorWhereItIsNow()
+    {
+        using var rig = new Rig();
+        var camera = new CameraInstance { Position = Center(2, 3) };
+        rig.Other.AddObject(rig.Level, camera);
+        LevelFinding finding = Finding(rig.Other, new VectorInt2(2, 3)) with { Object = camera };
+
+        camera.Position = Center(4, 5);
+
+        Assert.IsTrue(rig.Navigation.GoTo(finding));
+        Assert.AreSame(rig.Other, rig.Selection.Room);
+        Assert.AreSame(camera, rig.Selection.Object);
+        Assert.AreEqual("sector 4 5", rig.View.Requests.Last());
+    }
+
+    [TestMethod]
+    public void TheProblemOfAnObjectThatIsGoneSelectsItsSector_AndOfASectorThatIsGoneTheRoom()
+    {
+        using var rig = new Rig();
+        var camera = new CameraInstance { Position = Center(2, 3) };
+        rig.Other.AddObject(rig.Level, camera);
+        LevelFinding finding = Finding(rig.Other, new VectorInt2(2, 3)) with { Object = camera };
+        rig.Other.RemoveObject(rig.Level, camera);
+
+        Assert.IsTrue(rig.Navigation.GoTo(finding));
+        Assert.IsNull(rig.Selection.Object);
+        Assert.AreEqual((new VectorInt2(2, 3), new VectorInt2(2, 3)), (rig.Selection.Sectors.Start, rig.Selection.Sectors.End));
+        Assert.AreEqual("sector 2 3", rig.View.Requests.Last());
+
+        rig.Selection.ClearSectors();
+
+        Assert.IsTrue(rig.Navigation.GoTo(Finding(rig.Other, new VectorInt2(2, 300))));
+        Assert.IsFalse(rig.Selection.Sectors.Valid);
+        Assert.AreEqual("reset False", rig.View.Requests.Last());
+    }
+
+    [TestMethod]
+    public void AProblemOfTheLevelOrOfARoomThatIsGoneHasNoPlace()
+    {
+        using var rig = new Rig();
+        Room deleted = rig.Other;
+        rig.Level.Rooms[Array.IndexOf(rig.Level.Rooms, deleted)] = null;
+
+        Assert.IsFalse(rig.Navigation.GoTo(Finding(null, null)));
+        Assert.IsFalse(rig.Navigation.GoTo(Finding(deleted, new VectorInt2(1, 1))));
+        Assert.AreSame(rig.Room, rig.Selection.Room);
+    }
+
+    private static LevelFinding Finding(Room? room, VectorInt2? sector)
+        => new("check", LevelFindingSeverity.Warning, room, sector, "Something is wrong.", null);
+
+    private static Vector3 Center(int x, int z)
+        => new((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit);
+
+    // A level of two rooms in a session of the registrations of the editor, with a 3D view attached to the camera requests.
+    private sealed class Rig : IDisposable
+    {
+        private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
+        private readonly ServiceProvider _services;
+
+        public Rig()
+        {
+            var services = new ServiceCollection();
+
+            services.AddSingleton(_settingsHost.Settings);
+            _services = services.AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport().AddTombEditorRoomNavigation()
+                .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorLevelProblems()
+                .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+            _ = _services.GetRequiredService<CameraRequests>().Attach(View);
+            _services.GetRequiredService<IMessenger>().Register<Rig, LevelProblemsChangedMessage>(this, static (rig, message) => rig.Announced.Add(message));
+
+            Other = new Room(Level, Room.DefaultRoomDimensions, Room.DefaultRoomDimensions, Vector3.One, "Other");
+            Level.Rooms[1] = Other;
+            Open(Level);
+        }
+
+        public Level Level { get; } = Level.CreateSimpleLevel();
+
+        public Room Room => Level.Rooms[0];
+
+        public Room Other { get; }
+
+        public List<LevelProblemsChangedMessage> Announced { get; } = [];
+
+        public RecordingCameraView View { get; } = new();
+
+        public ILevelProblemList Problems => Get<ILevelProblemList>();
+
+        public LevelProblemNavigation Navigation => Get<LevelProblemNavigation>();
+
+        public ILevelDocument Document => Get<ILevelDocument>();
+
+        public ISelectionService Selection => Get<ISelectionService>();
+
+        public void Open(Level level)
+            => _ = _services.GetRequiredService<ILevelOpener>().Open(level);
+
+        public void Dispose()
+        {
+            _services.Dispose();
+            _settingsHost.Dispose();
+        }
+
+        private T Get<T>() where T : notnull
+            => _services.GetRequiredService<ILevelSessionHost>().Current!.Services.GetRequiredService<T>();
+    }
+}

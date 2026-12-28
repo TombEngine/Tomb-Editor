@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombEditor.Documents;
+using TombEditor.LevelProblems;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Navigation;
@@ -181,6 +182,23 @@ public static class TombEditorCoreServiceCollectionExtensions
         services.TryAddScoped<ILevelStatistics, LevelStatisticsService>();
 
         return services.AddStartedWithLevelSession<ILevelStatistics>();
+    }
+
+    /// <summary>
+    /// Registers the list of the problems of a level (<see cref="ILevelProblemList"/>) and the way to their places (<see cref="LevelProblemNavigation"/>), one of each per level session, so a new level starts
+    /// unchecked.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the documents of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/> and
+    /// <see cref="AddTombEditorDocuments"/>, and the way to the rooms (<see cref="AddTombEditorRoomNavigation"/>).
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorLevelProblems(this IServiceCollection services)
+    {
+        services.TryAddScoped<ILevelProblemList, LevelProblemList>();
+        services.TryAddScoped<LevelProblemNavigation>();
+
+        return services;
     }
 
     /// <summary>

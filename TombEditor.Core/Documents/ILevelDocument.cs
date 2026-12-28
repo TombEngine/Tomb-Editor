@@ -1,3 +1,4 @@
+using System;
 using TombEditor.Sessions;
 using TombLib.LevelData;
 
@@ -13,6 +14,11 @@ namespace TombEditor.Documents;
 /// </remarks>
 public interface ILevelDocument
 {
+    /// <summary>
+    /// Raised after each <see cref="MarkChanged"/>, on the thread of the change, for a service of the session that only wants to know that something changed. Who follows what changed hears the messages.
+    /// </summary>
+    event Action? Changed;
+
     /// <summary>Gets the level.</summary>
     Level Level { get; }
 
