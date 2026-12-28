@@ -7,6 +7,7 @@ using SoundTool.ExtensionHosting;
 using SoundTool.Extensions;
 using System;
 using TombLib.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Workbench.Wpf.Extensions;
@@ -41,6 +42,7 @@ public static class SoundToolExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IProgramActivity, OpenWindow>();
 
         services.AddExtensionHosting();
+        services.AddGameDataForExtensions();
         services.AddExtensionCommands(static provider =>
             [provider.GetRequiredService<SoundToolCommandContributor>(), provider.GetRequiredService<SoundToolUndoContributor>()], TextFieldKeys.LeaveFree);
         services.AddExtensionSurfaces();

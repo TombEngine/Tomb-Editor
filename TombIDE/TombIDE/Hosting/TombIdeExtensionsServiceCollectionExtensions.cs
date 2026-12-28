@@ -9,6 +9,7 @@ using TombIDE.Extensions;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombLib.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -52,6 +53,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<IProgramActivity, ShellActivity>();
 
 		services.AddExtensionHosting();
+		services.AddGameDataForExtensions();
 		services.AddExtensionCommands(static provider => [provider.GetRequiredService<ShellCommandContributor>()], TextFieldKeys.LeaveFree);
 		services.AddSingleton<ShortcutTexts>();
 		services.AddExtensionSurfaces();
