@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using TombEditor.Documents;
 using TombEditor.Notifications;
 using TombEditor.Rooms;
@@ -8,6 +9,10 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Texturing;
+using TombLib.Utils;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.CopyPaste;
 
@@ -18,14 +23,18 @@ namespace TombEditor.Commands.CopyPaste;
 /// <param name="history">The undo history of the level.</param>
 /// <param name="notifications">Shows messages to the user.</param>
 /// <param name="rebuild">Rebuilds the geometry of rooms.</param>
+/// <param name="text">The texts of the program, or <see langword="null"/> for the texts of a language service of its own.</param>
 internal sealed class SectorClipboard(
     LevelSession session,
     ISelectionService selection,
     ILevelDocument document,
     EditorUndoManager history,
     INotificationService notifications,
-    RoomRebuild rebuild)
+    RoomRebuild rebuild,
+    ILocalizationService? text = null)
 {
+    private readonly ILocalizationService _text = text ?? new LocalizationService();
+
     /// <summary>Copies the selected sectors, or tells the user that they are not a rectangle.</summary>
     /// <returns><see langword="true"/> when the clipboard holds them; only then may a cut flatten them.</returns>
     public bool TryCopySelected()
@@ -77,5 +86,46 @@ internal sealed class SectorClipboard(
             document.AnnounceRoomGeometryChange(neighbor);
 
         document.AnnounceRoomSectorPropertiesChange(room);
+    }
+
+    /// <summary>
+    /// Pastes only the textures of copied sectors, as one undo step, on the sectors where <see cref="Paste"/> puts the sectors, and on the border walls. The shape and the light of the room stay
+    /// as they are. A message tells how many faces were left out. A paste that changes nothing makes no undo step.
+    /// </summary>
+    /// <param name="data">The copied sectors.</param>
+    public void PasteTextures(SectorsClipboardData data)
+    {
+        if (selection.Room is not { } room)
+            return;
+
+        SectorSelection selected = selection.Sectors;
+        SectorRegion? within = selected.Empty || selected.Single ? null : selected.Region;
+        FaceTexturePlan plan = SectorTexturePaste.Plan(room, selected.Bounds.Start, within, data.GetDrawnFaces(session.Level.Settings.Textures));
+
+        if (plan.Writes.Count > 0)
+        {
+            history.PushGeometryChanged(room);
+            FaceTextureCopy.Apply(room, plan);
+            document.AnnounceRoomTextureChange(room);
+        }
+
+        if (Describe(plan) is { } message)
+            notifications.NotifyOrClear(message, PopupType.Info);
+    }
+
+    private string? Describe(FaceTexturePlan plan)
+    {
+        List<string> lines = [];
+
+        if (plan.NotDrawn > 0)
+            lines.Add(_text.Format("~TombEditor.PasteTextures.NotDrawn", plan.NotDrawn));
+
+        if (plan.WithoutTexture > 0)
+            lines.Add(_text.Format("~TombEditor.PasteTextures.WithoutTexture", plan.WithoutTexture));
+
+        if (plan.Writes.Count == 0 && lines.Count == 0)
+            lines.Add(_text["~TombEditor.PasteTextures.NothingChanged"]);
+
+        return lines.Count > 0 ? string.Join("\n", lines) : null;
     }
 }

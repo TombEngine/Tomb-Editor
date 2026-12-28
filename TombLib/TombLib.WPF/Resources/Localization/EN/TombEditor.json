@@ -93,6 +93,7 @@
             "Cut": "Cut",
             "Copy": "Copy",
             "Paste": "Paste",
+            "PasteTextures": "Paste textures only",
             "StampObject": "Stamp object",
             "Delete": "Delete",
             "SelectAll": "Select all",
@@ -1646,6 +1647,15 @@
         "TextureOutside": "A corner of the texture is outside of the picture, which is {0} by {1} pixels large.",
         "TextureEmpty": "The part of the texture has no area."
     },
+    "PasteTextures": {
+        "NotInMap": "Textures cannot be pasted in the 2D map. Go to another view and select sectors.",
+        "NoSectors": "Clipboard contains no sector data. Copy sectors first.",
+        "NoSelection": "Select sectors to paste textures.",
+        "NotDrawn": "Textured faces left out because the room does not draw them: {0}.",
+        "WithoutTexture": "Textured faces left out because the level does not have their textures: {0}.",
+        "NothingChanged": "No textures were changed. The copied sectors have none, or the faces have them already."
+    },
+
     "CommandPalette": {
         "Name": "Commands",
         "Search": "Search commands",

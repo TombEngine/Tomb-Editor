@@ -182,6 +182,7 @@
     <HotkeySet CommandName="NewRoomUp" Hotkeys="UseDefault" />
     <HotkeySet CommandName="OpenLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="Paste" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="PasteTextures" Hotkeys="UseDefault" />
     <HotkeySet CommandName="PopOut2DMap" Hotkeys="UseDefault" />
     <HotkeySet CommandName="PopOut3DView" Hotkeys="UseDefault" />
     <HotkeySet CommandName="PreviewCamera" Hotkeys="UseDefault" />
