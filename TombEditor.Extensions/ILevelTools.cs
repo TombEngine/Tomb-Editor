@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using TombLib.Extensions;
 
 namespace TombEditor.Extensions;
@@ -25,6 +26,7 @@ namespace TombEditor.Extensions;
 /// }
 /// </code>
 /// </example>
+[Experimental(ExperimentalTypes.Tools)]
 public interface ILevelTools
 {
     /// <summary>

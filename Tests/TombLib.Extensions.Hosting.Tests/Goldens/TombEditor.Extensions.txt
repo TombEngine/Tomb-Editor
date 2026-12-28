@@ -132,7 +132,7 @@ public sealed record TombEditor.Extensions.FaceTexture
     public bool IsFitted { get; init; }
     public PickedTexture? Texture { get; init; }
 
-public sealed record TombEditor.Extensions.FloorBrush : ToolShape
+[Experimental] public sealed record TombEditor.Extensions.FloorBrush : ToolShape
     public FloorBrush(float Radius)
     public bool IsSquare { get; init; }
     public float Radius { get; init; }
@@ -153,7 +153,7 @@ public interface TombEditor.Extensions.ILevelHistory
     IReadOnlyList<LevelHistoryEntry> EntriesSinceSave { get; }
     bool HasUnsavedChanges { get; }
 
-public interface TombEditor.Extensions.ILevelMarks
+[Experimental] public interface TombEditor.Extensions.ILevelMarks
     void Clear()
     void ShowLabels(IReadOnlyList<LevelLabel> labels)
     void ShowSectors(IReadOnlyList<SectorMark> sectors)
@@ -175,7 +175,7 @@ public interface TombEditor.Extensions.ILevelSelection
     void SelectRooms(IReadOnlyList<RoomId> rooms)
     void SelectSectors(IReadOnlyList<SectorArea> sectors)
 
-public interface TombEditor.Extensions.ILevelTools
+[Experimental] public interface TombEditor.Extensions.ILevelTools
     ExtensionCommand CreateCommand(LevelTool tool)
     void SetShape(string name, ToolShape? shape)
 
@@ -282,7 +282,7 @@ public enum TombEditor.Extensions.LevelHistoryKind : int
     Redone = 2
     Saved = 3
 
-public sealed record TombEditor.Extensions.LevelLabel
+[Experimental] public sealed record TombEditor.Extensions.LevelLabel
     public LevelLabel(RoomId Room, Vector3 PositionInRoom, string Text)
     public Vector3? Color { get; init; }
     public Vector3 PositionInRoom { get; init; }
@@ -437,7 +437,7 @@ public sealed record TombEditor.Extensions.LevelSurface
     public IReadOnlyList<CornerHeights> Splits { get; init; }
     public StepEnds? Step { get; init; }
 
-public sealed record TombEditor.Extensions.LevelTool
+[Experimental] public sealed record TombEditor.Extensions.LevelTool
     public LevelTool(string Name, string Title, Func<ToolStroke, Task> WorkAsync)
     public bool AllRooms { get; init; }
     public string Description { get; init; }
@@ -618,13 +618,13 @@ public enum TombEditor.Extensions.SectorCorner : int
     SouthEast = 3
     SouthWest = 4
 
-public sealed record TombEditor.Extensions.SectorMark
+[Experimental] public sealed record TombEditor.Extensions.SectorMark
     public SectorMark(RoomId Room, SectorArea Area, Vector3 Color)
     public SectorArea Area { get; init; }
     public Vector3 Color { get; init; }
     public RoomId Room { get; init; }
 
-public sealed record TombEditor.Extensions.SectorPatch : ToolShape
+[Experimental] public sealed record TombEditor.Extensions.SectorPatch : ToolShape
     public SectorPatch(int Width, int Length)
     public int Length { get; init; }
     public int Width { get; init; }
@@ -656,7 +656,7 @@ public enum TombEditor.Extensions.SurfaceFold : int
     SouthWestToNorthEast = 1
     NorthWestToSouthEast = 2
 
-public sealed record TombEditor.Extensions.ToolPoint
+[Experimental] public sealed record TombEditor.Extensions.ToolPoint
     public ToolPoint()
     public SectorArea? Area { get; init; }
     public LevelFace? Face { get; init; }
@@ -667,16 +667,16 @@ public sealed record TombEditor.Extensions.ToolPoint
     public required int SectorX { get; init; }
     public required int SectorZ { get; init; }
 
-public abstract record TombEditor.Extensions.ToolShape
+[Experimental] public abstract record TombEditor.Extensions.ToolShape
 
-public abstract class TombEditor.Extensions.ToolStroke
+[Experimental] public abstract class TombEditor.Extensions.ToolStroke
     public abstract CancellationToken CancellationToken { get; }
     public abstract ToolPoint Press { get; }
     public abstract IAsyncEnumerable<ToolPoint> ReadAllAsync()
     public abstract IAsyncEnumerable<ToolPoint> ReadLatestAsync()
     public abstract ToolShape? Shape { get; }
 
-[Flags] public enum TombEditor.Extensions.ToolTargets : int
+[Experimental] [Flags] public enum TombEditor.Extensions.ToolTargets : int
     None = 0
     Sectors = 1
     Objects = 2

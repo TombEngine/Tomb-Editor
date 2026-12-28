@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 
 namespace TombEditor.Extensions;
@@ -20,6 +21,7 @@ namespace TombEditor.Extensions;
 /// internal async Task PaintAsync(IAsyncEnumerable&lt;ToolPoint&gt; points, CancellationToken cancellationToken)
 /// </code>
 /// </remarks>
+[Experimental(ExperimentalTypes.Tools)]
 public abstract class ToolStroke
 {
     internal ToolStroke()

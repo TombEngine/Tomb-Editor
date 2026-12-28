@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 
 namespace TombEditor.Extensions;
@@ -11,6 +12,7 @@ namespace TombEditor.Extensions;
 /// among them: when a room was resized on its west or south side, their sectors, <see cref="Area"/> and <see cref="PositionInRoom"/> still count from the old corner, and when it was moved, their
 /// <see cref="Position"/> is still the old place.
 /// </remarks>
+[Experimental(ExperimentalTypes.Tools)]
 public sealed record ToolPoint
 {
     /// <summary>Gets the room.</summary>
