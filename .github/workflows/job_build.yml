@@ -105,6 +105,7 @@ jobs:
               "Tools/ViewRender/ViewRender.csproj",
               "Tools/DarkUiAbRender/DarkUiAbRender.csproj",
               "Tools/DependencyAudit/DependencyAudit.csproj",
+              "Tools/LevelTimes/LevelTimes.csproj",
               "TombLib/TombLib.Icons/Tools/IconPipeline/IconPipeline.csproj"
           )
           foreach ($project in $projects)

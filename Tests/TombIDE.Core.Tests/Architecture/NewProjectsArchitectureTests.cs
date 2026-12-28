@@ -100,7 +100,8 @@ public class NewProjectsArchitectureTests
 		// theme, the theme library, the icons, TombLib.WPF with the dialogs and the localization, TombLib.Updates with the updater of the suite), and the libraries of the host that are free of UI types
 		// (the scripting core for its integration types, the Workbench with its WPF library and the WPF hosting library).
 		string[] ideReferences = [.. NewProjects.ProjectReferencesOf(NewProjects.ProjectFileOf(NewProjects.Ide))];
-		string[] allowed = [NewProjects.Core, NewProjects.Presentation, "DarkUI.WPF", "TombLib.Icons", "TombLib.Theming.Wpf", "TombLib.WPF", "TombLib.Updates", "TombLib", "TombLib.Scripting", "TombLib.Workbench", "TombLib.Workbench.Wpf", "TombLib.Workbench.Wpf.Hosting", "TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];
+		// The library with what the extensions of TombIDE can use is a layer of its own, which only the app knows, beside the host that runs them and the library with the engines that every program gives them.
+		string[] allowed = [NewProjects.Core, NewProjects.Presentation, "TombIDE.Extensions", "TombLib.Extensions.Hosting", "TombLib.Extensions.GameData", "DarkUI.WPF", "TombLib.Icons", "TombLib.Theming.Wpf", "TombLib.WPF", "TombLib.Updates", "TombLib", "TombLib.Scripting", "TombLib.Workbench", "TombLib.Workbench.Wpf", "TombLib.Workbench.Wpf.Hosting", "TombIDE.ScriptingStudio", "TombIDE.ScriptingStudio.Hosting"];
 
 		CollectionAssert.IsSubsetOf(ideReferences, allowed, "The app references the layers below it, the shared WPF libraries and the Scripting Studio with its hosting contract only");
 		CollectionAssert.IsSubsetOf(new[] { NewProjects.Core, NewProjects.Presentation }, ideReferences, "The app builds on both layers");

@@ -100,6 +100,10 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
+    <Project Path="TombIDE/TombIDE.Extensions/TombIDE.Extensions.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="TombIDE/TombIDE.Presentation/TombIDE.Presentation.csproj">
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
@@ -244,6 +248,11 @@
       <Platform Solution="*|x64" Project="x64" />
       <Platform Solution="*|x86" Project="x86" />
     </Project>
+    <Project Path="Tools/LevelTimes/LevelTimes.csproj">
+      <Build Project="false" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
     <Project Path="Tools/ViewRender/StudioViews/StudioViews.csproj">
       <Build Project="false" />
       <Platform Solution="*|x64" Project="x64" />
@@ -260,6 +269,10 @@
     <Platform Solution="*|x86" Project="x86" />
   </Project>
   <Project Path="NgXmlBuilder/NgXmlBuilder.csproj">
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
+  <Project Path="SoundTool.Extensions/SoundTool.Extensions.csproj">
     <Platform Solution="*|x64" Project="x64" />
     <Platform Solution="*|x86" Project="x86" />
   </Project>

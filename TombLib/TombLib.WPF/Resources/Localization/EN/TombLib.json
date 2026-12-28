@@ -342,7 +342,8 @@
         "GiverSameLibrary": "{0} and {1} each share a file with the name {2}, and this extension can load only one of the two. Ask one of their authors for another name.",
         "GiverStartsLater": "{0} uses this extension, itself or through others, and has to start after it, so this extension runs without {0}.",
         "NeedEachOther": "These extensions need each other, so none of them can start: {0}",
-        "NeededBy": "These extensions need {0} and do not start without it: {1}"
+        "NeededBy": "These extensions need {0} and do not start without it: {1}",
+        "DataWithoutExtension": "This file holds data of extensions that are not running: {0}.\nThe data is kept when you save, but the extensions do not see what you change."
     },
     "CheckList": {
         "SelectAll": "Select all",

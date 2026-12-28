@@ -18,11 +18,12 @@ order of the work and what goes into the level file. The parts that do the work 
 | `TextureAreaCollection` | The areas that belong together. `Find` and `FindNear` search and change nothing, `Add` adds |
 | `ParentTextureArea`, `ChildTextureArea` | A rectangle that goes onto a page as one picture, and the areas of the faces in it. `ParentTextureArea.Use` notes what a face needs |
 | `TextureAnimations`, `TextureAnimation` | Which animation a face shows. All shapes of all sets are prepared; the first face that shows one brings a copy of it into the level |
+| `ParentAreaIndex`, `AnimationIndex` | The lookups that keep a face from going through all areas and all shapes of all sets. They change no result and no order |
 | `TexInfoLookupRules` | When two textures and two corners count as the same, for each packer |
 | `CopiedPicture` | The same picture in a level texture and in the texture of an object ("Remap animated textures") |
 | `EqualPictures` | Areas with equal pixels share one place |
 | `ClassicTexturePages`, `CustomBumpMaps`, `ScrollingPicture` | Classic: the pages of rooms, objects and bump maps |
-| `TombEngineAtlasBuilder`, `TombEngineMaterialMaps` | TombEngine: the atlases, one for each animation, and the maps of the materials |
+| `TombEngineAtlasBuilder`, `TombEngineMaterials`, `TombEngineMaterialMaps` | TombEngine: the atlases, one for each animation, and the maps of the materials |
 | `ClassicTexInfo`, `TombEngineTexInfo` | A texture info in the form that the level file needs |
 
 What a reader has to know:

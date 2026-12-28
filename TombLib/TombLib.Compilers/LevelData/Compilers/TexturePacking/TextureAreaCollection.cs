@@ -12,11 +12,11 @@ namespace TombLib.LevelData.Compilers.TexturePacking;
 /// <param name="rules">When two textures and two corners count as the same.</param>
 internal sealed class TextureAreaCollection(TexInfoLookupRules rules)
 {
-    private readonly List<ParentTextureArea> _parents = [];
+    private readonly ParentAreaIndex _parents = new(rules);
 
     /// <summary>Gets the parent areas.</summary>
     public IReadOnlyList<ParentTextureArea> Parents
-        => _parents;
+        => _parents.All;
 
     /// <summary>Finds the first area that shows exactly what a face asks for. This changes nothing; call <see cref="ParentTextureArea.Use"/> when the face takes the area.</summary>
     /// <param name="request">What the face asks for.</param>
@@ -26,9 +26,9 @@ internal sealed class TextureAreaCollection(TexInfoLookupRules rules)
         Span<Vector2> corners = stackalloc Vector2[request.IsForTriangle ? 3 : 4];
         CopyCorners(request.Area, corners);
 
-        foreach (ParentTextureArea parent in _parents)
+        foreach (ParentTextureArea parent in _parents.GetAreasAt(request.Area.Texture, ParentTextureArea.GetCorner(corners)))
         {
-            if (parent.Destination != request.Destination || !rules.IsSameTexture(request.Area.Texture, parent.Texture))
+            if (parent.Destination != request.Destination)
                 continue;
 
             if (FindIn(parent, parent.GetChildrenAt(corners), request, corners, 0.0f, false) is { } match)
@@ -48,7 +48,7 @@ internal sealed class TextureAreaCollection(TexInfoLookupRules rules)
     {
         Span<Vector2> corners = stackalloc Vector2[request.IsForTriangle ? 3 : 4];
 
-        foreach (ParentTextureArea parent in _parents)
+        foreach (ParentTextureArea parent in _parents.All)
         {
             Vector2 offset = Vector2.Zero;
 
@@ -95,30 +95,33 @@ internal sealed class TextureAreaCollection(TexInfoLookupRules rules)
     {
         Rectangle2 bounds = area.GetRect();
 
-        foreach (ParentTextureArea parent in _parents)
+        IReadOnlyList<ParentTextureArea> sameTexture = _parents.GetAreas(area.Texture);
+
+        foreach (ParentTextureArea parent in sameTexture)
         {
-            if (IsAlike(parent) && ParentTextureAreaBounds.CanTake(parent.Area, bounds, maxJoinedSize))
-                return (parent, parent.AddChild(area, isForTriangle));
+            if (parent.Destination != destination || !ParentTextureAreaBounds.CanTake(parent.Area, bounds, maxJoinedSize))
+                continue;
+
+            ChildTextureArea added = parent.AddChild(area, isForTriangle);
+            _parents.AddCorner(parent, ParentTextureArea.GetCorner(added.AbsCoord));
+            return (parent, added);
         }
 
         Rectangle2 roundedBounds = bounds.Round();
-        ParentTextureArea[] held = [.. _parents.Where(parent => IsAlike(parent) && roundedBounds.Contains(parent.Area))];
+        ParentTextureArea[] held = [.. sameTexture.Where(parent => parent.Destination == destination && roundedBounds.Contains(parent.Area))];
 
         var newParent = new ParentTextureArea(area, destination);
         ChildTextureArea child = newParent.AddChild(area, isForTriangle);
 
         foreach (ParentTextureArea parent in held)
         {
-            newParent.TakeIn(parent, rules.TakesInBackwards);
             _parents.Remove(parent);
+            newParent.TakeIn(parent, rules.TakesInBackwards);
         }
 
         _parents.Add(newParent);
 
         return (newParent, child);
-
-        bool IsAlike(ParentTextureArea parent)
-            => parent.Destination == destination && rules.IsSameTexture(area.Texture, parent.Texture);
     }
 
     /// <summary>Adds a parent area as it is.</summary>

@@ -61,9 +61,7 @@ public sealed class UpdateEnginePageViewModel : OperationPageViewModelBase, IRec
 		_engine = services.EngineStatus.For(session);
 
 		// A build that runs already did not tell this page: the build output of the session answers.
-		BuildRunningRequest request = session.Messenger.Send(new BuildRunningRequest(session.Session));
-
-		_isBuildRunning = request.HasReceivedResponse && request.Response;
+		_isBuildRunning = session.IsBuildingLevels();
 
 		Title = services.Text["TombIDE.Shell.EngineUpdate.Title"];
 		Checks = new ReadOnlyObservableCollection<UpdateCheckRow>(_checks);

@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Windows.Threading;
 using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.Rooms;
@@ -16,6 +17,7 @@ using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Commands.LevelFiles;
 
@@ -28,19 +30,23 @@ namespace TombEditor.Commands.LevelFiles;
 /// <param name="sessions">Gives the level that is open.</param>
 /// <param name="settings">Gives the options of the user.</param>
 /// <param name="document">The document of the open level, which knows whether it has unsaved changes.</param>
+/// <param name="undo">The undo history of the open level.</param>
 /// <param name="log">Notes the saves of the open level.</param>
 /// <param name="messenger">Tells the program of a save.</param>
 /// <param name="newRooms">Divides the walls of the room of a new level, in the open level.</param>
 /// <param name="recent">The recent files of the user, which an opened level and a level saved to a new file join.</param>
+/// <param name="missingExtensions">Words the warning about data of extensions that do not run, or <see langword="null"/> without extensions.</param>
 public sealed class LevelFileServices(
     ILevelOpener opener,
     ILevelSessionHost sessions,
     ISettings settings,
     ICurrent<ILevelDocument> document,
+    ICurrent<EditorUndoManager> undo,
     ICurrent<LevelHistoryLog> log,
     IMessenger messenger,
     ICurrent<NewRooms> newRooms,
-    IRecentLevelFiles recent)
+    IRecentLevelFiles recent,
+    MissingExtensionNotice? missingExtensions = null)
 {
     /// <summary>The extension of a level file of the editor, with its dot.</summary>
     public const string Extension = ".prj2";
@@ -92,7 +98,7 @@ public sealed class LevelFileServices(
     public void CreateLevel(TRVersion.Game gameVersion)
     {
         opener.Open(Level.CreateSimpleLevel(gameVersion));
-        GC.Collect(); // Clean up memory
+        CollectClosedLevelLater();
 
         // Make border wall grids, as in dxtre3d
         if (settings.Get(GeneralSettings.GridNewRoom))
@@ -105,20 +111,25 @@ public sealed class LevelFileServices(
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="path">The full path of the file that it was read from.</param>
-    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, and a level with a damaged file misses the parts that could not be read. Empty when there are none.</returns>
+    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, a level with a damaged file misses the parts that could not be read, and one with data of extensions that do not run names them. Empty when there are none.</returns>
     public IReadOnlyList<string> Install(Level level, string path)
     {
         BuildLighting(level);
         recent.Add(path);
 
         opener.Open(level);
-        GC.Collect(); // Clean up memory
+        CollectClosedLevelLater();
         document.Value.MarkSaved();
 
         if (level.Settings.HasUnknownData)
             return [NewerVersionWarning];
 
-        return level.HasDamagedData ? [DamagedWarning] : [];
+        List<string> warnings = level.HasDamagedData ? [DamagedWarning] : [];
+
+        if (missingExtensions?.Describe(path, level.ExtensionParts) is { } missing)
+            warnings.Add(missing);
+
+        return warnings;
     }
 
     /// <summary>
@@ -130,8 +141,12 @@ public sealed class LevelFileServices(
         BuildLighting(level);
 
         opener.Open(level);
-        GC.Collect(); // Clean up memory
+        CollectClosedLevelLater();
     }
+
+    // The command that is running and the views hold the level that was open until they are done, so a collection has to wait for an idle program. It runs beside the program, and the window answers.
+    private static void CollectClosedLevelLater()
+        => Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(static () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false)));
 
     /// <summary>
     /// Refuses a level that cannot be saved: a level of a newer version of the editor, whose data that this version does not know was dropped on load.
@@ -187,6 +202,8 @@ public sealed class LevelFileServices(
             document.Value.AnnounceFileName();
         }
 
+        // The file has what a tool that still works has changed so far, so that is a step before the save and not taken back any more.
+        undo.Value.Bridge.ReleaseHeld();
         log.Value.Add(LevelHistoryKind.Saved, path);
         document.Value.MarkSaved();
         messenger.Send<LevelSavedMessage>();

@@ -101,10 +101,13 @@ namespace TombLib.Wad.Catalog
             }
         }
 
-        private static readonly Dictionary<TRVersion.Game, Game> Games = new Dictionary<TRVersion.Game, Game>();
+        // A load puts complete dictionaries here and changes none that is here already, because other threads can read them meanwhile.
+        private static volatile Dictionary<TRVersion.Game, Game> Games = new Dictionary<TRVersion.Game, Game>();
 
         // Engine variants only override selected entries of their native game catalog.
-        private static readonly Dictionary<TRVersion.Game, Game> Variants = new Dictionary<TRVersion.Game, Game>();
+        private static volatile Dictionary<TRVersion.Game, Game> Variants = new Dictionary<TRVersion.Game, Game>();
+
+        private static readonly object LoadLock = new object();
 
         /// <summary>
         /// Parses a comma-separated list of IDs, ranges, and string names into a flat list of uint values.
@@ -113,6 +116,9 @@ namespace TombLib.Wad.Catalog
         /// "LARA-100", "LARA-SHOTGUN_ANIM", "100-SHOTGUN_ANIM".
         /// </summary>
         public static List<uint> ParseIdList(string idString, string filePath, ObjectKind kind, TRVersion.Game? gameVersion = null)
+            => ParseIdList(Games, idString, filePath, gameVersion);
+
+        private static List<uint> ParseIdList(Dictionary<TRVersion.Game, Game> games, string idString, string filePath, TRVersion.Game? gameVersion)
         {
             var ids = new List<uint>();
 
@@ -129,8 +135,8 @@ namespace TombLib.Wad.Catalog
                     var startStr = trimmed.Substring(0, dashIndex).Trim();
                     var endStr = trimmed.Substring(dashIndex + 1).Trim();
 
-                    uint? rangeStart = ResolveIdOrName(startStr, gameVersion);
-                    uint? rangeEnd = ResolveIdOrName(endStr, gameVersion);
+                    uint? rangeStart = ResolveIdOrName(games, startStr, gameVersion);
+                    uint? rangeEnd = ResolveIdOrName(games, endStr, gameVersion);
 
                     if (rangeStart.HasValue && rangeEnd.HasValue)
                     {
@@ -157,7 +163,7 @@ namespace TombLib.Wad.Catalog
                 else
                 {
                     // Single ID or name.
-                    uint? resolved = ResolveIdOrName(trimmed, gameVersion);
+                    uint? resolved = ResolveIdOrName(games, trimmed, gameVersion);
                     if (resolved.HasValue)
                     {
                         if (!ids.Contains(resolved.Value))
@@ -173,14 +179,14 @@ namespace TombLib.Wad.Catalog
             return ids;
         }
 
-        private static uint? ResolveIdOrName(string value, TRVersion.Game? gameVersion)
+        private static uint? ResolveIdOrName(Dictionary<TRVersion.Game, Game> games, string value, TRVersion.Game? gameVersion)
         {
             if (uint.TryParse(value, out uint numId))
                 return numId;
 
             if (gameVersion.HasValue)
             {
-                uint? resolvedId = GetItemIndex(gameVersion.Value, value, out bool _);
+                uint? resolvedId = GetItemIndex(games, gameVersion.Value, value, out bool _);
                 if (resolvedId.HasValue)
                     return resolvedId;
 
@@ -341,9 +347,12 @@ namespace TombLib.Wad.Catalog
         }
 
         public static uint? GetItemIndex(TRVersion.Game version, string name, out bool isMoveable)
+            => GetItemIndex(Games, version, name, out isMoveable);
+
+        private static uint? GetItemIndex(Dictionary<TRVersion.Game, Game> games, TRVersion.Game version, string name, out bool isMoveable)
         {
             Game game;
-            if (!Games.TryGetValue(version.Native(), out game))
+            if (!games.TryGetValue(version.Native(), out game))
             {
                 isMoveable = false;
                 return null;
@@ -402,9 +411,11 @@ namespace TombLib.Wad.Catalog
 
         public static string GetAnimationName(TRVersion.Game version, uint objectId, uint animId)
         {
+            // A load on another thread can replace the tables meanwhile.
+            var games = Games;
             Game game;
             ItemAnimation entry = new ItemAnimation();
-            Games.TryGetValue(version.Native(), out game);
+            games.TryGetValue(version.Native(), out game);
 
             if (game != null)
             {
@@ -413,7 +424,7 @@ namespace TombLib.Wad.Catalog
 
             if (entry.Name == null)
             {
-                List<KeyValuePair<TRVersion.Game, Game>> otherGames = Games.Where(g => g.Key <= version.Native()).ToList();
+                List<KeyValuePair<TRVersion.Game, Game>> otherGames = games.Where(g => g.Key <= version.Native()).ToList();
                 otherGames.Reverse();
 
                 foreach (KeyValuePair<TRVersion.Game, Game> otherGame in otherGames)
@@ -432,16 +443,18 @@ namespace TombLib.Wad.Catalog
 
         public static string GetStateName(TRVersion.Game version, uint objectId, uint stateId)
         {
+            // A load on another thread can replace the tables meanwhile.
+            var games = Games;
             Game game;
             ItemState entry = new ItemState();
-            Games.TryGetValue(version.Native(), out game);
+            games.TryGetValue(version.Native(), out game);
 
             if (game != null)
                 entry = game.States.FirstOrDefault(item => item.Item == objectId && item.State == stateId);
 
             if (entry.Name == null)
             {
-                List<KeyValuePair<TRVersion.Game, Game>> otherGames = Games.Where(g => g.Key <= version.Native()).ToList();
+                List<KeyValuePair<TRVersion.Game, Game>> otherGames = games.Where(g => g.Key <= version.Native()).ToList();
                 otherGames.Reverse();
 
                 foreach (KeyValuePair<TRVersion.Game, Game> otherGame in otherGames)
@@ -504,6 +517,8 @@ namespace TombLib.Wad.Catalog
 
         public static int GetLimit(TRVersion.Game version, Limit limit)
         {
+            // A load on another thread can replace the tables meanwhile.
+            var games = Games;
             Game game;
             int value = int.MinValue;
 
@@ -511,14 +526,14 @@ namespace TombLib.Wad.Catalog
                 return value;
 
             value = int.MinValue;
-            Games.TryGetValue(version.Native(), out game);
+            games.TryGetValue(version.Native(), out game);
 
             if (game != null)
                 value = game.Limits.FirstOrDefault(item => item.Key == limit).Value;
 
             if (value == int.MinValue)
             {
-                List<KeyValuePair<TRVersion.Game, Game>> otherGames = Games.Where(g => g.Key <= version.Native()).ToList();
+                List<KeyValuePair<TRVersion.Game, Game>> otherGames = games.Where(g => g.Key <= version.Native()).ToList();
                 otherGames.Reverse();
 
                 foreach (KeyValuePair<TRVersion.Game, Game> otherGame in otherGames)
@@ -591,9 +606,30 @@ namespace TombLib.Wad.Catalog
 			return combinedCatalog;
 		}
 
+        /// <summary>
+        /// Loads the catalogs of the engines when the program has not loaded them yet. It can be called on any thread, also while others read the catalogs.
+        /// </summary>
+        /// <param name="rootFolder">The folder with a folder of files for each engine.</param>
+        public static void EnsureLoaded(string rootFolder)
+        {
+            lock (LoadLock)
+            {
+                if (Games.Count == 0)
+                    LoadCatalog(rootFolder);
+            }
+        }
+
         public static void LoadCatalog(string rootFolder)
         {
+            lock (LoadLock)
+                Load(rootFolder);
+        }
+
+        private static void Load(string rootFolder)
+        {
             var document = CombineCatalogs(rootFolder);
+            var games = new Dictionary<TRVersion.Game, Game>(Games);
+            var variants = new Dictionary<TRVersion.Game, Game>(Variants);
             var slotRemapList = new List<(SortedList<uint, Item> Collection, uint Id, string RawTen)>();
 
             var gamesNodes = document.DocumentElement.SelectNodes("/game");
@@ -755,18 +791,21 @@ namespace TombLib.Wad.Catalog
                 }
 
                 if (version == version.Native())
-                    Games.Add(version, game);
+                    games.Add(version, game);
                 else
-                    Variants.Add(version, game);
+                    variants.Add(version, game);
             }
 
             // Resolve TEN slot names now that all game catalogs are loaded.
             foreach (var (itemList, id, remapData) in slotRemapList)
             {
                 var item = itemList[id];
-                item.TombEngineSlots = ParseIdList(remapData, "TRCatalog", ObjectKind.Moveable, TRVersion.Game.TombEngine);
+                item.TombEngineSlots = ParseIdList(games, remapData, "TRCatalog", TRVersion.Game.TombEngine);
                 itemList[id] = item;
             }
+
+            Variants = variants;
+            Games = games;
         }
     }
 }

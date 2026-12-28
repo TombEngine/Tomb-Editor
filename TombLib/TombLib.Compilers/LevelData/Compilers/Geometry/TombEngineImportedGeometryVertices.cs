@@ -23,6 +23,9 @@ internal sealed class TombEngineImportedGeometryVertices
     private readonly List<TombEngineVertex> _roomVertices;
     private readonly int _firstImportedVertex;
 
+    // A room and its imported geometry can have tens of thousands of vertices.
+    private readonly VertexPlaces<(Vector3 Position, Vector3 Color, bool DoubleSided)> _places = new();
+
     // The normal that the file gives each imported vertex, or null when the file has none.
     private readonly List<Vector3?> _fileNormals = [];
 
@@ -34,6 +37,9 @@ internal sealed class TombEngineImportedGeometryVertices
     {
         _roomVertices = roomVertices;
         _firstImportedVertex = roomVertices.Count;
+
+        foreach (TombEngineVertex vertex in roomVertices)
+            _places.Add(PlaceOf(vertex));
     }
 
     /// <summary>
@@ -47,12 +53,13 @@ internal sealed class TombEngineImportedGeometryVertices
     {
         Vector3? fileNormal = hasFileNormal ? vertex.Normal : null;
 
-        for (int i = 0; i < _roomVertices.Count; i++)
+        for (int i = _places.GetFirst(PlaceOf(vertex)); i != VertexPlaces<(Vector3, Vector3, bool)>.None; i = _places.GetNext(i))
         {
             TombEngineVertex existing = _roomVertices[i];
 
-            // The normals of the room's own vertices are not known yet, so an imported corner at the same place joins them whatever its own normal is.
-            if (existing.Position == vertex.Position && existing.Color == vertex.Color && existing.DoubleSided == vertex.DoubleSided
+            // The normals of the room's own vertices are not known yet, so an imported corner at the same place joins them whatever its own normal is. A position or color that is
+            // not a number has a place too, but it is equal to no other.
+            if (existing.Position == vertex.Position && existing.Color == vertex.Color
                 && (i < _firstImportedVertex || AreAlike(_fileNormals[i - _firstImportedVertex], fileNormal)))
             {
                 return i;
@@ -107,9 +114,13 @@ internal sealed class TombEngineImportedGeometryVertices
     {
         _roomVertices.Add(vertex);
         _fileNormals.Add(fileNormal);
+        _places.Add(PlaceOf(vertex));
 
         return _roomVertices.Count - 1;
     }
+
+    private static (Vector3 Position, Vector3 Color, bool DoubleSided) PlaceOf(TombEngineVertex vertex)
+        => (vertex.Position, vertex.Color, vertex.DoubleSided);
 
     // A corner without a normal, or with one that is not a number because its face has no area, goes with every other.
     private static bool AreAlike(Vector3? first, Vector3? second)

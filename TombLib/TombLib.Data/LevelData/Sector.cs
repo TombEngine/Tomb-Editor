@@ -155,8 +155,11 @@ namespace TombLib.LevelData
                 Type = SectorType.BorderWall;
         }
 
-        // Copies everything that HasSameShape compares. The splits are copies too, so a change of one sector does not reach the other.
-        private void CopyShapeFrom(Sector source)
+        /// <summary>
+        /// Takes over everything that <see cref="HasSameShape"/> compares, and keeps the textures. The splits are copies too, so a change of one sector does not reach the other.
+        /// </summary>
+        /// <param name="source">The sector to copy.</param>
+        public void CopyShapeFrom(Sector source)
         {
             Type = source.Type;
             Flags = source.Flags;

@@ -6,11 +6,13 @@ using TombEditor.Commands;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.Extensions;
+using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Composition;
@@ -30,23 +32,37 @@ public static class TombEditorExtensionsServiceCollectionExtensions
     {
         services.TryAddSingleton<LevelIds>();
         services.TryAddSingleton<LevelReader>();
+        services.TryAddSingleton<SectorReader>();
         services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
         services.TryAddSingleton<ILevelSelection, LevelSelection>();
         services.TryAddSingleton<IUserActivity, UserActivity>();
         services.TryAddSingleton<LevelEditRefusals>();
         services.TryAddSingleton<ObjectValueCheck>();
+        services.TryAddScoped<FaceTextureCheck>();
+        services.TryAddScoped<SectorChangeCheck>();
+        services.TryAddScoped<SectorChangeSteps>();
+        services.TryAddScoped<RoomEditCheck>();
+        services.TryAddScoped<RoomSettingsCheck>();
+        services.TryAddScoped<TriggerEditCheck>();
+        services.TryAddScoped<TriggerEditSteps>();
+        services.TryAddScoped<RoomEditSteps>();
         services.TryAddScoped<LevelEditCheck>();
         services.TryAddScoped<LevelEditSteps>();
-        services.TryAddSingleton<ILevelEdits, LevelEdits>();
+        services.TryAddSingleton<ToolStrokes>();
+        services.TryAddSingleton<LevelTools>();
+        services.TryAddSingleton<LevelMarks>();
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
         services.TryAddSingleton<LevelBuilds>();
         services.TryAddSingleton<ILevelBackups, LevelBackups>();
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenLevel>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelSelection>()));
-        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelEdits>()));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelEdits>(extension => ActivatorUtilities.CreateInstance<LevelEdits>(provider, extension)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach<IOwnLevelData>(extension => ActivatorUtilities.CreateInstance<OwnLevelDataReader>(provider, extension)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelTools>().For(extension.Name)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(_ => provider.GetRequiredService<LevelMarks>().CreateMarks()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
-        services.AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
 
@@ -57,7 +73,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         });
         services.TryAddSingleton<IExtensionMessages, EditorExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();
-        services.TryAddSingleton<IProgramActivity, OpenCommand>();
+        services.TryAddSingleton<IProgramActivity>(static provider => new OpenCommand(
+            provider.GetRequiredService<ICurrent<EditorUndoManager>>(), provider.GetRequiredService<DialogHost>, provider.GetRequiredService<LevelEditRefusals>()));
         services.AddExtensionHosting();
         services.AddGameDataForExtensions();
 

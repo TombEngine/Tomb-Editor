@@ -1457,7 +1457,9 @@
 			"BackTo": "Back to {0} ({1})",
 			"Forward": "Forward ({0})",
 			"ForwardTo": "Forward to {0} ({1})",
-			"Shortcuts": "Keyboard Shortcuts..."
+			"Shortcuts": "Keyboard Shortcuts...",
+			"Extensions": "Extensions",
+			"ShowExtensions": "Extensions..."
 		},
 		"ConfigFolder": {
 			"IsLegacy": "The folder {0} is the configuration folder of the old TombIDE, which writes its own files there. Choose another folder for --config-dir or TOMBIDE_CONFIG_DIR."
@@ -1914,9 +1916,7 @@
 			"GameChangeMenuImage": "Change Menu Image...",
 			"GameChangeTitleLoadingScreen": "Change Title Loading Screen...",
 			"GameChangeIntroImage": "Change Intro Image...",
-			"OutOfFocus": "This key works while the list has the focus.",
-			"Unavailable": "This command cannot run right now.",
-			"InStudio": "The Scripting Studio has this key while it has the focus."
+			"Unavailable": "This command cannot run right now."
 		},
 		"CommandCenter": {
 			"Placeholder": "Go to file or command",
@@ -2017,6 +2017,24 @@
 			"Title": "Keyboard Shortcuts",
 			"Accept": "OK",
 			"Cancel": "Cancel"
+		},
+		"Extensions": {
+			"Title": "Extensions",
+			"Accept": "OK",
+			"Cancel": "Cancel",
+			"NoPlugins": "Extensions belong to TombIDE. The plugins of a TRNG project are something else: they are part of the game, and the project has a page for them.",
+			"SaveFailed": "The changes could not be saved: {0}",
+			"Category": "Extensions",
+			"WindowOpen": "Close the window that is open over the main window of TombIDE first.",
+			"PageWorks": "TombIDE is still working on the page in front. Wait until it is done, or cancel it, and try again.",
+			"Building": "The levels of {0} are being built. Wait until the build is done, or cancel it, and try again.",
+			"OpenCanceled": "Opening {0} was canceled.",
+			"Closing": "The project {0} is being closed.",
+			"KeptOpen": "The project {0} was not closed.",
+			"NotOpen": "The project is not open any more.",
+			"ProgramCloses": "TombIDE is being closed.",
+			"NotStartedHere": "The game of {0} was not started by this TombIDE and is not stopped.",
+			"StopFailed": "These programs could not be stopped: {0}"
 		},
 		"Loading": {
 			"Title": "Opening {0}",
@@ -2123,6 +2141,8 @@
 				"Running": "{0} %",
 				"Failed": "Failed",
 				"SucceededTooltip": "The last build succeeded",
+				"NotBuilt": "Not every level was built. The Output pane tells why.",
+				"Canceled": "The build was canceled.",
 				"Strip": {
 					"Level": "Re-build Level: {0}",
 					"All": "{0}: {1} of {2}"

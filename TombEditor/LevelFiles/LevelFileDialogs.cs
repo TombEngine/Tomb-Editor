@@ -227,8 +227,9 @@ internal sealed class LevelFileDialogs(
 
     private void Install(IWindowOwner? owner, Level level, string path)
     {
-        foreach (string warning in files.Install(level, path))
-            notifications.NotifyOrClear(warning, PopupType.Warning);
+        // One popup takes the place of another.
+        if (files.Install(level, path) is { Count: > 0 } warnings)
+            notifications.Notify(string.Join("\n\n", warnings), PopupType.Warning);
 
         // The list of sectors is longer than a popup can hold.
         if (level.RepairMessage is { } repair)

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Composition;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
@@ -49,10 +50,25 @@ internal sealed class LevelEditRig : IDisposable
         Place(level, Sound, 6144);
         Hall.AddObject(level, new TriggerInstance(new RectangleInt2(1, 1, 2, 2)) { TargetType = TriggerTargetType.Object, Target = Wolf });
 
-        _services = new ServiceCollection().AddSingleton(TestSettings.Quiet()).AddSingleton<IUserActivity>(User)
+        (_services, Workspace) = Open(level);
+    }
+
+    /// <summary>Opens a level of the test, which has two rooms.</summary>
+    public LevelEditRig(Level level)
+    {
+        (Hall, Attic) = (level.Rooms[0], level.Rooms[1]);
+        (_services, Workspace) = Open(level);
+    }
+
+    private (ServiceProvider Services, Workspace Workspace) Open(Level level)
+    {
+        ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Quiet()).AddSingleton<IUserActivity>(User)
             .AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish())).AddTombEditorState().BuildServiceProvider();
-        Workspace = new Workspace(_services, level);
-        Workspace.Document.MarkSaved();
+        var workspace = new Workspace(services, level);
+
+        workspace.Document.MarkSaved();
+
+        return (services, workspace);
     }
 
     public Workspace Workspace { get; }
@@ -77,7 +93,7 @@ internal sealed class LevelEditRig : IDisposable
 
     public BusyUser User { get; } = new();
 
-    public ILevelEdits Edits => _services.GetRequiredService<ILevelEdits>();
+    public ILevelEdits Edits => _services.GetForExtension<ILevelEdits>();
 
     public IOpenLevel Extension => _services.GetRequiredService<IOpenLevel>();
 
@@ -131,5 +147,7 @@ internal sealed class LevelEditRig : IDisposable
         public bool IsWindowOpen { get; set; }
 
         public bool IsDragging { get; set; }
+
+        public bool IsDraggingWithLeftButton { get; set; }
     }
 }

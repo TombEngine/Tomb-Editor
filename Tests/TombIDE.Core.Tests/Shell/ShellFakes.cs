@@ -769,6 +769,9 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What they say after a level was removed from them, or <see langword="null"/> when a removal changes nothing.</summary>
 	public LevelScriptStatus? RemovalStatus { get; set; }
 
+	/// <summary>What a registration fails with, or <see langword="null"/> when it works.</summary>
+	public Exception? RegisterFailure { get; set; }
+
 	public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("status " + levelName);
@@ -780,7 +783,7 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	{
 		Calls.Add("register " + registration.LevelName);
 
-		return Task.CompletedTask;
+		return RegisterFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
 	}
 
 	public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
@@ -947,6 +950,13 @@ internal sealed class FakeProgramStarter : IProgramStarter
 		Programs.Add((fileName, [.. arguments], workingDirectory));
 	}
 
+	public System.Diagnostics.Process? StartAndHold(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null)
+	{
+		Start(fileName, arguments, workingDirectory);
+
+		return null;
+	}
+
 	public void OpenFolder(string folder)
 	{
 		if (Failure is { } failure)
@@ -1074,6 +1084,20 @@ internal sealed class InMemoryShortcutBindings : IShortcutTexts, IShortcutEditor
 
 	public string Get(string commandId)
 		=> ShellShortcuts.GetDefaultText(commandId);
+
+	public Task ShowAsync(INotifyPropertyChanged owner)
+	{
+		Opened.Add(owner);
+
+		return Task.CompletedTask;
+	}
+}
+
+/// <summary>Notes who asked for the dialog of the extensions.</summary>
+internal sealed class FakeExtensionsEditor : IExtensionsEditor
+{
+	/// <summary>The owner of each opening of the dialog, in order.</summary>
+	public List<INotifyPropertyChanged> Opened { get; } = [];
 
 	public Task ShowAsync(INotifyPropertyChanged owner)
 	{

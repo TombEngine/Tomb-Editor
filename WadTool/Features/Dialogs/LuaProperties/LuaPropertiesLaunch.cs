@@ -25,7 +25,9 @@ public static class LuaPropertiesLaunch
             return;
         }
 
-        var luaViewModel = new LuaPropertiesWindowViewModel(destination, focusObjectId);
-        DialogHost.Show(luaViewModel, owner);
+        // Like every editor of the wad, the window has a session, so nothing else changes the wad under it.
+        using EditorSession editor = WadEditorSessions.Of(destination).Open(new WadTarget(destination));
+
+        DialogHost.Show(new LuaPropertiesWindowViewModel(destination, focusObjectId), owner);
     }
 }
