@@ -411,9 +411,11 @@ namespace TombLib.Wad.Catalog
 
         public static string GetAnimationName(TRVersion.Game version, uint objectId, uint animId)
         {
+            // A load on another thread can replace the tables meanwhile.
+            var games = Games;
             Game game;
             ItemAnimation entry = new ItemAnimation();
-            Games.TryGetValue(version.Native(), out game);
+            games.TryGetValue(version.Native(), out game);
 
             if (game != null)
             {
@@ -422,7 +424,7 @@ namespace TombLib.Wad.Catalog
 
             if (entry.Name == null)
             {
-                List<KeyValuePair<TRVersion.Game, Game>> otherGames = Games.Where(g => g.Key <= version.Native()).ToList();
+                List<KeyValuePair<TRVersion.Game, Game>> otherGames = games.Where(g => g.Key <= version.Native()).ToList();
                 otherGames.Reverse();
 
                 foreach (KeyValuePair<TRVersion.Game, Game> otherGame in otherGames)
@@ -441,16 +443,18 @@ namespace TombLib.Wad.Catalog
 
         public static string GetStateName(TRVersion.Game version, uint objectId, uint stateId)
         {
+            // A load on another thread can replace the tables meanwhile.
+            var games = Games;
             Game game;
             ItemState entry = new ItemState();
-            Games.TryGetValue(version.Native(), out game);
+            games.TryGetValue(version.Native(), out game);
 
             if (game != null)
                 entry = game.States.FirstOrDefault(item => item.Item == objectId && item.State == stateId);
 
             if (entry.Name == null)
             {
-                List<KeyValuePair<TRVersion.Game, Game>> otherGames = Games.Where(g => g.Key <= version.Native()).ToList();
+                List<KeyValuePair<TRVersion.Game, Game>> otherGames = games.Where(g => g.Key <= version.Native()).ToList();
                 otherGames.Reverse();
 
                 foreach (KeyValuePair<TRVersion.Game, Game> otherGame in otherGames)
@@ -513,6 +517,8 @@ namespace TombLib.Wad.Catalog
 
         public static int GetLimit(TRVersion.Game version, Limit limit)
         {
+            // A load on another thread can replace the tables meanwhile.
+            var games = Games;
             Game game;
             int value = int.MinValue;
 
@@ -520,14 +526,14 @@ namespace TombLib.Wad.Catalog
                 return value;
 
             value = int.MinValue;
-            Games.TryGetValue(version.Native(), out game);
+            games.TryGetValue(version.Native(), out game);
 
             if (game != null)
                 value = game.Limits.FirstOrDefault(item => item.Key == limit).Value;
 
             if (value == int.MinValue)
             {
-                List<KeyValuePair<TRVersion.Game, Game>> otherGames = Games.Where(g => g.Key <= version.Native()).ToList();
+                List<KeyValuePair<TRVersion.Game, Game>> otherGames = games.Where(g => g.Key <= version.Native()).ToList();
                 otherGames.Reverse();
 
                 foreach (KeyValuePair<TRVersion.Game, Game> otherGame in otherGames)
