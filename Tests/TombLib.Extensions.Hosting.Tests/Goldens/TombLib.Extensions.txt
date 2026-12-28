@@ -30,10 +30,10 @@ public enum TombLib.Extensions.ChoiceStyle : int
     Buttons = 1
 
 public sealed record TombLib.Extensions.CommandOutcome
-    public CommandOutcome(CommandOutcomeKind Kind, string Message = "", string? Answer = null)
+    public CommandOutcome(CommandOutcomeKind Kind)
     public string? Answer { get; init; }
     public CommandOutcomeKind Kind { get; init; }
-    public string Message { get; init; }
+    public string? Reason { get; init; }
 
 public enum TombLib.Extensions.CommandOutcomeKind : int
     Done = 0
@@ -60,6 +60,11 @@ public readonly struct TombLib.Extensions.ContextMenuPlace : IEquatable<ContextM
     public ContextMenuPlace()
     public ContextMenuPlace(string Id)
     public string Id { get; init; }
+
+public abstract record TombLib.Extensions.EditOutcome : Outcome
+    protected EditOutcome(OutcomeKind Kind, long Revision)
+    public int? RefusedChange { get; init; }
+    public long Revision { get; init; }
 
 public sealed record TombLib.Extensions.EngineInfo
     public EngineInfo(string Name, string Title)
@@ -178,6 +183,17 @@ public sealed record TombLib.Extensions.OptionSection
     public bool IsFolded { get; init; }
     public string Title { get; init; }
 
+public abstract record TombLib.Extensions.Outcome
+    protected Outcome(OutcomeKind Kind)
+    public OutcomeKind Kind { get; init; }
+    public string? Reason { get; init; }
+    public RefusalKind? Refusal { get; init; }
+
+public enum TombLib.Extensions.OutcomeKind : int
+    Done = 0
+    Unchanged = 1
+    Refused = 2
+
 public sealed record TombLib.Extensions.ProgramCommand
     public ProgramCommand(string Id, string Title, string Category, string Description)
     public string Category { get; init; }
@@ -185,6 +201,14 @@ public sealed record TombLib.Extensions.ProgramCommand
     public string Id { get; init; }
     public string Title { get; init; }
     public IReadOnlyList<ExtensionOption> Values { get; init; }
+
+public enum TombLib.Extensions.RefusalKind : int
+    NotPossible = 0
+    Busy = 1
+    Changed = 2
+    NothingOpen = 3
+    Declined = 4
+    Failed = 5
 
 public sealed record TombLib.Extensions.SwitchOption : ExtensionOption<bool>
     public SwitchOption(string Name, string Title, bool Default = false)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Extensions;
 
 namespace TombIDE.Extensions;
 
@@ -56,17 +57,17 @@ public interface IOpenProjects
 	/// <param name="fileName">The full path of the <c>.trproj</c> file. A project of an earlier version of TombIDE is converted, as when the user opens it.</param>
 	/// <param name="cancellationToken">Cancels the work. A project that is in the list by then stays open.</param>
 	/// <returns>
-	/// The outcome, with the project; it is <see cref="ProjectOutcomeKind.Unchanged"/> when the project was open already and only came to the front.
+	/// The outcome, with the project; it is <see cref="OutcomeKind.Unchanged"/> when the project was open already and only came to the front.
 	/// </returns>
 	/// <exception cref="ArgumentException"><paramref name="fileName"/> is not a full path.</exception>
 	Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Closes a project as the user does. When something in it is not saved, TombIDE asks the user, who can keep the project open; the outcome is then <see cref="ProjectOutcomeKind.Refused"/>.
+	/// Closes a project as the user does. When something in it is not saved, TombIDE asks the user, who can keep the project open; the outcome is then <see cref="OutcomeKind.Refused"/>.
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <param name="cancellationToken">Cancels the wait for a project that is still being opened. Once TombIDE asks the user, the answer counts.</param>
-	/// <returns>The outcome; it is <see cref="ProjectOutcomeKind.Unchanged"/> when the project is not open.</returns>
+	/// <returns>The outcome; it is <see cref="OutcomeKind.Unchanged"/> when the project is not open.</returns>
 	/// <remarks>A project whose levels are being built, or that TombIDE works on in another way, is not closed.</remarks>
 	Task<ProjectOutcome> CloseAsync(ProjectId project, CancellationToken cancellationToken = default);
 }

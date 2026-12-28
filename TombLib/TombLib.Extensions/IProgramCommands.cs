@@ -58,9 +58,14 @@ public sealed record ProgramCommand(string Id, string Title, string Category, st
 /// How the run of a command ended.
 /// </summary>
 /// <param name="Kind">The kind of the end.</param>
-/// <param name="Message">Why the command did not do its work, or an empty text when it did.</param>
-/// <param name="Answer">What a command of an extension answered (<see cref="CommandRun.Answer"/>), or <see langword="null"/>.</param>
-public sealed record CommandOutcome(CommandOutcomeKind Kind, string Message = "", string? Answer = null);
+public sealed record CommandOutcome(CommandOutcomeKind Kind)
+{
+    /// <summary>Gets why the command did not do its work, or <see langword="null"/> when it did or gave no reason.</summary>
+    public string? Reason { get; init; }
+
+    /// <summary>Gets what a command of an extension answered (<see cref="CommandRun.Answer"/>), or <see langword="null"/>.</summary>
+    public string? Answer { get; init; }
+}
 
 /// <summary>
 /// The kinds of ends of a run. A later version of the library can have more of them.

@@ -126,13 +126,13 @@ public class ShellCommandRunTests
 
 			CommandOutcome outcome = WpfTestHost.Await(commands.RunAsync(ShellCommandIds.LaunchGame));
 
-			Assert.AreEqual(CommandOutcomeKind.Done, outcome.Kind, outcome.Message);
+			Assert.AreEqual(CommandOutcomeKind.Done, outcome.Kind, outcome.Reason);
 			Assert.AreEqual(1, parts.Starter.Programs.Count);
 
 			focused = null;
 			Assert.AreEqual(KeyStrokeDispatchOutcome.NotHandled, keys.Dispatch(rename), "The list of levels does not have the focus.");
 			outcome = WpfTestHost.Await(commands.RunAsync(ShellCommandIds.LevelRename));
-			Assert.AreEqual(CommandOutcomeKind.Done, outcome.Kind, outcome.Message);
+			Assert.AreEqual(CommandOutcomeKind.Done, outcome.Kind, outcome.Reason);
 			Assert.AreEqual(1, renames);
 
 			Assert.AreEqual(KeyStrokeDispatchOutcome.Dispatched, keys.Dispatch(launch));
@@ -170,7 +170,7 @@ public class ShellCommandRunTests
 		CommandOutcome launch = WpfTestHost.Await(commands.RunAsync(ShellCommandIds.LaunchGame));
 
 		Assert.AreEqual(CommandOutcomeKind.Unavailable, launch.Kind);
-		StringAssert.StartsWith(launch.Message, "TombIDE.Shell.Extensions.Building(Verdant Temple");
+		StringAssert.StartsWith(launch.Reason, "TombIDE.Shell.Extensions.Building(Verdant Temple");
 		Assert.AreEqual(0, parts.Starter.Programs.Count);
 
 		// The user can still do it, as with the button.
@@ -184,7 +184,7 @@ public class ShellCommandRunTests
 		parts.Builder.Gate.SetResult();
 		launch = WpfTestHost.Await(next);
 		Assert.AreEqual(CommandOutcomeKind.Done, WpfTestHost.Await(build).Kind);
-		Assert.AreEqual(CommandOutcomeKind.Done, launch.Kind, launch.Message);
+		Assert.AreEqual(CommandOutcomeKind.Done, launch.Kind, launch.Reason);
 		Assert.AreEqual(2, parts.Starter.Programs.Count);
 
 		async Task<CommandOutcome> LaunchAfterAsync()
@@ -216,13 +216,13 @@ public class ShellCommandRunTests
 
 		CommandOutcome rename = WpfTestHost.Await(commands.RunAsync(GameCommandIds.RenameLauncher));
 
-		Assert.AreEqual(CommandOutcomeKind.Done, rename.Kind, rename.Message);
+		Assert.AreEqual(CommandOutcomeKind.Done, rename.Kind, rename.Reason);
 		Assert.AreEqual("Cool Game.exe", page.Project.LauncherFileName);
 		Assert.IsFalse(page.Busy.IsBusy);
 
 		CommandOutcome next = WpfTestHost.Await(commands.RunAsync(ShellCommandIds.ShowStartPage));
 
-		Assert.AreEqual(CommandOutcomeKind.Done, next.Kind, next.Message);
+		Assert.AreEqual(CommandOutcomeKind.Done, next.Kind, next.Reason);
 	});
 
 	[TestMethod]
@@ -243,7 +243,7 @@ public class ShellCommandRunTests
 			CommandOutcome outcome = WpfTestHost.Await(CreateCommands(parts, host).RunAsync(GameCommandIds.RenameLauncher));
 
 			WpfTestHost.Flush();
-			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Failed, "The dialog fails."), outcome);
+			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Failed) { Reason = "The dialog fails." }, outcome);
 			Assert.AreEqual(0, unhandled);
 		}
 		finally
@@ -277,7 +277,7 @@ public class ShellCommandRunTests
 		parts.Builder.Result = new BuildResult(BuildOutcome.LevelsFailed, 1, [], null);
 
 		foreach (string id in new[] { ShellCommandIds.LevelRebuild, ShellCommandIds.LevelRebuildAll })
-			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "TombIDE.Shell.LevelManager.Build.NotBuilt"), WpfTestHost.Await(commands.RunAsync(id)));
+			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "TombIDE.Shell.LevelManager.Build.NotBuilt" }, WpfTestHost.Await(commands.RunAsync(id)));
 
 		string status = parts.StatusBar.Message;
 
@@ -301,7 +301,7 @@ public class ShellCommandRunTests
 			else
 				page.Build.CancelBuildCommand.Execute(null);
 
-			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Cancelled, "TombIDE.Shell.LevelManager.Build.Canceled"), WpfTestHost.Await(build));
+			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Cancelled) { Reason = "TombIDE.Shell.LevelManager.Build.Canceled" }, WpfTestHost.Await(build));
 		}
 
 		Assert.AreEqual(0, messages.Shown.Count);
@@ -330,12 +330,12 @@ public class ShellCommandRunTests
 
 		CommandOutcome rename = WpfTestHost.Await(commands.RunAsync(ShellCommandIds.RenameProject));
 
-		Assert.AreEqual(CommandOutcomeKind.Done, rename.Kind, rename.Message);
-		Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "TombIDE.Shell.Extensions.WindowOpen"), close);
+		Assert.AreEqual(CommandOutcomeKind.Done, rename.Kind, rename.Reason);
+		Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "TombIDE.Shell.Extensions.WindowOpen" }, close);
 		Assert.AreEqual("Second", parts.Shell.ActiveSession?.Name);
 
 		using (session.IsBackground ? null : parts.Shell.ActiveSession!.BeginOperation("Update"))
-			StringAssert.StartsWith(WpfTestHost.Await(commands.RunAsync(ShellCommandIds.ShowStartPage)).Message, "TombIDE.Shell.Busy.Message(Second");
+			StringAssert.StartsWith(WpfTestHost.Await(commands.RunAsync(ShellCommandIds.ShowStartPage)).Reason, "TombIDE.Shell.Busy.Message(Second");
 
 		Assert.AreEqual(CommandOutcomeKind.Done, WpfTestHost.Await(commands.RunAsync(ShellCommandIds.CloseProject)).Kind);
 		Assert.AreEqual(0, parts.Shell.Sessions.Count);
@@ -357,7 +357,7 @@ public class ShellCommandRunTests
 
 		CommandOutcome outcome = WpfTestHost.Await(CreateCommands(parts, host).RunAsync(ShellCommandIds.RenameProject));
 
-		Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Failed, "The dialog fails."), outcome);
+		Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Failed) { Reason = "The dialog fails." }, outcome);
 		host.Start("extension.test.run");
 		WpfTestHost.Flush();
 		Assert.AreEqual(0, messages.Shown.Count, "The failure of a command of an extension has another report.");

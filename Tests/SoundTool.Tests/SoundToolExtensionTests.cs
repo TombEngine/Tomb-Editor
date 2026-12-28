@@ -76,7 +76,7 @@ public class SoundToolExtensionTests
                         foreach (string id in ids)
                         {
                             CommandOutcome outcome = await commands.RunAsync(id);
-                            answer += outcome.Kind + "." + outcome.Message;
+                            answer += outcome.Kind + "." + outcome.Reason;
                         }
 
                         messages.Show(answer);

@@ -125,12 +125,12 @@ public sealed class CommandUndoTests
             work.Edit("One");
             work.Do(() =>
             {
-                Assert.AreEqual(LevelEditOutcomeKind.Applied, new SharedNames(work).NameAsync("Shared").Result.Kind);
+                Assert.AreEqual(OutcomeKind.Done, new SharedNames(work).NameAsync("Shared").Result.Kind);
 
                 Task<CommandOutcome> other = work.Rig.Provider.GetRequiredService<IProgramCommands>().RunAsync(Other);
 
                 Assert.IsTrue(other.IsCompletedSuccessfully);
-                Assert.AreEqual("Applied: ", other.Result.Answer);
+                Assert.AreEqual("Done: ", other.Result.Answer);
             });
             work.Edit("Two");
 
@@ -210,7 +210,7 @@ public sealed class CommandUndoTests
             int rooms = level.ExistingRooms.Count;
 
             using (work.Undo.Bridge.BeginRun("Build level"))
-                Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Another command is still running: Build level"), RunCommand());
+                Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Another command is still running: Build level" }, RunCommand());
 
             Assert.AreEqual(rooms, level.ExistingRooms.Count);
             Assert.IsFalse(work.Undo.Bridge.CanUndo);
@@ -316,7 +316,7 @@ public sealed class CommandUndoTests
             else
                 Apply();
 
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome?.Kind, outcome?.Reason);
+            Assert.AreEqual(OutcomeKind.Done, outcome?.Kind, outcome?.Reason);
 
             void Apply()
                 => outcome = ApplyAsync(name).Result;

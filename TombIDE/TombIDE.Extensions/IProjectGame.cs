@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Extensions;
 
 namespace TombIDE.Extensions;
 
@@ -25,7 +26,7 @@ public interface IProjectGame
 	/// <param name="project">The project.</param>
 	/// <param name="cancellationToken">Keeps the game from starting. A game that started is not stopped.</param>
 	/// <returns>
-	/// The outcome; it is <see cref="ProjectOutcomeKind.Unchanged"/> when the game runs already, and refused while the levels are being built or when the engine needs a script that was not built yet.
+	/// The outcome; it is <see cref="OutcomeKind.Unchanged"/> when the game runs already, and refused while the levels are being built or when the engine needs a script that was not built yet.
 	/// </returns>
 	Task<ProjectOutcome> StartAsync(ProjectId project, CancellationToken cancellationToken = default);
 
@@ -35,7 +36,7 @@ public interface IProjectGame
 	/// <param name="project">The project.</param>
 	/// <param name="cancellationToken">Cancels the wait. A game that was told to stop still ends.</param>
 	/// <returns>
-	/// The outcome; it is <see cref="ProjectOutcomeKind.Unchanged"/> when no game runs, and refused for a game that the user started without TombIDE.
+	/// The outcome; it is <see cref="OutcomeKind.Unchanged"/> when no game runs, and refused for a game that the user started without TombIDE.
 	/// </returns>
 	Task<ProjectOutcome> StopAsync(ProjectId project, CancellationToken cancellationToken = default);
 

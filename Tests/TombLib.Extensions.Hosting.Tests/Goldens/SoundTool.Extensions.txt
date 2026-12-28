@@ -63,17 +63,8 @@ public sealed record SoundTool.Extensions.SoundEdit
     public long? ExpectedRevision { get; init; }
     public string Title { get; init; }
 
-public sealed record SoundTool.Extensions.SoundEditOutcome
-    public SoundEditOutcome(SoundEditOutcomeKind Kind, long Revision)
-    public SoundEditOutcomeKind Kind { get; init; }
-    public string? Reason { get; init; }
-    public int? RefusedChange { get; init; }
-    public long Revision { get; init; }
-
-public enum SoundTool.Extensions.SoundEditOutcomeKind : int
-    Applied = 0
-    Unchanged = 1
-    Refused = 2
+public sealed record SoundTool.Extensions.SoundEditOutcome : EditOutcome
+    public SoundEditOutcome(OutcomeKind Kind, long Revision)
 
 public enum SoundTool.Extensions.SoundLoop : int
     None = 0

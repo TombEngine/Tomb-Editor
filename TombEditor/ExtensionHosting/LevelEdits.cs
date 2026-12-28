@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 
 namespace TombEditor.ExtensionHosting;
@@ -67,16 +68,16 @@ internal sealed class LevelEdits(
         stroke?.CancellationToken.ThrowIfCancellationRequested();
 
         if (GetRefusal(edit, run, stroke) is { } refusal)
-            return CreateRefusal(refusal);
+            return CreateRefusal(refusal.Kind, refusal.Reason);
 
         try
         {
             LevelEditPlan plan = check.Value.Check(edit);
 
             if (!Run(run?.Title ?? edit.Title, plan, stroke?.Step ?? (object?)run))
-                return new LevelEditOutcome(LevelEditOutcomeKind.Unchanged, level.Revision) { MissingFaces = plan.MissingFaces };
+                return new LevelEditOutcome(OutcomeKind.Unchanged, level.Revision) { MissingFaces = plan.MissingFaces };
 
-            return new LevelEditOutcome(LevelEditOutcomeKind.Applied, level.Revision)
+            return new LevelEditOutcome(OutcomeKind.Done, level.Revision)
             {
                 Added = [.. plan.Added.Values.Select(ids.GetId)],
                 AddedRooms = [.. plan.AddedRooms.Values.Select(ids.GetId)],
@@ -87,13 +88,13 @@ internal sealed class LevelEdits(
         }
         catch (LevelEditRefusedException exception)
         {
-            return CreateRefusal(exception.Message) with { RefusedChange = exception.Change };
+            return CreateRefusal(RefusalKind.NotPossible, exception.Message) with { RefusedChange = exception.Change };
         }
         catch (Exception exception)
         {
             s_logger.Error(exception, "The edit '{0}' of an extension failed.", edit.Title);
 
-            return CreateRefusal(refusals.Describe("Failed", exception.Message));
+            return CreateRefusal(RefusalKind.Failed, refusals.Describe("Failed", exception.Message));
         }
     }
 
@@ -116,39 +117,39 @@ internal sealed class LevelEdits(
         }
     }
 
-    private string? GetRefusal(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke)
+    private (RefusalKind Kind, string Reason)? GetRefusal(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke)
     {
         if (sessions.Current is null)
-            return refusals.Describe("NoLevel");
+            return (RefusalKind.NothingOpen, refusals.Describe("NoLevel"));
 
         if (run is { IsReadOnly: true })
-            return refusals.Describe("BeforeBuild");
+            return (RefusalKind.NotPossible, refusals.Describe("BeforeBuild"));
 
         if (user.IsWindowOpen)
-            return refusals.Describe("WindowOpen");
+            return (RefusalKind.Busy, refusals.Describe("WindowOpen"));
 
         // A stroke changes the level while its tool is held. The work that is left after the release may go on while the user moves the camera.
         if (stroke is null ? user.IsDragging : user.IsDraggingWithLeftButton && !strokes.IsHeld)
-            return refusals.Describe("Dragging");
+            return (RefusalKind.Busy, refusals.Describe("Dragging"));
 
         LegacyUndoBridge bridge = history.Value.Bridge;
 
         if (bridge.IsPlaying)
-            return refusals.Describe("UndoPlaying");
+            return (RefusalKind.Busy, refusals.Describe("UndoPlaying"));
 
         if (bridge.GetBlockReason() is { } reason)
-            return reason;
+            return (RefusalKind.Busy, reason);
 
         // A step cannot take in what the user or a command has done after it began.
         if (stroke is { Step.IsOpen: false })
-            return refusals.Describe("StrokeOverlaid");
+            return (RefusalKind.NotPossible, refusals.Describe("StrokeOverlaid"));
 
         if (stroke is not null && bridge.OpenRunTitle is { } title)
-            return refusals.Describe("CommandRunning", title);
+            return (RefusalKind.Busy, refusals.Describe("CommandRunning", title));
 
-        return edit.ExpectedRevision is { } expected && expected != level.Revision ? refusals.Describe("LevelChanged") : null;
+        return edit.ExpectedRevision is { } expected && expected != level.Revision ? (RefusalKind.Changed, refusals.Describe("LevelChanged")) : null;
     }
 
-    private LevelEditOutcome CreateRefusal(string reason)
-        => new(LevelEditOutcomeKind.Refused, level.Revision) { Reason = reason };
+    private LevelEditOutcome CreateRefusal(RefusalKind kind, string reason)
+        => new(OutcomeKind.Refused, level.Revision) { Refusal = kind, Reason = reason };
 }

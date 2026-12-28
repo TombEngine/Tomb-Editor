@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows.Interop;
 using TombIDE.Extensions;
 using TombIDE.Presentation.Shell;
+using TombLib.Extensions;
 
 namespace TombIDE.ExtensionHosting;
 
@@ -27,26 +28,26 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 	public async Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken)
 	{
 		if (GetWindowReason() is { } window)
-			return new ProjectOutcome(ProjectOutcomeKind.Refused, window);
+			return Refuse(RefusalKind.Busy, window);
 
 		// TombIDE ends when the projects that were open have closed, and one more would hold it up or end without its question.
 		if (shell.IsClosingAll)
-			return new ProjectOutcome(ProjectOutcomeKind.Refused, text["TombIDE.Shell.Extensions.ProgramCloses"]);
+			return Refuse(RefusalKind.NotPossible, text["TombIDE.Shell.Extensions.ProgramCloses"]);
 
 		// Another project in front would hide the page that works.
 		if (shell.ActiveSession is null && !shell.StartPage.CanLeave)
-			return new ProjectOutcome(ProjectOutcomeKind.Refused, text["TombIDE.Shell.Extensions.PageWorks"]);
+			return Refuse(RefusalKind.Busy, text["TombIDE.Shell.Extensions.PageWorks"]);
 
 		ShellOpenOutcome outcome = await shell.OpenAndStartAsync(fileName, cancellationToken).ConfigureAwait(true);
 
 		if (outcome.Session is not { } session)
-			return new ProjectOutcome(ProjectOutcomeKind.Refused, shell.Describe(outcome, fileName));
+			return Refuse(outcome.Status is ShellOpenStatus.Busy or ShellOpenStatus.LockedByAnotherProcess ? RefusalKind.Busy : RefusalKind.NotPossible, shell.Describe(outcome, fileName));
 
 		// The user can cancel the start, which closes the project.
 		if (session.Startup.IsCanceled || !shell.Sessions.Contains(session))
-			return new ProjectOutcome(ProjectOutcomeKind.Refused, text.Format("TombIDE.Shell.Extensions.OpenCanceled", session.Name));
+			return Refuse(RefusalKind.Declined, text.Format("TombIDE.Shell.Extensions.OpenCanceled", session.Name));
 
-		return new ProjectOutcome(outcome.Status == ShellOpenStatus.Opened ? ProjectOutcomeKind.Done : ProjectOutcomeKind.Unchanged)
+		return new ProjectOutcome(outcome.Status == ShellOpenStatus.Opened ? OutcomeKind.Done : OutcomeKind.Unchanged)
 		{
 			Project = ProjectCopies.Copy(session.Session)
 		};
@@ -61,34 +62,41 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 	public async Task<ProjectOutcome> CloseAsync(ProjectId id, CancellationToken cancellationToken)
 	{
 		if (shell.Find(id) is not { } session)
-			return new ProjectOutcome(ProjectOutcomeKind.Unchanged);
+			return new ProjectOutcome(OutcomeKind.Unchanged);
 
 		await session.WhenStartedAsync(cancellationToken).ConfigureAwait(true);
 
 		if (!shell.Sessions.Contains(session))
-			return new ProjectOutcome(ProjectOutcomeKind.Unchanged);
+			return new ProjectOutcome(OutcomeKind.Unchanged);
 
 		cancellationToken.ThrowIfCancellationRequested();
 
 		if ((GetWindowReason() ?? GetWorkReason(session)) is { } reason)
-			return Refuse(reason);
+			return Refuse(RefusalKind.Busy, reason, session);
 
 		_ = _closing.Add(id);
 
 		try
 		{
 			return await shell.CloseSessionAsync(session).ConfigureAwait(true)
-				? new ProjectOutcome(ProjectOutcomeKind.Done)
-				: Refuse(text.Format("TombIDE.Shell.Extensions.KeptOpen", session.Name));
+				? new ProjectOutcome(OutcomeKind.Done)
+				: Refuse(RefusalKind.Declined, text.Format("TombIDE.Shell.Extensions.KeptOpen", session.Name), session);
 		}
 		finally
 		{
 			_ = _closing.Remove(id);
 		}
-
-		ProjectOutcome Refuse(string why)
-			=> new(ProjectOutcomeKind.Refused, why) { Project = ProjectCopies.Copy(session.Session) };
 	}
+
+	/// <summary>
+	/// Makes the outcome of something that was not done.
+	/// </summary>
+	/// <param name="kind">The reason for the extension.</param>
+	/// <param name="reason">The reason for the user.</param>
+	/// <param name="session">The project, or <see langword="null"/> when it is not open.</param>
+	/// <returns>The outcome.</returns>
+	public static ProjectOutcome Refuse(RefusalKind kind, string reason, ProjectSessionViewModel? session = null)
+		=> new(OutcomeKind.Refused) { Refusal = kind, Reason = reason, Project = session is null ? null : ProjectCopies.Copy(session.Session) };
 
 	/// <summary>
 	/// Tells what a project is in the middle of.

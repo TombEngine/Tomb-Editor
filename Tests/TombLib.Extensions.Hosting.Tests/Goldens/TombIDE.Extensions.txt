@@ -40,13 +40,6 @@ public sealed record TombIDE.Extensions.ProjectLevel
     public bool IsMissing { get; init; }
     public required string Name { get; init; }
 
-public sealed record TombIDE.Extensions.ProjectOutcome
-    public ProjectOutcome(ProjectOutcomeKind Kind, string Reason = "")
-    public ProjectOutcomeKind Kind { get; init; }
+public sealed record TombIDE.Extensions.ProjectOutcome : Outcome
+    public ProjectOutcome(OutcomeKind Kind)
     public GameProject? Project { get; init; }
-    public string Reason { get; init; }
-
-public enum TombIDE.Extensions.ProjectOutcomeKind : int
-    Done = 0
-    Unchanged = 1
-    Refused = 2

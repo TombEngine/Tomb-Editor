@@ -83,13 +83,13 @@ public sealed class EditCombinationsTests
 
                 if (left > 0)
                 {
-                    Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, $"{change} {outcome.Reason}");
+                    Assert.AreEqual(OutcomeKind.Done, outcome.Kind, $"{change} {outcome.Reason}");
                     left = 0;
                     rig.Undo.Undo();
                     break;
                 }
 
-                Assert.AreEqual((LevelEditOutcomeKind.Refused, "The change failed: The view is broken."), (outcome.Kind, outcome.Reason), change.ToString());
+                Assert.AreEqual((OutcomeKind.Refused, "The change failed: The view is broken."), (outcome.Kind, outcome.Reason), change.ToString());
                 SectorEditRig.AssertSame(before, Show(rig), $"{change}, message {failing}");
                 Assert.IsFalse(rig.Undo.UndoPossible);
             }
@@ -125,7 +125,7 @@ public sealed class EditCombinationsTests
         string edit = string.Join(Environment.NewLine, changes.AsEnumerable());
         LevelEditOutcome outcome = rig.Apply(changes);
 
-        if (outcome.Kind == LevelEditOutcomeKind.Refused)
+        if (outcome.Kind == OutcomeKind.Refused)
         {
             Assert.IsNotNull(outcome.RefusedChange, $"{edit}: {outcome.Reason}");
             SectorEditRig.AssertSame(before, Show(rig), "refused: " + edit);

@@ -219,22 +219,13 @@ public sealed record TombEditor.Extensions.LevelEdit
     public long? ExpectedRevision { get; init; }
     public string Title { get; init; }
 
-public sealed record TombEditor.Extensions.LevelEditOutcome
-    public LevelEditOutcome(LevelEditOutcomeKind Kind, long Revision)
+public sealed record TombEditor.Extensions.LevelEditOutcome : EditOutcome
+    public LevelEditOutcome(OutcomeKind Kind, long Revision)
     public IReadOnlyList<ObjectId> Added { get; init; }
     public IReadOnlyList<RoomId> AddedRooms { get; init; }
     public IReadOnlyList<ObjectId> AlsoDeleted { get; init; }
     public IReadOnlyList<CopiedObject> Copied { get; init; }
-    public LevelEditOutcomeKind Kind { get; init; }
     public IReadOnlyList<MissingFace> MissingFaces { get; init; }
-    public string? Reason { get; init; }
-    public int? RefusedChange { get; init; }
-    public long Revision { get; init; }
-
-public enum TombEditor.Extensions.LevelEditOutcomeKind : int
-    Applied = 0
-    Unchanged = 1
-    Refused = 2
 
 public sealed record TombEditor.Extensions.LevelFace
     public static LevelFace Ceiling { get; }
