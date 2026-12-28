@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 
@@ -45,6 +46,15 @@ internal static class Tr2X
         {
             // The default contrast; the player can choose 1.0 or 2.0.
             MaxRoomLight = 1.5f
+        },
+
+        Fog = Tr2.Spec.Fog with
+        {
+            DistanceFormula = DistanceFogFormula.FadesByDistance,
+
+            // What the options of the player start with.
+            DefaultDistance = new(Vector3.Zero, 22.0f, 30.0f),
+            Script = FogScript.TrxGameFlow
         },
 
         Cameras = Tr2.Spec.Cameras with

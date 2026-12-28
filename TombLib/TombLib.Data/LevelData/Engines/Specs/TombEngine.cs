@@ -86,6 +86,18 @@ internal static class TombEngine
             HasFogBulbColor = true
         },
 
+        Fog = new()
+        {
+            BulbFormula = FogBulbFormula.AddsAlongLineOfSightByBrightness,
+            MaxVisibleBulbs = 32,
+            BulbReach = null,
+            HasBulbsOnHorizon = true,
+            DistanceFormula = DistanceFogFormula.FadesByDistanceAndBrightness,
+            DefaultDistance = null,
+            HasBulbsOrDistanceColor = false,
+            Script = FogScript.TombEngineGameFlow
+        },
+
         Cameras = new()
         {
             Modes = [CameraInstanceMode.Default, CameraInstanceMode.Locked],

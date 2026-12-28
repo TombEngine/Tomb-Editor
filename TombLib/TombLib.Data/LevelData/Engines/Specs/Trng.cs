@@ -42,6 +42,11 @@ internal static class Trng
             RoomLightDepth = static settings => settings.Room32BitLighting ? LightColorDepth.Full : LightColorDepth.Bits15
         },
 
+        Fog = Tr4.Spec.Fog with
+        {
+            MaxVisibleBulbs = 32
+        },
+
         Cameras = Tr4.Spec.Cameras with
         {
             ModesInFile = new Dictionary<CameraInstanceMode, CameraInstanceMode>(),

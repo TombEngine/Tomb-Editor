@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.Lighting.Objects;
 
@@ -31,6 +32,15 @@ internal static class Tr3X
         {
             // TRX draws TR3 with the light of the PlayStation game at first, where an object gets half of the light of its room. In the other lighting models of its settings it gets all of it.
             ObjectLighting = new Tr3ObjectLighting(shareOfRoomLight: 0.5f)
+        },
+
+        Fog = Tr3.Spec.Fog with
+        {
+            DistanceFormula = DistanceFogFormula.FadesByDistance,
+
+            // What the options of the player start with.
+            DefaultDistance = new(Vector3.Zero, 22.0f, 30.0f),
+            Script = FogScript.TrxGameFlow
         },
 
         Cameras = Tr3.Spec.Cameras with

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
 
@@ -41,6 +42,15 @@ internal static class Tr1X
         Lara = Tr1.Spec.Lara with
         {
             CanCrawl = true
+        },
+
+        Fog = Tr1.Spec.Fog with
+        {
+            DistanceFormula = DistanceFogFormula.FadesByDistance,
+
+            // What the options of the player start with.
+            DefaultDistance = new(Vector3.Zero, 22.0f, 30.0f),
+            Script = FogScript.TrxGameFlow
         },
 
         Cameras = Tr1.Spec.Cameras with
