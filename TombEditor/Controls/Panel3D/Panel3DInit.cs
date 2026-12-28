@@ -1,7 +1,10 @@
 #nullable enable
 
+using System.Numerics;
 using TombEditor.Rendering;
 using TombEditor.Settings;
+using TombLib.Graphics;
+using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls.Panel3D;
 
@@ -20,7 +23,7 @@ internal partial class Panel3D
         try
         {
             _levelRenderer = renderer;
-            _gizmo = _createGizmo(() => View);
+            CreateGizmo();
             InitializeSurface(device, DrawLevel);
             ResetCamera(true);
         }
@@ -31,5 +34,13 @@ internal partial class Panel3D
             _levelRenderer = null;
             throw;
         }
+    }
+
+    private void CreateGizmo()
+    {
+        _gizmo = _createGizmo(() => View);
+
+        // The view as it was drawn last, which is also the one that the pointer picks in.
+        _gizmo.Viewer = () => new GizmoView(_viewProjection, _displayedCameraPosition, new Vector2(_displayedSize.Width, _displayedSize.Height), RenderingDpi.GetScale(this));
     }
 }

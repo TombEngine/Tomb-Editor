@@ -13,6 +13,7 @@ using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
+using TombLib.WPF.Controls.Rendering;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.Controls.Panel3D;
@@ -90,6 +91,26 @@ internal static class ViewportStage
         Vector4 clip = Vector4.Transform(new Vector4(point, 1.0f), panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
 
         return ((nint)((0.5f - clip.Y / clip.W * 0.5f) * size.Height) << 16) | (nint)((0.5f + clip.X / clip.W * 0.5f) * size.Width);
+    }
+
+    /// <summary>Gets the place in the level of the tip of the red arrow of the gizmo, in the view as it was drawn last.</summary>
+    /// <param name="workspace">The workspace, with the size of the gizmo.</param>
+    /// <param name="panel">The view.</param>
+    /// <param name="position">The place of the gizmo.</param>
+    /// <returns>The place.</returns>
+    public static Vector3 GetArrowTip(Workspace workspace, LevelPanel panel, Vector3 position)
+    {
+        float length = workspace.Settings.Get(GizmoSettings.Size) * 1.13f;
+
+        if (!workspace.Settings.Get(GizmoSettings.HasFixedSize))
+        {
+            var size = panel.ClientSize;
+            var view = new GizmoView(panel.Camera.GetViewProjectionMatrix(size.Width, size.Height), panel.Camera.GetPosition(), new Vector2(size.Width, size.Height), RenderingDpi.GetScale(panel));
+
+            length *= view.GetLength(position);
+        }
+
+        return position + (Vector3.UnitX * length);
     }
 
     /// <summary>Sends a message of the mouse to the view, which has done its work when this returns.</summary>
