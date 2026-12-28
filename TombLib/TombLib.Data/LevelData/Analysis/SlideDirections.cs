@@ -16,6 +16,7 @@ namespace TombLib.LevelData.Analysis;
 /// <remarks>
 /// Every engine turns her to one of the four axis directions, down the steeper one, and along X when both are alike. The classic engines and TRX compare whole clicks (<c>TestLaraSlide</c>,
 /// <c>Lara_Col_TestSlide</c>). TombEngine rounds the tilts to whole sectors first (<c>GetLegacySlideHeadingAngle</c>), so a floor that is steeper along Z can slide along X there.
+/// The rule for the original TR1 and TR2 and for the original TRNG library is taken from the later sources (TR3, TR4 and TRX) and is not proven.
 /// </remarks>
 public static class SlideDirections
 {

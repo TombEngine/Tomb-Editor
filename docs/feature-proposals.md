@@ -221,11 +221,16 @@ They are read from the collision that the compiler writes (`RoomSectorShape`), n
 - **What the level file does to a slope.** The classic level file has each corner in whole clicks, one step for both ends of a diagonal (so a half that
   is drawn flat beside a slope tilts too), and in TR1 and TR2 one slope for the whole sector. A triangle that a diagonal step raises so far that its
   lowest corner is two clicks over the height of the sector is flat for Lara in TR3, TR4, TR5 and TRX. The arrows show all of it.
-- **Not proven.** TR1 and TR2 themselves (the rule there is that of TRX and TR3), and that the original TRNG leaves the function of TR4 as it is.
+- **Not proven.** TR1 and TR2 themselves (the rule there is that of TRX and TR3), and that the original TRNG library leaves the function of TR4 as it is.
 - Left: a few slopes in a game ([windows-checks.md](windows-checks.md)).
 
 **Open: illegal slopes** (`IllegalSlopes`). They use the same directions, but where she is held up is a rule of the editor's own, with no function of an
-engine behind it. It reads the drawn heights, without ghost blocks. To be compared with what the engines do when Lara slides against something, diagonal
+engine behind it. It reads the drawn heights, without ghost blocks. **In TR1 and TR2 marks can be missing on folded floors and diagonal steps**: the
+direction is that of the one slope that the level file has for the sector, and the drawn corners at that side can show no step where she stops. An
+example is a diagonal step with the corners XnZp 768, XpZp 2304, XpZn 0 and XnZn 1536 beside a flat floor at 1280 toward the higher X: she slides
+there and stops at a step of 5 clicks. Measured for TR2 against a check of the compiled shapes: in 160 rooms with everything 1102 marks went away with
+the new directions, 63 of them where she is held up, and in 200 rooms of whole clicks 1430, 54 of them where she is held up. Marks on places that do
+not hold her fell from 1330 to 297 and from 1635 to 303. To be compared with what the engines do when Lara slides against something, diagonal
 steps, detached halves and portals included. The other questions about steep floors (`SectorSurface.HasSlope`, `SurfaceTriangle.IsSteep`,
 `MovementRules`) still judge the drawn heights, so between two and two and a half clicks they say steep where a classic level file has two clicks.
 
