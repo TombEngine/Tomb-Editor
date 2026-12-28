@@ -46,15 +46,16 @@ public sealed class RoomRebuild(ILevelDocument document, IModeService modes, ISe
     /// the rooms with changed sectors changed.
     /// </summary>
     /// <param name="areas">The rooms, each with the bounds of its sectors that changed.</param>
+    /// <param name="others">More rooms to build as a whole, whose geometry changed too, or <see langword="null"/>.</param>
     /// <returns>The rooms that were built.</returns>
-    public IReadOnlyList<Room> RebuildAreas(IReadOnlyDictionary<Room, RectangleInt2> areas)
+    public IReadOnlyList<Room> RebuildAreas(IReadOnlyDictionary<Room, RectangleInt2> areas, IReadOnlySet<Room>? others = null)
     {
         shell.SuspendRendering();
 
         try
         {
             var watch = Stopwatch.StartNew();
-            Room[] reached = [.. areas.SelectMany(static area => area.Key.GetRoomsReachedFrom(area.Value)).Distinct()];
+            Room[] reached = [.. areas.SelectMany(static area => area.Key.GetRoomsReachedFrom(area.Value)).Concat(others ?? new HashSet<Room>()).Distinct()];
 
             bool relight = modes.ShouldRelight();
             bool isHighQuality = settings.Get(ViewportSettings.HighQualityLightPreview);
@@ -62,7 +63,7 @@ public sealed class RoomRebuild(ILevelDocument document, IModeService modes, ISe
             Parallel.ForEach(reached, room => room.Rebuild(relight, isHighQuality));
             s_logger.Debug("Edit geometry time: " + watch.ElapsedMilliseconds + "  ms");
 
-            foreach (Room room in areas.Keys)
+            foreach (Room room in areas.Keys.Union(others ?? new HashSet<Room>()))
                 document.AnnounceRoomGeometryChange(room);
 
             return reached;

@@ -286,17 +286,6 @@ public sealed class SectorEditsByHandTests
         AssertSame(last, edited.Show(), "undone and done again");
     }
 
-    private static void AssertSame(string expected, string actual, string message)
-    {
-        foreach ((string First, string Second) line in expected.Split(Environment.NewLine).Zip(actual.Split(Environment.NewLine)))
-        {
-            foreach ((string First, string Second) part in line.First.Split('|').Zip(line.Second.Split('|')))
-                Assert.AreEqual(part.First, part.Second, message);
-        }
-
-        Assert.AreEqual(expected.Length, actual.Length, message);
-    }
-
     private static void WorkAtRandom(SectorEditRig rig, Random random)
     {
         var sectors = rig.Base.Workspace.Get<SectorServices>();

@@ -7,7 +7,13 @@ namespace TombEditor.Extensions;
 /// Names a room while the editor runs. The number says nothing else, is not saved with the level and is never given twice.
 /// </summary>
 /// <param name="Number">The number.</param>
-public readonly record struct RoomId(long Number);
+public readonly record struct RoomId(long Number)
+{
+    /// <summary>Makes an id for a room that an edit adds, so that the other changes of the edit can name it. It can be used on any thread.</summary>
+    /// <returns>The id. It is the one of the room once the edit was applied, and names nothing until then.</returns>
+    public static RoomId CreateNew()
+        => new(NewIds.Next());
+}
 
 /// <summary>
 /// A room of a level.
@@ -34,6 +40,12 @@ public sealed record LevelRoom
 
     /// <summary>Gets the tags.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>Gets whether the room is locked, which keeps it from being moved.</summary>
+    public bool IsLocked { get; init; }
+
+    /// <summary>Gets how the room looks, sounds and plays.</summary>
+    public RoomSettings Settings { get; init; } = new();
 
     /// <summary>Gets the number of the flipmap that swaps the room, or <see langword="null"/> when none does.</summary>
     public int? FlipMap { get; init; }

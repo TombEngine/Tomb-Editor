@@ -208,8 +208,8 @@ internal sealed class ObjectDeletionRecord
     }
 
     /// <summary>
-    /// Tells whether <see cref="Restore"/> can run without damaging the level: the rooms of the objects and triggers exist and still have
-    /// their sectors, no other object took over a script ID, and no other object took over a Lua name that was unique.
+    /// Tells whether <see cref="Restore"/> can run without damaging the level: the rooms of the objects and triggers exist, the rooms of
+    /// the triggers have their sectors, no other object took over a script ID, and no other object took over a Lua name that was unique.
     /// </summary>
     public bool CanRestore(Level level)
     {
@@ -221,14 +221,9 @@ internal sealed class ObjectDeletionRecord
             if (removed.Instance.Room is not null)
                 continue;
 
-            var room = removed.Room;
-
-            if (!room.ExistsInLevel ||
-                room.LocalArea.Width <= removed.Instance.SectorPosition.X ||
-                room.LocalArea.Height <= removed.Instance.SectorPosition.Y)
-            {
+            // The place of the object does not matter: it is a coordinate and no sector, and a room keeps the objects outside of it when it gets smaller.
+            if (!removed.Room.ExistsInLevel)
                 return false;
-            }
 
             if (removed.Instance is IHasScriptID { ScriptId: { } scriptId } &&
                 scriptId < level.GlobalScriptingIdsTable.Length &&

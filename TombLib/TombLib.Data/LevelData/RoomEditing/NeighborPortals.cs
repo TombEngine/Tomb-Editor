@@ -16,7 +16,9 @@ public static class NeighborPortals
     /// <param name="newRooms_">The edited rooms. A flip room stands for its base room.</param>
     /// <param name="oldRooms_">The rooms whose portals in the neighbors are replaced.</param>
     /// <param name="relevantRooms">The neighbors that had portals to the old rooms. The rooms whose geometry can be another one now are added.</param>
-    public static void Fixup(Level level, IEnumerable<Room> newRooms_, IEnumerable<Room> oldRooms_, ref HashSet<Room> relevantRooms)
+    /// <param name="replaced">Hears of each portal of a neighbor that another one takes the place of, first the old one.</param>
+    public static void Fixup(Level level, IEnumerable<Room> newRooms_, IEnumerable<Room> oldRooms_, ref HashSet<Room> relevantRooms,
+        Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced = null)
     {
         // Required base room
         List<Room> newRooms = newRooms_.Select(room => room.AlternateBaseRoom ?? room).ToList();
@@ -65,7 +67,9 @@ public static class NeighborPortals
             if (bestMatch != null)
             {
                 bestMatch.AdjoiningRoom = room;
-                return (PortalInstance)bestMatch.Clone(oppositeArea - portal.AdjoiningRoom.SectorPos);
+                var copy = (PortalInstance)bestMatch.Clone(oppositeArea - portal.AdjoiningRoom.SectorPos);
+                replaced?.Invoke(bestMatch, copy);
+                return copy;
             }
             return new PortalInstance(oppositeArea - portal.AdjoiningRoom.SectorPos, PortalInstance.GetOppositeDirection(portal.Direction), room);
         };

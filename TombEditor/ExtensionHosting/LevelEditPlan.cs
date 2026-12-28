@@ -14,6 +14,18 @@ namespace TombEditor.ExtensionHosting;
 /// </summary>
 internal sealed class LevelEditPlan
 {
+    /// <summary>Gets the numbers that the extension made for the new rooms and objects.</summary>
+    public IReadOnlyDictionary<object, long> NewNumbers { get; init; } = new Dictionary<object, long>();
+
+    /// <summary>Gets the objects, the portals and the triggers to add, by the index of their change.</summary>
+    public SortedDictionary<int, ObjectInstance> Added { get; } = [];
+
+    /// <summary>Gets the rooms to add, by the index of their change.</summary>
+    public SortedDictionary<int, Room> AddedRooms { get; } = [];
+
+    /// <summary>Gets what happens to rooms and portals.</summary>
+    public RoomEditPlan Structure { get; } = new();
+
     /// <summary>Gets the objects to delete.</summary>
     public List<PositionBasedObjectInstance> Deletions { get; } = [];
 
@@ -23,6 +35,9 @@ internal sealed class LevelEditPlan
     /// <summary>Gets the objects to add.</summary>
     public List<ObjectAdditionPlan> Additions { get; } = [];
 
+    /// <summary>Gets what happens to triggers.</summary>
+    public TriggerEditPlan Triggers { get; } = new();
+
     /// <summary>Gets the changes of rooms.</summary>
     public List<RoomChangePlan> Rooms { get; } = [];
 
@@ -31,6 +46,12 @@ internal sealed class LevelEditPlan
 
     /// <summary>Gets the faces that turned out to be missing for their textures, once the changes were made.</summary>
     public List<MissingFace> MissingFaces { get; } = [];
+
+    /// <summary>Gets the objects that came with the copies of rooms, once the changes were made.</summary>
+    public List<CopiedObject> Copied { get; } = [];
+
+    /// <summary>Gets the objects, triggers and portals that went without a change of their own, once the changes were made.</summary>
+    public List<ObjectId> AlsoDeleted { get; } = [];
 }
 
 /// <summary>A change of an object.</summary>
@@ -51,7 +72,10 @@ internal sealed record ObjectAdditionPlan(PositionBasedObjectInstance Instance, 
 /// <param name="Room">The room.</param>
 /// <param name="Name">The name, or <see langword="null"/> when it stays.</param>
 /// <param name="Tags">The tags as a room stores them, or <see langword="null"/> when they stay.</param>
-internal sealed record RoomChangePlan(Room Room, string? Name, List<string>? Tags);
+/// <param name="IsLocked">Whether the room is locked, or <see langword="null"/> when that stays.</param>
+/// <param name="FlipMap">The number of the flipmap of the room and its flip room, or <see langword="null"/> when it stays.</param>
+/// <param name="Settings">The settings to write, or <see langword="null"/> when they stay.</param>
+internal sealed record RoomChangePlan(Room Room, string? Name, List<string>? Tags, bool? IsLocked, short? FlipMap, RoomSettings? Settings);
 
 /// <summary>A change of a sector.</summary>
 /// <param name="Room">The room.</param>

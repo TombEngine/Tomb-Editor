@@ -57,7 +57,7 @@ public abstract record ObjectChange : LevelChange
 }
 
 /// <summary>
-/// Changes an object. Triggers, portals and ghost blocks cannot be changed.
+/// Changes an object. Ghost blocks cannot be changed, and <see cref="ChangePortal"/> and <see cref="ChangeTrigger"/> are for portals and triggers.
 /// </summary>
 /// <param name="Object">The object.</param>
 public sealed record ChangeObject(ObjectId Object) : ObjectChange
@@ -82,10 +82,13 @@ public sealed record AddObject(LevelObjectKind Kind, RoomId Room, Vector3 Positi
     /// <c>Point</c> and the volume a <c>Box</c>.
     /// </summary>
     public string? Type { get; init; }
+
+    /// <summary>Gets the id for the object, made with <see cref="ObjectId.CreateNew"/>, by which the other changes of the edit name it. Without it, the editor gives one.</summary>
+    public ObjectId? Id { get; init; }
 }
 
 /// <summary>
-/// Deletes an object and the triggers that point at it. Triggers, portals and ghost blocks cannot be deleted.
+/// Deletes an object and the triggers that point at it, except those that a <see cref="ChangeTrigger"/> of the same edit gives another target. Ghost blocks cannot be deleted, and <see cref="DeletePortal"/> and <see cref="DeleteTrigger"/> are for portals and triggers.
 /// </summary>
 /// <param name="Object">The object.</param>
 public sealed record DeleteObject(ObjectId Object) : LevelChange;
@@ -101,6 +104,15 @@ public sealed record ChangeRoom(RoomId Room) : LevelChange
 
     /// <summary>Gets the tags, which replace the ones that the room has. Each is one word, which is stored in lower case.</summary>
     public IReadOnlyList<string>? Tags { get; init; }
+
+    /// <summary>Gets whether the room is locked, which keeps it from being moved.</summary>
+    public bool? IsLocked { get; init; }
+
+    /// <summary>Gets how the room looks, sounds and plays. A flip room has settings of its own.</summary>
+    public RoomSettings? Settings { get; init; }
+
+    /// <summary>Gets the number of the flipmap that swaps the room with its flip room, from 0 to the highest one of the engine. Both rooms get it. A room without a flip room gets one with <see cref="AddFlipRoom"/>.</summary>
+    public int? FlipMap { get; init; }
 }
 
 /// <summary>

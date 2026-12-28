@@ -62,7 +62,7 @@ All tools:
 Tomb Editor - new features:
  * Added extensions: programs of other authors that add commands to Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu, in the command palette
    and in the list of keyboard shortcuts. They can be put into the toolbar. Extensions can have options of their own and can work with each other.
-   They can read the open level and change its objects, sectors and textures, which undo takes back like work by hand.
+   They can read the open level and change its rooms, portals, objects, triggers, sectors and textures, which undo takes back like work by hand.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts and colored sectors there.
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
@@ -139,6 +139,7 @@ Tomb Editor - fixes:
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
  * Fixed "Add ghost blocks to selected area" saying that there already are some when the area is full of walls.
+ * Fixed undo not bringing back a deleted object that stood in the outer wall on the east or north side, or outside of its room.
  * Fixed undo after dragging rooms in the depth bar moving them back by the wrong height.
  * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.

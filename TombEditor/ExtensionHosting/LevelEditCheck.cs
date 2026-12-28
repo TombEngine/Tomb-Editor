@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using TombEditor.Extensions;
 using TombEditor.Objects;
@@ -18,9 +17,20 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="session">The session of the level.</param>
 /// <param name="ids">Numbers the rooms and the objects.</param>
 /// <param name="values">Checks the values of the objects.</param>
+/// <param name="structure">Checks what adds, moves, resizes, connects and deletes rooms.</param>
+/// <param name="settings">Checks the settings of rooms.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
+/// <param name="triggers">Checks the changes of triggers.</param>
 /// <param name="refusals">Says why a change is refused.</param>
-internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectValueCheck values, SectorChangeCheck sectors, LevelEditRefusals refusals)
+internal sealed class LevelEditCheck(
+    LevelSession session,
+    LevelIds ids,
+    ObjectValueCheck values,
+    RoomEditCheck structure,
+    RoomSettingsCheck settings,
+    SectorChangeCheck sectors,
+    TriggerEditCheck triggers,
+    LevelEditRefusals refusals)
 {
     /// <summary>Checks an edit. The level does not change.</summary>
     /// <param name="edit">The edit.</param>
@@ -28,71 +38,27 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
     /// <exception cref="LevelEditRefusedException">One of the changes is not possible.</exception>
     public LevelEditPlan Check(LevelEdit edit)
     {
-        var plan = new LevelEditPlan();
+        var targets = new EditTargets(session.Level, ids, refusals);
+        var plan = new LevelEditPlan { NewNumbers = targets.NewNumbers };
         var names = new NameChanges();
-        var objects = new Targets<ObjectId, ObjectInstance>(session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects), ids.GetId);
-        var rooms = new Targets<RoomId, Room>(session.Level.ExistingRooms, ids.GetId);
         var textures = new LevelTextures(session.Level.Settings);
-        HashSet<(Room Room, int X, int Z)> namedSectors = [];
 
-        for (int index = 0; index < edit.Changes.Count; index++)
-        {
-            try
-            {
-                CheckNext(edit.Changes[index]);
-            }
-            catch (LevelEditRefusedException refusal)
-            {
-                refusal.Change = index;
-                throw;
-            }
+        structure.Prepare(edit, targets, plan);
 
-            void CheckNext(LevelChange change)
-            {
-                switch (change)
-                {
-                    case ChangeObject changed:
-                        PositionBasedObjectInstance instance = FindObject(objects, changed.Object);
-                        ObjectChangePlan next = CheckChange(changed, instance, rooms);
+        RoomDrafts? drafts = structure.CheckPlaces(edit, targets, plan.Structure);
 
-                        plan.Changes.Add(next);
-                        names.Add(index, instance, next.Values.LuaName);
-                        break;
+        edit.ForEach<LevelChange>((change, index) => Check(change, index, targets, plan, names, textures, drafts));
 
-                    case AddObject added:
-                        ObjectAdditionPlan addition = CheckAddition(added, rooms);
+        // The rooms have to meet with the heights that they get.
+        drafts?.Shape(plan.Sectors);
+        structure.CheckPortals(edit, targets, plan, drafts);
 
-                        plan.Additions.Add(addition);
-                        names.Add(index, addition.Instance, addition.Values.LuaName);
-                        break;
+        var lost = new LostTargets(targets, plan);
 
-                    case DeleteObject deleted:
-                        PositionBasedObjectInstance gone = FindObject(objects, deleted.Object);
+        triggers.Check(edit, targets, plan, drafts, lost);
+        structure.CheckLostTriggers(edit, targets, plan, lost);
 
-                        plan.Deletions.Add(gone);
-                        names.Add(index, gone, string.Empty);
-                        break;
-
-                    case ChangeRoom room:
-                        plan.Rooms.Add(CheckRoom(room, rooms));
-                        break;
-
-                    case ChangeSector sector:
-                        Room home = FindRoom(rooms, sector.Room);
-
-                        if (!namedSectors.Add((home, sector.X, sector.Z)))
-                            throw refusals.Create("SectorTwice");
-
-                        plan.Sectors.Add(sectors.Check(sector, home, textures));
-                        break;
-
-                    default:
-                        throw new ArgumentException("The edit has a change of an unknown kind: " + change + ".", nameof(edit));
-                }
-            }
-        }
-
-        if (names.FindTaken(session.Level) is { } taken)
+        if (names.FindTaken(session.Level, targets.Deleted) is { } taken)
         {
             LevelEditRefusedException refusal = refusals.Create("LuaNameTaken", taken.Name);
 
@@ -103,12 +69,65 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
         return plan;
     }
 
-    private ObjectChangePlan CheckChange(ChangeObject change, PositionBasedObjectInstance instance, Targets<RoomId, Room> rooms)
+    private void Check(LevelChange change, int index, EditTargets targets, LevelEditPlan plan, NameChanges names, LevelTextures textures, RoomDrafts? drafts)
     {
-        Room? room = change.Room is { } id ? FindRoom(rooms, id) : null;
+        switch (change)
+        {
+            case ChangeObject changed:
+                PositionBasedObjectInstance instance = targets.TakeObject(changed.Object);
+                ObjectChangePlan next = CheckChange(changed, instance, targets, plan.Structure);
 
-        if (room is not null && room != instance.Room && !FlipRoomObjects.Takes(room, instance))
-            throw refusals.Create("FlipRoom");
+                plan.Changes.Add(next);
+                names.Add(index, instance, next.Values.LuaName);
+                break;
+
+            case AddObject added:
+                ObjectAdditionPlan addition = CheckAddition(added, targets, plan.Structure);
+
+                targets.Add(addition.Instance, added.Id);
+                targets.Take(addition.Instance);
+                plan.Additions.Add(addition);
+                plan.Added.Add(index, addition.Instance);
+                names.Add(index, addition.Instance, addition.Values.LuaName);
+                break;
+
+            case DeleteObject deleted:
+                PositionBasedObjectInstance gone = targets.TakeObject(deleted.Object);
+
+                plan.Deletions.Add(gone);
+                names.Add(index, gone, string.Empty);
+                break;
+
+            case ChangeRoom room:
+                plan.Rooms.Add(CheckRoom(room, targets));
+                break;
+
+            case ChangeSector sector:
+                Room home = targets.FindRoom(sector.Room);
+
+                if (!targets.Take((home, sector.X, sector.Z)))
+                    throw refusals.Create("SectorTwice");
+
+                plan.Sectors.Add(sectors.Check(sector, home, drafts?.Get(home) ?? home, textures));
+                break;
+
+            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger:
+                break;
+
+            default:
+                throw new ArgumentException("The edit has a change of an unknown kind: " + change + ".", nameof(change));
+        }
+    }
+
+    private ObjectChangePlan CheckChange(ChangeObject change, PositionBasedObjectInstance instance, EditTargets targets, RoomEditPlan structure)
+    {
+        Room? room = change.Room is { } id ? targets.FindRoom(id) : null;
+
+        if (targets.Deleted.Contains(room ?? instance.Room))
+            throw refusals.Create("RoomDeleted");
+
+        if (room is not null && room != instance.Room)
+            CheckRoomTakes(room, instance, structure);
 
         if (change.Position is { } position)
             values.CheckPosition(position);
@@ -120,13 +139,12 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
         return new ObjectChangePlan(instance, differing, room, change.Position);
     }
 
-    private ObjectAdditionPlan CheckAddition(AddObject addition, Targets<RoomId, Room> rooms)
+    private ObjectAdditionPlan CheckAddition(AddObject addition, EditTargets targets, RoomEditPlan structure)
     {
-        Room room = FindRoom(rooms, addition.Room);
+        Room room = targets.FindRoom(addition.Room);
         PositionBasedObjectInstance instance = Create(addition);
 
-        if (!FlipRoomObjects.Takes(room, instance))
-            throw refusals.Create("FlipRoom");
+        CheckRoomTakes(room, instance, structure);
 
         values.CheckPosition(addition.Position);
 
@@ -136,6 +154,12 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
         values.Check(differing, instance, session.Level.Settings);
 
         return new ObjectAdditionPlan(instance, differing, room, addition.Position);
+    }
+
+    private void CheckRoomTakes(Room room, PositionBasedObjectInstance instance, RoomEditPlan structure)
+    {
+        if (!FlipRoomObjects.Takes(room.IsAlternate || structure.IsNewFlipRoom(room), instance))
+            throw refusals.Create("FlipRoom");
     }
 
     private PositionBasedObjectInstance Create(AddObject addition)
@@ -185,11 +209,11 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
         return Enum.Parse<T>(type);
     }
 
-    private RoomChangePlan CheckRoom(ChangeRoom change, Targets<RoomId, Room> rooms)
+    private RoomChangePlan CheckRoom(ChangeRoom change, EditTargets targets)
     {
-        Room room = FindRoom(rooms, change.Room);
+        Room room = targets.FindRoom(change.Room);
 
-        if (!rooms.Take(room))
+        if (!targets.Take(room))
             throw refusals.Create("RoomTwice");
 
         if (change.Name is not null && string.IsNullOrWhiteSpace(change.Name))
@@ -197,7 +221,25 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
 
         List<string>? tags = change.Tags is null ? null : [.. change.Tags.Select(CheckTag)];
 
-        return new RoomChangePlan(room, change.Name == room.Name ? null : change.Name, tags is null || tags.SequenceEqual(room.Properties.Tags) ? null : tags);
+        return new RoomChangePlan(
+            room,
+            change.Name == room.Name && room.ExistsInLevel ? null : change.Name,
+            tags is null || tags.SequenceEqual(room.Properties.Tags) ? null : tags,
+            change.IsLocked == room.Properties.Locked ? null : change.IsLocked,
+            change.FlipMap is { } number ? CheckFlipMap(number, room, targets) : null,
+            change.Settings is { } given ? settings.Check(given, room) : null);
+    }
+
+    private short? CheckFlipMap(int number, Room room, EditTargets targets)
+    {
+        if (room.AlternateOpposite is not { } other || targets.Deleted.Contains(other))
+            throw refusals.Create("NoFlipRoom");
+
+        // Both rooms have the number, so only one of them can name it.
+        if (!targets.Take((room.AlternateBaseRoom ?? room, nameof(ChangeRoom.FlipMap))))
+            throw refusals.Create("RoomTwice");
+
+        return room.AlternateGroup == number && other.AlternateGroup == number ? null : structure.CheckFlipMap(number);
     }
 
     private string CheckTag(string tag)
@@ -206,44 +248,6 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
             return word;
 
         throw refusals.Create("TagNoWord", tag);
-    }
-
-    private PositionBasedObjectInstance FindObject(Targets<ObjectId, ObjectInstance> objects, ObjectId id)
-    {
-        if (!objects.TryFind(id, out ObjectInstance? found))
-            throw refusals.Create("ObjectGone");
-
-        if (found is not PositionBasedObjectInstance instance)
-            throw refusals.Create("ObjectFixed");
-
-        if (!objects.Take(found))
-            throw refusals.Create("ObjectTwice");
-
-        return instance;
-    }
-
-    private Room FindRoom(Targets<RoomId, Room> rooms, RoomId id)
-    {
-        if (!rooms.TryFind(id, out Room? room))
-            throw refusals.Create("RoomGone");
-
-        return room;
-    }
-
-    /// <summary>What the changes can name by an id, and what they named.</summary>
-    private sealed class Targets<TId, T>(IEnumerable<T> all, Func<T, TId> getId) where TId : notnull where T : class
-    {
-        private readonly HashSet<T> _taken = [];
-        private Dictionary<TId, T>? _byId;
-
-        public bool TryFind(TId id, [NotNullWhen(true)] out T? found)
-            => (_byId ??= all.Distinct().ToDictionary(getId)).TryGetValue(id, out found);
-
-        /// <summary>Notes that a change is for something.</summary>
-        /// <param name="target">What it is for.</param>
-        /// <returns><see langword="false"/> when another change is for it already.</returns>
-        public bool Take(T target)
-            => _taken.Add(target);
     }
 
     /// <summary>The Lua names that the changes give, which have to differ from each other and from the names that stay.</summary>
@@ -267,12 +271,12 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
                 _given.Add((name, change));
         }
 
-        public (string Name, int Change)? FindTaken(Level level)
+        public (string Name, int Change)? FindTaken(Level level, IReadOnlySet<Room> deleted)
         {
             if (_given.Count == 0)
                 return null;
 
-            HashSet<string> names = [.. level.GetAllObjects().Where(instance => !_objects.Contains(instance)).OfType<IHasLuaName>().Select(static named => named.LuaName).OfType<string>()];
+            HashSet<string> names = [.. level.GetAllObjects().Where(instance => !_objects.Contains(instance) && !deleted.Contains(instance.Room)).OfType<IHasLuaName>().Select(static named => named.LuaName).OfType<string>()];
 
             foreach ((string Name, int Change) given in _given)
             {

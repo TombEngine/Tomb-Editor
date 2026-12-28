@@ -25,24 +25,25 @@ internal sealed class SectorChangeSteps(LevelIds ids, ILevelDocument document, E
     /// <summary>Makes the changes as one undo step.</summary>
     /// <param name="changes">The changes.</param>
     /// <param name="missing">Gets the faces that have no place for their texture.</param>
+    /// <param name="unbuilt">The other rooms to build, which the edit added or changed in another way.</param>
     /// <returns>The rooms that were built, whose light is up to date.</returns>
-    public IReadOnlyList<Room> Run(IReadOnlyList<SectorChangePlan> changes, List<MissingFace> missing)
+    public IReadOnlyList<Room> Run(IReadOnlyList<SectorChangePlan> changes, List<MissingFace> missing, IReadOnlySet<Room> unbuilt)
     {
         if (changes.Count == 0)
-            return [];
+            return Build([], unbuilt);
 
         IReadOnlyList<Room> built = [];
 
         history.RecordGeometry(changes.Select(static change => change.Room).Distinct(), () =>
         {
-            built = Reshape(changes);
+            built = Reshape(changes, unbuilt);
             SetTextures(changes, missing);
         });
 
         return built;
     }
 
-    private IReadOnlyList<Room> Reshape(IReadOnlyList<SectorChangePlan> changes)
+    private IReadOnlyList<Room> Reshape(IReadOnlyList<SectorChangePlan> changes, IReadOnlySet<Room> unbuilt)
     {
         var areas = new Dictionary<Room, RectangleInt2>();
         HashSet<Room> marked = [];
@@ -67,13 +68,16 @@ internal sealed class SectorChangeSteps(LevelIds ids, ILevelDocument document, E
             sector.CopyShapeFrom(shape);
         }
 
-        IReadOnlyList<Room> built = areas.Count == 0 ? [] : rebuild.RebuildAreas(areas);
+        IReadOnlyList<Room> built = Build(areas, unbuilt);
 
         foreach (Room room in marked)
             document.AnnounceRoomSectorPropertiesChange(room);
 
         return built;
     }
+
+    private IReadOnlyList<Room> Build(Dictionary<Room, RectangleInt2> areas, IReadOnlySet<Room> unbuilt)
+        => areas.Count == 0 && unbuilt.Count == 0 ? [] : rebuild.RebuildAreas(areas, unbuilt);
 
     // The flags alone change no face.
     private static bool HasOtherFaces(Sector shape, Sector sector)

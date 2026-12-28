@@ -48,6 +48,7 @@ public sealed class SectorReader(LevelIds ids)
             FloorPortal = GetId(sector.FloorPortal),
             CeilingPortal = GetId(sector.CeilingPortal),
             WallPortal = GetId(sector.WallPortal),
+            Triggers = [.. sector.Triggers.Select(ids.GetId)],
             Faces = faces ?? []
         };
     }

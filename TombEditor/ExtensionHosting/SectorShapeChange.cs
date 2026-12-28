@@ -32,6 +32,12 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
         SurfaceChange floor = change.Floor ?? new SurfaceChange();
         SurfaceChange ceiling = change.Ceiling ?? new SurfaceChange();
 
+        refusals.CheckKnown(change.Kind);
+        refusals.CheckKnown(floor.Diagonal);
+        refusals.CheckKnown(floor.Fold);
+        refusals.CheckKnown(ceiling.Diagonal);
+        refusals.CheckKnown(ceiling.Fold);
+
         // The rules put the halves in order after the heights are given, so they never move anything for the sake of a height that the sector loses.
         bool isCeilingLeading = floor.Heights is null && IsNew(ceiling, sector.Ceiling);
         bool isOtherKind = SetKind(change.Kind ?? SectorShapes.GetKind(sector), floor, ceiling);

@@ -349,7 +349,10 @@ namespace TombEditor
             UndoAction = () =>
             {
                 bool rebuildLighting = Room.Properties.AmbientLight != Properties.AmbientLight;
-                Room.Properties = Properties;
+
+                // Into the object of the room, because the undo of a room structure step puts that object back into the rooms around the changed ones, without its values.
+                Room.Properties.CopyFrom(Properties);
+
                 if (rebuildLighting)
                     parent.Lighting.UpdateRoom(Room);
                 Parent.Document.AnnounceRoomPropertiesChange(Room);

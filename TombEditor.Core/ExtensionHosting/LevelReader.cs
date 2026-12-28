@@ -119,6 +119,8 @@ public sealed class LevelReader(LevelIds ids)
         Width = room.NumXSectors,
         Length = room.NumZSectors,
         Tags = [.. room.Properties.Tags],
+        IsLocked = room.Properties.Locked,
+        Settings = RoomSettingValues.Read(room.Properties, room.Level.Settings.Engine.Rooms),
         FlipMap = room.Alternated ? room.AlternateGroup : null,
         FlipRoom = GetRoom(room.AlternateOpposite),
         IsFlipped = room.IsAlternate
@@ -151,7 +153,9 @@ public sealed class LevelReader(LevelIds ids)
             Text = (instance as MemoInstance)?.Text,
             Sound = instance is SoundSourceInstance { SoundId: >= 0 } source ? source.SoundId : null,
             TargetObject = trigger?.Target is ObjectInstance target ? ids.GetId(target) : null,
-            TargetRoom = GetRoom((instance as PortalInstance)?.AdjoiningRoom ?? trigger?.Target as Room)
+            TargetRoom = GetRoom((instance as PortalInstance)?.AdjoiningRoom ?? trigger?.Target as Room),
+            Trigger = trigger is null ? null : TriggerValues.Read(trigger, settings.Engine.Triggers, ids),
+            Portal = instance is PortalInstance portal ? PortalValues.Read(portal) : null
         };
     }
 
