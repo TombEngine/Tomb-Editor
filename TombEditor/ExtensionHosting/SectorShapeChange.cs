@@ -29,24 +29,40 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
     /// <exception cref="LevelEditRefusedException">The change is not possible.</exception>
     public void Apply(ChangeSector change)
     {
-        SetKind(change.Kind ?? SectorShapes.GetKind(sector), change.Floor?.Diagonal, change.Ceiling?.Diagonal);
-
         SurfaceChange floor = change.Floor ?? new SurfaceChange();
         SurfaceChange ceiling = change.Ceiling ?? new SurfaceChange();
+
+        // The rules put the halves in order after the heights are given, so they never move anything for the sake of a height that the sector loses.
+        bool isCeilingLeading = floor.Heights is null && IsNew(ceiling, sector.Ceiling);
+        bool isOtherKind = SetKind(change.Kind ?? SectorShapes.GetKind(sector), floor, ceiling);
         SectorSurface floorBefore = sector.Floor;
         SectorSurface ceilingBefore = sector.Ceiling;
-
-        // Both get their heights before the rules compare them.
         bool isFloorSplit = SetSurface(ref sector.Floor, sector.ExtraFloorSplits, floor);
         bool isCeilingSplit = SetSurface(ref sector.Ceiling, sector.ExtraCeilingSplits, ceiling);
+        bool isFloorMoved = !sector.Floor.Equals(floorBefore) || (isOtherKind && sector.Floor.DiagonalSplit != DiagonalSplit.None);
+        bool isCeilingMoved = !sector.Ceiling.Equals(ceilingBefore) || (isOtherKind && sector.Ceiling.DiagonalSplit != DiagonalSplit.None);
 
-        Settle(floor, isFloor: true, !sector.Floor.Equals(floorBefore), isFloorSplit);
-        Settle(ceiling, isFloor: false, !sector.Ceiling.Equals(ceilingBefore), isCeilingSplit);
+        // A floor without given heights makes way for a new kind, but not for a given ceiling, which is refused when it is too low.
+        if (isCeilingLeading)
+        {
+            Settle(ceiling, isFloor: false, isCeilingMoved, isCeilingSplit, ceiling.Heights);
+            Settle(floor, isFloor: true, isFloorMoved, isFloorSplit, SectorShapes.GetHeights(sector.Floor));
+        }
+        else
+        {
+            Settle(floor, isFloor: true, isFloorMoved, isFloorSplit, floor.Heights);
+            Settle(ceiling, isFloor: false, isCeilingMoved, isCeilingSplit, ceiling.Heights);
+        }
+
         Fold(ref sector.Floor, floor.Fold);
         Fold(ref sector.Ceiling, ceiling.Fold);
     }
 
-    private void SetKind(LevelSectorKind kind, SectorCorner? floorCorner, SectorCorner? ceilingCorner)
+    private static bool IsNew(SurfaceChange change, SectorSurface surface)
+        => (change.Heights is { } heights && heights != SectorShapes.GetHeights(surface)) || (change.Step is { } step && step != SectorShapes.GetStep(surface));
+
+    // Answers whether the sector becomes another kind or a diagonal wall at another corner. The heights are not in order then.
+    private bool SetKind(LevelSectorKind kind, SurfaceChange floor, SurfaceChange ceiling)
     {
         LevelSectorKind before = SectorShapes.GetKind(sector);
 
@@ -58,22 +74,22 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
             case LevelSectorKind.Floor:
                 if (before == LevelSectorKind.DiagonalWall)
                 {
-                    SectorShapeEdits.TakeStepOff(ref sector.Floor);
-                    SectorShapeEdits.TakeStepOff(ref sector.Ceiling);
+                    TakeStepOffUnlessNamed(ref sector.Floor, floor);
+                    TakeStepOffUnlessNamed(ref sector.Ceiling, ceiling);
                 }
 
                 sector.Type = SectorType.Floor;
                 break;
 
             case LevelSectorKind.DiagonalWall:
-                if (floorCorner == SectorCorner.None || ceilingCorner == SectorCorner.None || (floorCorner is not null && ceilingCorner is not null && floorCorner != ceilingCorner))
+                if (floor.Diagonal == SectorCorner.None || ceiling.Diagonal == SectorCorner.None || (floor.Diagonal is { } first && ceiling.Diagonal is { } second && first != second))
                     throw refusals.Create("DiagonalWall");
 
-                SetDiagonalWall(floorCorner ?? ceilingCorner, before);
-                break;
+                return SetDiagonalWall(floor, floor.Diagonal ?? ceiling.Diagonal, before);
 
             case LevelSectorKind.Wall or LevelSectorKind.Border:
-                if (floorCorner is not (null or SectorCorner.None) || ceilingCorner is not (null or SectorCorner.None))
+                // A paste by hand can leave a whole wall a diagonal that it does not show.
+                if (IsNewDiagonal(sector.Floor, floor, kind != before) || IsNewDiagonal(sector.Ceiling, ceiling, kind != before))
                     throw refusals.Create("DiagonalInWall");
 
                 if (kind != before)
@@ -84,17 +100,31 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
             default:
                 throw new ArgumentOutOfRangeException(nameof(kind), kind, "There is no such kind of sector.");
         }
+
+        return kind != before;
     }
 
-    private void SetDiagonalWall(SectorCorner? corner, LevelSectorKind before)
+    private static void TakeStepOffUnlessNamed(ref SectorSurface surface, SurfaceChange change)
     {
-        bool isMoved = corner is { } given && SectorShapes.GetSplit(given) != sector.Floor.DiagonalSplit;
+        if (change.Diagonal is not { } corner || SectorShapes.GetSplit(corner) != surface.DiagonalSplit)
+            SectorShapeEdits.TakeStepOff(ref surface);
+    }
 
-        if (isMoved)
-            SectorShapeEdits.SplitAt(ref sector.Floor, SectorShapes.GetSplit(corner ?? SectorCorner.None));
+    private static bool IsNewDiagonal(SectorSurface surface, SurfaceChange change, bool isOtherKind)
+        => change.Diagonal is { } corner && corner != SectorCorner.None && (isOtherKind || SectorShapes.GetSplit(corner) != surface.DiagonalSplit);
 
-        if (isMoved || before != LevelSectorKind.DiagonalWall)
-            SectorShapeEdits.MakeDiagonalWall(sector);
+    private bool SetDiagonalWall(SurfaceChange floor, SectorCorner? corner, LevelSectorKind before)
+    {
+        if (corner is { } given && SectorShapes.GetSplit(given) != sector.Floor.DiagonalSplit)
+            SectorShapeEdits.SplitAt(ref sector.Floor, SectorShapes.GetSplit(given));
+        else if (before == LevelSectorKind.DiagonalWall)
+            return false;
+        else if (sector.Floor.DiagonalSplit == DiagonalSplit.None && floor.Heights is { } heights)
+            SetHeights(ref sector.Floor, heights); // The wall stands at the highest corner of the floor that the sector gets.
+
+        SectorShapeEdits.SplitAsDiagonalWall(sector);
+
+        return true;
     }
 
     // Writes only what differs, because an old level can hold a shape that the rules would change, and answers whether the splits are other ones.
@@ -104,10 +134,7 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
             SetDiagonal(ref surface, SectorShapes.GetSplit(corner));
 
         if (change.Heights is { } heights && heights != SectorShapes.GetHeights(surface))
-        {
-            CheckHeights(heights);
-            (surface.XnZp, surface.XpZp, surface.XpZn, surface.XnZn) = (heights.NorthWest, heights.NorthEast, heights.SouthEast, heights.SouthWest);
-        }
+            SetHeights(ref surface, heights);
 
         if (change.Step is { } step && step != SectorShapes.GetStep(surface))
             SetStep(ref surface, step);
@@ -125,6 +152,12 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
         splits.AddRange(given.Select(SectorShapes.CreateSplit));
 
         return true;
+    }
+
+    private void SetHeights(ref SectorSurface surface, CornerHeights heights)
+    {
+        CheckHeights(heights);
+        (surface.XnZp, surface.XpZp, surface.XpZn, surface.XnZn) = (heights.NorthWest, heights.NorthEast, heights.SouthEast, heights.SouthWest);
     }
 
     private static void SetDiagonal(ref SectorSurface surface, DiagonalSplit split)
@@ -155,7 +188,8 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
             surface.SetStepDiagonal(step.West, step.East);
     }
 
-    private void Settle(SurfaceChange change, bool isFloor, bool isMoved, bool isSplit)
+    // The held heights are those that cannot make way for the other surface.
+    private void Settle(SurfaceChange change, bool isFloor, bool isMoved, bool isSplit, CornerHeights? held)
     {
         SectorVerticalPart part = isFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS;
 
@@ -164,7 +198,7 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
 
         sector.FixHeights(part);
 
-        if (IsOther(change.Heights))
+        if (IsOther(held))
             throw refusals.Create("FloorAboveCeiling");
 
         if (isMoved)

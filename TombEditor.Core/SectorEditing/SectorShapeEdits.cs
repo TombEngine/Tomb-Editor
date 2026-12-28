@@ -96,6 +96,16 @@ public static class SectorShapeEdits
     /// <param name="sector">The sector, which is neither a border wall nor a diagonal wall.</param>
     public static void MakeDiagonalWall(Sector sector)
     {
+        SplitAsDiagonalWall(sector);
+        sector.FixHeights();
+    }
+
+    /// <summary>
+    /// Makes a sector a diagonal wall as <see cref="MakeDiagonalWall"/> does, without putting its heights in order (<see cref="Sector.FixHeights"/>), for a caller who changes them first.
+    /// </summary>
+    /// <param name="sector">The sector, which is no border wall.</param>
+    public static void SplitAsDiagonalWall(Sector sector)
+    {
         if (sector.Floor.DiagonalSplit == DiagonalSplit.None)
         {
             SplitAt(ref sector.Floor, sector.Floor.GetSplitAtExtremeCorner(highest: true));
@@ -106,7 +116,7 @@ public static class SectorShapeEdits
             sector.Ceiling.JoinStepHalf();
 
         sector.Ceiling.DiagonalSplit = sector.Floor.DiagonalSplit;
-        FixHeightsAs(sector, SectorType.Wall);
+        sector.Type = SectorType.Wall;
     }
 
     /// <summary>Makes the sectors of a region walls without diagonal steps. Border walls stay.</summary>

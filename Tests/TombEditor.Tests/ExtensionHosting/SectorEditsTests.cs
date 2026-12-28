@@ -5,6 +5,7 @@ using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.Lighting;
 using TombEditor.Rooms;
+using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -111,6 +112,116 @@ public sealed class SectorEditsTests
 
         outcome = rig.Apply(rig.Change(Flat) with { Floor = new SurfaceChange { Fold = SurfaceFold.NorthWestToSouthEast } }, rig.Change(Slope));
         Assert.AreEqual((LevelEditOutcomeKind.Unchanged, null), (outcome.Kind, outcome.Reason), "A flat floor shows no fold.");
+    }
+
+    [TestMethod]
+    public void AWholeWallWithAPastedDiagonal_TakesItsValuesBack()
+    {
+        using var rig = new SectorEditRig();
+        var border = new VectorInt2(0, 3);
+
+        SectorPaste.Apply(rig.Level, rig.Hall, new RectangleInt2(border, border), null, new[,] { { rig.Hall.GetSector(FloorStep).Clone() } });
+        rig.Rebuild();
+
+        LevelSector read = rig.Read(border);
+        LevelEditOutcome outcome = rig.Apply(Copy(rig.Base.IdOf(rig.Hall), read));
+
+        Assert.AreEqual((LevelSectorKind.Border, SectorCorner.NorthWest), (read.Kind, read.Floor.Diagonal));
+        Assert.AreEqual((LevelEditOutcomeKind.Unchanged, null), (outcome.Kind, outcome.Reason));
+
+        const string Refusal = "A whole wall has no diagonal.";
+        Assert.AreEqual(Refusal, rig.Apply(rig.Change(border) with { Floor = new SurfaceChange { Diagonal = SectorCorner.SouthEast } }).Reason);
+        Assert.AreEqual(Refusal, rig.Apply(rig.Change(border) with { Ceiling = new SurfaceChange { Diagonal = SectorCorner.NorthWest } }).Reason);
+        Assert.AreEqual(Refusal, rig.Apply(rig.Change(FloorStep) with { Kind = LevelSectorKind.Wall, Floor = new SurfaceChange { Diagonal = SectorCorner.NorthWest } }).Reason);
+    }
+
+    [TestMethod]
+    public void ADiagonalWallThatBecomesAStepAtTheSameCorner_KeepsItsHeights()
+    {
+        using var rig = new SectorEditRig();
+        rig.Apply(rig.Change(DiagonalWall) with
+        {
+            Floor = new SurfaceChange { Heights = new CornerHeights(5 * Click, 2 * Click, 6 * Click, 7 * Click) },
+            Ceiling = new SurfaceChange { Heights = new CornerHeights(18 * Click, 19 * Click, 17 * Click, 16 * Click) }
+        });
+        LevelSector before = rig.Read(DiagonalWall);
+
+        LevelEditOutcome outcome = rig.Apply(rig.Change(DiagonalWall) with { Kind = LevelSectorKind.Floor, Floor = new SurfaceChange { Diagonal = before.Floor.Diagonal } });
+        LevelSector after = rig.Read(DiagonalWall);
+
+        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((LevelSectorKind.Floor, before.Floor.Heights, before.Floor.Diagonal, before.Floor.Step), (after.Kind, after.Floor.Heights, after.Floor.Diagonal, after.Floor.Step));
+        Assert.AreEqual((before.Ceiling.Heights, SectorCorner.None), (after.Ceiling.Heights, after.Ceiling.Diagonal), "A step that is not named goes.");
+
+        rig.Base.Workspace.Undo.Undo();
+        rig.Apply(rig.Change(DiagonalWall) with { Kind = LevelSectorKind.Floor, Ceiling = new SurfaceChange { Diagonal = before.Ceiling.Diagonal } });
+        after = rig.Read(DiagonalWall);
+        Assert.AreEqual((before.Ceiling.Heights, before.Ceiling.Diagonal, before.Ceiling.Step), (after.Ceiling.Heights, after.Ceiling.Diagonal, after.Ceiling.Step));
+        Assert.AreEqual((before.Floor.Heights, SectorCorner.None), (after.Floor.Heights, after.Floor.Diagonal));
+    }
+
+    [TestMethod]
+    public void AStepKeptFromADiagonalWall_IsNotTurnedRound()
+    {
+        using var rig = new SectorEditRig();
+
+        // The flat open half is above the wall, which only a diagonal wall can have.
+        Sector sector = rig.Hall.GetSector(DiagonalWall);
+        sector.Floor.JoinStepHalf();
+        sector.Floor.SetHeight(SectorEdge.XpZp, 9 * Click);
+        rig.Rebuild();
+
+        LevelEditOutcome outcome = rig.Apply(rig.Change(DiagonalWall) with { Kind = LevelSectorKind.Floor, Floor = new SurfaceChange { Diagonal = SectorCorner.SouthWest } });
+        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((new CornerHeights(6 * Click), new StepEnds(6 * Click, 6 * Click)), (rig.Read(DiagonalWall).Floor.Heights, rig.Read(DiagonalWall).Floor.Step));
+    }
+
+    [TestMethod]
+    public void ANewDiagonalWall_ComparesOnlyTheHeightsThatItGets()
+    {
+        using var rig = new SectorEditRig();
+        var sloped = new CornerHeights(2 * Click, 2 * Click, 8 * Click, 8 * Click);
+        rig.Apply(rig.Change(Slope) with { Ceiling = new SurfaceChange { Heights = sloped } });
+
+        // A higher ceiling does not lower the floor.
+        LevelSector made = Make(rig.Change(Slope) with { Ceiling = new SurfaceChange { Heights = new CornerHeights(Height) } });
+        Assert.AreEqual((new CornerHeights(0, 4 * Click, 4 * Click, 4 * Click), new CornerHeights(Height)), (made.Floor.Heights, made.Ceiling.Heights));
+
+        // Without one, the floor makes way for the wall under the ceiling that is there, also when that one is given.
+        var lowered = new CornerHeights(0, 2 * Click, 2 * Click, 2 * Click);
+        Assert.AreEqual((lowered, sloped), GetHeights(Make(rig.Change(Slope))));
+        Assert.AreEqual((lowered, sloped), GetHeights(Make(rig.Change(Slope) with { Ceiling = new SurfaceChange { Heights = sloped } })));
+
+        // A lower floor leaves the ceiling, and the wall stands at its highest corner.
+        made = Make(rig.Change(Slope) with { Floor = new SurfaceChange { Heights = new CornerHeights(0, Click, 0, 0) } });
+        Assert.AreEqual((new CornerHeights(0, Click, 0, 0), sloped, SectorCorner.NorthEast), (made.Floor.Heights, made.Ceiling.Heights, made.Floor.Diagonal));
+
+        // The open half stays when the wall rises above it, in the floor and, the other way up, in the ceiling.
+        made = Make(rig.Change(Crossing) with { Floor = new SurfaceChange { Heights = new CornerHeights(9 * Click, 9 * Click, 4 * Click, 9 * Click) } });
+        Assert.AreEqual(new StepEnds(8 * Click, 3 * Click), made.Floor.Step);
+
+        rig.Apply(rig.Change(Crossing) with { Ceiling = new SurfaceChange { Diagonal = SectorCorner.NorthWest, Heights = new CornerHeights(17 * Click), Step = new StepEnds(16 * Click, 19 * Click) } });
+        made = Make(rig.Change(Crossing) with { Ceiling = new SurfaceChange { Heights = new CornerHeights(15 * Click) } });
+        Assert.AreEqual(new StepEnds(16 * Click, 19 * Click), made.Ceiling.Step);
+
+        // A ceiling below the floor is refused, as without another kind.
+        string before = rig.Save();
+        Assert.AreEqual("The floor would be above the ceiling.", rig.Apply(rig.Change(Slope) with { Kind = LevelSectorKind.DiagonalWall, Ceiling = new SurfaceChange { Heights = new CornerHeights(3 * Click) } }).Reason);
+        Assert.AreEqual(before, rig.Save());
+
+        LevelSector Make(ChangeSector change)
+        {
+            LevelEditOutcome outcome = rig.Apply(change with { Kind = LevelSectorKind.DiagonalWall });
+            Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+
+            LevelSector read = rig.Read(new VectorInt2(change.X, change.Z));
+            rig.Base.Workspace.Undo.Undo();
+
+            return read;
+        }
+
+        static (CornerHeights Floor, CornerHeights Ceiling) GetHeights(LevelSector sector)
+            => (sector.Floor.Heights, sector.Ceiling.Heights);
     }
 
     [TestMethod]
