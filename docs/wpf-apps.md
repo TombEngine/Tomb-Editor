@@ -49,8 +49,9 @@ live in that control and nowhere else.
 **Extensions.** Tomb Editor, WadTool, SoundTool and TombIDE start the extensions of the user before the main window is made (`ExtensionStartup`). `TombLib.Extensions` is what every extension builds
 against, `<Program>.Extensions` has what only one program gives, `TombLib.Extensions.Hosting` finds and runs them, and `TombLib.Workbench.Wpf.Hosting/Extensions` has the menu, the page and
 the dialogs. A program adds its `ExtensionEnvironment`, its settings and its messages in one call of its composition (`AddSoundToolExtensions` is the shortest one). In SoundTool and TombIDE an
-extension learns which file is open and nothing more: its commands cannot change the sounds or the project through the program, so they leave no undo step. A start that ends before the main
-window, such as a batch build or one that hands its file to the running program, starts no extension.
+extension learns which file is open, and it changes the sounds or the project only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
+what it is in the middle of, such as an open dialog or a build. A start that ends before the main window, such as a batch build or one that hands its file to the running program, starts no
+extension.
 
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette

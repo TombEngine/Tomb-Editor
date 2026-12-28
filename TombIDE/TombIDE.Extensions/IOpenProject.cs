@@ -4,8 +4,8 @@ namespace TombIDE.Extensions;
 /// Tells about the project that is in front in TombIDE. It can be used on any thread.
 /// </summary>
 /// <remarks>
-/// A project that TombIDE opens with its start can come shortly after <see cref="TombLib.Extensions.IProgram.Ready"/>. Extensions cannot change the project through TombIDE, so a command leaves nothing
-/// for an undo; what a command changes in the files of the project is its own affair.
+/// A project that TombIDE opens with its start can come shortly after <see cref="TombLib.Extensions.IProgram.Ready"/>. An extension changes the project only through
+/// the commands of the program (<see cref="TombLib.Extensions.IProgramCommands"/>), which TombIDE cannot undo; what it changes in the files of the project is its own affair.
 /// </remarks>
 public interface IOpenProject
 {

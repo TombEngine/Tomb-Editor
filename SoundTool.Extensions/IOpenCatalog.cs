@@ -4,8 +4,8 @@ namespace SoundTool.Extensions;
 /// Tells about the sound catalog that is open in SoundTool. It can be used on any thread.
 /// </summary>
 /// <remarks>
-/// The file has the sounds as they were saved last. Extensions cannot change the sounds in SoundTool, so a command leaves nothing for an undo; a change of the file itself shows when the user
-/// opens it again.
+/// The file has the sounds as they were saved last. An extension changes the sounds in SoundTool only through the commands of the program (<see cref="TombLib.Extensions.IProgramCommands"/>), each of
+/// which is an undo step of its own; a change of the file itself shows when the user opens it again.
 /// </remarks>
 public interface IOpenCatalog
 {
