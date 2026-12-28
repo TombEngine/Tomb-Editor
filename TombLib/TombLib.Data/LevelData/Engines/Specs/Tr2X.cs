@@ -54,7 +54,8 @@ internal static class Tr2X
 
             // What the options of the player start with.
             DefaultDistance = new(Vector3.Zero, 22.0f, 30.0f),
-            Script = FogScript.TrxGameFlow
+            Script = FogScript.TrxGameFlow,
+            ScriptGame = 2
         },
 
         Cameras = Tr2.Spec.Cameras with

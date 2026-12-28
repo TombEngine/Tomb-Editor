@@ -37,6 +37,9 @@ public sealed record FogRules
     /// <summary>Gets where the game reads the fog of a level from.</summary>
     public required FogScript Script { get; init; }
 
+    /// <summary>Gets the number by which a script tells which game it belongs to, or <see langword="null"/> when the scripts do not tell. Only TRX has scripts of several games in one folder.</summary>
+    public int? ScriptGame { get; init; }
+
     /// <summary>Gets a value indicating whether the engine has fog bulbs.</summary>
     public bool HasBulbs
         => BulbFormula != FogBulbFormula.None;

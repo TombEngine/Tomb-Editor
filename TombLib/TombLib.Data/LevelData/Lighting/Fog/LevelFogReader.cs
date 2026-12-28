@@ -11,7 +11,11 @@ namespace TombLib.LevelData.Lighting.Fog;
 /// <summary>Reads the fog of a level from the script of its game. Nothing is run, so only values that stand in the script are found.</summary>
 public static class LevelFogReader
 {
+    // The folders of the game flows of TRX: its own one, and the one of the newer versions with a folder for each game.
+    private static readonly string[] s_trxFolders = ["cfg", "games"];
+
     private static readonly EnumerationOptions s_anyCase = new() { MatchCasing = MatchCasing.CaseInsensitive };
+    private static readonly EnumerationOptions s_below = new() { MatchCasing = MatchCasing.CaseInsensitive, RecurseSubdirectories = true, MaxRecursionDepth = 3 };
 
     /// <summary>Reads the fog.</summary>
     /// <param name="query">The level and its game.</param>
@@ -23,6 +27,7 @@ public static class LevelFogReader
             return query.Rules.Script switch
             {
                 FogScript.Tr4Script or FogScript.TrngScript => ReadFirst(query, FindFiles(query.ExecutableDirectory, "script.dat", s_anyCase), ReadScriptDat),
+                FogScript.TrxGameFlow => ReadFirst(query, s_trxFolders.SelectMany(folder => FindFiles(Path.Combine(query.GameDirectory, folder), "*gameflow.json5", s_below)), ReadTrx),
                 _ => new LevelFog { Source = LevelFogSource.NotScripted }
             };
         }
@@ -53,6 +58,9 @@ public static class LevelFogReader
 
     private static LevelFog ReadScriptDat(LevelFogQuery query, string file)
         => Tr4ScriptFog.Read(File.ReadAllBytes(file), query);
+
+    private static LevelFog ReadTrx(LevelFogQuery query, string file)
+        => TrxGameFlowFog.Read(File.ReadAllText(file), query);
 
     private static IEnumerable<string> FindFiles(string folder, string pattern, EnumerationOptions options)
         => Directory.Exists(folder) ? Directory.EnumerateFiles(folder, pattern, options).Order(StringComparer.OrdinalIgnoreCase) : [];

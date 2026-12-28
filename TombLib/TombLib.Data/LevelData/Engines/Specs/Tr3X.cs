@@ -40,7 +40,8 @@ internal static class Tr3X
 
             // What the options of the player start with.
             DefaultDistance = new(Vector3.Zero, 22.0f, 30.0f),
-            Script = FogScript.TrxGameFlow
+            Script = FogScript.TrxGameFlow,
+            ScriptGame = 3
         },
 
         Cameras = Tr3.Spec.Cameras with

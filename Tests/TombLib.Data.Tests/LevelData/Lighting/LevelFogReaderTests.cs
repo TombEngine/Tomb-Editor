@@ -1,4 +1,7 @@
 using System.IO;
+using System.IO.Compression;
+using System.Numerics;
+using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.Lighting.Fog;
@@ -12,13 +15,79 @@ namespace TombLib.Data.Tests.LevelData.Lighting;
 [TestClass]
 public sealed class LevelFogReaderTests
 {
+    private const string Trx = """
+        {
+            // The values of the whole game.
+            "fog_start": 3, "fog_color": "#FF8000",
+            "title": {"path": "title.tr2", "fog_end": 6.5},
+            "levels": [
+                {"path": "data/First.phd", "fog_start": 5, "fog_end": 9, "fog_color": [0, 0.5, 1]},
+                {"path": ["data/mod.tr2", "data/second.tr2"], fog_start: 40,},
+                {"path": "bad.tr2", "fog_color": "red"},
+            ],
+            "cutscenes": [{"path": "cut1.tr2", "fog_end": 7}],
+        }
+        """;
+
+    [TestMethod]
+    [DataRow("first", 5.0f, 9.0f, "0 0.5 1", DisplayName = "The entry of the level")]
+    [DataRow("SECOND", 30.0f, 30.0f, "1 0.5019608 0", DisplayName = "The entry, then the whole game, then the engine; the start is not behind the end")]
+    [DataRow("title", 3.0f, 6.5f, "1 0.5019608 0", DisplayName = "The title")]
+    [DataRow("cut1", 3.0f, 7.0f, "1 0.5019608 0", DisplayName = "A cutscene")]
+    public void TheGameFlowOfTrx(string level, float start, float end, string color)
+    {
+        LevelFog fog = ReadTrx("cfg/tr2/gameflow.json5", Trx, TRVersion.Game.TR2X, level);
+
+        Assert.AreEqual(LevelFogSource.Script, fog.Source);
+        Assert.AreEqual((start, end), fog.Range);
+        Assert.AreEqual(color, FormattableString.Invariant($"{fog.Color!.Value.X} {fog.Color.Value.Y} {fog.Color.Value.Z}"));
+    }
+
+    [TestMethod]
+    public void AGameFlowOfTrxWithoutTheAnswer()
+    {
+        Assert.AreEqual(LevelFogSource.NotPlain, ReadTrx("cfg/tr2/gameflow.json5", Trx, TRVersion.Game.TR2X, "bad").Source);
+        Assert.AreEqual(LevelFogSource.NoLevel, ReadTrx("cfg/tr2/gameflow.json5", Trx, TRVersion.Game.TR2X, "third").Source);
+        Assert.AreEqual(LevelFogSource.NoScript, ReadTrx("cfg/tr2/gameflow.json5", "{ \"levels\": [", TRVersion.Game.TR2X, "first").Source);
+        Assert.AreEqual(LevelFogSource.NoScript, ReadTrx("other/gameflow.json5", Trx, TRVersion.Game.TR2X, "first").Source);
+    }
+
+    [TestMethod]
+    public void AGameFolderOfTrxWithSeveralGames()
+    {
+        using var folder = new GameFolder();
+        folder.Write("cfg/tr1/gameflow.json5", """{"engine": 1, "levels": [{"path": "a.phd", "fog_end": 11}]}""");
+        folder.Write("cfg/tr2/gameflow.json5", """{"engine": 2, "levels": [{"path": "a.tr2", "fog_end": 12}]}""");
+        folder.Write("games/mine/gameflow.json5", """{"engine": 3, "levels": [{"path": "a.tr2", "fog_end": 13}]}""");
+
+        Assert.AreEqual(11.0f, folder.Read(TRVersion.Game.TR1X, "a").Range?.End);
+        Assert.AreEqual(12.0f, folder.Read(TRVersion.Game.TR2X, "a").Range?.End);
+        Assert.AreEqual(13.0f, folder.Read(TRVersion.Game.TR3X, "a").Range?.End);
+    }
+
+    [TestMethod]
+    [DataRow("TR1.zip", TRVersion.Game.TR1X, "title")]
+    [DataRow("TR2X.zip", TRVersion.Game.TR2X, "title")]
+    [DataRow("TR3X.zip", TRVersion.Game.TR3X, "level1")]
+    public void TheScriptsOfNewProjects(string preset, TRVersion.Game version, string level)
+    {
+        using var folder = new GameFolder();
+        ZipFile.ExtractToDirectory(Path.Combine(RepositoryLocator.FindRoot(), "TombIDE", "TombIDE", "TIDE", "Templates", "Presets", preset), folder.Path);
+
+        LevelFog fog = LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, Path.Combine(folder.Path, "Engine"), string.Empty, level));
+
+        Assert.AreEqual(LevelFogSource.Script, fog.Source);
+        Assert.IsNull(fog.Color);
+        Assert.AreEqual((22.0f, 30.0f), fog.Range);
+    }
+
     [TestMethod]
     public void AScriptThatIsMissingOrDamaged()
     {
         foreach (TRVersion.Game version in Enum.GetValues<TRVersion.Game>())
         {
             using var folder = new GameFolder();
-            LevelFogSource missing = EngineSpec.Of(version).Fog.Script is not (FogScript.Tr4Script or FogScript.TrngScript) ? LevelFogSource.NotScripted : LevelFogSource.NoScript;
+            LevelFogSource missing = EngineSpec.Of(version).Fog.Script is FogScript.None or FogScript.TombEngineGameFlow ? LevelFogSource.NotScripted : LevelFogSource.NoScript;
 
             Assert.AreEqual(missing, folder.Read(version, "a").Source, version.ToString());
             Assert.AreEqual(missing, LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, string.Empty, string.Empty, string.Empty)).Source, version.ToString());
@@ -62,12 +131,29 @@ public sealed class LevelFogReaderTests
         Assert.AreEqual(query, LevelFogQuery.Create(settings));
     }
 
+    private static LevelFog ReadTrx(string path, string text, TRVersion.Game version, string level)
+    {
+        using var folder = new GameFolder();
+        folder.Write(path, text);
+        return folder.Read(version, level);
+    }
+
     private sealed class GameFolder : IDisposable
     {
         private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory();
 
+        public string Path
+            => _folder.FullName;
+
+        public void Write(string path, string text)
+        {
+            string file = System.IO.Path.Combine(Path, path);
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, text);
+        }
+
         public LevelFog Read(TRVersion.Game version, string level)
-            => LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, _folder.FullName, _folder.FullName, level));
+            => LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, Path, Path, level));
 
         public void Dispose()
             => _folder.Delete(true);
