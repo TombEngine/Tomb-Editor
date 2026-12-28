@@ -8,6 +8,7 @@ using TombEditor.Lighting;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 
 namespace TombEditor.Objects;
@@ -104,29 +105,24 @@ public sealed class ObjectTransforms(
     }
 
     /// <summary>
-    /// Resizes a box volume while the user drags a side or a corner of it. The opposite sides stay where they are, so the middle of the box moves, also out of the room; or they go as far the other way
-    /// and the middle stays.
+    /// Resizes a box volume while the user drags a side of it. The opposite side stays where it is, so the middle of the box moves, also out of the room; or it goes as far the other way and the middle stays.
     /// </summary>
     /// <param name="box">The box volume.</param>
     /// <param name="start">The size and the position at the start of the drag.</param>
-    /// <param name="outward">For each axis of the box 1 when the side along the axis is dragged, -1 when the other one is, and 0 when the length stays.</param>
-    /// <param name="distance">How far the dragged sides went outward, for each axis.</param>
-    /// <param name="step">The step that the changed lengths are rounded to.</param>
-    /// <param name="bothSides">Whether the opposite sides go as far the other way.</param>
-    public void Resize(BoxVolumeInstance box, (Vector3 Size, Vector3 Position) start, Vector3 outward, Vector3 distance, float step, bool bothSides)
+    /// <param name="side">The dragged side, as <see cref="GizmoBox"/> counts them.</param>
+    /// <param name="distance">How far the dragged side went outward.</param>
+    /// <param name="step">The step that the changed length is rounded to.</param>
+    /// <param name="bothSides">Whether the opposite side goes as far the other way.</param>
+    public void Resize(BoxVolumeInstance box, (Vector3 Size, Vector3 Position) start, int side, float distance, float step, bool bothSides)
     {
         Vector3 size = start.Size;
+        int axis = side / 2;
 
-        for (int axis = 0; axis < 3; axis++)
-        {
-            if (outward[axis] != 0.0f)
-                size[axis] = ObjectSizes.ChangeEdge(size[axis], bothSides ? distance[axis] * 2.0f : distance[axis], step);
-        }
-
+        size[axis] = ObjectSizes.ChangeEdge(size[axis], bothSides ? distance * 2.0f : distance, step);
         box.Size = size;
 
         // The box has limits of its own, so the way of its middle comes from the size that it took.
-        Vector3 shift = bothSides ? Vector3.Zero : (box.Size - start.Size) * outward * 0.5f;
+        Vector3 shift = bothSides ? Vector3.Zero : (box.Size - start.Size) * GizmoBox.GetOutward(side) * 0.5f;
         box.Position = start.Position + Vector3.TransformNormal(shift, box.RotationMatrix);
         TellTransformed(box);
     }

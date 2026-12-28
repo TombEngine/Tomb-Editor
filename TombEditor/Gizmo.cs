@@ -77,10 +77,10 @@ namespace TombEditor
             if (Drag is not { } drag || Selected is not { } selected)
                 return null;
 
-            if (drag.IsResize)
-                return DescribeResize(drag.Outward, GetScale(selected) - _dragStart.Scale);
-
             char axis = "XYZ"[drag.Axis];
+
+            if (drag.IsResize)
+                return $"Size {axis} changed by {GetScale(selected)[drag.Axis] - _dragStart.Scale[drag.Axis]:0.##}";
 
             if (drag.IsMove)
             {
@@ -103,16 +103,6 @@ namespace TombEditor
             }
 
             return $"Scaled from {_dragStart.Scale.X:0.###} to {GetScale(selected).X:0.###}";
-        }
-
-        private static string DescribeResize(Vector3 outward, Vector3 change)
-        {
-            if (outward.X != 0.0f && outward.Z != 0.0f)
-                return $"Size X changed by {change.X:0.##}, Z by {change.Z:0.##}";
-
-            int axis = outward.X != 0.0f ? 0 : outward.Y != 0.0f ? 1 : 2;
-
-            return $"Size {"XYZ"[axis]} changed by {change[axis]:0.##}";
         }
 
         // The turn around X, Y and Z in degrees, as the windows of the objects show it.
@@ -265,13 +255,13 @@ namespace TombEditor
         protected override Vector3? BoxSize => (Selected as BoxVolumeInstance)?.Size;
 
         /// <inheritdoc/>
-        protected override void GizmoResize(Vector3 outward, Vector3 distance)
+        protected override void GizmoResize(int side, float distance)
         {
             if (Selected is not BoxVolumeInstance box)
                 return;
 
             var start = (_dragStart.Scale, _dragStart.PositionInRoom);
-            _transforms.Value.Resize(box, start, outward, distance, SizeQuantization(), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
+            _transforms.Value.Resize(box, start, side, distance, SizeQuantization(), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
         }
 
         protected override void GizmoMoveDelta(Vector3 delta)

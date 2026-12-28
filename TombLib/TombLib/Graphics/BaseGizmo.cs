@@ -26,7 +26,7 @@ namespace TombLib.Graphics
         ScaleY,
         ScaleZ,
 
-        // The handles on the sides and the corners of a box, as GizmoBox counts them.
+        // The handles on the sides of a box, as GizmoBox counts them.
         FirstBoxHandle,
         LastBoxHandle = FirstBoxHandle + GizmoBox.HandleCount - 1
     }
@@ -57,7 +57,6 @@ namespace TombLib.Graphics
         private Vector3 _scaleBase;
         private Vector3 _dragStart;
         private Vector3 _initialPosition;
-        private Vector3? _cornerNormal;
         private float _rotationLastMouseAngle;
         private float _rotationLastMouseRadius;
         private float _rotationPickAngle;
@@ -215,39 +214,16 @@ namespace TombLib.Graphics
         private void DragBoxHandle(Matrix4x4 viewProjection, Ray ray)
         {
             var axes = GizmoAxes.Of(TargetRotation);
-            var outward = new GizmoDrag(_mode, 0.0f).Outward;
-            Vector3 way;
+            int side = _mode - GizmoMode.FirstBoxHandle;
+            int axis = side / 2;
+
+            if (!TryGetHandleCoordinate(viewProjection, ray, axes, axis, 0.0f, out float coordinate))
+                return;
 
             // The middle of the box moves with the handle, so the way counts from the place at the press.
-            if (outward.X != 0.0f && outward.Z != 0.0f)
-            {
-                if (!TryGetWayOfCorner(ray, axes, out way))
-                    return;
-            }
-            else
-            {
-                int axis = outward.X != 0.0f ? 0 : outward.Y != 0.0f ? 1 : 2;
+            float way = coordinate - axes.ToLocal(_dragStart)[axis];
 
-                if (!TryGetHandleCoordinate(viewProjection, ray, axes, axis, 0.0f, out float coordinate))
-                    return;
-
-                way = new Vector3(coordinate - axes.ToLocal(_dragStart)[axis]);
-            }
-
-            GizmoResize(outward, way * outward);
-        }
-
-        // The corner goes over the flat plane of the box. Where the pointer looks along that plane, a small move of it would be a long way there, so the corner goes over the plane that faces
-        // the pointer and only the length that can be seen changes. The first move after the press decides, as the box must not jump from one plane to the other during a drag.
-        private bool TryGetWayOfCorner(Ray ray, in GizmoAxes axes, out Vector3 way)
-        {
-            Vector3 toCorner = Vector3.Normalize(ray.Direction);
-            Vector3 normal = _cornerNormal ??= Math.Abs(Vector3.Dot(toCorner, axes.Y)) >= 0.2f ? axes.Y : toCorner;
-            Vector3 grabbed = _dragStart + _initialPosition;
-            bool found = Collision.RayIntersectsPlane(ray, MathC.CreatePlaneAtPoint(grabbed, normal), out Vector3 intersection);
-
-            way = axes.ToLocal(intersection - grabbed);
-            return found;
+            GizmoResize(side, way * GizmoBox.GetOutward(side)[axis]);
         }
 
         private void DragRotation(Ray ray)
@@ -399,15 +375,15 @@ namespace TombLib.Graphics
             return true;
         }
 
-        // The nearest one, as the handles of a flat box can cover each other.
+        // The nearest one, as the handles can cover each other.
         private bool TryPickBoxHandle(Ray ray, in GizmoBox box, [NotNullWhen(true)] out PickingResultGizmo? hit)
         {
             hit = null;
             float nearest = float.PositiveInfinity;
 
-            for (int i = 0; i < GizmoBox.HandleCount; i++)
+            for (int side = 0; side < GizmoBox.HandleCount; side++)
             {
-                if (!box.HasHandle(i) || !TryHitCube(ray, box.Axes, box.GetHandleShift(i), box.GetCubeSize(i), out var position))
+                if (!TryHitCube(ray, box.Axes, box.GetHandleShift(side), ScaleCubeSize, out var position))
                     continue;
 
                 float distance = Vector3.Distance(ray.Position, position);
@@ -417,7 +393,7 @@ namespace TombLib.Graphics
 
                 nearest = distance;
                 CalculateInitialPosition(position);
-                hit = new PickingResultGizmo(GizmoBox.GetMode(i));
+                hit = new PickingResultGizmo(GizmoBox.GetMode(side));
             }
 
             return hit is not null;
@@ -470,7 +446,6 @@ namespace TombLib.Graphics
             _mode = pickingResult.Mode;
 
             _dragStart = Position;
-            _cornerNormal = null;
             _scaleBase = SupportScale ? Scale : Vector3.One;
             _rotationPickAngle = SimplifyAngle(pickingResult.RotationPickAngle);
             _rotationPickAngleOffset = SimplifyAngle(
@@ -545,13 +520,13 @@ namespace TombLib.Graphics
         /// </summary>
         protected virtual bool ScaleFollowsTarget => false;
 
-        /// <summary>Gets the size of the box whose sides and corners have handles, or <see langword="null"/> when the target has none. The handles turn with the target.</summary>
+        /// <summary>Gets the size of the box whose sides have handles, or <see langword="null"/> when the target has none. The handles turn with the target.</summary>
         protected virtual Vector3? BoxSize => null;
 
-        /// <summary>Called when a side or a corner of the box is dragged.</summary>
-        /// <param name="outward">For each axis of the box 1 when the end along the axis moves, -1 when the other end does, and 0 when the length stays.</param>
-        /// <param name="distance">How far the pointer went outward along each of these axes since the press.</param>
-        protected virtual void GizmoResize(Vector3 outward, Vector3 distance)
+        /// <summary>Called when a side of the box is dragged.</summary>
+        /// <param name="side">The side, as <see cref="GizmoBox"/> counts them.</param>
+        /// <param name="distance">How far the pointer went outward since the press.</param>
+        protected virtual void GizmoResize(int side, float distance)
         { }
 
         private GizmoBox? Box
