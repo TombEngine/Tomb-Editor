@@ -11,8 +11,7 @@ using TombEditor.Sessions;
 namespace TombEditor.Controls.Panel3D.Gestures;
 
 /// <summary>
-/// A stroke of the object brush. Another tool goes on with the same stroke, which stays one undo step. A stroke belongs to its level: when another one opens in the middle, the gesture goes on there with
-/// a stroke of that level.
+/// A stroke of the object brush. Another tool goes on with the same stroke, which stays one undo step.
 /// </summary>
 /// <param name="selection">The selection of the open level.</param>
 /// <param name="modes">The mode and the tool.</param>
@@ -30,14 +29,9 @@ internal sealed class ObjectBrushGesture(
     Action redraw,
     Vector3 pressed) : IViewportGesture
 {
-    private Vector3 _last = pressed;
-
     /// <inheritdoc/>
     public void Begin()
-    {
-        edits.BrushStroke.Begin(selection.Value.Room!, pressed, direction);
-        _last = edits.BrushStroke.Last;
-    }
+        => edits.BrushStroke.Begin(selection.Value.Room!, pressed, direction);
 
     /// <inheritdoc/>
     public bool Move(Point location)
@@ -45,22 +39,15 @@ internal sealed class ObjectBrushGesture(
         if (modes.Mode != EditorMode.ObjectPlacement || modes.Tool.Tool == EditorToolType.Selection)
             return false;
 
-        if (moveCursor(location) is { } position)
-        {
-            ObjectBrushStroke stroke = GetStroke();
-
-            if (stroke.MoveTo(selection.Value.Room!, position))
-                redraw();
-
-            _last = stroke.Last;
-        }
+        if (moveCursor(location) is { } position && edits.BrushStroke.MoveTo(selection.Value.Room!, position))
+            redraw();
 
         return true;
     }
 
     /// <inheritdoc/>
     public void End()
-        => GetStroke().End();
+        => edits.BrushStroke.End();
 
     /// <inheritdoc/>
     public void Cancel()
@@ -69,15 +56,4 @@ internal sealed class ObjectBrushGesture(
     /// <inheritdoc/>
     public bool ChangeTool()
         => true;
-
-    private ObjectBrushStroke GetStroke()
-    {
-        ObjectBrushStroke stroke = edits.BrushStroke;
-
-        // Another level opened in the middle of the stroke.
-        if (!stroke.IsRunning)
-            stroke.GoOnFrom(_last, direction);
-
-        return stroke;
-    }
 }

@@ -305,6 +305,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
                         WriteSoundData(mediaWriter);
                     }
 
+                    ReportProgress(95, "Compressing media data");
+
                     // TEN header
                     writer.Write(new byte[] { 0x54, 0x45, 0x4E, 0x00 });
 

@@ -3,6 +3,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.TexturePacking.Preview;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
@@ -133,6 +134,58 @@ public sealed class RoomTextureAnimationsTests
                 Assert.IsTrue(Vector2.Distance(still + new Vector2(2 * FrameSize, 0.0f), last) < 0.01f, $"{last} is not two frames behind {still}.");
             }
         }
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AWallThatBecameATriangleKeepsItsAnimation(TRVersion.Game version)
+    {
+        Level level = CreateLevel(version, AnimatedTextureAnimationType.Frames);
+        Room room = level.Rooms[0];
+
+        // The fourth corner lies outside of the other three, in another cell of the index.
+        TextureArea frame = GetFrame(level, 0);
+        frame.TexCoord0 = new(100.0f, 0.0f);
+        frame.TexCoord1 = new(160.0f, 0.0f);
+        frame.TexCoord2 = new(160.0f, FrameSize);
+        frame.TexCoord3 = new(80.0f, FrameSize);
+
+        level.Settings.AnimatedTextureSets[0].Frames =
+        [
+            .. Enumerable.Range(0, FrameCount).Select(number =>
+            {
+                Vector2 down = new(0.0f, number * FrameSize);
+
+                return new AnimatedTextureFrame
+                {
+                    Texture = frame.Texture,
+                    TexCoord0 = frame.TexCoord0 + down,
+                    TexCoord1 = frame.TexCoord1 + down,
+                    TexCoord2 = frame.TexCoord2 + down,
+                    TexCoord3 = frame.TexCoord3 + down
+                };
+            })
+        ];
+
+        Sector sector = room.Sectors[4, 4];
+        sector.Floor.SetHeight(1024);
+        room.BuildGeometry();
+
+        foreach (RoomFace face in room.Drawn.Faces)
+        {
+            if (face.Id.TryGetSector(out SectorFaceIdentity wall) && wall.Position == new VectorInt2(4, 4) && wall.Face.IsWall())
+                sector.SetFaceTexture(wall.Face, frame);
+        }
+
+        // The sector keeps all four corners of the texture.
+        sector.Floor.XnZp = 0;
+        room.BuildGeometry();
+
+        IReadOnlyList<AnimatedRoomFace> faces = new RoomTextureAnimations(level.Settings).Find(room);
+
+        Assert.AreEqual(2, faces.Count(static face => face.Corners.Count == 3), "Two walls are triangles.");
+        Assert.AreEqual(4, faces.Count);
     }
 
     [TestMethod]

@@ -16,16 +16,17 @@ namespace TombLib.LevelData.Compilers.TexturePacking;
 /// <param name="maxJoinedSize">The largest side of the area to which overlapping frames may join, in pixels.</param>
 /// <param name="levelSets">The animated texture sets of the level, whose frames a face of a room can also show in part.</param>
 /// <param name="counter">Numbers the texture infos.</param>
-internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedSize, IReadOnlyList<AnimatedTextureSet> levelSets, TexInfoCounter counter)
+/// <param name="findCopies">Whether an object that carries a copy of a frame in its own texture shows the animation too.</param>
+internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedSize, IReadOnlyList<AnimatedTextureSet> levelSets, TexInfoCounter counter, bool findCopies = false)
 {
     // How far apart the corners of a face and of a frame may be, in pixels.
     private const float LookupMargin = 5.0f;
 
-    private readonly List<TextureAnimation> _prepared = [];
+    private readonly AnimationIndex _prepared = new(LookupMargin, findCopies);
     private readonly List<TextureAnimation> _shown = [];
 
-    /// <summary>Gets a value that says whether an object that carries a copy of a frame in its own texture shows the animation too.</summary>
-    public bool FindCopies { get; init; }
+    // The animations in the list above that show whole frames.
+    private readonly AnimationIndex _shownWhole = new(LookupMargin, findCopies);
 
     /// <summary>
     /// Gets a value that says whether a triangle with a texture that scrolls becomes a quad with two equal corners. The classic engines need that, because they scroll the texture of a whole quad only.
@@ -74,13 +75,13 @@ internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedS
             quadRequest = request with { Area = quad, IsForTriangle = false };
         }
 
-        foreach (TextureAnimation animation in _shown)
+        foreach (TextureAnimation animation in _shownWhole.GetCandidates(request, quadRequest))
         {
-            if (!animation.ShowsPart && FindFrame(animation, animation.Origin.IsUvRotate ? quadRequest : request, false) is { } frame)
+            if (FindFrame(animation, animation.Origin.IsUvRotate ? quadRequest : request, false) is { } frame)
                 return frame with { FirstQuadCorner = firstCorner };
         }
 
-        foreach (TextureAnimation animation in _prepared)
+        foreach (TextureAnimation animation in _prepared.GetCandidates(request, quadRequest))
         {
             TextureRequest shapedRequest = animation.Origin.IsUvRotate ? quadRequest : request;
 
@@ -119,7 +120,7 @@ internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedS
 
     private FaceTexture? FindFrame(TextureAnimation animation, in TextureRequest request, bool anyBlendMode)
     {
-        if (animation.Areas.FindNear(request, LookupMargin, anyBlendMode, FindCopies) is not { } match)
+        if (animation.Areas.FindNear(request, LookupMargin, anyBlendMode, findCopies) is not { } match)
             return null;
 
         match.Parent.Use(request);
@@ -169,6 +170,10 @@ internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedS
             frame.TexInfoIndex = counter.Take();
 
         _shown.Add(copy);
+
+        if (!copy.ShowsPart)
+            _shownWhole.Add(copy);
+
         return copy;
     }
 

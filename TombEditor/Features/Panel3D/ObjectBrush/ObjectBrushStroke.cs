@@ -44,13 +44,10 @@ internal sealed class ObjectBrushStroke(
 
     private Run? _run;
 
-    /// <summary>Gets whether a stroke runs in this level.</summary>
-    public bool IsRunning => _run is not null;
-
-    /// <summary>Gets where the last step of the running stroke was, in the world. The next one needs some way from there.</summary>
-    public Vector3 Last => Current.Last;
-
     private Run Current => _run ?? throw new InvalidOperationException("No stroke of the brush is running.");
+
+    // Where the last step was, in the world. The next one needs some way from there.
+    private Vector3 Last => Current.Last;
 
     /// <summary>Starts a stroke and does the step of the press.</summary>
     /// <param name="room">The room.</param>
@@ -68,12 +65,6 @@ internal sealed class ObjectBrushStroke(
 
         DoStep(room, Last);
     }
-
-    /// <summary>Starts a stroke without a press, for one that began in the level before this one.</summary>
-    /// <param name="last">Where the last step was, in the world.</param>
-    /// <param name="direction">The direction that the pointer moves in.</param>
-    public void GoOnFrom(Vector3 last, BrushDirection direction)
-        => _run = new Run(direction, last);
 
     /// <summary>Goes on to another point. It does a step there when the way from the last one is long enough.</summary>
     /// <param name="room">The room.</param>

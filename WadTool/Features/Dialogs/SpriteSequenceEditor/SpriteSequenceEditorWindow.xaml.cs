@@ -103,7 +103,7 @@ public partial class SpriteSequenceEditorWindow : DialogView
 
         try
         {
-            DragDrop.DoDragDrop(spritesGrid, new DataObject(DragFormat, rows), DragDropEffects.Move);
+            DragOperation.Run(spritesGrid, new DataObject(DragFormat, rows), DragDropEffects.Move);
         }
         finally
         {

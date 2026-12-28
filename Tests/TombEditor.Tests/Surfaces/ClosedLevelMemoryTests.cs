@@ -1,5 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using TestSupport;
+using TombEditor.Commands.LevelFiles;
 using TombEditor.Navigation;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
@@ -25,6 +28,23 @@ public sealed class ClosedLevelMemoryTests
         CollectGarbage();
 
         CollectionAssert.AreEqual(new[] { false, false, false }, closed.Select(static level => level.IsAlive).ToArray(), "Whether a closed level is still there, the oldest first.");
+    });
+
+    // Without a collection of the test: the memory of the closed level comes back soon after the next one is opened, and not when the runtime needs it much later.
+    [TestMethod]
+    public void TheMemoryOfAClosedLevelComesBackAfterTheNextOneIsOpened() => StaUiThread.Run(static () =>
+    {
+        using var rig = SurfaceRig.Create();
+        OpenAsFromAFile(rig);
+        WeakReference closed = OpenAsFromAFile(rig);
+
+        for (var time = Stopwatch.StartNew(); closed.IsAlive && time.Elapsed < TimeSpan.FromSeconds(10);)
+        {
+            SurfaceRig.PumpUntilIdle();
+            Thread.Sleep(20);
+        }
+
+        Assert.IsFalse(closed.IsAlive);
     });
 
     [TestMethod]
@@ -65,6 +85,19 @@ public sealed class ClosedLevelMemoryTests
         SurfaceRig.Pump();
 
         return new WeakReference(level);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference OpenAsFromAFile(SurfaceRig rig)
+    {
+        Level closed = rig.Workspace.Level;
+
+        rig.Provider.GetRequiredService<LevelFileServices>().InstallImported(FixtureLevel.CreateLevel().Level);
+
+        // The command that opens a level still holds the closed one here.
+        GC.KeepAlive(closed);
+
+        return new WeakReference(closed);
     }
 
     private static void CollectGarbage()
