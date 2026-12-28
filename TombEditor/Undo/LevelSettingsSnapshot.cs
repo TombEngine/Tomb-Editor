@@ -11,6 +11,7 @@ using NLog;
 using TombEditor.Documents;
 using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -30,6 +31,8 @@ namespace TombEditor;
 public sealed class LevelSettingsSnapshot
 {
     private sealed record StrippedFace(Room Room, int X, int Z, SectorFace Face, TextureArea Area);
+
+    private sealed record StrippedGroup(Room Room, int X, int Z, AddedFaceGroup Group, AddedFaceGroup Stripped);
 
     private sealed record ClearedModel(ImportedGeometryInstance Instance, ImportedGeometry Model);
 
@@ -89,6 +92,7 @@ public sealed class LevelSettingsSnapshot
 
     private readonly Originals _originals;
     private readonly List<StrippedFace> _strippedFaces;
+    private readonly List<StrippedGroup> _strippedGroups;
     private readonly List<ClearedModel> _clearedModels;
     private readonly List<StrippedFrame> _strippedFrames;
     private readonly List<DroppedSet> _droppedSets;
@@ -111,6 +115,7 @@ public sealed class LevelSettingsSnapshot
         LevelSettings settings,
         Originals originals,
         List<StrippedFace> strippedFaces,
+        List<StrippedGroup> strippedGroups,
         List<ClearedModel> clearedModels,
         List<StrippedFrame> strippedFrames,
         List<DroppedSet> droppedSets,
@@ -119,6 +124,7 @@ public sealed class LevelSettingsSnapshot
         Settings = settings;
         _originals = originals;
         _strippedFaces = strippedFaces;
+        _strippedGroups = strippedGroups;
         _clearedModels = clearedModels;
         _strippedFrames = strippedFrames;
         _droppedSets = droppedSets;
@@ -152,6 +158,7 @@ public sealed class LevelSettingsSnapshot
             settings,
             originals,
             FindStrippedFaces(level, removedTextures),
+            FindStrippedGroups(level, removedTextures),
             FindClearedModels(level, removedGeometries),
             strippedFrames,
             droppedSets,
@@ -356,6 +363,8 @@ public sealed class LevelSettingsSnapshot
             restoredRooms.Add(room);
         }
 
+        RestoreAddedTextures(restoredRooms);
+
         if (restoredRooms.Count == 0)
             return;
 
@@ -371,6 +380,24 @@ public sealed class LevelSettingsSnapshot
         finally
         {
             undo.ResumeRendering();
+        }
+    }
+
+    // Added faces that were changed in the meantime stay as they are.
+    private void RestoreAddedTextures(HashSet<Room> restoredRooms)
+    {
+        foreach (var (room, x, z, group, withoutTextures) in _strippedGroups)
+        {
+            if (!room.ExistsInLevel || x >= room.NumXSectors || z >= room.NumZSectors)
+                continue;
+
+            var looks = room.Sectors[x, z].Looks;
+
+            if (!looks.AddedFaces.Contains(withoutTextures))
+                continue;
+
+            looks.AddFaces(group);
+            restoredRooms.Add(room);
         }
     }
 
@@ -476,6 +503,23 @@ public sealed class LevelSettingsSnapshot
         }
 
         return faces;
+    }
+
+    private static List<StrippedGroup> FindStrippedGroups(Level level, HashSet<object> removedTextures)
+    {
+        if (removedTextures.Count == 0)
+            return [];
+
+        return
+        [
+            .. from room in level.ExistingRooms
+               from x in Enumerable.Range(0, room.NumXSectors)
+               from z in Enumerable.Range(0, room.NumZSectors)
+               from @group in room.Sectors[x, z].Looks.AddedFaces
+               let stripped = @group.WithTextures(area => area.Texture is LevelTexture texture && removedTextures.Contains(texture.UniqueID) ? TextureArea.None : area)
+               where !ReferenceEquals(stripped, @group)
+               select new StrippedGroup(room, x, z, @group, stripped)
+        ];
     }
 
     private static List<ClearedModel> FindClearedModels(Level level, HashSet<object> removedGeometries)
