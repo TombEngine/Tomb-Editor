@@ -163,6 +163,9 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
             rows.AddRange(found.Take(chosen is null ? MaxRowsPerCheck : count).Select(finding => CreateRow(finding, name)));
         }
 
+        foreach (LevelProblemRow old in Rows)
+            old.Forget();
+
         // The groups gather the severities that one check gives.
         Rows = new ObservableCollection<LevelProblemRow>(rows.OrderBy(static row => row.Severity));
         SelectedRow = null;

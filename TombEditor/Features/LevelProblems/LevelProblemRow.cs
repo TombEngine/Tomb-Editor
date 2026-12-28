@@ -13,11 +13,11 @@ namespace TombEditor.Features.LevelProblems;
 /// <param name="checkName">The name of the check that found it.</param>
 internal sealed class LevelProblemRow(LevelFinding finding, string severityName, string message, string? suggestion, string room, string checkName)
 {
-    /// <summary>Gets the problem.</summary>
-    public LevelFinding Finding { get; } = finding;
+    /// <summary>Gets the problem, or <see langword="null"/> after <see cref="Forget"/>.</summary>
+    public LevelFinding? Finding { get; private set; } = finding;
 
     /// <summary>Gets how bad the problem is.</summary>
-    public LevelFindingSeverity Severity => Finding.Severity;
+    public LevelFindingSeverity Severity { get; } = finding.Severity;
 
     /// <summary>Gets how bad the problem is, in words.</summary>
     public string SeverityName { get; } = severityName;
@@ -32,11 +32,15 @@ internal sealed class LevelProblemRow(LevelFinding finding, string severityName,
     public string Room { get; } = room;
 
     /// <summary>Gets the sector in the room, or an empty text.</summary>
-    public string Sector => Finding.Sector is { } sector ? $"{sector.X}, {sector.Y}" : string.Empty;
+    public string Sector { get; } = finding.Sector is { } sector ? $"{sector.X}, {sector.Y}" : string.Empty;
 
     /// <summary>Gets a value by which the rows are sorted by their sectors.</summary>
-    public int SectorOrder => Finding.Sector is { } sector ? sector.X * 1000 + sector.Y : -1;
+    public int SectorOrder { get; } = finding.Sector is { } sector ? sector.X * 1000 + sector.Y : -1;
 
     /// <summary>Gets the name of the check that found the problem.</summary>
     public string CheckName { get; } = checkName;
+
+    /// <summary>Lets go of the problem, and with it of the level. A grid keeps the cell that was clicked last, and so its row, also after it got other rows.</summary>
+    public void Forget()
+        => Finding = null;
 }

@@ -37,7 +37,7 @@ public sealed class LevelProblemsPanelTests
         Assert.IsTrue(panel.IsVisible && panel.IsSelected);
 
         var model = (LevelProblemsViewModel)rig.Window.levelProblemsView.DataContext;
-        Assert.IsTrue(model.Rows.Any(static row => row.Finding.Severity == LevelFindingSeverity.Error || row.Finding.Severity == LevelFindingSeverity.Warning));
+        Assert.IsTrue(model.Rows.Any(static row => row.Severity == LevelFindingSeverity.Error || row.Severity == LevelFindingSeverity.Warning));
         Assert.IsFalse(model.IsOutdated, "The checks do not change the level.");
     });
 

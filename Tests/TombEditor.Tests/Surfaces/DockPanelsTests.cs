@@ -4,6 +4,8 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using TestSupport;
 using TombEditor.Composition;
 using TombEditor.Features.DockableViews.ContentBrowser;
@@ -175,7 +177,8 @@ public sealed class DockPanelsTests
             SurfaceRig.Pump();
 
             var panel = (LevelProblemsViewModel)problems.DataContext;
-            panel.SelectedRow = panel.Rows.First(static row => row.Finding.Room is not null);
+            panel.SelectedRow = panel.Rows.First(static row => row.Finding?.Room is not null);
+            Click(problems.ProblemsGrid, panel.SelectedRow);
             panel.GoToCommand.Execute(null);
         }
 
@@ -190,6 +193,21 @@ public sealed class DockPanelsTests
         SurfaceRig.Pump();
 
         return new WeakReference(workspace.Level);
+    }
+
+    // The grid keeps the cell that was clicked last.
+    private static void Click(DataGrid grid, object row)
+    {
+        grid.ScrollIntoView(row);
+        SurfaceRig.Pump();
+
+        FrameworkElement cell = grid.Columns[1].GetCellContent(row)!;
+
+        cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent, Source = cell });
+        _ = Mouse.Capture(null);
+        SurfaceRig.Pump();
+
+        Assert.AreSame(row, grid.CurrentCell.Item);
     }
 
     // The controls of the panel show other objects then, and let go of the ones before.
@@ -422,9 +440,9 @@ public sealed class DockPanelsTests
             bool isEmpty = panel.Rows.Count == 0;
             workspace.Get<ILevelProblemList>().Check();
             SurfaceRig.Pump();
-            panel.SelectedRow = panel.Rows.First(row => row.Finding.Room is { } room && room != workspace.Room);
+            panel.SelectedRow = panel.Rows.First(row => row.Finding?.Room is { } room && room != workspace.Room);
             panel.GoToCommand.Execute(null);
-            bool isThere = workspace.Room == panel.SelectedRow!.Finding.Room;
+            bool isThere = workspace.Room == panel.SelectedRow!.Finding?.Room;
             workspace.Get<RoomNavigation>().SelectRoom(handles.Hall);
 
             return isEmpty && isThere;

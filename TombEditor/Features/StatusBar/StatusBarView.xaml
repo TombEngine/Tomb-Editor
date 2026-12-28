@@ -41,6 +41,18 @@
 				</DataTrigger>
 			</Style.Triggers>
 		</Style>
+
+		<!--  The numbers of a check that is older than the level are muted.  -->
+		<Style
+			x:Key="ProblemsButton"
+			BasedOn="{StaticResource StatusBarButton}"
+			TargetType="Button">
+			<Style.Triggers>
+				<DataTrigger Binding="{Binding AreProblemsOutdated}" Value="True">
+					<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+				</DataTrigger>
+			</Style.Triggers>
+		</Style>
 	</UserControl.Resources>
 
 	<!--  The DarkUI StatusBar draws the band: Brush_StatusBar_Background, the top rule and Brush_StatusBar_Text for the texts.  -->
@@ -84,7 +96,7 @@
 			<Button
 				AutomationProperties.Name="{Binding ProblemsTooltip}"
 				Command="{Binding OpenProblemsCommand}"
-				Style="{DynamicResource StatusBarButton}"
+				Style="{StaticResource ProblemsButton}"
 				ToolTip="{Binding ProblemsTooltip}">
 				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
 					<Image Width="12" Height="12" Source="{tomb:Icon General/severity-error}" />

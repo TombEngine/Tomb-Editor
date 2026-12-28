@@ -43,6 +43,7 @@ internal partial class StatusBarViewModel : ObservableObject
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasStepHint))] private string _stepHintText = string.Empty;
     [ObservableProperty] private string? _stepHintTooltip;
     [ObservableProperty] private bool _hasCheckedLevel;
+    [ObservableProperty] private bool _areProblemsOutdated;
     [ObservableProperty] private int _errorCount;
     [ObservableProperty] private int _warningCount;
     [ObservableProperty] private string? _problemsTooltip;
@@ -146,6 +147,7 @@ internal partial class StatusBarViewModel : ObservableObject
         IReadOnlyList<LevelFinding> findings = problems.Findings ?? [];
 
         HasCheckedLevel = problems.Findings is not null;
+        AreProblemsOutdated = problems.IsOutdated;
         ErrorCount = findings.Count(static finding => finding.Severity == LevelFindingSeverity.Error);
         WarningCount = findings.Count(static finding => finding.Severity == LevelFindingSeverity.Warning);
         ProblemsTooltip = HasCheckedLevel && _localizationService is not null

@@ -37,10 +37,10 @@ public class LevelProblemsViewModelTests
 
         workspace.Get<ILevelProblemList>().Check();
 
-        LevelProblemRow lara = panel.Rows.Single(static row => row.Finding.Check == LaraCheck.CheckId);
+        LevelProblemRow lara = panel.Rows.Single(static row => row.Finding?.Check == LaraCheck.CheckId);
         Assert.IsTrue(lara.Message.Length > 0 && lara.CheckName.Length > 0 && lara.SeverityName.Length > 0);
         Assert.AreEqual(string.Empty, panel.EmptyText);
-        CollectionAssert.AreEqual(panel.Rows.OrderBy(static row => row.Finding.Severity).ToArray(), panel.Rows.ToArray());
+        CollectionAssert.AreEqual(panel.Rows.OrderBy(static row => row.Severity).ToArray(), panel.Rows.ToArray());
         Assert.AreEqual(panel.Rows.Count, panel.ErrorCount + panel.WarningCount + panel.InformationCount);
 
         panel.SelectedRow = lara;
@@ -49,6 +49,7 @@ public class LevelProblemsViewModelTests
         Assert.AreEqual(0, panel.Rows.Count);
         Assert.AreEqual(1, panel.Checks.Count);
         Assert.IsNull(panel.SelectedRow);
+        Assert.IsNull(lara.Finding, "A grid can keep a row that was clicked, and the row would keep the level.");
         StringAssert.Contains(panel.EmptyText, "not checked");
         panel.Cleanup();
     });
@@ -84,7 +85,7 @@ public class LevelProblemsViewModelTests
         list.Announce();
 
         Assert.AreEqual(LevelProblemsViewModel.MaxRowsPerCheck + 1, panel.Rows.Count);
-        Assert.AreEqual("few", panel.Rows[0].Finding.Check);
+        Assert.AreEqual("few", panel.Rows[0].Finding?.Check);
         Assert.AreEqual(Many, panel.InformationCount, "The numbers count every problem.");
         StringAssert.Contains(panel.LimitNote, $"Name of many ({Many})");
 
@@ -130,7 +131,7 @@ public class LevelProblemsViewModelTests
 
         panel.ShowWarnings = false;
 
-        CollectionAssert.AreEqual(new[] { LevelFindingSeverity.Error, LevelFindingSeverity.Information }, panel.Rows.Select(static row => row.Finding.Severity).ToArray());
+        CollectionAssert.AreEqual(new[] { LevelFindingSeverity.Error, LevelFindingSeverity.Information }, panel.Rows.Select(static row => row.Severity).ToArray());
 
         panel.ShowErrors = false;
         panel.ShowInformation = false;
@@ -209,9 +210,12 @@ public class LevelProblemsViewModelTests
         Assert.AreEqual((2, 1), (bar.ErrorCount, bar.WarningCount));
         StringAssert.Contains(bar.ProblemsTooltip, "2 errors, 1 warnings, 1 notes");
 
+        Assert.IsFalse(bar.AreProblemsOutdated);
+
         list.IsOutdated = true;
         list.Announce();
 
+        Assert.IsTrue(bar.AreProblemsOutdated);
         StringAssert.Contains(bar.ProblemsTooltip, "changed after this check");
 
         bar.OpenProblemsCommand.Execute(null);
