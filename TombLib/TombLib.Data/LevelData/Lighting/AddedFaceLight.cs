@@ -76,9 +76,12 @@ internal sealed class AddedFaceLight
             // This light falls on the corners of sectors only.
             if (light.Type == LightType.Effect)
             {
-                for (int i = 0; i < 3; i++)
-                    color += corner.Place.Weights[i] * VertexLighting.CalculateUnshadowedLight(_room, light, _room.Plain.Positions[corner.Place.FirstVertex + i], corner.Normal);
+                Vector3 effect = Vector3.Zero;
 
+                for (int i = 0; i < 3; i++)
+                    effect += corner.Place.Weights[i] * VertexLighting.CalculateUnshadowedLight(_room, light, _room.Plain.Positions[corner.Place.FirstVertex + i], corner.Normal);
+
+                color += effect;
                 continue;
             }
 
@@ -87,11 +90,16 @@ internal sealed class AddedFaceLight
             if (unshadowed == Vector3.Zero)
                 continue;
 
+            // The shares are added first: neighbors see the same vertices in another order, and the color of their common corner must be the same to the last bit, so that it is one vertex in a level.
+            float share = 0.0f;
+
             for (int i = 0; i < 3; i++)
             {
                 if (corner.Place.Weights[i] > 0.0f)
-                    color += corner.Place.Weights[i] * GetShare(corner.Place.FirstVertex + i, number) * unshadowed;
+                    share += corner.Place.Weights[i] * GetShare(corner.Place.FirstVertex + i, number);
             }
+
+            color += share * unshadowed;
         }
 
         return Vector3.Max(color, Vector3.Zero) / VertexLighting.NormalBrightness;

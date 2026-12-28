@@ -24,7 +24,7 @@ internal sealed class AddedRoomFaceBuilder
 
     /// <summary>Makes the added faces of a room.</summary>
     /// <param name="room">The room, with its plain faces built.</param>
-    /// <returns>The faces without their light, or <see langword="null"/> when no sector has a group.</returns>
+    /// <returns>The faces with the ambient light only, or <see langword="null"/> when no sector has a group.</returns>
     public static AddedRoomFaces? Build(Room room)
     {
         AddedRoomFaceBuilder? builder = null;
@@ -125,7 +125,7 @@ internal sealed class AddedRoomFaceBuilder
             }
         }
 
-        return new AddedRoomFaces(_room.Plain, _faces, _corners, _covered);
+        return new AddedRoomFaces(_room.Plain, _faces, _corners, _covered, _room.Properties.AmbientLight);
     }
 
     // Half a floor beside a triangular portal, or a half whose diagonal was moved, does not have all of them.

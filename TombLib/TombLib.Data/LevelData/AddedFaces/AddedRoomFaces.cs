@@ -19,13 +19,20 @@ public sealed class AddedRoomFaces
 
     private Vector3[] _colors;
 
-    internal AddedRoomFaces(RoomFaces plain, List<AddedRoomFace> faces, List<AddedRoomCorner> corners, HashSet<FaceId> covered)
+    /// <param name="ambientLight">The ambient light of the room, which the faces have until the lights are baked, as the plain faces do.</param>
+    internal AddedRoomFaces(RoomFaces plain, List<AddedRoomFace> faces, List<AddedRoomCorner> corners, HashSet<FaceId> covered, Vector3 ambientLight)
     {
         _plain = plain;
         _faces = faces;
         _corners = corners;
         _covered = covered;
         _colors = new Vector3[corners.Count];
+
+        foreach (AddedRoomFace face in faces)
+        {
+            for (int i = face.FirstCorner; i < face.FirstCorner + face.CornerCount; i++)
+                _colors[i] = face.Group.IsLitByRoom ? corners[i].OwnColor * ambientLight : corners[i].OwnColor;
+        }
     }
 
     /// <summary>Gets the triangles and quads. A quad that is bent is two triangles.</summary>

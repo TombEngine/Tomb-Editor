@@ -127,10 +127,74 @@ public sealed class AddedRoomFacesTests
         }
 
         Assert.IsTrue(shared > 200, $"{shared} places");
+    }
 
-        // Edges that only cross have no common light.
-        static string EdgeOf(Room room, PlainPoint place)
-            => string.Join(' ', Enumerable.Range(0, 3).Where(i => place.Weights[i] > 0.0f).Select(i => room.Plain.Positions[place.FirstVertex + i].ToString()).Order(StringComparer.Ordinal));
+    // A bump that goes on in the next sector has one color at the common corners, to the last bit: only equal corners become one vertex in a level, with one normal.
+    [TestMethod]
+    public void ABumpOverTwoSectorsHasExactlyOneColorAtTheirCommonCorners()
+    {
+        int shared = 0;
+
+        for (int seed = 0; seed < Seeds; seed++)
+        {
+            Room room = CreateRoom(seed);
+
+            // In a dark room the light grows over many powers of two, where the order of the sums counts most.
+            room.Properties.AmbientLight = new Vector3(0.01f, 0.013f, 0.017f);
+
+            foreach ((AddedFaceTarget target, VectorInt2 sector) in WholeFloorsAndCeilings(room))
+            {
+                room.GetSector(sector).Looks.AddFaces(Bumps(target, sector));
+
+                // An effect light reaches the corners of its sector only.
+                var light = new LightInstance(LightType.Effect) { Intensity = 0.1f + (sector.X * 0.03f), Color = new Vector3(0.7f, 0.3f, 0.9f), InnerRange = 1.0f, OuterRange = 5.0f };
+                light.Position = new Vector3((sector.X * Size) + 300.0f, 2500.0f, (sector.Y * Size) + 300.0f);
+                room.AddObject(_level, light);
+            }
+
+            room.Rebuild(relight: true, highQualityLighting: true);
+            AddedRoomFaces added = room.Added!;
+
+            foreach (var corners in added.Corners.Index().Where(static corner => corner.Item.Place.IsOnBorder).GroupBy(corner => (corner.Item.Position, corner.Item.Normal, EdgeOf(room, corner.Item.Place))))
+            {
+                Vector3[] colors = [.. corners.Select(corner => added.Colors[corner.Index]).Distinct()];
+
+                Assert.AreEqual(1, colors.Length, $"{corners.Key}: {string.Join(' ', colors)}");
+                shared += corners.Select(static corner => corner.Item.Place.Face.Id).Distinct().Count() > 1 ? 1 : 0;
+            }
+        }
+
+        Assert.IsTrue(shared > 80, $"{shared} places");
+
+        // The height of a corner depends on its place in the room.
+        static AddedFaceGroup Bumps(AddedFaceTarget target, VectorInt2 sector)
+        {
+            AddedFaceGroup grid = Grid(target, parts: 4);
+            ImmutableArray<AddedFaceCorner> corners = [.. grid.Corners.Select(corner => corner with { OffsetY = (short)(20 + ((((sector.X * Size) + corner.Along) / 256 * 37) + (((sector.Y * Size) + corner.Up) / 256 * 53)) % 90) })];
+
+            return new AddedFaceGroup("bumps", target, corners, grid.Faces);
+        }
+    }
+
+    // Outside of the lighting mode an edit builds the faces without the lights.
+    [TestMethod]
+    public void BeforeTheLightsAreBakedTheFacesHaveTheAmbientLight()
+    {
+        Room room = _level.Rooms[0]!;
+        room.Properties.AmbientLight = new Vector3(0.5f, 0.25f, 1.0f);
+
+        AddedFaceGroup group = new("lit", new AddedFaceTarget(SectorFace.Floor), [.. s_square.Select(static corner => corner with { Color = new Vector3(0.5f) })], [new(0, 1, 2, 3)]);
+        room.Sectors[2, 2].Looks.AddFaces(group);
+        room.Sectors[3, 3].Looks.AddFaces(new AddedFaceGroup("unlit", group.Target, group.Corners, group.Faces) { IsLitByRoom = false });
+        room.Rebuild(relight: false);
+
+        Assert.AreEqual(2, room.Added!.Faces.Count);
+
+        foreach (AddedRoomFace face in room.Added.Faces)
+        {
+            for (int i = face.FirstCorner; i < face.FirstCorner + face.CornerCount; i++)
+                Assert.AreEqual(face.Group.IsLitByRoom ? new Vector3(0.25f, 0.125f, 0.5f) : new Vector3(0.5f), room.Added.Colors[i]);
+        }
     }
 
     [TestMethod]
@@ -338,6 +402,10 @@ public sealed class AddedRoomFacesTests
             }
         }
     }
+
+    // Edges that only cross have no common light.
+    private static string EdgeOf(Room room, PlainPoint place)
+        => string.Join(' ', Enumerable.Range(0, 3).Where(i => place.Weights[i] > 0.0f).Select(i => room.Plain.Positions[place.FirstVertex + i].ToString()).Order(StringComparer.Ordinal));
 
     private static AddedFaceGroup Grid(AddedFaceTarget target, int parts)
     {
