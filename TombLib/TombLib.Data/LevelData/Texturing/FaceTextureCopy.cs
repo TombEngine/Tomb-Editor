@@ -89,6 +89,7 @@ public static class FaceTextureCopy
 
         var used = new HashSet<SectorFace>();
         bool isWhole = false;
+        int writesBefore = plan.Writes.Count;
 
         foreach (SectorFace face in (SectorFace[])[first, second])
         {
@@ -101,8 +102,8 @@ public static class FaceTextureCopy
                 used.Add(taken);
         }
 
-        // The second triangle of a quad is not drawn. It gets its part too, so that the texture stays when a corner of the sector is moved later.
-        if (isWhole)
+        // The second triangle of a quad is not drawn. It gets its part of a new texture too, so that the texture stays when a corner of the sector is moved later.
+        if (isWhole && plan.Writes.Count > writesBefore)
         {
             SectorSurface surface = first == SectorFace.Floor ? room.Sectors[x, z].Floor : room.Sectors[x, z].Ceiling;
             _ = WriteSurface(plan, source, room, new SectorFaceIdentity(x, z, second), surface.SplitDirectionIsXEqualsZ ? SectorEdge.XnZp : SectorEdge.XnZn);
