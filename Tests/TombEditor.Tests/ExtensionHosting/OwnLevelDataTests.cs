@@ -40,12 +40,12 @@ public sealed class OwnLevelDataTests
         string before = rig.Save();
         int notices = 0;
 
-        rig.Extension.Changed += () => notices++;
+        rig.Extension.Changed += _ => Task.FromResult(notices++);
         Assert.IsNull(own.Read());
 
         LevelEditOutcome outcome = rig.Apply(new ChangeOwnData(s_first), new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 7 });
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual(s_first, own.Read()?.Data);
         Assert.AreEqual("first", own.Read()?.Data.ReadText());
         Assert.IsTrue(rig.Workspace.Document.HasUnsavedChanges);
@@ -74,19 +74,19 @@ public sealed class OwnLevelDataTests
         IOwnLevelData own = rig.Services.GetForExtension<IOwnLevelData>();
         string before = rig.Save();
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new ChangeOwnData(s_first)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeOwnData(s_first)).Kind);
         Assert.AreEqual("Tidy up", rig.Workspace.Undo.Bridge.NextUndoDescription);
 
         rig.Workspace.Document.MarkSaved();
-        Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply(new ChangeOwnData(ExtensionData.FromText(1, "first"))).Kind);
+        Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply(new ChangeOwnData(ExtensionData.FromText(1, "first"))).Kind);
         Assert.IsFalse(rig.Workspace.Document.HasUnsavedChanges);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new ChangeOwnData(s_second)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeOwnData(s_second)).Kind);
         Assert.IsTrue(rig.Workspace.Document.HasUnsavedChanges);
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new ChangeOwnData(null)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeOwnData(null)).Kind);
         Assert.IsNull(own.Read());
         Assert.AreEqual(before, rig.Save(), "Nothing is left of the data.");
-        Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply(new ChangeOwnData(null)).Kind);
+        Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply(new ChangeOwnData(null)).Kind);
 
         rig.Workspace.Undo.Undo();
         Assert.AreEqual(s_second, own.Read()?.Data);
@@ -118,7 +118,7 @@ public sealed class OwnLevelDataTests
         Assert.AreEqual((s_first, null), (notes.Read()?.Data, stairs.Read()?.Data));
 
         void Apply(string extension, ExtensionData? data)
-            => Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Services.GetForExtension<ILevelEdits>(extension).ApplyAsync(new LevelEdit("Keep", [new ChangeOwnData(data)])).Result.Kind);
+            => Assert.AreEqual(OutcomeKind.Done, rig.Services.GetForExtension<ILevelEdits>(extension).ApplyAsync(new LevelEdit("Keep", [new ChangeOwnData(data)])).Result.Kind);
     }
 
     [TestMethod]
@@ -134,14 +134,14 @@ public sealed class OwnLevelDataTests
         AssertRefused("The level does not have this object any more.", new ChangeOwnData(s_second), new DeleteObject(new ObjectId(-1)));
 
         rig.User.IsDragging = true;
-        Assert.AreEqual(LevelEditOutcomeKind.Refused, rig.Apply(new ChangeOwnData(s_second)).Kind);
+        Assert.AreEqual(OutcomeKind.Refused, rig.Apply(new ChangeOwnData(s_second)).Kind);
         Assert.AreEqual(before, rig.Save());
 
         void AssertRefused(string reason, params LevelChange[] changes)
         {
             LevelEditOutcome outcome = rig.Apply(changes);
 
-            Assert.AreEqual((LevelEditOutcomeKind.Refused, reason), (outcome.Kind, outcome.Reason));
+            Assert.AreEqual((OutcomeKind.Refused, reason), (outcome.Kind, outcome.Reason));
             Assert.AreEqual(before, rig.Save());
         }
     }
@@ -158,7 +158,7 @@ public sealed class OwnLevelDataTests
         long read = rig.Extension.Revision;
         Level first = rig.Level;
 
-        rig.Extension.Opened += () => opened++;
+        rig.Extension.Opened += _ => Task.FromResult(opened++);
         ActivatorUtilities.CreateInstance<LevelFileServices>(rig.Services, new RecordedRecentLevelFiles()).Install(Level.CreateSimpleLevel(TRVersion.Game.TR4), Path.Combine(Path.GetTempPath(), "Other.prj2"));
 
         Assert.AreEqual(1, opened);
@@ -166,7 +166,7 @@ public sealed class OwnLevelDataTests
         Assert.AreEqual("The level has changed since it was read.", rig.Apply(new LevelEdit("Late", [new ChangeOwnData(s_second)]) { ExpectedRevision = read }).Reason);
         Assert.IsNull(own.Read());
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new ChangeOwnData(s_second)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeOwnData(s_second)).Kind);
         Assert.AreEqual(s_second, own.Read()?.Data);
         Assert.AreEqual("first", OwnTextOf(first));
     }
@@ -194,7 +194,7 @@ public sealed class OwnLevelDataTests
         {
             LevelEditOutcome outcome = rig.Apply(change);
 
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
             Assert.AreSame(parts, rig.Level.ExtensionParts);
         }
     }
@@ -234,9 +234,9 @@ public sealed class OwnLevelDataTests
         ObjectId trigger = rig.IdOf(rig.Hall.Triggers.Single());
         var change = new ChangeOwnData(s_first) { Rooms = [hall, null], Objects = [tree, wolf, trigger] };
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(change).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(change).Kind);
         Assert.AreEqual(new OwnLevelData(s_first) { Rooms = [hall, null], Objects = [tree, wolf, trigger] }, own.Read());
-        Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply(change).Kind);
+        Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply(change).Kind);
 
         rig.Apply(new DeleteObject(wolf));
         Assert.IsNull(own.Read()?.Objects[1]);
@@ -244,7 +244,7 @@ public sealed class OwnLevelDataTests
         Assert.AreEqual(wolf, own.Read()?.Objects[1]);
 
         // The same data with other objects is a change.
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(change with { Objects = [wolf] }).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(change with { Objects = [wolf] }).Kind);
         rig.Workspace.Undo.Undo();
         Assert.AreEqual(3, own.Read()?.Objects.Count);
 
@@ -278,7 +278,7 @@ public sealed class OwnLevelDataTests
             new AddRoom(rig.Hall.WorldPos + new Vector3(61440, 0, 0), 6, 6, 2048) { Id = room },
             new AddObject(LevelObjectKind.Memo, rig.IdOf(rig.Hall), rig.Hall.WorldPos + new Vector3(2048)) { Id = added });
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual(new OwnLevelData(s_first) { Rooms = [room], Objects = [added] }, own.Read());
         Assert.IsNotNull(Load(rig.Save()).ExtensionParts.Parts.Single().Objects.Single().Find<MemoInstance>(static _ => true));
 
@@ -319,7 +319,7 @@ public sealed class OwnLevelDataTests
         {
             LevelEditOutcome outcome = rig.Apply(changes);
 
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
             Assert.AreNotSame(trigger, rig.Hall.Triggers.Single());
             Assert.AreEqual(before.Objects[0], own.Read()?.Objects[0]);
             Assert.IsNotNull(Load(rig.Save()).ExtensionParts.Parts.Single().Objects.Single().Find<TriggerInstance>(static _ => true));
@@ -336,8 +336,8 @@ public sealed class OwnLevelDataTests
         IOwnLevelData own = rig.Services.GetForExtension<IOwnLevelData>();
         var work = new GuidedStroke(rig);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, work.Apply(new ChangeOwnData(s_first)).Kind);
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, work.Apply(new ChangeOwnData(s_second), new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 7 }).Kind);
+        Assert.AreEqual(OutcomeKind.Done, work.Apply(new ChangeOwnData(s_first)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, work.Apply(new ChangeOwnData(s_second), new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 7 }).Kind);
         work.Strokes.Release(work.Stroke);
         work.End();
 

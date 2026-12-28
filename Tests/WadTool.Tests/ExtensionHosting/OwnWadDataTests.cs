@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using TestSupport;
 using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 using TombLib.IO;
 using TombLib.LevelData.IO;
 using TombLib.Wad;
@@ -181,7 +182,7 @@ public sealed class OwnWadDataTests
         => ActivatorUtilities.CreateInstance<OwnWadData>(scope.Services, ExtensionServiceAccess.Describe(extension));
 
     private static WadEditOutcome Edit(ToolScope scope, string extension, Action<IWadEdit> change)
-        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, ExtensionServiceAccess.Describe(extension)).Run("Change", change);
+        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, ExtensionServiceAccess.Describe(extension), new ExtensionNotices(new WadToolExtensionMessages(scope.Notifications))).Run("Change", change);
 
     private static void Undo(ToolScope scope)
         => Assert.AreEqual(UndoOutcome.Applied, GetHistory(scope).UndoAsync().AsTask().GetAwaiter().GetResult().Outcome);

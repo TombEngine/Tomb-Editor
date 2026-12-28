@@ -601,8 +601,8 @@ public class SoundToolCatalogExtensionTests
         });
 
     [TestMethod]
-    [DataRow("Quieter", "Typing: Applied 25")]
-    [DataRow("Rename", "Typing: Applied 50")]
+    [DataRow("Quieter", "Typing: Done 25")]
+    [DataRow("Rename", "Typing: Done 50")]
     [Timeout(60000)]
     public void ACommandThatIsStartedWhileANumberIsTyped_WorksWithThatNumber(string command, string expected)
         => StaUiThread.Run(() =>
