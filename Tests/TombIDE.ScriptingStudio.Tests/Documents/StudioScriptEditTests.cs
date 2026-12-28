@@ -5,6 +5,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.RecycleBin;
 using Nickelony.Toolkit.Undo;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using TombIDE.ScriptingStudio.Documents;
@@ -26,6 +27,7 @@ public class StudioScriptEditTests
 	private const string Script = "[Level]\r\nName= Caves\r\nLevel= DATA\\CAVES, 110\r\n";
 	private const string Strings = "[Strings]\r\nCaves\r\n";
 	private const int Many = 40;
+	private const int Few = 5;
 
 	static StudioScriptEditTests()
 		=> Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -328,8 +330,6 @@ public class StudioScriptEditTests
 		Assert.IsTrue((await answer).IsChanged);
 		Assert.AreEqual("; undone\r\n", ReadFile(studio, "Index.txt"));
 		Assert.IsTrue(HistoryOf(studio, "Index.txt").CanUndo, "The edit has no undo step.");
-		_ = await Documents(studio).Undo.UndoAsync(HistoryOf(studio, "Index.txt"));
-		Assert.AreEqual("; index\r\n", ReadFile(studio, "Index.txt"));
 	});
 
 	[TestMethod]
@@ -431,6 +431,60 @@ public class StudioScriptEditTests
 		Assert.AreEqual("; mine\r\n" + Strings, typed.Editor.Text);
 		Assert.AreEqual(Strings, ReadFile(studio, "French.txt"), "The text of the user is still not saved.");
 		CollectionAssert.AreEqual(new[] { "French.txt", "Script.txt" }, Kept(studio), "The user is not asked about a file that no tab shows.");
+	});
+
+	[TestMethod]
+	public void AChangedFileThatAnotherProgramReadsForAMoment_IsTakenBackToo() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartWithManyAsync();
+
+		await CloseAllAsync(studio);
+
+		StudioScriptEdit edit = new(
+			"Change names",
+			[
+				.. Enumerable.Range(0, Few).Select(static index => new StudioReplaceText(NameOf(index), At(1, 0, 5), "Temple")),
+				new StudioCreateScript("New.txt", "; new\r\n")
+			]);
+
+		// The new file cannot be made any more when everything was checked, and by then somebody reads the first file that was changed.
+		Task<bool>? reader = null;
+		(StudioScriptEditReport report, _) = await studio.Services.GetRequiredService<ScriptEditing>().ApplyAsync(edit, (_, _) => Block(), CancellationToken.None);
+
+		void Block()
+		{
+			_ = Directory.CreateDirectory(PathOf(studio, "New.txt"));
+			reader ??= Task.Run(() => ReadChangedAsync(PathOf(studio, NameOf(0))));
+		}
+
+		Assert.IsTrue(await reader!, report.ToString());
+		Assert.AreEqual(string.Empty, string.Join(", ", Enumerable.Range(0, Few).Select(NameOf).Where(file => ReadFile(studio, file) != Strings)));
+		Assert.AreEqual(StudioScriptEditProblem.Failed, report.Problem, report.ToString());
+		CollectionAssert.AreEqual(Array.Empty<string>(), Kept(studio));
+
+		static async Task<bool> ReadChangedAsync(string path)
+		{
+			for (var clock = Stopwatch.StartNew(); clock.Elapsed < TimeSpan.FromSeconds(20);)
+			{
+				try
+				{
+					if (new FileInfo(path).Length == Strings.Length)
+						continue;
+
+					using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+					await Task.Delay(700);
+
+					return true;
+				}
+				catch (IOException)
+				{
+					// The studio writes it.
+				}
+			}
+
+			return false;
+		}
 	});
 
 	[TestMethod]

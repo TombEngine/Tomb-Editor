@@ -101,6 +101,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 	private async Task<StudioScriptEditReport> MakeAsync(string title, ScriptEditPlan plan)
 	{
 		List<string> folders = [];
+		string[] filesBefore = [.. plan.MovedFiles.Where(File.Exists)];
 
 		try
 		{
@@ -123,7 +124,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 
 		logger.LogWarning("The edit {Title} was not made: {Failure}", title, result.Failure);
 
-		bool isTakenBack = await TakeBackAsync(group, title, plan).ConfigureAwait(true);
+		bool isTakenBack = await TakeBackAsync(group, title, plan, filesBefore).ConfigureAwait(true);
 
 		DeleteFolders(folders);
 
@@ -133,7 +134,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		return new StudioScriptEditReport(result.IsOutdated ? StudioScriptEditProblem.Changed : StudioScriptEditProblem.Failed) { Detail = result.Failure };
 	}
 
-	private async Task<bool> TakeBackAsync(UndoGroup group, string title, ScriptEditPlan plan)
+	private async Task<bool> TakeBackAsync(UndoGroup group, string title, ScriptEditPlan plan, string[] filesBefore)
 	{
 		await WaitForNewFilesAsync(plan.MovedFiles).ConfigureAwait(true);
 
@@ -144,7 +145,11 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		bool isTakenBack = reverted.Outcome is UndoOutcome.Applied or UndoOutcome.NothingToApply;
 
 		if (!isTakenBack)
+		{
 			await SetTextsBackAsync(title, plan).ConfigureAwait(true);
+
+			isTakenBack = plan.MovedFiles.All(path => File.Exists(path) == filesBefore.Contains(path)) && await HasFormerTextsAsync(plan).ConfigureAwait(true);
+		}
 
 		// The texts are back; the files that the edit had saved get them again.
 		foreach ((string path, FormerScript before) in plan.FormerScripts)
@@ -214,6 +219,17 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			_ = await documents.DiscardAsync(uri, CancellationToken.None).ConfigureAwait(true);
 			_ = await documents.CloseAsync(uri, CancellationToken.None).ConfigureAwait(true);
 		}
+	}
+
+	private async Task<bool> HasFormerTextsAsync(ScriptEditPlan plan)
+	{
+		foreach ((string path, FormerScript before) in plan.FormerScripts)
+		{
+			if ((await files.ReadOpenAsync(DocumentUri.FromLocalPath(path), CancellationToken.None).ConfigureAwait(true))?.Content != before.Text)
+				return false;
+		}
+
+		return true;
 	}
 
 	private async Task LetGoAsync(string path)
