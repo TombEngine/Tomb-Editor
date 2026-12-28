@@ -39,7 +39,7 @@ public abstract class ToolStroke
     /// <summary>
     /// Reads the points of the stroke, the press first. The end comes after the last point before the release.
     /// </summary>
-    /// <returns>The points in their order. Each is given once, also when both methods read. The reading throws an <see cref="OperationCanceledException"/> when the stroke is cancelled.</returns>
+    /// <returns>The points in their order. Each is given once, also when both methods read. The reading throws an <see cref="System.OperationCanceledException"/> when the stroke is cancelled.</returns>
     public abstract IAsyncEnumerable<ToolPoint> ReadAllAsync();
 
     /// <summary>
