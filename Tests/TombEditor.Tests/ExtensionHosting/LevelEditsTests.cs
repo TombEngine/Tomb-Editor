@@ -1,7 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.Numerics;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
@@ -408,45 +407,6 @@ public sealed class LevelEditsTests
     private static WadSlot Wolf => new(WadObjectKind.Moveable, LevelEditRig.WolfSlot);
 
     private static WadSlot Tree => new(WadObjectKind.Static, LevelEditRig.TreeSlot);
-
-    // A UI thread that is busy until the test lets it go on.
-    private sealed class WaitingDispatcher : IUiDispatcher
-    {
-        private readonly List<Action> _waiting = [];
-
-        public void Run()
-            => _waiting.ForEach(static action => action());
-
-        public bool CheckAccess()
-            => false;
-
-        public Task<T> InvokeAsync<T>(Func<T> callback, CancellationToken cancellationToken = default)
-        {
-            var result = new TaskCompletionSource<T>();
-
-            _waiting.Add(() => result.SetResult(callback()));
-
-            return result.Task;
-        }
-
-        public void VerifyAccess()
-            => throw new NotSupportedException();
-
-        public void Invoke(Action callback)
-            => throw new NotSupportedException();
-
-        public T Invoke<T>(Func<T> callback)
-            => throw new NotSupportedException();
-
-        public Task InvokeAsync(Action callback, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
-            => throw new NotSupportedException();
-
-        public IDisposable Schedule(TimeSpan delay, Action callback)
-            => throw new NotSupportedException();
-    }
 
     private sealed class FailingStatic : StaticInstance, IScaleable
     {

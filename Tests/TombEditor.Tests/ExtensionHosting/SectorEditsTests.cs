@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using System.Numerics;
 using TombEditor.Documents;
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Lighting;
 using TombEditor.Rooms;
@@ -9,6 +11,7 @@ using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
 using static TombEditor.Tests.ExtensionHosting.SectorEditRig;
 using SectorCorner = TombEditor.Extensions.SectorCorner;
 
@@ -222,6 +225,67 @@ public sealed class SectorEditsTests
 
         static (CornerHeights Floor, CornerHeights Ceiling) GetHeights(LevelSector sector)
             => (sector.Floor.Heights, sector.Ceiling.Heights);
+    }
+
+    [TestMethod]
+    public async Task WhileTheUserDragsOrALevelIsBuilt_NoSectorChanges()
+    {
+        using var rig = new SectorEditRig();
+        var builds = rig.Base.Services.GetRequiredService<LevelBuilds>();
+        LevelChange[] changes = [rig.Change(Flat) with { Kind = LevelSectorKind.Wall, Flags = LevelSectorFlags.Box }];
+        string before = rig.Save();
+        LevelEditOutcome? inBuild = null;
+
+        rig.Base.User.IsDragging = true;
+        Assert.AreEqual((LevelEditOutcomeKind.Refused, "Something is being dragged right now."), GetEnd(rig.Apply(changes)));
+        rig.Base.User.IsDragging = false;
+
+        // The window of a build stays open as long as it works.
+        rig.Base.User.IsWindowOpen = true;
+        Assert.AreEqual((LevelEditOutcomeKind.Refused, "Close the window that is open over the main window first."), GetEnd(rig.Apply(changes)));
+        rig.Base.User.IsWindowOpen = false;
+
+        builds.For("Late").AddStep(async _ => inBuild = await rig.Base.Edits.ApplyAsync(new LevelEdit("Tidy up", changes)));
+        await Task.Run(() => builds.RunSteps("Level.ten", isPreview: false, new Mock<IProgressReporter>().Object, CancellationToken.None));
+        Assert.AreEqual((LevelEditOutcomeKind.Refused, "The level cannot be changed by the work before a build."), GetEnd(inBuild!));
+
+        Assert.AreEqual(before, rig.Save());
+        Assert.IsFalse(rig.Base.Workspace.Undo.UndoPossible);
+        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(changes).Kind);
+
+        static (LevelEditOutcomeKind Kind, string? Reason) GetEnd(LevelEditOutcome outcome)
+            => (outcome.Kind, outcome.Reason);
+    }
+
+    [TestMethod]
+    public async Task AnEditOfAnotherThread_WaitsForTheUiThread_AndCanBeCanceledUntilThen()
+    {
+        using var rig = new SectorEditRig();
+        var thread = new WaitingDispatcher();
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Base.Services, thread);
+        using var cancellation = new CancellationTokenSource();
+        string before = rig.Save();
+
+        Task<LevelEditOutcome> canceled = await StartAsync(new CornerHeights(Click), cancellation.Token);
+        cancellation.Cancel();
+        thread.Run();
+        Assert.IsTrue(canceled.IsCanceled);
+        Assert.AreEqual(before, rig.Save());
+        Assert.IsFalse(rig.Base.Workspace.Undo.UndoPossible);
+
+        Task<LevelEditOutcome> waiting = await StartAsync(new CornerHeights(2 * Click), CancellationToken.None);
+        Assert.IsFalse(waiting.IsCompleted);
+        Assert.AreEqual(before, rig.Save());
+        thread.Run();
+        Assert.AreEqual((LevelEditOutcomeKind.Applied, 2 * Click), ((await waiting).Kind, rig.Read(Flat).Floor.Heights.Highest));
+
+        rig.Base.Workspace.Undo.Undo();
+        Assert.AreEqual(before, rig.Save());
+        Assert.IsFalse(rig.Base.Workspace.Undo.UndoPossible);
+
+        // The task of the edit stays inside of another one, because it ends only when the UI thread goes on.
+        async Task<Task<LevelEditOutcome>> StartAsync(CornerHeights heights, CancellationToken token)
+            => await Task.Factory.StartNew(() => edits.ApplyAsync(new LevelEdit("Tidy up", [rig.Change(Flat) with { Floor = new SurfaceChange { Heights = heights } }]), token));
     }
 
     [TestMethod]

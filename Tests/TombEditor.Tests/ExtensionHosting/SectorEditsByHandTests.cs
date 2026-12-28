@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombEditor.Commands;
 using TombEditor.Extensions;
+using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Texturing;
 using TombLib;
@@ -168,6 +169,83 @@ public sealed class SectorEditsByHandTests
         }
 
         Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, failures));
+    }
+
+    /// <summary>Raises sectors at and beside a portal, in a room, in the one behind the portal and in its flip room.</summary>
+    [TestMethod]
+    [DataRow(EditorMode.Geometry)]
+    [DataRow(EditorMode.Lighting)]
+    public void TheRoomsThatAreBuiltAndLit_AreTheSameAsByHand(EditorMode mode)
+    {
+        using var edited = CreateFlipped(mode);
+        using var worked = CreateFlipped(mode);
+
+        // The number of the room, and the sectors that the work by hand moves with it.
+        (int Room, VectorInt2 Sector, (int Room, VectorInt2 Sector)[] Behind, int Rooms)[] places =
+        [
+            (0, Flat, [], 1),
+            (0, new VectorInt2(18, 5), [], 3),
+            (0, Door, [(2, DoorBehind)], 3),
+            (2, DoorBehind, [], 3),
+            (2, new VectorInt2(5, 5), [], 1),
+            (3, DoorBehind, [], 3),
+            (3, new VectorInt2(5, 5), [], 1)
+        ];
+
+        foreach ((int number, VectorInt2 sector, (int Room, VectorInt2 Sector)[] behind, int rooms) in places)
+        {
+            string place = $"{number} {sector}";
+            int[] editedBefore = GetVersions(edited);
+            int[] workedBefore = GetVersions(worked);
+
+            LevelEditOutcome outcome = edited.Apply([.. behind.Prepend((number, sector)).Select(target => CreateRaise(edited, target.Item1, target.Item2))]);
+
+            worked.Base.Workspace.Get<SectorServices>().Raise(worked.Level.Rooms[number], At(sector), Click, SectorVerticalPart.QA, smooth: false, oppositeDiagonal: false, ArrowType.EntireFace);
+
+            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+            Assert.AreEqual(rooms, GetBuilt(edited, editedBefore).Length, place);
+            CollectionAssert.AreEqual(GetBuilt(worked, workedBefore), GetBuilt(edited, editedBefore), place);
+            CollectionAssert.AreEqual(GetWaiting(worked), GetWaiting(edited), place);
+            AssertSame(worked.Show(), edited.Show(), place);
+
+            foreach ((Room first, Room second) in worked.Level.ExistingRooms.Zip(edited.Level.ExistingRooms))
+                CollectionAssert.AreEqual(first.Drawn.Colors.ToArray(), second.Drawn.Colors.ToArray(), $"{place}: {first}");
+
+            if (mode == EditorMode.Lighting)
+                Assert.IsFalse(GetWaiting(edited).Any(static isWaiting => isWaiting), place);
+        }
+
+        static SectorEditRig CreateFlipped(EditorMode mode)
+        {
+            var rig = new SectorEditRig();
+
+            rig.Hall.AddObject(rig.Level, new LightInstance(LightType.Point) { Position = new Vector3(17.5f, 2, 5.5f) * 1024, Color = new Vector3(1, 0.5f, 0.25f), InnerRange = 3, OuterRange = 9 });
+            rig.Next.AddObject(rig.Level, new LightInstance(LightType.Point) { Position = new Vector3(3.5f, 2, 3.5f) * 1024, InnerRange = 3, OuterRange = 9 });
+            rig.Base.Workspace.Get<FlipRooms>().Make(rig.Next, 1);
+
+            foreach (Room room in rig.Level.ExistingRooms)
+                room.Rebuild(relight: true);
+
+            rig.Base.Workspace.Modes.SwitchMode(mode);
+
+            return rig;
+        }
+
+        static ChangeSector CreateRaise(SectorEditRig rig, int number, VectorInt2 sector)
+        {
+            Room room = rig.Level.Rooms[number];
+
+            return new ChangeSector(rig.Base.IdOf(room), sector.X, sector.Y) { Floor = new SurfaceChange { Heights = new CornerHeights(room.GetSector(sector).Floor.Max + Click) } };
+        }
+
+        static int[] GetVersions(SectorEditRig rig)
+            => [.. rig.Level.ExistingRooms.Select(static room => room.Drawn.Version)];
+
+        static string[] GetBuilt(SectorEditRig rig, int[] before)
+            => [.. rig.Level.ExistingRooms.Zip(before).Where(static room => room.First.Drawn.Version != room.Second).Select(static room => room.First.Name)];
+
+        static bool[] GetWaiting(SectorEditRig rig)
+            => [.. rig.Level.ExistingRooms.Select(static room => room.PendingRelight)];
     }
 
     /// <summary>Works at random by hand, and makes a second level the same by an edit from what an extension reads.</summary>
