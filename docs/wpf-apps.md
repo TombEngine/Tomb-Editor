@@ -50,7 +50,7 @@ live in that control and nowhere else.
 against, `<Program>.Extensions` has what only one program gives, `TombLib.Extensions.Hosting` finds and runs them, and `TombLib.Workbench.Wpf.Hosting/Extensions` has the menu, the page and
 the dialogs. A program adds its `ExtensionEnvironment`, its settings and its messages in one call of its composition (`AddSoundToolExtensions` is the shortest one). In SoundTool an
 extension reads the open catalog with what is not saved yet, hears of its changes, changes its sounds as one undo step (`SoundEdits`), and has commands in the menu of the list; the edits go through
-`MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In TombIDE it reads the open projects and their levels, hears of changes, and opens and closes projects; it changes a project only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
+`MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In TombIDE it reads the open projects and their levels, hears of changes, and opens and closes projects. It also works with the scripts, the Problems list and the builds of a project (`docs/tombide.md`); the rest of a project it changes only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
 what it is in the middle of, such as an open dialog or a build. A start that ends before the main window, such as a batch build or one that hands its file to the running program, starts no
 extension.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open

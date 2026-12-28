@@ -16,6 +16,7 @@ using TombIDE.Core.Hosting;
 using TombIDE.Core.Recents;
 using TombIDE.Core.Settings;
 using TombIDE.Core.Settings.LegacyImport;
+using TombIDE.ExtensionHosting;
 using TombIDE.Hosting;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Updates;
@@ -292,7 +293,7 @@ internal static class Program
 		// The key bindings load their file of overrides in the background and then attach to the window; until then the shortcuts are the defaults and nothing is bound.
 		_ = ShellKeys.StartAsync(provider, window);
 
-		window.ShowExtensionCommands(provider.GetRequiredService<ExtensionsMenu>(), provider.GetRequiredService<CommandHost>());
+		window.ShowExtensionCommands(provider.GetRequiredService<ExtensionsMenu>(), provider.GetRequiredService<CommandHost>(), provider.GetRequiredService<OpenStudios>());
 		_ = provider.GetRequiredService<CommandFailureReporter>();
 		errors.Follow(provider.GetRequiredService<CommandHost>());
 

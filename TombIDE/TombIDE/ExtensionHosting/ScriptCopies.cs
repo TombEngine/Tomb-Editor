@@ -1,0 +1,82 @@
+using Nickelony.CodeKit.Text;
+using Nickelony.CodeKit.Text.Diagnostics;
+using System;
+using TombIDE.Extensions;
+using TombIDE.ScriptingStudio.Hosting;
+using TombLib.Extensions;
+using TextRange = TombIDE.Extensions.TextRange;
+using StudioProblem = TombLib.Scripting.Building.ScriptProblem;
+
+namespace TombIDE.ExtensionHosting;
+
+/// <summary>
+/// Translates between the script files and places of the script editor, which counts from zero, and those that extensions know, which count from one.
+/// </summary>
+internal static class ScriptCopies
+{
+	/// <summary>
+	/// Copies a script file.
+	/// </summary>
+	/// <param name="project">The project of the file.</param>
+	/// <param name="file">The file.</param>
+	/// <returns>The copy.</returns>
+	public static ScriptFile Copy(ProjectId project, StudioScriptFile file)
+		=> new(project, file.Path) { Language = file.LanguageId, IsOpen = file.IsOpen, HasUnsavedChanges = file.HasUnsavedChanges, IsReadOnly = file.IsReadOnly };
+
+	/// <summary>
+	/// Copies a line of the Problems list.
+	/// </summary>
+	/// <param name="problem">The line.</param>
+	/// <returns>The copy.</returns>
+	public static ScriptProblem Copy(StudioProblem problem)
+		=> new(problem.FilePath, problem.Range is { } range ? ToTextRange(range) : null, ToKind(problem.Severity), problem.Message) { Source = problem.Source };
+
+	/// <summary>
+	/// Makes a line of the Problems list.
+	/// </summary>
+	/// <param name="problem">What the extension says.</param>
+	/// <param name="filePath">The full path of the file, or <see langword="null"/>.</param>
+	/// <param name="source">The name of the extension.</param>
+	/// <returns>The line.</returns>
+	public static StudioProblem ToStudioProblem(ScriptProblem problem, string? filePath, string source)
+		=> new(filePath, problem.Range is { } range ? ToStudioRange(range) : null, ToSeverity(problem.Kind), problem.Message, source);
+
+	/// <summary>
+	/// Translates a part of a text for an extension.
+	/// </summary>
+	/// <param name="range">The part.</param>
+	/// <returns>The part, with lines and columns from one.</returns>
+	public static TextRange ToTextRange(TextPositionRange range)
+		=> new(new TextPlace(range.Start.Line + 1, range.Start.Character + 1), new TextPlace(range.End.Line + 1, range.End.Character + 1));
+
+	/// <summary>
+	/// Translates a part of a text for the script editor.
+	/// </summary>
+	/// <param name="range">The part.</param>
+	/// <returns>The part, with lines and columns from zero.</returns>
+	/// <exception cref="ArgumentException">A line or a column is smaller than one, or the end is before the start.</exception>
+	public static TextPositionRange ToStudioRange(TextRange range)
+	{
+		if (Math.Min(Math.Min(range.Start.Line, range.Start.Column), Math.Min(range.End.Line, range.End.Column)) < 1)
+			throw new ArgumentException("The lines and the columns of a text start at 1.", nameof(range));
+
+		if (range.End.CompareTo(range.Start) < 0)
+			throw new ArgumentException("The end of the range is before its start.", nameof(range));
+
+		return new TextPositionRange(new TextPosition(range.Start.Line - 1, range.Start.Column - 1), new TextPosition(range.End.Line - 1, range.End.Column - 1));
+	}
+
+	private static MessageKind ToKind(DiagnosticSeverity severity) => severity switch
+	{
+		DiagnosticSeverity.Error => MessageKind.Error,
+		DiagnosticSeverity.Warning => MessageKind.Warning,
+		_ => MessageKind.Information
+	};
+
+	private static DiagnosticSeverity ToSeverity(MessageKind kind) => kind switch
+	{
+		MessageKind.Error => DiagnosticSeverity.Error,
+		MessageKind.Warning => DiagnosticSeverity.Warning,
+		_ => DiagnosticSeverity.Information
+	};
+}

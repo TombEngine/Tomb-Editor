@@ -1,0 +1,179 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Localization;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using TombIDE.Core.Build;
+using TombIDE.Extensions;
+using TombIDE.Presentation.LevelManager;
+using TombIDE.Presentation.Shell;
+using TombIDE.Presentation.Shell.Pages;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.Studio;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
+using ProjectLevel = TombIDE.Core.Projects.ProjectLevel;
+using StudioBuildOutcome = TombIDE.ScriptingStudio.Hosting.ScriptBuildOutcome;
+
+namespace TombIDE.ExtensionHosting;
+
+/// <summary>
+/// Builds the levels and the scripts of the open projects for extensions, and tells them of every build.
+/// </summary>
+internal sealed class ProjectBuilds : IProjectBuilds
+{
+	private readonly ShellViewModel _shell;
+	private readonly OpenStudios _studios;
+	private readonly ProjectOpening _opening;
+	private readonly ExtensionNotices _notices;
+	private readonly Localizer _text;
+	private readonly IUiDispatcher? _dispatcher;
+
+	/// <summary>
+	/// Initializes a new instance of the <see cref="ProjectBuilds"/> class.
+	/// </summary>
+	/// <param name="shell">Holds the open projects.</param>
+	/// <param name="studios">Finds the script editors.</param>
+	/// <param name="opening">Knows what a project is in the middle of.</param>
+	/// <param name="notices">Tells the extensions of the builds.</param>
+	/// <param name="messenger">The messenger of the IDE, which tells of the builds of levels.</param>
+	/// <param name="text">The texts.</param>
+	/// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
+	public ProjectBuilds(ShellViewModel shell, OpenStudios studios, ProjectOpening opening, ExtensionNotices notices, IMessenger messenger, Localizer text, IUiDispatcher? dispatcher = null)
+	{
+		_shell = shell;
+		_studios = studios;
+		_opening = opening;
+		_notices = notices;
+		_text = text;
+		_dispatcher = dispatcher;
+
+		messenger.Register<ProjectBuilds, LevelsBuiltMessage>(this, static (builds, message) => builds.Tell(message));
+		studios.Follow(Attach);
+	}
+
+	/// <inheritdoc/>
+	public event Func<LevelsBuiltNotice, Task>? LevelsBuilt;
+
+	/// <inheritdoc/>
+	public event Func<ScriptBuiltNotice, Task>? ScriptBuilt;
+
+	/// <inheritdoc/>
+	public Task<LevelBuildOutcome> BuildLevelsAsync(ProjectId project, IReadOnlyList<string>? folders = null, CancellationToken cancellationToken = default)
+	{
+		string[]? chosen = folders is null ? null : [.. folders];
+
+		return _dispatcher.RunAsync(() => BuildLevelsOnUiThreadAsync(project, chosen, cancellationToken), cancellationToken);
+	}
+
+	/// <inheritdoc/>
+	public Task<Extensions.ScriptBuildOutcome> BuildScriptAsync(ProjectId project, CancellationToken cancellationToken = default)
+		=> _dispatcher.RunAsync(() => BuildScriptOnUiThreadAsync(project, cancellationToken), cancellationToken);
+
+	private async Task<LevelBuildOutcome> BuildLevelsOnUiThreadAsync(ProjectId project, string[]? folders, CancellationToken cancellationToken)
+	{
+		if (_shell.Find(project) is not { } session)
+			return RefuseLevels(RefusalKind.NothingOpen, _text["TombIDE.Shell.Extensions.NotOpen"]);
+
+		await session.WhenStartedAsync(cancellationToken).ConfigureAwait(true);
+
+		cancellationToken.ThrowIfCancellationRequested();
+
+		if (!_shell.Sessions.Contains(session) || session.GetPage(ShellPageIds.Levels) is not LevelManagerPageViewModel page)
+			return RefuseLevels(RefusalKind.NothingOpen, _text["TombIDE.Shell.Extensions.NotOpen"]);
+
+		if (_opening.GetOperationReason(session) is { } busy)
+			return RefuseLevels(RefusalKind.Busy, busy);
+
+		string[] all = [.. session.Session.Project.ListLevels().Select(static level => level.Directory)];
+
+		if (folders?.FirstOrDefault(folder => !all.Contains(folder, StringComparer.OrdinalIgnoreCase)) is { } unknown)
+			return RefuseLevels(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoSuchLevel", unknown));
+
+		await page.List.ReloadFromAsync(session.Session.Project).ConfigureAwait(true);
+
+		BuildResult result = await page.Build.BuildLevelsAsync(folders ?? all, cancellationToken).ConfigureAwait(true);
+
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return result.Outcome == BuildOutcome.NothingToBuild
+			? RefuseLevels(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoLevels", session.Name))
+			: Copy(session.Session.Project.ListLevels(), result);
+	}
+
+	private async Task<Extensions.ScriptBuildOutcome> BuildScriptOnUiThreadAsync(ProjectId project, CancellationToken cancellationToken)
+	{
+		if (_shell.Find(project) is not { } session)
+			return RefuseScript(RefusalKind.NothingOpen, _text["TombIDE.Shell.Extensions.NotOpen"]);
+
+		if (await _studios.StartAsync(session, cancellationToken).ConfigureAwait(true) is not { } studio)
+			return RefuseScript(RefusalKind.NothingOpen, _text.Format("TombIDE.Shell.Extensions.NoScriptEditor", session.Name));
+
+		if (_opening.GetOperationReason(session) is { } busy)
+			return RefuseScript(RefusalKind.Busy, busy);
+
+		ScriptBuildReport report = await studio.BuildScriptAsync(cancellationToken).ConfigureAwait(true);
+
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return report.Outcome switch
+		{
+			StudioBuildOutcome.NoBuilder => RefuseScript(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoScriptBuild", session.Name)),
+			StudioBuildOutcome.NotRun => RefuseScript(RefusalKind.Declined, _text["TombIDE.Shell.Extensions.ScriptBuildNotRun"]),
+			_ => Copy(report)
+		};
+	}
+
+	private void Attach(ProjectId project, IStudioAccess studio)
+		=> studio.ScriptBuilt += (_, e) => TellLater(() => _notices.Raise(ScriptBuilt, new ScriptBuiltNotice(project, Copy(e.Report)) { IsAfterSave = e.IsAfterSave }));
+
+	private void Tell(LevelsBuiltMessage message)
+	{
+		var project = new ProjectId(message.Session.Id);
+		LevelBuildOutcome outcome = Copy(message.Request.Levels, message.Result);
+
+		TellLater(() => _notices.Raise(LevelsBuilt, new LevelsBuiltNotice(project, outcome)));
+	}
+
+	// TombIDE is still in the middle of its own work when it tells of a build.
+	private void TellLater(Action raise)
+	{
+		if (_dispatcher is null)
+			raise();
+		else
+			_dispatcher.Post(raise);
+	}
+
+	private LevelBuildOutcome Copy(IReadOnlyList<ProjectLevel> levels, BuildResult result)
+	{
+		BuiltLevel[] built = [.. result.Levels.Where(static level => level.Status is LevelBuildStatus.Succeeded or LevelBuildStatus.Failed).Select(level => new BuiltLevel(FindFolder(levels, level.Prj2Path), level.Status == LevelBuildStatus.Succeeded)
+		{
+			OutputFile = level.OutputPath,
+			Error = level.Status == LevelBuildStatus.Failed ? level.Message ?? level.Reason : null,
+			Warnings = level.Warnings
+		})];
+
+		return result.Outcome switch
+		{
+			BuildOutcome.Succeeded or BuildOutcome.LevelsFailed => new LevelBuildOutcome(OutcomeKind.Done) { Levels = built },
+			BuildOutcome.Canceled => RefuseLevels(RefusalKind.Declined, _text["TombIDE.Shell.Extensions.BuildCanceled"]) with { Levels = built },
+			_ => RefuseLevels(RefusalKind.Failed, result.Message is { Length: > 0 } message ? message : _text["TombIDE.Shell.Extensions.BuildNotRun"]) with { Levels = built }
+		};
+	}
+
+	private static string FindFolder(IReadOnlyList<ProjectLevel> levels, string file)
+		=> levels.FirstOrDefault(level => string.Equals(level.Directory, Path.GetDirectoryName(file), StringComparison.OrdinalIgnoreCase))?.Directory ?? Path.GetDirectoryName(file) ?? file;
+
+	private static Extensions.ScriptBuildOutcome Copy(ScriptBuildReport report)
+		=> new(OutcomeKind.Done) { IsSuccess = report.Outcome == StudioBuildOutcome.Succeeded, Problems = [.. report.Problems.Select(ScriptCopies.Copy)], Duration = report.Duration };
+
+	private static LevelBuildOutcome RefuseLevels(RefusalKind kind, string reason)
+		=> new(OutcomeKind.Refused) { Refusal = kind, Reason = reason };
+
+	private static Extensions.ScriptBuildOutcome RefuseScript(RefusalKind kind, string reason)
+		=> new(OutcomeKind.Refused) { Refusal = kind, Reason = reason };
+}
