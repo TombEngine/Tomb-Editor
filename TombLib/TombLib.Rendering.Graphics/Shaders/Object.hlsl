@@ -21,8 +21,12 @@ VK_BINDING(0, 0)
 cbuffer ViewParams : register(b0)
 {
     #include "SceneView.hlsli"
-#ifdef LEVEL_OVERLAYS
+#ifdef LEVEL_OBJECT
     #include "LevelView.hlsli"
+    // What only the rooms read (RoomGeometry.hlsl).
+    float4 RoomConstants[64];
+#define FOG_CONSTANTS
+    #include "Fog.hlsli"
 #endif
 #ifdef SKINNED
     float4x4 Bones[128];
@@ -61,7 +65,7 @@ struct VsOut
     // Keep MSAA edge samples inside the face and its atlas region.
     centroid float2 Uv : TEXCOORD0;
     nointerpolation uint Layer : TEXCOORD1;
-#ifdef LEVEL_OVERLAYS
+#ifdef LEVEL_OBJECT
     float3 WorldPosition : TEXCOORD2;
 #endif
 };
@@ -96,7 +100,7 @@ VsOut vs_main(VsIn input)
     o.Color.rgb = lerp(vertexColor * tint.rgb, tint.rgb, tint.a);
 #endif
 #endif
-#ifdef LEVEL_OVERLAYS
+#ifdef LEVEL_OBJECT
     o.WorldPosition = worldPos.xyz;
 #endif
     o.PositionCS = mul(ViewProjection, worldPos);
@@ -112,6 +116,9 @@ VsOut vs_main(VsIn input)
 
 #ifdef LEVEL_OVERLAYS
 #include "LevelOverlay.hlsli"
+#endif
+#ifdef LEVEL_OBJECT
+#include "Fog.hlsli"
 #endif
 
 float4 ps_main(VsOut input) : SV_Target
@@ -134,8 +141,17 @@ float4 ps_main(VsOut input) : SV_Target
     float3 highlight = max(input.Color.rgb - 1.0, 0.0) * 0.37;
     float3 rgb = sampled.rgb * min(input.Color.rgb, 1.0) + highlight;
 #ifdef LEVEL_OVERLAYS
+    [branch]
+    if (HasFog())
+        rgb = ShadeInFog(sampled.rgb, input.Color.rgb, input.WorldPosition, input.PositionCS.w, FogFaceKind);
+
     ApplyBrushOverlay(rgb, sampled.a, false, input.PositionCS, input.WorldPosition, GridLineWidth);
     rgb = ApplyDof(rgb, input.WorldPosition);
+#elif defined(LEVEL_OBJECT)
+    // The horizon.
+    [branch]
+    if (FogBulbCount > 0 && FogBulbFormula == AddsAlongLineOfSightByBrightness)
+        rgb = ShadeHorizonInFog(rgb, input.WorldPosition);
 #endif
     return float4(rgb, sampled.a);
 }

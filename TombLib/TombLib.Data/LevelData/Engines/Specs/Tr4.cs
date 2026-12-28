@@ -94,7 +94,6 @@ internal static class Tr4
             BulbFormula = FogBulbFormula.FadesAroundLineOfSight,
             MaxVisibleBulbs = 5,
             BulbReach = 20.0f,
-            HasBulbsOnHorizon = false,
             DistanceFormula = DistanceFogFormula.FadesByDepth,
             DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
             HasBulbsOrDistanceColor = true,

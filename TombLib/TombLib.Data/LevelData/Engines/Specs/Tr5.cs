@@ -86,7 +86,6 @@ internal static class Tr5
             // The game counts them for each room and each object.
             MaxVisibleBulbs = 16,
             BulbReach = 20.0f,
-            HasBulbsOnHorizon = false,
 
             // The source that is known has added a distance fog, and what the old game did is not known.
             DistanceFormula = DistanceFogFormula.None,

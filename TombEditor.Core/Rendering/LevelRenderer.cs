@@ -40,6 +40,12 @@ public sealed class LevelRenderer : IDisposable
     private BufferHandle            _viewCb;
     // Same view params with RoomAlpha < 1, bound for the hidden-room pass.
     private BufferHandle            _viewCbHidden;
+    // Same view params for the objects whose faces the fog treats differently, made when there is fog.
+    private BufferHandle            _viewCbAdditive;
+    private BufferHandle            _viewCbLight;
+    private BufferHandle            _viewCbAdditiveLight;
+    private readonly Action<ICommandList, FogFaceKind> _bindFogFaces;
+    private bool                    _bilinear;
     private TextureAtlas?           _atlas;
     private Level?                  _atlasLevel;
     private ObjectTextureQuality _atlasQuality;
@@ -117,9 +123,12 @@ public sealed class LevelRenderer : IDisposable
     private (ArrowType Arrow, bool KeepsSteps)? _cachedArrow;
     private SplitArrowFit _splitArrowFit = SplitArrowFit.Unstretched;
 
-    [StructLayout(LayoutKind.Sequential, Pack = 1, Size = 1200)]
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct ViewParams
     {
+        // The size of what a picture without fog needs. The shaders read the bulbs only when the head of the block says that there are some.
+        public static readonly int SizeWithoutFog = Unsafe.SizeOf<ViewParams>() - Unsafe.SizeOf<SceneFogBlock.BulbTable>();
+
         public SceneView Scene;
         public Vector4   DofCenterRange;       // flyby DOF: xyz origin, w range
         public Vector4   DofDirectionDistance; // flyby DOF: xyz direction, w distance
@@ -137,6 +146,8 @@ public sealed class LevelRenderer : IDisposable
         public RectangleInt2 HighlightArea;
         public ArrowTable Arrows;
         public uint SelectionMasked;
+        public Vector3 Padding;
+        public SceneFogBlock Fog;
     }
 
     // Packed vertex layout (28 B):
@@ -217,6 +228,7 @@ public sealed class LevelRenderer : IDisposable
         _device = device;
         _safeMode = safeMode;
         _getSectorTexture = _sectorTextures.Get;
+        _bindFogFaces = BindFogFaces;
         InitRoomPipeline(geometry);
     }
 
@@ -261,21 +273,8 @@ public sealed class LevelRenderer : IDisposable
                                                     DepthStencilState.DepthReadOnly,
                                                     "RoomGeometryTransparentPipeline");
 
-        _viewCb = _device.CreateBuffer(
-            new BufferDesc(
-                sizeBytes: System.Runtime.CompilerServices.Unsafe.SizeOf<ViewParams>(),
-                usage:     BufferUsage.DynamicUniform,
-                bindFlags: BufferBindFlags.Constant,
-                debugName: "RoomViewParams"),
-            ReadOnlySpan<byte>.Empty);
-
-        _viewCbHidden = _device.CreateBuffer(
-            new BufferDesc(
-                sizeBytes: System.Runtime.CompilerServices.Unsafe.SizeOf<ViewParams>(),
-                usage:     BufferUsage.DynamicUniform,
-                bindFlags: BufferBindFlags.Constant,
-                debugName: "RoomViewParamsHidden"),
-            ReadOnlySpan<byte>.Empty);
+        _viewCb = CreateViewBuffer("RoomViewParams");
+        _viewCbHidden = CreateViewBuffer("RoomViewParamsHidden");
 
         _selectionMask = CreateSelectionMask([0u]);
 
@@ -287,6 +286,15 @@ public sealed class LevelRenderer : IDisposable
         _sprites   = new SpriteRenderer(_device);
         _editorGeo = new EditorGeometryRenderer(_device);
     }
+
+    private BufferHandle CreateViewBuffer(string name)
+        => _device.CreateBuffer(
+            new BufferDesc(
+                sizeBytes: Unsafe.SizeOf<ViewParams>(),
+                usage:     BufferUsage.DynamicUniform,
+                bindFlags: BufferBindFlags.Constant,
+                debugName: name),
+            ReadOnlySpan<byte>.Empty);
 
     /// <summary>
     /// Gets the time of the animated textures (<see cref="RenderScene.AnimationTime"/>) at which a face of the last frame shows another picture, or <see langword="null"/> when none of the frame does.
@@ -362,14 +370,19 @@ public sealed class LevelRenderer : IDisposable
             vp.Arrows = _arrows;
         }
 
+        if (scene.Fog is { } fog)
+            vp.Fog = SceneFogBlock.From(fog, scene.Camera.GetPosition());
+
         // Same params with a reduced RoomAlpha - bound for the hidden-room pass.
         var vpHidden = vp;
         vpHidden.Scene.RoomAlpha = 0.4f;
-        unsafe
-        {
-            cl.UpdateBuffer(_viewCb,       0, new ReadOnlySpan<byte>(&vp,       sizeof(ViewParams)));
-            cl.UpdateBuffer(_viewCbHidden, 0, new ReadOnlySpan<byte>(&vpHidden, sizeof(ViewParams)));
-        }
+        int size = scene.Fog is null ? ViewParams.SizeWithoutFog : Unsafe.SizeOf<ViewParams>();
+        UpdateView(cl, _viewCb, ref vp, size);
+        UpdateView(cl, _viewCbHidden, ref vpHidden, size);
+        _bilinear = scene.BilinearFilter;
+
+        if (scene.Fog is not null)
+            UpdateFogFaces(cl, vp);
 
         if (scene.Level != null)
         {
@@ -431,7 +444,7 @@ public sealed class LevelRenderer : IDisposable
                 DrawRoom(cl, mesh, mesh.SolidEnd, mesh.CutoutEnd, firstInstance);
 
             // Objects must establish depth and color before room faces blend over them.
-            _objects?.Render(cl, visibleRooms, scene, _atlas, FinishesObjectLight);
+            _objects?.Render(cl, visibleRooms, scene, _atlas, FinishesObjectLight, scene.Fog is null ? null : _bindFogFaces);
 
             if (_drawnRooms.Exists(room => room.Mesh.VertexCount > room.Mesh.CutoutEnd))
                 cl.SetPipeline(_roomTransparentPipeline);
@@ -517,6 +530,40 @@ public sealed class LevelRenderer : IDisposable
                 _crosshair?.Render(cl, scene.ViewportSize, scene.CrosshairScale);
         }
 
+    }
+
+    private static void UpdateView(ICommandList cl, BufferHandle buffer, ref ViewParams view, int size)
+        => cl.UpdateBuffer(buffer, 0, MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref view, 1))[..size]);
+
+    // The objects are drawn by the kind of their faces, so each kind has a buffer that names it.
+    private void UpdateFogFaces(ICommandList cl, ViewParams view)
+    {
+        if (!_viewCbAdditive.IsValid)
+        {
+            _viewCbAdditive = CreateViewBuffer("ObjectViewParamsAdditive");
+            _viewCbLight = CreateViewBuffer("ObjectViewParamsLight");
+            _viewCbAdditiveLight = CreateViewBuffer("ObjectViewParamsAdditiveLight");
+        }
+
+        view.Fog.FaceKind = FogFaceKind.Additive;
+        UpdateView(cl, _viewCbAdditive, ref view, Unsafe.SizeOf<ViewParams>());
+        view.Fog.FaceKind = FogFaceKind.Light;
+        UpdateView(cl, _viewCbLight, ref view, Unsafe.SizeOf<ViewParams>());
+        view.Fog.FaceKind = FogFaceKind.AdditiveLight;
+        UpdateView(cl, _viewCbAdditiveLight, ref view, Unsafe.SizeOf<ViewParams>());
+    }
+
+    private void BindFogFaces(ICommandList cl, FogFaceKind kind)
+    {
+        _scratchCbuf[0] = kind switch
+        {
+            FogFaceKind.Additive => _viewCbAdditive,
+            FogFaceKind.Light => _viewCbLight,
+            FogFaceKind.AdditiveLight => _viewCbAdditiveLight,
+            _ => _viewCb
+        };
+
+        BindRooms(cl, _bilinear);
     }
 
     internal bool TryPickSprite(SpriteInstance sprite, in BillboardProjection projection, Ray ray, Vector3 camera, out float distance)
@@ -1228,7 +1275,7 @@ public sealed class LevelRenderer : IDisposable
 
             if (addedLight is { } added)
             {
-                AddLight(verts, first, next, added, atlas);
+                AddLight(verts, first, next, added, ta.BlendMode, atlas);
                 next += next - first;
             }
         }
@@ -1237,14 +1284,17 @@ public sealed class LevelRenderer : IDisposable
     }
 
     // Repeats the front of a face, and its back when it has one, right behind them with the light that is to be added. The repeated face belongs to no sector, so that no selection shows on it.
-    private static void AddLight(Span<RoomVertex> verts, int first, int end, in BrightRoomLight.AddedLight added, TextureAtlas atlas)
+    private static void AddLight(Span<RoomVertex> verts, int first, int end, in BrightRoomLight.AddedLight added, BlendMode blendMode, TextureAtlas atlas)
     {
         (Vector3 c0, Vector3 c1, Vector3 c2) = added.Light;
+
+        // The high bits name no half here. They tell the fog whether the face before it adds its texture too.
+        uint flags = (uint)BlendMode.Additive | (blendMode is BlendMode.Normal or BlendMode.AlphaTest or BlendMode.AlphaBlend ? 0u : 1u << 4);
         ReadOnlySpan<uint> colors =
         [
-            PackColor(c0, (uint)BlendMode.Additive, 128.0f),
-            PackColor(c1, (uint)BlendMode.Additive, 128.0f),
-            PackColor(c2, (uint)BlendMode.Additive, 128.0f)
+            PackColor(c0, flags, 128.0f),
+            PackColor(c1, flags, 128.0f),
+            PackColor(c2, flags, 128.0f)
         ];
 
         for (int i = first; i < end; i++)
@@ -1281,6 +1331,9 @@ public sealed class LevelRenderer : IDisposable
         _editorGeo?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);
+        if (_viewCbAdditive.IsValid)           _device.Destroy(_viewCbAdditive);
+        if (_viewCbLight.IsValid)              _device.Destroy(_viewCbLight);
+        if (_viewCbAdditiveLight.IsValid)      _device.Destroy(_viewCbAdditiveLight);
         if (_selectionMask.IsValid)            _device.Destroy(_selectionMask);
         if (_roomPipeline.IsValid)             _device.Destroy(_roomPipeline);
         if (_roomTransparentPipeline.IsValid)  _device.Destroy(_roomTransparentPipeline);

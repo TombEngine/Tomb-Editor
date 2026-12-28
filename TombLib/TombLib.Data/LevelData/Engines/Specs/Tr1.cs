@@ -86,7 +86,6 @@ internal static class Tr1
             BulbFormula = FogBulbFormula.None,
             MaxVisibleBulbs = 0,
             BulbReach = null,
-            HasBulbsOnHorizon = false,
             // The numbers of TRX for the classic picture. The source of the old game is not known.
             DistanceFormula = DistanceFogFormula.FadesByDepth,
             DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),

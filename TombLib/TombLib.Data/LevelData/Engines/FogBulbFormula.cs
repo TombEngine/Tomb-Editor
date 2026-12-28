@@ -17,6 +17,6 @@ public enum FogBulbFormula
     /// <summary>TR5: the longer the line of sight is inside the bulb, the more it takes from the light and adds in the color of the bulb.</summary>
     AddsAlongLineOfSight,
 
-    /// <summary>Tomb Engine: as <see cref="AddsAlongLineOfSight"/>, but faces that add their texture get the color only as far as they are bright.</summary>
+    /// <summary>Tomb Engine: as <see cref="AddsAlongLineOfSight"/>, but faces that add their texture get the color only as far as they are bright, and the horizon has the fog too.</summary>
     AddsAlongLineOfSightByBrightness
 }

@@ -85,7 +85,6 @@ internal static class Tr2
             BulbFormula = FogBulbFormula.None,
             MaxVisibleBulbs = 0,
             BulbReach = null,
-            HasBulbsOnHorizon = false,
             DistanceFormula = DistanceFogFormula.LowersLightByDepth,
             DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
             HasBulbsOrDistanceColor = false,

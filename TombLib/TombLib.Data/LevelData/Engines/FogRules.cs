@@ -22,9 +22,6 @@ public sealed record FogRules
     /// <summary>Gets the distance in sectors from which on the game leaves a bulb out, or <see langword="null"/> when there is none.</summary>
     public required float? BulbReach { get; init; }
 
-    /// <summary>Gets a value indicating whether the bulbs show on the horizon.</summary>
-    public required bool HasBulbsOnHorizon { get; init; }
-
     /// <summary>Gets how the picture fades into the distance.</summary>
     public required DistanceFogFormula DistanceFormula { get; init; }
 

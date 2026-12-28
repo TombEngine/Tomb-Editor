@@ -91,7 +91,6 @@ internal static class TombEngine
             BulbFormula = FogBulbFormula.AddsAlongLineOfSightByBrightness,
             MaxVisibleBulbs = 32,
             BulbReach = null,
-            HasBulbsOnHorizon = true,
             DistanceFormula = DistanceFogFormula.FadesByDistanceAndBrightness,
             DefaultDistance = null,
             HasBulbsOrDistanceColor = false,

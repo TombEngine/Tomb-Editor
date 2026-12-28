@@ -109,6 +109,8 @@ public readonly struct RenderScene
     public readonly float CrosshairScale;
     // The time that the animated textures have been running; null shows every face as it is painted.
     public readonly TimeSpan? AnimationTime;
+    // The fog of the game over the textures; null shows none.
+    public readonly SceneFog? Fog;
 
     public RenderScene(
         Level             level,
@@ -165,7 +167,8 @@ public readonly struct RenderScene
         (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null,
         float crosshairScale = 0.0f,
         TimeSpan? animationTime = null,
-        bool showRoomLightsOnObjects = false)
+        bool showRoomLightsOnObjects = false,
+        SceneFog? fog = null)
     {
         Level                         = level;
         Camera                        = camera;
@@ -216,6 +219,7 @@ public readonly struct RenderScene
         ScaleFigure                   = scaleFigure;
         CrosshairScale                = crosshairScale;
         AnimationTime                 = animationTime;
+        Fog                           = fog;
         ShowRealTintForObjects = showRealTintForObjects;
         ShowRoomLightsOnObjects = showRoomLightsOnObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;
