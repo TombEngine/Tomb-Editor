@@ -120,7 +120,9 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton<IProjectSessionManager, ProjectSessionManager>();
 		services.AddSingleton<IRecentProjectsStore>(_ => new RecentProjectsStore(environment.ConfigDirectory));
 		services.AddSingleton<IRecentProjectSummaryReader, RecentProjectSummaryReader>();
+		services.AddSingleton<GameRuns>();
 		services.AddSingleton<IGameLauncher, GameLauncher>();
+		services.AddSingleton<IGameStopper, GameStopper>();
 		services.AddSingleton<ILauncherFiles, WindowsLauncherFiles>();
 		services.AddSingleton<IShellChangeNotifier, WindowsShellChangeNotifier>();
 		services.AddSingleton<ILauncherUpdater, LauncherUpdater>();

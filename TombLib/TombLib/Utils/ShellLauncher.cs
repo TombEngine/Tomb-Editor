@@ -23,6 +23,16 @@ public static class ShellLauncher
     /// <param name="arguments">The arguments, one entry each; they are quoted for the program.</param>
     /// <param name="workingDirectory">The folder to start in, or <see langword="null"/> for the folder of the program.</param>
     public static void Start(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null)
+        => StartAndHold(fileName, arguments, workingDirectory)?.Dispose();
+
+    /// <summary>
+    /// Starts a program as <see cref="Start"/> does and keeps hold of it, so that it can be told from other programs later.
+    /// </summary>
+    /// <param name="fileName">The path of the program.</param>
+    /// <param name="arguments">The arguments, one entry each; they are quoted for the program.</param>
+    /// <param name="workingDirectory">The folder to start in, or <see langword="null"/> for the folder of the program.</param>
+    /// <returns>The program, which the caller disposes, or <see langword="null"/> when the shell does not tell which one it started.</returns>
+    public static Process? StartAndHold(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null)
     {
         var startInfo = new ProcessStartInfo(fileName)
         {
@@ -33,7 +43,7 @@ public static class ShellLauncher
         foreach (string argument in arguments)
             startInfo.ArgumentList.Add(argument);
 
-        StartCore(startInfo);
+        return Process.Start(startInfo);
     }
 
     /// <summary>

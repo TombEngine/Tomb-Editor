@@ -79,6 +79,9 @@ public class GameStepsTests
 
 	private sealed class RecordingStopper : IGameStopper
 	{
+		public Task<GameStopResult> StopStartedAsync(Project project, TimeSpan wait, CancellationToken cancellationToken = default)
+			=> StopAsync(project, wait, cancellationToken);
+
 		public List<string> Projects { get; } = [];
 
 		public Task<GameStopResult> StopAsync(Project project, TimeSpan wait, CancellationToken cancellationToken = default)

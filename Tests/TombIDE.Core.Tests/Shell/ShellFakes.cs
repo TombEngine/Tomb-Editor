@@ -950,6 +950,13 @@ internal sealed class FakeProgramStarter : IProgramStarter
 		Programs.Add((fileName, [.. arguments], workingDirectory));
 	}
 
+	public System.Diagnostics.Process? StartAndHold(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null)
+	{
+		Start(fileName, arguments, workingDirectory);
+
+		return null;
+	}
+
 	public void OpenFolder(string folder)
 	{
 		if (Failure is { } failure)
