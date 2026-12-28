@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using TombEditor.LevelFiles;
+using TombEditor.Sessions;
 using TombEditor.Shell;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -42,7 +43,7 @@ internal partial class MainWindow
     protected override void OnActivated(EventArgs e)
     {
         base.OnActivated(e);
-        _messenger.Send(new ShellActivatedMessage());
+        _messenger.SendThroughSession(new ShellActivatedMessage(), _sessions.Current);
     }
 
     protected override void OnDragOver(System.Windows.DragEventArgs e)

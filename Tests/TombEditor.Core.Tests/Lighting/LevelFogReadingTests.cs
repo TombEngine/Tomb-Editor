@@ -25,7 +25,7 @@ public sealed class LevelFogReadingTests
         using var rig = new Rig();
         rig.WriteScript(end: 9);
 
-        rig.Messenger.Send(new ShellActivatedMessage());
+        rig.Activate();
         Thread.Sleep(100);
         Assert.IsNull(rig.Reading.Fog);
 
@@ -47,17 +47,17 @@ public sealed class LevelFogReadingTests
         rig.WaitForEnd(9);
         int announced = rig.Announced;
 
-        rig.Messenger.Send(new ShellActivatedMessage());
+        rig.Activate();
         Thread.Sleep(100);
         Assert.AreEqual(announced, rig.Announced);
 
         rig.WriteScript(end: 11);
-        rig.Messenger.Send(new ShellActivatedMessage());
+        rig.Activate();
         rig.WaitForEnd(11);
         Assert.AreEqual(announced + 1, rig.Announced);
 
         rig.DeleteScript();
-        rig.Messenger.Send(new ShellActivatedMessage());
+        rig.Activate();
         rig.WaitFor(() => rig.Reading.Fog?.Source == LevelFogSource.NoScript);
     }
 
@@ -122,6 +122,9 @@ public sealed class LevelFogReadingTests
 
         public ILevelFogReading Reading
             => Host.Current!.Services.GetRequiredService<ILevelFogReading>();
+
+        public void Activate()
+            => Messenger.SendThroughSession(new ShellActivatedMessage(), Host.Current);
 
         public void Open(string name)
         {

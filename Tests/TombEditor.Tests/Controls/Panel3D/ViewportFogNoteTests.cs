@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
+using System.Reflection;
 using TestSupport;
 using TombEditor.Lighting;
 using TombEditor.Modes;
@@ -9,6 +10,7 @@ using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting.Fog;
 using TombLib.Rendering.Graphics.Text;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
@@ -40,6 +42,34 @@ public sealed class ViewportFogNoteTests
 
         rig.Workspace.Modes.SwitchMode(EditorMode.Geometry);
         Assert.AreEqual(string.Empty, GetText(panel, level));
+    });
+
+    [TestMethod]
+    public void TheScriptIsReadAgainWhenTheUserComesBackToTheWindow() => StaUiThread.Run(static () =>
+    {
+        using var rig = SurfaceRig.Create();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            LevelSettings settings = rig.Workspace.Document.Level.Settings;
+            settings.GameVersion = TRVersion.Game.TR2X;
+            settings.GameDirectory = folder.FullName;
+            settings.GameLevelFilePath = "$(GameDirectory)/data/first.tr2";
+            rig.Workspace.Settings.SetAsync(ViewportSettings.ShowDistanceFog, true).Wait();
+            ILevelFogReading reading = rig.Provider.GetRequiredService<ICurrent<ILevelFogReading>>().Value;
+            UiPump.WaitUntil(() => reading.Fog?.Source == LevelFogSource.NoScript, "the missing script");
+
+            Directory.CreateDirectory(Path.Combine(folder.FullName, "cfg"));
+            File.WriteAllText(Path.Combine(folder.FullName, "cfg", "gameflow.json5"), """{"levels": [{"path": "first.tr2", "fog_end": 9}]}""");
+            typeof(MainWindow).GetMethod("OnActivated", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(rig.Window, [EventArgs.Empty]);
+
+            UiPump.WaitUntil(() => reading.Fog?.Range?.End == 9.0f, "the new script");
+        }
+        finally
+        {
+            folder.Delete(true);
+        }
     });
 
     private static string GetText(LevelPanel panel, Level level)
