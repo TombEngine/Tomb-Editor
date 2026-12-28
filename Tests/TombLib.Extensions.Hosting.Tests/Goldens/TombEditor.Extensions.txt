@@ -50,6 +50,12 @@ public sealed record TombEditor.Extensions.ChangeObject : ObjectChange
     public Vector3? Position { get; init; }
     public RoomId? Room { get; init; }
 
+public sealed record TombEditor.Extensions.ChangeOwnData : LevelChange
+    public ChangeOwnData(ExtensionData? Data)
+    public ExtensionData? Data { get; init; }
+    public IReadOnlyList<ObjectId?> Objects { get; init; }
+    public IReadOnlyList<RoomId?> Rooms { get; init; }
+
 public sealed record TombEditor.Extensions.ChangePortal : PortalChange
     public ChangePortal(ObjectId Portal)
     public ObjectId Portal { get; init; }
@@ -187,6 +193,9 @@ public interface TombEditor.Extensions.IOpenLevel
     RoomSectors? ReadSectors(RoomId room)
     long Revision { get; }
     event Func<LevelNotice, Task> Saved
+
+public interface TombEditor.Extensions.IOwnLevelData
+    OwnLevelData? Read()
 
 public sealed record TombEditor.Extensions.LevelBackup
     public LevelBackup(string FileName, DateTimeOffset Time)
@@ -543,6 +552,14 @@ public readonly struct TombEditor.Extensions.ObjectId : IEquatable<ObjectId>
     public ObjectId(long Number)
     public static ObjectId CreateNew()
     public long Number { get; init; }
+
+public sealed record TombEditor.Extensions.OwnLevelData
+    public OwnLevelData(ExtensionData Data)
+    public ExtensionData Data { get; init; }
+    public bool Equals(OwnLevelData? other)
+    public override int GetHashCode()
+    public IReadOnlyList<ObjectId?> Objects { get; init; }
+    public IReadOnlyList<RoomId?> Rooms { get; init; }
 
 public sealed record TombEditor.Extensions.PickedItem
     public PickedItem()

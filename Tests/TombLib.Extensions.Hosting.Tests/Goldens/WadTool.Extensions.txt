@@ -13,12 +13,16 @@ public interface WadTool.Extensions.IOpenWads
     event Func<WadNotice, Task> Opened
     event Func<WadNotice, Task> Saved
 
+public interface WadTool.Extensions.IOwnWadData
+    ExtensionData? Read(WadPlace place)
+
 public interface WadTool.Extensions.IWadEdit
     IReadOnlyList<WadSlot> Copy(WadPlace from, IReadOnlyList<WadCopy> copies, WadCopyOptions? options = null)
     void Delete(WadSlot slot)
     void Move(WadSlot from, WadSlot to)
     void SetLighting(WadSlot slot, WadLighting lighting)
     void SetMesh(WadSlot slot, IWadMesh mesh)
+    void SetOwnData(ExtensionData? data)
 
 public interface WadTool.Extensions.IWadEdits
     WadEditOutcome Run(string title, Action<IWadEdit> change)
