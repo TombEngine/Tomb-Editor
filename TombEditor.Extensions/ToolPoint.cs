@@ -7,7 +7,9 @@ namespace TombEditor.Extensions;
 /// </summary>
 /// <remarks>
 /// A point tells what the view showed when the mouse was there. When the tool reads it later, an edit can have changed the sector since, also one of the same stroke. A texture for a face
-/// that is gone by then is left out (<see cref="LevelEditOutcome.MissingFaces"/>).
+/// that is gone by then is left out (<see cref="LevelEditOutcome.MissingFaces"/>). A tool that changes rooms during a stroke has to allow for the points from before that, <see cref="ToolStroke.Press"/>
+/// among them: when a room was resized on its west or south side, their sectors, <see cref="Area"/> and <see cref="PositionInRoom"/> still count from the old corner, and when it was moved, their
+/// <see cref="Position"/> is still the old place.
 /// </remarks>
 public sealed record ToolPoint
 {
