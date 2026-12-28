@@ -59,7 +59,7 @@ public sealed class ViewportExtensionToolTests
 
             foreach (ToolPoint point in points)
             {
-                Assert.AreEqual((view.IdOf(view.Room), ToolSurface.Floor, null), (point.Room, point.Surface, point.Object));
+                Assert.AreEqual((view.IdOf(view.Room), LevelFaceKind.Floor, null), (point.Room, point.Face?.Kind, point.Object));
                 Assert.AreEqual(point.Position, point.PositionInRoom + view.Room.WorldPos);
                 Assert.AreEqual((point.SectorX, point.SectorZ), ((int)(point.PositionInRoom.X / Level.SectorSizeUnit), (int)(point.PositionInRoom.Z / Level.SectorSizeUnit)));
 
@@ -520,7 +520,7 @@ public sealed class ViewportExtensionToolTests
                 view.Release(3, 3);
                 view.WaitForWork();
 
-                return string.Join("; ", points.Select(point => point.Object is { } id ? id == view.IdOf(sink) ? "sink" : "?" : $"{point.SectorX},{point.SectorZ} {point.Surface}"));
+                return string.Join("; ", points.Select(point => point.Object is { } id ? id == view.IdOf(sink) ? "sink" : "?" : $"{point.SectorX},{point.SectorZ} {point.Face?.Kind}"));
             }
         });
     }

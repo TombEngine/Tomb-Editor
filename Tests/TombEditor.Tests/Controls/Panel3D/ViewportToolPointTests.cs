@@ -70,9 +70,10 @@ public sealed class ViewportToolPointTests
 
             ToolPoint[] wrong = [.. points.Where(point => !IsOnItsSector(point, rooms[point.Room]))];
 
-            Console.WriteLine($"{Cameras * Presses} presses, {points.Count} points: " + string.Join(", ", points.GroupBy(static point => point.Surface).Select(static group => $"{group.Key} {group.Count()}")));
+            Console.WriteLine($"{Cameras * Presses} presses, {points.Count} points: " + string.Join(", ", points.GroupBy(static point => point.Face?.Kind).Select(static group => $"{group.Key} {group.Count()}")));
             Assert.AreEqual(0, view.Errors.Count, string.Join(" ", view.Errors));
             Assert.AreEqual(0, wrong.Length, string.Join("\n", wrong.Take(8)));
+            Assert.IsTrue(!isBrush || points.All(static point => point.Face == LevelFace.Floor), "A brush lies on the whole floor, also on one with halves.");
             Assert.IsTrue(points.Count > 100 && points.Select(static point => point.Room).Distinct().Count() > 1, "The presses hit too little to tell anything.");
         });
     }
@@ -112,10 +113,10 @@ public sealed class ViewportToolPointTests
         return IsBetween(point.PositionInRoom.X, point.SectorX * Level.SectorSizeUnit, (point.SectorX + 1) * Level.SectorSizeUnit)
             && IsBetween(point.PositionInRoom.Z, point.SectorZ * Level.SectorSizeUnit, (point.SectorZ + 1) * Level.SectorSizeUnit)
             && Vector3.Distance(point.Position - room.WorldPos, point.PositionInRoom) < 0.1f
-            && point.Surface switch
+            && point.Face?.Kind switch
             {
-                ToolSurface.Floor => IsBetween(point.PositionInRoom.Y, sector.Floor.Min, sector.Floor.Max),
-                ToolSurface.Ceiling => IsBetween(point.PositionInRoom.Y, sector.Ceiling.Min, sector.Ceiling.Max),
+                LevelFaceKind.Floor => IsBetween(point.PositionInRoom.Y, sector.Floor.Min, sector.Floor.Max),
+                LevelFaceKind.Ceiling => IsBetween(point.PositionInRoom.Y, sector.Ceiling.Min, sector.Ceiling.Max),
                 _ => true
             };
     }

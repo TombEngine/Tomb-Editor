@@ -140,7 +140,7 @@ internal partial class Panel3D
             PositionInRoom = inRoom,
             SectorX = sector?.Pos.X ?? (int)MathF.Floor(inRoom.X / Level.SectorSizeUnit),
             SectorZ = sector?.Pos.Y ?? (int)MathF.Floor(inRoom.Z / Level.SectorSizeUnit),
-            Surface = sector is null ? null : sector.Face.IsFloor() ? ToolSurface.Floor : sector.Face.IsCeiling() ? ToolSurface.Ceiling : ToolSurface.Wall,
+            Face = sector is null ? null : GetFaceName(sector),
             Object = picking is PickingResultObject { ObjectInstance: { } instance } ? _ids.GetId(instance) : null
         };
     }
@@ -171,8 +171,15 @@ internal partial class Panel3D
             PositionInRoom = inRoom,
             SectorX = (int)MathF.Floor(inRoom.X / Level.SectorSizeUnit),
             SectorZ = (int)MathF.Floor(inRoom.Z / Level.SectorSizeUnit),
-            Surface = ToolSurface.Floor
+            Face = LevelFace.Floor
         };
+    }
+
+    private static LevelFace? GetFaceName(PickingResultSector picking)
+    {
+        RoomFaces faces = picking.Room.Drawn;
+
+        return faces.TryGet(new FaceId(picking.Pos.X, picking.Pos.Y, picking.Face), out RoomFace drawn) ? SectorFaces.GetName(faces, drawn, picking.Face) : null;
     }
 
     private static Room GetRoom(PickingResult picking)
