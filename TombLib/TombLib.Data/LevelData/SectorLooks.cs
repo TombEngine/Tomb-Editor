@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Utils;
@@ -10,8 +12,8 @@ using TombLib.Utils;
 namespace TombLib.LevelData;
 
 /// <summary>
-/// What the faces of a sector show: their textures, and how these are copied, turned, mirrored and compared. A face that the shape of the sector does not have at the moment keeps its texture,
-/// so a wall that comes back shows it again.
+/// What the faces of a sector show: their textures and the faces that extensions added to them, and how these are copied, turned, mirrored and compared. A face that the shape of the sector does
+/// not have at the moment keeps both, so a wall that comes back shows them again.
 /// </summary>
 /// <remarks>
 /// The order in which the textures were set is the order of the faces in a compiled level and in a project file, so nothing sorts them. A texture that is replaced keeps its place, and a new one
@@ -21,8 +23,13 @@ public sealed class SectorLooks
 {
     private readonly Dictionary<SectorFace, TextureArea> _faceTextures = [];
 
+    private ImmutableArray<AddedFaceGroup> _addedFaces = [];
+
     /// <summary>Gets the textures of the faces that have one, in their order.</summary>
     public IReadOnlyDictionary<SectorFace, TextureArea> Textures => _faceTextures;
+
+    /// <summary>Gets the faces that extensions added, one group for each extension and face, in the order in which they came.</summary>
+    public ImmutableArray<AddedFaceGroup> AddedFaces => _addedFaces;
 
     /// <summary>Gets the texture of a face.</summary>
     /// <param name="face">The face.</param>
@@ -52,11 +59,60 @@ public sealed class SectorLooks
         return true;
     }
 
-    /// <summary>Makes a face show what it shows in another sector, which can be nothing.</summary>
+    /// <summary>Adds a group of faces, in the place of the one that the extension has on the same face.</summary>
+    /// <param name="group">The group.</param>
+    public void AddFaces(AddedFaceGroup group)
+    {
+        for (int i = 0; i < _addedFaces.Length; i++)
+        {
+            if (group.Replaces(_addedFaces[i]))
+            {
+                _addedFaces = _addedFaces.SetItem(i, group);
+                return;
+            }
+        }
+
+        _addedFaces = _addedFaces.Add(group);
+    }
+
+    /// <summary>Removes groups of added faces.</summary>
+    /// <param name="isRemoved">Tells whether a group goes.</param>
+    public void RemoveAddedFaces(Predicate<AddedFaceGroup> isRemoved)
+        => _addedFaces = _addedFaces.RemoveAll(isRemoved);
+
+    /// <summary>Gives the added faces other textures (<see cref="AddedFaceGroup.WithTextures"/>).</summary>
+    /// <param name="change">Gets the new texture for a texture that an added face has of its own.</param>
+    /// <returns>The number of faces that have another texture now.</returns>
+    public int ChangeAddedTextures(Func<TextureArea, TextureArea> change)
+    {
+        int count = 0;
+
+        for (int i = 0; i < _addedFaces.Length; i++)
+        {
+            AddedFaceGroup changed = _addedFaces[i].WithTextures(change);
+
+            if (ReferenceEquals(changed, _addedFaces[i]))
+                continue;
+
+            for (int face = 0; face < changed.Faces.Length; face++)
+                count += changed.GetTexture(face) == _addedFaces[i].GetTexture(face) ? 0 : 1;
+
+            _addedFaces = _addedFaces.SetItem(i, changed);
+        }
+
+        return count;
+    }
+
+    /// <summary>Makes a face show what it shows in another sector, which can be nothing, with the faces that are added to it.</summary>
     /// <param name="face">The face.</param>
     /// <param name="source">The looks of the other sector.</param>
     public void CopyFace(SectorFace face, SectorLooks source)
-        => SetTexture(face, source.GetTexture(face));
+    {
+        SetTexture(face, source.GetTexture(face));
+
+        if (!_addedFaces.IsEmpty || !source._addedFaces.IsEmpty)
+            _addedFaces = [.. _addedFaces.Where(group => group.Target.Face != face), .. source._addedFaces.Where(group => group.Target.Face == face)];
+    }
 
     /// <summary>Makes these looks the same as others, with the same order.</summary>
     /// <param name="source">The looks to copy.</param>
@@ -67,11 +123,13 @@ public sealed class SectorLooks
 
         foreach (KeyValuePair<SectorFace, TextureArea> entry in source._faceTextures)
             _faceTextures.Add(entry.Key, entry.Value);
+
+        _addedFaces = source._addedFaces;
     }
 
     /// <summary>
     /// Makes every face show what it shows in another sector, except that a face whose texture there is not available keeps its own. Unlike after <see cref="CopyFrom"/>, the faces that had a
-    /// texture keep their places in the order.
+    /// texture keep their places in the order. The added faces are those of the other sector; one whose own texture is not available shows what the face of the sector shows.
     /// </summary>
     /// <param name="source">The looks of the other sector.</param>
     /// <param name="available">The textures that the faces may use, which are those of the level. The invisible texture is always available.</param>
@@ -84,15 +142,21 @@ public sealed class SectorLooks
             if (texture.TextureIsInvisible || available.Contains(texture.Texture))
                 SetTexture(face, texture);
         }
+
+        _addedFaces = source._addedFaces;
+
+        if (!_addedFaces.IsEmpty)
+            ChangeAddedTextures(texture => available.Contains(texture.Texture) ? texture : TextureArea.None);
     }
 
-    /// <summary>Tells whether the faces show the same as in another sector. The order does not count.</summary>
+    /// <summary>Tells whether the faces show the same as in another sector, with the added ones. The order of the textures does not count.</summary>
     /// <param name="other">The looks of the other sector.</param>
     /// <returns><see langword="true"/> when they do.</returns>
     public bool IsSameAs(SectorLooks other)
     {
         return _faceTextures.Count == other._faceTextures.Count &&
-            _faceTextures.All(entry => other._faceTextures.TryGetValue(entry.Key, out TextureArea texture) && texture == entry.Value);
+            _faceTextures.All(entry => other._faceTextures.TryGetValue(entry.Key, out TextureArea texture) && texture == entry.Value) &&
+            _addedFaces.AsSpan().SequenceEqual(other._addedFaces.AsSpan());
     }
 
     /// <summary>Turns and mirrors what the floor or the ceiling shows, with the walls below the floor or above the ceiling.</summary>
@@ -126,6 +190,8 @@ public sealed class SectorLooks
             TransformTriangles(transformation, first, second, isCutAlongXEqualsZ, hasDiagonalSplit);
         else if (_faceTextures.TryGetValue(first, out TextureArea texture))
             _faceTextures[first] = texture.Transform(transformation * new RectTransformation { QuadrantRotation = 2 });
+
+        TransformAddedFaces(transformation, isFloor ? static face => face.IsFloor() || face.IsFloorWall() : static face => face.IsCeiling() || face.IsCeilingWall());
     }
 
     /// <summary>Turns and mirrors what the walls between the floor and the ceiling show.</summary>
@@ -144,6 +210,13 @@ public sealed class SectorLooks
         }
 
         TransformWalls(transformation, SectorFaceExtensions.GetMiddleFace);
+        TransformAddedFaces(transformation, SectorFaceExtensions.IsMiddleWall);
+    }
+
+    private void TransformAddedFaces(RectTransformation transformation, Predicate<SectorFace> isTransformed)
+    {
+        if (!_addedFaces.IsEmpty)
+            _addedFaces = [.. _addedFaces.Select(group => isTransformed(group.Target.Face) ? group.Transform(transformation) : group)];
     }
 
     // The two triangles change places where a mirror or a turn moves them into the place of the other one. The faces of a diagonal split name its halves and not a side of the cut, so they change

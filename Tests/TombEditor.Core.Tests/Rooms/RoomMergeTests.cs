@@ -3,6 +3,7 @@ using System.Numerics;
 using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Tests.Rooms;
@@ -112,6 +113,39 @@ public sealed class RoomMergeTests
 
         Assert.AreEqual(0, lower.Portals.Count(), "The kept room would lead to itself.");
         Assert.AreEqual(0, flip.Portals.Count(), "The flip room would lead to the merged room.");
+    }
+
+    // Each room keeps the faces that are added to its own floors and walls, also on a wall that has no texture, and to the wall of the border that belongs to the neighbor.
+    [TestMethod]
+    public void TheAddedFacesOfBothRoomsComeAlong()
+    {
+        Room kept = AddRoom(0, 0);
+        Room merged = AddRoom(1, Size - 2);
+
+        AddedFaceGroup floor = Group("floor", SectorFace.Floor);
+        AddedFaceGroup side = Group("side", SectorFace.Wall_PositiveX_Middle);
+        AddedFaceGroup far = Group("far", SectorFace.Wall_NegativeX_Middle);
+
+        kept.Sectors[2, 2].Looks.AddFaces(floor);
+        kept.Sectors[Size - 1, 2].Looks.AddFaces(far);
+        merged.Sectors[2, 2].Looks.AddFaces(floor);
+        merged.Sectors[0, 3].Looks.AddFaces(side);
+        merged.Sectors[Size - 1, 3].Looks.AddFaces(far);
+
+        new RoomMerge([kept, merged]).Run(_level);
+
+        (int X, int Z, string Group)[] found =
+        [
+            .. from x in Enumerable.Range(0, kept.NumXSectors)
+               from z in Enumerable.Range(0, kept.NumZSectors)
+               from @group in kept.Sectors[x, z].Looks.AddedFaces
+               select (x, z, @group.ExtensionId)
+        ];
+
+        CollectionAssert.AreEquivalent(new[] { (2, 2, "floor"), (Size - 1, 2, "far"), (Size, 2, "floor"), (Size - 2, 3, "side"), ((2 * Size) - 3, 3, "far") }, found);
+
+        static AddedFaceGroup Group(string extension, SectorFace face)
+            => new(extension, new AddedFaceTarget(face), [new(0, 0), new(0, 1024), new(1024, 1024)], [new(0, 1, 2)]);
     }
 
     private Room AddRoom(int slot, int x, int y = 0)

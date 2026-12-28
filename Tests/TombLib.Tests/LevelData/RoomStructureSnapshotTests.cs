@@ -81,6 +81,7 @@ public class RoomStructureSnapshotTests
 
         AssertFields(typeof(SectorLooks),
         [
+            "SectorLooks._addedFaces: Value",
             "SectorLooks._faceTextures: Dictionary"
         ]);
 

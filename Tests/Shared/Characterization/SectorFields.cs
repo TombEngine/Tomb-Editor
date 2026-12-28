@@ -1,12 +1,14 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -14,7 +16,7 @@ using TombLib.Utils;
 namespace TestSupport;
 
 /// <summary>
-/// Every field of a sector and of what it owns (its floor and ceiling, its extra splits and the textures of its faces) as text, read by reflection, so that a
+/// Every field of a sector and of what it owns (its floor and ceiling, its extra splits, the textures of its faces and the faces added to them) as text, read by reflection, so that a
 /// test of a copy, a file or an undo sees a new field without being told of it.
 /// </summary>
 public static class SectorFields
@@ -25,7 +27,7 @@ public static class SectorFields
 
     /// <summary>
     /// Makes a sector in which every field that is not a link to an object of the room has another value than in a new sector: a diagonal wall with a step half
-    /// of its own height on the floor and on the ceiling, extra splits and four textures, set in no sorted order.
+    /// of its own height on the floor and on the ceiling, extra splits, four textures, set in no sorted order, and faces that are added to a wall and to the step half of the floor.
     /// </summary>
     /// <param name="texture">The texture of the faces.</param>
     /// <returns>The sector.</returns>
@@ -66,6 +68,19 @@ public static class SectorFields
             });
         }
 
+        AddedFaceCorner first = new(0, 256) { OffsetX = 10, OffsetY = 20, OffsetZ = 30, Color = new Vector3(0.5f, 0.25f, 1.5f) };
+
+        sector.Looks.AddFaces(new AddedFaceGroup("test.wall", new AddedFaceTarget(SectorFace.Wall_NegativeX_QA), [first, new(0, 1024), new(1024, 1024), new(1024, 0)],
+            [new(0, 1, 2, 3), new(0, 1, 2)], [sector.GetFaceTexture(SectorFace.Floor_Triangle2), TextureArea.None])
+        {
+            ExtensionName = "Test wall",
+            CoversFace = true,
+            IsLitByRoom = false,
+            IsSmooth = false
+        });
+
+        sector.Looks.AddFaces(new AddedFaceGroup("test.floor", new AddedFaceTarget(SectorFace.Floor, SurfaceHalf.Step), [new(1024, 0), new(1024, 512), new(512, 0)], [new(0, 1, 2)]));
+
         return sector;
 
         static SectorSplit Split(int xnZp, int xpZp, int xpZn, int xnZn)
@@ -75,7 +90,7 @@ public static class SectorFields
     /// <summary>Reads the fields of a sector.</summary>
     /// <param name="sector">The sector.</param>
     /// <param name="links">Whether to read the links to objects of the room too: the portals, the triggers and the ghost block.</param>
-    /// <returns>A name and a value for each field; a field of the splits or of the textures has a value for each of them.</returns>
+    /// <returns>A name and a value for each field; a field of the splits, of the textures or of the added faces has a value for each of them.</returns>
     public static IReadOnlyList<(string Name, string Value)> Read(Sector sector, bool links)
     {
         var values = new List<(string Name, string Value)>();
@@ -103,6 +118,11 @@ public static class SectorFields
                     values.Add((name, string.Join(' ', textures.Keys)));
                     values.AddRange(FieldsOf(typeof(TextureArea)).Select(part => ($"{name}.{NameOf(part)}",
                         string.Join(' ', textures.OrderBy(static entry => entry.Key).Select(entry => $"{entry.Key}={Text(part.GetValue(entry.Value))}")))));
+                    break;
+
+                case ImmutableArray<AddedFaceGroup> groups:
+                    values.Add((name, "count " + Text(groups.Length)));
+                    values.AddRange(FieldsOf(typeof(AddedFaceGroup)).Select(part => ($"{name}.{NameOf(part)}", string.Join(" | ", groups.Select(group => Text(part.GetValue(group)))))));
                     break;
 
                 default:
@@ -133,6 +153,14 @@ public static class SectorFields
         GhostBlockInstance ghostBlock => $"floor {Corners(ghostBlock.Floor)}, ceiling {Corners(ghostBlock.Ceiling)}",
         ObjectInstance => "set",
         Vector2 vector => $"{Text(vector.X)},{Text(vector.Y)}",
+        Vector3 vector => $"{Text(vector.X)},{Text(vector.Y)},{Text(vector.Z)}",
+        AddedFaceCorner corner => $"({Text(corner.Along)},{Text(corner.Up)} {Text(corner.Offset)} {Text(corner.Color)})",
+        AddedFacePolygon face => string.Join('-', Enumerable.Range(0, face.CornerCount).Select(number => Text(face[number]))),
+        TextureArea texture => texture.Texture is null ? "none" : $"{Text(texture.Texture)}[{string.Join(' ', FieldsOf(typeof(TextureArea)).Where(static part => part.Name != nameof(TextureArea.Texture)).Select(part => Text(part.GetValue(texture))))}]",
+        ImmutableArray<AddedFaceCorner> corners => string.Join(' ', corners.Select(static corner => Text(corner))),
+        ImmutableArray<AddedFacePolygon> faces => string.Join(' ', faces.Select(static face => Text(face))),
+        ImmutableArray<TextureArea> textures => string.Join(' ', textures.Select(static texture => Text(texture))),
+        AddedFaceTarget target => target.Face + (target.Half is { } half ? "." + half : string.Empty),
         Rectangle2 area => $"{Text(area.Start)}-{Text(area.End)}",
         IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
         ICollection list => "count " + Text(list.Count),

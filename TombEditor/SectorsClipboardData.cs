@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -89,6 +90,8 @@ namespace TombEditor
                                 writer.Write((ushort)texturePair.Value.BlendMode);
                                 writer.Write(texturePair.Value.DoubleSided);
                             }
+
+                            WriteAddedFaces(writer, b.Looks);
                         }
                 }
 
@@ -195,12 +198,56 @@ namespace TombEditor
                                 b.SetFaceTexture(face, texture);
                             }
 
+                            ReadAddedFaces(reader, b.Looks, textures);
+
                             sectors[x, z] = b;
                         }
                 }
             }
 
             return sectors;
+        }
+
+        // The added faces, each group after the files of its textures.
+        private static void WriteAddedFaces(BinaryWriter writer, SectorLooks looks)
+        {
+            writer.Write(looks.AddedFaces.Length);
+
+            foreach (AddedFaceGroup group in looks.AddedFaces)
+            {
+                var files = new List<string>();
+
+                byte[] bytes = AddedFaceGroupBytes.Write(group, texture =>
+                {
+                    string file = texture.Image.FileName ?? string.Empty;
+
+                    if (!files.Contains(file))
+                        files.Add(file);
+
+                    return files.IndexOf(file);
+                });
+
+                writer.Write(files.Count);
+                files.ForEach(writer.Write);
+                ClipboardHelper.WriteByteArray(writer, bytes);
+            }
+        }
+
+        private static void ReadAddedFaces(BinaryReader reader, SectorLooks looks, IReadOnlyList<LevelTexture> textures)
+        {
+            for (int count = reader.ReadInt32(); count > 0; count--)
+            {
+                var files = new List<string>();
+
+                for (int fileCount = reader.ReadInt32(); fileCount > 0; fileCount--)
+                    files.Add(reader.ReadString());
+
+                byte[] bytes = ClipboardHelper.ReadByteArray(reader);
+                AddedFaceGroup? group = AddedFaceGroupBytes.Read(bytes, number => files[number].Length == 0 ? null : textures.FirstOrDefault(texture => texture.Image.FileName == files[number]), out _);
+
+                if (group is not null)
+                    looks.AddFaces(group);
+            }
         }
 
         // The step half's own heights at the two diagonal corners, the corner with the lower X first, after a flag that says whether it has them.

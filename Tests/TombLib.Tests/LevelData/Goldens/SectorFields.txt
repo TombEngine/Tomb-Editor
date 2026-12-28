@@ -106,6 +106,32 @@ WallPortal: set
     Clone: none
     ReplaceGeometry: none
     ReplaceGeometry of a border wall: none
+_addedFaces: count 2
+    project file: count 0
+_addedFaces.Corners: (0,256 10,20,30 0.5,0.25,1.5) (0,1024 0,0,0 1,1,1) (1024,1024 0,0,0 1,1,1) (1024,0 0,0,0 1,1,1) | (1024,0 0,0,0 1,1,1) (1024,512 0,0,0 1,1,1) (512,0 0,0,0 1,1,1)
+    quarter turn: (0,256 -30,20,10 0.5,0.25,1.5) (0,1024 0,0,0 1,1,1) (1024,1024 0,0,0 1,1,1) (1024,0 0,0,0 1,1,1) | (1024,1024 0,0,0 1,1,1) (512,1024 0,0,0 1,1,1) (1024,512 0,0,0 1,1,1)
+    mirror: (1024,256 -10,20,30 0.5,0.25,1.5) (1024,1024 0,0,0 1,1,1) (0,1024 0,0,0 1,1,1) (0,0 0,0,0 1,1,1) | (0,0 0,0,0 1,1,1) (0,512 0,0,0 1,1,1) (512,0 0,0,0 1,1,1)
+    project file: 
+_addedFaces.CoversFace: True | False
+    project file: 
+_addedFaces.ExtensionId: test.wall | test.floor
+    project file: 
+_addedFaces.ExtensionName: Test wall | 
+    project file: 
+_addedFaces.Faces: 0-1-2-3 0-1-2 | 0-1-2
+    mirror: 0-3-2-1 0-2-1 | 0-2-1
+    project file: 
+_addedFaces.IsLitByRoom: False | True
+    project file: 
+_addedFaces.IsSmooth: False | True
+    project file: 
+_addedFaces.Target: Wall_NegativeX_QA | Floor.Step
+    quarter turn: Wall_NegativeZ_QA | Floor.Step
+    mirror: Wall_PositiveX_QA | Floor.Step
+    project file: 
+_addedFaces.Textures: textures/sector.png[Subtract True 48,64-64,80 49,65 57,66 58,75 51,76] none | 
+    mirror: textures/sector.png[Subtract True 48,64-64,80 49,65 51,76 58,75 57,66] none | 
+    project file: 
 _faceTextures: Wall_NegativeX_QA Ceiling_Triangle2 Wall_Diagonal_Middle Floor_Triangle2
     quarter turn: Floor Wall_Diagonal_Middle Ceiling Wall_NegativeZ_QA
     mirror: Ceiling_Triangle2 Wall_Diagonal_Middle Floor_Triangle2 Wall_PositiveX_QA

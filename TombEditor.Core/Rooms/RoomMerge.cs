@@ -206,7 +206,7 @@ public sealed class RoomMerge
         Sector copy = source.GetSector(position - source.SectorPos).Clone();
 
         // The textures of the sides belong to the neighbors' walls, which CopyBorder handles.
-        foreach (SectorFace face in old.GetFaceTextures().Keys.Union(copy.GetFaceTextures().Keys))
+        foreach (SectorFace face in GetFaces(old).Union(GetFaces(copy)).ToList())
         {
             if (face.GetDirection() is Direction.NegativeX or Direction.PositiveX or Direction.NegativeZ or Direction.PositiveZ)
                 copy.Looks.CopyFace(face, old.Looks);
@@ -229,6 +229,10 @@ public sealed class RoomMerge
 
         target.SetSector(position - target.SectorPos, copy);
     }
+
+    // The faces that show something of their own: a texture or added faces.
+    private static IEnumerable<SectorFace> GetFaces(Sector sector)
+        => sector.GetFaceTextures().Keys.Concat(sector.Looks.AddedFaces.Select(static group => group.Target.Face));
 
     // The faces and the splits of the side of a sector are stored in the sector beside it, which is a border wall in the merged room or a sector of another room.
     private static void CopyBorder(Room target, Room source, VectorInt2 position, Direction side, SectorEdge first, SectorEdge second)
