@@ -102,7 +102,7 @@ namespace TombEditor
             var unpackedObjects = loadedObjects.Objects.Select(obj =>
             {
                 obj.CopyDependentLevelSettings(
-                    new Room.CopyDependentLevelSettingsArgs(null, newLevelSettings, loadedObjects.Settings, true));
+                    new CopyDependentLevelSettingsArgs(null, newLevelSettings, loadedObjects.Settings, true));
 
                 ResolveIdentifierCollisions(level, obj);
 

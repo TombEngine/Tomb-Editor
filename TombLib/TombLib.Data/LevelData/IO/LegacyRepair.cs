@@ -66,7 +66,7 @@ internal static class LegacyRepair
 #nullable restore
 
     /// <summary>
-    /// This method swaps vertical floor faces, which were affected by the legacy RoomEdit face priority bug, since it has been fixed with the new RoomGeometry code.
+    /// This method swaps vertical floor faces, which were affected by the legacy RoomEdit face priority bug, since it has been fixed with the new code of the room geometry.
     /// </summary>
     private static void SwapFloor2FacesWhereApplicable(Room room, int x, int z)
     {
@@ -112,7 +112,7 @@ internal static class LegacyRepair
     }
 
     /// <summary>
-    /// This method swaps vertical ceiling faces, which were affected by the legacy RoomEdit face priority bug, since it has been fixed with the new RoomGeometry code.
+    /// This method swaps vertical ceiling faces, which were affected by the legacy RoomEdit face priority bug, since it has been fixed with the new code of the room geometry.
     /// </summary>
     private static void SwapCeiling2FacesWhereApplicable(Room room, int x, int z)
     {

@@ -57,8 +57,8 @@ public class RoomVertexMergeTests
     public void TombEngineMergesARelitRoomIntoOneVertexPerPositionInFirstSeenOrder()
     {
         var room = BuildLitRoom(TRVersion.Game.TombEngine);
-        var positions = room.RoomGeometry.VertexPositions;
-        var colors = room.RoomGeometry.VertexColors;
+        var positions = room.Drawn.Positions;
+        var colors = room.Drawn.Colors;
 
         var merged = MergeTombEngineRoom(room);
 
@@ -98,8 +98,8 @@ public class RoomVertexMergeTests
     public void ClassicMergesEqualVerticesAndKeepsColorsApart()
     {
         var room = BuildLitRoom(TRVersion.Game.TR5);
-        var positions = room.RoomGeometry.VertexPositions;
-        var colors = room.RoomGeometry.VertexColors;
+        var positions = room.Drawn.Positions;
+        var colors = room.Drawn.Colors;
         var vertices = new List<tr_room_vertex>();
         var merger = new VertexMerger<tr_room_vertex>(vertices, ClassicRoomVertexComparer.Instance);
 
@@ -115,8 +115,8 @@ public class RoomVertexMergeTests
 
     private static List<(Vector3 Position, Vector3 Color)> MergeTombEngineRoom(Room room)
     {
-        var positions = room.RoomGeometry.VertexPositions;
-        var colors = room.RoomGeometry.VertexColors;
+        var positions = room.Drawn.Positions;
+        var colors = room.Drawn.Colors;
         var vertices = new List<TombEngineVertex>();
         var merger = new VertexMerger<TombEngineVertex>(vertices, TombEngineRoomVertexComparer.Instance);
 

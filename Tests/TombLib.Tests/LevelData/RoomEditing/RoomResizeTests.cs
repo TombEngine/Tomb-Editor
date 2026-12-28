@@ -99,7 +99,7 @@ public class RoomResizeTests
 
         Assert.AreEqual(removes, RoomResize.RemovesPortalsOrTriggers(room, area));
 
-        room.Resize(room.Level, area);
+        RoomArea.Resize(room, room.Level, area);
 
         Assert.AreEqual(!removes, room.Portals.Any());
     }
@@ -120,7 +120,7 @@ public class RoomResizeTests
 
         int Growth(PortalDirection side) => grown == side ? 2 : 0;
 
-        room.Resize(room.Level, RoomResize.NewArea(room.SectorSize, new RoomSides(
+        RoomArea.Resize(room, room.Level, RoomResize.NewArea(room.SectorSize, new RoomSides(
             Growth(PortalDirection.WallNegativeX), Growth(PortalDirection.WallPositiveX), Growth(PortalDirection.WallNegativeZ), Growth(PortalDirection.WallPositiveZ))));
 
         PortalDirection[] expected = [.. new[] { PortalDirection.WallNegativeX, PortalDirection.WallPositiveX, PortalDirection.WallNegativeZ, PortalDirection.WallPositiveZ }.Where(side => side != grown)];

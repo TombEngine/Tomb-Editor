@@ -123,7 +123,7 @@ public partial class EngineRulesGoldenTests
         table.Ask("asked of the surface of a sector", static game => SmallestSlide(game, static (room, _) => room.Sectors[1, 1].Floor.HasSlope(room.Level.Settings.Engine.Sectors.SlideRule)));
         table.Ask("asked of the shape that Lara collides with", static game => SmallestSlide(game, static (room, _) => MovementRules.IsSlope(new RoomCell(room, 1, 1))));
         table.Ask("asked of a triangle of the floor", static game => SmallestSlide(game, static (room, _) => SurfaceTriangles.Of(room, 1, 1, floor: true)!.First.IsSteep));
-        table.Ask("asked by the mark for illegal slopes, against a wall", static game => SmallestSlide(game, static (room, _) => room.IsIllegalSlope(1, 1)));
+        table.Ask("asked by the mark for illegal slopes, against a wall", static game => SmallestSlide(game, static (room, _) => IllegalSlopes.IsAt(room, 1, 1)));
         table.AskEach("asked of the direction of a slide, by the rule {0}", Enum.GetValues<Sector.SlopeCalculationMode>(),
             static (game, mode) => SmallestSlide(game, (room, _) => room.Sectors[1, 1].GetFloorTriangleSlopeDirections(mode).Any(static direction => direction != Direction.None)));
 

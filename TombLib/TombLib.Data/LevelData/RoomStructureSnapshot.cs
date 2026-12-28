@@ -60,7 +60,9 @@ public sealed class RoomStructureSnapshot
     // Fields that are not snapshotted. A rebuilt field is left alone, a reset field is set back to its default value.
     private static readonly (Type Owner, string Name, bool Reset)[] s_skippedFields =
     [
-        (typeof(Room), nameof(Room.RoomGeometry), false), // Rebuilt by Room.Rebuild.
+        (typeof(Room), nameof(Room.Plain), false), // Rebuilt by Room.Rebuild.
+        (typeof(Room), nameof(Room.RoomLight), false), // Compares the room with what it was last lit from.
+        (typeof(Room), nameof(Room.RoomPicker), false), // Notices the rebuild of the faces.
         (typeof(Room), nameof(Room.PendingRelight), false), // Set by the rebuild.
         (typeof(Room), "_portalsCache", true) // Only used by the level compiler, which fills it first.
     ];
@@ -211,6 +213,7 @@ public sealed class RoomStructureSnapshot
         foreach (var sector in room.Sectors)
         {
             add(sector);
+            add(sector.Looks);
 
             foreach (var split in sector.ExtraFloorSplits)
                 add(split);

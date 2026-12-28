@@ -12,15 +12,13 @@ internal ref struct AnimatedFaceCursor(ReadOnlySpan<(AnimatedRoomFace Face, Anim
     private ReadOnlySpan<(AnimatedRoomFace Face, AnimatedFacePictures Pictures)> _faces = faces;
 
     /// <summary>Gets the pictures of a triangle.</summary>
-    /// <param name="triangle">The number of the triangle, which is not before that of the last call.</param>
+    /// <param name="firstVertex">The index of the first vertex of the triangle, which is not before that of the last call.</param>
     /// <returns>The pictures, or <see langword="null"/> when the triangle stands still.</returns>
-    public AnimatedFacePictures? Find(int triangle)
+    public AnimatedFacePictures? Find(int firstVertex)
     {
-        int vertex = triangle * 3;
-
-        while (!_faces.IsEmpty && _faces[0].Face.FirstVertex + _faces[0].Face.Corners.Count <= vertex)
+        while (!_faces.IsEmpty && _faces[0].Face.FirstVertex + _faces[0].Face.Corners.Count <= firstVertex)
             _faces = _faces[1..];
 
-        return !_faces.IsEmpty && _faces[0].Face.FirstVertex <= vertex ? _faces[0].Pictures : null;
+        return !_faces.IsEmpty && _faces[0].Face.FirstVertex <= firstVertex ? _faces[0].Pictures : null;
     }
 }

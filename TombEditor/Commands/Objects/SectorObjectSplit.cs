@@ -10,6 +10,7 @@ using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
 
@@ -71,7 +72,7 @@ public sealed class SectorObjectSplit(LevelSession session, EditorUndoManager hi
         {
             var relevantRooms = new HashSet<Room> { room, splitPortal.AdjoiningRoom };
 
-            Room.FixupNeighborPortals(session.Level, [room], [room], ref relevantRooms);
+            NeighborPortals.Fixup(session.Level, [room], [room], ref relevantRooms);
 
             Parallel.ForEach(relevantRooms, relevantRoom => relevantRoom.Rebuild(modes.ShouldRelight(), settings.Get(ViewportSettings.HighQualityLightPreview)));
 

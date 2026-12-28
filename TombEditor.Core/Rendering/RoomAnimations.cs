@@ -55,7 +55,7 @@ internal sealed class RoomAnimations(LevelSettings settings)
             if (_faces.ContainsKey(room))
                 continue;
 
-            IReadOnlyList<AnimatedRoomFace> faces = room.RoomGeometry is null ? [] : _animations.Find(room);
+            IReadOnlyList<AnimatedRoomFace> faces = _animations.Find(room);
             _faces.Add(room, []);
 
             if (faces.Count == 0)
