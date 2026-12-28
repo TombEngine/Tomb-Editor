@@ -416,12 +416,22 @@ public sealed class ToolStrokeHistoryTests
             done.Task.WaitAsync(TimeSpan.FromMilliseconds(Patience)).GetAwaiter().GetResult();
         }
 
-        /// <summary>Ends the work, also of a cancelled stroke, and waits for the end of the stroke.</summary>
-        /// <param name="failure">What the tool fails with, or <see langword="null"/>.</param>
+        /// <summary>Ends the work, also of a cancelled stroke, and waits until the history has its step.</summary>
+        /// <param name="failure">What the tool fails with, or <see langword="null"/>. The step may not be open then.</param>
         public void End(Exception? failure = null)
         {
+            LegacyUndoBridge bridge = _rig.Workspace.Undo.Bridge;
+            bool isStepOpen = Stroke.Step is { IsOpen: true, HasChanges: true };
+            var recorded = new TaskCompletionSource();
+
+            // Without a UI thread the stroke ends on the thread of its tool, where it is no longer working a moment before its step is recorded.
+            bridge.StackChanged += NoteStep;
             _work.Writer.TryComplete(failure);
-            Assert.IsTrue(SpinWait.SpinUntil(() => !Strokes.IsWorking, Patience));
+            Assert.IsTrue(SpinWait.SpinUntil(() => !Strokes.IsWorking && (!isStepOpen || recorded.Task.IsCompleted), Patience));
+            bridge.StackChanged -= NoteStep;
+
+            void NoteStep(object? sender, EventArgs arguments)
+                => recorded.TrySetResult();
         }
 
         private async Task WorkAsync(ToolStroke stroke)
