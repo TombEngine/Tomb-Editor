@@ -494,30 +494,35 @@ public class TombIdeExtensionTests
 
 	[TestMethod]
 	[Timeout(120000)]
-	public void AnExtensionLearnsTheProjectInFront() => WpfTestHost.Run(() =>
+	public void AnExtensionReachesTheOpenProjects_ThroughTheCompositionOfTheProgram() => WpfTestHost.Run(() =>
 	{
-		using var parts = new ShellParts();
-		IOpenProjects projects = new OpenProjects(parts.Shell);
+		const string Code = """
+			public sealed class Entry(TombIDE.Extensions.IOpenProjects projects, IExtensionMessages messages) : IExtension
+			{
+				public void Register(IExtensionRegistration registration)
+					=> registration.Add(new ExtensionCommand("Run", "Run", async context =>
+					{
+						var outcome = await projects.OpenAsync(System.IO.Path.GetFullPath("readme.txt")).ConfigureAwait(false);
 
-		Assert.IsNull(projects.Front, "The start page is in front.");
+						messages.Show(projects.GetAll().Count + " " + (projects.Front is null) + " " + outcome.Kind + ": " + outcome.Reason);
+					}));
+			}
+			""";
 
-		ProjectSessionViewModel first = WpfTestHost.Await(parts.OpenAsync("First"));
-		ProjectSessionViewModel second = WpfTestHost.Await(parts.OpenAsync("Second"));
+		using var folder = new ExtensionFolder();
+		string id = folder.AddFor(["TombIDE"], "Projects", "TombIDE", Code, typeof(IOpenProjects).Assembly.Location);
+		using var ide = new Ide(folder, id);
 
-		Assert.AreEqual(second.ProjectFile, projects.Front?.FileName);
-		parts.Shell.SwitchTo(first);
+		_ = ide.Start();
 
-		GameProject front = projects.Front!;
-		Core.Projects.Project project = first.Session.Project;
+		StatusBarViewModel status = ide.Get<StatusBarViewModel>();
 
-		Assert.AreEqual((first.ProjectFile, "First", project.Engine.Id, first.Root), (front.FileName, front.Name, front.EngineId, front.Folder));
-		Assert.AreEqual((project.EngineRoot, project.LevelsDirectory, project.ScriptDirectory), (front.EngineFolder, front.LevelsFolder, front.ScriptFolder));
-		StringAssert.EndsWith(front.FileName, ".trproj");
-
-		parts.Shell.ShowStartPage();
-		Assert.IsNull(projects.Front);
-		parts.Shell.SwitchTo(first);
-		Assert.AreEqual(front, projects.Front, "The same project, and nothing in it changed.");
+		Assert.AreEqual(1, ide.Get<ExtensionHost>().Running.Count, ide.Get<ExtensionHost>().Failures.FirstOrDefault()?.Reason);
+		((MenuItem)ide.FillMenu().Items[0]!).Command.Execute(null);
+		WpfTestHost.WaitUntil(() => ide.Messages.Errors.Count > 0 || status.Message.Length > 0, "the answer of the command");
+		Assert.AreEqual(string.Empty, string.Join(";", ide.Messages.Errors));
+		StringAssert.StartsWith(status.Message, "Projects: 0 True Refused: ");
+		StringAssert.Contains(status.Message, ".trproj");
 	});
 
 	[TestMethod]

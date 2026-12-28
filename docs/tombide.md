@@ -99,7 +99,8 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   Studio keys are kept separately in `ScriptingStudioKeyBindings.json`.
 - **Extensions.** They add commands to TombIDE itself, as in the other programs (`docs/wpf-apps.md`), and are no plugins of a project. Help > Extensions turns them on (`ExtensionsDialogViewModel`);
   the choice is in `IdeSettings.json`. Their keys are with those of the shell, and in the Scripting Studio they get only what the studio lets through (`StudioKeyGate`). Of the commands of the host
-  they see the ones of `ShellCommandCatalog`. `IOpenProjects` tells which project is in front. `--no-extensions` starts without them; a relaunch does not hand the switch on.
+  they see the ones of `ShellCommandCatalog`. `IOpenProjects` gives them the open projects with their levels, tells what changes, and opens and closes projects as the user does (`ProjectOpening`): the user is
+  asked about unsaved work and can keep the project open, and what cannot be done is a reason for the extension and never a box. `--no-extensions` starts without them; a relaunch does not hand the switch on.
 - **Closing.** The first close is canceled; the shell asks (a Close Projects review, then the studio of each project) and closes again once everyone agrees.
 
 **Start.** `Program` first checks for the agent relay switch (`--mcp-relay`, followed by `projects` for the bridge of the shell; it creates no window and loads no UI type), then resolves the

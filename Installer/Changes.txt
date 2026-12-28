@@ -296,6 +296,7 @@ TombIDE:
  * Added several open projects at once, a start page, a Command Center, Back and Forward buttons and a keyboard shortcut window.
  * Added extensions, as in Tomb Editor. They are turned on with Extensions in the Help menu, and their commands are in the new Extensions menu of the title bar and in the list of
    keyboard shortcuts. They are something else than the plugins of a TRNG project.
+   Extensions can list the open projects with their levels, and open and close projects.
  * Changed the windows for projects, levels, plugins, engine updates and publishing to a new design.
  * Changed the Utilities page to a Game page, which sets the icon, launcher name, splash screen, title logo, menu image and loading screens.
  * Added a way to open the game log from the Game page and the Command Center.

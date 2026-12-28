@@ -2027,7 +2027,10 @@
 			"Category": "Extensions",
 			"WindowOpen": "Close the window that is open over the main window of TombIDE first.",
 			"PageWorks": "TombIDE is still working on the page in front. Wait until it is done, or cancel it, and try again.",
-			"Building": "The levels of {0} are being built. Wait until the build is done, or cancel it, and try again."
+			"Building": "The levels of {0} are being built. Wait until the build is done, or cancel it, and try again.",
+			"OpenCanceled": "Opening {0} was canceled.",
+			"Closing": "The project {0} is being closed.",
+			"KeptOpen": "The project {0} was not closed."
 		},
 		"Loading": {
 			"Title": "Opening {0}",

@@ -665,6 +665,20 @@ public sealed class ShellViewModel : ObservableObject
 		}
 	}
 
+	/// <summary>
+	/// Tells why a project was not opened, for a caller of <see cref="OpenProjectAsync"/> that shows the reason itself.
+	/// </summary>
+	/// <param name="outcome">How opening ended.</param>
+	/// <param name="projectFile">The path of the project file.</param>
+	/// <returns>The reason, in the language of the program.</returns>
+	public string Describe(ShellOpenOutcome outcome, string projectFile) => outcome switch
+	{
+		{ Status: ShellOpenStatus.InvalidFileType } => _text["TombIDE.Shell.Open.InvalidFileType"],
+		{ Status: ShellOpenStatus.Busy } => _text.Format("TombIDE.Shell.Open.Busy", projectFile),
+		{ Result: { } result } => Describe(result),
+		_ => _text.Format("TombIDE.Shell.Open.Failed", projectFile)
+	};
+
 	private string Describe(SessionOpenResult result) => result.Status switch
 	{
 		SessionOpenStatus.FileMissing => _text.Format("TombIDE.Shell.Open.FileMissing", result.ProjectFile),

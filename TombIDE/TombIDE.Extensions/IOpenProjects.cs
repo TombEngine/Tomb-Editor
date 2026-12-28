@@ -1,14 +1,72 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
 namespace TombIDE.Extensions;
 
 /// <summary>
-/// Tells about the projects that are open in TombIDE. It can be used on any thread.
+/// The projects that are open in TombIDE, with their levels. An extension can list them for a report or a check, follow them, and open and close them for work on many projects. It can be used on any
+/// thread.
 /// </summary>
 /// <remarks>
+/// <para>
+/// Everything that it gives is a copy that does not follow later changes. The events are raised on the UI thread in a turn after the change, so <see cref="GetAll"/> has the new state by then; several
+/// changes that come together can be told as one.
+/// </para>
+/// <para>
 /// A project that TombIDE opens with its start can come shortly after <see cref="TombLib.Extensions.IProgram.Ready"/>. An extension changes a project only through
 /// the commands of the program (<see cref="TombLib.Extensions.IProgramCommands"/>), which TombIDE cannot undo; what it changes in the files of the project is its own affair.
+/// </para>
 /// </remarks>
 public interface IOpenProjects
 {
+	/// <summary>Raised when a project was opened. TombIDE can still be making its missing files then; <see cref="OpenAsync"/> waits for them.</summary>
+	event Action<GameProject>? Opened;
+
+	/// <summary>Raised with the new state when an open project changed: its name, one of its folders, or its list of levels. The files of the project are not watched.</summary>
+	event Action<GameProject>? Changed;
+
+	/// <summary>Raised when a project was closed.</summary>
+	event Action<ProjectId>? Closed;
+
+	/// <summary>Raised when another project, or the start page, came to the front.</summary>
+	event Action? FrontChanged;
+
 	/// <summary>Gets the project that is in front, or <see langword="null"/> while the start page is. Ask each time, because the user can go to another project.</summary>
 	GameProject? Front { get; }
+
+	/// <summary>
+	/// Gets the open projects.
+	/// </summary>
+	/// <returns>The projects, in the order in which they were opened.</returns>
+	IReadOnlyList<GameProject> GetAll();
+
+	/// <summary>
+	/// Reads the levels of an open project and looks for their files.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="cancellationToken">Cancels the search.</param>
+	/// <returns>The levels in the order of the list in TombIDE, or <see langword="null"/> when the project is not open.</returns>
+	Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Opens a project as the user does and waits until TombIDE has made its missing files. It comes to the front, and the other projects stay open.
+	/// </summary>
+	/// <param name="fileName">The full path of the <c>.trproj</c> file. A project of an earlier version of TombIDE is converted, as when the user opens it.</param>
+	/// <param name="cancellationToken">Cancels the work. A project that is in the list by then stays open.</param>
+	/// <returns>
+	/// The outcome, with the project; it is <see cref="ProjectOutcomeKind.Unchanged"/> when the project was open already and only came to the front.
+	/// </returns>
+	/// <exception cref="ArgumentException"><paramref name="fileName"/> is not a full path.</exception>
+	Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Closes a project as the user does. When something in it is not saved, TombIDE asks the user, who can keep the project open; the outcome is then <see cref="ProjectOutcomeKind.Refused"/>.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="cancellationToken">Cancels the wait for a project that is still being opened. Once TombIDE asks the user, the answer counts.</param>
+	/// <returns>The outcome; it is <see cref="ProjectOutcomeKind.Unchanged"/> when the project is not open.</returns>
+	/// <remarks>A project whose levels are being built, or that TombIDE works on in another way, is not closed.</remarks>
+	Task<ProjectOutcome> CloseAsync(ProjectId project, CancellationToken cancellationToken = default);
 }
