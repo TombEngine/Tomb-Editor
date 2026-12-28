@@ -1,5 +1,7 @@
 #nullable enable
 
+using System.Collections.Generic;
+
 namespace TombLib.LevelData.Engines;
 
 /// <summary>
@@ -34,4 +36,9 @@ public sealed record EnemyRules
 
     /// <summary>Gets a value indicating whether flyers search every box of the level instead of their zone.</summary>
     public required bool FlyersSearchEveryBox { get; init; }
+
+    /// <summary>
+    /// Gets how the enemies move, by their slot. Only what the source of the engine says is here: how a slot moves that is not in the table is not known, or it is no enemy.
+    /// </summary>
+    public required IReadOnlyDictionary<uint, EnemyMovement> Movements { get; init; }
 }

@@ -242,6 +242,7 @@ internal static class Tr3
             PicksZoneByKind = false,
             ReadsHumanZone = true,
             FlyersSearchEveryBox = true,
+            Movements = EnemyMovementTables.None
         }
     };
 }
