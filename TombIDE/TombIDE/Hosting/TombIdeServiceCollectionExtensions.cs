@@ -50,6 +50,7 @@ using TombIDE.Presentation.StartPage;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.Views;
+using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
@@ -81,7 +82,7 @@ public static class TombIdeServiceCollectionExtensions
 	public static IServiceCollection AddTombIde(this IServiceCollection services, AppEnvironment environment, IIdeSettingsStore settings)
 	{
 		// The studio factory is registered before the shell, which adds its default (no studio) only when none is there. The commands of an agent use the services of both.
-		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment).AddTombIdeAgent();
+		_ = services.AddTombIdeCore(environment).AddTombIdeStudio(environment).AddTombIdeShell(environment).AddTombIdeExtensions(environment).AddTombIdeAgent();
 
 		return services.Replace(ServiceDescriptor.Singleton(settings));
 	}
@@ -247,6 +248,7 @@ public static class TombIdeServiceCollectionExtensions
 		services.AddSingleton(static provider => new ShellShortcutSources(
 			() => provider.GetRequiredService<WorkbenchKeyBindingsFactory>(),
 			() => provider.GetRequiredService<ShellViewModel>().Commands,
+			() => provider.GetRequiredService<ExtensionCommands>(),
 			() => provider.GetService<StudioContainers>(),
 			provider.GetRequiredService<ILocalizationService>()));
 		services.AddSingleton<IShortcutSourceProvider>(static provider => provider.GetRequiredService<ShellShortcutSources>());

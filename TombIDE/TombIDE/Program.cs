@@ -27,7 +27,10 @@ using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.Workbench.Wpf.Theming;
 using Velopack;
 
@@ -268,6 +271,11 @@ internal static class Program
 			e.SetObserved();
 		};
 
+		// The extensions start before the command host is made, which takes their commands. The relay and a start that handed its command line over have ended before this.
+		var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(provider);
+
+		extensions.Start(options.NoExtensions ? [ExtensionStartup.NoExtensionsSwitch] : []);
+
 		var window = provider.GetRequiredService<ShellWindow>();
 		var handler = provider.GetRequiredService<ShellCommandHandler>();
 		var settingsStore = provider.GetRequiredService<IIdeSettingsStore>();
@@ -284,7 +292,15 @@ internal static class Program
 		// The key bindings load their file of overrides in the background and then attach to the window; until then the shortcuts are the defaults and nothing is bound.
 		_ = ShellKeys.StartAsync(provider, window);
 
-		window.ContentRendered += (_, _) => OnFirstRender(application, provider, options, commands, handler);
+		window.ShowExtensionCommands(provider.GetRequiredService<ExtensionsMenu>(), provider.GetRequiredService<CommandHost>());
+		_ = provider.GetRequiredService<CommandFailureReporter>();
+
+		window.ContentRendered += (_, _) =>
+		{
+			OnFirstRender(application, provider, options, commands, handler);
+			extensions.ShowFailures();
+		};
+		extensions.Follow(window);
 
 		// An update that another tool runs asks TombIDE to close its projects (which asks about unsaved work) and exit. The slot stays taken until the
 		// process ends, so the update waits for the studios and language servers to stop.

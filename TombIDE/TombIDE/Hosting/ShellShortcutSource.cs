@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using System.Linq;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.ScriptingStudio.Shortcuts;
 using TombIDE.Studio;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Keys;
 
 namespace TombIDE.Hosting;
@@ -17,17 +19,26 @@ public static class ShellShortcutSource
 	/// </summary>
 	/// <param name="keys">The key bindings of the shell.</param>
 	/// <param name="catalog">The commands of the shell.</param>
+	/// <param name="extensions">The commands of the extensions, or <see langword="null"/> for none. They come in one group after those of the shell, and the title names the extension, because the
+	/// commands of all of them share the group.</param>
+	/// <param name="extensionsCategory">The title of that group.</param>
 	/// <returns>The source.</returns>
-	public static WorkbenchShortcutSource Create(WorkbenchKeyBindings keys, ShellCommandCatalog catalog)
+	public static WorkbenchShortcutSource Create(WorkbenchKeyBindings keys, ShellCommandCatalog catalog, IEnumerable<ExtensionCommandEntry>? extensions = null, string extensionsCategory = "")
 	{
-		ShortcutCommand[] commands = [.. catalog.Commands.Select(command => new ShortcutCommand(
+		IEnumerable<ShortcutCommand> shellCommands = catalog.Commands.Select(command => new ShortcutCommand(
 			command.Id,
 			catalog.GetTitle(command),
 			catalog.GetCategory(command),
 			OrderOf(command.Category),
-			PlaceOf(command.Id)))];
+			PlaceOf(command.Id)));
+		IEnumerable<ShortcutCommand> extensionCommands = (extensions ?? []).Select(entry => new ShortcutCommand(
+			entry.Id,
+			$"{entry.Extension.Manifest.Name}: {entry.Command.Title}",
+			extensionsCategory,
+			ShellCommandCategories.Order.Count,
+			ShortcutPlace.Everywhere));
 
-		return new WorkbenchShortcutSource(keys, commands);
+		return new WorkbenchShortcutSource(keys, [.. shellCommands, .. extensionCommands]);
 	}
 
 	/// <summary>

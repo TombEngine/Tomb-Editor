@@ -1457,7 +1457,9 @@
 			"BackTo": "Back to {0} ({1})",
 			"Forward": "Forward ({0})",
 			"ForwardTo": "Forward to {0} ({1})",
-			"Shortcuts": "Keyboard Shortcuts..."
+			"Shortcuts": "Keyboard Shortcuts...",
+			"Extensions": "Extensions",
+			"ShowExtensions": "Extensions..."
 		},
 		"ConfigFolder": {
 			"IsLegacy": "The folder {0} is the configuration folder of the old TombIDE, which writes its own files there. Choose another folder for --config-dir or TOMBIDE_CONFIG_DIR."
@@ -2017,6 +2019,14 @@
 			"Title": "Keyboard Shortcuts",
 			"Accept": "OK",
 			"Cancel": "Cancel"
+		},
+		"Extensions": {
+			"Title": "Extensions",
+			"Accept": "OK",
+			"Cancel": "Cancel",
+			"NoPlugins": "Extensions belong to TombIDE. The plugins of a TRNG project are something else: they are part of the game, and the project has a page for them.",
+			"SaveFailed": "The changes could not be saved: {0}",
+			"Category": "Extensions"
 		},
 		"Loading": {
 			"Title": "Opening {0}",

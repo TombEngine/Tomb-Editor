@@ -51,6 +51,7 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly Localizer _text;
 	private readonly IApplicationHost _host;
 	private readonly IShortcutEditor _shortcuts;
+	private readonly IExtensionsEditor _extensions;
 	private readonly ExternalChangeReview _externalChanges;
 	private readonly ProjectRenameFlow _renameFlow;
 	private readonly ObservableCollection<ProjectSessionViewModel> _sessions = [];
@@ -75,6 +76,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <param name="sidebar">The region of the sidebar.</param>
 	/// <param name="statusBar">The region of the status bar.</param>
 	/// <param name="shortcuts">Opens the table of the keyboard shortcuts.</param>
+	/// <param name="extensions">Opens the dialog of the extensions.</param>
 	/// <param name="externalChanges">Looks for projects that changed on the disk, when the window comes to the front.</param>
 	/// <param name="renameFlow">Renames a project through the Rename Project dialog.</param>
 	/// <param name="startPage">The host of the start pages.</param>
@@ -90,11 +92,13 @@ public sealed class ShellViewModel : ObservableObject
 		SidebarViewModel sidebar,
 		StatusBarViewModel statusBar,
 		IShortcutEditor shortcuts,
+		IExtensionsEditor extensions,
 		ExternalChangeReview externalChanges,
 		ProjectRenameFlow renameFlow,
 		StartPageHostViewModel startPage)
 	{
 		_shortcuts = shortcuts;
+		_extensions = extensions;
 		_externalChanges = externalChanges;
 		_renameFlow = renameFlow;
 
@@ -131,6 +135,7 @@ public sealed class ShellViewModel : ObservableObject
 		OpenProjectFileCommand = new AsyncRelayCommand(OpenProjectFileAsync);
 		NavigateBackCommand = new RelayCommand(GoBack, CanGoBack);
 		ShowShortcutsCommand = new AsyncRelayCommand(ShowShortcutsAsync);
+		ShowExtensionsCommand = new AsyncRelayCommand(() => _extensions.ShowAsync(this));
 		RenameProjectCommand = new AsyncRelayCommand(() => _activeSession is { } active ? RenameProjectAsync(active.ProjectFile) : Task.CompletedTask, () => CanRunProjectActions() && _activeSession is { CanLeaveCurrentPage: true });
 		UpdateEngineCommand = new RelayCommand(() => _ = _activeSession?.NavigateTo(ShellPageIds.UpdateEngine), () => CanRunProjectActions() && _activeSession is { CanLeaveCurrentPage: true } && _activeSession.Session.Project.Engine.Update is not null);
 		NavigateForwardCommand = new RelayCommand(() => _ = _activeSession?.GoForward(), () => _activeSession is { Navigation.CanGoForward: true, CanLeaveCurrentPage: true });
@@ -256,6 +261,9 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Shows the list of keyboard shortcuts, where the user changes them.</summary>
 	public IAsyncRelayCommand ShowShortcutsCommand { get; }
+
+	/// <summary>Shows the extensions of TombIDE, where the user turns them on.</summary>
+	public IAsyncRelayCommand ShowExtensionsCommand { get; }
 
 	/// <summary>Goes back in the navigation history of the project in front. It cannot run without a place to go back to.</summary>
 	public IRelayCommand NavigateBackCommand { get; }
