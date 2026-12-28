@@ -369,7 +369,7 @@ public sealed class ViewportExtensionToolTests
             gate.Set();
             view.WaitForWork();
 
-            Assert.AreEqual("Something else has changed the level since the stroke began.", refused?.Reason);
+            Assert.AreEqual("The undo step of the stroke has ended, because something else was done with the level meanwhile.", refused?.Reason);
             view.Workspace.Undo.Undo();
             Assert.AreEqual((name, 1), (view.Room.Name, view.Room.Objects.Count));
             view.Workspace.Undo.Undo();

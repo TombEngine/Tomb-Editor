@@ -1524,6 +1524,7 @@
         "NoEditor": "No level is open.",
         "Cleared": "the undo list was cleared",
         "RunOpen": "Undo and redo are unavailable while a command is running.",
+        "StepHeld": "Undo and redo are unavailable while the tool '{0}' is working. Escape in the 3D view cancels it.",
         "CounterFailed": "The step was removed from the undo history because it cannot be played back: {0}",
         "CheckFailed": "The step was removed from the undo history because it could not be checked against the level: {0}",
         "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
@@ -1540,7 +1541,7 @@
         "CommandRunning": "Another command is still running: {0}",
         "Dragging": "Something is being dragged right now.",
         "UndoPlaying": "A step is being undone or redone right now.",
-        "StrokeOverlaid": "Something else has changed the level since the stroke began.",
+        "StrokeOverlaid": "The undo step of the stroke has ended, because something else was done with the level meanwhile.",
         "LevelChanged": "The level has changed since it was read.",
         "Failed": "The change failed: {0}",
         "ObjectGone": "The level does not have this object any more.",

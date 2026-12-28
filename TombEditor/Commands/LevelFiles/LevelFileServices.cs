@@ -28,6 +28,7 @@ namespace TombEditor.Commands.LevelFiles;
 /// <param name="sessions">Gives the level that is open.</param>
 /// <param name="settings">Gives the options of the user.</param>
 /// <param name="document">The document of the open level, which knows whether it has unsaved changes.</param>
+/// <param name="undo">The undo history of the open level.</param>
 /// <param name="log">Notes the saves of the open level.</param>
 /// <param name="messenger">Tells the program of a save.</param>
 /// <param name="newRooms">Divides the walls of the room of a new level, in the open level.</param>
@@ -37,6 +38,7 @@ public sealed class LevelFileServices(
     ILevelSessionHost sessions,
     ISettings settings,
     ICurrent<ILevelDocument> document,
+    ICurrent<EditorUndoManager> undo,
     ICurrent<LevelHistoryLog> log,
     IMessenger messenger,
     ICurrent<NewRooms> newRooms,
@@ -187,6 +189,8 @@ public sealed class LevelFileServices(
             document.Value.AnnounceFileName();
         }
 
+        // The file has what a tool that still works has changed so far, so that is a step before the save and not taken back any more.
+        undo.Value.Bridge.ReleaseHeld();
         log.Value.Add(LevelHistoryKind.Saved, path);
         document.Value.MarkSaved();
         messenger.Send<LevelSavedMessage>();

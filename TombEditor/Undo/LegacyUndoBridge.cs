@@ -48,7 +48,8 @@ namespace TombEditor;
 /// </para>
 /// <para>
 /// <b>A held step.</b> Work that can still be given up as a whole keeps its changes in a step that the history does not know yet (<see cref="HeldUndoStep"/>). It is recorded when the work ends, or
-/// before the step of anything else that changes the level meanwhile, so the order of the steps stays the one of the changes. Undo and redo are refused while it holds something.
+/// before the step of anything else that changes the level meanwhile, so the order of the steps stays the one of the changes. It also ends before a save, whose file has its changes, and before an undo
+/// block, whose owner counts on what it changed. Undo and redo are refused while it holds something.
 /// </para>
 /// <para>
 /// <b>A failing undo.</b> An action that throws after the play changed something ends the history (the Toolkit records a barrier that empties both lists): the exception goes on and the user is told
@@ -232,8 +233,18 @@ public sealed class LegacyUndoBridge
     /// <param name="step">The step.</param>
     internal void Release(HeldUndoStep step)
     {
-        if (Drop(step) && step.HasChanges)
-            Record(new LegacyStepEntry(this, CreateName(step.Title), step.Steps));
+        if (End(step) is { Count: > 0 } steps)
+            Record(new LegacyStepEntry(this, CreateName(step.Title), steps));
+    }
+
+    /// <summary>
+    /// Ends the step that is held, if there is one, because what follows depends on what it changed: a step of something else, a save, or a window that blocks undo. A change of the step itself does not
+    /// end it.
+    /// </summary>
+    internal void ReleaseHeld()
+    {
+        if (_held is { } held && _run?.Held != held)
+            Release(held);
     }
 
     /// <summary>Ends a held step and takes back what it holds, so the level and the history are as before it.</summary>
@@ -241,25 +252,20 @@ public sealed class LegacyUndoBridge
     /// <returns><see langword="false"/> when the step has ended already, so its changes stay.</returns>
     internal bool TakeBack(HeldUndoStep step)
     {
-        if (!Drop(step))
+        if (End(step) is not { } steps)
             return false;
 
-        TakeBack(step.Steps);
+        TakeBack(steps);
 
         return true;
     }
 
-    private bool Drop(HeldUndoStep step)
+    private List<List<UndoRedoInstance>>? End(HeldUndoStep step)
     {
-        if (!step.IsOpen)
-            return false;
-
-        step.IsOpen = false;
-
         if (_held == step)
             _held = null;
 
-        return true;
+        return step.End();
     }
 
     internal string? GetBlockReason()
@@ -289,8 +295,7 @@ public sealed class LegacyUndoBridge
         }
 
         // The step of something else comes after what is held. The changes of the held step itself are in a run of their own.
-        if (_held is { } held && _run?.Held != held)
-            Release(held);
+        ReleaseHeld();
 
         // A change that began outside the run that is open now (or in no run) is a step of its own: it is not part of that command.
         if (_run is { } run && run.ThreadId == Environment.CurrentManagedThreadId && (mark is not { } begun || ReferenceEquals(begun.Run, run)))
@@ -388,7 +393,7 @@ public sealed class LegacyUndoBridge
         _run?.Steps.Clear();
 
         if (_held is { } held)
-            Drop(held);
+            End(held);
 
         BeginQuiet();
 
@@ -472,7 +477,7 @@ public sealed class LegacyUndoBridge
         if (_held is { } other && other != held)
             Release(other);
 
-        held.Steps.AddRange(steps);
+        held.Add(steps);
         _held = held;
     }
 
@@ -573,7 +578,7 @@ public sealed class LegacyUndoBridge
         // running must not be entered again either: an undo action that pumps messages could deliver a second undo, which would wait for the first one to finish on the thread that holds it.
         if (_run is not null || _held is not null || _playing > 0)
         {
-            string openReason = Texts.Get("RunOpen");
+            string openReason = _run is null && _playing == 0 && _held is { } held ? Texts.Format("StepHeld", CreateName(held.Title)) : Texts.Get("RunOpen");
 
             _owner.ShowWarning(openReason);
 

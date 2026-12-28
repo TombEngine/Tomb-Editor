@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using TombLib.Utils;
 
@@ -11,17 +12,40 @@ namespace TombEditor;
 /// <param name="title">The title of the step.</param>
 internal sealed class HeldUndoStep(string title)
 {
+    // Whoever made the step can keep it for long, and the changes know the level.
+    private List<List<UndoRedoInstance>>? _steps = [];
+
     /// <summary>Gets the title of the step.</summary>
     public string Title => title;
 
     /// <summary>
-    /// Gets a value indicating whether the step takes more changes. It does until it is released or taken back, something else changes the level, or the level goes away.
+    /// Gets a value indicating whether the step takes more changes. It does until it is released or taken back, something else changes or saves the level or blocks undo, or the level goes away.
     /// </summary>
-    public bool IsOpen { get; internal set; } = true;
+    public bool IsOpen => _steps is not null;
 
-    /// <summary>Gets a value indicating whether the step has taken in a change.</summary>
-    public bool HasChanges => Steps.Count > 0;
+    /// <summary>Gets a value indicating whether the step has taken in a change. It stays so when the step ends.</summary>
+    public bool HasChanges { get; private set; }
 
-    /// <summary>Gets what undoes the changes, the oldest first.</summary>
-    internal List<List<UndoRedoInstance>> Steps { get; } = [];
+    /// <summary>Takes in changes.</summary>
+    /// <param name="steps">What undoes them, the oldest first.</param>
+    /// <exception cref="InvalidOperationException">The step has ended.</exception>
+    internal void Add(List<List<UndoRedoInstance>> steps)
+    {
+        if (_steps is null)
+            throw new InvalidOperationException("The step takes no more changes.");
+
+        _steps.AddRange(steps);
+        HasChanges |= steps.Count > 0;
+    }
+
+    /// <summary>Ends the step and lets go of its changes.</summary>
+    /// <returns>What undoes the changes, the oldest first, or <see langword="null"/> when the step has ended already.</returns>
+    internal List<List<UndoRedoInstance>>? End()
+    {
+        List<List<UndoRedoInstance>>? steps = _steps;
+
+        _steps = null;
+
+        return steps;
+    }
 }

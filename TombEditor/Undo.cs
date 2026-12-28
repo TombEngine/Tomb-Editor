@@ -866,10 +866,15 @@ namespace TombEditor
 
         /// <summary>
         /// Blocks undo and redo until the returned token is disposed, for a modeless editor that keeps a copy of the state it edits.
-        /// Disposing the token again does nothing. While blocked, undo and redo only tell the user why they do nothing.
+        /// Disposing the token again does nothing. While blocked, undo and redo only tell the user why they do nothing. Work that could still be cancelled as a whole ends its step before, because
+        /// the cancel would be an undo.
         /// </summary>
         public IDisposable BlockUndo(string reason)
-            => _blocks.Block(reason);
+        {
+            Bridge.ReleaseHeld();
+
+            return _blocks.Block(reason);
+        }
 
         /// <inheritdoc/>
         /// <remarks>False while undo is blocked, so the buttons and menu items of undo are disabled.</remarks>
