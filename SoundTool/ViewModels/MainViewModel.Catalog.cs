@@ -27,6 +27,9 @@ public partial class MainViewModel
     /// <summary>Raised after <see cref="ChosenSounds"/> may have other sounds.</summary>
     public event Action? ChosenSoundsChanged;
 
+    /// <summary>Raised after another reference project was read, or the same one again, or after it was taken away.</summary>
+    public event Action? ReferenceLevelChanged;
+
     /// <summary>Gets or sets the sounds that are selected in the list. The search can hide some of them.</summary>
     public IReadOnlyList<SoundInfoViewModel> SelectedSounds
     {

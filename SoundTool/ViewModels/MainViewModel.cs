@@ -77,6 +77,9 @@ public partial class MainViewModel : ObservableObject
     public IReadOnlyList<LoopBehaviourOption> LoopBehaviours => LoopBehaviourOption.All;
     public bool HasSelection => SelectedSound is not null;
     public bool HasReferenceLevel => _referenceLevel is not null;
+
+    /// <summary>Gets the reference project, whose folders have the samples, or <see langword="null"/> for none. Nothing changes it after it was read.</summary>
+    public Level? ReferenceLevel => _referenceLevel;
     public bool IsDirty => _history.IsDirty;
     public bool CanSave => _currentArchive is null || IsDirty;
     public bool HasRecentFiles => RecentFiles.Count > 0;
@@ -394,6 +397,7 @@ public partial class MainViewModel : ObservableObject
     {
         _referenceLevel = level;
         RefreshState();
+        ReferenceLevelChanged?.Invoke();
     }
 
     public void AddSample()
