@@ -114,8 +114,11 @@ internal sealed class LevelEdits(
             return reason;
 
         // A step cannot take in what the user or a command has done after it began.
-        if (stroke is not null && (!stroke.Step.IsOpen || bridge.IsRunOpen))
-            return refusals.Describe(stroke.Step.IsOpen ? "CommandRunning" : "StrokeOverlaid");
+        if (stroke is { Step.IsOpen: false })
+            return refusals.Describe("StrokeOverlaid");
+
+        if (stroke is not null && bridge.OpenRunTitle is { } title)
+            return refusals.Describe("CommandRunning", title);
 
         return edit.ExpectedRevision is { } expected && expected != level.Revision ? refusals.Describe("LevelChanged") : null;
     }

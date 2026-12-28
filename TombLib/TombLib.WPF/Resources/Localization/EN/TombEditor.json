@@ -1540,7 +1540,6 @@
         "CommandRunning": "Another command is still running: {0}",
         "Dragging": "Something is being dragged right now.",
         "UndoPlaying": "A step is being undone or redone right now.",
-        "CommandRunning": "A command is running right now.",
         "StrokeOverlaid": "Something else has changed the level since the stroke began.",
         "LevelChanged": "The level has changed since it was read.",
         "Failed": "The change failed: {0}",
