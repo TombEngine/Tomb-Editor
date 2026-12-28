@@ -1,0 +1,204 @@
+TombLib.Extensions 1.0.0
+
+public sealed record TombLib.Extensions.CheckListEntry
+    public CheckListEntry(string Name, string Title)
+    public bool IsChecked { get; init; }
+    public string Name { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombLib.Extensions.CheckListOption : ExtensionOption<CheckListValue>
+    public CheckListOption(string Name, string Title, Func<IReadOnlyList<CheckListEntry>> GetEntries)
+    public CheckListOption(string name, string title, IReadOnlyList<CheckListEntry> entries)
+    public Func<IReadOnlyList<CheckListEntry>> GetEntries { get; init; }
+
+public sealed class TombLib.Extensions.CheckListValue : IEquatable<CheckListValue>
+    public CheckListValue(IReadOnlyDictionary<string, bool> changed)
+    public IReadOnlyDictionary<string, bool> Changed { get; }
+    public static CheckListValue Default { get; }
+    public bool Equals(CheckListValue? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public bool IsChecked(CheckListEntry entry)
+
+public sealed record TombLib.Extensions.ChoiceOption : ExtensionOption<string>
+    public ChoiceOption(string Name, string Title, string Default, IReadOnlyList<OptionChoice> Choices)
+    public IReadOnlyList<OptionChoice> Choices { get; init; }
+    public ChoiceStyle Style { get; init; }
+
+public enum TombLib.Extensions.ChoiceStyle : int
+    List = 0
+    Buttons = 1
+
+public sealed record TombLib.Extensions.CommandOutcome
+    public CommandOutcome(CommandOutcomeKind Kind, string Message = "", string? Answer = null)
+    public string? Answer { get; init; }
+    public CommandOutcomeKind Kind { get; init; }
+    public string Message { get; init; }
+
+public enum TombLib.Extensions.CommandOutcomeKind : int
+    Done = 0
+    Cancelled = 1
+    Unavailable = 2
+    NotFound = 3
+    InvalidValues = 4
+    Failed = 5
+
+public sealed record TombLib.Extensions.CommandProgress
+    public CommandProgress(string Text, double? Share = null)
+    public double? Share { get; init; }
+    public string Text { get; init; }
+
+public sealed class TombLib.Extensions.CommandRun
+    public CommandRun()
+    public string? Answer { get; set; }
+    public CancellationToken CancellationToken { get; init; }
+    public T Get<T>(ExtensionOption<T> value)
+    public IProgress<CommandProgress> Progress { get; init; }
+    public IReadOnlyDictionary<string, object> Values { get; init; }
+
+public readonly struct TombLib.Extensions.ContextMenuPlace : IEquatable<ContextMenuPlace>
+    public ContextMenuPlace()
+    public ContextMenuPlace(string Id)
+    public string Id { get; init; }
+
+public sealed record TombLib.Extensions.EngineInfo
+    public EngineInfo(string Name, string Title)
+    public int? MaxLightsInRoom { get; init; }
+    public int? MaxMoveables { get; init; }
+    public int? MaxRoomSize { get; init; }
+    public int? MaxRooms { get; init; }
+    public string Name { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombLib.Extensions.EngineSlot
+    public EngineSlot(WadSlot Slot, string Name)
+    public string Name { get; init; }
+    public WadSlot Slot { get; init; }
+
+public sealed record TombLib.Extensions.ExtensionCommand
+    public ExtensionCommand(string Name, string Title, Func<CommandRun, Task> RunAsync)
+    public IReadOnlyList<ContextMenuPlace> ContextMenus { get; init; }
+    public string? DefaultKey { get; init; }
+    public string Description { get; init; }
+    public string? Icon { get; init; }
+    public Func<bool>? IsChecked { get; init; }
+    public IReadOnlyList<string> MenuPath { get; init; }
+    public string Name { get; init; }
+    public Func<CommandRun, Task> RunAsync { get; init; }
+    public string Title { get; init; }
+    public Func<string?>? Unavailable { get; init; }
+    public IReadOnlyList<ExtensionOption> Values { get; init; }
+
+public abstract record TombLib.Extensions.ExtensionOption
+    public string Description { get; init; }
+    public SwitchOption? EnabledBy { get; init; }
+    public string Name { get; init; }
+    public OptionSection? Section { get; init; }
+    public string Title { get; init; }
+
+public abstract record TombLib.Extensions.ExtensionOption<T> : ExtensionOption
+    public T Default { get; init; }
+
+public sealed record TombLib.Extensions.FileOption : ExtensionOption<string>
+    public FileOption(string Name, string Title, FileOptionKind Kind = FileToOpen, string Default = "")
+    public FileOptionKind Kind { get; init; }
+    public IReadOnlyList<FileType> Types { get; init; }
+
+public enum TombLib.Extensions.FileOptionKind : int
+    FileToOpen = 0
+    FileToSave = 1
+    Folder = 2
+
+public sealed record TombLib.Extensions.FileType
+    public FileType(string Title, params string[] Extensions)
+    public string[] Extensions { get; init; }
+    public string Title { get; init; }
+
+public interface TombLib.Extensions.ICommandStates
+    void Refresh()
+
+public interface TombLib.Extensions.IEngineCatalog
+    IReadOnlyList<EngineInfo> Engines { get; }
+    IReadOnlyList<EngineSlot> GetSlots(string engine)
+
+public interface TombLib.Extensions.IExtension
+    void Register(IExtensionRegistration registration)
+
+public interface TombLib.Extensions.IExtensionFiles
+    string DataFolder { get; }
+    string ProgramFolder { get; }
+
+public interface TombLib.Extensions.IExtensionMessages
+    void Show(string text, MessageKind kind = Information)
+
+public interface TombLib.Extensions.IExtensionOptions
+    event Action Changed
+    T Get<T>(ExtensionOption<T> option)
+
+public interface TombLib.Extensions.IExtensionRegistration
+    void Add(ExtensionCommand command)
+    void Add(ExtensionOption option)
+    void Share<T>(T service) where T : class
+
+public interface TombLib.Extensions.IExtensionTexts
+    string Format(string key, params object[] values)
+    string this[string key] { get; }
+
+public interface TombLib.Extensions.IProgram
+    event Action Ending
+    string Id { get; }
+    string Name { get; }
+    event Action Ready
+
+public interface TombLib.Extensions.IProgramCommands
+    IReadOnlyList<ProgramCommand> GetAll()
+    Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public enum TombLib.Extensions.MessageKind : int
+    Information = 0
+    Warning = 1
+    Error = 2
+
+public sealed record TombLib.Extensions.NumberOption : ExtensionOption<double>
+    public NumberOption(string Name, string Title, double Default, double Minimum, double Maximum)
+    public int Decimals { get; init; }
+    public double Maximum { get; init; }
+    public double Minimum { get; init; }
+    public double Step { get; init; }
+    public string Unit { get; init; }
+
+public sealed record TombLib.Extensions.OptionChoice
+    public OptionChoice(string Value, string Title)
+    public string Description { get; init; }
+    public string Title { get; init; }
+    public string Value { get; init; }
+
+public sealed record TombLib.Extensions.OptionSection
+    public OptionSection(string Title)
+    public bool IsFolded { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombLib.Extensions.ProgramCommand
+    public ProgramCommand(string Id, string Title, string Category, string Description)
+    public string Category { get; init; }
+    public string Description { get; init; }
+    public string Id { get; init; }
+    public string Title { get; init; }
+    public IReadOnlyList<ExtensionOption> Values { get; init; }
+
+public sealed record TombLib.Extensions.SwitchOption : ExtensionOption<bool>
+    public SwitchOption(string Name, string Title, bool Default = false)
+
+public sealed record TombLib.Extensions.TextOption : ExtensionOption<string>
+    public TextOption(string Name, string Title, string Default = "")
+
+public enum TombLib.Extensions.WadObjectKind : int
+    Moveable = 0
+    Static = 1
+    SpriteSequence = 2
+
+public readonly struct TombLib.Extensions.WadSlot : IEquatable<WadSlot>
+    public WadSlot()
+    public WadSlot(WadObjectKind Kind, uint Number)
+    public WadObjectKind Kind { get; init; }
+    public uint Number { get; init; }
