@@ -168,7 +168,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         UpdateUI();
     }
 
-    // Deletes, puts back and swaps bones until they are the given ones. The rotations of the key frames follow each of these edits.
+    // Deletes, puts back and swaps bones until they are the given ones. The rotations of the key frames follow each of these edits; the weights come back with the meshes of the state.
     private void RestoreOrder(IReadOnlyList<WadMeshBoneNode> bones)
     {
         for (int i = _bones.Count - 1; i >= 0; i--)
@@ -435,7 +435,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (oldIndex <= 0)
             return;
 
-        SkeletonEdits.Swap(_bones, oldIndex, oldIndex - 1, _moveable.Animations);
+        SwapBones(oldIndex, oldIndex - 1);
         ReloadAfterChange(_bones[oldIndex - 1], updateModel: false);
         _history.Commit();
     }
@@ -450,9 +450,25 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (oldIndex == _bones.Count - 1 || oldIndex < 0)
             return;
 
-        SkeletonEdits.Swap(_bones, oldIndex, oldIndex + 1, _moveable.Animations);
+        SwapBones(oldIndex, oldIndex + 1);
         ReloadAfterChange(_bones[oldIndex + 1], updateModel: false);
         _history.Commit();
+    }
+
+    private void SwapBones(int first, int second)
+    {
+        SkeletonEdits.Swap(_bones, first, second, _moveable.Animations);
+        ChangeWeights(mesh => BoneWeights.Swap(mesh, first, second));
+    }
+
+    // The weights of the vertices follow the bones. A mesh whose weights change is replaced by a copy, because the steps of the history hold the old one.
+    private void ChangeWeights(Func<WadMesh, WadMesh> change)
+    {
+        foreach (var node in _bones)
+            node.SetMeshes(change(node.Bone.Mesh), node.SkinMesh);
+
+        if (_moveable.Skin is { } skin)
+            _moveable.Skin = change(skin);
     }
 
     private void InsertNewBone(WadMesh mesh, WadMeshBoneNode parentNode)
@@ -465,6 +481,8 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (index < 0 && _bones.Count > 0)
             return;
 
+        // The weights of the new mesh are its own, so the other meshes change before it is one of them.
+        ChangeWeights(other => BoneWeights.Insert(other, index + 1));
         SkeletonEdits.Insert(_bones, index + 1, node, _moveable.Animations);
         ReloadAfterChange(node, updateModel: true);
         _history.Commit();
@@ -516,7 +534,10 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (index < 0)
             return;
 
+        int? parent = SkeletonEdits.GetParents(_bones.ConvertAll(static node => node.Bone.OpCode))[index];
+
         RemoveBone(index);
+        ChangeWeights(mesh => BoneWeights.Remove(mesh, index, parent));
 
         // Select the previous bone so the panel never keeps pointing at the deleted one.
         var neighbor = _bones.Count == 0 ? null : _bones[Math.Max(index - 1, 0)];

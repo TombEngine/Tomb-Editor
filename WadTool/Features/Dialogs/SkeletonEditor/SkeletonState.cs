@@ -58,7 +58,7 @@ internal sealed class SkeletonState(IReadOnlyList<SkeletonState.Bone> bones, Wad
             Node.Bone.Name = Name;
             Node.Bone.OpCode = Link;
             Node.Bone.Translation = Offset;
-            Node.RestoreMesh(Mesh, SkinMesh);
+            Node.SetMeshes(Mesh, SkinMesh);
             Mesh.LightingType = LightingType;
             Mesh.Hidden = Hidden;
         }
