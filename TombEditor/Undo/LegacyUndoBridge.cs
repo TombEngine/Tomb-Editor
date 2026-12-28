@@ -229,22 +229,24 @@ public sealed class LegacyUndoBridge
     /// <param name="step">The step.</param>
     internal void Release(HeldUndoStep step)
     {
-        if (!step.IsOpen)
-            return;
-
-        step.IsOpen = false;
-
-        if (_held == step)
-            _held = null;
-
-        if (step.Steps.Count > 0)
-            Record(new LegacyStepEntry(this, step.Title, step.Steps));
+        if (Drop(step) && step.HasChanges)
+            Record(new LegacyStepEntry(this, CreateName(step.Title), step.Steps));
     }
 
     /// <summary>Ends a held step and takes back what it holds, so the level and the history are as before it.</summary>
     /// <param name="step">The step.</param>
     /// <returns><see langword="false"/> when the step has ended already, so its changes stay.</returns>
     internal bool TakeBack(HeldUndoStep step)
+    {
+        if (!Drop(step))
+            return false;
+
+        TakeBack(step.Steps);
+
+        return true;
+    }
+
+    private bool Drop(HeldUndoStep step)
     {
         if (!step.IsOpen)
             return false;
@@ -253,8 +255,6 @@ public sealed class LegacyUndoBridge
 
         if (_held == step)
             _held = null;
-
-        TakeBack(step.Steps);
 
         return true;
     }
@@ -385,11 +385,7 @@ public sealed class LegacyUndoBridge
         _run?.Steps.Clear();
 
         if (_held is { } held)
-        {
-            held.IsOpen = false;
-            held.Steps.Clear();
-            _held = null;
-        }
+            Drop(held);
 
         BeginQuiet();
 
@@ -516,9 +512,15 @@ public sealed class LegacyUndoBridge
         if (run.Steps.Count == 0)
             return;
 
-        string title = run.Title.TrimEnd('.', '\u2026').Trim();
+        Record(new LegacyStepEntry(this, CreateName(run.Title), run.Steps, owner));
+    }
 
-        Record(new LegacyStepEntry(this, title.Length == 0 ? Texts.Get("StepEdit") : title, run.Steps, owner));
+    // The dots of a title announce a window, which is nothing for a list of steps.
+    private string CreateName(string title)
+    {
+        string name = title.TrimEnd('.', '\u2026').Trim();
+
+        return name.Length == 0 ? Texts.Get("StepEdit") : name;
     }
 
     // One action that throws does not keep the others from running, but what it was to restore is lost: the older steps of the history may not fit the level any more.

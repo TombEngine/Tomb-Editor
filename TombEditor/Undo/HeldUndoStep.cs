@@ -19,6 +19,9 @@ internal sealed class HeldUndoStep(string title)
     /// </summary>
     public bool IsOpen { get; internal set; } = true;
 
+    /// <summary>Gets a value indicating whether the step has taken in a change.</summary>
+    public bool HasChanges => Steps.Count > 0;
+
     /// <summary>Gets what undoes the changes, the oldest first.</summary>
     internal List<List<UndoRedoInstance>> Steps { get; } = [];
 }
