@@ -1,8 +1,10 @@
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.KeyBindings;
 using Nickelony.Toolkit.Localization;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombIDE.Studio;
@@ -64,18 +66,25 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 	}
 
 	private static KeyChord ParseChord(string text)
-		=> KeyChord.TryParse(text, out KeyChord chord) ? chord : throw new System.InvalidOperationException("The default shortcut '" + text + "' is not a shortcut.");
+		=> KeyChord.TryParse(text, out KeyChord chord) ? chord : throw new InvalidOperationException("The default shortcut '" + text + "' is not a shortcut.");
 
 	// The key of a page command is the page's only while the focus is in the part of the page that it is for (Delete in the search box deletes text), and the Scripting Studio has the keys while
 	// the focus is in it.
 	private bool AreKeysAvailable(string commandId)
 		=> _pageKeys?.IsKeyAvailable(commandId) != false && _studioFocus?.IsKeyAvailable(commandId) != false;
 
+	// The user knows why nothing was done, so a key says no more about it. An extension learns it from how the run ended, and the inner exception tells it that the user cancelled.
+	private async Task RunAsync(ShellCommand command)
+	{
+		if (await command.RunAsync() is { } stop)
+			throw new CommandUnavailableException(stop.Reason ?? _text["TombIDE.Shell.Commands.Unavailable"], stop.IsCanceled ? new OperationCanceledException() : null);
+	}
+
 	private CommandDescriptor CreateCommand(ShellCommandCatalog catalog, ShellCommand command)
 		=> CommandDescriptor.CreateWithoutResult(
 				command.Id,
 				CommandKind.Interactive,
-				(_, _) => command.RunAsync())
+				(_, _) => RunAsync(command))
 			.WithTitle(catalog.GetTitle(command))
 			.WithCategory(catalog.GetCategory(command))
 			.WithAvailability(() => command.CanRun ? null : _text["TombIDE.Shell.Commands.Unavailable"]);

@@ -2134,6 +2134,8 @@
 				"Running": "{0} %",
 				"Failed": "Failed",
 				"SucceededTooltip": "The last build succeeded",
+				"NotBuilt": "Not every level was built. The Output pane tells why.",
+				"Canceled": "The build was canceled.",
 				"Strip": {
 					"Level": "Re-build Level: {0}",
 					"All": "{0}: {1} of {2}"

@@ -9,7 +9,7 @@ namespace TombIDE.Presentation.Shell.Commands;
 /// The command of the registry that a page answers (<see cref="Pages.IPageCommandSource"/>): it runs the page's command when the project in front shows a page that has it, and cannot run
 /// otherwise. The shell asks it to look again when the page changes.
 /// </summary>
-internal sealed class PageCommandRelay : ICommand
+internal sealed class PageCommandRelay : IWrappingCommand
 {
 	private readonly string _commandId;
 	private readonly Func<IPageCommandSource?> _findPage;
@@ -31,6 +31,9 @@ internal sealed class PageCommandRelay : ICommand
 	public event EventHandler? CanExecuteChanged;
 
 	/// <inheritdoc/>
+	public ICommand? Inner => Resolve();
+
+	/// <inheritdoc/>
 	public bool CanExecute(object? parameter)
 		=> Resolve()?.CanExecute(parameter) == true;
 
@@ -44,14 +47,13 @@ internal sealed class PageCommandRelay : ICommand
 	/// <summary>
 	/// Runs the command of the page and waits for the end of its work, also of the work that the command leaves running (<see cref="IPageCommandSource.GetStartedWork"/>).
 	/// </summary>
-	/// <returns>A task that ends with the work.</returns>
-	public async Task RunAsync()
+	/// <returns>Why the work was not done, or <see langword="null"/> when it was.</returns>
+	public async Task<ShellCommandStop?> RunAsync()
 	{
 		if (_findPage() is not { } page || page.FindCommand(_commandId) is not { } command)
-			return;
+			return ShellCommandStop.CannotRun;
 
-		await ShellCommand.RunAsync(command);
-		await page.GetStartedWork(_commandId);
+		return await ShellCommand.RunAsync(command) ?? await page.GetStartedWork(_commandId);
 	}
 
 	/// <summary>

@@ -3,13 +3,16 @@ using Nickelony.Toolkit.KeyBindings;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using TombIDE.Core.Build;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.ExtensionHosting;
 using TombIDE.Fixtures;
 using TombIDE.Hosting;
+using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
+using TombIDE.Presentation.Shell.Pages;
 using TombIDE.Studio;
 using TombIDE.Tests.Infrastructure;
 using TombLib.Extensions;
@@ -53,6 +56,16 @@ public class ShellCommandRunTests
 
 		WpfTestHost.Await(page.Loaded);
 		page.List.SelectedRow = page.List.Items[0];
+
+		return page;
+	}
+
+	private static GamePageViewModel OpenGame(ShellParts parts)
+	{
+		ProjectSessionViewModel session = WpfTestHost.Await(parts.OpenAsync("Verdant Temple", EngineIds.Trng));
+		var page = (GamePageViewModel)session.GetPage(ShellPageIds.Game)!;
+
+		WpfTestHost.Await(page.Loaded);
 
 		return page;
 	}
@@ -180,6 +193,118 @@ public class ShellCommandRunTests
 
 			return await commands.RunAsync(ShellCommandIds.LaunchGame);
 		}
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void ACommandOfTheGamePageEndsWithItsWork_AndTheNextOneRunsRightAfterIt() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+		using var host = new CommandHost();
+		GamePageViewModel page = OpenGame(parts);
+
+		_ = host.Register(new ShellCommandContributor(parts.Shell, parts.Text));
+
+		IProgramCommands commands = CreateCommands(parts, host);
+
+		parts.Dialogs.LauncherRenameAnswer = static dialog =>
+		{
+			dialog.Name = "Cool Game";
+
+			return true;
+		};
+
+		CommandOutcome rename = WpfTestHost.Await(commands.RunAsync(GameCommandIds.RenameLauncher));
+
+		Assert.AreEqual(CommandOutcomeKind.Done, rename.Kind, rename.Message);
+		Assert.AreEqual("Cool Game.exe", page.Project.LauncherFileName);
+		Assert.IsFalse(page.Busy.IsBusy);
+
+		CommandOutcome next = WpfTestHost.Await(commands.RunAsync(ShellCommandIds.ShowStartPage));
+
+		Assert.AreEqual(CommandOutcomeKind.Done, next.Kind, next.Message);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void AFailureOfACommandOfTheGamePageIsTheOutcome_AndNoBoxForTheUser() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+		using var host = new CommandHost();
+		int unhandled = 0;
+
+		_ = OpenGame(parts);
+		_ = host.Register(new ShellCommandContributor(parts.Shell, parts.Text));
+		parts.Dialogs.LauncherRenameAnswer = static _ => throw new InvalidOperationException("The dialog fails.");
+		Dispatcher.CurrentDispatcher.UnhandledException += Count;
+
+		try
+		{
+			CommandOutcome outcome = WpfTestHost.Await(CreateCommands(parts, host).RunAsync(GameCommandIds.RenameLauncher));
+
+			WpfTestHost.Flush();
+			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Failed, "The dialog fails."), outcome);
+			Assert.AreEqual(0, unhandled);
+		}
+		finally
+		{
+			Dispatcher.CurrentDispatcher.UnhandledException -= Count;
+		}
+
+		void Count(object sender, DispatcherUnhandledExceptionEventArgs e)
+		{
+			unhandled++;
+			e.Handled = true;
+		}
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void ABuildThatBuiltNotEveryLevelIsNotDone_AndTheUserIsToldNoMoreThanBefore() => WpfTestHost.Run(() =>
+	{
+		using var parts = new ShellParts(static self => self.StandardPages());
+		using var host = new CommandHost();
+		LevelManagerPageViewModel page = OpenLevels(parts);
+		var messages = new UnexpectedErrorReporterTests.HoldingMessages();
+		var ended = new List<CommandRunOutcome>();
+
+		_ = host.Register(new ShellCommandContributor(parts.Shell, parts.Text));
+		host.CommandRunCompleted += (_, e) => ended.Add(e.Result.Outcome);
+		new UnexpectedErrorReporter(messages, parts.Text, "log.txt").Follow(host);
+
+		IProgramCommands commands = CreateCommands(parts, host);
+
+		parts.Builder.Result = new BuildResult(BuildOutcome.LevelsFailed, 1, [], null);
+
+		foreach (string id in new[] { ShellCommandIds.LevelRebuild, ShellCommandIds.LevelRebuildAll })
+			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "TombIDE.Shell.LevelManager.Build.NotBuilt"), WpfTestHost.Await(commands.RunAsync(id)));
+
+		string status = parts.StatusBar.Message;
+
+		host.Start(ShellCommandIds.LevelRebuildAll);
+		WpfTestHost.WaitUntil(() => ended.Count == 1, "the run of the key ends");
+		Assert.AreEqual(CommandRunOutcome.Unavailable, ended.Single());
+		Assert.AreEqual(status, parts.StatusBar.Message);
+
+		// The same for a build that the user cancels, and one that ends because the project closes.
+		parts.Builder.Result = null;
+		parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		foreach (bool closes in new[] { false, true })
+		{
+			Task<CommandOutcome> build = commands.RunAsync(ShellCommandIds.LevelRebuildAll);
+
+			WpfTestHost.WaitUntil(() => page.Build.IsBuilding, "the build runs");
+
+			if (closes)
+				_ = parts.Shell.CloseSessionAsync(parts.Shell.ActiveSession!);
+			else
+				page.Build.CancelBuildCommand.Execute(null);
+
+			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Cancelled, "TombIDE.Shell.LevelManager.Build.Canceled"), WpfTestHost.Await(build));
+		}
+
+		Assert.AreEqual(0, messages.Shown.Count);
 	});
 
 	[TestMethod]

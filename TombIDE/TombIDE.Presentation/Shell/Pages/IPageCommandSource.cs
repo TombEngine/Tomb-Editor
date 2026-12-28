@@ -20,7 +20,9 @@ public interface IPageCommandSource
 	/// Gets the work that a command started and left running, so that the user can start more meanwhile, such as a build.
 	/// </summary>
 	/// <param name="commandId">The id of the command that has just run.</param>
-	/// <returns>A task that ends with that work; it is complete already for a command that leaves none.</returns>
-	Task GetStartedWork(string commandId)
-		=> Task.CompletedTask;
+	/// <returns>
+	/// A task that ends with that work; it is complete already for a command that leaves none. It gives why the work was not done, or <see langword="null"/> when it was.
+	/// </returns>
+	Task<Commands.ShellCommandStop?> GetStartedWork(string commandId)
+		=> Task.FromResult<Commands.ShellCommandStop?>(null);
 }

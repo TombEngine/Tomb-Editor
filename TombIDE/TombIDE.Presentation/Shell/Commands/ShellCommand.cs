@@ -21,20 +21,23 @@ public sealed record ShellCommand(string Id, string TitleKey, string Category, s
 	/// <summary>
 	/// Runs the command and waits for the end of its work, such as a build. A button that runs <see cref="Command"/> does not wait.
 	/// </summary>
-	/// <returns>A task that ends with the work and fails when the work fails. It is complete at once when the command cannot run now.</returns>
-	public Task RunAsync()
-		=> Command is PageCommandRelay relay ? relay.RunAsync() : RunAsync(Command);
+	/// <returns>Why the work was not done, or <see langword="null"/> when it was. The task fails when the work fails.</returns>
+	public Task<ShellCommandStop?> RunAsync()
+		=> RunAsync(Command);
 
-	internal static Task RunAsync(ICommand command)
+	internal static async Task<ShellCommandStop?> RunAsync(ICommand command)
 	{
 		if (!command.CanExecute(null))
-			return Task.CompletedTask;
+			return ShellCommandStop.CannotRun;
+
+		if (command is IWrappingCommand wrapper)
+			return await wrapper.RunAsync();
 
 		if (command is IAsyncRelayCommand work)
-			return work.ExecuteAsync(null);
+			await work.ExecuteAsync(null);
+		else
+			command.Execute(null);
 
-		command.Execute(null);
-
-		return Task.CompletedTask;
+		return null;
 	}
 }
