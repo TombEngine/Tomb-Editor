@@ -65,6 +65,24 @@ public sealed class SectorCopyTests
         Assert.AreEqual(string.Join(' ', s_someFaces), OrderOf(source.Clone()));
     }
 
+    // A copy of a sector of another level knows the area, but not the texture. It is no invisible face, and no face without a texture either.
+    [TestMethod]
+    public void TakingOverTheGeometry_KeepsTheTextureWhereTheNewOneIsUnknown_ButNotWhereThereIsNone()
+    {
+        Level level = CreateLevel();
+        Sector source = CreateSector(level, SectorFace.Floor);
+        Sector target = CreateSector(level, SectorFace.Floor, SectorFace.Ceiling, SectorFace.Wall_PositiveX_WS);
+        TextureArea floor = target.GetFaceTexture(SectorFace.Floor);
+
+        source.SetFaceTexture(SectorFace.Floor, source.GetFaceTexture(SectorFace.Floor) with { Texture = null });
+        source.SetFaceTexture(SectorFace.Wall_PositiveX_WS, TextureArea.Invisible);
+        target.ReplaceGeometry(level, source);
+
+        Assert.AreEqual(floor, target.GetFaceTexture(SectorFace.Floor));
+        Assert.AreEqual(TextureArea.None, target.GetFaceTexture(SectorFace.Ceiling));
+        Assert.AreEqual(TextureArea.Invisible, target.GetFaceTexture(SectorFace.Wall_PositiveX_WS));
+    }
+
     // Where a sector folds or has splits, the walls and the halves change places; after a whole turn, and after two mirrors, everything is back.
     [TestMethod]
     public void FourQuarterTurnsAndTwoMirrorsGiveASectorBack()

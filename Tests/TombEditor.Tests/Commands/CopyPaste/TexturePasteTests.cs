@@ -19,6 +19,7 @@ namespace TombEditor.Tests.Commands.CopyPaste;
 
 /// <summary>
 /// A paste of textures only: one undo step that changes the textures of the selected room and nothing else, also in its flip room and in another level, and a message about what was left out.
+/// Also what a paste of whole sectors does with textures that the level does not have.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -155,6 +156,46 @@ public sealed class TexturePasteTests
         Assert.AreEqual(hasTexture ? copied with { Texture = other.Settings.Textures[1] } : before, after);
         Assert.AreEqual(hasTexture, scenario.Workspace.Undo.UndoPossible);
         Assert.AreEqual(hasTexture ? "" : "Textured faces left out because the level does not have their textures: 2.", string.Join("|", messages.Select(static message => message.Text)));
+    }
+
+    // The paste of the whole sectors: a face whose new texture the level lacks, or whose picture was not loaded where it was copied, keeps its own. An undo brings back exactly what was there.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void APasteOfSectorsKeepsTheTexturesOfFacesWhoseNewOneIsUnknown(bool isLoaded)
+    {
+        using var scenario = new Scenario();
+        Sector source = scenario.Source.Sectors[3, 3];
+
+        if (!isLoaded)
+            source.SetFaceTexture(SectorFace.Floor, source.GetFaceTexture(SectorFace.Floor) with { Texture = new LevelTexture() });
+
+        source.SetFaceTexture(SectorFace.Ceiling, TextureArea.Invisible);
+        SectorsClipboardData copy = scenario.Copy(new RectangleInt2(3, 3, 3, 3));
+
+        Level other = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        var own = new PathTexture(other.Settings, "textures/other.png");
+        other.Settings.Textures.Add(own);
+
+        Room room = other.Rooms[0];
+        TextureArea floor = source.GetFaceTexture(SectorFace.Floor) with { Texture = own };
+        room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, floor);
+        room.Sectors[2, 2].SetFaceTexture(SectorFace.Ceiling, floor);
+        room.Rebuild(relight: false);
+        scenario.Workspace.Open(other);
+        Sector[] before = Snapshot(room);
+
+        scenario.Workspace.Selection.SelectRooms([room]);
+        scenario.Workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(2, 2, 2, 2) });
+        scenario.Workspace.Get<SectorClipboard>().Paste(copy);
+
+        Assert.AreEqual(source.Floor.Max, room.Sectors[2, 2].Floor.Max);
+        Assert.AreEqual(floor, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor));
+        Assert.AreEqual(TextureArea.Invisible, room.Sectors[2, 2].GetFaceTexture(SectorFace.Ceiling));
+        Assert.AreEqual(TextureArea.None, room.Sectors[2, 2].GetFaceTexture(SectorFace.Wall_PositiveX_QA));
+
+        scenario.Workspace.Undo.Undo();
+        AssertSame(before, room, "undo");
     }
 
     private static Sector[] Snapshot(Room room)

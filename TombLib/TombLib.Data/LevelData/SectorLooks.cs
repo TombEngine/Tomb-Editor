@@ -73,7 +73,7 @@ public sealed class SectorLooks
     /// Makes every face show what it shows in another sector, except that a face whose texture there is not available keeps its own. Unlike after <see cref="CopyFrom"/>, the faces that had a
     /// texture keep their places in the order.
     /// </summary>
-    /// <param name="source">The looks of the other sector.</param>
+    /// <param name="source">The looks of the other sector. A face without a texture there loses its own.</param>
     /// <param name="available">The textures that the faces may use, which are those of the level. The invisible texture is always available.</param>
     public void TakeOver(SectorLooks source, IEnumerable<Texture> available)
     {
@@ -81,7 +81,8 @@ public sealed class SectorLooks
         {
             TextureArea texture = source.GetTexture(face);
 
-            if (texture.TextureIsInvisible || available.Contains(texture.Texture))
+            // A face can also have an area of a texture that nobody knows. That is not the same as a face without a texture.
+            if (texture == TextureArea.None || texture.Texture is TextureInvisible || available.Contains(texture.Texture))
                 SetTexture(face, texture);
         }
     }

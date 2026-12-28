@@ -94,6 +94,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | Splitting an area out of the middle of a room left half of each diagonal step and diagonal wall there open in the old room | They become full walls, like the other sectors of the area |
 | behaves differently | A ghost block could be placed in a full wall, where it did nothing | A message says to make it a diagonal wall first. One that is there already keeps its offsets, shows only its marker and acts when the wall is removed |
 | fix | Walls behind a portal beside pasted sectors stayed as they were | They follow at once |
+| fix | Sectors pasted into a level that does not have their textures left the faces there without a texture | Each of these faces keeps the texture that it had |
 | fix | A wall of a sector could be drawn twice in one place, when an extra split was level with the floor (or the ceiling, or the split before it) and the floor of the next sector crossed it | It is drawn once, with the texture of the last of the level splits, which was the visible one in the 3D view before |
 | fix | With "Fix Texture Coordinates" on, a texture lay turned on some halves of diagonal steps, mostly after the step was turned, and on the half beside a triangular portal | It lies as on a whole square. Faces that already have the turned texture keep it until they are painted again |
 | fix | Rotating or mirroring a room turned the texture on the half beside a triangular portal wrongly | The texture goes with the room |

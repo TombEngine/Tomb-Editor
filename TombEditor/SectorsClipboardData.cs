@@ -18,6 +18,9 @@ namespace TombEditor
         // Stands for a face that is no half of a floor or a ceiling.
         private const byte NoHalf = byte.MaxValue;
 
+        // Stands for a texture without a file by which it could be found again, such as one whose picture could not be loaded.
+        private static readonly TextureArea s_unknownTexture = new() { TexCoord1 = Vector2.UnitX, TexCoord2 = Vector2.One, TexCoord3 = Vector2.UnitY };
+
         private readonly byte[] _data;
 
         // Which faces of the sectors are drawn, and how. That depends on the sectors beside them and on portals, which are not copied.
@@ -73,10 +76,12 @@ namespace TombEditor
                             {
                                 writer.Write((byte)texturePair.Key);
 
-                                writer.Write(texturePair.Value.Texture.Image.FileName ?? string.Empty);
-                                writer.Write(texturePair.Value.TextureIsInvisible);
+                                string fileName = texturePair.Value.Texture?.Image.FileName ?? string.Empty;
 
-                                if (string.IsNullOrEmpty(texturePair.Value.Texture.Image.FileName))
+                                writer.Write(fileName);
+                                writer.Write(texturePair.Value.Texture is TextureInvisible);
+
+                                if (fileName.Length == 0)
                                     continue;
 
                                 writer.Write(texturePair.Value.TexCoord0.X);
@@ -134,7 +139,10 @@ namespace TombEditor
         }
 
         /// <summary>Makes the copied sectors anew.</summary>
-        /// <param name="textures">The textures of the level that gets the sectors, in which the ones of the faces are looked up by their file.</param>
+        /// <param name="textures">
+        /// The textures of the level that gets the sectors, in which the ones of the faces are looked up by their file. A face whose texture is not among them has an area without a
+        /// <see cref="TextureArea.Texture"/>.
+        /// </param>
         /// <returns>The sectors.</returns>
         public Sector[,] GetSectors(IReadOnlyList<LevelTexture> textures)
         {
@@ -182,7 +190,7 @@ namespace TombEditor
 
                                 if (string.IsNullOrEmpty(textureFileName))
                                 {
-                                    b.SetFaceTexture(face, isInvisible ? TextureArea.Invisible : TextureArea.None);
+                                    b.SetFaceTexture(face, isInvisible ? TextureArea.Invisible : s_unknownTexture);
                                     continue;
                                 }
 
