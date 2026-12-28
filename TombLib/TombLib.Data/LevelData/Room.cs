@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.Lighting;
 using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
@@ -145,6 +146,12 @@ namespace TombLib.LevelData
         /// Gets the faces that are seen. Code that shows, picks, textures, lights, exports, counts or compiles faces reads them. They are those of <see cref="Plain"/>.
         /// </summary>
         public RoomFaces Drawn => Plain;
+
+        /// <summary>
+        /// Gets the faces that extensions added to the sectors, or <see langword="null"/> when no sector has any. They are drawn too, some of them instead of a face of <see cref="Drawn"/>
+        /// (<see cref="AddedRoomFaces.Covers"/>), and never collide.
+        /// </summary>
+        public AddedRoomFaces? Added { get; private set; }
 
         /// <summary>
         /// Gets what bakes the lights of the room into the colors of <see cref="Drawn"/>.
@@ -508,6 +515,7 @@ namespace TombLib.LevelData
         {
             new RoomFaceBuilder(Plain).Build(this);
             DefaultTextures.Fill(this);
+            BuildAddedFaces();
             InvalidateLighting();
 
             if (relight)
@@ -519,14 +527,22 @@ namespace TombLib.LevelData
         public void BuildGeometry(bool useLegacyCode = false)
         {
             new RoomFaceBuilder(Plain).Build(this, useLegacyCode);
+            BuildAddedFaces();
             InvalidateLighting();
         }
 
         public void RebuildLighting(bool highQualityLighting)
         {
             RoomLight.Relight(this, highQualityLighting);
+
+            if (Added is not null)
+                AddedFaceLight.Relight(this, Added, highQualityLighting);
+
             PendingRelight = false;
         }
+
+        private void BuildAddedFaces()
+            => Added = AddedRoomFaceBuilder.Build(this);
 
         public void InvalidateLighting()
         {

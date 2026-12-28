@@ -16,6 +16,7 @@ public class RoomStructureSnapshotTests
     {
         AssertFields(typeof(Room),
         [
+            "Room.Added: Skipped",
             "Room.AlternateBaseRoom: Reference",
             "Room.AlternateGroup: Value",
             "Room.AlternateRoom: Reference",

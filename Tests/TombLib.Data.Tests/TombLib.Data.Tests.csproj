@@ -14,6 +14,7 @@
   <!-- The characterization kit shared with the other test projects: the fixture level and its builder, the fixture wad, the text dumps, the image corpus and the
        golden files. -->
   <ItemGroup>
+    <Compile Include="..\Shared\Characterization\AddedFaceCopies.cs" Link="Shared\Characterization\AddedFaceCopies.cs" />
     <Compile Include="..\Shared\Characterization\CatalogSetup.cs" Link="Shared\Characterization\CatalogSetup.cs" />
     <Compile Include="..\Shared\Characterization\ChunkTreeDump.cs" Link="Shared\Characterization\ChunkTreeDump.cs" />
     <Compile Include="..\Shared\Characterization\CollectingProgressReporter.cs" Link="Shared\Characterization\CollectingProgressReporter.cs" />

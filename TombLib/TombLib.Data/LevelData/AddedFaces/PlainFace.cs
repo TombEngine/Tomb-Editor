@@ -154,6 +154,21 @@ internal sealed class PlainFace
         return new PlainPoint(best.Face, best.FirstVertex, bestWeights, IsOnBorder(best, bestWeights));
     }
 
+    /// <summary>Gets a place as seen from one of the faces, on which it does not have to be.</summary>
+    /// <param name="corner">The corner at the place.</param>
+    /// <param name="face">One of <see cref="Faces"/>.</param>
+    /// <returns>A triangle of the face and the shares of its vertices, which can be negative or more than one.</returns>
+    public PlainPoint Locate(in AddedFaceCorner corner, in RoomFace face)
+    {
+        foreach (Triangle triangle in _triangles)
+        {
+            if (triangle.Face == face)
+                return new PlainPoint(face, triangle.FirstVertex, triangle.GetWeights(ToFlat(corner)), IsOnBorder: false);
+        }
+
+        throw new ArgumentException($"The face {face.Id} is not one of these.", nameof(face));
+    }
+
     private static float Lowest(Vector3 weights)
         => float.Min(weights.X, float.Min(weights.Y, weights.Z));
 

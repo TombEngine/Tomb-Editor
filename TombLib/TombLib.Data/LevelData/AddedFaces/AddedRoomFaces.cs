@@ -1,0 +1,139 @@
+#nullable enable
+
+using System.Collections.Generic;
+using System.Numerics;
+using TombLib.Utils;
+
+namespace TombLib.LevelData.AddedFaces;
+
+/// <summary>
+/// The faces that extensions added to the sectors of a room, as they are drawn with the shape and the light that the room has now. They never collide.
+/// </summary>
+/// <remarks>A group whose face of the sector is not there at the moment, or does not have all of its places, is not in the list; it stays with its sector. A rebuild of the room makes a new list.</remarks>
+public sealed class AddedRoomFaces
+{
+    private readonly RoomFaces _plain;
+    private readonly List<AddedRoomFace> _faces;
+    private readonly List<AddedRoomCorner> _corners;
+    private readonly HashSet<FaceId> _covered;
+
+    private Vector3[] _colors;
+
+    internal AddedRoomFaces(RoomFaces plain, List<AddedRoomFace> faces, List<AddedRoomCorner> corners, HashSet<FaceId> covered)
+    {
+        _plain = plain;
+        _faces = faces;
+        _corners = corners;
+        _covered = covered;
+        _colors = new Vector3[corners.Count];
+    }
+
+    /// <summary>Gets the triangles and quads. A quad that is bent is two triangles.</summary>
+    public IReadOnlyList<AddedRoomFace> Faces => _faces;
+
+    /// <summary>Gets the corners of the faces, clockwise as seen from the side that is drawn.</summary>
+    public IReadOnlyList<AddedRoomCorner> Corners => _corners;
+
+    /// <summary>Gets the color of every corner. New light is a new list.</summary>
+    public IReadOnlyList<Vector3> Colors => _colors;
+
+    /// <summary>Tells whether added faces are drawn instead of a face of a sector.</summary>
+    /// <param name="face">The face of the sector.</param>
+    /// <returns><see langword="true"/> when the face is not drawn.</returns>
+    public bool Covers(FaceId face)
+        => _covered.Contains(face);
+
+    /// <summary>Gets the texture of a face: its own one, or the part that the face of the sector shows at this place now.</summary>
+    /// <param name="face">The face.</param>
+    /// <returns>The texture with a coordinate for each corner; the last one of a triangle is the same as the third.</returns>
+    public TextureArea TextureOf(in AddedRoomFace face)
+    {
+        TextureArea own = face.Group.GetTexture(face.Number);
+        TextureArea texture = own;
+        PlainTexture? plain = null;
+
+        if (own == TextureArea.None)
+        {
+            if (!_plain.TryGet(face.Plain, out RoomFace plainFace))
+                return TextureArea.None;
+
+            texture = _plain.TextureOf(plainFace);
+
+            if (texture.Texture is null)
+                return TextureArea.None;
+
+            plain = PlainTexture.Of(_plain, plainFace);
+        }
+
+        // The packers keep the whole texture of a face together, so the parts of it share one place in the level and have no seams.
+        if (texture.ParentArea == Rectangle2.Zero)
+            texture.ParentArea = plain?.Area ?? texture.GetRect(face.Group.Faces[face.Number].CornerCount == 3);
+
+        texture.TexCoord0 = GetCoordinate(face.FirstCorner);
+        texture.TexCoord1 = GetCoordinate(face.FirstCorner + 1);
+        texture.TexCoord2 = GetCoordinate(face.FirstCorner + 2);
+        texture.TexCoord3 = face.CornerCount == 4 ? GetCoordinate(face.FirstCorner + 3) : texture.TexCoord2;
+
+        return texture;
+
+        Vector2 GetCoordinate(int number)
+        {
+            AddedRoomCorner corner = _corners[number];
+            return plain?.GetCoordinate(corner.TexturePlace) ?? own.GetTexCoord(corner.Number);
+        }
+    }
+
+    internal void SetColors(Vector3[] colors)
+        => _colors = colors;
+
+    // A corner that is not on the plain face whose texture is shown stays inside of the area of that texture.
+    private readonly record struct PlainTexture(RoomFaces Plain, Rectangle2 Area)
+    {
+        public static PlainTexture Of(RoomFaces plain, in RoomFace face)
+        {
+            Vector2 start = plain.TextureCoordinates[face.FirstVertex];
+            Vector2 end = start;
+
+            for (int vertex = face.FirstVertex + 1; vertex < face.FirstVertex + face.VertexCount; vertex++)
+            {
+                start = Vector2.Min(start, plain.TextureCoordinates[vertex]);
+                end = Vector2.Max(end, plain.TextureCoordinates[vertex]);
+            }
+
+            return new PlainTexture(plain, new Rectangle2(start, end));
+        }
+
+        public Vector2 GetCoordinate(PlainPoint place)
+            => Vector2.Clamp(place.Mix(Plain.TextureCoordinates), Area.Start, Area.End);
+    }
+}
+
+/// <summary>A triangle or a quad of the added faces of a room.</summary>
+/// <param name="Sector">The sector that it belongs to.</param>
+/// <param name="Group">The group that it belongs to.</param>
+/// <param name="Number">Its number in the group.</param>
+/// <param name="Plain">The face of the sector whose texture it shows when it has none of its own.</param>
+/// <param name="FirstCorner">Its first corner in <see cref="AddedRoomFaces.Corners"/>.</param>
+/// <param name="CornerCount">The number of its corners, three or four.</param>
+public readonly record struct AddedRoomFace(VectorInt2 Sector, AddedFaceGroup Group, int Number, FaceId Plain, int FirstCorner, int CornerCount);
+
+/// <summary>A corner of an added face of a room.</summary>
+/// <param name="Position">The position in the room.</param>
+/// <param name="Normal">The normal, which corners of smooth groups at one position share.</param>
+public readonly record struct AddedRoomCorner(Vector3 Position, Vector3 Normal)
+{
+    /// <summary>Gets the number of the corner in the face as the group has it.</summary>
+    internal byte Number { get; init; }
+
+    /// <summary>Gets the color of the group for the corner.</summary>
+    internal Vector3 OwnColor { get; init; }
+
+    /// <summary>Gets whether the corner is on the outer edge of the face of the sector, where it meets the neighbors.</summary>
+    internal bool IsOnBorder { get; init; }
+
+    /// <summary>Gets the place on the face of the sector.</summary>
+    internal PlainPoint Place { get; init; }
+
+    /// <summary>Gets the place in the texture of the face of the sector.</summary>
+    internal PlainPoint TexturePlace { get; init; }
+}
