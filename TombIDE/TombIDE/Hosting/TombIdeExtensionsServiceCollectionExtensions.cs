@@ -42,11 +42,11 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.TryAddSingleton(provider => new ExtensionEnvironment(
 			SuiteUserData.TombIDE, "TombIDE", GetExtensionsFolder(environment), GetDataFolder(environment), static () => AppLocalization.Instance.LanguageTag)
 		{
-			ProgramLibrary = typeof(IOpenProject).Assembly,
+			ProgramLibrary = typeof(IOpenProjects).Assembly,
 			OffersCommand = id => provider.GetRequiredService<ShellViewModel>().Commands.Find(id) is not null
 		});
-		services.AddSingleton<IOpenProject, OpenProject>();
-		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenProject>()));
+		services.AddSingleton<IOpenProjects, OpenProjects>();
+		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenProjects>()));
 		services.AddSingleton<IExtensionMessages, TombIdeExtensionMessages>();
 		services.AddSingleton<TombIdeExtensionSettings>();
 		services.AddSingleton<IExtensionSettings>(static provider => provider.GetRequiredService<TombIdeExtensionSettings>());

@@ -497,19 +497,27 @@ public class TombIdeExtensionTests
 	public void AnExtensionLearnsTheProjectInFront() => WpfTestHost.Run(() =>
 	{
 		using var parts = new ShellParts();
-		IOpenProject project = new OpenProject(parts.Shell);
+		IOpenProjects projects = new OpenProjects(parts.Shell);
 
-		Assert.IsNull(project.FileName, "The start page is in front.");
+		Assert.IsNull(projects.Front, "The start page is in front.");
 
 		ProjectSessionViewModel first = WpfTestHost.Await(parts.OpenAsync("First"));
 		ProjectSessionViewModel second = WpfTestHost.Await(parts.OpenAsync("Second"));
 
-		Assert.AreEqual(second.ProjectFile, project.FileName);
+		Assert.AreEqual(second.ProjectFile, projects.Front?.FileName);
 		parts.Shell.SwitchTo(first);
-		Assert.AreEqual(first.ProjectFile, project.FileName);
-		StringAssert.EndsWith(project.FileName, ".trproj");
+
+		GameProject front = projects.Front!;
+		Core.Projects.Project project = first.Session.Project;
+
+		Assert.AreEqual((first.ProjectFile, "First", project.Engine.Id, first.Root), (front.FileName, front.Name, front.EngineId, front.Folder));
+		Assert.AreEqual((project.EngineRoot, project.LevelsDirectory, project.ScriptDirectory), (front.EngineFolder, front.LevelsFolder, front.ScriptFolder));
+		StringAssert.EndsWith(front.FileName, ".trproj");
+
 		parts.Shell.ShowStartPage();
-		Assert.IsNull(project.FileName);
+		Assert.IsNull(projects.Front);
+		parts.Shell.SwitchTo(first);
+		Assert.AreEqual(front, projects.Front, "The same project, and nothing in it changed.");
 	});
 
 	[TestMethod]
