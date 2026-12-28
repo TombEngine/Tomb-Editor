@@ -319,6 +319,7 @@ internal static class JoinedRoomEdits
 
             var builder = new LevelBuilder(game);
             Level = builder.Level;
+            DefaultPathSeparators.Pin(Level.Settings, '/');
 
             Middle = Create("Middle", x: 10, height: 0);
             Beside = Create("Beside", x: 10 + Size - 2, height: _random.Next(-2, 3) * Click);
