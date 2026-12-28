@@ -954,6 +954,8 @@ public sealed class ViewportGestureTests
         // As when the next level is opened with a key while the menu of a sector is still the last one.
         public void LeaveMenuOpen()
         {
+            Workspace.Get<RoomNavigation>().SelectRoom(_handles.Hall);
+            LookAt(_handles.Hall);
             Press(RightDown, 2, At(3, 3), RightUp);
             SurfaceRig.PumpUntilIdle();
             Assert.IsNotNull(_menu.GetValue(_panel));
