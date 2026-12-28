@@ -125,7 +125,9 @@ internal partial class Panel3D
     private void OnRoomSectorPropertiesChanged(Room room)
     {
         _visibility.InvalidatePortals();
-        InvalidateRoom(room);
+
+        // Lara falls through a floor portal where the two sides fit, so a ghost block below it changes the arrows and marks of the room above.
+        InvalidateRoomAndNeighbours(room);
         RedrawLevel();
     }
 

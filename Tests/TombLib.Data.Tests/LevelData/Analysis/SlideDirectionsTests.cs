@@ -266,6 +266,29 @@ public class SlideDirectionsTests
         }
     }
 
+    // Why the 3D view renews the rooms beyond the portals of a room together with it.
+    [TestMethod]
+    public void AGhostBlockInTheRoomBelowClosesASlopedPortal()
+    {
+        foreach (EngineSpec engine in EngineSpec.All)
+        {
+            var builder = new LevelBuilder(engine.Version);
+            RoomBuilder above = builder.AddRoom("Above", 6, 6);
+            RoomBuilder below = builder.AddRoom("Below", 6, 6, new VectorInt3(0, -Room.DefaultHeight, 0));
+            above.Portal(new RectangleInt2(X, Z, X, Z), PortalDirection.Floor, below.Room, PortalOpacity.TraversableFaces);
+            SetFloor(above, 4, 0);
+            below.CeilingCorners(X, Z, xnZp: Room.DefaultHeight, xpZp: Room.DefaultHeight + (4 * Click), xpZn: Room.DefaultHeight + (4 * Click), xnZn: Room.DefaultHeight);
+            builder.Build();
+
+            Assert.AreEqual(Direction.None, Slides(above)[0], $"{engine.Name}: open");
+
+            var lowered = new SectorSurface();
+            lowered.SetHeight(-Click);
+            below.GhostBlock(X, Z, default, lowered);
+            Assert.AreEqual(Direction.NegativeX, Slides(above)[0], $"{engine.Name}: closed");
+        }
+    }
+
     [TestMethod]
     [DynamicData(nameof(ClassicEngines))]
     [DataRow(TRVersion.Game.TombEngine)]
