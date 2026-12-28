@@ -462,8 +462,10 @@ public class SoundToolCatalogExtensionTests
                 if (shown.Count == 0)
                     shown = Listen(host);
 
-                Menu(host).Items.OfType<MenuItem>().Single().Command.Execute(null);
-                WaitUntil(() => shown.Count == count);
+                // The command cannot start again before its run has ended, which is later than its last message.
+                Task run = host.Host.RunAsync(new CommandRunRequest("extension.test.quiet.quiet"));
+
+                WaitUntil(() => run.IsCompleted && shown.Count == count);
             }
         });
 
