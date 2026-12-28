@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using TombLib.IO;
 using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -39,6 +40,11 @@ namespace TombLib.LevelData
         /// What the loader changed in this level because the version that saved it used it differently, as a text for the user, or <see langword="null"/> when it changed nothing.
         /// </summary>
         public string? RepairMessage { get; set; }
+
+        /// <summary>
+        /// What extensions keep in the level file, also those that are not installed. It belongs to the file and not to a room or an object.
+        /// </summary>
+        public ExtensionParts ExtensionParts { get; set; } = ExtensionParts.None;
 #nullable restore
 
         public List<Room> ExistingRooms => Rooms.Where(r => r != null).ToList();
@@ -285,12 +291,15 @@ namespace TombLib.LevelData
 
         /// <summary>
         /// Points the triggers of every room that hold one of the given rooms through their target, timer or extra at the room that replaces
-        /// it: a room that is merged into another one, or a room that a rotation or mirror replaces with a new instance. Returns the rooms that
-        /// hold a trigger that changed.
+        /// it: a room that is merged into another one, or a room that a rotation or mirror replaces with a new instance. What the extensions keep
+        /// follows too. Returns the rooms that hold a trigger that changed.
         /// </summary>
         public List<Room> ReplaceRoomReferences(IReadOnlyDictionary<Room, Room> replacements)
         {
             var changed = new HashSet<Room>();
+
+            foreach (var (old, current) in replacements)
+                ExtensionParts = ExtensionParts.Follow(old, current);
 
             foreach (var room in Rooms)
             {

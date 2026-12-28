@@ -35,6 +35,7 @@ public sealed class LegacyUndoTexts
         ["NoEditor"] = "No level is open.",
         ["Cleared"] = "the undo list was cleared",
         ["RunOpen"] = "Undo and redo are unavailable while a command is running.",
+        ["StepHeld"] = "Undo and redo are unavailable while the tool '{0}' is working. Escape in the 3D view cancels it.",
         ["CounterFailed"] = "The step was removed from the undo history because it cannot be played back: {0}",
         ["CheckFailed"] = "The step was removed from the undo history because it could not be checked against the level: {0}",
         ["HistoryEnded"] = "The undo history was cleared because a step could not be played back: {0}"

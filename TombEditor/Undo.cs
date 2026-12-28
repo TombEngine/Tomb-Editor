@@ -352,7 +352,10 @@ namespace TombEditor
             UndoAction = () =>
             {
                 bool rebuildLighting = Room.Properties.AmbientLight != Properties.AmbientLight;
-                Room.Properties = Properties;
+
+                // Into the object of the room, because the undo of a room structure step puts that object back into the rooms around the changed ones, without its values.
+                Room.Properties.CopyFrom(Properties);
+
                 if (rebuildLighting)
                     parent.Lighting.UpdateRoom(Room);
                 Parent.Document.AnnounceRoomPropertiesChange(Room);
@@ -869,10 +872,15 @@ namespace TombEditor
 
         /// <summary>
         /// Blocks undo and redo until the returned token is disposed, for a modeless editor that keeps a copy of the state it edits.
-        /// Disposing the token again does nothing. While blocked, undo and redo only tell the user why they do nothing.
+        /// Disposing the token again does nothing. While blocked, undo and redo only tell the user why they do nothing. Work that could still be cancelled as a whole ends its step before, because
+        /// the cancel would be an undo.
         /// </summary>
         public IDisposable BlockUndo(string reason)
-            => _blocks.Block(reason);
+        {
+            Bridge.ReleaseHeld();
+
+            return _blocks.Block(reason);
+        }
 
         /// <inheritdoc/>
         /// <remarks>False while undo is blocked, so the buttons and menu items of undo are disabled.</remarks>

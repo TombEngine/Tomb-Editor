@@ -244,7 +244,7 @@ internal sealed class AgentFileCommands(
 			throw new CommandInvalidArgumentsException($"maxLines must be from 1 to {MaxReadLines}.");
 
 		string path = writer.Resolve(arguments.Path);
-		StudioFileText file = await writer.ReadAsync(path, cancellationToken).ConfigureAwait(true);
+		ScriptFileText file = await writer.ReadAsync(path, cancellationToken).ConfigureAwait(true);
 		TextPage page = TextPages.Read(file.Text, arguments.StartLine, arguments.MaxLines, MaxReadCharacters);
 
 		return new ReadFileResult(

@@ -4,6 +4,8 @@ using System.Linq;
 using TombEditor.Commands;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.ExtensionHosting;
+using TombEditor.Modes;
 using TombEditor.Settings;
 using TombLib.Extensions.Hosting;
 
@@ -27,7 +29,9 @@ internal sealed class ExtensionStateNotices(ExtensionCommands commands, CommandS
         messages.For(this)
             .On<LevelOpenedMessage>(static (notices, _) => notices.Notify())
             .On<UnsavedChangesChangedMessage>(static (notices, _) => notices.Notify())
-            .On<SettingsAppliedMessage>(static (notices, _) => notices.Notify());
+            .On<SettingsAppliedMessage>(static (notices, _) => notices.Notify())
+            .On<ToolChangedMessage>(static (notices, _) => notices.NotifyTools())
+            .On<ModeChangedMessage>(static (notices, _) => notices.NotifyTools());
     }
 
     /// <summary>Stops to listen.</summary>
@@ -39,4 +43,7 @@ internal sealed class ExtensionStateNotices(ExtensionCommands commands, CommandS
 
     private void Notify()
         => relay.Notify(commands.All.Select(static entry => entry.Id));
+
+    private void NotifyTools()
+        => relay.Notify(commands.All.Where(static entry => LevelTools.IsTool(entry.Command)).Select(static entry => entry.Id));
 }

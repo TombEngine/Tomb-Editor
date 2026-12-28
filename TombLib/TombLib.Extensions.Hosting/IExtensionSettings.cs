@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -8,6 +9,9 @@ namespace TombLib.Extensions.Hosting;
 /// </summary>
 public interface IExtensionSettings
 {
+    /// <summary>Raised after <see cref="Options"/> has new values, on any thread. It can also be raised when all values are the same.</summary>
+    event Action? OptionsChanged;
+
     /// <summary>Gets the ids of the extensions that the user turned on.</summary>
     IReadOnlyList<string> TurnedOn { get; }
 

@@ -36,4 +36,10 @@ public sealed record LevelFile(LevelFileKind Kind, string FileName)
 {
     /// <summary>Gets why the editor could not load the file, or <see langword="null"/> when it did or never loads this kind.</summary>
     public string? Problem { get; init; }
+
+    /// <summary>Gets the width of a picture with textures in pixels, or <see langword="null"/> for another file or one that could not be loaded.</summary>
+    public int? Width { get; init; }
+
+    /// <summary>Gets the height of a picture with textures in pixels, or <see langword="null"/> for another file or one that could not be loaded.</summary>
+    public int? Height { get; init; }
 }

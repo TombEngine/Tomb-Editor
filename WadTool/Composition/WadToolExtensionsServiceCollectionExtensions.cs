@@ -25,7 +25,7 @@ public static class WadToolExtensionsServiceCollectionExtensions
     /// </summary>
     /// <param name="services">The service collection, with the workspace of the open wads, the settings session, the notifications, the command host and the contributors of the commands.</param>
     /// <returns>The service collection.</returns>
-    /// <remarks>A command gets the key that its extension would like only when WadTool has not given it to a command of its own, and when the user does not need it to type (<see cref="WadToolKeys.CanBeKeyOfExtension"/>).</remarks>
+    /// <remarks>A command gets the key that its extension would like only when WadTool has not given it to a command of its own, and when the user does not need it to type (<see cref="TextFieldKeys.LeaveFree"/>).</remarks>
     public static IServiceCollection AddWadToolExtensions(this IServiceCollection services)
     {
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
@@ -40,6 +40,7 @@ public static class WadToolExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IWadModels, WadModels>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IWadModels>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IWadEdits>(extension => ActivatorUtilities.CreateInstance<WadEdits>(provider, extension)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach<IOwnWadData>(extension => ActivatorUtilities.CreateInstance<OwnWadData>(provider, extension)));
         services.TryAddSingleton<IExtensionMessages, WadToolExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, WadToolExtensionSettings>();
         services.TryAddSingleton<IProgramActivity, WadActivity>();
@@ -47,7 +48,7 @@ public static class WadToolExtensionsServiceCollectionExtensions
         services.AddExtensionHosting();
         services.AddGameDataForExtensions();
         services.AddExtensionCommands(static provider =>
-            [provider.GetRequiredService<WadToolCommandContributor>(), provider.GetRequiredService<WadToolUndoContributor>()], WadToolKeys.CanBeKeyOfExtension);
+            [provider.GetRequiredService<WadToolCommandContributor>(), provider.GetRequiredService<WadToolUndoContributor>()], TextFieldKeys.LeaveFree);
         services.AddExtensionSurfaces();
         services.AddExtensionsMenu();
 

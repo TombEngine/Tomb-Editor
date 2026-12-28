@@ -80,6 +80,29 @@ namespace TombLib.LevelData
             result.Tags = new List<string>(Tags);
             return result;
         }
+
+        /// <summary>Takes over all values of other properties. The tags are a list of its own.</summary>
+        /// <param name="source">The properties to copy.</param>
+        public void CopyFrom(RoomProperties source)
+        {
+            AmbientLight = source.AmbientLight;
+            Type = source.Type;
+            TypeStrength = source.TypeStrength;
+            LightEffect = source.LightEffect;
+            LightEffectStrength = source.LightEffectStrength;
+            LightInterpolationMode = source.LightInterpolationMode;
+            FlagDamage = source.FlagDamage;
+            FlagCold = source.FlagCold;
+            FlagHorizon = source.FlagHorizon;
+            FlagOutside = source.FlagOutside;
+            FlagExcludeFromPathFinding = source.FlagExcludeFromPathFinding;
+            FlagNoLensflare = source.FlagNoLensflare;
+            FlagNoCaustics = source.FlagNoCaustics;
+            Reverberation = source.Reverberation;
+            Locked = source.Locked;
+            Hidden = source.Hidden;
+            Tags = new List<string>(source.Tags);
+        }
     }
 
     public enum RoundingMethod
@@ -719,36 +742,46 @@ namespace TombLib.LevelData
         public IEnumerable<ObjectInstance> AddObject(Level level, ObjectInstance instance)
         {
             // Add portals and opposite portals
-            var portal = instance as PortalInstance;
-            if (portal != null)
-            {
-                RectangleInt2 oppositeArea = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + (SectorPos - portal.AdjoiningRoom.SectorPos);
-                var oppositePortal = new PortalInstance(oppositeArea, PortalInstance.GetOppositeDirection(portal.Direction), this);
-
-                // Add portals
-                var addedObjects = new List<ObjectInstance>();
-                try
-                {
-                    addedObjects.Add(AddObjectAndSingularPortal(level, portal));
-                    if (AlternateOpposite != null)
-                        addedObjects.Add(AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)portal.Clone()));
-
-                    addedObjects.Add(portal.AdjoiningRoom.AddObjectAndSingularPortal(level, oppositePortal));
-                    if (portal.AdjoiningRoom.AlternateOpposite != null)
-                        addedObjects.Add(portal.AdjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)oppositePortal.Clone()));
-                }
-                catch
-                {
-                    foreach (ObjectInstance instanceToRemove in addedObjects)
-                        instanceToRemove.Room.RemoveObjectAndSingularPortal(level, instanceToRemove);
-                    throw;
-                }
-                return addedObjects;
-            }
+            if (instance is PortalInstance portal)
+                return AddPortals(level, portal, new PortalInstance(portal.Area, PortalInstance.GetOppositeDirection(portal.Direction), this));
 
             // Add normal object
             AddObjectAndSingularPortal(level, instance);
             return new[] { instance };
+        }
+
+        /// <summary>
+        /// Adds a portal with the one on its other side, and copies of both to the flip rooms of the two rooms. When one of them has no place, none is added.
+        /// </summary>
+        /// <param name="level">The level of the room.</param>
+        /// <param name="portal">The portal of this room, with its sectors.</param>
+        /// <param name="oppositePortal">The portal of the room behind it, which gets its sectors here.</param>
+        /// <returns>The portals that were added.</returns>
+        public IReadOnlyList<ObjectInstance> AddPortals(Level level, PortalInstance portal, PortalInstance oppositePortal)
+        {
+            Room adjoiningRoom = portal.AdjoiningRoom;
+
+            oppositePortal.Area = PortalInstance.GetOppositePortalArea(portal.Direction, portal.Area) + (SectorPos - adjoiningRoom.SectorPos);
+
+            var addedObjects = new List<ObjectInstance>();
+            try
+            {
+                addedObjects.Add(AddObjectAndSingularPortal(level, portal));
+                if (AlternateOpposite != null)
+                    addedObjects.Add(AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)portal.Clone()));
+
+                addedObjects.Add(adjoiningRoom.AddObjectAndSingularPortal(level, oppositePortal));
+                if (adjoiningRoom.AlternateOpposite != null)
+                    addedObjects.Add(adjoiningRoom.AlternateOpposite.AddObjectAndSingularPortal(level, (PortalInstance)oppositePortal.Clone()));
+            }
+            catch
+            {
+                foreach (ObjectInstance instanceToRemove in addedObjects)
+                    instanceToRemove.Room.RemoveObjectAndSingularPortal(level, instanceToRemove);
+                throw;
+            }
+
+            return addedObjects;
         }
 
         public IEnumerable<ObjectInstance> RemoveObjectAndKeepAlive(Level level, ObjectInstance instance)
@@ -791,52 +824,42 @@ namespace TombLib.LevelData
             AddObject(level, instance);
         }
 
+        /// <summary>
+        /// Builds the geometry of this room and of the rooms that a change of its sectors reaches (<see cref="GetRoomsReachedFrom"/>).
+        /// </summary>
+        /// <param name="area">The bounds of the sectors that changed.</param>
+        /// <param name="relight">Whether to light the rooms now.</param>
+        /// <param name="highQualityLighting">Whether that light is one of high quality.</param>
         public void SmartBuildGeometry(RectangleInt2 area, bool relight, bool highQualityLighting = false)
-        {
-            area = area.Inflate(1); // Add margin
+            => Parallel.ForEach(GetRoomsReachedFrom(area), room => room.Rebuild(relight, highQualityLighting));
 
-            // Update adjoining rooms
-            var roomsToProcess = new List<Room> { this };
-            var areaToProcess = new List<RectangleInt2> { area };
-            foreach (var portal in Portals)
+        /// <summary>
+        /// Gets the rooms whose geometry a change of sectors reaches: this one, those behind the portals in and beside the sectors, and the flip rooms of both.
+        /// </summary>
+        /// <param name="area">The bounds of the sectors that changed.</param>
+        /// <returns>The rooms, each once and this one first.</returns>
+        public IReadOnlyList<Room> GetRoomsReachedFrom(RectangleInt2 area)
+        {
+            area = area.Inflate(1); // The walls of the sectors beside them change too.
+
+            List<Room> rooms = [this];
+
+            foreach (PortalInstance portal in Portals)
             {
                 if (!portal.Area.Intersects(area))
-                    continue; // This portal is irrelavant since no changes happend in its area
+                    continue;
 
-                RectangleInt2 portalArea = portal.Area.Intersect(area);
-                RectangleInt2 otherRoomPortalArea = PortalInstance.GetOppositePortalArea(portal.Direction, portalArea) + (SectorPos - portal.AdjoiningRoom.SectorPos);
-
-                // Find all related rooms or alternate rooms around the portals
-                foreach (var roomPairs in PortalConnections.GetPossibleAlternateRoomPairs(this, portal.AdjoiningRoom))
+                foreach (KeyValuePair<Room, Room> pair in PortalConnections.GetPossibleAlternateRoomPairs(this, portal.AdjoiningRoom))
                 {
-                    // Add itself if necessary
-                    int thisRoomIndex = roomsToProcess.IndexOf(roomPairs.Key);
-                    if (thisRoomIndex == -1)
+                    foreach (Room room in (ReadOnlySpan<Room>)[pair.Key, pair.Value])
                     {
-                        roomsToProcess.Add(roomPairs.Key);
-                        areaToProcess.Add(area);
+                        if (!rooms.Contains(room))
+                            rooms.Add(room);
                     }
-                    else
-                        areaToProcess[thisRoomIndex] = areaToProcess[thisRoomIndex].Union(area);
-
-                    // Add other if necessary
-                    int adjoiningRoomIndex = roomsToProcess.IndexOf(roomPairs.Value);
-                    if (adjoiningRoomIndex == -1)
-                    {
-                        roomsToProcess.Add(roomPairs.Value);
-                        areaToProcess.Add(otherRoomPortalArea);
-                    }
-                    else
-                        areaToProcess[adjoiningRoomIndex] = areaToProcess[adjoiningRoomIndex].Union(otherRoomPortalArea);
                 }
             }
-            System.Diagnostics.Debug.Assert(roomsToProcess.Count == areaToProcess.Count);
 
-            // Update the collected stuff now
-            Parallel.For(0, roomsToProcess.Count, index =>
-            {
-                roomsToProcess[index].Rebuild(relight, highQualityLighting);
-            });
+            return rooms;
         }
 
         public HashSet<Texture> GetTextures()

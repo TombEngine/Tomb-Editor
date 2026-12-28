@@ -265,8 +265,11 @@ namespace TombEditor.Controls.Panel3D
 
         #region Rendering Helpers
 
-        private (int Shape, Vector4 Center, Vector4 Color, float Rotation)? BuildBrushOverlay()
+        internal (int Shape, Vector4 Center, Vector4 Color, float Rotation)? BuildBrushOverlay()
         {
+            if (_modes.Tool.ExtensionTool is { } extensionTool)
+                return BuildToolBrushOverlay(extensionTool);
+
             var tool = _modes.Tool.Tool;
 
             if (_modes.Mode != EditorMode.ObjectPlacement || tool == EditorToolType.Selection ||

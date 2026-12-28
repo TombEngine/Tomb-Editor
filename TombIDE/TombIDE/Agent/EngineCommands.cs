@@ -164,7 +164,7 @@ internal sealed class EngineCommands(ShellViewModel shell, EngineStatusTracker e
 		if (engine.Status is not { } status)
 			throw Unreadable(session);
 
-		bool isBuilding = AgentProjects.IsBuilding(session);
+		bool isBuilding = session.IsBuildingLevels();
 		bool canStart = engine.Blockers.Count == 0 && !isBuilding;
 
 		return new EngineStatusResult(

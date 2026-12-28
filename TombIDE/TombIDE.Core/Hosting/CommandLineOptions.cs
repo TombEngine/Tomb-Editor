@@ -33,6 +33,12 @@ public sealed class CommandLineOptions
 	/// <summary>The switch that tells a new process to wait until the process with the given id exited; it is followed by that id, and by the start time of that process after an <c>@</c>.</summary>
 	public const string WaitForExitSwitch = "--wait-for-exit";
 
+	/// <summary>
+	/// The switch that starts the IDE without its extensions, for one that keeps it from starting. The shared start of the extensions has the switch too, which Core cannot reference; a test of the app
+	/// keeps the two spellings equal.
+	/// </summary>
+	public const string NoExtensionsSwitch = "--no-extensions";
+
 	private const char StartSeparator = '@';
 
 	/// <summary>Gets a value indicating whether the agent relay is asked for.</summary>
@@ -43,6 +49,9 @@ public sealed class CommandLineOptions
 
 	/// <summary>Gets the process that a relaunch waits for, or <see langword="null"/> for a normal start.</summary>
 	public ProcessToWaitFor? WaitFor { get; private init; }
+
+	/// <summary>Gets a value indicating whether this start leaves the extensions out. They stay turned on for the next one, also after a relaunch.</summary>
+	public bool NoExtensions { get; private init; }
 
 	/// <summary>Gets the file names, in the order of the command line; the first is the project that the IDE opens.</summary>
 	public IReadOnlyList<string> Files { get; private init; } = [];
@@ -55,6 +64,7 @@ public sealed class CommandLineOptions
 	public static CommandLineOptions Parse(IReadOnlyList<string> args)
 	{
 		bool relay = false;
+		bool noExtensions = false;
 		string? config = null;
 		ProcessToWaitFor? waitFor = null;
 		var files = new List<string>();
@@ -65,6 +75,8 @@ public sealed class CommandLineOptions
 
 			if (string.Equals(argument, AgentRelaySwitch, StringComparison.OrdinalIgnoreCase))
 				relay = true;
+			else if (string.Equals(argument, NoExtensionsSwitch, StringComparison.OrdinalIgnoreCase))
+				noExtensions = true;
 			else if (TryReadValue(args, ref index, ConfigDirectorySwitch, out string? configValue))
 				config = configValue;
 			else if (TryReadValue(args, ref index, WaitForExitSwitch, out string? waitValue))
@@ -73,7 +85,7 @@ public sealed class CommandLineOptions
 				files.Add(argument);
 		}
 
-		return new CommandLineOptions { IsAgentRelay = relay, ConfigDirectory = config, WaitFor = waitFor, Files = files };
+		return new CommandLineOptions { IsAgentRelay = relay, ConfigDirectory = config, WaitFor = waitFor, NoExtensions = noExtensions, Files = files };
 	}
 
 	/// <summary>

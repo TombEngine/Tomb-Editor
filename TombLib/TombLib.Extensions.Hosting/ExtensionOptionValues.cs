@@ -21,8 +21,17 @@ public static class ExtensionOptionValues
     /// <returns>The value, or the default when none is stored that the option can have.</returns>
     public static object Read(IReadOnlyDictionary<string, string> stored, string extensionId, ExtensionOption option)
     {
-        return stored.TryGetValue(GetKey(extensionId, option), out string? text) && TryParse(option, text, out object? value) ? value : GetDefault(option);
+        return stored.TryGetValue(GetKey(extensionId, option.Name), out string? text) && TryParse(option, text, out object? value) ? value : GetDefault(option);
     }
+
+    /// <summary>
+    /// Gets the stored texts of one extension.
+    /// </summary>
+    /// <param name="stored">The stored texts of all extensions.</param>
+    /// <param name="extensionId">The id of the extension.</param>
+    /// <returns>A copy of its texts.</returns>
+    public static IReadOnlyDictionary<string, string> GetStored(IReadOnlyDictionary<string, string> stored, string extensionId)
+        => stored.Where(pair => pair.Key.StartsWith(GetKey(extensionId, string.Empty), StringComparison.Ordinal)).ToDictionary();
 
     /// <summary>
     /// Reads a value from its text.
@@ -89,7 +98,7 @@ public static class ExtensionOptionValues
 
         foreach ((string extensionId, ExtensionOption option, object value) in values)
         {
-            string key = GetKey(extensionId, option);
+            string key = GetKey(extensionId, option.Name);
 
             if (value.Equals(GetDefault(option)))
                 texts.Remove(key);
@@ -116,6 +125,6 @@ public static class ExtensionOptionValues
     private static ArgumentException CreateUnknownKind(ExtensionOption option)
         => new($"The option {option.Name} is of a kind that the program does not know.", nameof(option));
 
-    private static string GetKey(string extensionId, ExtensionOption option)
-        => $"{extensionId}/{option.Name}";
+    private static string GetKey(string extensionId, string optionName)
+        => $"{extensionId}/{optionName}";
 }

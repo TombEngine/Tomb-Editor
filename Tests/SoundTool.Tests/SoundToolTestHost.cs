@@ -1,15 +1,21 @@
 #nullable enable
 
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SoundTool.Composition;
 using SoundTool.Services;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
+using SoundTool.Views;
 using System;
 using System.IO;
 using TestSupport;
+using TombLib.Extensions.Hosting;
+using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Wpf.Extensions;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -23,7 +29,7 @@ internal sealed class SoundToolTestHost : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "soundtool-host-test-" + Guid.NewGuid().ToString("N"));
 
-    public SoundToolTestHost(SoundToolSettings? settings = null, bool realDialogs = false, ISoundToolSettingsStore? store = null)
+    public SoundToolTestHost(SoundToolSettings? settings = null, bool realDialogs = false, ISoundToolSettingsStore? store = null, Action<IServiceCollection>? configure = null)
     {
         Directory.CreateDirectory(_folder);
 
@@ -41,6 +47,11 @@ internal sealed class SoundToolTestHost : IDisposable
         services.AddTransient<ILocalizationService, LocalizationService>();
         // The theme service that the program registers before the tool (WPFInitializer.InitializeWPF), which the real dialogs take: made when they are, with a theme store in memory.
         services.AddSingleton(static _ => ThemingTestHost.Create());
+
+        // Without folders of its own, a host would look for the extensions of the user.
+        configure?.Invoke(services);
+        services.TryAddSingleton(new ExtensionEnvironment(SuiteUserData.SoundTool, "SoundTool", Path.Combine(_folder, "Extensions"), Path.Combine(_folder, "Data"), static () => "en"));
+        services.AddDialogHost(static catalog => catalog.AddExtensionDialogs().Add<OptionsViewModel, OptionsWindow>());
         services.AddSoundTool(store ?? Settings, KeyBindingsFile);
 
         // A dependency cycle through the factories of the program throws with its path instead of hanging the test run, as it hangs the start of the program.

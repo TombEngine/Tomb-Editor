@@ -144,6 +144,29 @@ public sealed class CommandUndoTests
         });
 
     [TestMethod]
+    public void TwoExtensionsThatChangeOneSector_LeaveAStepEach()
+        => Run(static work =>
+        {
+            RoomId room = work.Rig.Provider.GetRequiredService<LevelIds>().GetId(work.Room);
+            work.CreateChange = name => new ChangeSector(room, 3, 3) { Floor = new SurfaceChange { Heights = new CornerHeights(name.Length) } };
+
+            work.Edit("One");
+            work.Edit("Three");
+            work.EndCommand();
+
+            Task<CommandRunResult> other = work.Rig.Host.RunAsync(new CommandRunRequest(Other));
+            Assert.AreEqual((true, CommandRunOutcome.Completed), (other.IsCompleted, other.Result.Outcome));
+
+            CollectionAssert.AreEqual(new[] { "Tidy the rooms", "Name the room" }, work.LoggedSteps());
+            Assert.AreEqual("Of the other".Length, work.Room.Sectors[3, 3].Floor.Max);
+            work.Undo.Undo();
+            Assert.AreEqual("Three".Length, work.Room.Sectors[3, 3].Floor.Max);
+            work.Undo.Undo();
+            Assert.AreEqual(0, work.Room.Sectors[3, 3].Floor.Max);
+            Assert.IsFalse(work.Undo.UndoPossible);
+        });
+
+    [TestMethod]
     [Timeout(60000)]
     public void TheWorkBeforeABuild_CannotChangeTheLevelThroughAnotherExtension()
         => Run(static work =>
@@ -271,6 +294,9 @@ public sealed class CommandUndoTests
 
         public string NameBefore { get; }
 
+        /// <summary>Makes the change of an edit from its name; a room gets it as its name when the test sets none.</summary>
+        public Func<string, LevelChange>? CreateChange { get; set; }
+
         public Room Room => Rig.Workspace.Level.Rooms[0];
 
         public EditorUndoManager Undo => Rig.Workspace.Undo;
@@ -297,7 +323,7 @@ public sealed class CommandUndoTests
         }
 
         public Task<LevelEditOutcome> ApplyAsync(string name)
-            => Rig.Provider.GetRequiredService<ILevelEdits>().ApplyAsync(new("Rename", [new ChangeRoom(Rig.Provider.GetRequiredService<LevelIds>().GetId(Room)) { Name = name }]));
+            => Rig.Provider.GetForExtension<ILevelEdits>().ApplyAsync(new("Rename", [CreateChange?.Invoke(name) ?? new ChangeRoom(Rig.Provider.GetRequiredService<LevelIds>().GetId(Room)) { Name = name }]));
 
         public string[] LoggedSteps()
             => [.. Rig.Workspace.Get<LevelHistoryLog>().GetEntries().Select(static entry => entry.Title)];

@@ -116,7 +116,7 @@ public sealed class GameFlowBuilder : IScriptBuilder
 	/// <param name="cancellationToken">A token that cancels the build; a compiler that runs is ended, its window included.</param>
 	/// <returns>The outcome of the build; a compiler that fails or cannot run is a failed build with one problem, not an exception.</returns>
 	public Task<ScriptBuildResult> BuildAsync(ScriptBuildRequest request, IProgress<ScriptBuildOutputLine> progress, CancellationToken cancellationToken)
-		=> Task.Run(() => Build(_pauseCompiler && request.Trigger != ScriptBuildTrigger.Agent, progress, cancellationToken), cancellationToken);
+		=> Task.Run(() => Build(_pauseCompiler && request.Trigger != ScriptBuildTrigger.Program, progress, cancellationToken), cancellationToken);
 
 	private static Version? ReadProductVersion(string executablePath)
 	{

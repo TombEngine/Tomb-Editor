@@ -31,23 +31,32 @@ public sealed class FlipRooms(
 
         Room flipRoom = RoomCopy.Create(room, session.Level, static instance => instance.CopyToAlternateRooms);
 
-        // A locked flip room would keep its room from moving after the room was unlocked.
-        flipRoom.Properties.Locked = false;
-        flipRoom.Name = room + " (Flipped)";
         roomRebuild.Rebuild(flipRoom);
-
-        session.Level.AssignRoomToFree(flipRoom);
+        Add(session.Level, room, flipRoom, group);
         document.AnnounceRoomListChange();
-
-        room.AlternateGroup = group;
-        room.AlternateRoom = flipRoom;
-        flipRoom.AlternateGroup = group;
-        flipRoom.AlternateBaseRoom = room;
 
         document.AnnounceRoomPropertiesChange(room);
         document.AnnounceRoomPropertiesChange(flipRoom);
 
         undo.Push();
+    }
+
+    /// <summary>Puts a copy of a room into a level as the flip room of it, without an undo step and without a message.</summary>
+    /// <param name="level">The level, which has a free room slot.</param>
+    /// <param name="room">The room, which has no flip room.</param>
+    /// <param name="flipRoom">The copy.</param>
+    /// <param name="group">The number of the flip map.</param>
+    internal static void Add(Level level, Room room, Room flipRoom, short group)
+    {
+        // A locked flip room would keep its room from moving after the room was unlocked.
+        flipRoom.Properties.Locked = false;
+        flipRoom.Name = room + " (Flipped)";
+        level.AssignRoomToFree(flipRoom);
+
+        room.AlternateGroup = group;
+        room.AlternateRoom = flipRoom;
+        flipRoom.AlternateGroup = group;
+        flipRoom.AlternateBaseRoom = room;
     }
 
     /// <summary>Deletes the flip room of a room without a question. A room without one stays as it is.</summary>

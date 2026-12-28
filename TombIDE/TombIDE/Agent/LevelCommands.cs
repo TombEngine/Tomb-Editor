@@ -13,7 +13,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
-using TombIDE.Presentation.Shell.Pages;
+using TombIDE.Presentation.Shell.Studio;
 using TombIDE.ScriptingStudio.Agent;
 using TombLib.Workbench.Commands;
 
@@ -36,6 +36,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 	private const string Category = "Levels";
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	private readonly LevelSteps _steps = new(creator, importer, levels, renamer);
 
 	/// <inheritdoc/>
 	public string Contributor => "agent.levels";
@@ -185,10 +187,11 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		};
 
 		LevelCreationResult result;
+		ScriptStepResult scripts;
 
 		try
 		{
-			result = await creator.CreateAsync(() => session.Session.Project, request, cancellationToken).ConfigureAwait(true);
+			(result, scripts) = await _steps.CreateAsync(session, request, cancellationToken).ConfigureAwait(true);
 		}
 		catch (LevelOperationException exception)
 		{
@@ -199,9 +202,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			throw new CommandUnavailableException($"The level was not created: {exception.Message}", exception);
 		}
 
-		s_logger.Info("An agent created the level {0} in {1}.", result.Level.Name, session.Name);
-
-		return await FinishAsync(session, result.Project, result.Level, result.Registration, [], []).ConfigureAwait(true);
+		return await AnswerAsync(session, result.Project, result.Level, scripts, [], []).ConfigureAwait(true);
 	}
 
 	private async Task<LevelChangeResult> ImportAsync(ImportLevelArguments arguments, CommandContext context, CancellationToken cancellationToken)
@@ -229,12 +230,13 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		};
 
 		LevelImportResult result;
+		ScriptStepResult scripts;
 
 		try
 		{
 			var progress = new Progress<LevelImportProgress>(step => context.Report(step.Total == 0 ? null : (double)step.Processed / step.Total, step.CurrentFile is null ? null : Path.GetFileName(step.CurrentFile)));
 
-			result = await importer.ImportAsync(() => session.Session.Project, request, progress, cancellationToken).ConfigureAwait(true);
+			(result, scripts) = await _steps.ImportAsync(session, request, progress, cancellationToken).ConfigureAwait(true);
 		}
 		catch (LevelOperationException exception)
 		{
@@ -245,44 +247,21 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			throw new CommandUnavailableException($"The level was not imported: {exception.Message}", exception);
 		}
 
-		s_logger.Info("An agent imported the level {0} into {1}.", result.Level.Name, session.Name);
-
 		string[] failures = [.. result.Failures.Select(static failure => Path.GetFileName(failure.FilePath) + ": " + failure.Message)];
 		string[] repairs = [.. result.Repairs.Select(static repair => Path.GetFileName(repair.FilePath) + ": " + repair.Message)];
 
-		return await FinishAsync(session, result.Project, result.Level, result.Registration, failures, repairs).ConfigureAwait(true);
+		return await AnswerAsync(session, result.Project, result.Level, scripts, failures, repairs).ConfigureAwait(true);
 	}
 
-	// The level is there whatever the scripts do: a studio that cannot register it is said in the answer, as the page tells the user and keeps the level. For the same reason a cancellation that
-	// comes now neither leaves the scripts out nor hides the answer.
-	// The Level Manager lists it before the answer, as after the pages, so that a command that follows (levels.build) finds its row.
-	private static async Task<LevelChangeResult> FinishAsync(ProjectSessionViewModel session, Project project, ProjectLevel level, ScriptRegistration? registration, IReadOnlyList<string> failures, IReadOnlyList<string> repairs)
+	// The level is there whatever the scripts do: a studio that cannot register it is said in the answer, as the page tells the user and keeps the level.
+	private static async Task<LevelChangeResult> AnswerAsync(ProjectSessionViewModel session, Project project, ProjectLevel level, ScriptStepResult scripts, IReadOnlyList<string> failures, IReadOnlyList<string> repairs)
 	{
-		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
-			await page.List.ReloadFromAsync(project, level.Directory).ConfigureAwait(true);
-
-		string? problem = null;
-
-		if (registration is not null)
+		string? problem = scripts.Kind switch
 		{
-			if (session.Studio is null)
-			{
-				problem = "The project has no Scripting Studio, so the scripts were not changed.";
-			}
-			else
-			{
-				try
-				{
-					await session.ScriptRequests.RegisterLevelAsync(registration, CancellationToken.None).ConfigureAwait(true);
-				}
-				catch (Exception exception) when (exception is not OperationCanceledException)
-				{
-					s_logger.Warn(exception, "The scripts of {0} did not take the level {1} of an agent.", session.Name, level.Name);
-
-					problem = "The scripts were not changed: " + exception.Message;
-				}
-			}
-		}
+			ScriptStepKind.NoStudio => "The project has no Scripting Studio, so the scripts were not changed.",
+			ScriptStepKind.Failed => "The scripts were not changed: " + scripts.Failure?.Message,
+			_ => null
+		};
 
 		LevelScriptResult script = await ReadScriptOrNothingAsync(session, level.Name, CancellationToken.None).ConfigureAwait(true);
 
@@ -317,10 +296,11 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		bool renameFolder = (arguments.RenameFolder ?? choices.ShouldRenameFolder) && choices.CanRenameFolder;
 		bool renameScript = (arguments.RenameScriptEntries ?? choices.ShouldRenameScript) && choices.CanRenameScript;
 		LevelRenameResult result;
+		ScriptStepResult scripts;
 
 		try
 		{
-			result = await renamer.RenameAsync(() => session.Session.Project, level, new LevelRenameRequest(arguments.NewName, renameFolder, renameScript), cancellationToken).ConfigureAwait(true);
+			(result, scripts) = await _steps.RenameAsync(session, level, new LevelRenameRequest(arguments.NewName, renameFolder, renameScript), cancellationToken).ConfigureAwait(true);
 		}
 		catch (LevelOperationException exception)
 		{
@@ -331,30 +311,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			throw new CommandUnavailableException($"The level was not renamed: {exception.Message}", exception);
 		}
 
-		string? problem = null;
-
-		if (result.ChangesMade)
-		{
-			s_logger.Info("An agent renamed the level {0} of {1} to {2}.", result.OldName, session.Name, result.NewName);
-
-			if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
-				await page.List.ReloadFromAsync(result.Project, result.Level.Directory).ConfigureAwait(true);
-
-			// The level keeps its new name when the studio fails, as after the dialog; the answer says so instead of a message box. A cancellation comes too late here.
-			if (result.ScriptRenameNeeded)
-			{
-				try
-				{
-					await session.ScriptRequests.RenameLevelAsync(result.OldName, result.NewName, CancellationToken.None).ConfigureAwait(true);
-				}
-				catch (Exception exception) when (exception is not OperationCanceledException)
-				{
-					s_logger.Warn(exception, "The Scripting Studio could not rename the entries of {0} for an agent.", result.OldName);
-
-					problem = "The script entries were not renamed: " + exception.Message;
-				}
-			}
-		}
+		// The level keeps its new name when the studio fails, as after the dialog; the answer says so instead of a message box.
+		string? problem = scripts.Failure is { } failure ? "The script entries were not renamed: " + failure.Message : null;
 
 		LevelScriptResult script = await ReadScriptOrNothingAsync(session, result.Level.Name, CancellationToken.None).ConfigureAwait(true);
 		bool folderRenamed = !FolderPaths.IsSame(level.Directory, result.Level.Directory);
@@ -382,7 +340,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		try
 		{
-			moved = await levels.MoveAsync(() => session.Session.Project, level, arguments.Index, cancellationToken).ConfigureAwait(true);
+			moved = await _steps.MoveAsync(session, level, arguments.Index, cancellationToken).ConfigureAwait(true);
 		}
 		catch (LevelOperationException exception)
 		{
@@ -392,9 +350,6 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		{
 			throw new CommandUnavailableException($"The level was not moved: {exception.Message}", exception);
 		}
-
-		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
-			await page.List.ReloadFromAsync(moved, level.Directory).ConfigureAwait(true);
 
 		LevelInfo[] list = await Task.Run(() => moved.ListLevels().Select(Describe).ToArray(), CancellationToken.None).ConfigureAwait(true);
 
@@ -426,7 +381,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		try
 		{
-			change = await levels.SetMainFileAsync(() => session.Session.Project, level, fileName, cancellationToken).ConfigureAwait(true);
+			change = await _steps.SetMainFileAsync(session, level, fileName, cancellationToken).ConfigureAwait(true);
 		}
 		catch (LevelOperationException exception)
 		{
@@ -436,12 +391,6 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		{
 			throw new CommandUnavailableException($"The file of the level was not chosen: {exception.Message}", exception);
 		}
-
-		s_logger.Info("An agent chose the file {0} for the level {1} of {2}.", fileName ?? "(written last)", level.Name, session.Name);
-
-		// The Level Manager shows the choice before the answer, as after a choice in its details.
-		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
-			await page.List.ReloadFromAsync(change.Project, level.Directory).ConfigureAwait(true);
 
 		return new LevelStartupFileResult(DescribeIn(change.Project, change.Level), level.StartupFile, Changed: true, AgentProjects.Fingerprint(change.Project));
 	}
@@ -462,7 +411,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		try
 		{
-			removed = await levels.RemoveAsync(() => session.Session.Project, level, recycle, cancellationToken).ConfigureAwait(true);
+			removed = await _steps.RemoveAsync(session, level, recycle, cancellationToken).ConfigureAwait(true);
 		}
 		catch (LevelOperationException exception)
 		{
@@ -472,11 +421,6 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		{
 			throw new CommandUnavailableException($"The level was not deleted: {exception.Message}", exception);
 		}
-
-		s_logger.Info("An agent deleted the level {0} of {1} (folder recycled: {2}).", level.Name, session.Name, removed.FolderRecycled);
-
-		if (session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
-			await page.List.ReloadFromAsync(removed.Project, null).ConfigureAwait(true);
 
 		return new LevelDeleteResult(level.Name, level.Directory, removed.FolderRecycled, AgentProjects.Fingerprint(removed.Project));
 	}

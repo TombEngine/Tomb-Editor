@@ -56,10 +56,16 @@ public sealed class SectorObjectSplit(LevelSession session, EditorUndoManager hi
 
             // Add it again in smaller pieces.
             foreach (SectorBasedObjectInstance splitInstance in objectVersion.SplitIntoRectangles(pos => !area.Contains(pos), new VectorInt2()))
-                newObjects.Add(roomVersion.AddObjectAndSingularPortal(session.Level, splitInstance));
+                AddPiece(splitInstance);
 
             newObject = objectVersion.Clone(objectVersion.Area.Intersect(area));
-            newObjects.Add(roomVersion.AddObjectAndSingularPortal(session.Level, newObject));
+            AddPiece(newObject);
+
+            void AddPiece(SectorBasedObjectInstance piece)
+            {
+                newObjects.Add(roomVersion.AddObjectAndSingularPortal(session.Level, piece));
+                session.Level.ExtensionParts = session.Level.ExtensionParts.Follow(objectVersion, piece);
+            }
         }
 
         if (target is PortalInstance portal && room.Alternated)
