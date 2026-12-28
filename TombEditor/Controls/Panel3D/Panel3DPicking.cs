@@ -25,7 +25,7 @@ namespace TombEditor.Controls.Panel3D
             public bool IsFloorHorizontalPlane => Face.IsFloor();
             public bool IsCeilingHorizontalPlane => Face.IsCeiling();
             public bool IsVerticalPlane => !IsFloorHorizontalPlane && !IsCeilingHorizontalPlane;
-            public bool BelongsToFloor => IsFloorHorizontalPlane || Face.IsFloorWall();
+            public bool BelongsToFloor => Face.IsOnFloor();
             public bool BelongsToCeiling => IsCeilingHorizontalPlane || Face.IsCeilingWall();
 
             public PickingResultSector(float distance, float verticalCoord, VectorInt2 pos, Room room, SectorFace face)

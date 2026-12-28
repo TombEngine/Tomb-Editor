@@ -31,8 +31,7 @@ namespace TombEditor.Controls.Panel3D.Gestures;
 /// <param name="tool">The tool, from <see cref="EditorToolType.Drag"/> to <see cref="EditorToolType.Terrain"/>.</param>
 /// <param name="room">The room of the selected sectors.</param>
 /// <param name="pressed">Where the button was pressed, in pixels of the view.</param>
-/// <param name="changesFloor">Whether the drag changes floors instead of ceilings.</param>
-/// <param name="isOppositeHalf">Finds out whether the pressed face belongs to the other half of a diagonal step. It is asked for each move, because a drag can swap the halves.</param>
+/// <param name="grabbed">The pressed face. It tells whether the drag changes floors or ceilings, and which half of a diagonal step moves.</param>
 internal sealed class HeightDragGesture(
     ICurrent<ISelectionService> selection,
     IModeService modes,
@@ -44,8 +43,7 @@ internal sealed class HeightDragGesture(
     EditorToolType tool,
     Room room,
     Point pressed,
-    bool changesFloor,
-    Func<bool> isOppositeHalf) : SteppedDragGesture(selection, view, redrawRoom, room, pressed)
+    GrabbedFace grabbed) : SteppedDragGesture(selection, view, redrawRoom, room, pressed)
 {
     private readonly RoomHeightsSnapshot _before = new(room);
     private readonly float[,]? _hills = tool == EditorToolType.Terrain ? TerrainHeightMap.Create(Math.Max(room.NumXSectors, room.NumZSectors), Random.Shared) : null;
@@ -75,7 +73,7 @@ internal sealed class HeightDragGesture(
 
         if (tool == EditorToolType.Drag)
         {
-            edits.Sectors.EditGeometry(Room, sectors.Region, sectors.Arrow, part, step.Y * document.Value.IncrementReference, keys.HasFlag(EditorKey.Alt), isOppositeHalf(), true, true, true,
+            edits.Sectors.EditGeometry(Room, sectors.Region, sectors.Arrow, part, step.Y * document.Value.IncrementReference, keys.HasFlag(EditorKey.Alt), grabbed.IsOnStepHalf, true, true, true,
                 grabbedFace: true, raiseConnectedHalves: View.RaiseConnectedDiagonalHalves);
 
             return true;
@@ -98,13 +96,13 @@ internal sealed class HeightDragGesture(
     private SectorVerticalPart GetDraggedPart(EditorKey keys)
     {
         if (keys.HasFlag(EditorKey.Control))
-            return changesFloor ? SectorVerticalPart.Floor2 : SectorVerticalPart.Ceiling2;
+            return grabbed.BelongsToFloor ? SectorVerticalPart.Floor2 : SectorVerticalPart.Ceiling2;
 
         if (modes.HighlightedSplit <= 1)
-            return changesFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS;
+            return grabbed.BelongsToFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS;
 
         int extra = modes.HighlightedSplit - 2;
 
-        return changesFloor ? SectorVerticalPartExtensions.GetExtraFloorSplit(extra) : SectorVerticalPartExtensions.GetExtraCeilingSplit(extra);
+        return grabbed.BelongsToFloor ? SectorVerticalPartExtensions.GetExtraFloorSplit(extra) : SectorVerticalPartExtensions.GetExtraCeilingSplit(extra);
     }
 }
