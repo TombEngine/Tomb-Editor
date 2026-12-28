@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Dialogs.Wpf;
+using Nickelony.Toolkit.Windowing;
+using Nickelony.Toolkit.Windowing.Wpf;
 using TestSupport;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -42,7 +44,7 @@ public class WindowPlacesTests
     public void AToolWindowThatIsOpenWhenTheMainWindowCloses_KeepsItsPlace(bool isOwnerGiven)
         => Run((host, store) =>
         {
-            var main = new Window { Title = "Main", Width = 600.0, Height = 400.0, ShowInTaskbar = false };
+            var main = new Window { Title = "Main", Left = 40.0, Top = 30.0, Width = 600.0, Height = 400.0, ShowInTaskbar = false };
 
             main.Show();
             DialogOwner.Attach(main);
@@ -54,10 +56,14 @@ public class WindowPlacesTests
             tool.Left = 123.0;
             tool.Top = 87.0;
             Infrastructure.ShownView.Pump();
+
+            // The place is kept from the corner of the main window, which Windows puts somewhere else each time.
+            WindowBounds mainBounds = main.GetBounds(), toolBounds = tool.GetBounds();
+
             main.Close();
             Infrastructure.ShownView.Pump();
 
-            Assert.AreEqual(new System.Drawing.Point(123, 87), store.Last?.Position);
+            Assert.AreEqual(new System.Drawing.Point((int)(toolBounds.X - mainBounds.X), (int)(toolBounds.Y - mainBounds.Y)), store.Last?.Position);
         },
         "Tool");
 
