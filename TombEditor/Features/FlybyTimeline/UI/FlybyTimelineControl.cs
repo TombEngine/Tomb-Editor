@@ -123,7 +123,7 @@ public partial class FlybyTimelineControl : Control
     /// This is the time that the camera has, not the one below the pointer: the drag changes the speed of the camera before it, which goes in steps.
     /// </remarks>
     internal string? DragTime
-        => _isDragging && IsMouseCaptured && _dragIndex >= 0 && _dragIndex < _markers.Count
+        => _interactionMode == InteractionMode.MarkerDrag && _isDragging && IsMouseCaptured && _dragIndex >= 0 && _dragIndex < _markers.Count
             ? FlybySequenceHelper.FormatRulerLabel(TimelineToRulerTime(_markers[_dragIndex].TimeSeconds))
             : null;
 

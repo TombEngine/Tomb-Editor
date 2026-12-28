@@ -57,7 +57,7 @@ public sealed class FlybyDragTimeTests
     [TestMethod]
     public void TheLabelStandsOnTheRulerAboveTheCamera() => OnATimeline(static (_, control) =>
     {
-        Point from = CenterOf(control, 1);
+        Point from = PlaceOf(control, 1, 7.0);
 
         Assert.IsNull(FindLabel(control));
 
@@ -79,7 +79,7 @@ public sealed class FlybyDragTimeTests
     [TestMethod]
     public void TheLabelGoesWhenAnotherWindowTakesTheMouse() => OnATimeline(static (_, control) =>
     {
-        Point from = CenterOf(control, 1);
+        Point from = PlaceOf(control, 1, -7.0);
 
         WindowMouse.Press(control, from);
         WindowMouse.Move(control, new Point(from.X + 60.0, from.Y));
@@ -91,6 +91,28 @@ public sealed class FlybyDragTimeTests
         Assert.IsNull(control.DragTime);
         Assert.IsNull(FindLabel(control));
         WindowMouse.Release(control, from);
+    });
+
+    [TestMethod]
+    public void ALostDragLeavesNoLabelForTheNextGesture() => OnATimeline(static (_, control) =>
+    {
+        Point from = PlaceOf(control, 1, 4.0);
+
+        WindowMouse.Press(control, from);
+        WindowMouse.Move(control, new Point(from.X + 60.0, from.Y));
+        Assert.IsNotNull(control.DragTime);
+
+        Mouse.Capture(null);
+
+        // The ruler: the time of the playhead is dragged now, no camera.
+        var ruler = new Point(from.X + 150.0, FlybyConstants.TimelineRulerHeight / 2.0);
+
+        WindowMouse.Press(control, ruler);
+        WindowMouse.Move(control, new Point(ruler.X + 20.0, ruler.Y));
+
+        Assert.IsTrue(control.IsMouseCaptured);
+        Assert.IsNull(control.DragTime);
+        WindowMouse.Release(control, ruler);
     });
 
     private static void OnATimeline(Action<FlybyTimelineViewModel, FlybyTimelineControl> check) => StaUiThread.Run(() =>
@@ -120,6 +142,14 @@ public sealed class FlybyDragTimeTests
 
     private static string TimeOf(FlybyTimelineViewModel timeline, int camera)
         => timeline.BuildTimelineRenderState().Markers[camera].TimeSeconds.ToString("0.00", CultureInfo.InvariantCulture);
+
+    // Every test presses at another height: two presses at the same place in a row would be a double click.
+    private static Point PlaceOf(FlybyTimelineControl control, int camera, double below)
+    {
+        Point center = CenterOf(control, camera);
+
+        return new Point(center.X, center.Y + below);
+    }
 
     // The place of a camera on screen, found by the colors that only the markers have.
     private static Point CenterOf(FlybyTimelineControl control, int camera)
