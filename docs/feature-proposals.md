@@ -106,6 +106,7 @@ script of the game without running it.
   not published). TR5 has no distance fog that could be proven, so its switch is grey.
 - **Not exact:** the games work out the fog at the corners of a face, so a small bulb in a large face can be missing there. TR4 loads 20 bulbs of a level and leaves the others out, which the preview does not
   do. `LevelFarView=` also changes how far TRNG shows bulbs. `fog_transparency` of TRX, which fades into the sky, shows the color instead. Subtractive faces of TombEngine are not told apart.
+  A script that TRNG encrypts (`Settings= SET_CRYPT_SCRIPT`) cannot be read, so the view shows the default of the engine and says that it could not read the script.
 - **In TR4 a bulb also fogs what is between it and the camera**, in a tube as wide as the bulb. That is the formula of the game and not a fault of the preview.
 
 ## 8. Position keyframes for every mesh
