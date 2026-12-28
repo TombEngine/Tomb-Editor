@@ -1,6 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Dialogs;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Dialogs;
 
 namespace TombEditor.Features.Dialogs;
@@ -12,7 +13,7 @@ public static class EditorDialogCatalog
     /// <param name="catalog">The catalog that the dialog service finds its views in.</param>
     public static void Register(DialogCatalog catalog)
     {
-        _ = catalog
+        _ = catalog.AddExtensionDialogs()
             .Add<BumpMaps.BumpMapsWindowViewModel, BumpMaps.BumpMapsWindow>(new DialogOptions { CanResize = true, MinWidth = 380.0, MinHeight = 420.0 })
             .Add<Camera.CameraWindowViewModel, Camera.CameraWindow>()
             .Add<ChooseRoom.ChooseRoomWindowViewModel, ChooseRoom.ChooseRoomWindow>(new DialogOptions { CanResize = true, MinWidth = 280.0, MinHeight = 240.0 })

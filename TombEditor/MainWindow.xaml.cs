@@ -146,6 +146,7 @@ internal partial class MainWindow : Window, IShellCommands
         Closed += (_, _) => _commands.Stop();
 
         InitializeComponent();
+        _commands.FillExtensionsMenu(extensionsMenu);
 
         // The bars and the map hear a message before the panels, which are attached later.
         panels.Attach(statusBarView);

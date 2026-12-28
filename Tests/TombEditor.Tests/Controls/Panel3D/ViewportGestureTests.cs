@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Controls.Panel3D.Gestures;
+using TombEditor.Documents;
 using TombEditor.Navigation;
 using TombEditor.Selection;
 using TombEditor.Settings;
@@ -790,7 +791,8 @@ public sealed class ViewportGestureTests
             => _messenger.Register<Script, TMessage>(this, static (script, _) =>
             {
                 // What the statistics bar counts comes later, from the queue of the UI thread.
-                if (!script._inStep || typeof(TMessage).Name.StartsWith("LevelStatistics", StringComparison.Ordinal))
+                // The notice of a change of the level says nothing about a gesture that the other messages do not.
+                if (!script._inStep || typeof(TMessage) == typeof(LevelChangedMessage) || typeof(TMessage).Name.StartsWith("LevelStatistics", StringComparison.Ordinal))
                     return;
 
                 if (script._unordered is null)

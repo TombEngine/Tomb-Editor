@@ -1,0 +1,278 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:local="clr-namespace:TombLib.Workbench.Wpf.Extensions"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF">
+
+    <BooleanToVisibilityConverter x:Key="BoolToVisConverter" />
+
+    <!--  What an option or a choice says about itself; it takes no room when it says nothing.  -->
+    <Style
+        x:Key="OptionNote"
+        BasedOn="{StaticResource MutedText}"
+        TargetType="{x:Type TextBlock}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Style.Triggers>
+            <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!--  The title at the left of a control, which grays itself.  -->
+    <Style
+        x:Key="OptionLabel"
+        BasedOn="{StaticResource {x:Type TextBlock}}"
+        TargetType="{x:Type TextBlock}">
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Width" Value="200" />
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="{DynamicResource Opacity_DisabledContent}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <DataTemplate DataType="{x:Type local:SwitchOptionRow}">
+        <CheckBox
+            VerticalContentAlignment="Top"
+            AutomationProperties.HelpText="{Binding Description}"
+            AutomationProperties.Name="{Binding Title}"
+            IsChecked="{Binding IsOn, Mode=TwoWay}">
+            <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+                <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Description}" />
+            </spaced:SpacedStackPanel>
+        </CheckBox>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:NumberOptionRow}">
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+            <DockPanel>
+                <TextBlock Style="{StaticResource OptionLabel}" Text="{Binding Title}" />
+                <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                    <controls:NumericUpDown
+                        Width="64"
+                        AutomationProperties.HelpText="{Binding Description}"
+                        AutomationProperties.Name="{Binding Title}"
+                        DecimalPlaces="{Binding Details.Decimals, Mode=OneWay}"
+                        Increment="{Binding Details.Step, Mode=OneWay}"
+                        Maximum="{Binding Details.Maximum, Mode=OneWay}"
+                        Minimum="{Binding Details.Minimum, Mode=OneWay}"
+                        Value="{Binding Number, Mode=TwoWay}" />
+                    <TextBlock VerticalAlignment="Center" Text="{Binding Details.Unit, Mode=OneWay}" />
+                </spaced:SpacedStackPanel>
+            </DockPanel>
+            <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Description}" />
+        </spaced:SpacedStackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:TextOptionRow}">
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+            <DockPanel>
+                <TextBlock Style="{StaticResource OptionLabel}" Text="{Binding Title}" />
+                <TextBox
+                    AutomationProperties.HelpText="{Binding Description}"
+                    AutomationProperties.Name="{Binding Title}"
+                    Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Description}" />
+        </spaced:SpacedStackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:FileOptionRow}">
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+            <DockPanel>
+                <TextBlock Style="{StaticResource OptionLabel}" Text="{Binding Title}" />
+                <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                    <Button
+                        Padding="8,0"
+                        AutomationProperties.Name="{Binding Title}"
+                        Command="{Binding BrowseCommand}"
+                        Content="..."
+                        DockPanel.Dock="Right" />
+                    <TextBox
+                        AutomationProperties.HelpText="{Binding Description}"
+                        AutomationProperties.Name="{Binding Title}"
+                        Text="{Binding Path, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                </spaced:SpacedDockPanel>
+            </DockPanel>
+            <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Description}" />
+        </spaced:SpacedStackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:ChoiceOptionRow}">
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+            <DockPanel>
+                <TextBlock Style="{StaticResource OptionLabel}" Text="{Binding Title}" />
+                <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+                    <ComboBox
+                        AutomationProperties.HelpText="{Binding Description}"
+                        AutomationProperties.Name="{Binding Title}"
+                        DisplayMemberPath="Title"
+                        ItemsSource="{Binding Choices}"
+                        SelectedItem="{Binding Selected, Mode=TwoWay}" />
+                    <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Selected.Description}" />
+                </spaced:SpacedStackPanel>
+            </DockPanel>
+            <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Description}" />
+        </spaced:SpacedStackPanel>
+    </DataTemplate>
+
+    <!--  A group box names its group to a screen reader, which reads it before the first button.  -->
+    <DataTemplate DataType="{x:Type local:ChoiceButtonsRow}">
+        <GroupBox AutomationProperties.HelpText="{Binding Description}" Header="{Binding Title}">
+            <spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Description}" />
+                <ItemsControl
+                    Focusable="False"
+                    IsTabStop="False"
+                    ItemsSource="{Binding Buttons}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:ChoiceButton}">
+                            <RadioButton
+                                VerticalContentAlignment="Top"
+                                AutomationProperties.HelpText="{Binding Choice.Description, Mode=OneWay}"
+                                AutomationProperties.Name="{Binding Choice.Title, Mode=OneWay}"
+                                IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+                                    <TextBlock Text="{Binding Choice.Title, Mode=OneWay}" TextWrapping="Wrap" />
+                                    <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Choice.Description, Mode=OneWay}" />
+                                </spaced:SpacedStackPanel>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </spaced:SpacedStackPanel>
+        </GroupBox>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:CheckListOptionRow}">
+        <GroupBox AutomationProperties.HelpText="{Binding Description}" Header="{Binding Title}">
+            <spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
+                <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Description}" />
+
+                <controls:InfoBar
+                    Title="{tomb:Localize ~TombLib.CheckList.EntriesFailed}"
+                    Message="{Binding Problem}"
+                    Severity="Warning"
+                    Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisConverter}}" />
+
+                <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                    <Button
+                        Padding="8,0"
+                        Command="{Binding SelectAllCommand}"
+                        Content="{tomb:Localize ~TombLib.CheckList.SelectAll}"
+                        DockPanel.Dock="Left" />
+                    <Button
+                        Padding="8,0"
+                        Command="{Binding SelectNoneCommand}"
+                        Content="{tomb:Localize ~TombLib.CheckList.SelectNone}"
+                        DockPanel.Dock="Left" />
+                    <controls:SearchBox
+                        AutomationProperties.Name="{tomb:Localize ~Common.Search}"
+                        ClearButtonToolTip="{tomb:Localize ~Common.ClearSearch}"
+                        FilteredList="{Binding ElementName=entryList}"
+                        SearchText="{Binding SearchText, Mode=TwoWay}"
+                        Visibility="{Binding HasSearch, Converter={StaticResource BoolToVisConverter}}"
+                        Watermark="{tomb:Localize ~Common.SearchWatermark}" />
+                </spaced:SpacedDockPanel>
+
+                <TextBlock
+                    Style="{StaticResource MutedText}"
+                    Text="{tomb:Localize ~Common.NoItemsFound}"
+                    Visibility="{Binding IsNothingShown, Converter={StaticResource BoolToVisConverter}}" />
+
+                <!--  One stop of the Tab key, however long it is: the arrow keys go from one check box to the next.  -->
+                <ItemsControl
+                    x:Name="entryList"
+                    Focusable="False"
+                    IsTabStop="False"
+                    ItemsSource="{Binding ShownEntries}"
+                    KeyboardNavigation.DirectionalNavigation="Contained"
+                    KeyboardNavigation.TabNavigation="Once">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type local:CheckListEntryRow}">
+                            <CheckBox
+                                AutomationProperties.Name="{Binding Entry.Title, Mode=OneWay}"
+                                IsChecked="{Binding IsChecked, Mode=TwoWay}">
+                                <TextBlock Text="{Binding Entry.Title, Mode=OneWay}" TextWrapping="Wrap" />
+                            </CheckBox>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </spaced:SpacedStackPanel>
+        </GroupBox>
+    </DataTemplate>
+
+    <!--  Any row: indented when it hangs on a switch, and gray while that is off.  -->
+    <DataTemplate x:Key="OptionRow">
+        <Grid IsEnabled="{Binding IsEnabled}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition>
+                    <ColumnDefinition.Style>
+                        <Style TargetType="{x:Type ColumnDefinition}">
+                            <Setter Property="Width" Value="0" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasSwitch}" Value="True">
+                                    <Setter Property="Width" Value="{StaticResource Metric_TreeView_Indentation}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ColumnDefinition.Style>
+                </ColumnDefinition>
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <ContentPresenter Grid.Column="1" Content="{Binding}" />
+        </Grid>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:ExtensionOptionFormSection}">
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
+            <ToggleButton
+                AutomationProperties.Name="{Binding Title}"
+                Content="{Binding Title}"
+                IsChecked="{Binding IsOpen, Mode=TwoWay}"
+                Style="{StaticResource GroupHeaderToggle}"
+                Visibility="{Binding HasHeading, Converter={StaticResource BoolToVisConverter}}" />
+            <ItemsControl
+                Focusable="False"
+                IsTabStop="False"
+                ItemTemplate="{StaticResource OptionRow}"
+                ItemsSource="{Binding Rows}"
+                Visibility="{Binding IsOpen, Converter={StaticResource BoolToVisConverter}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
+        </spaced:SpacedStackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type local:ExtensionOptionForm}">
+        <ItemsControl
+            Focusable="False"
+            IsTabStop="False"
+            ItemsSource="{Binding Sections}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+        </ItemsControl>
+    </DataTemplate>
+</ResourceDictionary>

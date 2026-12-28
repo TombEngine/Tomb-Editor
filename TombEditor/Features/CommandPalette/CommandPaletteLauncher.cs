@@ -6,9 +6,11 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using TombLib.Extensions.Hosting;
 using TombLib.Icons;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Wpf.Palette;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Features.CommandPalette;
@@ -34,6 +36,7 @@ public sealed class CommandPaletteLauncher : IDisposable
     private static readonly DrawingImage s_noIcon = CreateEmptyIcon();
 
     private readonly PaletteHost _host;
+    private readonly ExtensionIcons? _extensionIcons;
 
     private Window? _window;
     private Func<double>? _getTopOffset;
@@ -45,8 +48,12 @@ public sealed class CommandPaletteLauncher : IDisposable
     /// Initializes a new instance of the <see cref="CommandPaletteLauncher"/> class.
     /// </summary>
     /// <param name="host">The palette.</param>
-    public CommandPaletteLauncher(PaletteHost host)
-        => _host = host;
+    /// <param name="extensionIcons">The icons of the commands of the extensions, or <see langword="null"/> for none.</param>
+    public CommandPaletteLauncher(PaletteHost host, ExtensionIcons? extensionIcons = null)
+    {
+        _host = host;
+        _extensionIcons = extensionIcons;
+    }
 
     /// <summary>Gets the box of the popup, or <see langword="null"/> before the first <see cref="Show"/>.</summary>
     internal QuickPickBox? Box => _presenter?.Box;
@@ -117,8 +124,13 @@ public sealed class CommandPaletteLauncher : IDisposable
     }
 
     // The palette asks for the icon of a row when it first shows the row. The images are shared with the menu and the toolbar and follow the theme.
-    private static ImageSource ResolveIcon(string key)
-        => key == CommandPaletteRows.NoIconKey ? s_noIcon : IconSources.LoadLive(key);
+    private ImageSource ResolveIcon(string key)
+    {
+        if (key == CommandPaletteRows.NoIconKey)
+            return s_noIcon;
+
+        return ExtensionCommands.IsExtensionCommand(key) ? _extensionIcons?.Find(key) ?? s_noIcon : IconSources.LoadLive(key);
+    }
 
     private static DrawingImage CreateEmptyIcon()
     {
