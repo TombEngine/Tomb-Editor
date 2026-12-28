@@ -315,23 +315,26 @@ namespace TombLib.Graphics
                 return null;
 
             // Init movement variables
-            var upsideSize = Orientation == GizmoOrientation.UpsideDown ? -Size : Size;
+            var sizes = GetSizes();
+            var upsideSize = Orientation == GizmoOrientation.UpsideDown ? -sizes.Size : sizes.Size;
             var scaleShift = upsideSize  / 2.0f;
 
             // The handles of a box come first, because the shaft of an arrow goes through three of them.
-            if (Box is { } box && TryPickBoxHandle(ray, box, out var boxHandle))
-                return boxHandle;
+            var box = GetBox(sizes);
+
+            if (box is { } near && TryPickBoxHandle(ray, near, isFar: false, out var nearHandle))
+                return nearHandle;
 
             // Check for translation
             var arrowAxes = ArrowAxes;
 
-            if (SupportTranslateX && TryPickArrow(ray, arrowAxes.X, upsideSize, GizmoMode.TranslateX, out var arrowX))
+            if (SupportTranslateX && TryPickArrow(ray, arrowAxes.X, upsideSize, sizes.TranslationCone, GizmoMode.TranslateX, out var arrowX))
                 return arrowX;
 
-            if (SupportTranslateY && TryPickArrow(ray, arrowAxes.Y, upsideSize, GizmoMode.TranslateY, out var arrowY))
+            if (SupportTranslateY && TryPickArrow(ray, arrowAxes.Y, upsideSize, sizes.TranslationCone, GizmoMode.TranslateY, out var arrowY))
                 return arrowY;
 
-            if (SupportTranslateZ && TryPickArrow(ray, -arrowAxes.Z, upsideSize, GizmoMode.TranslateZ, out var arrowZ))
+            if (SupportTranslateZ && TryPickArrow(ray, -arrowAxes.Z, upsideSize, sizes.TranslationCone, GizmoMode.TranslateZ, out var arrowZ))
                 return arrowZ;
 
             // Check for scale
@@ -339,35 +342,37 @@ namespace TombLib.Graphics
             {
                 var scaleAxes = ScaleAxes;
 
-                if (TryPickCube(ray, scaleAxes, Vector3.UnitX * scaleShift, GizmoMode.ScaleX, out var cubeX))
+                if (TryPickCube(ray, scaleAxes, Vector3.UnitX * scaleShift, sizes.ScaleCube, GizmoMode.ScaleX, out var cubeX))
                     return cubeX;
 
-                if (TryPickCube(ray, scaleAxes, Vector3.UnitY * scaleShift, GizmoMode.ScaleY, out var cubeY))
+                if (TryPickCube(ray, scaleAxes, Vector3.UnitY * scaleShift, sizes.ScaleCube, GizmoMode.ScaleY, out var cubeY))
                     return cubeY;
 
-                if (TryPickCube(ray, scaleAxes, -Vector3.UnitZ * scaleShift, GizmoMode.ScaleZ, out var cubeZ))
+                if (TryPickCube(ray, scaleAxes, -Vector3.UnitZ * scaleShift, sizes.ScaleCube, GizmoMode.ScaleZ, out var cubeZ))
                     return cubeZ;
             }
 
-            float pickRadius = LineThickness / 2 + (Size * 0.045f);
+            // Those on the far sides are drawn below the other handles.
+            if (box is { } far && TryPickBoxHandle(ray, far, isFar: true, out var farHandle))
+                return farHandle;
 
-            if (SupportRotationZ && TryPickRing(ray, GizmoMode.RotateZ, RotateMatrixZ, pickRadius, out var z))
+            if (SupportRotationZ && TryPickRing(ray, GizmoMode.RotateZ, RotateMatrixZ, sizes, out var z))
                 return z;
 
-            if (SupportRotationX && TryPickRing(ray, GizmoMode.RotateX, RotateMatrixX, pickRadius, out var x))
+            if (SupportRotationX && TryPickRing(ray, GizmoMode.RotateX, RotateMatrixX, sizes, out var x))
                 return x;
 
-            if (SupportRotationY && TryPickRing(ray, GizmoMode.RotateY, RotateMatrixY, pickRadius, out var y))
+            if (SupportRotationY && TryPickRing(ray, GizmoMode.RotateY, RotateMatrixY, sizes, out var y))
                 return y;
 
             return null;
         }
 
-        private bool TryPickArrow(Ray ray, Vector3 direction, float size, GizmoMode mode, [NotNullWhen(true)] out PickingResultGizmo? hit)
+        private bool TryPickArrow(Ray ray, Vector3 direction, float size, float coneSize, GizmoMode mode, [NotNullWhen(true)] out PickingResultGizmo? hit)
         {
             hit = null;
 
-            if (!new GizmoArrow(Position, direction, size, TranslationConeSize).TryPick(ray, out var pickPosition))
+            if (!new GizmoArrow(Position, direction, size, coneSize).TryPick(ray, out var pickPosition))
                 return false;
 
             CalculateInitialPosition(pickPosition);
@@ -376,14 +381,14 @@ namespace TombLib.Graphics
         }
 
         // The nearest one, as the handles can cover each other.
-        private bool TryPickBoxHandle(Ray ray, in GizmoBox box, [NotNullWhen(true)] out PickingResultGizmo? hit)
+        private bool TryPickBoxHandle(Ray ray, in GizmoBox box, bool isFar, [NotNullWhen(true)] out PickingResultGizmo? hit)
         {
             hit = null;
             float nearest = float.PositiveInfinity;
 
             for (int side = 0; side < GizmoBox.HandleCount; side++)
             {
-                if (!TryHitCube(ray, box.Axes, box.GetHandleShift(side), ScaleCubeSize, out var position))
+                if (box.IsFar(side) != isFar || !TryHitBox(ray, box.Axes, box.GetHandleShift(side), box.GetPickedSize(side), out var position))
                     continue;
 
                 float distance = Vector3.Distance(ray.Position, position);
@@ -399,11 +404,11 @@ namespace TombLib.Graphics
             return hit is not null;
         }
 
-        private bool TryPickCube(Ray ray, in GizmoAxes axes, Vector3 shift, GizmoMode mode, [NotNullWhen(true)] out PickingResultGizmo? hit)
+        private bool TryPickCube(Ray ray, in GizmoAxes axes, Vector3 shift, float cubeSize, GizmoMode mode, [NotNullWhen(true)] out PickingResultGizmo? hit)
         {
             hit = null;
 
-            if (!TryHitCube(ray, axes, shift, ScaleCubeSize, out var position))
+            if (!TryHitBox(ray, axes, shift, new Vector3(cubeSize / 2.0f), out var position))
                 return false;
 
             CalculateInitialPosition(position);
@@ -411,15 +416,13 @@ namespace TombLib.Graphics
             return true;
         }
 
-        private bool TryHitCube(Ray ray, in GizmoAxes axes, Vector3 shift, float cubeSize, out Vector3 position)
+        private bool TryHitBox(Ray ray, in GizmoAxes axes, Vector3 shift, Vector3 half, out Vector3 position)
         {
             var center = Position;
 
-            // The cube is a box along the axes of the handles, so the ray turns instead.
+            // The box is along the axes of the handles, so the ray turns instead.
             if (!axes.IsWorld)
                 ray = new Ray(center + axes.ToLocal(ray.Position - center), axes.ToLocal(ray.Direction));
-
-            var half = new Vector3(cubeSize / 2.0f);
 
             if (!Collision.RayIntersectsBox(ray, new BoundingBox(center + shift - half, center + shift + half), out position))
                 return false;
@@ -430,11 +433,11 @@ namespace TombLib.Graphics
             return true;
         }
 
-        private bool TryPickRing(Ray ray, GizmoMode mode, Matrix4x4 rotation, float tolerance, [NotNullWhen(true)] out PickingResultGizmo? hit)
+        private bool TryPickRing(Ray ray, GizmoMode mode, Matrix4x4 rotation, in GizmoSizes sizes, [NotNullWhen(true)] out PickingResultGizmo? hit)
         {
             hit = null;
 
-            if (!TryGetRingAngle(ray, mode, rotation, out float angle, out float radius) || Math.Abs(radius - Size) > tolerance)
+            if (!TryGetRingAngle(ray, mode, rotation, out float angle, out float radius) || Math.Abs(radius - sizes.Size) > sizes.RingTolerance)
                 return false;
 
             hit = new PickingResultGizmo(mode, angle, radius);
@@ -529,8 +532,17 @@ namespace TombLib.Graphics
         protected virtual void GizmoResize(int side, float distance)
         { }
 
-        private GizmoBox? Box
-            => BoxSize is { } size ? new GizmoBox(size, GizmoAxes.Of(TargetRotation), Size, TranslationConeSize, ScaleCubeSize) : null;
+        /// <summary>
+        /// Gets the view where the gizmo keeps its size on the screen, or <see langword="null"/> when it has a fixed size in the level. In such a view the sizes count tenths of a pixel, the sides
+        /// of a box have flat squares, and only the dragged handle is drawn.
+        /// </summary>
+        protected virtual GizmoView? View => null;
+
+        private GizmoSizes GetSizes()
+            => new(Position, View, Size, CenterCubeSize, TranslationConeSize, ScaleCubeSize, LineThickness);
+
+        private GizmoBox? GetBox(in GizmoSizes sizes)
+            => BoxSize is { } size ? new GizmoBox(Position, size, GizmoAxes.Of(TargetRotation), sizes) : null;
 
         // They are called both, just leave the implementation empty if not needed, don't use exceptions
         protected abstract void GizmoMove(Vector3 newPos);
@@ -589,6 +601,9 @@ namespace TombLib.Graphics
             // The handles that resize a box, or null when the target has none.
             public readonly GizmoBox? Box;
 
+            // The view where the gizmo keeps its size on the screen, or null when it has a fixed size in the level.
+            public readonly GizmoView? View;
+
             // Rotation matrices applied to each ring. When ActiveMode is the
             // matching RotateX/Y/Z the renderer should use the frozen matrix
             // instead of the live one, so the ring stays visually pinned
@@ -603,12 +618,14 @@ namespace TombLib.Graphics
 
             internal PublicState(BaseGizmo g)
             {
+                GizmoSizes sizes     = g.GetSizes();
                 Position             = g.Position;
-                Size                 = g.Size;
-                CentreCubeSize       = g.CenterCubeSize;
-                TranslationConeSize  = g.TranslationConeSize;
-                ScaleCubeSize        = g.ScaleCubeSize;
-                LineThickness        = g.LineThickness;
+                Size                 = sizes.Size;
+                CentreCubeSize       = sizes.CenterCube;
+                TranslationConeSize  = sizes.TranslationCone;
+                ScaleCubeSize        = sizes.ScaleCube;
+                LineThickness        = sizes.Line;
+                View                 = sizes.View;
                 Orientation          = g.Orientation;
                 SupportTranslateX    = g.SupportTranslateX;
                 SupportTranslateY    = g.SupportTranslateY;
@@ -632,7 +649,7 @@ namespace TombLib.Graphics
                 DrawGizmo            = g.DrawGizmo;
                 ArrowAxes            = g.ArrowAxes;
                 ScaleAxes            = g.ScaleAxes;
-                Box                  = g.Box;
+                Box                  = g.GetBox(sizes);
 
                 RotateMatrixY        = g.RotateMatrixY;
                 RotateMatrixX        = g.RotateMatrixX;

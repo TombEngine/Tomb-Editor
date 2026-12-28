@@ -20,7 +20,7 @@ namespace TombLib.Rendering.Preview;
 /// buffer. Gizmo geometry is tiny (a few thousand vertices) so the per-frame
 /// upload is essentially free.</para>
 /// </summary>
-public sealed class GizmoRenderer : IDisposable
+public sealed partial class GizmoRenderer : IDisposable
 {
     private readonly IRhiDevice    _device;
     private readonly PipelineHandle _pipeline;
@@ -118,7 +118,7 @@ public sealed class GizmoRenderer : IDisposable
         // Stage 1 -- build geometry into _vbCpu.
         var span = MemoryMarshal.Cast<byte, GizmoVertex>(_vbCpu.AsSpan());
         int n = 0;
-        BuildGeometry(s, span, ref n);
+        int faintVertices = Build(s, span, ref n);
         if (n == 0)
             return;
         if (n > _vbCapacity)
@@ -128,7 +128,7 @@ public sealed class GizmoRenderer : IDisposable
             AllocateVb(Math.Max(n, _vbCapacity * 2));
             span = MemoryMarshal.Cast<byte, GizmoVertex>(_vbCpu.AsSpan());
             n = 0;
-            BuildGeometry(s, span, ref n);
+            faintVertices = Build(s, span, ref n);
         }
 
         // Stage 2 -- upload + bind + draw.
@@ -149,7 +149,15 @@ public sealed class GizmoRenderer : IDisposable
         cl.SetVertexBuffers(_scratchVbs);
         bool rotating = s.ActiveMode is GizmoMode.RotateX or GizmoMode.RotateY or GizmoMode.RotateZ;
         int triangleVertices = rotating ? n - 2 : n;
-        cl.Draw(triangleVertices);
+
+        // The faint handles are below the others, wherever they are.
+        if (faintVertices > 0)
+        {
+            cl.Draw(faintVertices);
+            cl.ClearDepth();
+        }
+
+        cl.Draw(triangleVertices - faintVertices, firstVertex: faintVertices);
 
         if (rotating)
         {
@@ -187,6 +195,16 @@ public sealed class GizmoRenderer : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static uint AxisColor(GizmoMode self, in BaseGizmo.PublicState s, uint normal, uint hi)
         => (s.ActiveMode == self || (s.ActiveMode == GizmoMode.None && s.HoveredMode == self)) ? hi : normal;
+
+    // Returns the number of vertices that are drawn first and below the rest.
+    private static int Build(in BaseGizmo.PublicState s, Span<GizmoVertex> v, ref int n)
+    {
+        if (s.View is { } view)
+            return BuildScreenGeometry(s, view.Eye, v, ref n);
+
+        BuildGeometry(s, v, ref n);
+        return 0;
+    }
 
     private static void BuildGeometry(in BaseGizmo.PublicState s, Span<GizmoVertex> v, ref int n)
     {
@@ -268,7 +286,12 @@ public sealed class GizmoRenderer : IDisposable
             EmitAxisAndCone(s.Position, -s.ArrowAxes.Z, size, axisR, s.TranslationConeSize,
                             AxisColor(GizmoMode.TranslateZ, s, Cz, CzHi), v, ref n);
 
-        // --- Rotation pie helper (only while a rotate handle is dragged) --
+        EmitRotationPies(s, v, ref n);
+    }
+
+    // The rotation pie helper, only while a rotate handle is dragged.
+    private static void EmitRotationPies(in BaseGizmo.PublicState s, Span<GizmoVertex> v, ref int n)
+    {
         switch (s.ActiveMode)
         {
             case GizmoMode.RotateY:
