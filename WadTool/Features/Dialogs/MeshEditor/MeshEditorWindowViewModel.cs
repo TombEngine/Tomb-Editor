@@ -15,7 +15,6 @@ using TombLib.WPF.Services.Abstract;
 using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Notifications;
-using WadTool.Operations;
 using WadTool.Services;
 using WadTool.Sessions;
 
@@ -477,31 +476,17 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void ImportMesh()
     {
-        var mesh = MeshFilePrompts.Import(_context.Wad, Configuration, Notifications, _context.Owner);
-
-        if (mesh is not null)
+        if (MeshFilePrompts.Import(_context.Wad, Configuration, Notifications, _context.Owner) is { } mesh)
             TakeImportedMesh(mesh);
     }
 
     // Internal for the tests, which have no file dialog and no import window.
     internal void TakeImportedMesh(WadMesh mesh)
     {
-        if (_context.Panel is not { } panel)
-            return;
-
-        var moveable = Tree.CurrentMoveable;
-        var oldMeshes = moveable?.Meshes;
-
-        _context.PushMeshChanged();
-        panel.Mesh = mesh;
-        SaveCurrentMesh();
+        _context.PutImportedMesh(mesh);
         Sphere.Read();
         UpdateUI();
         TextureList.Repopulate();
-
-        // An editor of a single mesh does not know its moveable: the window that opened it warns.
-        if (moveable is not null && oldMeshes is not null && AnimationBoxFit.Describe(_context.Wad, moveable, oldMeshes) is { } warning)
-            Notifications.Notify(warning, PopupType.Warning);
     }
 
     [RelayCommand]
