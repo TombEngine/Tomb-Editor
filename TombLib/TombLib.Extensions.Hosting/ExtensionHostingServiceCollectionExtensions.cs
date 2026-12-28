@@ -19,8 +19,8 @@ public static class ExtensionHostingServiceCollectionExtensions
     /// Registers what finds the extensions, starts them and gives them the services that every program has. The host finds and starts nothing by itself.
     /// </summary>
     /// <param name="services">
-    /// The service collection. The program registers beside it its <see cref="ExtensionEnvironment"/>, <see cref="IExtensionMessages"/> and <see cref="IExtensionSettings"/>, and an
-    /// <see cref="ExtensionService"/> for each service that only it has.
+    /// The service collection. The program registers beside it its <see cref="ExtensionEnvironment"/>, <see cref="IExtensionMessages"/> and <see cref="IExtensionSettings"/>, an
+    /// <see cref="IProgramActivity"/> when it can be busy, and an <see cref="ExtensionService"/> for each service that only it has.
     /// </param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddExtensionHosting(this IServiceCollection services)
@@ -31,7 +31,8 @@ public static class ExtensionHostingServiceCollectionExtensions
         services.TryAddSingleton<IProgram>(static provider => provider.GetRequiredService<ExtensionProgram>());
         services.TryAddSingleton<IProgramCommands>(static provider => new ProgramCommands(
             provider.GetRequiredService<ExtensionProgram>(), provider.GetRequiredService<CommandHost>, provider.GetRequiredService<ExtensionCommands>,
-            provider.GetService<ILogger<ProgramCommands>>(), provider.GetRequiredService<ExtensionRuns>(), provider.GetRequiredService<ExtensionEnvironment>().OffersCommand));
+            provider.GetService<ILogger<ProgramCommands>>(), provider.GetRequiredService<ExtensionRuns>(), provider.GetService<IProgramActivity>(),
+            provider.GetRequiredService<ExtensionEnvironment>().OffersCommand));
         services.TryAddSingleton<CommandStateRequests>();
         services.TryAddSingleton<ICommandStates>(static provider => provider.GetRequiredService<CommandStateRequests>());
         services.TryAddSingleton<ExtensionServicesFactory>();

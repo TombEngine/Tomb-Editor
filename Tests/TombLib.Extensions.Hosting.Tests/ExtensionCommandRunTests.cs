@@ -63,6 +63,31 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task WhileTheProgramIsBusy_ItsCommandsSayWhy()
+    {
+        int saved = 0;
+        var activity = new Activity();
+        IProgramCommands? commands = null;
+        using var program = new Program(null, null, activity, new ExtensionCommand("Save", "Save", async run =>
+        {
+            CommandOutcome outcome = await commands!.RunAsync("file.save");
+            run.Answer = $"{outcome.Kind}: {outcome.Message}";
+        }));
+
+        commands = program.Commands;
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, (_, _) => { saved++; return Task.CompletedTask; }).WithTitle("Save").WithCategory("File")]);
+
+        activity.Reason = "The level is built.";
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "The level is built."), await commands.RunAsync("file.save"));
+        Assert.AreEqual("Unavailable: The level is built.", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+        Assert.AreEqual(0, saved);
+
+        activity.Reason = null;
+        Assert.AreEqual("Done: ", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+        Assert.AreEqual(1, saved);
+    }
+
+    [TestMethod]
     public async Task WhatACommandLeavesBehind_MayOnlyRead_AsLongAsTheWorkThatRanIt()
     {
         IProgramCommands? commands = null;
@@ -311,6 +336,14 @@ public sealed class ExtensionCommandRunTests
             => Heard.Add("closed");
     }
 
+    private sealed class Activity : IProgramActivity
+    {
+        public string? Reason { get; set; }
+
+        public string? GetBusyReason()
+            => Reason;
+    }
+
     /// <summary>A program that is ready, with one extension.</summary>
     private sealed class Program : IDisposable
     {
@@ -321,6 +354,10 @@ public sealed class ExtensionCommandRunTests
         { }
 
         public Program(ICommandValuePrompt? prompt, ICommandProgressWindows? windows, params ExtensionCommand[] commands)
+            : this(prompt, windows, null, commands)
+        { }
+
+        public Program(ICommandValuePrompt? prompt, ICommandProgressWindows? windows, IProgramActivity? activity, params ExtensionCommand[] commands)
         {
             var extension = new RunningExtension(new("Test.A", "A", "1.0", "Someone", string.Empty, "A.dll"), string.Empty, commands, []);
 
@@ -328,7 +365,8 @@ public sealed class ExtensionCommandRunTests
 
             Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs));
             _rig.Get<ExtensionProgram>().AnnounceReady();
-            Commands = new ProgramCommands(_rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, offersCommand: id => OffersCommand(id));
+            Commands = new ProgramCommands(
+                _rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, activity: activity, offersCommand: id => OffersCommand(id));
         }
 
         public CommandHost Host { get; } = new();

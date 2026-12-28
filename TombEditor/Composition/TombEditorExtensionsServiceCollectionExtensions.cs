@@ -57,6 +57,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         });
         services.TryAddSingleton<IExtensionMessages, EditorExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();
+        services.TryAddSingleton<IProgramActivity, OpenCommand>();
         services.AddExtensionHosting();
         services.AddGameDataForExtensions();
 

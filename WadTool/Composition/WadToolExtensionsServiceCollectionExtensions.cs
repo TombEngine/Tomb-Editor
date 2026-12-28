@@ -42,6 +42,7 @@ public static class WadToolExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IWadEdits>(extension => ActivatorUtilities.CreateInstance<WadEdits>(provider, extension)));
         services.TryAddSingleton<IExtensionMessages, WadToolExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, WadToolExtensionSettings>();
+        services.TryAddSingleton<IProgramActivity, WadActivity>();
 
         services.AddExtensionHosting();
         services.AddGameDataForExtensions();

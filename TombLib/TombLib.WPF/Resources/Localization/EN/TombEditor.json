@@ -1532,6 +1532,7 @@
         "NoLevel": "No level is open.",
         "BeforeBuild": "The level cannot be changed by the work before a build.",
         "WindowOpen": "Close the window that is open over the main window first.",
+        "CommandRunning": "Another command is still running: {0}",
         "Dragging": "Something is being dragged right now.",
         "UndoPlaying": "A step is being undone or redone right now.",
         "LevelChanged": "The level has changed since it was read.",

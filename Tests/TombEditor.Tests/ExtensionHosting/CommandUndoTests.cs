@@ -176,6 +176,36 @@ public sealed class CommandUndoTests
             Assert.AreEqual("One", work.Room.Name);
         });
 
+    // The compiler works on the level while the window of the build is open, and what comes in then would be in the undo step of the build.
+    [TestMethod]
+    [Timeout(60000)]
+    public void WhileACommandOfTheEditorGoesOn_NoOtherOneRunsForAnExtension()
+        => Run(static work =>
+        {
+            var commands = work.Rig.Provider.GetRequiredService<IProgramCommands>();
+            Level level = work.Rig.Workspace.Level;
+            int rooms = level.ExistingRooms.Count;
+
+            using (work.Undo.Bridge.BeginRun("Build level"))
+                Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Another command is still running: Build level"), RunCommand());
+
+            Assert.AreEqual(rooms, level.ExistingRooms.Count);
+            Assert.IsFalse(work.Undo.Bridge.CanUndo);
+
+            Assert.AreEqual(CommandOutcomeKind.Done, RunCommand().Kind);
+            Assert.AreEqual(rooms + 1, level.ExistingRooms.Count);
+
+            CommandOutcome RunCommand()
+            {
+                Task<CommandOutcome> run = Task.Run(() => commands.RunAsync("AddNewRoom"));
+
+                while (!run.IsCompleted)
+                    SurfaceRig.Pump();
+
+                return run.GetAwaiter().GetResult();
+            }
+        });
+
     // An extension that hears of the change answers with an edit of its own, while the command goes on.
     [TestMethod]
     public void AnEditInANotice_IsNoPartOfTheRun()

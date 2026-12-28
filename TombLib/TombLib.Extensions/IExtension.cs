@@ -4,8 +4,9 @@ namespace TombLib.Extensions;
 /// The entry of an extension. The DLL that the description file names for a program has exactly one public class that implements it.
 /// </summary>
 /// <remarks>
-/// The class has exactly one public constructor. It names the services that the extension uses, and the program passes them in. Every program has <see cref="IProgram"/>, <see cref="ICommandStates"/>,
-/// <see cref="IExtensionMessages"/>, <see cref="IExtensionOptions"/>, <see cref="IExtensionTexts"/> and <see cref="IExtensionFiles"/>, and the library of a program, such as
+/// The class has exactly one public constructor. It names the services that the extension uses, and the program passes them in. Every program has <see cref="IProgram"/>, <see cref="IProgramCommands"/>,
+/// <see cref="ICommandStates"/>, <see cref="IExtensionMessages"/>, <see cref="IExtensionOptions"/>, <see cref="IExtensionTexts"/>, <see cref="IExtensionFiles"/> and
+/// <see cref="IEngineCatalog"/>, and the library of a program, such as
 /// <c>TombEditor.Extensions</c>, names the others. So a DLL that uses only this library can serve several programs.
 /// It can also name what another extension offers with <see cref="IExtensionRegistration.Share{T}"/>. A service that is not there ends the start, unless its parameter is nullable or has a
 /// default: then the class gets <see langword="null"/> or the default. The DLL with the type has to be there all the same, so an extension that can also work with another one keeps a copy of
