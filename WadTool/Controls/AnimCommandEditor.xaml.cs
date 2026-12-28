@@ -194,11 +194,20 @@ namespace WadTool
         private bool IsFlipeffectCondition(int value)
             => value >= 0 && value < comboFlipeffectConditions.Items.Count;
 
-        // The values of a command stay when its type changes, but a distance can be a number that is no sound and no condition.
+        // The values of a command stay when its type changes, but a distance can be a number that is no frame, no sound and no condition.
         private void RemoveImpossibleValues(WadAnimCommand command)
         {
-            if (command.Type == WadAnimCommandType.PlaySound && command.Parameter2 < 0)
-                command.Parameter2 = 0;
+            if (command.FrameBased && command.Parameter1 < 0)
+                command.Parameter1 = 0;
+
+            if (command.Type == WadAnimCommandType.PlaySound)
+            {
+                if (command.Parameter2 < 0)
+                    command.Parameter2 = 0;
+
+                if (!comboPlaySoundConditions.Items.Contains((WadSoundEnvironmentType)command.Parameter3))
+                    command.Parameter3 = 0;
+            }
 
             if (command.Type == WadAnimCommandType.FlipEffect && !IsFlipeffectCondition(command.Parameter3))
                 command.Parameter3 = 0;
@@ -206,7 +215,7 @@ namespace WadTool
 
         private void tbPosX_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.SetPosition)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.SetPosition)
                 return;
             _command.Parameter1 = (short)tbPosX.Value;
             InvokeChanged();
@@ -214,7 +223,7 @@ namespace WadTool
 
         private void tbPosY_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.SetPosition)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.SetPosition)
                 return;
             _command.Parameter2 = (short)tbPosY.Value;
             InvokeChanged();
@@ -222,7 +231,7 @@ namespace WadTool
 
         private void tbPosZ_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.SetPosition)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.SetPosition)
                 return;
             _command.Parameter3 = (short)tbPosZ.Value;
             InvokeChanged();
@@ -230,7 +239,7 @@ namespace WadTool
 
         private void tbHorizontal_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.SetJumpDistance)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.SetJumpDistance)
                 return;
             _command.Parameter1 = (short)tbHorizontal.Value;
             InvokeChanged();
@@ -238,7 +247,7 @@ namespace WadTool
 
         private void tbVertical_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.SetJumpDistance)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.SetJumpDistance)
                 return;
             _command.Parameter2 = (short)tbVertical.Value;
             InvokeChanged();
@@ -246,7 +255,7 @@ namespace WadTool
 
         private void tbFlipEffectFrame_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.FlipEffect)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.FlipEffect)
                 return;
             _command.Parameter1 = (short)tbFlipEffectFrame.Value;
             InvokeChanged();
@@ -254,7 +263,7 @@ namespace WadTool
 
         private void tbFlipEffect_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.FlipEffect)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.FlipEffect)
                 return;
             _command.Parameter2 = (short)tbFlipEffect.Value;
             InvokeChanged();
@@ -262,7 +271,7 @@ namespace WadTool
 
         private void tbPlaySoundFrame_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.PlaySound)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.PlaySound)
                 return;
             _command.Parameter1 = (short)tbPlaySoundFrame.Value;
             InvokeChanged();
@@ -270,7 +279,7 @@ namespace WadTool
 
         private void comboPlaySoundConditions_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.PlaySound || comboPlaySoundConditions.SelectedItem is null)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.PlaySound || comboPlaySoundConditions.SelectedItem is null)
                 return;
             _command.Parameter3 = (short)((WadSoundEnvironmentType)comboPlaySoundConditions.SelectedItem);
             InvokeChanged();
@@ -278,7 +287,7 @@ namespace WadTool
 
         private void comboSound_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.PlaySound)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.PlaySound)
                 return;
 
             if (comboSound.SelectedItem is not string selectedSound)
@@ -291,7 +300,7 @@ namespace WadTool
 
         private void comboFlipeffectConditions_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.FlipEffect || comboFlipeffectConditions.SelectedIndex < 0)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.FlipEffect || comboFlipeffectConditions.SelectedIndex < 0)
                 return;
             _command.Parameter3 = (short)((WadFootstepFlipeffectCondition)comboFlipeffectConditions.SelectedIndex);
             InvokeChanged();
@@ -319,7 +328,7 @@ namespace WadTool
 
         private void nudSoundId_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.PlaySound)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.PlaySound)
                 return;
 
             _command.Parameter2 = (short)nudSoundId.Value;
@@ -330,7 +339,7 @@ namespace WadTool
 
         private void tbFrameDisableInterpolation_ValueChanged(object sender, EventArgs e)
         {
-            if (_command is null || _command.Type != WadAnimCommandType.DisableInterpolation)
+            if (_command is null || _currentlyDoingCommandSelection || _command.Type != WadAnimCommandType.DisableInterpolation)
                 return;
             _command.Parameter1 = (short)tbFrameDisableInterpolation.Value;
             InvokeChanged();
