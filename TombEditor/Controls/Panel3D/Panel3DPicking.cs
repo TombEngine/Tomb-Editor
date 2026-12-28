@@ -227,7 +227,7 @@ namespace TombEditor.Controls.Panel3D
 
         private PickingResult? TryPickServiceObject(PositionBasedObjectInstance instance, Level level, Ray ray, PickingResult? result, in BillboardProjection projection)
         {
-            if (instance is VolumeInstance ? !ShowVolumes : !ShowOtherObjects)
+            if (instance is VolumeInstance ? !DrawsVolumes : !ShowOtherObjects)
                 return result;
 
             float distance;
