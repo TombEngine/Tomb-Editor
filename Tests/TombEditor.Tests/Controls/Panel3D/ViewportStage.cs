@@ -27,6 +27,10 @@ internal static class ViewportStage
     public const uint LeftDoubleClick = 0x0203;
     public const uint RightDown = 0x0204;
     public const uint RightUp = 0x0205;
+    private const int CaptureChanged = 0x0215;
+
+    /// <summary>Gets what was running when the view of the running test lost the capture of the mouse, for the message of a test that fails.</summary>
+    public static string CaptureLoss { get; private set; } = string.Empty;
 
     /// <summary>Runs a test in a view that is shown, over an empty room that is seen from above, with no key held and nothing selected in the room.</summary>
     /// <param name="test">The test.</param>
@@ -42,6 +46,12 @@ internal static class ViewportStage
         using LevelPanel panel = ViewportRig.CreatePanel(rig);
         using IDisposable window = ViewportRig.Show(panel);
         using var keys = new PostedKeys();
+
+        // What the new window still has to do would otherwise be done in the middle of a press, as soon as the program waits for another thread there.
+        ShownView.Pump();
+        CaptureLoss = string.Empty;
+        panel.MessageHook += NoteCaptureLoss;
+
         Room room = rig.Handles.Hall;
 
         keys.Hold();
@@ -85,6 +95,14 @@ internal static class ViewportStage
     /// <summary>Sends a message of the mouse to the view, which has done its work when this returns.</summary>
     public static void Send(LevelPanel panel, uint message, nint buttons, nint position)
         => _ = SendMessage(panel.Handle, message, buttons, position);
+
+    private static nint NoteCaptureLoss(nint window, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message == CaptureChanged)
+            CaptureLoss += $"\nThe capture went to the window {lParam:x}:\n{Environment.StackTrace}";
+
+        return 0;
+    }
 
     [DllImport("user32.dll", EntryPoint = "SendMessageW")]
     private static extern nint SendMessage(nint window, uint message, nint buttons, nint position);

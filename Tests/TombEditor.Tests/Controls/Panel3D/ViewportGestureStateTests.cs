@@ -246,13 +246,13 @@ public sealed class ViewportGestureStateTests
 
         Send(panel, MouseMove, 1, At(panel, room, added, 2));
         Assert.AreEqual(height, room.Sectors[added, 2].Floor.XnZn);
-        Assert.IsTrue(panel.IsGestureRunning);
+        Assert.IsTrue(panel.IsGestureRunning, CaptureLoss);
         Send(panel, LeftUp, 0, At(panel, room, added, 2));
     });
 
     // Without the focus or the capture of the mouse, the view takes the moves for ones without a button.
     private static void AssertHoldsThePointer(LevelPanel panel, string when)
-        => Assert.AreEqual("gesture True, focus True, capture True", $"gesture {panel.IsGestureRunning}, focus {panel.Focused}, capture {panel.Capture}", when);
+        => Assert.AreEqual("gesture True, focus True, capture True", $"gesture {panel.IsGestureRunning}, focus {panel.Focused}, capture {panel.Capture}", when + CaptureLoss);
 
     private static int CountObjects(Level level)
         => level.ExistingRooms.Sum(static room => room.Objects.Count);

@@ -169,23 +169,9 @@ public class Prj2GoldenTests
     {
         (Level level, _) = FixtureLevel.CreateLevel(version);
 
-        PinPathSeparators(level.Settings);
+        // As a level saved on Windows has them.
+        DefaultPathSeparators.Pin(level.Settings, '\\');
         return level;
-    }
-
-    /// <summary>Writes the default paths that a new level builds with the separator of the platform with the Windows separator, as a level saved on Windows has them.</summary>
-    private static void PinPathSeparators(LevelSettings settings)
-    {
-        static string Pin(string path)
-            => path.Replace(Path.DirectorySeparatorChar, '\\');
-
-        settings.GameDirectory = Pin(settings.GameDirectory);
-        settings.GameLevelFilePath = Pin(settings.GameLevelFilePath);
-        settings.GameExecutableFilePath = Pin(settings.GameExecutableFilePath);
-        settings.TenLuaScriptFile = Pin(settings.TenLuaScriptFile);
-
-        foreach (WadSoundPath soundPath in settings.WadSoundPaths)
-            soundPath.Path = Pin(soundPath.Path);
     }
 
     private static Level Paste(Prj2Loader.LoadedObjects loaded, TRVersion.Game version)
