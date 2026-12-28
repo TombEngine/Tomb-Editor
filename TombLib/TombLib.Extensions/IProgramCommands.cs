@@ -22,8 +22,8 @@ public interface IProgramCommands
     /// user. A failure is not shown to the user, because the outcome tells it.
     /// </summary>
     /// <remarks>
-    /// A command of the program, also one that changes nothing, is <see cref="CommandOutcomeKind.Unavailable"/> while the program is busy with another one, for example while its window is
-    /// open, and always in work that may only read, such as the work before a build.
+    /// A command of the program, also one that changes nothing, is <see cref="CommandOutcomeKind.Unavailable"/> while the program is busy, for example while a level is built or an object is
+    /// open in an editor of its own, and always in work that may only read, such as the work before a build.
     /// </remarks>
     /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>).</param>
     /// <param name="values">

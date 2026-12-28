@@ -13,6 +13,10 @@ public interface ILevelBuilds
     /// <summary>
     /// Raised on the UI thread after the editor built the open level, before the game starts with it. The editor waits for the handlers. A build that failed or was cancelled raises nothing.
     /// </summary>
+    /// <remarks>
+    /// The window of the build is still open, so the level cannot be changed and no command of the program can run. An extension that wants to do so after a build runs the command
+    /// <c>BuildLevel</c> from a command of its own and goes on when that has ended. Whether the level was built is told by this event alone, not by the outcome of the command.
+    /// </remarks>
     event Action<BuiltLevel> Finished;
 
     /// <summary>
