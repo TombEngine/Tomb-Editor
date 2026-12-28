@@ -7,19 +7,29 @@ namespace TombLib.LevelData.Compilers.Lighting;
 
 /// <summary>
 /// How the vertices that only added faces use get their light where rooms meet. They change nothing about the light of the faces of the sectors: they do not take part in the matching
-/// (<see cref="PortalShadeMatcher{TColor}"/>). Those on an edge of a face of a sector follow its two ends afterwards, so the light of the edge is the same on both sides, divided or not.
+/// (<see cref="PortalShadeMatcher{TColor}"/>). Those that the room lights follow it afterwards, so a divided face goes over into the other room as the whole one does.
 /// </summary>
 /// <param name="Vertices">The indices of the vertices.</param>
-/// <param name="EdgeVertices">Those that lie on an edge and are lit by the room.</param>
-/// <param name="MissingEnds">Ends of edges that no face of the room has. They take part in the matching behind the vertices of the room, but are not written.</param>
+/// <param name="Followers">Those that the room lights.</param>
+/// <param name="MissingEnds">Ends that no face of the room has. They take part in the matching behind the vertices of the room, but are not written.</param>
 /// <typeparam name="TVertex">The room vertex type of the compiler.</typeparam>
-internal sealed record AddedVertexLight<TVertex>(IReadOnlySet<int> Vertices, IReadOnlyList<EdgeVertex> EdgeVertices, IReadOnlyList<TVertex> MissingEnds) where TVertex : notnull;
+internal sealed record AddedVertexLight<TVertex>(IReadOnlySet<int> Vertices, IReadOnlyList<PortalLightFollower> Followers, IReadOnlyList<TVertex> MissingEnds) where TVertex : notnull;
 
-/// <summary>A vertex of an added face that lies on an edge of a face of a sector.</summary>
+/// <summary>A vertex of an added face, and the vertices of the face of the sector around it (the ends) whose light it follows.</summary>
 /// <param name="Vertex">Its index.</param>
-/// <param name="First">The index of the vertex at one end, which is behind those of the room for a missing end.</param>
-/// <param name="FirstShare">How much of the light of the first end it has.</param>
-/// <param name="Second">The index of the vertex at the other end.</param>
-/// <param name="SecondShare">How much of the light of the second end it has.</param>
+/// <param name="First">The index of the first end, which is behind the vertices of the room for a missing end, or <see cref="NoEnd"/>.</param>
+/// <param name="Second">The index of the second end, or <see cref="NoEnd"/>.</param>
+/// <param name="Third">The index of the third end, or <see cref="NoEnd"/>.</param>
+/// <param name="Shares">How much of the light of each end it has.</param>
+/// <param name="IsOnEdge">Whether it has no light but that of the ends. Another one has its own light and gets the change of the ends on top.</param>
 /// <param name="OwnColor">Its own color, which the light is multiplied with.</param>
-internal readonly record struct EdgeVertex(int Vertex, int First, float FirstShare, int Second, float SecondShare, Vector3 OwnColor);
+internal readonly record struct PortalLightFollower(int Vertex, int First, int Second, int Third, Vector3 Shares, bool IsOnEdge, Vector3 OwnColor)
+{
+    /// <summary>The index of an end that there is not.</summary>
+    public const int NoEnd = -1;
+
+    /// <summary>Gets the index of an end.</summary>
+    /// <param name="number">The number of the end, from 0 to 2.</param>
+    public int EndAt(int number)
+        => number == 0 ? First : number == 1 ? Second : Third;
+}

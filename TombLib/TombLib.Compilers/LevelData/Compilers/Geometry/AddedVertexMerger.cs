@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.Compilers.Lighting;
@@ -20,12 +21,15 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
     private readonly RoomGeometryRules<TVertex> _rules;
     private readonly RoomVertexMerger<TVertex> _plainMerger;
 
-    // Each different vertex has a number here, also the ends of the edges.
+    // Each different vertex has a number here, also the ends.
     private readonly Dictionary<TVertex, int> _numbers;
     private readonly List<TVertex> _numbered = [];
 
     // The indices of the added vertices in the list of the room.
-    private readonly Dictionary<(int Number, EdgeKey? Edge), int> _indices = [];
+    private readonly Dictionary<(int Number, AddedVertexPlace? Place), int> _indices = [];
+
+    // The numbers of the ends by their vertices in the plain faces of the room.
+    private readonly Dictionary<int, int> _ends = [];
 
     /// <summary>Creates a merger that appends to <paramref name="vertices"/>.</summary>
     /// <param name="room">The room, with its geometry built and lit.</param>
@@ -67,32 +71,29 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
         if (_indices.Count == 0)
             return null;
 
-        var edgeVertices = new List<EdgeVertex>();
         var missingEnds = new List<TVertex>();
-        var endIndices = new Dictionary<int, int>();
+        var endIndices = new Dictionary<int, int> { [AddedVertexPlace.None] = PortalLightFollower.NoEnd };
 
-        foreach (((_, EdgeKey? key), int index) in _indices)
+        foreach (int end in _ends.Values.Distinct())
         {
-            if (key is { } edge)
-                edgeVertices.Add(new EdgeVertex(index, IndexOfEnd(edge.First), edge.FirstShare, IndexOfEnd(edge.Second), edge.SecondShare, edge.OwnColor));
-        }
-
-        return new AddedVertexLight<TVertex>(new HashSet<int>(_indices.Values), edgeVertices, missingEnds);
-
-        int IndexOfEnd(int number)
-        {
-            if (endIndices.TryGetValue(number, out int index))
-                return index;
-
-            if (!_plainMerger.TryGet(_numbered[number], out index))
+            if (!_plainMerger.TryGet(_numbered[end], out int index))
             {
                 index = _vertices.Count + missingEnds.Count;
-                missingEnds.Add(_numbered[number]);
+                missingEnds.Add(_numbered[end]);
             }
 
-            endIndices.Add(number, index);
-            return index;
+            endIndices.Add(end, index);
         }
+
+        var followers = new List<PortalLightFollower>();
+
+        foreach (((_, AddedVertexPlace? key), int index) in _indices)
+        {
+            if (key is { } place)
+                followers.Add(new PortalLightFollower(index, endIndices[place.First], endIndices[place.Second], endIndices[place.Third], place.Shares, place.IsOnEdge, place.OwnColor));
+        }
+
+        return new AddedVertexLight<TVertex>(new HashSet<int>(_indices.Values), followers, missingEnds);
     }
 
     private AddedVertex<TVertex> CreateVertex(in WrittenAddedFace face, int number)
@@ -100,32 +101,53 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
         AddedRoomCorner corner = face.CornerOf(number);
         TVertex vertex = _rules.CreateVertex(_room, corner.Position, face.ColorOf(number), number);
 
-        if (!corner.IsOnBorder || !face.Face.Group.IsLitByRoom)
-            return new AddedVertex<TVertex>(vertex, IsPlain: false, Edge: null);
+        if (!face.Face.Group.IsLitByRoom)
+            return new AddedVertex<TVertex>(vertex, IsPlain: false, Place: null);
 
-        // On an edge the share of the vertex across from it is nothing.
         Vector3 weights = corner.Place.Weights;
-        int across = weights.X == 0.0f ? 0 : weights.Y == 0.0f ? 1 : 2;
-        int first = (across + 1) % 3;
-        int second = (across + 2) % 3;
 
-        if (corner.OwnColor == Vector3.One && (weights[first] == 0.0f || weights[second] == 0.0f))
-            return new AddedVertex<TVertex>(vertex, IsPlain: true, Edge: null);
+        if (corner.IsOnBorder && corner.OwnColor == Vector3.One && (weights.X == 1.0f || weights.Y == 1.0f || weights.Z == 1.0f))
+            return new AddedVertex<TVertex>(vertex, IsPlain: true, Place: null);
 
-        return new AddedVertex<TVertex>(vertex, IsPlain: false,
-            new AddedVertexEdge<TVertex>(CreateEnd(corner.Place.FirstVertex + first), weights[first], CreateEnd(corner.Place.FirstVertex + second), weights[second], corner.OwnColor));
+        return new AddedVertex<TVertex>(vertex, IsPlain: false, CreatePlace(corner));
     }
 
-    private TVertex CreateEnd(int plainVertex)
-        => _rules.CreateVertex(_room, _room.Plain.Positions[plainVertex], _room.Plain.Colors[plainVertex], corner: 0);
+    private AddedVertexPlace CreatePlace(in AddedRoomCorner corner)
+    {
+        Span<(int Number, float Share)> ends = [(AddedVertexPlace.None, 0.0f), (AddedVertexPlace.None, 0.0f), (AddedVertexPlace.None, 0.0f)];
+        int count = 0;
+
+        for (int i = 0; i < 3; i++)
+        {
+            // The face of the sector gave light to the room behind a portal at each of its vertices, so one that the corner has no share of has a number too.
+            int number = NumberOfEnd(corner.Place.FirstVertex + i);
+
+            if (corner.Place.Weights[i] > 0.0f)
+                ends[count++] = (number, corner.Place.Weights[i]);
+        }
+
+        ends[..count].Sort(static (first, second) => first.Number.CompareTo(second.Number));
+
+        return new AddedVertexPlace(ends[0].Number, ends[1].Number, ends[2].Number, new Vector3(ends[0].Share, ends[1].Share, ends[2].Share), corner.IsOnBorder, corner.OwnColor);
+    }
+
+    private int NumberOfEnd(int plainVertex)
+    {
+        if (_ends.TryGetValue(plainVertex, out int number))
+            return number;
+
+        number = NumberOf(_rules.CreateVertex(_room, _room.Plain.Positions[plainVertex], _room.Plain.Colors[plainVertex], corner: 0));
+        _ends.Add(plainVertex, number);
+
+        return number;
+    }
 
     private int GetOrAdd(AddedVertex<TVertex> added)
     {
         if (added.IsPlain)
             return _plainMerger.GetOrAdd(added.Vertex);
 
-        EdgeKey? edge = added.Edge is null ? null : KeyOf(added.Edge);
-        (int, EdgeKey?) key = (NumberOf(added.Vertex), edge);
+        (int, AddedVertexPlace?) key = (NumberOf(added.Vertex), added.Place);
 
         if (_indices.TryGetValue(key, out int index))
             return index;
@@ -135,17 +157,6 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
         _indices.Add(key, index);
 
         return index;
-    }
-
-    // The sector on the other side of an edge has its ends in another order.
-    private EdgeKey KeyOf(AddedVertexEdge<TVertex> edge)
-    {
-        int first = NumberOf(edge.First);
-        int second = NumberOf(edge.Second);
-
-        return first <= second
-            ? new EdgeKey(first, edge.FirstShare, second, edge.SecondShare, edge.OwnColor)
-            : new EdgeKey(second, edge.SecondShare, first, edge.FirstShare, edge.OwnColor);
     }
 
     private int NumberOf(TVertex vertex)
@@ -159,6 +170,4 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
 
         return number;
     }
-
-    private readonly record struct EdgeKey(int First, float FirstShare, int Second, float SecondShare, Vector3 OwnColor);
 }

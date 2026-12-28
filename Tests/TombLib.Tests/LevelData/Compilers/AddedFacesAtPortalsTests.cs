@@ -15,7 +15,7 @@ namespace TombLib.Tests.LevelData.Compilers;
 
 /// <summary>
 /// The light of added faces where rooms meet. The faces of the sectors have the light that they have in a level without added faces, and the edge of a face of a sector has the same light all along,
-/// divided by added faces or not.
+/// divided by added faces or not. Inside of the face the light goes over into the other room as on its edge.
 /// </summary>
 /// <remarks>It is not run in parallel: a compile changes the working folder of the process.</remarks>
 [TestClass]
@@ -75,7 +75,7 @@ public sealed class AddedFacesAtPortalsTests
                     [.. group.Corners.Select(corner => new AddedFaceCorner(corner.Along, corner.Up) { Color = hasColor ? corner.Color : new Vector3(corner.Color.X) })], coversFace: true));
             });
 
-            compared += AssertEdges(plain, added, name);
+            compared += AssertLight(plain, added, name, isInside: false);
         }
 
         Assert.IsTrue(compared > 5000, $"{compared} corners");
@@ -93,7 +93,7 @@ public sealed class AddedFacesAtPortalsTests
         (LightOfLevel plain, LightOfLevel added) = CompileTwice(() => CreateRooms(version), static level => level.Rooms[0]!.Sectors[4, 2].Looks.AddFaces(Grid(Vector3.One)));
 
         AssertPlainFacesAreTheSame(plain, added, "One side");
-        AssertEdges(plain, added, "One side");
+        Assert.AreEqual(16 * 4, AssertLight(plain, added, "One side", isInside: true));
 
         // The ambient light is the only one, so the matched light is the same at both ends.
         (Vector3 Position, Vector3 Light)[] edge = [.. added.AddedFacesOf(0).SelectMany(static face => face).Where(static corner => corner.Position is { X: 5120.0f, Y: 0.0f }).Distinct()];
@@ -101,6 +101,108 @@ public sealed class AddedFacesAtPortalsTests
         Assert.AreEqual(5, edge.Length);
         Assert.IsTrue(edge[0].Light.X is > 0.26f and < 0.99f, $"{edge[0]}: The light of both rooms.");
         Assert.IsTrue(edge.All(corner => Vector3.Distance(corner.Light, edge[0].Light) < 1e-5f), string.Join(' ', edge));
+
+        // The light goes over into the room along the whole width.
+        Assert.IsTrue(LightAlong(z: 2560.0f).Zip(LightAlong(z: 2048.0f)).All(pair => Vector3.Distance(pair.First, pair.Second) <= added.Step), string.Join(' ', LightAlong(z: 2560.0f)));
+        Assert.IsTrue(LightAlong(z: 2560.0f)[1].X > LightAlong(z: 2560.0f)[3].X);
+
+        Vector3[] LightAlong(float z)
+            => [.. added.AddedFacesOf(0).SelectMany(static face => face).Where(corner => corner.Position.Z == z).Distinct().OrderByDescending(static corner => corner.Position.X).Select(static corner => corner.Light)];
+    }
+
+    // The faces of both rooms lie at the same place, on a grate for example.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AFloorPortalThatBothRoomsDivide_HasOneLight(TRVersion.Game version)
+    {
+        (LightOfLevel plain, LightOfLevel added) = CompileTwice(CreateLevel, static level =>
+        {
+            level.Rooms[0]!.Sectors[2, 2].Looks.AddFaces(Grid(Vector3.One, target: SectorFace.Ceiling));
+            level.Rooms[1]!.Sectors[2, 2].Looks.AddFaces(Grid(Vector3.One));
+        });
+
+        AssertPlainFacesAreTheSame(plain, added, "Floor portal");
+        Assert.AreEqual(2 * 16 * 4, AssertLight(plain, added, "Floor portal", isInside: true));
+
+        Vector3[] lights = [.. new[] { 0, 1 }.SelectMany(room => added.AddedFacesOf(room)).SelectMany(static face => face).Select(static corner => corner.Light)];
+
+        Assert.IsTrue(lights[0].X is > 0.26f and < 0.99f, $"{lights[0]}: The light of both rooms.");
+        Assert.IsTrue(lights.All(light => Vector3.Distance(light, lights[0]) <= added.Step), string.Join(' ', lights.Distinct()));
+
+        Level CreateLevel() => CompileLevels.Build(static builder =>
+        {
+            RoomBuilder lower = builder.AddRoom("B", 5, 5);
+            RoomBuilder upper = builder.AddRoom("A", 5, 5, new VectorInt3(0, Room.DefaultHeight, 0));
+            lower.Room.Properties.AmbientLight = Vector3.One;
+            upper.Room.Properties.AmbientLight = new Vector3(0.25f);
+
+            upper.Portal(new RectangleInt2(1, 1, 3, 3), PortalDirection.Floor, lower.Room, PortalOpacity.TraversableFaces);
+
+            foreach (PortalInstance portal in lower.Room.Portals)
+                portal.Opacity = PortalOpacity.TraversableFaces;
+        }, version);
+    }
+
+    // A bump with colors of its own at the portal, whose corners inside do not lie on the floor.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void ABumpWithItsOwnColor_FollowsTheLightOfThePortal(TRVersion.Game version)
+    {
+        (LightOfLevel plain, LightOfLevel added) = CompileTwice(() => CreateRooms(version), static level =>
+        {
+            AddedFaceGroup grid = Grid(new Vector3(0.5f));
+
+            level.Rooms[0]!.Sectors[4, 2].Looks.AddFaces(new AddedFaceGroup(grid.ExtensionId, grid.Target,
+                [.. grid.Corners.Select(static corner => corner with { OffsetY = (short)(corner is { Along: 512, Up: 512 } ? 128 : 0) })], grid.Faces) { CoversFace = true });
+        });
+
+        AssertPlainFacesAreTheSame(plain, added, "Bump");
+        Assert.AreEqual((12 * 4) + (8 * 3), AssertLight(plain, added, "Bump", isInside: true), "The bump has eight triangles.");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AwayFromThePortal_TheLightStaysAsItIs(TRVersion.Game version)
+    {
+        (Vector3 Position, Vector3 Light)[][] alone = Compile(hasPortal: false);
+        (Vector3 Position, Vector3 Light)[][] beside = Compile(hasPortal: true);
+
+        Assert.AreEqual(3 * 16, alone.Length);
+        Assert.IsTrue(alone.SelectMany(static face => face).DistinctBy(static corner => corner.Light).Count() > 3);
+
+        for (int face = 0; face < alone.Length; face++)
+            CollectionAssert.AreEqual(alone[face], beside[face]);
+
+        (Vector3 Position, Vector3 Light)[][] Compile(bool hasPortal)
+        {
+            Level level = CompileLevels.Build(builder =>
+            {
+                RoomBuilder first = AddRoom(builder, "A", 6, new VectorInt3(0, 0, 0), 0.25f);
+                RoomBuilder second = AddRoom(builder, "B", 6, new VectorInt3(4, 0, 0), 1.0f);
+
+                first.Add(new LightInstance(LightType.Point) { Position = new Vector3(2300.0f, 700.0f, 2700.0f), Color = new Vector3(0.9f), Intensity = 0.8f, InnerRange = 1.0f, OuterRange = 5.0f });
+
+                if (hasPortal)
+                    first.Portal(new RectangleInt2(5, 1, 5, 4), PortalDirection.WallPositiveX, second.Room);
+            }, version);
+
+            // There is a sector between these and the portal.
+            for (int z = 1; z < 4; z++)
+                level.Rooms[0]!.Sectors[3, z].Looks.AddFaces(Grid(new Vector3(0.7f)));
+
+            level.Rooms[0]!.BuildGeometry();
+
+            return new LightOfLevel(level).AddedFacesOf(0);
+        }
     }
 
     // The two rooms behind the wall end at the same place, where the light of all three is blended. Next to it only two are.
@@ -118,7 +220,7 @@ public sealed class AddedFacesAtPortalsTests
         });
 
         AssertPlainFacesAreTheSame(plain, added, "Three rooms");
-        Assert.AreEqual(3 * 28, AssertEdges(plain, added, "Three rooms"));
+        Assert.AreEqual(3 * 16 * 4, AssertLight(plain, added, "Three rooms", isInside: true));
 
         Vector3[] lights = [.. added.AddedFacesOf(0).SelectMany(static face => face).Where(static corner => corner.Position is { X: 5120.0f, Y: 0.0f }).Select(static corner => corner.Light).Distinct()];
         Assert.IsTrue(lights.Length > 2, $"The light changes toward the place: {string.Join(' ', lights)}");
@@ -183,7 +285,7 @@ public sealed class AddedFacesAtPortalsTests
         });
 
         AssertPlainFacesAreTheSame(plain, added, "Missing ends");
-        Assert.IsTrue(AssertEdges(plain, added, "Missing ends") > 100);
+        Assert.IsTrue(AssertLight(plain, added, "Missing ends", isInside: true) > 100);
 
         Assert.IsTrue(plain.VerticesOf(0).Contains(new Vector3(5120.0f, 0.0f, 3072.0f)));
         Assert.IsFalse(added.VerticesOf(0).Contains(new Vector3(5120.0f, 0.0f, 3072.0f)));
@@ -213,14 +315,16 @@ public sealed class AddedFacesAtPortalsTests
         return room;
     }
 
-    private static AddedFaceGroup Grid(Vector3 color, bool coversFace = true)
+    private static AddedFaceGroup Grid(Vector3 color, bool coversFace = true, SectorFace target = SectorFace.Floor)
     {
         ImmutableArray<AddedFaceCorner> corners = [.. from up in Enumerable.Range(0, 5) from along in Enumerable.Range(0, 5) select new AddedFaceCorner((ushort)(along * 256), (ushort)(up * 256)) { Color = color }];
 
         ImmutableArray<AddedFacePolygon> faces = [.. from up in Enumerable.Range(0, 4) from along in Enumerable.Range(0, 4) let lower = (up * 5) + along
-            select new AddedFacePolygon((ushort)(lower + 5), (ushort)(lower + 6), (ushort)(lower + 1), (ushort)lower)];
+            select target == SectorFace.Ceiling
+                ? new AddedFacePolygon((ushort)lower, (ushort)(lower + 1), (ushort)(lower + 6), (ushort)(lower + 5))
+                : new AddedFacePolygon((ushort)(lower + 5), (ushort)(lower + 6), (ushort)(lower + 1), (ushort)lower)];
 
-        return new AddedFaceGroup("test.grid", new AddedFaceTarget(SectorFace.Floor), corners, faces) { CoversFace = coversFace };
+        return new AddedFaceGroup("test.grid", new AddedFaceTarget(target), corners, faces) { CoversFace = coversFace };
     }
 
     private static AddedFaceGroup Copy(AddedFaceGroup group, ImmutableArray<AddedFaceCorner> corners, bool coversFace)
@@ -265,8 +369,8 @@ public sealed class AddedFacesAtPortalsTests
         return compared;
     }
 
-    // A corner on an edge has the light that the level without added faces has at this place of the edge, times its own color.
-    private static int AssertEdges(LightOfLevel plain, LightOfLevel added, string name)
+    // A corner on an edge has the light that the level without added faces has at this place of the edge, times its own color. In a room with ambient light only, one inside of the face has it too.
+    private static int AssertLight(LightOfLevel plain, LightOfLevel added, string name, bool isInside)
     {
         int compared = 0;
 
@@ -281,7 +385,7 @@ public sealed class AddedFacesAtPortalsTests
                 {
                     AddedRoomCorner corner = face.CornerOf(i);
 
-                    if (!corner.IsOnBorder || !plainFaces.TryGetValue(corner.Place.Face, out (Vector3 Position, Vector3 Light)[]? ends))
+                    if ((!corner.IsOnBorder && !isInside) || !plainFaces.TryGetValue(corner.Place.Face, out (Vector3 Position, Vector3 Light)[]? ends))
                         continue;
 
                     Vector3 expected = Vector3.Zero;

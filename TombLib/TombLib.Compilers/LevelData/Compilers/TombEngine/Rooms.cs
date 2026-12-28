@@ -105,10 +105,10 @@ namespace TombLib.LevelData.Compilers.TombEngine
                     vertices[i] = vertex;
                 }
 
-                foreach (EdgeVertex edgeVertex in _addedLights.GetValueOrDefault(rooms[r])?.EdgeVertices ?? [])
+                foreach (PortalLightFollower follower in _addedLights.GetValueOrDefault(rooms[r])?.Followers ?? [])
                 {
-                    if (matcher.TryGetColor(shadeRoom, edgeVertex, out Vector3 color))
-                        vertices[edgeVertex.Vertex].Color = color;
+                    if (matcher.TryGetColor(shadeRoom, follower, out Vector3 color))
+                        vertices[follower.Vertex].Color = color;
                 }
             });
         }

@@ -7,15 +7,22 @@ namespace TombLib.LevelData.Compilers.Geometry;
 /// <summary>A corner of a face that an extension added, as a vertex of the compiler and with what its light depends on.</summary>
 /// <param name="Vertex">The vertex, with the light that the room gives it without the rooms beside it.</param>
 /// <param name="IsPlain">Whether it is the same as a vertex of the face of the sector. Then it is one with that vertex, also where rooms meet.</param>
-/// <param name="Edge">The edge of the face of the sector that gives it its light, or <see langword="null"/> when the light is its own.</param>
+/// <param name="Place">Where it is on the face of the sector, or <see langword="null"/> when the light of the room does not change it.</param>
 /// <typeparam name="TVertex">The room vertex type of the compiler.</typeparam>
-internal readonly record struct AddedVertex<TVertex>(TVertex Vertex, bool IsPlain, AddedVertexEdge<TVertex>? Edge) where TVertex : notnull;
+internal readonly record struct AddedVertex<TVertex>(TVertex Vertex, bool IsPlain, AddedVertexPlace? Place) where TVertex : notnull;
 
-/// <summary>The part of an edge of a face of a sector that a corner of an added face is at.</summary>
-/// <param name="First">The vertex at one end.</param>
-/// <param name="FirstShare">How much of its light the corner has.</param>
-/// <param name="Second">The vertex at the other end.</param>
-/// <param name="SecondShare">How much of its light the corner has.</param>
+/// <summary>
+/// The place of a corner of an added face between the vertices of the face of its sector (the ends), of which it has a share of the light. The same place seen from two sectors is the same value: the
+/// ends are in the order of their numbers in the <see cref="AddedVertexMerger{TVertex}"/>, and those without a share are left out.
+/// </summary>
+/// <param name="First">The number of the first end.</param>
+/// <param name="Second">The number of the second end, or <see cref="None"/>.</param>
+/// <param name="Third">The number of the third end, or <see cref="None"/>.</param>
+/// <param name="Shares">The shares of the three ends, zero for one that is left out.</param>
+/// <param name="IsOnEdge">Whether the corner lies on the outer edge of the face of the sector, so that its light is only that of the ends.</param>
 /// <param name="OwnColor">The color of the corner, which the light is multiplied with.</param>
-/// <typeparam name="TVertex">The room vertex type of the compiler.</typeparam>
-internal sealed record AddedVertexEdge<TVertex>(TVertex First, float FirstShare, TVertex Second, float SecondShare, Vector3 OwnColor) where TVertex : notnull;
+internal readonly record struct AddedVertexPlace(int First, int Second, int Third, Vector3 Shares, bool IsOnEdge, Vector3 OwnColor)
+{
+    /// <summary>The number of an end that there is not.</summary>
+    public const int None = -1;
+}

@@ -144,10 +144,10 @@ namespace TombLib.LevelData.Compilers
                     vertices[i] = vertex;
                 }
 
-                foreach (EdgeVertex edgeVertex in _addedLights.GetValueOrDefault(rooms[r])?.EdgeVertices ?? [])
+                foreach (PortalLightFollower follower in _addedLights.GetValueOrDefault(rooms[r])?.Followers ?? [])
                 {
-                    if (matcher.TryGetColor(shadeRoom, edgeVertex, out uint color))
-                        vertices[edgeVertex.Vertex] = rules.Write(vertices[edgeVertex.Vertex], color);
+                    if (matcher.TryGetColor(shadeRoom, follower, out uint color))
+                        vertices[follower.Vertex] = rules.Write(vertices[follower.Vertex], color);
                 }
             });
         }

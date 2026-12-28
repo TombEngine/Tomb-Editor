@@ -333,6 +333,60 @@ public sealed class AddedFacesCompileTests
             => room.Polygons.Where(polygon => polygon.Indices.Any(index => room.Vertices[index].Position.Y == -512.0f && room.Vertices[index].Position is { X: 2560.0f, Z: 2560.0f }));
     }
 
+    // The common corners of the sectors lie on the floor and are darker, all others are higher. The light of a common corner depends on other ends in each sector.
+    [TestMethod]
+    [DataRow(1.0f)]
+    [DataRow(0.5f)]
+    public void ACommonCornerOfSmoothSectors_IsOneVertexWithOneNormal(float color)
+    {
+        const int Parts = 4;
+
+        Level level = CompileLevels.Build(static builder => builder.AddRoom("Room", 5, 5), TRVersion.Game.TombEngine);
+        Room room = level.ExistingRooms.First();
+
+        for (int x = 1; x < 4; x++)
+        {
+            for (int z = 1; z < 4; z++)
+                room.Sectors[x, z].Looks.AddFaces(Bumps(x, z));
+        }
+
+        room.BuildGeometry();
+
+        TombEngineRoom written = CompiledRooms.Of(level).TombEngine(room);
+
+        var places = written.Polygons.Where(polygon => polygon.Indices.Any(index => written.Vertices[index].Position.Y is < 0.0f and > -100.0f))
+            .SelectMany(static polygon => polygon.Indices.Zip(polygon.Normals, static (index, normal) => (Index: index, Normal: normal)))
+            .Where(corner => written.Vertices[corner.Index].Position is { Y: 0.0f } position && position.X % Size == 0.0f && position.Z % Size == 0.0f)
+            .GroupBy(corner => written.Vertices[corner.Index].Position)
+            .ToArray();
+
+        Assert.AreEqual(16, places.Length);
+
+        foreach (var place in places)
+        {
+            Assert.AreEqual(1, place.Select(static corner => corner.Index).Distinct().Count(), $"{place.Key}");
+
+            // The back of a face looks the other way.
+            Assert.AreEqual(1, place.Select(static corner => corner.Normal.Y < 0.0f ? corner.Normal : -corner.Normal).Distinct().Count(), $"{place.Key}: {string.Join(' ', place)}");
+        }
+
+        AddedFaceGroup Bumps(int x, int z)
+        {
+            ImmutableArray<AddedFaceCorner> corners = [.. from up in Enumerable.Range(0, Parts + 1) from along in Enumerable.Range(0, Parts + 1)
+                let isCommon = along % Parts == 0 && up % Parts == 0
+                select new AddedFaceCorner((ushort)(along * Size / Parts), (ushort)(up * Size / Parts))
+                {
+                    Color = new Vector3(isCommon ? color : 1.0f),
+                    OffsetY = (short)(isCommon ? 0 : (((((x * Parts) + along) * 37) + (((z * Parts) + up) * 53)) % 90) + 1)
+                }];
+
+            ImmutableArray<AddedFacePolygon> faces = [.. from up in Enumerable.Range(0, Parts) from along in Enumerable.Range(0, Parts) let lower = (up * (Parts + 1)) + along
+                select new AddedFacePolygon((ushort)(lower + Parts + 1), (ushort)(lower + Parts + 2), (ushort)(lower + 1), (ushort)lower)];
+
+            return new AddedFaceGroup("test.bumps", new AddedFaceTarget(SectorFace.Floor), corners, faces) { CoversFace = true };
+        }
+    }
+
     // The side of a bump runs from the face to a corner above the same place, where the texture of the sector has only a line to show.
     [TestMethod]
     [DataRow(true)]

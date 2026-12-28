@@ -58,26 +58,43 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
         return state.Colors.TryGetValue(ColorKeyOf(state, room, vertex, room.IsWater), out color);
     }
 
-    /// <summary>Gets the color that the matching gives a vertex of an added face on an edge of a face of a sector: what the light between the two ends is afterwards.</summary>
+    /// <summary>Gets the color that a vertex of an added face has after the matching, which changed the light of the face of its sector.</summary>
     /// <param name="room">The room.</param>
-    /// <param name="vertex">The vertex.</param>
+    /// <param name="follower">The vertex.</param>
     /// <param name="color">The color.</param>
-    /// <returns><see langword="true"/> when the matching gave one of the ends another color, so that the vertex has to follow it.</returns>
-    public bool TryGetColor(ShadeMatchRoom<TColor> room, in EdgeVertex vertex, out TColor color)
+    /// <returns><see langword="true"/> when the matching gave one of the ends a color, so that the vertex has to follow it.</returns>
+    public bool TryGetColor(ShadeMatchRoom<TColor> room, in PortalLightFollower follower, out TColor color)
     {
-        bool isMatched = TryGetEnd(vertex.First, out TColor first) | TryGetEnd(vertex.Second, out TColor second);
-        color = isMatched ? _rules.FromLight(vertex.OwnColor * ((_rules.ToLight(first) * vertex.FirstShare) + (_rules.ToLight(second) * vertex.SecondShare))) : default;
+        bool isMatched = false;
+        Vector3 light = Vector3.Zero;
+        Vector3 change = Vector3.Zero;
 
-        return isMatched;
-
-        bool TryGetEnd(int end, out TColor color)
+        for (int i = 0; i < 3; i++)
         {
-            if (room.OnPortal[end] && TryGetColor(room, end, out color))
-                return true;
+            int end = follower.EndAt(i);
 
-            color = room.Colors[end];
-            return false;
+            if (end == PortalLightFollower.NoEnd)
+                continue;
+
+            Vector3 before = _rules.ToLight(room.Colors[end]);
+            Vector3 after = before;
+
+            if (room.OnPortal[end] && TryGetColor(room, end, out TColor matched))
+            {
+                after = _rules.ToLight(matched);
+                isMatched = true;
+            }
+
+            light += after * follower.Shares[i];
+            change += (after - before) * follower.Shares[i];
         }
+
+        light = follower.IsOnEdge
+            ? follower.OwnColor * light
+            : Vector3.Max(_rules.ToLight(room.Colors[follower.Vertex]) + (follower.OwnColor * change), Vector3.Zero);
+
+        color = isMatched ? _rules.FromLight(light) : default;
+        return isMatched;
     }
 
     private static bool IsFlipped(ShadeMatchRoom<TColor> room)
