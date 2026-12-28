@@ -114,8 +114,8 @@ the second copy), or write straight to the `.tmp` file. Same bytes; `Prj2GoldenT
 the compressed blocks grow by doubling and are copied with `ToArray` (`D/Utils/ZLib.cs:17`), all samples in memory. Cure: drop the pages after the copy; hand over the
 stream, not an array. *Small.* It matters only on small computers, and for batch builds.
 
-**M5. Collector called by hand.** These calls stop everything for 50 to 500 ms on a big level, mostly in the window thread: `LevelFileServices.cs:144, 168, 216` (after new, open and **each save**),
-`LevelBuildServices.cs:268`, `EditorActions.cs:2648, 3712`, `EditorLevelBuilder.cs:115`, `ViewCatalog.cs:117, 119`. After M1 to M3 most have no reason left. See [garbage-collections.md](garbage-collections.md).
+**M5. Collector called by hand.** These calls stop everything for 50 to 500 ms on a big level, mostly in the window thread: `LevelFileServices.cs:180` (after **each save**),
+`LevelBuildDialogs.cs:55` (after a build) and `EditorLevelBuilder.cs:110` (batch build). After M1 to M3 most have no reason left. See [garbage-collections.md](garbage-collections.md).
 
 Pooled buffers: a buffer from `ArrayPool` can be longer than asked and holds old bytes, so each write must use the real length; do not share one between the four tasks of `Tr4.cs`.
 
