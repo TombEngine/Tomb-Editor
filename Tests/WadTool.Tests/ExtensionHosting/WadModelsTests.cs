@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using TestSupport;
 using TombLib;
 using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Wad;
 using WadTool.ExtensionHosting;
@@ -122,5 +123,5 @@ public sealed class WadModelsTests
         => ActivatorUtilities.CreateInstance<WadModels>(scope.Services);
 
     private static WadEdits CreateEdits(ToolScope scope)
-        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, ExtensionServiceAccess.Describe("Importer"));
+        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, ExtensionServiceAccess.Describe("Importer"), new ExtensionNotices(new WadToolExtensionMessages(scope.Notifications)));
 }
