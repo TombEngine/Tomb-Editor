@@ -2,13 +2,14 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.Data.Tests.LevelData.Lighting;
 
 /// <summary>
-/// The relight of a room (<see cref="RoomGeometry.Relight"/>) takes shortcuts in large rooms: it calculates on several cores, and after an edit it calculates only the
+/// The relight of a room (<see cref="RoomLight.Relight"/>) takes shortcuts in large rooms: it calculates on several cores, and after an edit it calculates only the
 /// vertices whose light can differ. The colors stay the same bit for bit as those of the plain calculation, vertex after vertex on one core.
 /// </summary>
 [TestClass]
@@ -27,7 +28,7 @@ public class RoomRelightTests
 
         room.RebuildLighting(highQuality);
 
-        AssertSameColors(CalculatePlainly(room, highQuality), room.RoomGeometry, $"{game}, high quality: {highQuality}");
+        AssertSameColors(CalculatePlainly(room, highQuality), room.Drawn, $"{game}, high quality: {highQuality}");
     }
 
     // The safety net of the shortcuts: a too small reach of a light or of a changed sector, or a value that the comparison forgets, gives stale colors here.
@@ -42,14 +43,15 @@ public class RoomRelightTests
         var random = new Random(seed);
         Room room = BuildRoom(game, size: 16, lights: 8, random);
         var edits = new RandomRoomEdits(room, random);
-        var geometry = new RoomGeometry { MinRememberedLightSamples = 0 };
+        var faces = new RoomFaces();
+        var roomLight = new RoomLight(faces) { MinRememberedLightSamples = 0 };
         var history = new List<string>();
         bool highQuality = seed % 2 == 0;
         int vertices = 0;
         int calculated = 0;
 
-        geometry.Build(room);
-        geometry.Relight(room, highQuality);
+        new RoomFaceBuilder(faces).Build(room);
+        roomLight.Relight(room, highQuality);
 
         for (int step = 0; step < 120; step++)
         {
@@ -58,17 +60,18 @@ public class RoomRelightTests
             if (random.Next(30) == 0)
                 highQuality = !highQuality;
 
-            geometry.Build(room);
-            geometry.Relight(room, highQuality);
-            vertices += geometry.VertexPositions.Count;
-            calculated += geometry.RelitVertexCount;
+            new RoomFaceBuilder(faces).Build(room);
+            roomLight.Relight(room, highQuality);
+            vertices += faces.Positions.Count;
+            calculated += roomLight.RelitVertexCount;
 
-            var full = new RoomGeometry { MinRememberedLightSamples = long.MaxValue };
+            var full = new RoomFaces();
+            var fullLight = new RoomLight(full) { MinRememberedLightSamples = long.MaxValue };
 
-            full.Build(room);
-            full.Relight(room, highQuality);
-            Assert.AreEqual(full.VertexPositions.Count, full.RelitVertexCount, "The other geometry calculates every vertex.");
-            AssertSameColors(CollectionsMarshal.AsSpan(full.VertexColors), geometry, $"{game}, seed {seed}, step {step} ({history[^1]}), high quality: {highQuality}");
+            new RoomFaceBuilder(full).Build(room);
+            fullLight.Relight(room, highQuality);
+            Assert.AreEqual(full.Positions.Count, fullLight.RelitVertexCount, "The other list calculates every vertex.");
+            AssertSameColors(full.ColorSpan, faces, $"{game}, seed {seed}, step {step} ({history[^1]}), high quality: {highQuality}");
         }
 
         Assert.IsTrue(calculated < vertices * 0.8, $"Most edits calculate only a part of the room ({calculated} of {vertices} vertices were calculated).");
@@ -103,23 +106,24 @@ public class RoomRelightTests
 
     private static void AssertSameAfter(Room room, string edit, Action change)
     {
-        var geometry = new RoomGeometry { MinRememberedLightSamples = 0 };
+        var faces = new RoomFaces();
+        var roomLight = new RoomLight(faces) { MinRememberedLightSamples = 0 };
 
-        geometry.Build(room);
-        geometry.Relight(room, highQuality: true);
+        new RoomFaceBuilder(faces).Build(room);
+        roomLight.Relight(room, highQuality: true);
         change();
 
         // Without a rebuild every face keeps its place, so only the shadows change.
-        Vector3[] before = [.. geometry.VertexColors];
+        Vector3[] before = [.. faces.Colors];
 
-        geometry.Relight(room, highQuality: true);
-        CollectionAssert.AreNotEqual(before, geometry.VertexColors, $"The shadows change with {edit}.");
-        Assert.IsTrue(geometry.RelitVertexCount < before.Length, $"Only a part of the room is calculated after {edit}.");
+        roomLight.Relight(room, highQuality: true);
+        CollectionAssert.AreNotEqual(before, faces.Colors.ToArray(), $"The shadows change with {edit}.");
+        Assert.IsTrue(roomLight.RelitVertexCount < before.Length, $"Only a part of the room is calculated after {edit}.");
 
-        geometry.Build(room);
-        geometry.Relight(room, highQuality: true);
+        new RoomFaceBuilder(faces).Build(room);
+        roomLight.Relight(room, highQuality: true);
         room.BuildGeometry();
-        AssertSameColors(CalculatePlainly(room, highQuality: true), geometry, edit);
+        AssertSameColors(CalculatePlainly(room, highQuality: true), faces, edit);
     }
 
     [TestMethod]
@@ -138,16 +142,17 @@ public class RoomRelightTests
 
                 room.AddObject(room.Level, light);
 
-                var geometry = new RoomGeometry { MinRememberedLightSamples = 0 };
+                var faces = new RoomFaces();
+                var roomLight = new RoomLight(faces) { MinRememberedLightSamples = 0 };
 
-                geometry.Build(room);
-                geometry.Relight(room, highQuality: true);
+                new RoomFaceBuilder(faces).Build(room);
+                roomLight.Relight(room, highQuality: true);
 
                 foreach (object value in ValuesOf(property) ?? [])
                 {
                     property.SetValue(light, value);
-                    geometry.Relight(room, highQuality: true);
-                    AssertSameColors(CalculatePlainly(room, highQuality: true), geometry, $"{type}, {property.Name} = {value}");
+                    roomLight.Relight(room, highQuality: true);
+                    AssertSameColors(CalculatePlainly(room, highQuality: true), faces, $"{type}, {property.Name} = {value}");
                 }
 
                 room.RemoveObject(room.Level, light);
@@ -169,10 +174,10 @@ public class RoomRelightTests
 
         room.RebuildLighting(highQualityLighting: false);
 
-        int all = room.RoomGeometry.VertexPositions.Count;
+        int all = room.Drawn.Positions.Count;
         LightInstance light = room.Objects.OfType<LightInstance>().ElementAt(33);
 
-        Assert.AreEqual(all, room.RoomGeometry.RelitVertexCount, "The first relight calculates everything.");
+        Assert.AreEqual(all, room.RoomLight.RelitVertexCount, "The first relight calculates everything.");
 
         AssertPartial("a relight without a change", 0.0, () => { });
         AssertPartial("a moved light", 0.15, () => light.Position += new Vector3(512.0f, 0.0f, 0.0f));
@@ -198,9 +203,9 @@ public class RoomRelightTests
         {
             change();
             room.RebuildLighting(highQualityLighting: false);
-            AssertSameColors(CalculatePlainly(room, highQuality: false), room.RoomGeometry, edit);
+            AssertSameColors(CalculatePlainly(room, highQuality: false), room.Drawn, edit);
 
-            double calculated = room.RoomGeometry.RelitVertexCount / (double)room.RoomGeometry.VertexPositions.Count;
+            double calculated = room.RoomLight.RelitVertexCount / (double)room.Drawn.Positions.Count;
 
             Assert.IsTrue(calculated <= share, $"After {edit}, {calculated:P1} of the vertices were calculated.");
             Assert.AreEqual(share > 0.0, calculated > 0.0, $"After {edit}, vertices were calculated.");
@@ -266,8 +271,8 @@ public class RoomRelightTests
     // What a relight means, without its shortcuts: every vertex adds up all lights in their order, then the vertices at one position share their average.
     private static Vector3[] CalculatePlainly(Room room, bool highQuality)
     {
-        List<Vector3> positions = room.RoomGeometry.VertexPositions;
-        LightInstance[] lights = RoomGeometry.GetBakedLights(room);
+        IReadOnlyList<Vector3> positions = room.Drawn.Positions;
+        LightInstance[] lights = VertexLighting.GetBakedLights(room);
         var colors = new Vector3[positions.Count];
 
         for (int i = 0; i < colors.Length; i++)
@@ -275,10 +280,10 @@ public class RoomRelightTests
             int first = i - (i % 3);
             Vector3 normal = Vector3.Normalize(Vector3.Cross(positions[first + 1] - positions[first], positions[first + 2] - positions[first]));
 
-            colors[i] = RoomGeometry.CalculateVertexColor(room, lights, positions[i], normal, highQuality);
+            colors[i] = VertexLighting.CalculateVertexColor(room, lights, positions[i], normal, highQuality);
         }
 
-        foreach (List<int> shared in room.RoomGeometry.SharedVertices.Values)
+        foreach (List<int> shared in room.Drawn.SharedVertices.Values)
         {
             Vector3 sum = Vector3.Zero;
 
@@ -292,9 +297,9 @@ public class RoomRelightTests
         return colors;
     }
 
-    private static void AssertSameColors(ReadOnlySpan<Vector3> expected, RoomGeometry geometry, string message)
+    private static void AssertSameColors(ReadOnlySpan<Vector3> expected, RoomFaces faces, string message)
     {
-        ReadOnlySpan<Vector3> actual = CollectionsMarshal.AsSpan(geometry.VertexColors);
+        ReadOnlySpan<Vector3> actual = faces.ColorSpan;
 
         if (MemoryMarshal.AsBytes(expected).SequenceEqual(MemoryMarshal.AsBytes(actual)))
             return;

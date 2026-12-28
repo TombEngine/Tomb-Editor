@@ -9,6 +9,7 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.Utils;
 
 namespace TombEditor.Rooms;
@@ -48,14 +49,14 @@ public sealed class RoomSplitting(
 
         HashSet<Room> changed = [.. room.Portals.Select(static portal => portal.AdjoiningRoom)];
 
-        Room newRoom = room.Split(level, area);
+        Room newRoom = RoomSplit.Split(room, level, area);
         int slot = level.AssignRoomToFree(newRoom);
 
         newRoom.Name = "Room " + slot + " (split from " + room.Name + ")";
 
         if (room.AlternateRoom is { } flipRoom)
         {
-            Room newFlipRoom = flipRoom.Split(level, area, newRoom);
+            Room newFlipRoom = RoomSplit.Split(flipRoom, level, area, newRoom);
 
             level.AssignRoomToFree(newFlipRoom);
             newFlipRoom.Name = "Room " + slot + " Split from " + flipRoom.Name + ")";
@@ -63,7 +64,7 @@ public sealed class RoomSplitting(
 
         changed.Add(room);
         changed.Add(newRoom);
-        Room.FixupNeighborPortals(level, [room, newRoom], [room, newRoom], ref changed);
+        NeighborPortals.Fixup(level, [room, newRoom], [room, newRoom], ref changed);
         Parallel.ForEach(changed, roomRebuild.Rebuild);
 
         if ((selection.Room == room || selection.Room == room.AlternateOpposite) && selection.Sectors.Valid)

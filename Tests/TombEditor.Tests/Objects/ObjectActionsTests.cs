@@ -10,6 +10,7 @@ using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Wad;
 
@@ -67,7 +68,7 @@ public sealed class ObjectActionsTests
         log.Write("trigger, which has no place", static s => { }, static s => s.Workspace.Get<ObjectPlacement>().Place(new TriggerInstance(new RectangleInt2(1, 1, 1, 1)), s.Room1, s_sector));
         log.Write("moveable in a flip room", static s =>
         {
-            Room flip = s.Room3.Clone(s.Level);
+            Room flip = RoomCopy.Create(s.Room3, s.Level);
 
             s.Level.Rooms[4] = flip;
             (s.Room3.AlternateRoom, s.Room3.AlternateGroup, flip.AlternateBaseRoom, flip.AlternateGroup) = (flip, 0, s.Room3, 0);
@@ -282,7 +283,7 @@ public sealed class ObjectActionsTests
 
     private static void Flip(RoomStructureScenario s, Room room, int slot)
     {
-        Room flip = room.Clone(s.Level);
+        Room flip = RoomCopy.Create(room, s.Level);
 
         s.Level.Rooms[slot] = flip;
         (room.AlternateRoom, room.AlternateGroup, flip.AlternateBaseRoom, flip.AlternateGroup) = (flip, 0, room, 0);

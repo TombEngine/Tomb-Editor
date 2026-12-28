@@ -114,7 +114,7 @@ public class RoomExtensionMethodsTests
 
             SectorFace floorFace = surface.HalfOf(SectorFace.Floor) == SurfaceHalf.Step ? SectorFace.Floor : SectorFace.Floor_Triangle2;
 
-            Assert.IsFalse(room.Room.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(s_middle.X, s_middle.Y, SectorFace.Wall_Diagonal_QA)),
+            Assert.IsFalse(room.Room.Drawn.Contains(new FaceId(s_middle.X, s_middle.Y, SectorFace.Wall_Diagonal_QA)),
                 $"{split}: no step stands between the floor half and the wall.");
 
             foreach ((SectorEdge corner, int height) in new[] { (atLowXEnd, 2 * Click), (atHighXEnd, 3 * Click) })
@@ -216,15 +216,12 @@ public class RoomExtensionMethodsTests
     }
 
     private static Vector3[] VerticesOf(Room room, VectorInt2 sector, SectorFace face)
-    {
-        VertexRange range = room.RoomGeometry.VertexRangeLookup[new SectorFaceIdentity(sector.X, sector.Y, face)];
-        return room.RoomGeometry.VertexPositions.Skip(range.Start).Take(range.Count).ToArray();
-    }
+        => room.Drawn.PositionsOf(new FaceId(sector.X, sector.Y, face));
 
     // The heights of the vertices of a face at a grid point, in sectors, of the room.
     private static float[] HeightsAt(Room room, VectorInt2 sector, SectorFace face, Vector2 gridPoint)
     {
-        if (!room.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(sector.X, sector.Y, face)))
+        if (!room.Drawn.Contains(new FaceId(sector.X, sector.Y, face)))
             return [];
 
         return VerticesOf(room, sector, face)

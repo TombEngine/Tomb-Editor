@@ -32,11 +32,11 @@ drops the memos: Hall
 a frame
 
 == geometry: RoomSectorPropertiesChangedMessage
-drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
-drops the ghost blocks: Hall
-drops the bounds: Hall
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
 drops the portals: all
-drops the memos: Hall
+drops the memos: Hall, Annex, Upper
 a frame
 
 == geometry: RoomsRelitMessage
@@ -236,11 +236,11 @@ drops the memos: Hall, Annex, Upper
 a frame
 
 == geometry with the seam cracks: RoomSectorPropertiesChangedMessage
-drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
-drops the ghost blocks: Hall
-drops the bounds: Hall
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
 drops the portals: all
-drops the memos: Hall
+drops the memos: Hall, Annex, Upper
 a frame
 
 == geometry with the seam cracks: RoomsRelitMessage
@@ -431,11 +431,11 @@ drops the portals: Hall
 drops the memos: Hall
 
 == 2D map: RoomSectorPropertiesChangedMessage
-drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
-drops the ghost blocks: Hall
-drops the bounds: Hall
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
 drops the portals: all
-drops the memos: Hall
+drops the memos: Hall, Annex, Upper
 
 == 2D map: RoomsRelitMessage
 drops the meshes: Lighting of Hall, Lighting of Annex
@@ -607,11 +607,11 @@ drops the memos: Hall
 a frame
 
 == geometry with the portal digger: RoomSectorPropertiesChangedMessage
-drops the meshes: Geometry of Hall, Texturing of Hall, Lighting of Hall
-drops the ghost blocks: Hall
-drops the bounds: Hall
+drops the meshes: Geometry of Hall, Geometry of Annex, Geometry of Upper, Texturing of Hall, Texturing of Annex, Texturing of Upper, Lighting of Hall, Lighting of Annex, Lighting of Upper
+drops the ghost blocks: Hall, Annex, Upper
+drops the bounds: Hall, Annex, Upper
 drops the portals: all
-drops the memos: Hall
+drops the memos: Hall, Annex, Upper
 a frame
 
 == geometry with the portal digger: RoomsRelitMessage

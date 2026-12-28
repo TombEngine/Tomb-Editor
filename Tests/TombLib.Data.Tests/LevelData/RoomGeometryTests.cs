@@ -57,11 +57,10 @@ public class RoomGeometryTests
         var point = new Vector3(1.25f * Level.SectorSizeUnit, 0, 1.75f * Level.SectorSizeUnit);
         float above = 2 * Level.SectorSizeUnit;
 
-        RoomGeometry.IntersectionInfo? hit = room.RoomGeometry.RayIntersectsGeometry(new Ray(point with { Y = above }, -Vector3.UnitY));
+        RoomPicker.IntersectionInfo? hit = room.RoomPicker.RayIntersectsGeometry(new Ray(point with { Y = above }, -Vector3.UnitY));
 
         Assert.IsNotNull(hit, "The ray straight down hits the floor.");
-        Assert.AreEqual(new VectorInt2(1, 1), hit.Value.Pos);
-        Assert.AreEqual(SectorFace.Floor, hit.Value.Face, "The step half of the split XpZn is the face Floor.");
+        Assert.AreEqual(new FaceId(1, 1, SectorFace.Floor), hit.Value.Face, "The step half of the split XpZn is the face Floor.");
         Assert.AreEqual(-1.75f * Click, hit.Value.VerticalCoord, 0.01f, "The hit is on the tilted step half.");
     }
 
@@ -105,10 +104,9 @@ public class RoomGeometryTests
     // The heights the room geometry drew for a face of the sector at (1, 1), by the corner of the sector each vertex is at.
     private static Dictionary<SectorEdge, float> DrawnCorners(Room room, SectorFace face)
     {
-        VertexRange range = room.RoomGeometry.VertexRangeLookup[new SectorFaceIdentity(1, 1, face)];
         var corners = new Dictionary<SectorEdge, float>();
 
-        foreach (Vector3 vertex in room.RoomGeometry.VertexPositions.Skip(range.Start).Take(range.Count))
+        foreach (Vector3 vertex in room.Drawn.PositionsOf(new FaceId(1, 1, face)))
         {
             bool highX = vertex.X > 1.5f * Level.SectorSizeUnit;
             bool highZ = vertex.Z > 1.5f * Level.SectorSizeUnit;

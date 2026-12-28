@@ -213,7 +213,7 @@ goldens pin the output; each is a candidate fix.
    corners of a floor and tests its edges (`Pathfinding/PathfindingGenerator.cs:405-440`), whatever its diagonal split.
    The step half of a diagonal floor step counts only through its apex, and a detached step half's own heights at the
    two diagonal corners are not read, so enemies see a detached floor step half as the flat step at the height of its
-   apex. The collision of both compilers follows the true halves (`Collision/RoomSectorShape.cs`). A box has one height
+   apex. The collision of both compilers follows the true halves (`SectorCollision/RoomSectorShape.cs`). A box has one height
    per sector, so reading the halves means choosing one height for two triangles, and it would change the boxes of every
    existing diagonal step as well; it is left as it is. The ceiling is read differently: its height is
    `SectorSurface.Max` (`:421`), the highest corner, which includes a detached step half's own diagonal heights. It
@@ -230,4 +230,4 @@ generator did, with golden tests first.
 | Sound sources, cameras and sinks (`PrepareSoundSources`, `BuildCamerasAndSinks`) | `LevelCompilerClassicTR.cs:169-288` | `TombEngine/LevelCompilerTombEngine.cs:164-282` | numbered and read once (`Objects/CameraTables.cs` with `ObjectTableRules`, `Objects/SoundSources.cs`, `Objects/FlybyCameraEntry.cs`); the structures, flags and sink boxes stay per engine |
 | Trigger parameters (`GetTriggerParameter`, now `TriggerParameterEncoder.Encode`) | `FloorData.cs:761-773` | `TombEngine/FloorData.cs:322-334` | shared (`Objects/TriggerParameterEncoder.cs`) over each compiler's tables; the trigger words stay per engine |
 | Footstep sounds (`GetTextureSound`) | deleted | deleted | read once (`Collision/SectorFootstep.cs`) |
-| Floor data and collision (`BuildFloorData`, `BuildFloorDataCollision`) | `FloorData.cs` (most of the file) | `TombEngine/FloorData.cs` (most of the file) | the sector reading is shared (`Collision/RoomSectorShape.cs`); the encoders stay per engine: units, triangles, materials |
+| Floor data and collision (`BuildFloorData`, `BuildFloorDataCollision`) | `FloorData.cs` (most of the file) | `TombEngine/FloorData.cs` (most of the file) | the sector reading is shared (`SectorCollision/RoomSectorShape.cs`); the encoders stay per engine: units, triangles, materials |

@@ -473,7 +473,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     private static void EmitSectorSplits(Span<LineVertex> v, ref int n, in RenderScene scene)
     {
-        if (!scene.ShowOtherObjects || scene.HighlightedSplit == 0 || scene.SelectedRoom is not { RoomGeometry: not null } room)
+        if (!scene.ShowOtherObjects || scene.HighlightedSplit == 0 || scene.SelectedRoom is not { } room)
             return;
 
         SectorRegion selection = scene.Selection;

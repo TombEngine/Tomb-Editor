@@ -1,4 +1,3 @@
-using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -497,9 +496,6 @@ public class SectorSurfaceTests
     /// <summary>The heights of the vertices the room geometry drew for a face of the sector at (1, 1), lowest first.</summary>
     private static float[] DrawnHeights(Room room, SectorFace face)
     {
-        VertexRange range = room.RoomGeometry.VertexRangeLookup[new SectorFaceIdentity(1, 1, face)];
-        IEnumerable<Vector3> vertices = room.RoomGeometry.VertexPositions.Skip(range.Start).Take(range.Count);
-
-        return vertices.Select(vertex => vertex.Y).Order().ToArray();
+        return room.Drawn.PositionsOf(new FaceId(1, 1, face)).Select(vertex => vertex.Y).Order().ToArray();
     }
 }

@@ -1110,14 +1110,14 @@ namespace TombLib.LevelData.IO
                                             switch (portal.Direction)
                                             {
                                                 case PortalDirection.Floor:
-                                                    if (room.GetFloorRoomConnectionInfo(new VectorInt2(x, z)).AnyType == Room.RoomConnectionType.FullPortal)
+                                                    if (PortalConnections.OfFloor(room, new VectorInt2(x, z)).AnyType == RoomConnectionType.FullPortal)
                                                     {
                                                         tempRoom.Value._sectors[x, z]._faces[0]._txtType = 0x0003; // TYPE_TEXTURE_COLOR
                                                         tempRoom.Value._sectors[x, z]._faces[8]._txtType = 0x0003; // TYPE_TEXTURE_COLOR
                                                     }
                                                     break;
                                                 case PortalDirection.Ceiling:
-                                                    if (room.GetCeilingRoomConnectionInfo(new VectorInt2(x, z)).AnyType == Room.RoomConnectionType.FullPortal)
+                                                    if (PortalConnections.OfCeiling(room, new VectorInt2(x, z)).AnyType == RoomConnectionType.FullPortal)
                                                     {
                                                         tempRoom.Value._sectors[x, z]._faces[1]._txtType = 0x0003; // TYPE_TEXTURE_COLOR
                                                         tempRoom.Value._sectors[x, z]._faces[9]._txtType = 0x0003; // TYPE_TEXTURE_COLOR
@@ -1157,12 +1157,12 @@ namespace TombLib.LevelData.IO
                                 {
                                     case PortalDirection.Ceiling:
                                         ProcessTexturedNoCollisions(portal, room, tempRoom.Value, 1, 9, prjSector => prjSector._hasNoCollisionCeiling,
-                                            (r0, r1, b0, b1) => Room.CalculateRoomConnectionTypeWithoutAlternates(r0, r1, b0, b1));
+                                            (r0, r1, b0, b1) => PortalConnections.CalculateWithoutAlternates(r0, r1, b0, b1));
                                         break;
 
                                     case PortalDirection.Floor:
                                         ProcessTexturedNoCollisions(portal, room, tempRoom.Value, 0, 8, prjSector => prjSector._hasNoCollisionFloor,
-                                            (r0, r1, b0, b1) => Room.CalculateRoomConnectionTypeWithoutAlternates(r1, r0, b1, b0));
+                                            (r0, r1, b0, b1) => PortalConnections.CalculateWithoutAlternates(r1, r0, b1, b0));
                                         break;
                                 }
                             }
@@ -1184,13 +1184,13 @@ namespace TombLib.LevelData.IO
                         for (int z = 0; z < room.NumZSectors; ++z)
                             for (int x = 0; x < room.NumXSectors; ++x)
                             {
-                                Room.RoomConnectionInfo connectionInfo = room.GetFloorRoomConnectionInfo(new VectorInt2(x, z));
+                                RoomConnectionInfo connectionInfo = PortalConnections.OfFloor(room, new VectorInt2(x, z));
                                 switch (connectionInfo.AnyType)
                                 {
-                                    case Room.RoomConnectionType.TriangularPortalXnZn:
-                                    case Room.RoomConnectionType.TriangularPortalXpZn:
-                                    case Room.RoomConnectionType.TriangularPortalXnZp:
-                                    case Room.RoomConnectionType.TriangularPortalXpZp:
+                                    case RoomConnectionType.TriangularPortalXnZn:
+                                    case RoomConnectionType.TriangularPortalXpZn:
+                                    case RoomConnectionType.TriangularPortalXnZp:
+                                    case RoomConnectionType.TriangularPortalXpZp:
                                         if (!tempRoom.Value._sectors[x, z]._hasNoCollisionFloor)
                                             room.Sectors[x, z].ForceFloorSolid = true;
                                         break;
@@ -2023,7 +2023,7 @@ namespace TombLib.LevelData.IO
         }
 
         private static void ProcessTexturedNoCollisions(PortalInstance portal, Room room, PrjRoom tempRoom, int triangle1FaceTexIndex,
-            int triangle2FaceTexIndex, Predicate<PrjSector> isNoCollision, Func<Room, Room, Sector, Sector, Room.RoomConnectionType> getRoomConnectionType)
+            int triangle2FaceTexIndex, Predicate<PrjSector> isNoCollision, Func<Room, Room, Sector, Sector, RoomConnectionType> getRoomConnectionType)
         {
             for (int z = portal.Area.Y0; z <= portal.Area.Y1; z++)
                 for (int x = portal.Area.X0; x <= portal.Area.X1; x++)
@@ -2038,13 +2038,13 @@ namespace TombLib.LevelData.IO
 
                     switch (connectionType)
                     {
-                        case Room.RoomConnectionType.TriangularPortalXpZp:
-                        case Room.RoomConnectionType.TriangularPortalXpZn:
+                        case RoomConnectionType.TriangularPortalXpZp:
+                        case RoomConnectionType.TriangularPortalXpZn:
                             if (prjSector._faces[triangle1FaceTexIndex]._txtType == 0x0007) // TYPE_TEXTURE_TILE
                                 goto foundTexturedTriangle;
                             break;
-                        case Room.RoomConnectionType.TriangularPortalXnZn:
-                        case Room.RoomConnectionType.TriangularPortalXnZp:
+                        case RoomConnectionType.TriangularPortalXnZn:
+                        case RoomConnectionType.TriangularPortalXnZp:
                             if (prjSector._faces[triangle2FaceTexIndex]._txtType == 0x0007) // TYPE_TEXTURE_TILE
                                 goto foundTexturedTriangle;
                             break;
@@ -2063,7 +2063,7 @@ namespace TombLib.LevelData.IO
                     var pos = new VectorInt2(x, z);
                     var connectionType = getRoomConnectionType(room, portal.AdjoiningRoom,
                         room.GetSector(pos), portal.AdjoiningRoom.GetSector(pos + (room.SectorPos - portal.AdjoiningRoom.SectorPos)));
-                    if (connectionType == Room.RoomConnectionType.FullPortal)
+                    if (connectionType == RoomConnectionType.FullPortal)
                     {
                         tempRoom._sectors[x, z]._faces[triangle1FaceTexIndex]._txtType = 0x0003; // TYPE_TEXTURE_COLOR
                         tempRoom._sectors[x, z]._faces[triangle2FaceTexIndex]._txtType = 0x0003; // TYPE_TEXTURE_COLOR

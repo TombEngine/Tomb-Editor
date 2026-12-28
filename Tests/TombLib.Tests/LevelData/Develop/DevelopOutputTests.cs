@@ -3,7 +3,6 @@ using System.Text;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
-using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombLib.Tests.LevelData.Develop;
@@ -121,7 +120,7 @@ public class DevelopOutputTests
 
                     foreach (SectorFace face in sector.GetFaceTextures().Select(static entry => entry.Key).ToList())
                     {
-                        if (!room.RoomGeometry.VertexRangeLookup.ContainsKey(new SectorFaceIdentity(x, z, face)))
+                        if (!room.Drawn.Contains(new FaceId(x, z, face)))
                             sector.SetFaceTexture(face, TextureArea.None);
                     }
                 }

@@ -5,6 +5,7 @@ using TombEditor.Documents;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 
 namespace TombEditor.Rooms;
 
@@ -28,7 +29,7 @@ public sealed class FlipRooms(
     {
         using var undo = new RoomStructureUndoInstance(history, [room]);
 
-        Room flipRoom = room.Clone(session.Level, static instance => instance.CopyToAlternateRooms);
+        Room flipRoom = RoomCopy.Create(room, session.Level, static instance => instance.CopyToAlternateRooms);
 
         // A locked flip room would keep its room from moving after the room was unlocked.
         flipRoom.Properties.Locked = false;

@@ -75,7 +75,7 @@ public class PortalLightTests
         var light = PortalLight.For(level);
 
         foreach (Room room in level.ExistingRooms)
-            Assert.AreSame(room.RoomGeometry.VertexColors, light.GetColors(room));
+            Assert.AreSame(room.Drawn.Colors, light.GetColors(room));
     }
 
     [TestMethod]
@@ -86,14 +86,14 @@ public class PortalLightTests
         Level level = FourRooms(version);
         Light(level);
 
-        List<Vector3[]> before = [.. level.ExistingRooms.Select(room => room.RoomGeometry.VertexColors.ToArray())];
+        List<Vector3[]> before = [.. level.ExistingRooms.Select(room => room.Drawn.Colors.ToArray())];
         var light = PortalLight.For(level);
         int matched = level.ExistingRooms.Sum(room => MatchedCount(light, room));
 
         Assert.IsTrue(matched > 100);
 
         for (int i = 0; i < before.Count; i++)
-            CollectionAssert.AreEqual(before[i], level.ExistingRooms[i].RoomGeometry.VertexColors);
+            CollectionAssert.AreEqual(before[i], level.ExistingRooms[i].Drawn.Colors.ToArray());
     }
 
     [TestMethod]
@@ -224,18 +224,20 @@ public class PortalLightTests
         var own = new List<TVertex>();
         var merger = new RoomVertexMerger<TVertex>(room, own, rules);
         IReadOnlyList<Vector3> drawn = light.GetColors(room);
-        List<Vector3> unmatched = room.RoomGeometry.VertexColors;
+        RoomFaces faces = room.Drawn;
+        IReadOnlyList<Vector3> unmatched = faces.Colors;
         int matched = 0;
 
-        foreach (RoomGeometryFace face in RoomGeometryFaces.Written(room, room.Level.Settings.Engine.Textures.MaxFaceSpan, reporter: null))
+        foreach (WrittenRoomFace written in RoomGeometryFaces.Written(room, room.Level.Settings.Engine.Textures.MaxFaceSpan, reporter: null))
         {
-            int[] corners = face.Shape == FaceShape.Quad ? [face.Corner0, face.Corner1, face.Corner2, face.Corner3] : [face.Corner0, face.Corner1, face.Corner2];
+            RoomFace face = written.Face;
+            int[] corners = [.. Enumerable.Range(0, faces.CornerCount(face)).Select(number => faces.Corner(face, number))];
 
             for (int corner = 0; corner < corners.Length; corner++)
             {
                 int vertex = merger.GetOrAdd(corners[corner], corner);
                 TColor color = read(compiled[vertex]);
-                string where = $"{room.Name}, sector {face.X}, {face.Z}, {face.Face}, corner {corner}";
+                string where = $"{room.Name}, {face.Id}, corner {corner}";
 
                 if (!color.Equals(read(own[vertex])))
                 {
@@ -249,10 +251,10 @@ public class PortalLightTests
             }
 
             // The two triangles of a quad meet at a diagonal. A seam there would be one that the game does not have.
-            for (int i = face.GeometryStart; i < face.GeometryStart + (face.Shape == FaceShape.Quad ? 6 : 3); i++)
+            for (int i = face.FirstVertex; i < face.FirstVertex + face.VertexCount; i++)
             {
-                int same = Array.FindIndex(corners, corner => room.RoomGeometry.VertexPositions[corner] == room.RoomGeometry.VertexPositions[i]);
-                Assert.AreEqual(drawn[corners[same]], drawn[i], $"{room.Name}, the diagonal of sector {face.X}, {face.Z}, {face.Face}");
+                int same = Array.FindIndex(corners, corner => faces.Positions[corner] == faces.Positions[i]);
+                Assert.AreEqual(drawn[corners[same]], drawn[i], $"{room.Name}, the diagonal of the {face.Id}");
             }
         }
 
@@ -260,7 +262,7 @@ public class PortalLightTests
     }
 
     private static int MatchedCount(PortalLight light, Room room)
-        => light.GetColors(room).Zip(room.RoomGeometry.VertexColors).Count(pair => pair.First != pair.Second);
+        => light.GetColors(room).Zip(room.Drawn.Colors).Count(pair => pair.First != pair.Second);
 
     private static Room RoomNamed(Level level, string name)
         => level.ExistingRooms.Single(room => room.Name == name);

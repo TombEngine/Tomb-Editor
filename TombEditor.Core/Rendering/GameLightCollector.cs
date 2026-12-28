@@ -126,7 +126,7 @@ internal sealed class GameLightCollector
     private PortalInstance[] PortalsOf(Room room)
     {
         Known known = _rooms.GetOrCreateValue(room);
-        int geometryVersion = room.RoomGeometry.Version;
+        int geometryVersion = room.Drawn.Version;
 
         // Whoever adds or restores a portal builds the geometry of its rooms again, because the portal is an opening in it.
         if (known.Portals is null || known.GeometryVersion != geometryVersion)

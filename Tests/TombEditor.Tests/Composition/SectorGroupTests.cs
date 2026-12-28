@@ -8,6 +8,7 @@ using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Rendering;
@@ -396,7 +397,7 @@ public class SectorGroupTests
             "SwitchTool3",
             string.Empty,
             CommandCases.Find("AddPortal").Selection,
-            Setup: (workspace, _) => Assert.AreEqual(TwinSlot, workspace.Level.AssignRoomToFree(workspace.Level.Rooms[FixtureLevel.UpperSlot].Clone(workspace.Level))),
+            Setup: (workspace, _) => Assert.AreEqual(TwinSlot, workspace.Level.AssignRoomToFree(RoomCopy.Create(workspace.Level.Rooms[FixtureLevel.UpperSlot], workspace.Level))),
             Action: (workspace, _) =>
             {
                 Room twin = workspace.Level.Rooms[TwinSlot];

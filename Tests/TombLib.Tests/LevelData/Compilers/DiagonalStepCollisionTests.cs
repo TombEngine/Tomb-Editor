@@ -3,7 +3,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers;
-using TombLib.LevelData.Compilers.Collision;
+using TombLib.LevelData.SectorCollision;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -448,7 +448,7 @@ public class DiagonalStepCollisionTests
                 floor.SetStepDiagonal(stepLow * Click, stepHigh * Click);
                 room.Sectors[X, Z].Floor = floor;
 
-                var collision = new RoomSectorShape(room.Sectors[X, Z], true, Room.RoomConnectionType.NoPortal, false, SectorShapeRules.TombEngine);
+                var collision = new RoomSectorShape(room.Sectors[X, Z], true, RoomConnectionType.NoPortal, false, SectorShapeRules.TombEngine);
                 bool isStep = (low, high) != (stepLow, stepHigh);
                 bool isMissed = isStep && collision.GetSplitPlane(true, roomClicks * Click).Z == collision.GetSplitPlane(false, roomClicks * Click).Z;
                 DiagonalStepIssue issue = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: true);
@@ -504,7 +504,7 @@ public class DiagonalStepCollisionTests
 
         if (game == TRVersion.Game.TombEngine)
         {
-            var shape = new RoomSectorShape(sector, !isCeiling, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
+            var shape = new RoomSectorShape(sector, !isCeiling, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
             Vector3 first = shape.GetSplitPlane(true, room.Position.Y);
             Vector3 second = shape.GetSplitPlane(false, room.Position.Y);
             return ($"{shape.IsSplit} {first} {second} {shape.GetPlane(room.Position.Y)}", []);
@@ -512,8 +512,8 @@ public class DiagonalStepCollisionTests
 
         var reporter = new CollectingProgressReporter();
         var compiler = new LevelCompilerClassicTR(room.Level, "level." + (game == TRVersion.Game.TR2 ? "tr2" : "tr4"), reporter);
-        var floorShape = new RoomSectorShape(sector, true, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
-        var ceilingShape = new RoomSectorShape(sector, false, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var floorShape = new RoomSectorShape(sector, true, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var ceilingShape = new RoomSectorShape(sector, false, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
         var shapeOfSurface = isCeiling ? ceilingShape : floorShape;
         int oppositeExtreme = isCeiling ? floorShape.Min : ceilingShape.Max;
         var floorData = new List<ushort>();
@@ -593,7 +593,7 @@ public class DiagonalStepCollisionTests
     private static Func<Vector3, Vector2, float> TombEngineCollision(Room room, bool isCeiling)
     {
         Sector sector = room.Sectors[X, Z];
-        var shape = new RoomSectorShape(sector, !isCeiling, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
+        var shape = new RoomSectorShape(sector, !isCeiling, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.TombEngine);
         var center = new Vector2(X + 0.5f, Z + 0.5f) * Level.SectorSizeUnit;
 
         return (vertex, inside) =>
@@ -612,8 +612,8 @@ public class DiagonalStepCollisionTests
     {
         Sector sector = room.Sectors[X, Z];
         var compiler = new LevelCompilerClassicTR(room.Level, "level." + (game == TRVersion.Game.TR2 ? "tr2" : "tr4"), reporter);
-        var floorShape = new RoomSectorShape(sector, true, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
-        var ceilingShape = new RoomSectorShape(sector, false, Room.RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var floorShape = new RoomSectorShape(sector, true, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var ceilingShape = new RoomSectorShape(sector, false, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
         var shape = isCeiling ? ceilingShape : floorShape;
         int oppositeExtreme = isCeiling ? floorShape.Min : ceilingShape.Max;
         var floorData = new List<ushort>();
@@ -629,18 +629,19 @@ public class DiagonalStepCollisionTests
     private static List<Vector3[]> DrawnTriangles(Room room, bool isCeiling)
     {
         room.BuildGeometry();
-        RoomGeometry geometry = room.RoomGeometry;
+        RoomFaces faces = room.Drawn;
         var triangles = new List<Vector3[]>();
 
-        for (int i = 0; i < geometry.TriangleSectorInfo.Count; i++)
+        foreach ((RoomFace face, int vertex) in faces.GetTriangles())
         {
-            SectorFaceIdentity identity = geometry.TriangleSectorInfo[i];
+            Assert.IsTrue(face.Id.TryGetSector(out SectorFaceIdentity identity));
+
             bool isSurface = isCeiling
                 ? identity.Face is SectorFace.Ceiling or SectorFace.Ceiling_Triangle2
                 : identity.Face is SectorFace.Floor or SectorFace.Floor_Triangle2;
 
             if (identity.Position == new VectorInt2(X, Z) && isSurface)
-                triangles.Add([geometry.VertexPositions[3 * i], geometry.VertexPositions[3 * i + 1], geometry.VertexPositions[3 * i + 2]]);
+                triangles.Add([faces.Positions[vertex], faces.Positions[vertex + 1], faces.Positions[vertex + 2]]);
         }
 
         return triangles;
