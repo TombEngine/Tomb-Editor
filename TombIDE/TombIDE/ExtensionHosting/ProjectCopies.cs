@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombIDE.Core.Engines;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
@@ -40,6 +41,7 @@ internal static class ProjectCopies
 			FileName = project.FilePath,
 			Name = project.Name,
 			EngineId = project.Engine.Id,
+			Engine = TombLib.Extensions.GameData.EngineCatalog.GetName(LevelFormats.GameOf(project.Engine)),
 			Folder = project.Root,
 			EngineFolder = project.EngineRoot,
 			LevelsFolder = project.LevelsDirectory,
