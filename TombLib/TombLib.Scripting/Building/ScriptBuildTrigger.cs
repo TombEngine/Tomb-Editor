@@ -16,7 +16,7 @@ public enum ScriptBuildTrigger
 	Save,
 
 	/// <summary>
-	/// An agent asked for the build and waits for its end, so no builder waits for the user.
+	/// A feature of the program asked for the build and waits for its end, so no builder waits for the user.
 	/// </summary>
-	Agent
+	Program
 }

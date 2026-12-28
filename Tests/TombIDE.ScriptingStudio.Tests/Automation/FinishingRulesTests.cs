@@ -144,7 +144,7 @@ public class FinishingRulesTests
 		}
 
 		Assert.AreSame(notes, documents.Layout.ActiveTab, "The active tab stays active.");
-		Assert.IsTrue(watch.Origins.Count >= request.Expect.Length && watch.Origins.All(static origin => origin == DocumentSaveOrigin.Automation), "Every save is an automation save: " + string.Join(", ", watch.Origins));
+		Assert.IsTrue(watch.Origins.Count >= request.Expect.Length && watch.Origins.All(static origin => origin == DocumentSaveOrigin.Program), "Every save is a save of the program: " + string.Join(", ", watch.Origins));
 		Assert.AreEqual(1, watch.Flashes, "The sidebar is told once.");
 	});
 
@@ -174,7 +174,7 @@ public class FinishingRulesTests
 		}
 
 		Assert.AreSame(notes, documents.Layout.ActiveTab, "The active tab stays active.");
-		Assert.IsTrue(watch.Origins.All(static origin => origin == DocumentSaveOrigin.Automation), "Every save is an automation save: " + string.Join(", ", watch.Origins));
+		Assert.IsTrue(watch.Origins.All(static origin => origin == DocumentSaveOrigin.Program), "Every save is a save of the program: " + string.Join(", ", watch.Origins));
 		Assert.AreEqual(1, watch.Flashes);
 
 		// One undo step puts the text of every open file back (the files keep what was registered until the user saves).
@@ -230,7 +230,7 @@ public class FinishingRulesTests
 		}
 
 		Assert.AreSame(notes, documents.Layout.ActiveTab, "The active tab stays active.");
-		Assert.IsTrue(watch.Origins.All(static origin => origin == DocumentSaveOrigin.Automation), "Every save is an automation save: " + string.Join(", ", watch.Origins));
+		Assert.IsTrue(watch.Origins.All(static origin => origin == DocumentSaveOrigin.Program), "Every save is a save of the program: " + string.Join(", ", watch.Origins));
 		Assert.AreEqual(1, watch.Flashes);
 	});
 
