@@ -9,7 +9,8 @@ The same generator runs without a compile (`Pathfinding/Preview/`): `Pathfinding
 order the compiler of the engine numbers them, so its boxes, overlaps and zones are the ones the level file gets (a test
 holds it to the output of the compiler for every golden level and game version). `PathfindingPreviewCache` keeps the
 result until something the generator reads changes (`PathfindingInputStamp`): an input that is added to the generator
-belongs in the stamp too.
+belongs in the stamp too. `EnemyReach` finds the way of an enemy between two sectors, by the zone or over every box, as
+`EnemySearches` says for the engine and the kind of enemy.
 
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in
