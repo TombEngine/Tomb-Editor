@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using TombEditor.Extensions;
 using TombLib;
 using TombLib.LevelData;
@@ -29,6 +30,17 @@ internal sealed class LevelEditRefusals(ILocalizationService? text = null)
     /// <returns>The exception to throw.</returns>
     public LevelEditRefusedException Create(string reason, params object[] arguments)
         => new(Describe(reason, arguments));
+
+    /// <summary>Refuses a value that its type does not have, such as one of a later version.</summary>
+    /// <typeparam name="T">The type.</typeparam>
+    /// <param name="value">The value, or <see langword="null"/> when none is given.</param>
+    /// <exception cref="LevelEditRefusedException">There is no such value.</exception>
+    public void CheckKnown<T>(T? value) where T : struct, Enum
+    {
+        // A value without a name, also one of flags with an unknown one among them, is written as a number.
+        if (value is { } given && !char.IsLetter(given.ToString()[0]))
+            throw Create("NoValue", typeof(T).Name, given);
+    }
 
     /// <summary>Refuses sectors that are not all in a room.</summary>
     /// <param name="sectors">The sectors.</param>

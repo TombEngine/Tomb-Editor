@@ -467,6 +467,8 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
         Room draft = drafts.Get(room);
         RectangleInt2 area = refusals.CheckArea(added.Area, draft);
 
+        refusals.CheckKnown<PortalSide>(added.Side);
+
         if (draft.CornerSelected(area))
             throw refusals.Create("PortalCorner");
 
@@ -482,6 +484,10 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
 
     private void CheckValues(PortalChange change, PortalInstance portal)
     {
+        refusals.CheckKnown(change.Opacity);
+        refusals.CheckKnown(change.Effect);
+        refusals.CheckKnown(change.Mirrored);
+
         LevelPortal now = PortalValues.Read(portal);
 
         if (!session.Level.Settings.Engine.Objects.HasPortalMirror && ((change.Effect ?? now.Effect) != now.Effect || (change.Mirrored ?? now.Mirrored) != now.Mirrored))
