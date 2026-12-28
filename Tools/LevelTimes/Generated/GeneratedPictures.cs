@@ -78,8 +78,11 @@ internal static class GeneratedPictures
             LevelTexture other = level.Settings.Textures[style.Next(level.Settings.Textures.Count)];
             int first = style.Next(TileCount(texture) - TilesPerRoom);
 
-            foreach (SectorFaceIdentity face in room.RoomGeometry.VertexRangeLookup.Keys.ToList())
+            foreach (RoomFace drawn in room.Drawn.SortedFaces)
             {
+                if (!drawn.Id.TryGetSector(out SectorFaceIdentity face))
+                    continue;
+
                 int kind = random.Next(20);
                 TextureArea area;
 
