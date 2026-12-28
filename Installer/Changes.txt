@@ -110,6 +110,7 @@ Tomb Editor - fixes:
  * Fixed textures lying turned on the halves of diagonal steps and beside triangular portals with "Fix Texture Coordinates" on, and after such a room is rotated or mirrored.
  * Fixed triangular walls turning invisible after an undo or a reload of the level, when their room was mirrored and their texture was from when they were square.
  * Fixed slide arrows and illegal slope marks being wrong on some diagonal steps.
+ * Fixed slide arrows pointing along the wrong axis on slopes that tilt both ways, and ignoring ghost blocks and quicksand.
  * Fixed nodes that name a deleted or renamed object silently taking the first object of the list when the event is opened.
  * Fixed copied, stamped and grouped moveables and statics sharing their Lua properties with the original until the level is saved and loaded.
  * Fixed Ctrl+Z, Ctrl+Y, Ctrl+S and other shortcuts with Ctrl doing nothing while a drop-down list of the main window has the focus.

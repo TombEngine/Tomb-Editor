@@ -3,7 +3,7 @@ using System.Text;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
-using TombLib.LevelData.Compilers.Collision;
+using TombLib.LevelData.SectorCollision;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
