@@ -116,7 +116,7 @@ public sealed record ChangeRoom(RoomId Room) : LevelChange
 /// change of both.
 /// </para>
 /// <para>
-/// A shape that another sector has can be refused. The work by hand puts only the surface in order that it moves, so a sector can have a floor corner above a part of its ceiling, or a diagonal step that is the wrong way
+/// A shape that another sector has can be refused. The work by hand and an edit of one surface put only that surface in order, so a sector can have a floor corner above a part of its ceiling, or a diagonal step that is the wrong way
 /// round. Such a sector takes its own values back, which changes nothing, but an edit cannot give them to another one.
 /// </para>
 /// </remarks>
@@ -129,6 +129,10 @@ public sealed record ChangeSector(RoomId Room, int X, int Z) : LevelChange
     /// Gets what the sector becomes. A sector of the outer wall stays one, and no other sector can become one. A diagonal wall stands along the step that the floor has or gets, or else at the highest corner of the floor.
     /// A diagonal wall that becomes a floor loses its steps, except where <see cref="SurfaceChange.Diagonal"/> names the corner that it has.
     /// </summary>
+    /// <remarks>
+    /// The floor of a new diagonal wall goes down where it would be above the ceiling, unless its heights are given or the ceiling gets new ones: the edit is refused then. In a step that stays when a diagonal wall becomes a
+    /// floor, a flat half that is past the main half at both ends goes back to it.
+    /// </remarks>
     public LevelSectorKind? Kind { get; init; }
 
     /// <summary>Gets the new shape of the floor.</summary>

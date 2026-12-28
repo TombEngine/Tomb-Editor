@@ -99,12 +99,20 @@ public sealed record SurfaceChange
     /// <summary>
     /// Gets the corner of the main half of a diagonal step, or <see cref="SectorCorner.None"/> to take the step away. When the surface has no such step yet, the two corners beside this one get its height unless
     /// <see cref="Heights"/> tells other ones, and the other half is flat unless <see cref="Step"/> tells more. In a diagonal wall, the floor and the ceiling have the same corner.
+    /// The ceiling of a new diagonal wall keeps its heights.
     /// </summary>
+    /// <remarks>
+    /// Heights that are not given make way in a surface with a new step: a floor goes down and a ceiling goes up as far as the other surface needs it, and so does the corner of a flat half that would be past the main half at
+    /// both ends. A floor does not make way for a ceiling with new heights in the same edit, which is refused then.
+    /// </remarks>
     public SectorCorner? Diagonal { get; init; }
 
     /// <summary>
     /// Gets the heights of the other half of a diagonal step at the ends of the diagonal. The two halves can cross, but the half cannot be past the main half at both ends: above it in a floor, below it in a ceiling. In
-    /// a diagonal wall it cannot be past it at all.
+    /// a diagonal wall it cannot be past it at all, unless it is flat.
     /// </summary>
+    /// <remarks>
+    /// Without it, a half that nobody detached stays flat and follows its corner, and another one keeps its heights as far as the main half and the other surface let it.
+    /// </remarks>
     public StepEnds? Step { get; init; }
 }
