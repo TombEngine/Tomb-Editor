@@ -148,7 +148,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 
 		if (!isTakenBack)
 		{
-			await SetTextsBackAsync(title, plan).ConfigureAwait(true);
+			await SetTextsBackAsync(title, plan, filesBefore).ConfigureAwait(true);
 
 			isTakenBack = plan.MovedFiles.All(path => File.Exists(path) == filesBefore.Contains(path)) && await HasFormerTextsAsync(plan).ConfigureAwait(true);
 		}
@@ -197,7 +197,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			CancellationToken.None).ConfigureAwait(true) == RetryResult.Done;
 
 	// The step could not be taken back as a whole, so each text goes back by itself, and only the files that are in the way stay as they are.
-	private async Task SetTextsBackAsync(string title, ScriptEditPlan plan)
+	private async Task SetTextsBackAsync(string title, ScriptEditPlan plan, string[] filesBefore)
 	{
 		foreach ((string path, FormerScript before) in plan.FormerScripts)
 		{
@@ -217,10 +217,29 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		}
 
 		// The user knows nothing of a new file that no tab shows, and is not asked about its text.
-		foreach (var uri in plan.MovedFiles.Where(plan.Texts.ContainsKey).Select(DocumentUri.FromLocalPath).Where(uri => documents.Coordinator.GetAttachedViews(uri).Count == 0))
+		foreach (DocumentUri uri in plan.Changes.OfType<CreateFile>().Select(static create => create.DocumentUri).Where(uri => documents.Coordinator.GetAttachedViews(uri).Count == 0))
 		{
 			_ = await documents.DiscardAsync(uri, CancellationToken.None).ConfigureAwait(true);
 			_ = await documents.CloseAsync(uri, CancellationToken.None).ConfigureAwait(true);
+
+			if (uri.LocalPath is { } path && !filesBefore.Contains(path, StringComparer.OrdinalIgnoreCase))
+				await DeleteNewFileAsync(path, plan.Texts[path]).ConfigureAwait(true);
+		}
+	}
+
+	private async Task DeleteNewFileAsync(string path, string text)
+	{
+		// What another program wrote into it meanwhile stays.
+		if ((await files.ReadAsync(path, CancellationToken.None).ConfigureAwait(true)).File is not { } file || (file.Text.Length > 0 && file.Text != text))
+			return;
+
+		try
+		{
+			File.Delete(path);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			logger.LogWarning(exception, "The file {Path} that an edit made could not be deleted.", path);
 		}
 	}
 

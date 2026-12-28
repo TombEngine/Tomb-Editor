@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
@@ -14,6 +15,7 @@ using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Scripting.Wpf.Editor;
+using TombLib.Workbench.Dialogs;
 
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
@@ -46,7 +48,9 @@ public class StudioScriptEditTests
 				File.WriteAllText(Path.Combine(studio.Root, "Notes.txt"), "notes\r\n");
 			},
 			configure: services => services.AddSingleton<IDocumentFileSystem>(disk)
-				.AddSingleton<IRecycleBin>(new DeletingBin()),
+				.AddSingleton<IRecycleBin>(new DeletingBin())
+				.AddSingleton<IMessageBoxService>(new ScriptedMessageBox())
+				.AddSingleton<ILogger<ScriptEditing>>(new EditLog()),
 			gameVersion: game,
 			mainScriptName: main,
 			hasLanguageFile: game is TRVersion.Game.TR4 or TRVersion.Game.TRNG);
@@ -475,6 +479,35 @@ public class StudioScriptEditTests
 	});
 
 	[TestMethod]
+	public void WhatTheUserTypesWhileAnEditIsTakenBack_StaysUnsaved() => WpfTestHost.RunAsync(async () =>
+	{
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		string edited = Script.Replace("Name= Caves", "Name= Temple", StringComparison.Ordinal);
+		StudioScriptEditReport report = await FailAsync(studio, reader, Type);
+
+		Assert.AreEqual(StudioScriptEditProblem.Broken, report.Problem, report.ToString());
+		Assert.AreEqual("; typed\r\n" + edited, open.Editor.Text);
+		Assert.AreEqual(edited, ReadFile(studio, "Script.txt"));
+		Assert.AreEqual(Strings, ReadFile(studio, "English.txt"));
+		Assert.IsFalse(File.Exists(PathOf(studio, "New.txt")), "Nobody reads it any more.");
+		CollectionAssert.AreEqual(new[] { "Script.txt" }, Kept(studio));
+		Assert.IsTrue(Documents(studio).IsModified(UriOf(studio, "Script.txt")));
+
+		Task Type()
+		{
+			open.Editor.Document.Insert(0, "; typed\r\n");
+
+			return Task.CompletedTask;
+		}
+	});
+
+	[TestMethod]
 	public void WhatTheUserTypesWhileTheFormerTextIsSaved_IsNotSavedWithIt() => WpfTestHost.RunAsync(async () =>
 	{
 		var disk = new WatchedFiles();
@@ -506,6 +539,80 @@ public class StudioScriptEditTests
 	});
 
 	[TestMethod]
+	public void AnUndoWhileAnEditIsTakenBack_ChangesNothing() => WpfTestHost.RunAsync(async () =>
+	{
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		UndoResult? undone = null;
+		StudioScriptEditReport report = await FailAsync(studio, reader, async () => undone = await Documents(studio).Undo.UndoAsync(HistoryOf(studio, "Script.txt")));
+
+		Assert.AreNotEqual(UndoOutcome.Applied, undone!.Outcome);
+		Assert.AreEqual(StudioScriptEditProblem.Failed, report.Problem, report.ToString());
+		Assert.AreEqual(Script, open.Editor.Text);
+		Assert.AreEqual(Script, ReadFile(studio, "Script.txt"));
+		Assert.AreEqual(Strings, ReadFile(studio, "English.txt"));
+		Assert.IsFalse(File.Exists(PathOf(studio, "New.txt")));
+	});
+
+	[TestMethod]
+	public void WhatAnotherProgramWritesWhileAnEditIsTakenBack_Stays() => WpfTestHost.RunAsync(async () =>
+	{
+		const string Other = "; another program\r\n";
+
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		StudioScriptEditReport report = await FailAsync(studio, reader, () => File.WriteAllTextAsync(PathOf(studio, "English.txt"), Other));
+
+		Assert.AreEqual(StudioScriptEditProblem.Broken, report.Problem, report.ToString());
+		Assert.AreEqual(Other, ReadFile(studio, "English.txt"));
+		Assert.AreEqual(Script, open.Editor.Text);
+		Assert.AreEqual(Script, ReadFile(studio, "Script.txt"));
+		Assert.IsFalse(File.Exists(PathOf(studio, "New.txt")));
+	});
+
+	[TestMethod]
+	public void AStudioThatStopsWhileAnEditIsTakenBack_LeavesTheFormerTexts() => WpfTestHost.RunAsync(async () =>
+	{
+		var disk = new WatchedFiles();
+		StudioHarness studio = await StartWithAsync(disk);
+		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
+
+		await CloseAllAsync(studio);
+		_ = await OpenAsync(studio, "Script.txt");
+
+		Task<string>? stop = null;
+		StudioScriptEditReport report = await FailAsync(studio, reader, () =>
+		{
+			stop = studio.StopAsync();
+
+			return Task.CompletedTask;
+		});
+		string root = await stop!;
+
+		try
+		{
+			Assert.AreEqual(StudioScriptEditProblem.Failed, report.Problem, report.ToString());
+			Assert.AreEqual(Script, ReadFile(studio, "Script.txt"));
+			Assert.AreEqual(Strings, ReadFile(studio, "English.txt"));
+			Assert.IsFalse(File.Exists(PathOf(studio, "New.txt")));
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	});
+
+	[TestMethod]
 	public void EditsThatWaitWhenTheStudioStops_AreRefused() => WpfTestHost.RunAsync(async () =>
 	{
 		StudioHarness studio = await StartWithManyAsync();
@@ -532,6 +639,19 @@ public class StudioScriptEditTests
 			Directory.Delete(root, recursive: true);
 		}
 	});
+
+	// Makes an edit whose new file another program reads, and does something while the studio waits for that program to let go of it.
+	private static async Task<StudioScriptEditReport> FailAsync(StudioHarness studio, OtherProgram reader, Func<Task> act)
+	{
+		var log = (EditLog)studio.Provider.GetRequiredService<ILogger<ScriptEditing>>();
+		Task<StudioScriptEditReport> edit = EditAsync(studio, new StudioReplaceText("Script.txt", At(1, 6, 11), "Temple"), new StudioReplaceText("English.txt", At(1, 0, 5), "Temple"), new StudioCreateScript("New.txt", "; new\r\n"));
+
+		await log.Failure.WaitAsync(TimeSpan.FromSeconds(30));
+		await act();
+		reader.Dispose();
+
+		return await edit;
+	}
 
 	private static string[] Kept(StudioHarness studio)
 		=> [.. Documents(studio).Store.GetSnapshots().Select(static snapshot => Path.GetFileName(snapshot.DocumentUri.LocalPath)!).Order(StringComparer.Ordinal)];
@@ -584,6 +704,23 @@ public class StudioScriptEditTests
 		await WpfTestHost.WaitUntilAsync(() => told.Count >= 2, "both files were told again");
 		Assert.IsTrue(told.All(static notice => notice.Origin is null));
 	});
+
+	// Tells when an edit fails, before anything is taken back.
+	private sealed class EditLog : ILogger<ScriptEditing>
+	{
+		private readonly TaskCompletionSource _failure = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		public Task Failure => _failure.Task;
+
+		public IDisposable? BeginScope<TState>(TState state) where TState : notnull
+			=> null;
+
+		public bool IsEnabled(LogLevel logLevel)
+			=> true;
+
+		public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+			=> _ = _failure.TrySetResult();
+	}
 
 	// The disk of the studio, which can refuse to write a file, and tells of each one that it has written before the studio hears of it.
 	private sealed class WatchedFiles() : DocumentFileSystemDecorator(new LocalDocumentFileSystem())
