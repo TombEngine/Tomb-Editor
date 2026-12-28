@@ -13,11 +13,11 @@ Highlights:
  * Added a new installer and an update check. Updates download only what has changed.
 
 Please note:
+ * Levels, wads and projects that you worked on with version 3.0 are for version 3.0 only. Older versions cannot open them, or lose parts of them. Work in a team? Then update together.
  * Version 3.0 does not update an older installation in place. Install it once: it copies your settings and then offers to remove the old version.
  * Version 3.0 needs 64-bit Windows 10 or 11 and .NET 10. Setup installs .NET 10 and the Visual C++ runtime when they are missing; the portable copy does not.
  * The 3D views now use Vulkan first. If your graphics card has trouble, choose OpenGL or DirectX 11 as "Graphics API" on the "3D window" page of the options and restart.
- * TombIDE converts project files (.trproj) to a new format on first opening, keeps a ".v1.bak" copy, and older versions cannot open the new files.
- * Tomb Editor 2.0.2 opens levels with separate diagonal half heights, player movement values or the new boxes of the Gameplay page without them, and only read-only: it cannot save them.
+ * TombIDE converts project files (.trproj) to a new format on first opening and keeps a ".v1.bak" copy.
  * In the 3D view, a click on a split sector now selects only the half under the cursor. This can be turned off in the options.
  * Raising or lowering several sectors at once now also moves the diagonal halves that meet them at the same height. This can be turned off in the options.
  * In the 3D view, Ctrl+Shift now adds and removes sectors of a selection, and Alt+click picks a texture also while Shift or Ctrl are held.
@@ -26,7 +26,6 @@ Please note:
  * TombEngine: imported geometry can look different after the next build, because its edges now stay hard or smooth as in the model file.
  * Ghost blocks on diagonal walls now work in the game. In older levels they lose their old offsets, so the levels play as before, and a message lists them.
  * Enemies can take other ways past ghost blocks after the next build, as they now see the same floor as Lara. Play the places where enemies walk near them.
- * Tomb Editor 2.0.2 does not know TRNG Community Edition levels. Do not open or save them with an older version.
  * Delete in the 2D map now deletes the selected object of the selected room first, and only deletes rooms when there is none.
  * Each key now runs only one command. Your shortcuts are taken over, and you are told about those that could not be kept.
  * The command palette replaces the menu search box. A shortcut that you set for the menu search now opens the palette.
