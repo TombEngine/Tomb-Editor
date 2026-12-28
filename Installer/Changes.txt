@@ -84,6 +84,7 @@ Tomb Editor - new features:
  * Changed the resizing of box volumes: each side has its own handle and follows the mouse, while the opposite side stays. Hold Alt to move both sides.
  * Added handles on the corners of box volumes, which change width and depth in one drag.
  * Added the size of box volumes to the "Transform edit" window.
+ * Changed the sides of box volumes in the 3D view to slightly different shades, so their shape is easier to see.
  * Volumes can no longer be pasted into levels whose game has none. The icons of volumes that such a level already has are always shown, so they can be deleted.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.
