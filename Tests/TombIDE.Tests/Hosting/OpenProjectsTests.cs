@@ -33,7 +33,7 @@ public class OpenProjectsTests
 		=> _parts.Dispose();
 
 	private OpenProjects CreateProjects(IUiDispatcher? dispatcher = null)
-		=> new(_parts.Shell, new ExtensionNotices(_messages, dispatcher), _parts.Text, dispatcher);
+		=> new(_parts.Shell, new ProjectOpening(_parts.Shell, _parts.Text), new ExtensionNotices(_messages, dispatcher), dispatcher);
 
 	private OpenProjects Listen(OpenProjects projects)
 	{

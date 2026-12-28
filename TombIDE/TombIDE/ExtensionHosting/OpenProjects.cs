@@ -1,5 +1,4 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
-using Nickelony.Toolkit.Localization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -18,7 +17,7 @@ namespace TombIDE.ExtensionHosting;
 /// <summary>
 /// Gives the open projects to the extensions.
 /// </summary>
-public sealed class OpenProjects : IOpenProjects
+internal sealed class OpenProjects : IOpenProjects
 {
 	private readonly ShellViewModel _shell;
 	private readonly ProjectOpening _opening;
@@ -28,13 +27,13 @@ public sealed class OpenProjects : IOpenProjects
 	/// Initializes a new instance of the <see cref="OpenProjects"/> class.
 	/// </summary>
 	/// <param name="shell">Holds the open projects.</param>
+	/// <param name="opening">Opens and closes the projects.</param>
 	/// <param name="notices">Tells the extensions what changed.</param>
-	/// <param name="text">The texts.</param>
 	/// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-	public OpenProjects(ShellViewModel shell, ExtensionNotices notices, Localizer text, IUiDispatcher? dispatcher = null)
+	public OpenProjects(ShellViewModel shell, ProjectOpening opening, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
 	{
 		_shell = shell;
-		_opening = new ProjectOpening(shell, text);
+		_opening = opening;
 		_dispatcher = dispatcher;
 
 		var watch = new ProjectWatch(shell, dispatcher);

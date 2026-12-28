@@ -497,14 +497,14 @@ public class TombIdeExtensionTests
 	public void AnExtensionReachesTheOpenProjects_ThroughTheCompositionOfTheProgram() => WpfTestHost.Run(() =>
 	{
 		const string Code = """
-			public sealed class Entry(TombIDE.Extensions.IOpenProjects projects, IExtensionMessages messages) : IExtension
+			public sealed class Entry(TombIDE.Extensions.IOpenProjects projects, TombIDE.Extensions.IProjectGame game, IExtensionMessages messages) : IExtension
 			{
 				public void Register(IExtensionRegistration registration)
 					=> registration.Add(new ExtensionCommand("Run", "Run", async context =>
 					{
 						var outcome = await projects.OpenAsync(System.IO.Path.GetFullPath("readme.txt")).ConfigureAwait(false);
 
-						messages.Show(projects.GetAll().Count + " " + (projects.Front is null) + " " + outcome.Kind + ": " + outcome.Reason);
+						messages.Show(projects.GetAll().Count + " " + await game.IsRunningAsync(default) + " " + outcome.Kind + ": " + outcome.Reason);
 					}));
 			}
 			""";
@@ -521,7 +521,7 @@ public class TombIdeExtensionTests
 		((MenuItem)ide.FillMenu().Items[0]!).Command.Execute(null);
 		WpfTestHost.WaitUntil(() => ide.Messages.Errors.Count > 0 || status.Message.Length > 0, "the answer of the command");
 		Assert.AreEqual(string.Empty, string.Join(";", ide.Messages.Errors));
-		StringAssert.StartsWith(status.Message, "Projects: 0 True Refused: ");
+		StringAssert.StartsWith(status.Message, "Projects: 0 False Refused: ");
 		StringAssert.Contains(status.Message, ".trproj");
 	});
 

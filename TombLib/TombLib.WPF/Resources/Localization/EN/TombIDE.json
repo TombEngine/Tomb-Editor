@@ -2030,7 +2030,10 @@
 			"Building": "The levels of {0} are being built. Wait until the build is done, or cancel it, and try again.",
 			"OpenCanceled": "Opening {0} was canceled.",
 			"Closing": "The project {0} is being closed.",
-			"KeptOpen": "The project {0} was not closed."
+			"KeptOpen": "The project {0} was not closed.",
+			"NotOpen": "The project is not open any more.",
+			"NotStartedHere": "The game of {0} was started without TombIDE and is not stopped.",
+			"StopFailed": "These programs could not be stopped: {0}"
 		},
 		"Loading": {
 			"Title": "Opening {0}",

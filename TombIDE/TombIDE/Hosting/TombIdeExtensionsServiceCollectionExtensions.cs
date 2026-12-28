@@ -6,6 +6,7 @@ using TombIDE.Core;
 using TombIDE.Core.Hosting;
 using TombIDE.ExtensionHosting;
 using TombIDE.Extensions;
+using TombIDE.Presentation.Game;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombLib.Extensions;
@@ -45,8 +46,12 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 			ProgramLibrary = typeof(IOpenProjects).Assembly,
 			OffersCommand = id => provider.GetRequiredService<ShellViewModel>().Commands.Find(id) is not null
 		});
+		services.AddSingleton<ProjectOpening>();
+		services.AddSingleton<GameSteps>();
 		services.AddSingleton<IOpenProjects, OpenProjects>();
+		services.AddSingleton<IProjectGame, ProjectGame>();
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenProjects>()));
+		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectGame>()));
 		services.AddSingleton<IExtensionMessages, TombIdeExtensionMessages>();
 		services.AddSingleton<TombIdeExtensionSettings>();
 		services.AddSingleton<IExtensionSettings>(static provider => provider.GetRequiredService<TombIdeExtensionSettings>());

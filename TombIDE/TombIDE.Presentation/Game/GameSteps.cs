@@ -59,9 +59,21 @@ public sealed class GameSteps(IGameLauncher launcher, IGameStopper stopper, IShe
 	/// <param name="session">The project.</param>
 	/// <param name="cancellationToken">A token that cancels the waits.</param>
 	/// <returns>The programs that were stopped and the ones that could not be.</returns>
-	public async Task<GameStopResult> StopAsync(ProjectSessionViewModel session, CancellationToken cancellationToken = default)
+	public Task<GameStopResult> StopAsync(ProjectSessionViewModel session, CancellationToken cancellationToken = default)
+		=> LogStopAsync(session, stopper.StopAsync(session.Session.Project, s_stopWait, cancellationToken));
+
+	/// <summary>
+	/// Stops the programs that TombIDE started as the game of a project, and what they started, and waits up to 10 seconds for each to end. A program that the user started another way goes on.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <param name="cancellationToken">A token that cancels the waits.</param>
+	/// <returns>The programs that were stopped and the ones that could not be.</returns>
+	public Task<GameStopResult> StopStartedAsync(ProjectSessionViewModel session, CancellationToken cancellationToken = default)
+		=> LogStopAsync(session, stopper.StopStartedAsync(session.Session.Project, s_stopWait, cancellationToken));
+
+	private static async Task<GameStopResult> LogStopAsync(ProjectSessionViewModel session, Task<GameStopResult> stop)
 	{
-		GameStopResult result = await stopper.StopAsync(session.Session.Project, s_stopWait, cancellationToken).ConfigureAwait(true);
+		GameStopResult result = await stop.ConfigureAwait(true);
 
 		if (result.Stopped.Count > 0)
 			s_logger.Info("Stopped the game of {0}: {1}.", session.Name, string.Join(", ", result.Stopped));
