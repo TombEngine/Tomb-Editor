@@ -30,7 +30,7 @@ internal sealed class ScriptProblemLists
 	private readonly IUiDispatcher? _dispatcher;
 	private readonly NoticeQueue<Guid> _queue;
 	private readonly Localizer _text;
-	private readonly Dictionary<(ProjectId Project, string ExtensionId), (string Source, IReadOnlyList<StudioProblem> Problems)> _lines = [];
+	private readonly Dictionary<(ProjectId Project, string ExtensionId), (string Source, string ScriptFolder, IReadOnlyList<StudioProblem> Problems)> _lines = [];
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ScriptProblemLists"/> class.
@@ -102,7 +102,7 @@ internal sealed class ScriptProblemLists
 			foreach ((ProjectId, string) closed in _lines.Keys.Where(line => _shell.Find(line.Project) is null).ToArray())
 				_ = _lines.Remove(closed);
 
-			_lines[(project, extension.Id)] = (source, lines);
+			_lines[(project, extension.Id)] = (source, folder, lines);
 
 			if (_studios.FindStarted(project) is { } studio)
 				Show(project, source, studio.Problems);
@@ -115,10 +115,23 @@ internal sealed class ScriptProblemLists
 	{
 		IStudioProblems problems = studio.Problems;
 
+		if (_shell.Find(project) is { } session)
+			FollowScripts(project, session.Session.Project.ScriptDirectory);
+
 		foreach (string source in _lines.Where(line => line.Key.Project == project).Select(static line => line.Value.Source).Distinct().ToArray())
 			Show(project, source, problems);
 
 		problems.Changed += (_, _) => _queue.Add(project.Value);
+	}
+
+	// The script folder can have moved with the project since the lines were set, and the files are in the new one now.
+	private void FollowScripts(ProjectId project, string folder)
+	{
+		foreach (((ProjectId, string) key, (string source, string former, IReadOnlyList<StudioProblem> problems)) in _lines.Where(line => line.Key.Project == project && line.Value.ScriptFolder != folder).ToArray())
+			_lines[key] = (source, folder, [.. problems.Select(problem => problem with { FilePath = Move(problem.FilePath, former, folder) })]);
+
+		static string? Move(string? file, string from, string to)
+			=> file is not null && Path.GetRelativePath(from, file) is var relative && !Path.IsPathRooted(relative) && !relative.StartsWith("..", StringComparison.Ordinal) ? Path.Combine(to, relative) : file;
 	}
 
 	// Two extensions can have the same name, and neither takes out the lines of the other.

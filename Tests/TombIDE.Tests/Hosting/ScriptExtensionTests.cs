@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Controls;
 using TestSupport;
 using TombIDE.Core.Build;
+using TombIDE.Core.Projects;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.ExtensionHosting;
 using TombIDE.Extensions;
@@ -265,6 +266,32 @@ public class ScriptExtensionTests
 		Assert.AreEqual("; mine\r\n", File.ReadAllText(Path.Combine(folder, "Script.txt")));
 		Assert.IsFalse(File.Exists(Path.Combine(folder, "Late.txt")), "Nothing of the edit is done.");
 		_ = Hear("changed Script.txt other");
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void TheLinesOfAnExtensionFollowTheScriptsToTheirNewFolder() => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = Open(EngineIds.Trle);
+		string before = session.Session.Project.ScriptDirectory;
+
+		StringAssert.Contains(Ask("Points"), " 2 points, True: ");
+
+		foreach (string name in new[] { "Second", "Third" })
+		{
+			_ = WpfTestHost.Await(session.RenameAsync(new ProjectRenamer(), name, renameFolder: true));
+
+			string folder = session.Session.Project.ScriptDirectory;
+
+			Assert.AreNotEqual(before, folder);
+
+			IStudioAccess studio = WpfTestHost.Await(_ide.Get<OpenStudios>().StartAsync(session, CancellationToken.None))!;
+			StudioProblemList list = WpfTestHost.Await(studio.Problems.ReadAsync(CancellationToken.None));
+			string[] files = [.. list.Problems.Where(static problem => problem.Message.StartsWith("TODO", StringComparison.Ordinal)).Select(static problem => problem.FilePath!)];
+
+			Assert.AreEqual(2, files.Length);
+			Assert.IsTrue(files.All(file => file.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) && File.Exists(file)), string.Join("; ", files));
+		}
 	});
 
 	[TestMethod]
