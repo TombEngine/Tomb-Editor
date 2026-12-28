@@ -10,4 +10,12 @@ public interface IProgramActivity
     /// </summary>
     /// <returns>The reason in the language of the user, or <see langword="null"/> when a command can run.</returns>
     string? GetBusyReason();
+
+    /// <summary>
+    /// Gets why one command cannot run for an extension now although the user could start it, such as one that the menu shows gray while its key goes on to work. It is asked like
+    /// <see cref="GetBusyReason"/>, after it.
+    /// </summary>
+    /// <param name="commandId">The id of the command.</param>
+    /// <returns>The reason in the language of the user, or <see langword="null"/> when the command can run.</returns>
+    string? GetUnavailableReason(string commandId) => null;
 }

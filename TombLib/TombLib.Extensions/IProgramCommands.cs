@@ -20,7 +20,8 @@ public interface IProgramCommands
 
     /// <summary>
     /// Runs a command as if the user had chosen it: it acts on what is selected, what it changes is in the undo list under its own title, and it can open windows and wait for the
-    /// user. A failure is not shown to the user, because the outcome tells it.
+    /// user. Some commands ask nothing when they get values (<see cref="ProgramCommand.Values"/>). What a command itself tells the user is shown as always, and nothing more: the outcome tells
+    /// the extension whether the command did its work, the user cancelled it, or why it did not do it.
     /// </summary>
     /// <remarks>
     /// A command of the program, also one that changes nothing, is <see cref="CommandOutcomeKind.Unavailable"/> while the program is busy, for example while a level is built or an object is
@@ -30,12 +31,21 @@ public interface IProgramCommands
     /// </remarks>
     /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>). The case does not count in the id of a command of an extension.</param>
     /// <param name="values">
-    /// The values for a command of an extension that asks for some, by their names (<see cref="ProgramCommand.Values"/>); one that is not named has its default. With
-    /// <see langword="null"/> the command asks the user.
+    /// The values for a command that takes some, by their names (<see cref="ProgramCommand.Values"/>); one that is not named has its default. With <see langword="null"/> the command runs as
+    /// if the user had started it, and asks for what it needs.
     /// </param>
     /// <param name="cancellationToken">Ends the run early, if the command can.</param>
     /// <returns>How the run ended. A command that fails throws nothing here.</returns>
     /// <exception cref="InvalidOperationException">The program is not ready.</exception>
+    /// <example>
+    /// A command that is run with the values that it names, here with a path instead of the file dialog:
+    /// <code>
+    /// CommandOutcome outcome = await commands.RunAsync("OpenLevel", new Dictionary&lt;string, object&gt; { ["path"] = path });
+    ///
+    /// if (outcome.Kind is not CommandOutcomeKind.Done)
+    ///     messages.Show(outcome.Reason ?? "The level was not opened.");
+    /// </code>
+    /// </example>
     Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default);
 }
 
@@ -49,8 +59,9 @@ public interface IProgramCommands
 public sealed record ProgramCommand(string Id, string Title, string Category, string Description)
 {
     /// <summary>
-    /// Gets the values that the command takes, as its extension describes them (<see cref="ExtensionCommand.Values"/>): the name under which <see cref="IProgramCommands.RunAsync"/> takes each,
-    /// its kind, its title and its default. So a command can be run that the caller was not written for. It is empty for a command that takes none, as those of the program itself.
+    /// Gets the values that the command takes: the name under which <see cref="IProgramCommands.RunAsync"/> takes each, its kind, its title and its default. So a command can be run that the
+    /// caller was not written for. An extension describes those of its commands with <see cref="ExtensionCommand.Values"/>; of the commands of the program, a few take some, such as the file to
+    /// open. A default can be what the user has set at the moment. It is empty for a command that takes none.
     /// </summary>
     public IReadOnlyList<ExtensionOption> Values { get; init; } = [];
 }
