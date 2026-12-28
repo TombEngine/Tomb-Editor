@@ -18,7 +18,8 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="lighting">Lights the rooms of changed lights again.</param>
-internal sealed class LevelEditSteps(LevelSession session, ILevelDocument document, EditorUndoManager history, ILevelLighting lighting)
+/// <param name="sectors">Makes the changes of sectors.</param>
+internal sealed class LevelEditSteps(LevelSession session, ILevelDocument document, EditorUndoManager history, ILevelLighting lighting, SectorChangeSteps sectors)
 {
     /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
     /// <param name="title">The name of the step.</param>
@@ -36,6 +37,9 @@ internal sealed class LevelEditSteps(LevelSession session, ILevelDocument docume
             Rename(plan.Changes);
             Add(plan.Additions, unlit);
             Change(plan.Rooms);
+
+            // A build lights its room with the lights that are there then, so it comes after them.
+            unlit.ExceptWith(sectors.Run(plan.Sectors, plan.MissingFaces));
 
             if (unlit.Count > 0)
                 lighting.UpdateRooms(unlit);

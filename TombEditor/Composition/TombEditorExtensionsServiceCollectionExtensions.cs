@@ -36,6 +36,9 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IUserActivity, UserActivity>();
         services.TryAddSingleton<LevelEditRefusals>();
         services.TryAddSingleton<ObjectValueCheck>();
+        services.TryAddScoped<FaceTextureCheck>();
+        services.TryAddScoped<SectorChangeCheck>();
+        services.TryAddScoped<SectorChangeSteps>();
         services.TryAddScoped<LevelEditCheck>();
         services.TryAddScoped<LevelEditSteps>();
         services.TryAddSingleton<ILevelEdits, LevelEdits>();

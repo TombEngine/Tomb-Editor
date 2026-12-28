@@ -63,9 +63,13 @@ internal sealed class LevelEdits(
             LevelEditPlan plan = check.Value.Check(edit);
 
             if (!steps.Value.Run(run?.Title ?? edit.Title, plan, run))
-                return new LevelEditOutcome(LevelEditOutcomeKind.Unchanged, level.Revision);
+                return new LevelEditOutcome(LevelEditOutcomeKind.Unchanged, level.Revision) { MissingFaces = plan.MissingFaces };
 
-            return new LevelEditOutcome(LevelEditOutcomeKind.Applied, level.Revision) { Added = [.. plan.Additions.Select(addition => ids.GetId(addition.Instance))] };
+            return new LevelEditOutcome(LevelEditOutcomeKind.Applied, level.Revision)
+            {
+                Added = [.. plan.Additions.Select(addition => ids.GetId(addition.Instance))],
+                MissingFaces = plan.MissingFaces
+            };
         }
         catch (LevelEditRefusedException exception)
         {

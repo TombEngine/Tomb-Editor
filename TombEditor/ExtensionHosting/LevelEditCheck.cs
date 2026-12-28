@@ -18,8 +18,9 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="session">The session of the level.</param>
 /// <param name="ids">Numbers the rooms and the objects.</param>
 /// <param name="values">Checks the values of the objects.</param>
+/// <param name="sectors">Checks the changes of sectors.</param>
 /// <param name="refusals">Says why a change is refused.</param>
-internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectValueCheck values, LevelEditRefusals refusals)
+internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectValueCheck values, SectorChangeCheck sectors, LevelEditRefusals refusals)
 {
     /// <summary>Checks an edit. The level does not change.</summary>
     /// <param name="edit">The edit.</param>
@@ -31,6 +32,8 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
         var names = new NameChanges();
         var objects = new Targets<ObjectId, ObjectInstance>(session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects), ids.GetId);
         var rooms = new Targets<RoomId, Room>(session.Level.ExistingRooms, ids.GetId);
+        var textures = new LevelTextures(session.Level.Settings);
+        HashSet<(Room Room, int X, int Z)> namedSectors = [];
 
         for (int index = 0; index < edit.Changes.Count; index++)
         {
@@ -72,6 +75,15 @@ internal sealed class LevelEditCheck(LevelSession session, LevelIds ids, ObjectV
 
                     case ChangeRoom room:
                         plan.Rooms.Add(CheckRoom(room, rooms));
+                        break;
+
+                    case ChangeSector sector:
+                        Room home = FindRoom(rooms, sector.Room);
+
+                        if (!namedSectors.Add((home, sector.X, sector.Z)))
+                            throw refusals.Create("SectorTwice");
+
+                        plan.Sectors.Add(sectors.Check(sector, home, textures));
                         break;
 
                     default:
