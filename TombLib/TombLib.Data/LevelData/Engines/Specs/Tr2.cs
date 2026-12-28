@@ -235,7 +235,7 @@ internal static class Tr2
             PicksZoneByKind = false,
             ReadsHumanZone = true,
             FlyersSearchEveryBox = false,
-            Movements = EnemyMovementTables.None
+            Movements = EnemyMovementTables.OfTr2
         }
     };
 }
