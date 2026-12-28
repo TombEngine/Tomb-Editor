@@ -45,6 +45,20 @@ public sealed class ExtensionCommandRunTests
 
     // Such as the work before a build, which can run a command of its own extension that runs one of the program.
     [TestMethod]
+    public async Task WhenTheProgramEnds_TheCommandsThatRunAreCancelled()
+    {
+        var command = new ExtensionCommand("Wait", "Wait", static run => Task.Delay(Timeout.Infinite, run.CancellationToken));
+        using var program = new Program(null, command);
+
+        Task<CommandOutcome> run = program.Commands.RunAsync("extension.Test.A.Wait");
+        Assert.IsFalse(run.IsCompleted);
+
+        await program.EndAsync();
+
+        Assert.AreEqual(CommandOutcomeKind.Cancelled, (await run).Kind);
+    }
+
+    [TestMethod]
     public async Task WorkThatMayOnlyRead_RunsNoCommandOfTheProgram()
     {
         int saved = 0;
@@ -375,7 +389,7 @@ public sealed class ExtensionCommandRunTests
 
             var extensionCommands = new ExtensionCommands([extension]);
 
-            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs));
+            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs, program: _rig.Get<ExtensionProgram>()));
             _rig.Get<ExtensionProgram>().AnnounceReady();
             Commands = new ProgramCommands(
                 _rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, activity: activity, offersCommand: id => OffersCommand(id));
@@ -388,6 +402,9 @@ public sealed class ExtensionCommandRunTests
         public IProgramCommands Commands { get; }
 
         public Func<string, bool> OffersCommand { get; init; } = static _ => true;
+
+        public Task EndAsync()
+            => _rig.Get<ExtensionProgram>().EndAsync();
 
         public void Dispose()
         {

@@ -4,6 +4,11 @@ public sealed record SoundTool.Extensions.AddSound : SoundChange
     public AddSound(CatalogSound Sound)
     public CatalogSound Sound { get; init; }
 
+public sealed record SoundTool.Extensions.CatalogNotice
+    public CatalogNotice(long Revision)
+    public bool IsOwn { get; init; }
+    public long Revision { get; init; }
+
 public sealed record SoundTool.Extensions.CatalogSound
     public CatalogSound(int Id)
     public int Chance { get; init; }
@@ -30,18 +35,18 @@ public sealed record SoundTool.Extensions.DeleteSound : SoundChange
     public int Id { get; init; }
 
 public interface SoundTool.Extensions.IOpenCatalog
-    event Action Changed
+    event Func<CatalogNotice, Task> Changed
     string? FileName { get; }
-    event Action Opened
+    event Func<CatalogNotice, Task> Opened
     SoundCatalog Read()
     long Revision { get; }
-    event Action Saved
+    event Func<CatalogNotice, Task> Saved
 
 public interface SoundTool.Extensions.ISoundEdits
     Task<SoundEditOutcome> ApplyAsync(SoundEdit edit, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface SoundTool.Extensions.ISoundSelection
-    event Action Changed
+    event Func<SoundSelectionNotice, Task> Changed
     IReadOnlyList<int> Get()
 
 public sealed record SoundTool.Extensions.SetSound : SoundChange
@@ -74,3 +79,7 @@ public enum SoundTool.Extensions.SoundLoop : int
 
 public static class SoundTool.Extensions.SoundMenus
     public static ContextMenuPlace Sound { get; }
+
+public sealed record SoundTool.Extensions.SoundSelectionNotice
+    public SoundSelectionNotice(IReadOnlyList<int> Sounds)
+    public IReadOnlyList<int> Sounds { get; init; }

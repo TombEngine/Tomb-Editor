@@ -137,7 +137,7 @@ public interface TombLib.Extensions.IExtensionMessages
     void Show(string text, MessageKind kind = Information)
 
 public interface TombLib.Extensions.IExtensionOptions
-    event Action Changed
+    event Func<OptionsNotice, Task> Changed
     T Get<T>(ExtensionOption<T> option)
 
 public interface TombLib.Extensions.IExtensionRegistration
@@ -150,10 +150,11 @@ public interface TombLib.Extensions.IExtensionTexts
     string this[string key] { get; }
 
 public interface TombLib.Extensions.IProgram
-    event Action Ending
+    CancellationToken CancellationToken { get; }
+    event Func<ProgramNotice, Task> Ending
     string Id { get; }
     string Name { get; }
-    event Action Ready
+    event Func<ProgramNotice, Task> Ready
 
 public interface TombLib.Extensions.IProgramCommands
     IReadOnlyList<ProgramCommand> GetAll()
@@ -183,6 +184,10 @@ public sealed record TombLib.Extensions.OptionSection
     public bool IsFolded { get; init; }
     public string Title { get; init; }
 
+public sealed record TombLib.Extensions.OptionsNotice
+    public OptionsNotice(IReadOnlyList<string> Names)
+    public IReadOnlyList<string> Names { get; init; }
+
 public abstract record TombLib.Extensions.Outcome
     protected Outcome(OutcomeKind Kind)
     public OutcomeKind Kind { get; init; }
@@ -201,6 +206,10 @@ public sealed record TombLib.Extensions.ProgramCommand
     public string Id { get; init; }
     public string Title { get; init; }
     public IReadOnlyList<ExtensionOption> Values { get; init; }
+
+public sealed record TombLib.Extensions.ProgramNotice
+    public ProgramNotice(CancellationToken CancellationToken)
+    public CancellationToken CancellationToken { get; init; }
 
 public enum TombLib.Extensions.RefusalKind : int
     NotPossible = 0

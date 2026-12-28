@@ -12,7 +12,7 @@ namespace TombIDE.Extensions;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Everything that it gives is a copy that does not follow later changes. The events are raised on the UI thread in a turn after the change, so <see cref="GetAll"/> has the new state by then; several
+/// Everything that it gives is a copy that does not follow later changes. The events are raised on the UI thread in a turn after the change (<see cref="TombLib.Extensions.IProgram"/> says how handlers work), so <see cref="GetAll"/> has the new state by then; several
 /// changes that come together can be told as one.
 /// </para>
 /// <para>
@@ -23,16 +23,16 @@ namespace TombIDE.Extensions;
 public interface IOpenProjects
 {
 	/// <summary>Raised when a project was opened. TombIDE can still be making its missing files then; <see cref="OpenAsync"/> waits for them.</summary>
-	event Action<GameProject>? Opened;
+	event Func<ProjectNotice, Task> Opened;
 
 	/// <summary>Raised with the new state when an open project changed: its name, one of its folders, or its list of levels. The files of the project are not watched.</summary>
-	event Action<GameProject>? Changed;
+	event Func<ProjectNotice, Task> Changed;
 
-	/// <summary>Raised when a project was closed.</summary>
-	event Action<ProjectId>? Closed;
+	/// <summary>Raised with the last state when a project was closed.</summary>
+	event Func<ProjectNotice, Task> Closed;
 
 	/// <summary>Raised when another project, or the start page, came to the front.</summary>
-	event Action? FrontChanged;
+	event Func<FrontProjectNotice, Task> FrontChanged;
 
 	/// <summary>Gets the project that is in front, or <see langword="null"/> while the start page is. Ask each time, because the user can go to another project.</summary>
 	GameProject? Front { get; }
@@ -71,3 +71,15 @@ public interface IOpenProjects
 	/// <remarks>A project whose levels are being built, or that TombIDE works on in another way, is not closed.</remarks>
 	Task<ProjectOutcome> CloseAsync(ProjectId project, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Tells that something happened to a project.
+/// </summary>
+/// <param name="Project">The project.</param>
+public sealed record ProjectNotice(GameProject Project);
+
+/// <summary>
+/// Tells what is in front now.
+/// </summary>
+/// <param name="Project">The project, or <see langword="null"/> for the start page.</param>
+public sealed record FrontProjectNotice(GameProject? Project);

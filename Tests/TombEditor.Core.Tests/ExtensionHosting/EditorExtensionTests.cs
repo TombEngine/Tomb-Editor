@@ -42,7 +42,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton(ExtensionService.Create<IOpenLevel>(level))
             .AddSingleton(ExtensionService.Create<ILevelHistory>(new NoHistory()))
-            .AddSingleton(static provider => ExtensionService.CreateForEach<ILevelBuilds>(new LevelBuilds(provider.GetRequiredService<ExtensionNotices>()).For))
+            .AddSingleton(static provider => ExtensionService.CreateForEach<ILevelBuilds>(extension => new LevelBuilds(provider.GetRequiredService<ExtensionNotices>()).For(extension.Name)))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();
@@ -88,13 +88,28 @@ public sealed class EditorExtensionTests
         BuiltLevel? heard = null;
 
         builds.For("A").Finished += static _ => throw new InvalidOperationException("No disk.");
-        builds.For("B").Finished += built => heard = built;
+        builds.For("B").Finished += async built =>
+        {
+            await Task.Delay(50);
+            heard = built;
+        };
 
         builds.AnnounceFinished(level);
 
         Assert.AreSame(level, heard);
         Assert.AreEqual(PopupType.Error, notifications.All.Single().Type);
         StringAssert.Contains(notifications.All.Single().Text, "No disk.");
+    }
+
+    [TestMethod]
+    public void AfterABuild_TheUserNeedNotWaitForAnExtensionThatNeverEnds()
+    {
+        var builds = new LevelBuilds(new(new EditorExtensionMessages(new RecordedNotifications())));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
+
+        builds.For("Endless").Finished += static _ => Task.Delay(Timeout.Infinite);
+
+        Assert.ThrowsException<TaskCanceledException>(() => builds.AnnounceFinished(new BuiltLevel("Level.ten", IsPreview: false), cancellation.Token));
     }
 
     [TestMethod]
@@ -208,7 +223,7 @@ public sealed class EditorExtensionTests
                 public void Register(IExtensionRegistration registration)
                 {
                     builds.AddStep(run => { run.Stop("My settings were not read."); return Task.CompletedTask; });
-                    builds.Finished += _ => messages.Show("Finished");
+                    builds.Finished += async _ => messages.Show("Finished");
                     throw new InvalidOperationException("No luck.");
                 }
             }
@@ -219,7 +234,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(notifications))
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton<LevelBuilds>()
-            .AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For))
+            .AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();
@@ -287,7 +302,7 @@ public sealed class EditorExtensionTests
             .AddSingleton<IExtensionMessages>(new EditorExtensionMessages(new RecordedNotifications()))
             .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(settings.Settings))
             .AddSingleton<LevelBuilds>()
-            .AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For))
+            .AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)))
             .AddExtensionHosting()
             .BuildServiceProvider();
         ExtensionHost host = program.GetRequiredService<ExtensionHost>();
@@ -338,11 +353,11 @@ public sealed class EditorExtensionTests
 
     private sealed class TestLevel : IOpenLevel
     {
-        public event Action? Opened { add { } remove { } }
+        public event Func<LevelNotice, Task>? Opened { add { } remove { } }
 
-        public event Action? Changed { add { } remove { } }
+        public event Func<LevelNotice, Task>? Changed { add { } remove { } }
 
-        public event Action? Saved { add { } remove { } }
+        public event Func<LevelNotice, Task>? Saved { add { } remove { } }
 
         public string? FileName { get; set; }
 

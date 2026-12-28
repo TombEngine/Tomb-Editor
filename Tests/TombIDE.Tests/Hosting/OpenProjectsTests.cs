@@ -37,12 +37,19 @@ public class OpenProjectsTests
 
 	private OpenProjects Listen(OpenProjects projects)
 	{
-		projects.Opened += project => _heard.Add("opened " + project.Name);
-		projects.Changed += project => _heard.Add("changed " + project.Name);
-		projects.Closed += _ => _heard.Add("closed");
-		projects.FrontChanged += () => _heard.Add("front " + (projects.Front?.Name ?? "none"));
+		projects.Opened += notice => Hear("opened " + notice.Project.Name);
+		projects.Changed += notice => Hear("changed " + notice.Project.Name);
+		projects.Closed += notice => Hear("closed " + notice.Project.Name);
+		projects.FrontChanged += notice => Hear("front " + (notice.Project?.Name ?? "none"));
 
 		return projects;
+
+		Task Hear(string what)
+		{
+			_heard.Add(what);
+
+			return Task.CompletedTask;
+		}
 	}
 
 	private string TakeHeard()
@@ -134,7 +141,7 @@ public class OpenProjectsTests
 		Assert.AreEqual("front First", TakeHeard());
 
 		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseSessionAsync(first)));
-		Assert.AreEqual("closed", TakeHeard().Split(", ")[0]);
+		Assert.AreEqual("closed First", TakeHeard().Split(", ")[0]);
 		Assert.AreEqual("Second", projects.Front?.Name);
 	});
 
@@ -266,7 +273,12 @@ public class OpenProjectsTests
 		ProjectOutcome? outcome = null;
 
 		// An extension that works on one project after another opens the next one when it hears that the last one closed.
-		projects.Closed += _ => outcome = WpfTestHost.Await(projects.OpenAsync(next));
+		projects.Closed += _ =>
+		{
+			outcome = WpfTestHost.Await(projects.OpenAsync(next));
+
+			return Task.CompletedTask;
+		};
 		_ = WpfTestHost.Await(_parts.OpenAsync("First"));
 
 		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseAllAsync()));
@@ -336,7 +348,12 @@ public class OpenProjectsTests
 		string file = _parts.CreateProject("First");
 		int thread = 0;
 
-		projects.Opened += _ => thread = Environment.CurrentManagedThreadId;
+		projects.Opened += _ =>
+		{
+			thread = Environment.CurrentManagedThreadId;
+
+			return Task.CompletedTask;
+		};
 
 		string names = WpfTestHost.Await(Task.Run(async () =>
 		{

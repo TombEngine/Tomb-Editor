@@ -214,10 +214,10 @@ public class WadToolExtensionTests
                 {
                     public Entry(WadTool.Extensions.IOpenWads wads, IExtensionMessages messages)
                     {
-                        wads.Opened += place => Show("Opened", place);
-                        wads.Saved += place => Show("Saved", place);
+                        wads.Opened += notice => ShowAsync("Opened", notice.Place);
+                        wads.Saved += notice => ShowAsync("Saved", notice.Place);
 
-                        void Show(string what, WadTool.Extensions.WadPlace place)
+                        async Task ShowAsync(string what, WadTool.Extensions.WadPlace place)
                         {
                             WadTool.Extensions.OpenWad wad = wads.Get(place);
                             messages.Show($"{what} {System.IO.Path.GetFileName(wad.FileName)} {wad.Objects.Count} {wad.HasUnsavedChanges}");

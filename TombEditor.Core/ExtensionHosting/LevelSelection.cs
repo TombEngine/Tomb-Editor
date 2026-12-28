@@ -3,6 +3,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.Selection;
@@ -43,7 +44,7 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
         _dispatcher = dispatcher;
 
         // One kind of notice, so what it carries counts for nothing.
-        var queue = new NoticeQueue<bool>(dispatcher, _ => notices.Raise(Changed, static handler => handler()));
+        var queue = new NoticeQueue<bool>(dispatcher, (_, _) => notices.Raise(Changed, new LevelSelectionNotice()));
 
         messenger.Register<RoomSelectionChangedMessage>(this, (_, _) => queue.Add(true));
         messenger.Register<ObjectSelectionChangedMessage>(this, (_, _) => queue.Add(true));
@@ -52,7 +53,7 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
     }
 
     /// <inheritdoc />
-    public event Action? Changed;
+    public event Func<LevelSelectionNotice, Task>? Changed;
 
     /// <inheritdoc />
     public IReadOnlyList<RoomId> Rooms

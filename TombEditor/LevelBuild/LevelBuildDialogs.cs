@@ -55,7 +55,7 @@ internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager 
             CompilerStatistics numbers = LevelCompilation.Compile(level, path, progress, cancellation);
 
             LevelBuildServices.RaiseCompleted(statistics, numbers);
-            builds.AnnounceFinished(new BuiltLevel(path, level.Settings.FastMode));
+            builds.AnnounceFinished(new BuiltLevel(path, level.Settings.FastMode), cancellation);
 
             // Compacts the memory of the compiler.
             GC.Collect();

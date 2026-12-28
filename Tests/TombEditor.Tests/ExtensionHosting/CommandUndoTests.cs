@@ -239,12 +239,19 @@ public sealed class CommandUndoTests
             work.Do(() =>
             {
                 work.Edit("One", isInCommand: false);
-                notices.Raise<Action>(() => work.Edit("Answer", isInCommand: false), static handler => handler());
+                notices.Raise(AnswerAsync, true);
             });
 
             Assert.AreEqual("Rename", work.Undo.Bridge.NextUndoDescription);
             work.Undo.Undo();
             Assert.AreEqual("One", work.Room.Name);
+
+            Task AnswerAsync(bool notice)
+            {
+                work.Edit("Answer", isInCommand: false);
+
+                return Task.CompletedTask;
+            }
         });
 
     /// <summary>An object that an extension shares, which changes the level when another extension calls it.</summary>
@@ -323,7 +330,7 @@ public sealed class CommandUndoTests
         }
 
         public Task<LevelEditOutcome> ApplyAsync(string name)
-            => Rig.Provider.GetRequiredService<ILevelEdits>().ApplyAsync(new("Rename", [CreateChange?.Invoke(name) ?? new ChangeRoom(Rig.Provider.GetRequiredService<LevelIds>().GetId(Room)) { Name = name }]));
+            => Rig.Provider.GetForExtension<ILevelEdits>().ApplyAsync(new("Rename", [CreateChange?.Invoke(name) ?? new ChangeRoom(Rig.Provider.GetRequiredService<LevelIds>().GetId(Room)) { Name = name }]));
 
         public string[] LoggedSteps()
             => [.. Rig.Workspace.Get<LevelHistoryLog>().GetEntries().Select(static entry => entry.Title)];

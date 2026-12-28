@@ -1,5 +1,9 @@
 TombIDE.Extensions 1.0.0
 
+public sealed record TombIDE.Extensions.FrontProjectNotice
+    public FrontProjectNotice(GameProject? Project)
+    public GameProject? Project { get; init; }
+
 public sealed record TombIDE.Extensions.GameProject
     public GameProject()
     public required string EngineFolder { get; init; }
@@ -12,15 +16,15 @@ public sealed record TombIDE.Extensions.GameProject
     public required string ScriptFolder { get; init; }
 
 public interface TombIDE.Extensions.IOpenProjects
-    event Action<GameProject>? Changed
+    event Func<ProjectNotice, Task> Changed
     Task<ProjectOutcome> CloseAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
-    event Action<ProjectId>? Closed
+    event Func<ProjectNotice, Task> Closed
     GameProject? Front { get; }
-    event Action? FrontChanged
+    event Func<FrontProjectNotice, Task> FrontChanged
     IReadOnlyList<GameProject> GetAll()
     Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default(CancellationToken))
-    event Action<GameProject>? Opened
+    event Func<ProjectNotice, Task> Opened
 
 public interface TombIDE.Extensions.IProjectGame
     Task<IReadOnlyList<string>?> GetLogFilesAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
@@ -39,6 +43,10 @@ public sealed record TombIDE.Extensions.ProjectLevel
     public required string Folder { get; init; }
     public bool IsMissing { get; init; }
     public required string Name { get; init; }
+
+public sealed record TombIDE.Extensions.ProjectNotice
+    public ProjectNotice(GameProject Project)
+    public GameProject Project { get; init; }
 
 public sealed record TombIDE.Extensions.ProjectOutcome : Outcome
     public ProjectOutcome(OutcomeKind Kind)

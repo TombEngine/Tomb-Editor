@@ -376,7 +376,7 @@ public class SoundToolExtensionTests
                     public void Register(IExtensionRegistration registration)
                     {
                         registration.Add(s_loud);
-                        options.Changed += () => messages.Show(options.Get(s_loud) ? "Loud" : "Quiet");
+                        options.Changed += async notice => messages.Show(options.Get(s_loud) ? "Loud" : "Quiet");
                     }
                 }
                 """;

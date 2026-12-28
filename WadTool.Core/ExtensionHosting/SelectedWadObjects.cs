@@ -3,6 +3,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
@@ -36,7 +37,7 @@ public sealed class SelectedWadObjects : IWadSelection, IDisposable
         _workspace = workspace;
         _messenger = messenger;
         _dispatcher = dispatcher;
-        _queue = new NoticeQueue<WadPlace>(dispatcher, place => notices.Raise(Changed, handler => handler(place)));
+        _queue = new NoticeQueue<WadPlace>(dispatcher, (place, _) => notices.Raise(Changed, new WadSelectionNotice(place)));
 
         messenger.Register<SelectedWadObjects, TreeSelectionChangedMessage>(this, static (selection, message) => selection.Add(message.Session));
 
@@ -45,7 +46,7 @@ public sealed class SelectedWadObjects : IWadSelection, IDisposable
     }
 
     /// <inheritdoc />
-    public event Action<WadPlace>? Changed;
+    public event Func<WadSelectionNotice, Task>? Changed;
 
     /// <inheritdoc />
     public IReadOnlyList<WadSlot> Get(WadPlace place)

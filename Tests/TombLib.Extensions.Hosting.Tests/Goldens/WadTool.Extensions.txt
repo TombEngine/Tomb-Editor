@@ -6,11 +6,12 @@ public sealed record WadTool.Extensions.ExportedModel
     public string Note { get; init; }
 
 public interface WadTool.Extensions.IOpenWads
-    event Action<WadPlace> Changed
-    event Action<WadPlace> Closed
+    event Func<WadNotice, Task> Changed
+    event Func<WadNotice, Task> Closed
     OpenWad? Get(WadPlace place)
-    event Action<WadPlace> Opened
-    event Action<WadPlace> Saved
+    long GetRevision(WadPlace place)
+    event Func<WadNotice, Task> Opened
+    event Func<WadNotice, Task> Saved
 
 public interface WadTool.Extensions.IWadEdit
     IReadOnlyList<WadSlot> Copy(WadPlace from, IReadOnlyList<WadCopy> copies, WadCopyOptions? options = null)
@@ -33,7 +34,7 @@ public interface WadTool.Extensions.IWadModels
     Task<IWadMesh> ReadAsync(string file, string? preset = null)
 
 public interface WadTool.Extensions.IWadSelection
-    event Action<WadPlace> Changed
+    event Func<WadSelectionNotice, Task> Changed
     IReadOnlyList<WadSlot> Get(WadPlace place)
 
 public sealed record WadTool.Extensions.OpenWad
@@ -42,6 +43,7 @@ public sealed record WadTool.Extensions.OpenWad
     public required string? FileName { get; init; }
     public required bool HasUnsavedChanges { get; init; }
     public required IReadOnlyList<WadObject> Objects { get; init; }
+    public long Revision { get; init; }
 
 public readonly struct WadTool.Extensions.WadCopy : IEquatable<WadCopy>
     public WadCopy()
@@ -74,6 +76,12 @@ public static class WadTool.Extensions.WadMenus
     public static ContextMenuPlace DestinationStatic { get; }
     public static ContextMenuPlace Source { get; }
 
+public sealed record WadTool.Extensions.WadNotice
+    public WadNotice(WadPlace Place, long Revision)
+    public bool IsOwn { get; init; }
+    public WadPlace Place { get; init; }
+    public long Revision { get; init; }
+
 public sealed record WadTool.Extensions.WadObject
     public WadObject()
     public int AnimationCount { get; init; }
@@ -87,3 +95,7 @@ public sealed record WadTool.Extensions.WadObject
 public enum WadTool.Extensions.WadPlace : int
     Destination = 0
     Source = 1
+
+public sealed record WadTool.Extensions.WadSelectionNotice
+    public WadSelectionNotice(WadPlace Place)
+    public WadPlace Place { get; init; }

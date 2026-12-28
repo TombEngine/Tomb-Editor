@@ -3,11 +3,12 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.Extensions;
+using System.Threading.Tasks;
 using TombLib;
-using TombLib.LevelData;
+using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
+using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.Threading;
@@ -30,7 +31,11 @@ public sealed class OpenWads : IOpenWads, IDisposable
     private readonly IMessenger _messenger;
     private readonly ExtensionNotices _notices;
     private readonly IUiDispatcher? _dispatcher;
-    private readonly SortedDictionary<WadPlace, Happened> _happened = [];
+    private readonly NoticeQueue<(WadArea Area, Happened Happened)> _queue;
+
+    // The revision with which the last opened or closed wad was told. A change that came with it is no news.
+    private readonly Dictionary<WadArea, long> _replaced = [];
+    private readonly Dictionary<WadArea, long> _revisions = new() { [WadArea.Destination] = 1, [WadArea.Source] = 1 };
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OpenWads"/> class and starts listening.
@@ -45,41 +50,53 @@ public sealed class OpenWads : IOpenWads, IDisposable
         _messenger = messenger;
         _notices = notices;
         _dispatcher = dispatcher;
+        _queue = new NoticeQueue<(WadArea Area, Happened Happened)>(dispatcher, (notice, author) => Raise(notice.Area, notice.Happened, author), notices);
 
-        messenger.Register<OpenWads, WadSessionChangedMessage>(this, static (wads, message) => wads.Add(WadPlaces.GetPlace(message.Area), Happened.Replaced));
+        messenger.Register<OpenWads, WadSessionChangedMessage>(this, static (wads, message) => wads.Add(message.Area, Happened.Replaced));
         messenger.Register<OpenWads, WadChangedMessage>(this, static (wads, message) => wads.Add(message.Session, Happened.Changed));
         messenger.Register<OpenWads, WadSavedMessage>(this, static (wads, message) => wads.Add(message.Session, Happened.Saved));
     }
 
     /// <inheritdoc />
-    public event Action<WadPlace>? Opened;
+    public event Func<WadNotice, Task>? Opened;
 
     /// <inheritdoc />
-    public event Action<WadPlace>? Closed;
+    public event Func<WadNotice, Task>? Closed;
 
     /// <inheritdoc />
-    public event Action<WadPlace>? Changed;
+    public event Func<WadNotice, Task>? Changed;
 
     /// <inheritdoc />
-    public event Action<WadPlace>? Saved;
+    public event Func<WadNotice, Task>? Saved;
 
-    [Flags]
+    // In the order in which they are told.
     private enum Happened
     {
-        Nothing = 0,
-        Replaced = 1,
-        Changed = 2,
-        Saved = 4
+        Replaced,
+        Changed,
+        Saved
     }
 
     /// <inheritdoc />
     public OpenWad? Get(WadPlace place)
     {
+        WadArea area = WadPlaces.GetArea(place);
         OpenWad? wad = null;
 
-        _dispatcher.RunOnUiThread(() => wad = GetSession(place) is { } session ? Read(session) : null);
+        _dispatcher.RunOnUiThread(() => wad = _workspace.Get(area) is { } session ? Read(session, _revisions[area]) : null);
 
         return wad;
+    }
+
+    /// <inheritdoc />
+    public long GetRevision(WadPlace place)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+        long revision = 0;
+
+        _dispatcher.RunOnUiThread(() => revision = _revisions[area]);
+
+        return revision;
     }
 
     /// <summary>
@@ -88,7 +105,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
     public void Dispose()
         => _messenger.UnregisterAll(this);
 
-    private static OpenWad Read(WadSession session)
+    private static OpenWad Read(WadSession session, long revision)
     {
         WadDocumentState document = WadDocumentState.Of(session);
         Wad2 wad = session.Wad;
@@ -97,6 +114,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
         {
             FileName = document.FileName,
             Engine = EngineCatalog.GetName(wad.GameVersion.Native()),
+            Revision = revision,
             HasUnsavedChanges = document.HasUnsavedChanges,
             Objects =
             [
@@ -134,51 +152,36 @@ public sealed class OpenWads : IOpenWads, IDisposable
         return types.Length != 1 ? null : types[0] is WadMeshLightingType.VertexColors ? WadLighting.Static : WadLighting.Dynamic;
     }
 
-    private WadSession? GetSession(WadPlace place)
-        => _workspace.Get(WadPlaces.GetArea(place));
-
     private void Add(WadSession session, Happened happened)
     {
         if (session == _workspace.Destination)
-            Add(WadPlace.Destination, happened);
+            Add(WadArea.Destination, happened);
         else if (session == _workspace.Source)
-            Add(WadPlace.Source, happened);
+            Add(WadArea.Source, happened);
     }
 
-    private void Add(WadPlace place, Happened happened)
+    private void Add(WadArea area, Happened happened)
     {
-        bool isPosted = _happened.Count > 0;
+        if (happened is not Happened.Saved)
+            _revisions[area]++;
 
-        _happened[place] = _happened.GetValueOrDefault(place) | happened;
+        _queue.Add((area, happened));
+    }
 
-        if (isPosted)
+    private void Raise(WadArea area, Happened happened, string? author)
+    {
+        if (happened is Happened.Replaced)
+            _replaced[area] = _revisions[area];
+        else if (happened is Happened.Changed && _replaced.GetValueOrDefault(area) == _revisions[area])
             return;
 
-        if (_dispatcher is null)
-            RaiseAll();
-        else
-            _dispatcher.Post(RaiseAll);
-    }
-
-    private void RaiseAll()
-    {
-        KeyValuePair<WadPlace, Happened>[] places = [.. _happened];
-
-        // What the handlers do is told in a turn after this one.
-        _happened.Clear();
-
-        foreach ((WadPlace place, Happened happened) in places)
+        Func<WadNotice, Task>? handlers = happened switch
         {
-            if (happened.HasFlag(Happened.Replaced))
-                Raise(GetSession(place) is null ? Closed : Opened, place);
-            else if (happened.HasFlag(Happened.Changed))
-                Raise(Changed, place);
+            Happened.Replaced => _workspace.Get(area) is null ? Closed : Opened,
+            Happened.Changed => Changed,
+            _ => Saved
+        };
 
-            if (happened.HasFlag(Happened.Saved))
-                Raise(Saved, place);
-        }
+        _ = _notices.RaiseAsync(handlers, extension => new WadNotice(WadPlaces.GetPlace(area), _revisions[area]) { IsOwn = author is not null && author == extension });
     }
-
-    private void Raise(Action<WadPlace>? handlers, WadPlace place)
-        => _notices.Raise(handlers, handler => handler(place));
 }

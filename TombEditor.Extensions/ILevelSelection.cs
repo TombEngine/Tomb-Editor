@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace TombEditor.Extensions;
 
@@ -10,7 +11,7 @@ namespace TombEditor.Extensions;
 public interface ILevelSelection
 {
     /// <summary>Raised after something else was selected, and after another level was opened.</summary>
-    event Action Changed;
+    event Func<LevelSelectionNotice, Task> Changed;
 
     /// <summary>Gets the selected rooms, the one that the editor works in first. The list is empty when no level is open.</summary>
     IReadOnlyList<RoomId> Rooms { get; }
@@ -45,3 +46,8 @@ public interface ILevelSelection
     /// <exception cref="InvalidOperationException">No level is open, or it has no rooms.</exception>
     void SelectSectors(IReadOnlyList<SectorArea> sectors);
 }
+
+/// <summary>
+/// Tells that something else is selected in the level. The selection has it by then.
+/// </summary>
+public sealed record LevelSelectionNotice;

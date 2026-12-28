@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 
 namespace SoundTool.Extensions;
 
@@ -6,19 +7,19 @@ namespace SoundTool.Extensions;
 /// Tells about the sound catalog that is open in SoundTool, and reads it. It can be used on any thread.
 /// </summary>
 /// <remarks>
-/// The events are raised on the UI thread, shortly after what they tell. Several changes in a row can be one notice, but typing a name still gives many of them: read the catalog when its content is
+/// The events are raised on the UI thread, shortly after what they tell (<see cref="TombLib.Extensions.IProgram"/> says how handlers work). Several changes in a row can be one notice, but typing a name still gives many of them: read the catalog when its content is
 /// needed, not at each notice. <see cref="ISoundEdits"/> changes the sounds. A change of the file itself shows only when the user opens it again.
 /// </remarks>
 public interface IOpenCatalog
 {
     /// <summary>Raised after a catalog was opened, also a new one.</summary>
-    event Action Opened;
+    event Func<CatalogNotice, Task> Opened;
 
     /// <summary>Raised after the sounds changed, whatever changed them, undo and redo among it. Opening a catalog raises only <see cref="Opened"/>.</summary>
-    event Action Changed;
+    event Func<CatalogNotice, Task> Changed;
 
     /// <summary>Raised after the catalog was saved.</summary>
-    event Action Saved;
+    event Func<CatalogNotice, Task> Saved;
 
     /// <summary>Gets the full path of the XML file that the catalog is saved to, or <see langword="null"/> while it has none, such as a new catalog or one that was read from another kind of file.</summary>
     string? FileName { get; }
@@ -31,4 +32,17 @@ public interface IOpenCatalog
     /// </summary>
     /// <returns>A copy of what the catalog holds now. It is empty when the user has not opened one.</returns>
     SoundCatalog Read();
+}
+
+/// <summary>
+/// Tells that something happened to the open catalog.
+/// </summary>
+/// <param name="Revision">The revision of the catalog now (<see cref="IOpenCatalog.Revision"/>).</param>
+public sealed record CatalogNotice(long Revision)
+{
+    /// <summary>
+    /// Gets whether edits of the extension that hears this made all of the change (<see cref="ISoundEdits"/>). An extension that edits the catalog when it changes leaves out such a notice, or it would answer
+    /// itself for ever. It is <see langword="false"/> when the user or another extension changed something too, and for a catalog that was opened or saved.
+    /// </summary>
+    public bool IsOwn { get; init; }
 }

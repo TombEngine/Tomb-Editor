@@ -2,12 +2,14 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -21,6 +23,24 @@ namespace TombEditor.Tests.ExtensionHosting;
 [DoNotParallelize]
 public sealed class LevelEditsTests
 {
+    // The notices of the change tell the extension that it is its own.
+    [TestMethod]
+    public void AllThatAnEditChanges_IsByItsExtension_AndAnUndoIsNot()
+    {
+        using var rig = new LevelEditRig();
+        var notices = rig.Services.GetRequiredService<ExtensionNotices>();
+        var authors = new List<string?>();
+
+        rig.Services.GetRequiredService<IMessenger>().Register<LevelChangedMessage>(this, (_, _) => authors.Add(notices.Author));
+
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeRoom(rig.IdOf(rig.Hall)) { Name = "Hall" }, new DeleteObject(rig.IdOf(rig.Lamp))).Kind);
+        Assert.AreEqual("test.test", authors.Distinct().Single());
+
+        authors.Clear();
+        rig.Workspace.Undo.Undo();
+        Assert.IsNull(authors.Distinct().Single());
+    }
+
     [TestMethod]
     public void OneWrongChange_AndNothingIsDone()
     {
@@ -247,7 +267,7 @@ public sealed class LevelEditsTests
     {
         var sessions = new Moq.Mock<ILevelSessionHost>();
         using var rig = new LevelEditRig();
-        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, sessions.Object);
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), sessions.Object);
 
         LevelEditOutcome refused = edits.ApplyAsync(new LevelEdit("Tidy up", [])).Result;
 
@@ -399,7 +419,7 @@ public sealed class LevelEditsTests
     {
         using var rig = new LevelEditRig();
         var thread = new WaitingDispatcher();
-        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, thread);
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
         var edit = new LevelEdit("Tidy up", [new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 1 }]);
         using var canceled = new CancellationTokenSource();
 

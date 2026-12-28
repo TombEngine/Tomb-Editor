@@ -56,10 +56,15 @@ internal sealed class ExtensionRig : IDisposable
 
     internal sealed class RecordedMessages : IExtensionMessages
     {
+        public event Action? Shown;
+
         public List<(string Text, MessageKind Kind)> All { get; } = [];
 
         public void Show(string text, MessageKind kind = MessageKind.Information)
-            => All.Add((text, kind));
+        {
+            All.Add((text, kind));
+            Shown?.Invoke();
+        }
     }
 
     internal sealed class MemorySettings : IExtensionSettings

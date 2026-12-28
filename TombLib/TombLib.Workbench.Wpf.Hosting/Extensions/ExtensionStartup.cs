@@ -1,5 +1,9 @@
+using System;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF.Services.Abstract;
 
@@ -26,7 +30,7 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
         extensions.Find();
 
         if (!args.Contains(NoExtensionsSwitch))
-            _ = extensions.StartAsync();
+            RunWithUiContext(() => _ = extensions.StartAsync());
     }
 
     /// <summary>
@@ -36,7 +40,18 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
     public void Follow(Window mainWindow)
     {
         mainWindow.ContentRendered += (_, _) => program.AnnounceReady();
-        mainWindow.Closed += (_, _) => program.AnnounceEnding();
+
+        // WPF would end the message loop before the window tells that it was closed, and the work of the extensions may still need the loop.
+        Application? application = Application.Current is { ShutdownMode: ShutdownMode.OnMainWindowClose } current ? current : null;
+
+        if (application is not null)
+            application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        mainWindow.Closed += (_, _) =>
+        {
+            RunWithUiContext(EndExtensions);
+            application?.Shutdown();
+        };
     }
 
     /// <summary>Tells the user which extensions failed in <see cref="Start"/> and are turned off since, and which others do not start without them. It shows nothing when none failed.</summary>
@@ -44,6 +59,38 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
     {
         if (extensions.Failures.Count > 0)
             messages.ShowError(string.Join("\n\n", extensions.Failures.Select(Describe)), program.Name);
+    }
+
+    // A program can come here before its message loop sets the context, and what an extension awaits has to go on in the UI thread in all programs.
+    private static void RunWithUiContext(Action action)
+    {
+        SynchronizationContext? before = SynchronizationContext.Current;
+
+        if (before is null)
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+
+        try
+        {
+            action();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(before);
+        }
+    }
+
+    // The message loop goes on until the extensions have ended, so work of theirs that waits for the UI thread can end.
+    private void EndExtensions()
+    {
+        Task ending = program.EndAsync();
+
+        if (ending.IsCompleted)
+            return;
+
+        var frame = new DispatcherFrame();
+
+        _ = ending.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+        Dispatcher.PushFrame(frame);
     }
 
     // Those that need the failed one did not start either, and they stay turned on.

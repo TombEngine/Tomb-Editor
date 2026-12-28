@@ -53,6 +53,8 @@ public sealed class OpenWadsTests
         Assert.IsTrue(after.HasUnsavedChanges);
         Assert.AreEqual(2, after.Objects.Count);
         Assert.IsNull(wads.Get(WadPlace.Source));
+        Assert.AreEqual(after.Revision, wads.GetRevision(WadPlace.Destination));
+        Assert.IsTrue(after.Revision > before.Revision, "Who read the wad before the change can tell.");
     }
 
     [TestMethod]
@@ -69,7 +71,7 @@ public sealed class OpenWadsTests
         WadDocumentState.Of(session).MarkSaved();
         Assert.AreEqual(0, heard.Count);
         dispatcher.RunPosted();
-        AssertHeard("Opened Destination, Opened Source");
+        AssertHeard("Opened Source, Opened Destination");
 
         WadDocumentState.Of(session).NotifyChanged();
         WadDocumentState.Of(session).NotifyChanged();
@@ -83,7 +85,7 @@ public sealed class OpenWadsTests
         WadDocumentState.Of(session).NotifySaved();
         workspace.Close(WadArea.Source);
         dispatcher.RunPosted();
-        AssertHeard("Saved Destination, Closed Source");
+        AssertHeard("Closed Source, Saved Destination");
 
         void AssertHeard(string expected)
         {
@@ -101,7 +103,12 @@ public sealed class OpenWadsTests
         using OpenWads wads = Create(services, dispatcher);
 
         wads.Opened += static _ => throw new InvalidOperationException("No disk.");
-        wads.Opened += _ => WadDocumentState.Of(workspace.Destination!).NotifyChanged();
+        wads.Opened += _ =>
+        {
+            WadDocumentState.Of(workspace.Destination!).NotifyChanged();
+
+            return Task.CompletedTask;
+        };
         List<string> heard = Listen(wads);
 
         workspace.Open(WadArea.Destination, new Wad2());
@@ -139,12 +146,20 @@ public sealed class OpenWadsTests
     {
         List<string> heard = [];
 
-        wads.Opened += place => heard.Add("Opened " + place);
-        wads.Closed += place => heard.Add("Closed " + place);
-        wads.Changed += place => heard.Add("Changed " + place);
-        wads.Saved += place => heard.Add("Saved " + place);
+        wads.Opened += notice => Hear("Opened", notice);
+        wads.Closed += notice => Hear("Closed", notice);
+        wads.Changed += notice => Hear("Changed", notice);
+        wads.Saved += notice => Hear("Saved", notice);
 
         return heard;
+
+        Task Hear(string what, WadNotice notice)
+        {
+            heard.Add($"{what} {notice.Place}");
+            Assert.AreEqual(wads.GetRevision(notice.Place), notice.Revision);
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class NoMessages : IExtensionMessages
