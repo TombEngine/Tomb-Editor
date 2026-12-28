@@ -67,6 +67,8 @@
   "StepRemoveObjects": "Remove objects",
   "StepResizeModel": "Resize the object",
   "StepEditAnimatedTextures": "Edit animated textures",
+  "ExtensionEditRunning": "Another change of the destination wad is running.",
+  "ExtensionEditWindowOpen": "Close the window that is open over the main window of WadTool first.",
   "BarrierEditObject": "Edit object",
   "BarrierEditSkeleton": "Edit skeleton",
   "BarrierEditProperties": "Edit properties",

@@ -76,6 +76,7 @@ public static class WadToolServiceCollectionExtensions
             provider.GetRequiredService<IMessageService>(),
             "WadTool"));
         services.AddSingleton<ConversionResultReporter>();
+        services.AddWadToolExtensions();
         services.AddSingleton(static provider => new UndoRefusalReporter(
             provider.GetRequiredService<CommandHost>(),
             provider.GetRequiredService<IMessageService>(),

@@ -182,6 +182,13 @@ jobs:
           --logger "trx;LogFileName=WadTool.Core.Tests.trx"
           --results-directory TestResults
 
+      - name: Test TombLib Extensions
+        run: >
+          dotnet test "Tests/TombLib.Extensions.Hosting.Tests/TombLib.Extensions.Hosting.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombLib.Extensions.Hosting.Tests.trx"
+          --results-directory TestResults
+
       - name: Test TombLib Scripting
         run: >
           dotnet test "Tests/TombLib.Scripting.Tests/TombLib.Scripting.Tests.csproj"

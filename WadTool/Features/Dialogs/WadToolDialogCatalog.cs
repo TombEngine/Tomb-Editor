@@ -1,6 +1,7 @@
 #nullable enable
 
 using Nickelony.Toolkit.Dialogs;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Dialogs;
 
 namespace WadTool.Features.Dialogs;
@@ -12,7 +13,7 @@ public static class WadToolDialogCatalog
     /// <param name="catalog">The catalog that the dialog service finds its views in.</param>
     public static void Register(DialogCatalog catalog)
     {
-        _ = catalog
+        _ = catalog.AddExtensionDialogs()
             .Add<AnimEditor.AnimationEditorWindowViewModel, AnimEditor.AnimationEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 906.0, MinHeight = 600.0 })
             .Add<AnimationFixer.AnimationFixerWindowViewModel, AnimationFixer.AnimationFixerWindow>()
             .Add<AnimCommandsEditor.AnimCommandsEditorWindowViewModel, AnimCommandsEditor.AnimCommandsEditorWindow>(new DialogOptions { CanResize = true, MinWidth = 397.0, MinHeight = 420.0 })

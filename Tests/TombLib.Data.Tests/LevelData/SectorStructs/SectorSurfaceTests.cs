@@ -372,12 +372,17 @@ public class SectorSurfaceTests
             SectorSurface surface = Distinct(split);
 
             foreach (SectorFace face in new[] { SectorFace.Floor, SectorFace.Floor_Triangle2, SectorFace.Ceiling, SectorFace.Ceiling_Triangle2 })
+            {
                 Assert.AreEqual(surface.HalfOf(face), split.GetHalfOf(face), $"{split}, {face}.");
+                Assert.AreEqual(face, surface.FaceOf(surface.HalfOf(face), face.IsFloor()), $"{split}, {face}: the face of its half.");
+            }
         }
 
         Assert.AreEqual(SurfaceHalf.Main, new SectorSurface().HalfOf(SectorFace.Floor_Triangle2), "Both faces of a surface without a split are the main half.");
         Assert.ThrowsException<ArgumentOutOfRangeException>(() => DiagonalSplit.None.GetHalfOf(SectorFace.Floor));
         Assert.ThrowsException<ArgumentOutOfRangeException>(() => new SectorSurface().HalfOf(SectorFace.Wall_PositiveX_QA));
+        Assert.AreEqual(SectorFace.Ceiling, new SectorSurface().FaceOf(SurfaceHalf.Main, isFloor: false), "An even surface without a split draws the first face only.");
+        Assert.ThrowsException<InvalidOperationException>(() => new SectorSurface().FaceOf(SurfaceHalf.Step, isFloor: true));
     }
 
     [TestMethod]

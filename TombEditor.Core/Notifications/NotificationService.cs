@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombLib.Utils;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.Notifications;
 

@@ -30,6 +30,7 @@ using TombLib.Wad.Catalog;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Theming;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -159,7 +160,7 @@ public static class Program
                 }
                 else
                 {
-                    RunEditor(application, provider, settings, startFile, log, messages, lostKeys);
+                    RunEditor(application, provider, settings, args, startFile, log, messages, lostKeys);
                     FlushSettings(settingsHost);
                 }
             }
@@ -337,10 +338,13 @@ public static class Program
         }
     }
 
-    private static void RunEditor(Application application, IServiceProvider services, ISettings settings, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
+    private static void RunEditor(Application application, IServiceProvider services, ISettings settings, string[] args, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
     {
         try
         {
+            var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(services);
+            extensions.Start(args);
+
             var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
             using var openLevel = new OpenLevelMark();
 
@@ -356,8 +360,11 @@ public static class Program
                 services.GetRequiredService<AppThemeService>().StartWatching();
 
                 HotkeyMigrationStartup.ShowLostKeys(lostKeys, messages);
+                extensions.ShowFailures();
                 OpenStartupLevel(services.GetRequiredService<LevelFileDialogs>(), settings, mainWindow.GetWin32Window(), startFile);
             };
+            extensions.Follow(mainWindow);
+
             application.Run(mainWindow);
         }
         catch (Exception exception)

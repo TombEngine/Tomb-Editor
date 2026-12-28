@@ -10,19 +10,21 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Sessions;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands;
 
 /// <summary>
-/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, over the history of the open level (<see cref="LegacyUndoBridge"/>), and makes every command run one undo step.
+/// Gives <c>edit.undo</c> and <c>edit.redo</c> of the Toolkit to the command host, over the history of the open level (<see cref="LegacyUndoBridge"/>), and makes every run of a command of the editor one undo step.
 /// </summary>
 /// <remarks>
 /// <para>
 /// <b>One step for each run.</b> The host calls <see cref="CreateCommands"/> with itself, which is where the group source is added: a run of any command except undo and redo opens a run of the
 /// bridge (<see cref="LegacyUndoBridge.BeginRun"/>), so all the pushes that the command makes, a dialog that it opens included, are one step named by the title of the command. The two undo
-/// commands open none.
+/// commands open none, and neither do the commands of the extensions: one of them can go on for long while the user works and undoes, so its edits find their step themselves
+/// (<see cref="LegacyUndoBridge.RunWhole"/>).
 /// </para>
 /// <para>
 /// <b>Ids.</b> The commands are <c>edit.undo</c> and <c>edit.redo</c>, the ids of the Toolkit. The interactive commands <c>Undo</c> and <c>Redo</c> keep their ids, because the keys, the keyboard dialog, the
@@ -166,7 +168,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     // the nested message loop of the dialog carries.
     private IDisposable? BeginRun(CommandDescriptor descriptor)
     {
-        if (IsUndoOrRedo(descriptor.Id) || GetBridge() is not { } bridge)
+        if (IsUndoOrRedo(descriptor.Id) || ExtensionCommands.IsExtensionCommand(descriptor.Id) || GetBridge() is not { } bridge)
             return null;
 
         string title = string.IsNullOrWhiteSpace(descriptor.Title) ? descriptor.Id : descriptor.Title;

@@ -1,0 +1,84 @@
+#nullable enable
+
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombEditor.Commands;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
+using TombEditor.Features.Extensions;
+using TombLib.Extensions;
+using TombLib.Extensions.GameData;
+using TombLib.Extensions.Hosting;
+using TombLib.Utils;
+using TombLib.WPF;
+using TombLib.Workbench.Wpf.Extensions;
+
+namespace TombEditor.Composition;
+
+/// <summary>
+/// The extensions slice of the composition root: what finds the extensions, starts them and gives them the services of the editor.
+/// </summary>
+public static class TombEditorExtensionsServiceCollectionExtensions
+{
+    /// <summary>
+    /// Registers the host of the extensions (<see cref="ExtensionHost"/>, one for the program) and their page in the options. The host finds and starts nothing by itself: the program does both before the main window is
+    /// made, so a batch build and a start that hands its file to the running editor run no code of an extension.
+    /// </summary>
+    /// <param name="services">The service collection, with the level session host and the settings.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorExtensions(this IServiceCollection services)
+    {
+        services.TryAddSingleton<LevelIds>();
+        services.TryAddSingleton<LevelReader>();
+        services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
+        services.TryAddSingleton<ILevelSelection, LevelSelection>();
+        services.TryAddSingleton<IUserActivity, UserActivity>();
+        services.TryAddSingleton<LevelEditRefusals>();
+        services.TryAddSingleton<ObjectValueCheck>();
+        services.TryAddScoped<LevelEditCheck>();
+        services.TryAddScoped<LevelEditSteps>();
+        services.TryAddSingleton<ILevelEdits, LevelEdits>();
+        services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
+        services.TryAddSingleton<LevelBuilds>();
+        services.TryAddSingleton<ILevelBackups, LevelBackups>();
+        services.TryAddSingleton<ILevelPicks, LevelPicks>();
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenLevel>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelSelection>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelEdits>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
+
+        services.TryAddSingleton(static _ => new ExtensionEnvironment(
+            SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
+        {
+            ProgramLibrary = typeof(IOpenLevel).Assembly
+        });
+        services.TryAddSingleton<IExtensionMessages, EditorExtensionMessages>();
+        services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();
+        services.TryAddSingleton<IProgramActivity, OpenCommand>();
+        services.AddExtensionHosting();
+        services.AddGameDataForExtensions();
+
+        services.AddExtensionSurfaces();
+
+        return services;
+    }
+
+    /// <summary>
+    /// Registers what brings the commands of the extensions into the editor: the command host hears of them, and the main window gets their menu and their toolbar buttons. A command gets the
+    /// key that its extension would like only when the editor has not given it to a command of its own.
+    /// </summary>
+    /// <param name="services">The service collection, with the slices of the command host, the surfaces and the key bindings.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorExtensionCommands(this IServiceCollection services)
+    {
+        services.AddExtensionCommands(static provider => [provider.GetRequiredService<TombEditorKeyContributor>()], EditorKeyMap.CanBeCommandKey);
+        services.AddExtensionsMenu();
+        services.AddSingleton<ExtensionToolbarButtons>();
+        services.AddSingleton<ExtensionStateNotices>();
+
+        return services;
+    }
+}

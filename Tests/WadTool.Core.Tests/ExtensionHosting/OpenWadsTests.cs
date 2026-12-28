@@ -1,0 +1,155 @@
+using CommunityToolkit.Mvvm.Messaging;
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using TombLib;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
+using TombLib.LevelData;
+using TombLib.Wad;
+using TombLib.Wad.Catalog;
+using WadTool.Documents;
+using WadTool.ExtensionHosting;
+using WadTool.Extensions;
+using WadTool.Sessions;
+using WadTool.Tests.Infrastructure;
+
+namespace WadTool.Tests.ExtensionHosting;
+
+/// <summary>
+/// What the extensions learn about the open wads.
+/// </summary>
+[TestClass]
+public sealed class OpenWadsTests
+{
+    [TestMethod]
+    public void AWadIsReadAsItIsNow()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        var workspace = services.GetRequiredService<IWadWorkspace>();
+        using OpenWads wads = Create(services, dispatcher: null);
+        Wad2 wad = CreateWad();
+        WadSession session = workspace.Open(WadArea.Destination, wad);
+
+        OpenWad before = wads.Get(WadPlace.Destination)!;
+
+        wad.FileName = "Objects.wad2";
+        wad.Statics.Clear();
+        WadDocumentState.Of(session).NotifyChanged();
+
+        OpenWad after = wads.Get(WadPlace.Destination)!;
+
+        Assert.IsNull(before.FileName);
+        Assert.AreEqual("TR4", before.Engine, "A wad for an engine that builds on TR4 has the slots of TR4.");
+        Assert.IsFalse(before.HasUnsavedChanges);
+        CollectionAssert.AreEqual(
+            new[]
+            {
+                new WadObject { Slot = new WadSlot(WadObjectKind.Moveable, 0), Name = TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0), MeshCount = 2, PolygonCount = 3, Lighting = WadLighting.Dynamic, AnimationCount = 1 },
+                new WadObject { Slot = new WadSlot(WadObjectKind.Static, 5), Name = TrCatalog.GetStaticName(TRVersion.Game.TR4, 5), MeshCount = 1, Lighting = WadLighting.Dynamic },
+                new WadObject { Slot = new WadSlot(WadObjectKind.SpriteSequence, 463), Name = TrCatalog.GetSpriteSequenceName(TRVersion.Game.TR4, 463), SpriteCount = 1 }
+            },
+            before.Objects.ToArray());
+        Assert.AreEqual("Objects.wad2", after.FileName);
+        Assert.IsTrue(after.HasUnsavedChanges);
+        Assert.AreEqual(2, after.Objects.Count);
+        Assert.IsNull(wads.Get(WadPlace.Source));
+    }
+
+    [TestMethod]
+    public void ANoticeComesWhenTheWorkIsDone_AndTellsEachThingOnce()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        var workspace = services.GetRequiredService<IWadWorkspace>();
+        var dispatcher = new QueueingDispatcher();
+        using OpenWads wads = Create(services, dispatcher);
+        List<string> heard = Listen(wads);
+
+        workspace.Open(WadArea.Source, new Wad2());
+        WadSession session = workspace.Open(WadArea.Destination, new Wad2());
+        WadDocumentState.Of(session).MarkSaved();
+        Assert.AreEqual(0, heard.Count);
+        dispatcher.RunPosted();
+        AssertHeard("Opened Destination, Opened Source");
+
+        WadDocumentState.Of(session).NotifyChanged();
+        WadDocumentState.Of(session).NotifyChanged();
+        dispatcher.RunPosted();
+        AssertHeard("Changed Destination");
+
+        WadDocumentState.Of(session).MarkSaved();
+        dispatcher.RunPosted();
+        AssertHeard("");
+
+        WadDocumentState.Of(session).NotifySaved();
+        workspace.Close(WadArea.Source);
+        dispatcher.RunPosted();
+        AssertHeard("Saved Destination, Closed Source");
+
+        void AssertHeard(string expected)
+        {
+            Assert.AreEqual(expected, string.Join(", ", heard));
+            heard.Clear();
+        }
+    }
+
+    [TestMethod]
+    public void AHandlerThatFailsOrChangesTheWad_KeepsNoNoticeFromTheOthers()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        var workspace = services.GetRequiredService<IWadWorkspace>();
+        var dispatcher = new QueueingDispatcher();
+        using OpenWads wads = Create(services, dispatcher);
+
+        wads.Opened += static _ => throw new InvalidOperationException("No disk.");
+        wads.Opened += _ => WadDocumentState.Of(workspace.Destination!).NotifyChanged();
+        List<string> heard = Listen(wads);
+
+        workspace.Open(WadArea.Destination, new Wad2());
+        dispatcher.RunPosted();
+        Assert.AreEqual("Opened Destination", string.Join(", ", heard));
+
+        dispatcher.RunPosted();
+        Assert.AreEqual("Opened Destination, Changed Destination", string.Join(", ", heard));
+    }
+
+    private static OpenWads Create(IServiceProvider services, IUiDispatcher? dispatcher)
+        => new(services.GetRequiredService<IWadWorkspace>(), services.GetRequiredService<IMessenger>(), new ExtensionNotices(new NoMessages(), dispatcher), dispatcher);
+
+    private static Wad2 CreateWad()
+    {
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TRNG };
+        var moveable = new WadMoveable(WadMoveableId.Lara);
+        var mesh = new WadMesh();
+        var sequence = new WadSpriteSequence(new WadSpriteSequenceId(463));
+
+        mesh.Polys.AddRange([new WadPolygon(), new WadPolygon(), new WadPolygon()]);
+        moveable.Bones.Add(new WadBone { Name = "Hips", Mesh = mesh });
+        moveable.Bones.Add(new WadBone { Name = "Leg", Mesh = new WadMesh() });
+        moveable.Animations.Add(new WadAnimation());
+        sequence.Sprites.Add(new WadSprite());
+
+        wad.Moveables.Add(moveable.Id, moveable);
+        wad.Statics.Add(new WadStaticId(5), new WadStatic(new WadStaticId(5)));
+        wad.SpriteSequences.Add(sequence.Id, sequence);
+
+        return wad;
+    }
+
+    private static List<string> Listen(OpenWads wads)
+    {
+        List<string> heard = [];
+
+        wads.Opened += place => heard.Add("Opened " + place);
+        wads.Closed += place => heard.Add("Closed " + place);
+        wads.Changed += place => heard.Add("Changed " + place);
+        wads.Saved += place => heard.Add("Saved " + place);
+
+        return heard;
+    }
+
+    private sealed class NoMessages : IExtensionMessages
+    {
+        public void Show(string text, MessageKind kind = MessageKind.Information)
+        { }
+    }
+}

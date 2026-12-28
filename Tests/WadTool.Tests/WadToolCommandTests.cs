@@ -64,6 +64,19 @@ public class WadToolCommandTests
         ("edit.redo", CommandKind.Action, "EditRedo", true)
     ];
 
+    // Extensions run a command by its id, and the keys of the users are saved with it: an id that changes breaks both.
+    private const string PublishedIds = """
+        file.new file.openDestination file.openSource file.save file.saveAs file.clearRecent file.exit reference.load reference.unload
+        object.newMoveable object.newStatic object.newSpriteSequence object.edit object.editSkeleton object.editProperties object.exportModel
+        object.resizeModel object.changeSlot object.delete object.copyFromSource object.copyFromSourceToSlot lighting.toVertexColors
+        lighting.toNormals uv.toTiled uv.toUvMapped textures.consolidate tools.animatedTextures tools.meshEditor tools.itemProperties
+        tools.convertToTombEngine tools.options help.about edit.undo edit.redo
+        """;
+
+    [TestMethod]
+    public void TheIdsOfTheCommandsStayAsTheyArePublished()
+        => CollectionAssert.AreEqual(PublishedIds.Split([' ', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries), s_commands.Select(static command => command.Id).ToArray());
+
     [TestMethod]
     public void TheHostHasEveryCommandOnce()
     {
@@ -113,7 +126,7 @@ public class WadToolCommandTests
             var text = host.Provider.GetRequiredService<ILocalizationService>();
 
             // The texts that no descriptor names: the reasons of the availability, the titles that the undo commands build, the header of the Edit menu, and the texts of the undo history
-            // (the steps, the barriers and the refusals, which the history tests read through the history).
+            // (the steps, the barriers and the refusals, which the history tests read through the history), and why an extension cannot change the wad.
             string[] textsOfOtherParts =
             [
                 "NoDestinationWad", "NothingToSave", "NoReferenceLevel", "NoMoveableSelected", "NoDestinationModelSelected", "NoDestinationSelection",
@@ -121,7 +134,8 @@ public class WadToolCommandTests
                 "StepCreateObject", "StepChangeSlot", "StepCopyObjects", "StepConvertLighting", "StepConvertTextureMapping", "StepConsolidateTextures", "StepRemoveObjects",
                 "StepResizeModel", "StepEditAnimatedTextures",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
-                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures"
+                "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures",
+                "ExtensionEditRunning", "ExtensionEditWindowOpen"
             ];
 
             foreach (string key in textsOfOtherParts)

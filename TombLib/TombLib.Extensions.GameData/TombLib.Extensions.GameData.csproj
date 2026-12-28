@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- What the programs that work on levels and wads give to their extensions together. The hosting library knows no levels and no wads, because the other programs of the suite use it too. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <ProjectReference Include="..\TombLib.Data\TombLib.Data.csproj" />
+    <ProjectReference Include="..\TombLib.Extensions\TombLib.Extensions.csproj" />
+    <ProjectReference Include="..\TombLib.Extensions.Hosting\TombLib.Extensions.Hosting.csproj" />
+  </ItemGroup>
+</Project>

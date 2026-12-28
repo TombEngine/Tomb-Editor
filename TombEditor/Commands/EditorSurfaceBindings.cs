@@ -9,6 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using TombLib.Extensions.Hosting;
 using TombLib.Icons;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
@@ -132,7 +133,7 @@ public sealed class EditorSurfaceBindings
         button.SetBinding(FrameworkElement.ToolTipProperty, new Binding($"[{commandId}]") { Source = _shortcuts, Mode = BindingMode.OneWay, Converter = new ShortcutToolTipConverter(title) });
         button.Command = GetCommand(commandId, CommandSurface.Toolbar);
 
-        if (button is ToggleButton && _states.IsCheckable(commandId))
+        if (button is ToggleButton && (_states.IsCheckable(commandId) || ExtensionCommands.IsExtensionCommand(commandId)))
         {
             Action<FrameworkElement> applyChecked = CreateCheckedApplier(commandId);
 
@@ -163,13 +164,19 @@ public sealed class EditorSurfaceBindings
     private Action<FrameworkElement> CreateCheckedApplier(string commandId)
         => element =>
         {
-            bool isChecked = _states.IsChecked(commandId);
+            bool isChecked = IsChecked(commandId);
 
             if (element is MenuItem menuItem)
                 menuItem.IsChecked = isChecked;
             else if (element is ToggleButton toggle)
                 toggle.IsChecked = isChecked;
         };
+
+    // A command of an extension has no rule; it says itself whether it is on.
+    private bool IsChecked(string commandId)
+        => ExtensionCommands.IsExtensionCommand(commandId)
+            ? _host.Catalog.TryGetDescriptor(commandId, out CommandDescriptor? descriptor) && descriptor.IsChecked() == true
+            : _states.IsChecked(commandId);
 
     private Action<FrameworkElement> CreateIconApplier(string commandId)
         => element =>

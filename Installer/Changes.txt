@@ -60,6 +60,8 @@ All tools:
  * Fixed wrong names of objects of TR1 to TR5, and of five TEN objects such as CLASSIC_ROLLING_BALL, which gave an error in nodes and properties.
 
 Tomb Editor - new features:
+ * Added extensions: programs of other authors that add commands to Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu, in the command palette
+   and in the list of keyboard shortcuts. They can be put into the toolbar. Extensions can have options of their own and can work with each other.
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
  * Added undo for the windows of triggers, cameras, sinks, sound sources, memos and sprites, for item properties and for renaming objects.
@@ -245,6 +247,7 @@ Tomb Editor - TombEngine and TRX:
  * Added a warning for TombEngine levels with more than 8192 sound samples, and turned off the unused font setting.
 
 WadTool:
+ * Added extensions, as in Tomb Editor. Both programs use the same folder, and one extension can serve both. Each program has its own list of the extensions that are turned on.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
