@@ -232,12 +232,21 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
         }
     }
 
+    private static bool IsFinite(Vector2 value)
+        => float.IsFinite(value.X) && float.IsFinite(value.Y);
+
     private void CheckTextures()
     {
         foreach (TextureArea texture in Textures)
         {
             if (texture != TextureArea.None && texture.Texture is not LevelTexture)
                 throw new ArgumentException("A face can only have a texture of the level.");
+
+            if (!IsFinite(texture.TexCoord0) || !IsFinite(texture.TexCoord1) || !IsFinite(texture.TexCoord2) || !IsFinite(texture.TexCoord3)
+                || !IsFinite(texture.ParentArea.Start) || !IsFinite(texture.ParentArea.End))
+            {
+                throw new ArgumentException("A texture has a coordinate that is no number.");
+            }
         }
     }
 }

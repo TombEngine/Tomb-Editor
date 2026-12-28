@@ -97,11 +97,14 @@ public static class AddedFaceGroupBytes
         using var reader = new BinaryReaderEx(new MemoryStream(bytes));
 
         var flags = (GroupFlags)reader.ReadUInt16();
-        var face = (SectorFace)reader.ReadUInt16();
+        int faceNumber = reader.ReadUInt16();
         int halfNumber = reader.ReadByte();
         SurfaceHalf? half = halfNumber == 0 ? null : (SurfaceHalf)(halfNumber - 1);
 
         hasUnknownData = (flags & ~GroupFlags.All) != 0;
+
+        // A face has 8 bits in the program, so a higher number would become another face.
+        SectorFace face = faceNumber < (int)SectorFace.Count ? (SectorFace)faceNumber : SectorFace.Count;
 
         if (!AddedFaceTarget.IsValid(face, half))
         {

@@ -13,7 +13,7 @@ namespace TombLib.LevelData.IO;
 /// </summary>
 /// <remarks>
 /// A room without such faces has no chunk, so its bytes are the same as before the faces existed. Each group is a child chunk of its own: one that is damaged or unknown to this version takes
-/// no other with it. A group that this version knows only in part marks the level as one with unknown data, for which the editor asks before a save drops that data.
+/// no other with it. A group that this version knows only in part marks the level as one with unknown data, which the editor does not save, so that nothing is lost.
 /// </remarks>
 internal static class Prj2AddedFacesChunk
 {

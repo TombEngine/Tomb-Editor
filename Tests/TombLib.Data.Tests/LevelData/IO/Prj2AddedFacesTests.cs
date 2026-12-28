@@ -102,7 +102,7 @@ public sealed class Prj2AddedFacesTests
         Assert.AreEqual("Hall", loaded.Rooms[0]!.Name);
     }
 
-    // A group for a face that only a later version knows is left out and reported, so the editor asks before it saves; the other groups are there.
+    // A group for a face that only a later version knows is left out and reported, so the editor refuses to save the level; the other groups are there.
     [TestMethod]
     public void AGroupForAnUnknownFaceIsSkippedAndReported()
     {
@@ -116,7 +116,7 @@ public sealed class Prj2AddedFacesTests
         Assert.IsTrue(loaded.Settings.HasUnknownData);
         CollectionAssert.AreEqual(new[] { "other.faces" }, loaded.Rooms[0]!.Sectors[2, 2].Looks.AddedFaces.Select(static group => group.ExtensionId).ToArray());
 
-        // What the editor asks about: after such a save the group is gone and nothing is unknown any more.
+        // Why the editor refuses: after a save the group is gone and nothing is unknown any more.
         Level savedAgain = Load(Save(loaded));
 
         Assert.IsFalse(savedAgain.Settings.HasUnknownData);

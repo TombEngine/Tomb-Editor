@@ -214,6 +214,12 @@ public sealed class AddedFaceEditsTests
         Assert.IsNull(AddedFaceGroupBytes.Read(withFace, static _ => null, out hasUnknownData));
         Assert.IsTrue(hasUnknownData, "A face of a sector");
 
+        // The low byte is that of a face that this version knows.
+        byte[] withHighFace = [.. bytes];
+        withHighFace[3] = 1;
+        Assert.IsNull(AddedFaceGroupBytes.Read(withHighFace, static _ => null, out hasUnknownData));
+        Assert.IsTrue(hasUnknownData, "A face of a sector above 255");
+
         byte[] withHalf = [.. bytes];
         withHalf[4] = 3;
         Assert.IsNull(AddedFaceGroupBytes.Read(withHalf, static _ => null, out hasUnknownData));
