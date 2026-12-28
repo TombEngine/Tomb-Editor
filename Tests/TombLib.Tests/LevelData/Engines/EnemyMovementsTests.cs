@@ -271,7 +271,7 @@ public class EnemyMovementsTests
 
     [TestMethod]
 
-    // game/croc.cpp:186-187, 220-221 and 296-313.
+    // game/croc.cpp:185-186, 219-220 and 296-308.
     [DataRow(TRVersion.Game.TR4, 51u, EnemyZone.Crocodile, Click, true)]
 
     // Objects/TR4/Entity/tr4_crocodile.cpp:104-120.

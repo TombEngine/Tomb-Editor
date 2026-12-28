@@ -18,8 +18,9 @@ existing levels, so it is a deliberate change of its own. The golden tests in
 `Tests/TombLib.Tests/LevelData/Compilers/Pathfinding/` hold the current output; a fix updates them on purpose.
 
 Paths: Tomb Editor paths are relative to `TombLib/TombLib.Compilers/LevelData/Compilers/`. TRX paths are relative to
-`src/trx/game/` of the TRX repository, TombEngine paths to `TombEngine/` of the TombEngine repository. Line numbers refer
-to TRX commit 674c77e and TombEngine commit ca19e7d; the function names are stable.
+`src/trx/game/` of the TRX repository, TombEngine paths to `TombEngine/` of the TombEngine repository. The decompiled
+sources of TR4 and TR5 are TOMB4 and TOMB5, with paths relative to `TOMB4/` and `TOMB5/`. Line numbers refer to TRX commit
+674c77e, TombEngine commit ca19e7d, TOMB4 commit 4559318 and TOMB5 commit 0aeec3e; the function names are stable.
 
 ## How the engines use the data
 
@@ -80,9 +81,10 @@ humans walk ramps of one and two clicks and stop at steep ones; flyers cross eve
 slope lanes of the golden levels pin the zones.
 
 **What the engines check on top.** The zone is only the first test. The engines' own limits per enemy, from TRX
-`LOT_Setup` (`pathing/lot.c:14-85`) and TombEngine `InitializeSlot` (`Game/control/lot.cpp:211-327`), with the search
-tests in TRX `Box_SearchLOT` (`pathing/box.c:228-243`) and TombEngine `CanExpandToBox`
-(`Game/control/box.cpp:1783-1813`):
+`LOT_Setup` (`pathing/lot.c:14-85`), TOMB4 and TOMB5 `InitialiseSlot` (`game/lot.cpp:146-214` and
+`game/lot.cpp:145-181`) and TombEngine `InitializeSlot` (`Game/control/lot.cpp:211-327`), with the search tests in TRX
+`Box_SearchLOT` (`pathing/box.c:228-243`), TOMB4 and TOMB5 `SearchLOT` (`game/box.cpp:204-290` and `:138-224`, the same
+code) and TombEngine `CanExpandToBox` (`Game/control/box.cpp:1783-1813`):
 
 | Engine | Enemies | Zone searched | Step up | Drop |
 | --- | --- | --- | --- | --- |
@@ -90,12 +92,28 @@ tests in TRX `Box_SearchLOT` (`pathing/box.c:228-243`) and TombEngine `CanExpand
 | TR1 to TR3 | apes, spiders, the armed snowmobile (jumper setup) | basic | 2 clicks | 1 sector |
 | TR2, TR3 | climbers and acrobats | human (TR1: the basic zone, copied in by TRX) | 1 sector | 1 sector |
 | TR1 to TR3 | flyers, sharks and barracudas (`objects/creatures/shark.c:164`, `barracuda.c:143`) | flyer (TR1, TR2); every box from TR3 on | any | any |
+| TR4 | the skeleton and Seth (`game/lot.cpp:184-190`) | skeleton | 1 click | 2 clicks, and jumps |
+| TR4 | Von Croy, the two baddies (`game/lot.cpp:155-164`) | human | 1 sector | 1 sector, jumps and swings |
+| TR4 | the crocodile (`game/croc.cpp:185-186`, `:219-220`, `:296-308`) | crocodile on land; every box in water | 1 click; any | 1 click; any |
+| TR4 | the bat, the harpy, the big beetle, the hammerhead (`game/lot.cpp:199-213`) | every box | any | any |
+| TR4 | all others (`game/lot.cpp:146-151`) | basic | 1 click | 2 clicks |
+| TRNG | as TR4: the source of TRNG-CE (commit 03bd620) changes none of these limits | - | - | - |
+| TR5 | guards 1, 4 and 5, armed baddy 2, the cyborg (`game/lot.cpp:153-161`, `:174-180`) | human | 1 sector | 1 sector, and jumps; the cyborg also swings |
+| TR5 | the crow, the lighting guide, the reaper, the lagoon witch, the submarine (`game/lot.cpp:163-172`) | every box | any | any |
+| TR5 | all others (`game/lot.cpp:145-149`) | basic | 1 click | 2 clicks |
 | TombEngine | skeletons | skeleton | 1 click | 2 clicks, and jumps |
 | TombEngine | basic and blockable enemies | basic | 1 click | 2 clicks |
 | TombEngine | humans (some jump, some swing) | human | 1 sector | 1 sector |
 | TombEngine | spiders and apes; the armed snowmobile | human | 2 clicks; 1 click | 1 sector |
-| TombEngine | swimmers; amphibious enemies (amphibious overlaps only) | water; amphibious | any | any |
+| TombEngine | swimmers; amphibious enemies in water (amphibious overlaps only) | water; amphibious | any | any |
+| TombEngine | amphibious enemies on land: the crocodile (`Objects/TR4/Entity/tr4_crocodile.cpp:104-120`); the big rat (`Objects/TR1/Entity/tr1_big_rat.cpp:90-103`) | amphibious | 1 click | 2 clicks; 1.5 clicks |
 | TombEngine | flyers | every box (`CreateZone`, `Game/control/lot.cpp:507-520`) | any | any |
+
+`EnemyRules.Movements` holds these limits for each enemy by its slot (`Engines/Specs/EnemyMovementTables.*.cs` in
+`TombLib/TombLib.Data/LevelData/`), with what the control routines change: an enemy that flies and walks in turns has the
+limits of its flight and is marked as one that varies, and an enemy that stands still, follows AI objects or goes straight
+at Lara does not use the boxes at all. An enemy that no source settles is left out: the ones that only TRNG has, whose
+routines the source of TRNG-CE lacks. The table does not mix in the zones: an enemy has to pass both.
 
 Where the two disagree is listed below: an enemy that drops two clicks is held to one by the zones (classic item 3,
 TombEngine item 1), the TR1 to TR3 enemies that step two clicks get a zone built for one (classic item 1), and the flyer
