@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using TombLib.LevelData.Compilers.Geometry;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Wad;
 
 namespace TombLib.LevelData.Compilers.Lighting;
@@ -14,7 +15,7 @@ namespace TombLib.LevelData.Compilers.Lighting;
 /// It reads the room and the object while it calculates, and changes nothing in them. What it calculates is only the light of the moment in which it was made while a new one is the
 /// same (<see cref="IsSameAs"/>). The vertices are neither matched with other rooms at portals nor joined with vertices of the room itself or of its other objects.
 /// </remarks>
-public abstract class ObjectVertexLight
+public abstract class ObjectVertexLight : VertexLight
 {
     private readonly Source _source;
     private readonly LevelSettings _settings;
@@ -27,15 +28,6 @@ public abstract class ObjectVertexLight
         _settings = Room.Level.Settings;
         _classicRules = CompilerChoice.UsesTombEngineCompiler(_settings) ? null : ClassicShadeColorRules.For(_settings);
     }
-
-    /// <summary>
-    /// Gets the number of vertices that have a light. The vertices of all meshes of imported geometry are counted one after another, and once more for the backs of faces when
-    /// those have a light of their own (<see cref="BackStart"/>).
-    /// </summary>
-    public abstract int VertexCount { get; }
-
-    /// <summary>Gets the number of the first vertex as the backs of double-sided faces have it, or 0 when the back of a face has the light of its front.</summary>
-    public virtual int BackStart => 0;
 
     private protected Room Room { get; }
 
@@ -59,20 +51,9 @@ public abstract class ObjectVertexLight
     public static ObjectVertexLight? OfImported(ImportedGeometryInstance instance, ImportedGeometry.Model model, RoomLightState roomLight)
         => instance.LightingModel == ImportedGeometryLightingModel.CalculateFromLightsInRoom ? new ImportedVertexLight(instance, model, roomLight) : null;
 
-    /// <summary>Tells whether another light of the same object was made while everything that the light depends on was the same.</summary>
-    /// <param name="other">The other light.</param>
-    public bool IsSameAs(ObjectVertexLight other)
-        => _source == other._source;
-
-    /// <summary>Calculates the light of vertices that follow one another. Several threads can do that at once. <see cref="Join"/> has to follow once all are calculated.</summary>
-    /// <param name="start">The number of the first vertex.</param>
-    /// <param name="light">Gets the light of the vertices.</param>
-    public abstract void Calculate(int start, Span<Vector3> light);
-
-    /// <summary>Gives the vertices that the compiler joins to one the same light.</summary>
-    /// <param name="light">The calculated light of all vertices.</param>
-    /// <param name="earlier">An earlier light of the same object, which can spare the search for these vertices.</param>
-    public virtual void Join(Span<Vector3> light, ObjectVertexLight? earlier) { }
+    /// <inheritdoc/>
+    public override bool IsSameAs(VertexLight other)
+        => other is ObjectVertexLight light && _source == light._source;
 
     // Gives the light as the format of the level keeps it.
     private protected Vector3 ToWritten(Vector3 light)

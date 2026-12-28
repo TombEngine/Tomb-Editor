@@ -101,7 +101,7 @@ public static class ViewportSettings
 
     public static SettingDescriptor<bool> ShowRoomLightsOnObjects { get; } = Flag(
         "viewport.showRoomLightsOnObjects", RenderingGroup, false,
-        "Show room lights on objects", "Lights merged static meshes, and imported geometry that is calculated from the room lights, as the game shows them. It needs the real tint of objects.");
+        "Show room lights on objects", "Lights moveables, merged static meshes, and imported geometry that is calculated from the room lights, as the game shows them. It needs the real tint of objects.");
 
     public static SettingDescriptor<bool> ShowLightRadius { get; } = Flag(
         "viewport.showLightRadius", RenderingGroup, true,

@@ -46,8 +46,11 @@ public sealed record SectorRules
     /// </summary>
     public required bool MissesStepsThatCrossInTheMiddle { get; init; }
 
-    /// <summary>Gets the rule by which Lara slides on a slope, and in which direction (<see cref="SectorStructs.SectorSurface.IsSlide(double, double, Sector.SlopeCalculationMode)"/>).</summary>
+    /// <summary>Gets the rule by which Lara slides on a slope, and in which direction (<see cref="SectorStructs.SectorSurface.IsSlide(double, double, Sector.SlopeCalculationMode)"/>, <see cref="Analysis.SlideDirections"/>).</summary>
     public required Sector.SlopeCalculationMode SlideRule { get; init; }
+
+    /// <summary>Gets a value indicating whether Lara slides in quicksand too, once she has sunk to the floor. TRX and TombEngine leave the quicksand out.</summary>
+    public required bool HasSlidesInQuicksand { get; init; }
 
     /// <summary>
     /// Gets the unit, in world units, that the heights of floors and ceilings are whole multiples of in the collision: a click where the floor data holds heights in clicks (the level compiler

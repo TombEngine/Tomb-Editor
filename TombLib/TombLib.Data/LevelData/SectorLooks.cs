@@ -195,6 +195,10 @@ public sealed class SectorLooks
         {
             case FaceShape.Triangle:
                 Swap.Do(ref texture.TexCoord0, ref texture.TexCoord1);
+
+                // A triangle shows three corners, but a texture from when the wall was a square still has its fourth. With two of the others swapped, the four would cross and have no area,
+                // and a texture without an area becomes the invisible one as soon as it is set again.
+                texture.TexCoord3 = texture.TexCoord2;
                 break;
 
             case FaceShape.Quad:

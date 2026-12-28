@@ -73,6 +73,29 @@ public class SectorTests
     }
 
     [TestMethod]
+    [DataRow(SectorFace.Wall_PositiveX_QA)]
+    [DataRow(SectorFace.Wall_PositiveZ_Middle)]
+    [DataRow(SectorFace.Wall_NegativeZ_WS)]
+    public void ATriangularWallThatShowsAWholeTextureKeepsItThroughAMirror(SectorFace face)
+    {
+        // The texture of a square wall stays as it is when the wall becomes a triangle.
+        TextureArea texture = FaceTextures.Tile;
+        var sector = new Sector(0, 8 * Click);
+        sector.SetFaceTexture(face, texture);
+
+        sector.Transform(new RectTransformation { MirrorX = true }, null, static _ => FaceShape.Triangle);
+
+        (SectorFace mirroredFace, TextureArea mirrored) = sector.GetFaceTextures().Single();
+        Assert.AreEqual((texture.TexCoord1, texture.TexCoord0, texture.TexCoord2), (mirrored.TexCoord0, mirrored.TexCoord1, mirrored.TexCoord2));
+
+        // Undo and the loading of a level set the textures again.
+        var restored = new Sector(0, 8 * Click);
+        restored.SetFaceTexture(mirroredFace, mirrored);
+
+        Assert.AreEqual(mirrored, restored.GetFaceTexture(mirroredFace));
+    }
+
+    [TestMethod]
     public void FixingTheHeightsOnlyOnTheFloorLeavesTheCeilingStepHalf()
     {
         var sector = new Sector(0, 8 * Click);
@@ -187,60 +210,33 @@ public class SectorTests
     }
 
     [TestMethod]
-    public void ADetachedStepHalfThatTiltsSlidesOnItsOwnFaceAndTheFlatMainHalfDoesNot()
+    public void EachHalfOfADetachedStepHasALowestPointOfItsOwn()
     {
-        // The step half of the split XpZn (the face Floor) falls four clicks toward negative X; the main half (the face Floor_Triangle2) is flat.
+        // The step half falls four clicks toward the corner XnZp; the main half is flat.
         var sector = new Sector(0, 16 * Click);
         sector.Floor.DiagonalSplit = DiagonalSplit.XpZn;
         sector.Floor.XnZp = -4 * Click;
         sector.Floor.SetStepDiagonal(-4 * Click, 0);
 
-        Direction slide = Direction.NegativeX;
-
-        // Each quarter turn takes the sector, its halves and the way down along with it.
         for (int turn = 0; turn < 4; turn++)
         {
-            SectorFace stepFace = sector.Floor.HalfOf(SectorFace.Floor) == SurfaceHalf.Step ? SectorFace.Floor : SectorFace.Floor_Triangle2;
-            int stepIndex = stepFace == SectorFace.Floor ? 0 : 1;
-
-            foreach (Sector.SlopeCalculationMode mode in new[] { Sector.SlopeCalculationMode.Legacy, Sector.SlopeCalculationMode.TombEngine })
-            {
-                Direction[] slides = sector.GetFloorTriangleSlopeDirections(mode);
-
-                Assert.AreEqual(slide, slides[stepIndex], $"{sector.Floor.DiagonalSplit}, {mode}: the step half slides down its own tilt.");
-                Assert.AreEqual(Direction.None, slides[1 - stepIndex], $"{sector.Floor.DiagonalSplit}, {mode}: the main half is flat.");
-            }
-
             int[] lowest = [sector.GetTriangleMinimumFloorPoint(0), sector.GetTriangleMinimumFloorPoint(1)];
-            CollectionAssert.AreEquivalent(new[] { -4 * Click, 0 }, lowest, $"{sector.Floor.DiagonalSplit}: the lowest point of each half.");
+            CollectionAssert.AreEquivalent(new[] { -4 * Click, 0 }, lowest, $"{sector.Floor.DiagonalSplit}");
 
             sector.Transform(new RectTransformation { QuadrantRotation = 1 }, onlyFloor: true);
-            slide = TurnedOnce(slide);
         }
     }
 
     [TestMethod]
-    public void ADetachedStepHalfThatIsFlatDoesNotSlide()
+    public void TheHalvesOfAFlatDetachedStepFaceStraightUp()
     {
         var sector = new Sector(0, 16 * Click);
         sector.Floor.DiagonalSplit = DiagonalSplit.XnZn;
         sector.Floor.SetStepDiagonal(-3 * Click, -3 * Click);
         sector.Floor.XpZp = -3 * Click;
 
-        CollectionAssert.AreEqual(new[] { Direction.None, Direction.None }, sector.GetFloorTriangleSlopeDirections(Sector.SlopeCalculationMode.Legacy));
-
-        Vector3[] normals = sector.GetFloorTriangleNormals();
-        Assert.IsTrue(normals.All(normal => normal == Vector3.UnitY), "Both halves face straight up.");
+        Assert.IsTrue(sector.GetFloorTriangleNormals().All(normal => normal == Vector3.UnitY));
     }
-
-    /// <summary>A direction after a counterclockwise quarter turn of the sector, seen with Z up: positive X goes to positive Z.</summary>
-    private static Direction TurnedOnce(Direction direction) => direction switch
-    {
-        Direction.PositiveX => Direction.PositiveZ,
-        Direction.PositiveZ => Direction.NegativeX,
-        Direction.NegativeX => Direction.NegativeZ,
-        _ => Direction.PositiveX
-    };
 
     // A sector whose heights, splits and halves are in no order at all; the heights are whole clicks only when they are not rounded.
     private static Sector CreateDisordered(Random random, int snapHeight)

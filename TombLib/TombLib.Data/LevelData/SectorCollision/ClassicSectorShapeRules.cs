@@ -5,7 +5,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.LevelData.Compilers.Collision;
+namespace TombLib.LevelData.SectorCollision;
 
 /// <summary>
 /// The shape rules of the classic engines: heights in clicks, and one diagonal step for both corners on the diagonal, because the triangle encoding

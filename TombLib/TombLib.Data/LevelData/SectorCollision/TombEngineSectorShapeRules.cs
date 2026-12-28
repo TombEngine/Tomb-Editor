@@ -4,7 +4,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.LevelData.Compilers.Collision;
+namespace TombLib.LevelData.SectorCollision;
 
 /// <summary>
 /// The shape rules of TombEngine: heights in world units, and each triangle the triangle the editor draws. TombEngine stores a plane per triangle, so the
