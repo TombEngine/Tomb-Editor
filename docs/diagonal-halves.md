@@ -69,7 +69,7 @@ written; the edits of `EditorActions.cs` are in `TombEditor.Core/SectorEditing` 
 - Loader: Prj2Loader.cs:850-1017. It returns `false` for an unknown id. `ChunkReader.ReadChunks` (TombLib/TombLib.Data/IO/ChunkReader.cs:62-110) then skips the chunk and marks `UnknownChunksFound`.
 - **New chunks:** `SectorFloorStepHalf = {11}` and `SectorCeilingStepHalf = {12}`.
   - Payload: two LEB128 ints (the step half's heights at the two diagonal corners, lowest-X corner first). LEB128 is signed 64-bit, so the full height range is supported with no offsets.
-  - Written only when the split is set, the halves are detached, and they differ from the apex.
+  - Written only when the split is set, the halves are detached, and they differ from the apex or the step half has a reverse face (section 7).
   - The loader sets the two values and the detached flag, whatever order the chunks come in.
 - Old files have no chunk and load with flat steps, as today. Older editors skip the chunk (and report unknown chunks), so they still open new files and see the old flat step.
 
