@@ -109,7 +109,7 @@ public static class RoomArea
         SectorBasedObjectInstance copy = instance.Clone(instanceNewArea);
 
         room.AddObjectAndSingularPortal(level, copy);
-        level.ExtensionParts.Follow(instance, copy);
+        level.ExtensionParts = level.ExtensionParts.Follow(instance, copy);
         replaced?.Invoke(instance, copy);
         return true;
     }

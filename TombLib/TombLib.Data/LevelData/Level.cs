@@ -299,7 +299,7 @@ namespace TombLib.LevelData
             var changed = new HashSet<Room>();
 
             foreach (var (old, current) in replacements)
-                ExtensionParts.Follow(old, current);
+                ExtensionParts = ExtensionParts.Follow(old, current);
 
             foreach (var room in Rooms)
             {

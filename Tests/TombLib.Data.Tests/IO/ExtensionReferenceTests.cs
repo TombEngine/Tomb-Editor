@@ -128,11 +128,21 @@ public class ExtensionReferenceTests
         Level level = Create(out Room[] rooms, out _);
 
         Keep(level, rooms, []);
+
+        RoomStructureSnapshot before = RoomStructureSnapshot.Capture(level, rooms);
+
         level.ReplaceRoomReferences(new Dictionary<Room, Room> { [rooms[2]] = rooms[0] });
         Assert.AreEqual("Hall, Attic, Cellar", DescribeRooms(level), "It is still there.");
 
         level.Rooms[2] = null;
         Assert.AreEqual("Hall, Attic, Hall", DescribeRooms(Load(Save(level))));
+
+        // After an undo of the merge, a deleted room is gone and does not mean the other one.
+        before.Commit();
+        before.Restore();
+        Assert.AreEqual("Hall, Attic, Cellar", DescribeRooms(level));
+        level.Rooms[2] = null;
+        Assert.AreEqual("Hall, Attic, -", DescribeRooms(level));
     }
 
     [TestMethod]

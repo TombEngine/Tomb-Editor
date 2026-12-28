@@ -91,13 +91,18 @@ public sealed class ExtensionParts
     /// <summary>Lets the references to a room or an object mean the one that takes its place in the level.</summary>
     /// <param name="old">The room or the object.</param>
     /// <param name="current">The other one.</param>
-    public void Follow(object old, object current)
+    /// <returns>The parts with these references, or the same ones when no extension names the old one.</returns>
+    public ExtensionParts Follow(object old, object current)
     {
-        foreach (ExtensionPart part in Parts)
-        {
-            foreach (ExtensionReference reference in part.Rooms.Concat(part.Objects))
-                reference.Follow(old, current);
-        }
+        return Parts.Any(part => part.Rooms.Concat(part.Objects).Any(reference => reference.Knows(old)))
+            ? new([.. _entries.Select(FollowIn)], _rest)
+            : this;
+
+        Entry FollowIn(Entry entry)
+            => entry.Part is { } part ? entry with { Part = part with { Rooms = FollowAll(part.Rooms), Objects = FollowAll(part.Objects) } } : entry;
+
+        IReadOnlyList<ExtensionReference> FollowAll(IReadOnlyList<ExtensionReference> references)
+            => [.. references.Select(reference => reference.Follow(old, current))];
     }
 
     /// <summary>Looks for the part of an extension.</summary>

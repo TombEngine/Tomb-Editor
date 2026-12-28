@@ -38,7 +38,7 @@ public class ExtensionPartsTests
         byte[] large = new byte[5_000_000];
         new Random(1).NextBytes(large);
 
-        ExtensionParts parts = ExtensionParts.None.With(s_notes).With(s_generator).With(new ExtensionPart("sample.large", "Größe", int.MaxValue, large)).With(new ExtensionPart("sample.negative", "", -5, new byte[1]));
+        ExtensionParts parts = ExtensionParts.None.With(s_notes).With(s_generator).With(new ExtensionPart("sample.large", "Gr\u00F6\u00DFe", int.MaxValue, large)).With(new ExtensionPart("sample.negative", "", -5, new byte[1]));
         byte[] file = Save(isWad, parts);
         ExtensionParts loaded = Load(isWad, file);
 
@@ -251,6 +251,7 @@ public class ExtensionPartsTests
         {
             Wad2 wad = WadFixture.Create();
 
+            wad.Timestamp = new DateTime(2025, 1, 2);
             wad.ExtensionParts = parts;
             Wad2Writer.SaveToStream(wad, stream);
         }
