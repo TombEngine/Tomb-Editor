@@ -303,6 +303,22 @@ public sealed class EditorExtensionTests
         Assert.AreEqual(problem, string.Join(", ", host.Links.FindProblems(host.Found.Single(static extension => extension.Name == "Good")).Select(static found => found.Kind)));
     }
 
+    [TestMethod]
+    public async Task TheSettingsTellOfNewOptions_WhenTheyAreInForce()
+    {
+        using var settings = TombEditorSettingsHost.CreateInMemory();
+        var extensions = new EditorExtensionSettings(settings.Settings);
+        var heard = new List<string>();
+
+        extensions.OptionsChanged += () => heard.Add(string.Join(", ", extensions.Options.Values));
+
+        await settings.Settings.SetAsync(ExtensionSettings.TurnedOn, ["test.Half"]);
+        Assert.AreEqual(0, heard.Count);
+
+        await settings.Settings.SetAsync(ExtensionSettings.Options, new Dictionary<string, string> { ["test.Half/Loud"] = "True" });
+        Assert.AreEqual("True", string.Join("\n", heard));
+    }
+
     private sealed class Log : IProgressReporter
     {
         public List<string> Lines { get; } = [];

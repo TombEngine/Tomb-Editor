@@ -378,7 +378,10 @@ public class TombIdeExtensionTests
 		var dialog = new ExtensionsDialogViewModel(ide.Get<Func<ExtensionsViewModel>>()(), ide.Get<TombIdeExtensionSettings>(), ide.Get<Nickelony.Toolkit.Localization.Localizer>());
 		var view = new ExtensionsDialogView { DataContext = dialog };
 		bool closed = false;
+		var heard = new List<string>();
+		IExtensionSettings settings = ide.Get<IExtensionSettings>();
 
+		settings.OptionsChanged += () => heard.Add(settings.Options.GetValueOrDefault(id + "/Loud") ?? "none");
 		dialog.CloseRequested += (_, _) => closed = true;
 		((SwitchOptionRow)dialog.Page.Options.Groups.Single().Rows.Single()).IsOn = true;
 		dialog.Page.Items.Single().IsOpen = true;
@@ -398,6 +401,7 @@ public class TombIdeExtensionTests
 		Assert.AreEqual("absent.extension", string.Join(", ", ide.Saved.ExtensionsTurnedOn!));
 		Assert.AreEqual("True", ide.Saved.ExtensionOptions![id + "/Loud"]);
 		Assert.AreEqual("True", ide.Get<IExtensionSettings>().Options[id + "/Loud"], "An extension that runs reads the new value at once.");
+		Assert.AreEqual("True", string.Join(", ", heard), "It hears of the values that were stored, once, and not of those that could not be stored.");
 
 		void Accept()
 			=> ((IDialogViewModel)dialog).AcceptCommand!.Execute(null);

@@ -411,6 +411,10 @@ public class WadToolExtensionTests
             ExtensionsViewModel page = ActivatorUtilities.CreateInstance<ExtensionsViewModel>(host.Provider);
             var options = new OptionsWindowViewModel(host.Session, localizationService: new LocalizationService(), themes: themes, extensions: page);
 
+            var settings = host.Provider.GetRequiredService<IExtensionSettings>();
+            bool isTold = false;
+
+            settings.OptionsChanged += () => isTold |= settings.Options.ContainsKey(id + "/Loud");
             options.SearchText = "loudly";
             Assert.AreSame(page, options.Tabs.Single(static tab => tab.IsVisible).AllItems.Single().Extensions);
 
@@ -421,6 +425,7 @@ public class WadToolExtensionTests
             WadToolSettings stored = host.Session.Store.Current;
             Assert.AreEqual("absent.extension", string.Join(", ", stored.ExtensionsTurnedOn));
             Assert.AreEqual("True", stored.ExtensionOptions[id + "/Loud"]);
+            Assert.IsTrue(isTold, "An extension that runs hears of it.");
 
             options.OnClosed();
         });

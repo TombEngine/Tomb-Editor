@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using TombEditor.Settings;
@@ -9,16 +10,30 @@ namespace TombEditor.ExtensionHosting;
 /// <summary>
 /// Keeps what the user chose about the extensions in the settings of the editor (<see cref="ExtensionSettings"/>).
 /// </summary>
-/// <param name="settings">The settings.</param>
-public sealed class EditorExtensionSettings(ISettings settings) : IExtensionSettings
+public sealed class EditorExtensionSettings : IExtensionSettings
 {
-    /// <inheritdoc />
-    public IReadOnlyList<string> TurnedOn => settings.Get(ExtensionSettings.TurnedOn);
+    private readonly ISettings _settings;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="EditorExtensionSettings"/> class and starts listening.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    public EditorExtensionSettings(ISettings settings)
+    {
+        _settings = settings;
+        _ = settings.Subscribe(ExtensionSettings.Options, _ => OptionsChanged?.Invoke());
+    }
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, string> Options => settings.Get(ExtensionSettings.Options);
+    public event Action? OptionsChanged;
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> TurnedOn => _settings.Get(ExtensionSettings.TurnedOn);
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> Options => _settings.Get(ExtensionSettings.Options);
 
     /// <inheritdoc />
     public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
-        => settings.SetAsync(ExtensionSettings.TurnedOn, ids);
+        => _settings.SetAsync(ExtensionSettings.TurnedOn, ids);
 }

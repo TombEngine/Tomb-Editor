@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,7 +17,11 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="messages">Shows messages to the user.</param>
 /// <param name="settings">Holds the options.</param>
 /// <param name="programServices">The services that only this program has.</param>
-public sealed class ExtensionServicesFactory(ExtensionEnvironment environment, IProgram program, IProgramCommands commands, ICommandStates states, IExtensionMessages messages, IExtensionSettings settings, IEnumerable<ExtensionService> programServices)
+/// <param name="notices">Calls the extensions.</param>
+/// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to call them on the thread of the caller.</param>
+public sealed class ExtensionServicesFactory(
+    ExtensionEnvironment environment, IProgram program, IProgramCommands commands, ICommandStates states, IExtensionMessages messages, IExtensionSettings settings,
+    IEnumerable<ExtensionService> programServices, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
 {
     /// <summary>
     /// Makes the services of one extension.
@@ -33,7 +38,7 @@ public sealed class ExtensionServicesFactory(ExtensionEnvironment environment, I
             [typeof(IProgramCommands)] = commands,
             [typeof(ICommandStates)] = states,
             [typeof(IExtensionMessages)] = new ExtensionMessages(messages, manifest.Name),
-            [typeof(IExtensionOptions)] = new ExtensionOptions(settings, manifest.Id),
+            [typeof(IExtensionOptions)] = new ExtensionOptions(settings, manifest.Id, notices, dispatcher),
             [typeof(IExtensionTexts)] = new ExtensionTexts(folder, environment.GetLanguage),
             [typeof(IExtensionFiles)] = new ExtensionFiles(folder, Path.Combine(environment.DataFolder, manifest.Id))
         };

@@ -22,6 +22,9 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 	private volatile IdeSettings? _current;
 
 	/// <inheritdoc/>
+	public event Action? OptionsChanged;
+
+	/// <inheritdoc/>
 	public IReadOnlyList<string> TurnedOn => Current.ExtensionsTurnedOn ?? [];
 
 	/// <inheritdoc/>
@@ -59,5 +62,6 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 		IReadOnlyDictionary<string, string> options = page.Options.Collect(stored.ExtensionOptions ?? s_noOptions);
 
 		_current = await settings.UpdateAsync(current => current with { ExtensionsTurnedOn = turnedOn, ExtensionOptions = options }).ConfigureAwait(false);
+		OptionsChanged?.Invoke();
 	}
 }

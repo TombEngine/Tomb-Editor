@@ -1,6 +1,7 @@
 #nullable enable
 
 using SoundTool.Settings;
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using TombLib.Extensions.Hosting;
@@ -10,19 +11,33 @@ namespace SoundTool.ExtensionHosting;
 /// <summary>
 /// Keeps what the user chose about the extensions in the settings of SoundTool.
 /// </summary>
-/// <param name="settings">The settings.</param>
-public sealed class SoundToolExtensionSettings(ISoundToolSettingsStore settings) : IExtensionSettings
+public sealed class SoundToolExtensionSettings : IExtensionSettings
 {
-    /// <inheritdoc />
-    public IReadOnlyList<string> TurnedOn => settings.Current.ExtensionsTurnedOn;
+    private readonly ISoundToolSettingsStore _settings;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SoundToolExtensionSettings"/> class and starts listening.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    public SoundToolExtensionSettings(ISoundToolSettingsStore settings)
+    {
+        _settings = settings;
+        settings.Changed += (_, _) => OptionsChanged?.Invoke();
+    }
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, string> Options => settings.Current.ExtensionOptions;
+    public event Action? OptionsChanged;
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> TurnedOn => _settings.Current.ExtensionsTurnedOn;
+
+    /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> Options => _settings.Current.ExtensionOptions;
 
     /// <inheritdoc />
     public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
     {
-        settings.Update(current => current with { ExtensionsTurnedOn = ids });
+        _settings.Update(current => current with { ExtensionsTurnedOn = ids });
 
         return Task.CompletedTask;
     }

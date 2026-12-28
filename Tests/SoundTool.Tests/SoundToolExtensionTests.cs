@@ -365,6 +365,39 @@ public class SoundToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AnExtensionHearsOnTheThreadOfTheWindowThatTheUserChangedItsOptions()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                public sealed class Entry(IExtensionOptions options, IExtensionMessages messages) : IExtension
+                {
+                    private static readonly SwitchOption s_loud = new("Loud", "Say it loudly");
+
+                    public void Register(IExtensionRegistration registration)
+                    {
+                        registration.Add(s_loud);
+                        options.Changed += () => messages.Show(options.Get(s_loud) ? "Loud" : "Quiet");
+                    }
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            using SoundToolTestHost host = Create(folder, folder.AddFor(["SoundTool"], "Hello", "SoundTool", Code));
+            Thread window = Thread.CurrentThread;
+            var shown = new List<string>();
+
+            host.Provider.GetRequiredService<SoundToolExtensionMessages>().Shown += (text, _) => shown.Add($"{text} {Thread.CurrentThread == window}");
+
+            Task.Run(() => host.Settings.Update(static current => current with { AllowMultipleInstances = true })).Wait();
+            Task.Run(() => host.Settings.Update(static current => current with { ExtensionOptions = new Dictionary<string, string> { ["test.Hello/Loud"] = "True" } })).Wait();
+            Assert.AreEqual(0, shown.Count, "The change is told in a turn of its own.");
+            WaitUntil(() => shown.Count > 0);
+            Assert.AreEqual("Hello: Loud True", string.Join("\n", shown));
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void AnExtensionThatFailsToStartIsTurnedOffAndNamed_AndTheSwitchStartsNone()
         => StaUiThread.Run(static () =>
         {
