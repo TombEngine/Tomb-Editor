@@ -50,6 +50,30 @@ public class SavedPortalSplitsTests
             AssertTheWallsComeBack(workspace.Level);
         });
 
+    // The wall had a split before it got its portal. A split of the room behind covers it, and is itself hidden since the floor in front of it rose.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ASplitOfThePortalWallThatIsCoveredStaysCovered(bool isFloor)
+        => WithTwoRooms("A split of a portal wall that is covered", (workspace, room, other) =>
+        {
+            SectorServices sectors = workspace.Get<SectorServices>();
+            Raise(sectors, room, new RectangleInt2(Wall, Row, Wall, Row), 6, isFloor);
+            Raise(sectors, room, new RectangleInt2(Wall, Row, Wall, Row), 3, isFloor, isSplit: true);
+            sectors.AddPortal(room, new RectangleInt2(Wall, 1, Wall, 4), other);
+
+            Raise(sectors, other, Inside, 4, isFloor);
+            Raise(sectors, other, new RectangleInt2(1, Row, 1, Row), 1, isFloor, isSplit: true);
+            Raise(sectors, room, Inside, 2, isFloor);
+
+            Sector wall = room.Sectors[Wall, Row];
+            Assert.AreEqual(1, (isFloor ? wall.ExtraFloorSplits : wall.ExtraCeilingSplits).Count, "The wall kept its own split.");
+            Assert.IsTrue(room.IsFaceDefined(Wall, Row, isFloor ? SectorFace.Wall_NegativeX_QA : SectorFace.Wall_NegativeX_WS));
+            Assert.IsFalse(room.IsFaceDefined(Wall, Row, isFloor ? SectorFace.Wall_NegativeX_Floor2 : SectorFace.Wall_NegativeX_Ceiling2), "Nothing is seen of it.");
+
+            AssertTheWallsComeBack(workspace.Level);
+        });
+
     private static RectangleInt2 Inside => new(1, 1, 4, 4);
 
     // Up from the floor, or down from the ceiling.

@@ -10,7 +10,7 @@ using TombLib.Utils;
 
 namespace TombLib.Tests.LevelData.Compilers;
 
-/// <summary>A level with diagonal steps of every shape compiles to the same file after it was saved and loaded.</summary>
+/// <summary>A level with diagonal steps of every shape, also beside portals and in flip rooms, compiles to the same file after it was saved and loaded.</summary>
 [TestClass]
 [DoNotParallelize]
 public class SavedStepsCompileTests
@@ -73,6 +73,44 @@ public class SavedStepsCompileTests
         {
             for (int i = 0; i < RoomsPerSide * RoomsPerSide; i++)
                 shapes.Create(builder.Level, i % RoomsPerSide * RandomRooms.Size, i / RoomsPerSide * RandomRooms.Size);
+        });
+    }
+
+    // Pairs of rooms with a wall portal between them. In turn none, the first, the second and both have a flip room; the walls keep the splits that they had before the portal.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void RoomsBesideAPortalCompileAlike(TRVersion.Game version)
+    {
+        const int Pairs = 24;
+        const int Last = RandomRooms.Size - 1;
+
+        var shapes = new RandomRooms(seed: 3, maxSplits: 3);
+
+        AssertCompilesAlike(version, builder =>
+        {
+            for (int i = 0; i < Pairs; i++)
+            {
+                int x = i % 6 * 2 * RandomRooms.Size;
+                int z = i / 6 * RandomRooms.Size;
+                Room left = shapes.Create(builder.Level, x, z);
+                Room right = shapes.Create(builder.Level, x + Last - 1, z);
+                left.AddObject(builder.Level, new PortalInstance(new RectangleInt2(Last, 1, Last, Last - 1), PortalDirection.WallPositiveX, right));
+
+                foreach ((Room room, bool isFlipped) in new[] { (left, i % 2 == 1), (right, i % 4 >= 2) })
+                {
+                    if (!isFlipped)
+                        continue;
+
+                    room.BuildGeometry();
+
+                    foreach (Sector sector in builder.AddFlipRoom(room, 1).Room.Sectors)
+                    {
+                        if (sector.Type != SectorType.BorderWall)
+                            shapes.Shape(sector);
+                    }
+                }
+            }
         });
     }
 

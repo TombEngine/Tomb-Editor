@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.LevelData.SectorEditing;
@@ -9,6 +10,9 @@ namespace TombLib.LevelData.SectorEditing;
 /// <summary>
 /// The sectors that the walls of a room meet through its wall portals. When the room behind a portal has a flip room and this one has none, this room stays when the other one flips, so its
 /// splits are drawn against both versions.
+/// <para>
+/// The wall of a portal is drawn with the splits of the sector behind it. Each covers the split with the same number that the sector of the portal has of its own.
+/// </para>
 /// </summary>
 internal static class PortalNeighbors
 {
@@ -46,6 +50,25 @@ internal static class PortalNeighbors
         }
 
         return highest;
+    }
+
+    /// <summary>Counts the extra floor or ceiling splits of the portal sectors that stand in the place of a sector, whose wall is drawn with the splits of that sector.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="x">The sector on X.</param>
+    /// <param name="z">The sector on Z.</param>
+    /// <param name="isFloor">Whether the floor splits count; otherwise the ceiling splits.</param>
+    /// <returns>The number that the sector with the most has.</returns>
+    public static int CountCoveredSplits(Room room, int x, int z, bool isFloor)
+    {
+        int count = 0;
+
+        foreach (Room behind in GetSectors(room, x, z).Select(static beside => beside.Behind))
+        {
+            if (behind.GetSectorTry(new VectorInt2(x, z) + (room.SectorPos - behind.SectorPos)) is { WallPortal: not null } sector)
+                count = Math.Max(count, isFloor ? sector.ExtraFloorSplits.Count : sector.ExtraCeilingSplits.Count);
+        }
+
+        return count;
     }
 
     // The sectors behind the wall portals on the four sides of a sector, in each room that can be behind them.

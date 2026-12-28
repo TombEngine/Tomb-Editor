@@ -123,4 +123,4 @@ light a room by Effect: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=0e9
 light a room by Effect in high quality: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=0e919f805547da6a, objects n=21 fnv=11771e6ad69e4ac2
 light a room by FogBulb: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=4c11dd6ed31cd764, objects n=21 fnv=11771e6ad69e4ac2
 light a room by FogBulb in high quality: sectors n=390 fnv=35fb2630ad8979b3, faces n=6864 fnv=4c11dd6ed31cd764, objects n=21 fnv=11771e6ad69e4ac2
-answers about sectors: n=108 fnv=04bf819bd263c192
+answers about sectors: n=108 fnv=4cae77da835e97ae

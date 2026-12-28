@@ -210,9 +210,12 @@ public class Prj2StepWallsTests
                 ? new PortalInstance(new RectangleInt2(Last, 1, Last, Last - 1), PortalDirection.WallPositiveX, right)
                 : new PortalInstance(new RectangleInt2(1, Last, Last - 1, Last), PortalDirection.WallPositiveZ, right));
 
-            // The sectors of the portal have no splits of their own: those behind the portal are drawn there.
+            // Half of the walls had splits of their own before they got the portal.
             foreach (Sector sector in new[] { left, right }.SelectMany(static room => room.Sectors.Cast<Sector>()).Where(static sector => sector.WallPortal is not null))
             {
+                if (random.Next(2) == 0)
+                    continue;
+
                 sector.ExtraFloorSplits.Clear();
                 sector.ExtraCeilingSplits.Clear();
             }
