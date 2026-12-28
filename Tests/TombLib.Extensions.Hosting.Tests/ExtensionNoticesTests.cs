@@ -131,6 +131,23 @@ public sealed class ExtensionNoticesTests
             });
     }
 
+    [TestMethod]
+    public void ANoticeIsToldApartFromTheWorkThatItComesFrom()
+    {
+        var step = new AsyncLocal<string?>();
+        var dispatcher = new QueueingDispatcher();
+        var told = new List<string?>();
+        var queue = new NoticeQueue<string>(dispatcher, (_, _) => told.Add(step.Value));
+
+        step.Value = "the undo step of the user";
+        queue.Add("changed");
+        Assert.AreEqual("the undo step of the user", step.Value);
+        step.Value = null;
+        dispatcher.RunPosted();
+
+        Assert.IsNull(told.Single(), "What an extension does then is no part of the step.");
+    }
+
     private static void AddFollower(ExtensionRig rig, string name, string code)
         => rig.Extensions.Add(name, $$"""
             public sealed class Entry(IProgram program, IExtensionMessages messages) : IExtension

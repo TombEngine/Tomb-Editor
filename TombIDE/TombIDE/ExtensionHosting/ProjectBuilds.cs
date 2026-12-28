@@ -145,7 +145,7 @@ internal sealed class ProjectBuilds : IProjectBuilds
 		if (_dispatcher is null)
 			raise();
 		else
-			_dispatcher.Post(raise);
+			_dispatcher.PostNotice(raise);
 	}
 
 	private LevelBuildOutcome Copy(IReadOnlyList<ProjectLevel> levels, BuildResult result)
