@@ -20,6 +20,10 @@ public sealed record SectorPatch(int Width, int Length) : ToolShape;
 /// <summary>
 /// A round or square brush that lies on the floor, with its middle under the mouse and on no grid. The tool gets a point for each move over a floor: <see cref="ToolPoint.Position"/> is the middle.
 /// </summary>
+/// <remarks>
+/// The point names only the sector under the middle. A tool that paints all floors under the brush finds the other sectors by the radius. Some can be walls, which have no floor to paint, and some
+/// can lie outside the room, where an edit is refused.
+/// </remarks>
 /// <param name="Radius">The radius in units, for a square brush half of its side. A sector is 1024 units wide.</param>
 public sealed record FloorBrush(float Radius) : ToolShape
 {

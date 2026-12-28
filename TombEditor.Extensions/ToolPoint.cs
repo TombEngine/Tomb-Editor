@@ -5,6 +5,10 @@ namespace TombEditor.Extensions;
 /// <summary>
 /// What is under the mouse in the 3D view.
 /// </summary>
+/// <remarks>
+/// A point tells what the view showed when the mouse was there. When the tool reads it later, an edit can have changed the sector since, also one of the same stroke. A texture for a face
+/// that is gone by then is left out (<see cref="LevelEditOutcome.MissingFaces"/>).
+/// </remarks>
 public sealed record ToolPoint
 {
     /// <summary>Gets the room.</summary>
@@ -22,7 +26,7 @@ public sealed record ToolPoint
     /// <summary>Gets the sector along Z.</summary>
     public required int SectorZ { get; init; }
 
-    /// <summary>Gets the sectors under the <see cref="SectorPatch"/> of the tool that lie in the room, or <see langword="null"/> for a tool without one.</summary>
+    /// <summary>Gets the sectors under the <see cref="SectorPatch"/> of the tool that lie in the room, those of its outer wall among them, or <see langword="null"/> for a tool without one.</summary>
     public SectorArea? Area { get; init; }
 
     /// <summary>

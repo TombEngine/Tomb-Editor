@@ -5,7 +5,7 @@ namespace TombEditor.Extensions;
 /// <summary>
 /// Changes of a level that belong together.
 /// </summary>
-/// <param name="Title">The text of the step in the undo list. The step of a command has the title of the command.</param>
+/// <param name="Title">The text of the step in the undo list. The step of a command has the title of the command, and that of a stroke the title of the tool.</param>
 /// <param name="Changes">
 /// The changes. They take effect together, so two objects can swap their names. An edit can name each object only once, and so
 /// each room to give it a name or tags and each sector.

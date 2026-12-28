@@ -26,7 +26,28 @@ namespace TombEditor.Extensions;
 /// When the work throws an exception, the user is told and the changes of the stroke are taken back. They stay as an undo step when the level cannot be changed at that moment, because a window is open
 /// over the main one, a command runs, or the user drags something. An <see cref="OperationCanceledException"/> does the same without a message: the tool gave up the stroke by itself.
 /// </para>
+/// <para>
+/// A tool that changes sectors makes an edit for each point of the stroke: <see cref="ToolPoint.Face"/> is the face to paint, and <see cref="ToolPoint.Area"/> has the sectors of a patch. All these edits
+/// are the one step too. The stroke can come back to a sector that it has changed, so read the sectors for each point (<see cref="IOpenLevel.ReadSectors"/>) when the new heights depend on the old ones.
+/// </para>
 /// </remarks>
+/// <example>
+/// The work of a tool that paints the faces under the mouse with the texture that the user has picked:
+/// <code>
+/// private async Task PaintAsync(ToolStroke stroke)
+/// {
+///     await foreach (ToolPoint point in stroke.ReadAllAsync())
+///     {
+///         if (point.Face is not { } face)
+///             continue;
+///
+///         var change = new ChangeSector(point.Room, point.SectorX, point.SectorZ) { Textures = [new FaceTexture(face, picks.Texture)] };
+///
+///         await edits.ApplyAsync(new LevelEdit("Paint", [change]));
+///     }
+/// }
+/// </code>
+/// </example>
 public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task> WorkAsync)
 {
     /// <summary>Gets one sentence about what the tool does.</summary>
