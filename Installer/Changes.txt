@@ -84,6 +84,7 @@ Tomb Editor - new features:
  * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
  * Added a toolbar button that points the arrows of the gizmo along the selected object as it is turned, instead of along the grid.
  * Added a line beside the gizmo that tells how far a drag has moved, turned or scaled the object.
+ * Added the time of a camera above it while it is dragged on the Flyby Timeline.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.
  * Added a Gameplay page to the level settings with player movement values and jump heights. They are reference numbers and do not change the game.
@@ -98,6 +99,7 @@ Tomb Editor - changes and improvements:
  * Changed the lighting mode of the 3D view to show the light at portals as the game does: it fades from one room to the other.
  * Changed the lighting mode of the 3D view to show room light above 1.0 as each game engine draws it.
  * Added "Show room lights on objects" to the View menu, for the lighting mode of the 3D view: moveables, merged static meshes, imported geometry that is calculated from the room lights, and the static meshes that Tomb Engine lights are lit as in the game. It is off at first.
+ * TR4, TRNG and TR5: the 3D view now shows teeth spikes in the direction and at the place that their OCB gives them in the game.
  * Changed the default speed of fly mode from 5 to 15. The settings of an earlier version keep their speed.
  * Improved the 2D map, which now follows the theme. The old light look is still a choice.
  * Changed the lists of object files, sound catalogs and sample paths in the level settings: rows are moved with the Move up and Move down buttons only, not by dragging.

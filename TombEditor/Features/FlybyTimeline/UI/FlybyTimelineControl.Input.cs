@@ -93,6 +93,15 @@ public partial class FlybyTimelineControl
     }
 
     /// <summary>
+    /// Takes the time of a dragged camera away when something else ends the drag.
+    /// </summary>
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        InvalidateVisual();
+    }
+
+    /// <summary>
     /// Enables hover visuals when the pointer enters the control.
     /// </summary>
     protected override void OnMouseEnter(MouseEventArgs e)

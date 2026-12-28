@@ -1,16 +1,29 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Commands;
+using System.Windows;
+using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Commands.Objects;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Features.Dialogs;
+using TombEditor.Features.Dialogs.Memo;
 using TombEditor.Rooms;
+using TombEditor.Selection;
+using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Undo;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Wad;
+using TombLib.WPF;
+using TombLib.WPF.Dialogs;
+using TombLib.WPF.Features.ColorPicker;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -205,7 +218,6 @@ public sealed class CommandUndoTests
     public void WhileACommandOfTheEditorGoesOn_NoOtherOneRunsForAnExtension()
         => Run(static work =>
         {
-            var commands = work.Rig.Provider.GetRequiredService<IProgramCommands>();
             Level level = work.Rig.Workspace.Level;
             int rooms = level.ExistingRooms.Count;
 
@@ -219,15 +231,73 @@ public sealed class CommandUndoTests
             Assert.AreEqual(rooms + 1, level.ExistingRooms.Count);
 
             CommandOutcome RunCommand()
-            {
-                Task<CommandOutcome> run = Task.Run(() => commands.RunAsync("AddNewRoom"));
-
-                while (!run.IsCompleted)
-                    SurfaceRig.Pump();
-
-                return run.GetAwaiter().GetResult();
-            }
+                => work.RunForAnExtension("AddNewRoom");
         });
+
+    // A double click opens the window of an object without a command. An undo of the extension could take the object out of the level under it.
+    [TestMethod]
+    [Timeout(60000)]
+    public void WhileTheWindowOfAnObjectIsOpen_NoCommandOfTheEditorRunsForAnExtension()
+        => Run(static work =>
+        {
+            work.RenameByHand("Hand");
+            var memo = new MemoInstance();
+            work.Room.AddObject(work.Rig.Workspace.Level, memo);
+
+            AssertUndoWaitsForTheWindow<MemoWindow>(work, () => work.Rig.Workspace.Get<ObjectWindowEditing>().Edit<MemoWindowViewModel>(memo, null));
+            Assert.AreEqual(work.NameBefore, work.Room.Name);
+        });
+
+    // The color picker belongs to no level. A color for a light that is gone would throw.
+    [TestMethod]
+    [Timeout(60000)]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void WhileTheColorPickerOfAnObjectIsOpen_NoCommandOfTheEditorRunsForAnExtension(bool isLight)
+        => Run(work =>
+        {
+            PositionBasedObjectInstance colored = isLight ? new LightInstance(LightType.Point) : new StaticInstance { WadObjectId = new WadStaticId(0) };
+            work.Room.AddObject(work.Rig.Workspace.Level, colored);
+            work.Rig.Workspace.Undo.PushObjectCreated(colored);
+            work.Rig.Workspace.Get<ISelectionService>().SelectObject(colored);
+
+            AssertUndoWaitsForTheWindow<ColorPickerWindow>(work, () => work.Rig.Workspace.Get<ObjectWindows>().Edit(colored, null));
+            Assert.IsNull(colored.Room);
+        });
+
+    // Undoes for an extension while the window is open, which changes nothing, and after it.
+    private static void AssertUndoWaitsForTheWindow<TView>(Work work, Action open)
+        where TView : DependencyObject
+    {
+        using var scope = new DialogServiceScope();
+        using ServiceProvider provider = new ServiceCollection()
+            .AddSingleton(work.Rig.Provider.GetRequiredService<DialogHost>())
+            .AddSingleton<ILocalizationService>(static _ => new LocalizationService())
+            .AddSingleton(scope.Messages)
+            .AddSingleton<IColorPickerService>(static _ => new ColorPickerService())
+            .BuildServiceProvider();
+
+        ServiceLocator.Configure(provider);
+
+        CommandOutcome? outcome = null;
+
+        // The window blocks the code that opens it.
+        _ = Dispatcher.CurrentDispatcher.BeginInvoke(() =>
+        {
+            try
+            {
+                outcome = work.RunForAnExtension("Undo");
+            }
+            finally
+            {
+                Application.Current.Windows.OfType<Window>().Single(static window => ShownView.Find<TView>(window).Any()).Close();
+            }
+        }, DispatcherPriority.ApplicationIdle);
+        open();
+
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Close the window that is open over the main window first." }, outcome);
+        Assert.AreEqual(CommandOutcomeKind.Done, work.RunForAnExtension("Undo").Kind);
+    }
 
     // An extension that hears of the change answers with an edit of its own, while the command goes on.
     [TestMethod]
@@ -310,6 +380,18 @@ public sealed class CommandUndoTests
 
         public void Do(Action work)
             => _command.Do(work);
+
+        /// <summary>Runs a command of the editor as an extension does, from another thread.</summary>
+        public CommandOutcome RunForAnExtension(string id)
+        {
+            var commands = Rig.Provider.GetRequiredService<IProgramCommands>();
+            Task<CommandOutcome> run = Task.Run(() => commands.RunAsync(id));
+
+            while (!run.IsCompleted)
+                SurfaceRig.Pump();
+
+            return run.GetAwaiter().GetResult();
+        }
 
         public void RenameByHand(string name)
             => Rig.Workspace.Get<RoomNames>().Rename(Room, name);
