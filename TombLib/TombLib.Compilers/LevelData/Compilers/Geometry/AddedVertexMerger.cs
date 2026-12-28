@@ -11,7 +11,7 @@ namespace TombLib.LevelData.Compilers.Geometry;
 
 /// <summary>
 /// Adds the corners of the faces that extensions added to a room to a compiler's vertex list. A corner that is the same as one of the faces of the sectors shares its vertex. The others share one
-/// only among each other, and only when the light of the rooms behind the portals changes them in the same way (<see cref="AddedVertexLight{TVertex}"/>).
+/// only among each other. On the edges of the faces of the sectors they do so only when the light of the rooms behind the portals changes them in the same way (<see cref="AddedVertexLight{TVertex}"/>).
 /// </summary>
 /// <typeparam name="TVertex">The room vertex type of the compiler.</typeparam>
 internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
@@ -25,11 +25,17 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
     private readonly Dictionary<TVertex, int> _numbers;
     private readonly List<TVertex> _numbered = [];
 
-    // The indices of the added vertices in the list of the room.
-    private readonly Dictionary<(int Number, AddedVertexPlace? Place), int> _indices = [];
+    // The indices of the added vertices in the list of the room. Those that the light of the room does not change have no color of their own here, and those that are not on an edge have no edge.
+    private readonly Dictionary<(int Number, Vector3? OwnColor, AddedVertexPlace? Edge), int> _indices = [];
+
+    // The places of the added vertices. One that is common to walls of different heights has a place on each of them.
+    private readonly HashSet<(int Index, AddedVertexPlace Place)> _places = [];
 
     // The numbers of the ends by their vertices in the plain faces of the room.
     private readonly Dictionary<int, int> _ends = [];
+
+    // The ends of the covered faces that would be written if nothing covered them.
+    private readonly HashSet<int> _endsOfCoveredFaces = [];
 
     /// <summary>Creates a merger that appends to <paramref name="vertices"/>.</summary>
     /// <param name="room">The room, with its geometry built and lit.</param>
@@ -71,6 +77,7 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
         if (_indices.Count == 0)
             return null;
 
+        var unmatched = new HashSet<int>(_indices.Values);
         var missingEnds = new List<TVertex>();
         var endIndices = new Dictionary<int, int> { [AddedVertexPlace.None] = PortalLightFollower.NoEnd };
 
@@ -80,20 +87,21 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
             {
                 index = _vertices.Count + missingEnds.Count;
                 missingEnds.Add(_numbered[end]);
+
+                // A face without a texture is not written, so it gives no light to the room behind a portal.
+                if (!_endsOfCoveredFaces.Contains(end))
+                    unmatched.Add(index);
             }
 
             endIndices.Add(end, index);
         }
 
-        var followers = new List<PortalLightFollower>();
+        var followers = new List<PortalLightFollower>(_places.Count);
 
-        foreach (((_, AddedVertexPlace? key), int index) in _indices)
-        {
-            if (key is { } place)
-                followers.Add(new PortalLightFollower(index, endIndices[place.First], endIndices[place.Second], endIndices[place.Third], place.Shares, place.IsOnEdge, place.OwnColor));
-        }
+        foreach ((int index, AddedVertexPlace place) in _places)
+            followers.Add(new PortalLightFollower(index, endIndices[place.First], endIndices[place.Second], endIndices[place.Third], place.Shares, place.IsOnEdge, place.OwnColor));
 
-        return new AddedVertexLight<TVertex>(new HashSet<int>(_indices.Values), followers, missingEnds);
+        return new AddedVertexLight<TVertex>(unmatched, followers, missingEnds);
     }
 
     private AddedVertex<TVertex> CreateVertex(in WrittenAddedFace face, int number)
@@ -120,7 +128,7 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
         for (int i = 0; i < 3; i++)
         {
             // The face of the sector gave light to the room behind a portal at each of its vertices, so one that the corner has no share of has a number too.
-            int number = NumberOfEnd(corner.Place.FirstVertex + i);
+            int number = NumberOfEnd(corner.Place.Face, corner.Place.FirstVertex + i);
 
             if (corner.Place.Weights[i] > 0.0f)
                 ends[count++] = (number, corner.Place.Weights[i]);
@@ -131,13 +139,16 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
         return new AddedVertexPlace(ends[0].Number, ends[1].Number, ends[2].Number, new Vector3(ends[0].Share, ends[1].Share, ends[2].Share), corner.IsOnBorder, corner.OwnColor);
     }
 
-    private int NumberOfEnd(int plainVertex)
+    private int NumberOfEnd(in RoomFace face, int plainVertex)
     {
         if (_ends.TryGetValue(plainVertex, out int number))
             return number;
 
         number = NumberOf(_rules.CreateVertex(_room, _room.Plain.Positions[plainVertex], _room.Plain.Colors[plainVertex], corner: 0));
         _ends.Add(plainVertex, number);
+
+        if (_room.Added?.Covers(face.Id) == true && !_room.Plain.TextureOf(face).TextureIsInvisible)
+            _endsOfCoveredFaces.Add(number);
 
         return number;
     }
@@ -147,14 +158,17 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
         if (added.IsPlain)
             return _plainMerger.GetOrAdd(added.Vertex);
 
-        (int, AddedVertexPlace?) key = (NumberOf(added.Vertex), added.Place);
+        (int, Vector3?, AddedVertexPlace?) key = (NumberOf(added.Vertex), added.Place?.OwnColor, added.Place is { IsOnEdge: true } ? added.Place : null);
 
-        if (_indices.TryGetValue(key, out int index))
-            return index;
+        if (!_indices.TryGetValue(key, out int index))
+        {
+            index = _vertices.Count;
+            _vertices.Add(added.Vertex);
+            _indices.Add(key, index);
+        }
 
-        index = _vertices.Count;
-        _vertices.Add(added.Vertex);
-        _indices.Add(key, index);
+        if (added.Place is { } place)
+            _places.Add((index, place));
 
         return index;
     }

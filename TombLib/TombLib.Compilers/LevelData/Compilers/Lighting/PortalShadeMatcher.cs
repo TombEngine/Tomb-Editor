@@ -89,12 +89,23 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
             change += (after - before) * follower.Shares[i];
         }
 
-        light = follower.IsOnEdge
-            ? follower.OwnColor * light
-            : Vector3.Max(_rules.ToLight(room.Colors[follower.Vertex]) + (follower.OwnColor * change), Vector3.Zero);
+        if (!isMatched)
+        {
+            color = default;
+            return false;
+        }
 
-        color = isMatched ? _rules.FromLight(light) : default;
-        return isMatched;
+        light *= follower.OwnColor;
+
+        if (!follower.IsOnEdge)
+        {
+            // The face can lose or get light that never fell on the corner, such as that of the sun on a side that looks away from it. The corner goes no further than the face.
+            Vector3 own = _rules.ToLight(room.Colors[follower.Vertex]);
+            light = Vector3.Clamp(own + (follower.OwnColor * change), Vector3.Min(own, light), Vector3.Max(own, light));
+        }
+
+        color = _rules.FromLight(light);
+        return true;
     }
 
     private static bool IsFlipped(ShadeMatchRoom<TColor> room)

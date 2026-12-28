@@ -171,7 +171,7 @@ namespace TombLib.LevelData.Compilers
                     _portalRemapping.TryGetValue(portal, out PortalInstance? instance) ? instance.Opacity : null))],
                 Positions = [.. vertices.Select(vertex => new Vector3(vertex.Position.X, vertex.Position.Y, vertex.Position.Z))],
                 Colors = [.. vertices.Select(rules.Read)],
-                UnmatchedVertices = addedLight?.Vertices ?? FrozenSet<int>.Empty
+                UnmatchedVertices = addedLight?.UnmatchedVertices ?? FrozenSet<int>.Empty
             };
         }
 

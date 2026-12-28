@@ -205,6 +205,173 @@ public sealed class AddedFacesAtPortalsTests
         }
     }
 
+    // The side of a block that looks away from the sun has only the ambient light, which both rooms have. The floor loses light of the sun at the portal, and the side has none to lose.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, false)]
+    [DataRow(TRVersion.Game.TR4, false)]
+    [DataRow(TRVersion.Game.TR5, false)]
+    [DataRow(TRVersion.Game.TombEngine, false)]
+    [DataRow(TRVersion.Game.TombEngine, true)]
+    public void ASideThatLooksAwayFromTheSun_KeepsItsLightBesideADarkRoom(TRVersion.Game version, bool isLitRoomFirst)
+    {
+        var sun = new LightInstance(LightType.Sun) { Position = new Vector3(2560.0f, 1024.0f, 2560.0f), RotationX = -40.0f, RotationY = 90.0f, Intensity = 0.9f, IsObstructedByRoomGeometry = false };
+
+        AssertShadowStays(version, sun, isLitRoomFirst);
+    }
+
+    // The top of the block is outside of the cone, whose light falls on all four corners of the sector.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void ACornerOutsideOfTheConeOfASpot_KeepsItsLightBesideADarkRoom(TRVersion.Game version)
+    {
+        var spot = new LightInstance(LightType.Spot)
+        {
+            Position = new Vector3(3072.0f, 1024.0f, 2560.0f),
+            RotationX = -90.0f,
+            Intensity = 1.5f,
+            InnerAngle = 65.0f,
+            OuterAngle = 66.0f,
+            InnerRange = 10.0f,
+            OuterRange = 20.0f,
+            IsObstructedByRoomGeometry = false
+        };
+
+        AssertShadowStays(version, spot, isLitRoomFirst: false);
+    }
+
+    // The spot lights the middle of the sector only, and the light of the other room comes in at its edges. TombEngine takes any light, so nothing else would stop the sum of both.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void ABrightSpotBesideABrightRoom_IsNotBrighterThanBothLights(TRVersion.Game version)
+    {
+        var spot = new LightInstance(LightType.Spot)
+        {
+            Position = new Vector3(4608.0f, 1024.0f, 2560.0f),
+            RotationX = -90.0f,
+            Intensity = 1.0f,
+            InnerAngle = 22.0f,
+            OuterAngle = 25.0f,
+            InnerRange = 10.0f,
+            OuterRange = 20.0f,
+            IsObstructedByRoomGeometry = false
+        };
+
+        Vector3[] own = AssertBetweenOwnLightAndFace(() => CreateLitRooms(version, spot, 0.25f, 1.0f, isLitRoomFirst: false), static room => room.Sectors[4, 2].Looks.AddFaces(Grid(Vector3.One)), room: 1);
+
+        Assert.IsTrue(own.Any(static light => light.X > 1.2f) && own.Any(static light => light.X < 0.3f), string.Join(' ', own.Distinct()));
+    }
+
+    // A grate that has its texture on the upper side only. What hangs below it, away from its edges, is no part of it.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void FacesOnAFaceWithoutATexture_ChangeNoLightOfTheRoomBehindThePortal(TRVersion.Game version)
+    {
+        (LightOfLevel plain, LightOfLevel added) = CompileTwice(CreateLevel, static level =>
+        {
+            TextureArea texture = level.Rooms[1]!.Sectors[3, 3].GetFaceTexture(SectorFace.Floor);
+
+            level.Rooms[0]!.Sectors[3, 3].Looks.AddFaces(new AddedFaceGroup("test.leaf", new AddedFaceTarget(SectorFace.Ceiling),
+                [new(256, 256) { OffsetY = -20 }, new(768, 256) { OffsetY = -20 }, new(768, 768) { OffsetY = -20 }, new(256, 768) { OffsetY = -20 }], [new(0, 1, 2, 3)], [texture]));
+        });
+
+        Assert.AreEqual(1, added.AddedFacesOf(0).Length);
+        AssertPlainFacesAreTheSame(plain, added, "Grate");
+
+        Level CreateLevel()
+        {
+            Level level = CompileLevels.Build(static builder =>
+            {
+                RoomBuilder lower = builder.AddRoom("B", 7, 7);
+                RoomBuilder upper = builder.AddRoom("A", 7, 7, new VectorInt3(0, Room.DefaultHeight, 0));
+                lower.Room.Properties.AmbientLight = Vector3.One;
+                upper.Room.Properties.AmbientLight = new Vector3(0.25f);
+
+                upper.Portal(new RectangleInt2(1, 1, 5, 5), PortalDirection.Floor, lower.Room, PortalOpacity.TraversableFaces);
+
+                foreach (PortalInstance portal in lower.Room.Portals)
+                    portal.Opacity = PortalOpacity.TraversableFaces;
+            }, version);
+
+            foreach (Sector sector in level.Rooms[0]!.Sectors)
+            {
+                sector.SetFaceTexture(SectorFace.Ceiling, TextureArea.None);
+                sector.SetFaceTexture(SectorFace.Ceiling_Triangle2, TextureArea.None);
+            }
+
+            level.Rooms[0]!.BuildGeometry();
+
+            return level;
+        }
+    }
+
+    // The lower wall does not reach the portal in the ceiling, so its ends say nothing about the light that comes from there. The floor below both is open or not.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR5, 1, false)]
+    [DataRow(TRVersion.Game.TR5, 2, true)]
+    [DataRow(TRVersion.Game.TombEngine, 1, false)]
+    [DataRow(TRVersion.Game.TombEngine, 2, false)]
+    [DataRow(TRVersion.Game.TombEngine, 1, true)]
+    [DataRow(TRVersion.Game.TombEngine, 2, true)]
+    public void ACommonCornerOfWallsOfDifferentHeights_FollowsTheLightOfThePortal(TRVersion.Game version, int lowerWall, bool isFloorOpen)
+    {
+        const int Walls = 2;
+
+        (LightOfLevel plain, LightOfLevel added) = CompileTwice(() => CreateWalls(version, lowerWall, isCeilingOpen: true, isFloorOpen), level => DivideWalls(level.Rooms[Walls]!, lowerWall));
+        var corners = new List<(Vector3 Position, Vector3 Light, Vector3 LightOfWall)>();
+
+        foreach ((int number, WrittenAddedFace face) in added.WrittenAddedOf(Walls).Index())
+        {
+            for (int i = 0; i < face.CornerCount; i++)
+            {
+                AddedRoomCorner corner = face.CornerOf(i);
+
+                if (IsCommonCornerOfWalls(corner.Position))
+                    corners.Add((corner.Position, added.LightOf(Walls, number, corner), plain.LightOfFace(Walls, corner)));
+            }
+        }
+
+        Assert.AreEqual(3, corners.DistinctBy(static corner => corner.Position).Count());
+
+        foreach (var place in corners.GroupBy(static corner => corner.Position))
+        {
+            Vector3 light = place.First().Light;
+
+            Assert.AreEqual(1, place.Select(static corner => corner.Light).Distinct().Count(), $"{place.Key}: {string.Join(' ', place)}");
+            Assert.IsTrue(light.X > 0.25f + added.Step, $"{place.Key}: The light of a portal reaches {light}.");
+            Assert.IsTrue(place.Any(corner => Vector3.Distance(corner.LightOfWall, light) <= 2.0f * added.Step), $"{place.Key}: {string.Join(' ', place)}");
+        }
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ACommonCornerOfSmoothWallsOfDifferentHeights_IsOneVertexWithOneNormal(bool isCeilingOpen)
+    {
+        Level level = CreateWalls(TRVersion.Game.TombEngine, lowerWall: 1, isCeilingOpen, isFloorOpen: false);
+        Room room = level.Rooms[2]!;
+        DivideWalls(room, lowerWall: 1);
+        room.BuildGeometry();
+
+        TombEngineRoom written = CompiledRooms.Of(level).TombEngine(room);
+
+        var places = written.Polygons.SelectMany(static polygon => polygon.Indices.Zip(polygon.Normals, static (index, normal) => (Index: index, Normal: normal)))
+            .Where(corner => IsCommonCornerOfWalls(written.Vertices[corner.Index].Position * new Vector3(1.0f, -1.0f, 1.0f)))
+            .GroupBy(corner => written.Vertices[corner.Index].Position)
+            .ToArray();
+
+        Assert.AreEqual(3, places.Length);
+
+        foreach (var place in places)
+            Assert.AreEqual(1, place.Distinct().Count(), $"{place.Key}: {string.Join(' ', place.Distinct())}");
+    }
+
     // The two rooms behind the wall end at the same place, where the light of all three is blended. Next to it only two are.
     [TestMethod]
     [DataRow(TRVersion.Game.TR1)]
@@ -325,6 +492,118 @@ public sealed class AddedFacesAtPortalsTests
                 : new AddedFacePolygon((ushort)(lower + 5), (ushort)(lower + 6), (ushort)(lower + 1), (ushort)lower)];
 
         return new AddedFaceGroup("test.grid", new AddedFaceTarget(target), corners, faces) { CoversFace = coversFace };
+    }
+
+    // Two walls side by side, 1024 and 2048 high. The room behind the ceiling of the higher one is bright, and so is the one below the floor.
+    private static Level CreateWalls(TRVersion.Game version, int lowerWall, bool isCeilingOpen, bool isFloorOpen) => CompileLevels.Build(builder =>
+    {
+        RoomBuilder above = builder.AddRoom("Above", 5, 5, new VectorInt3(0, 2 * Size, 0));
+        RoomBuilder below = builder.AddRoom("Below", 5, 5, new VectorInt3(0, -Size, 0), ceiling: Size);
+        RoomBuilder walls = builder.AddRoom("Walls", 5, 5, ceiling: 2 * Size);
+
+        above.Room.Properties.AmbientLight = Vector3.One;
+        below.Room.Properties.AmbientLight = Vector3.One;
+        walls.Room.Properties.AmbientLight = new Vector3(0.25f);
+        walls.Ceiling(new RectangleInt2(1, lowerWall, 3, lowerWall), Size);
+
+        int higherWall = 3 - lowerWall;
+
+        if (isCeilingOpen)
+            walls.Portal(new RectangleInt2(1, higherWall, 3, higherWall), PortalDirection.Ceiling, above.Room);
+
+        if (isFloorOpen)
+            walls.Portal(new RectangleInt2(1, 1, 3, 3), PortalDirection.Floor, below.Room);
+    }, version);
+
+    // Both walls have corners at each 256 units of the height, which stand out from them except at the lower and the upper edge.
+    private static void DivideWalls(Room room, int lowerWall)
+    {
+        const int Step = Size / 4;
+
+        for (int z = 1; z <= 2; z++)
+        {
+            int rows = z == lowerWall ? 4 : 8;
+
+            ImmutableArray<AddedFaceCorner> corners = [.. from up in Enumerable.Range(0, rows + 1) from along in Enumerable.Range(0, 5)
+                select new AddedFaceCorner((ushort)(along * Step), (ushort)(up * Size / rows))
+                {
+                    OffsetX = (short)(up == 0 || up == rows ? 0 : 20 + (up * 53 % 60) + (along % 4 == 0 ? 0 : ((along * 71) + z) % 50))
+                }];
+
+            ImmutableArray<AddedFacePolygon> faces = [.. from up in Enumerable.Range(0, rows) from along in Enumerable.Range(0, 4) let lower = (up * 5) + along
+                select new AddedFacePolygon((ushort)(lower + 5), (ushort)(lower + 6), (ushort)(lower + 1), (ushort)lower)];
+
+            room.Sectors[0, z].Looks.AddFaces(new AddedFaceGroup("test.wall", new AddedFaceTarget(SectorFace.Wall_PositiveX_Middle), corners, faces) { CoversFace = true });
+        }
+    }
+
+    private static bool IsCommonCornerOfWalls(Vector3 position)
+        => position is { X: > Size and < Size + 200.0f, Y: > 0.0f and < Size, Z: 2.0f * Size };
+
+    // The light is in the room whose portal is on the sectors with an X of 4.
+    private static Level CreateLitRooms(TRVersion.Game version, LightInstance light, float ambientLight, float ambientLightBeside, bool isLitRoomFirst) => CompileLevels.Build(builder =>
+    {
+        RoomBuilder? beside = isLitRoomFirst ? null : AddBeside();
+        RoomBuilder lit = AddRoom(builder, "Lit", 6, default, ambientLight);
+        beside ??= AddBeside();
+
+        lit.Portal(new RectangleInt2(5, 1, 5, 4), PortalDirection.WallPositiveX, beside.Room);
+        lit.Add((LightInstance)light.Clone());
+
+        RoomBuilder AddBeside()
+            => AddRoom(builder, "Beside", 6, new VectorInt3(4, 0, 0), ambientLightBeside);
+    }, version);
+
+    // Both rooms have the same ambient light, and a block stands at the portal.
+    private static void AssertShadowStays(TRVersion.Game version, LightInstance light, bool isLitRoomFirst)
+    {
+        const float AmbientLight = 0.3f;
+
+        Vector3[] own = AssertBetweenOwnLightAndFace(() => CreateLitRooms(version, light, AmbientLight, AmbientLight, isLitRoomFirst), static room => room.Sectors[4, 2].Looks.AddFaces(Block()), room: isLitRoomFirst ? 0 : 1);
+
+        Assert.IsTrue(own.Any(static corner => corner.X < AmbientLight + 0.02f) && own.Any(static corner => corner.X > 0.7f), $"Light and shadow: {string.Join(' ', own.Distinct())}");
+    }
+
+    // Each corner of the added faces has a light between the one that it has when the rooms do not blend theirs, and the one of the face of the sector at its place. The first of both are returned.
+    private static Vector3[] AssertBetweenOwnLightAndFace(Func<Level> create, Action<Room> addFaces, int room)
+    {
+        (LightOfLevel plain, LightOfLevel added) = CompileTwice(create, level => addFaces(level.Rooms[room]!));
+
+        (_, LightOfLevel alone) = CompileTwice(create, level =>
+        {
+            addFaces(level.Rooms[room]!);
+
+            foreach (Room separate in level.ExistingRooms)
+                separate.Properties.LightInterpolationMode = RoomLightInterpolationMode.NoInterpolate;
+        });
+
+        var own = new List<Vector3>();
+
+        foreach ((int number, WrittenAddedFace face) in added.WrittenAddedOf(room).Index())
+        {
+            for (int i = 0; i < face.CornerCount; i++)
+            {
+                AddedRoomCorner corner = face.CornerOf(i);
+                Vector3 ownLight = alone.LightOf(room, number, corner);
+                Vector3 lightOfFace = plain.LightOfFace(room, corner);
+                Vector3 light = added.LightOf(room, number, corner);
+
+                Assert.IsTrue(light.X >= float.Min(ownLight.X, lightOfFace.X) - added.Step && light.X <= float.Max(ownLight.X, lightOfFace.X) + added.Step,
+                    $"{corner.Position}: {light}, its own is {ownLight}, that of the face is {lightOfFace}");
+
+                own.Add(ownLight);
+            }
+        }
+
+        return [.. own];
+    }
+
+    private static AddedFaceGroup Block()
+    {
+        AddedFaceGroup grid = Grid(Vector3.One);
+
+        return new AddedFaceGroup(grid.ExtensionId, grid.Target,
+            [.. grid.Corners.Select(static corner => corner with { OffsetY = (short)(corner is { Along: > 0 and < Size, Up: > 0 and < Size } ? 300 : 0) })], grid.Faces) { CoversFace = true, IsSmooth = false };
     }
 
     private static AddedFaceGroup Copy(AddedFaceGroup group, ImmutableArray<AddedFaceCorner> corners, bool coversFace)
@@ -466,6 +745,25 @@ public sealed class AddedFacesAtPortalsTests
         {
             Vector3 position = PositionOf(room, _rooms[room].Plain.Positions[plainVertex]);
             return face.First(corner => corner.Position == position).Light;
+        }
+
+        /// <summary>Gets the light of a face of a sector at the place of a corner of an added face.</summary>
+        public Vector3 LightOfFace(int room, AddedRoomCorner corner)
+        {
+            (Vector3 Position, Vector3 Light)[] ends = PlainFacesOf(room)[corner.Place.Face];
+            Vector3 light = Vector3.Zero;
+
+            for (int vertex = 0; vertex < 3; vertex++)
+                light += corner.Place.Weights[vertex] * LightAt(room, ends, corner.Place.FirstVertex + vertex);
+
+            return light;
+        }
+
+        /// <summary>Gets the light of a corner of an added face.</summary>
+        public Vector3 LightOf(int room, int face, AddedRoomCorner corner)
+        {
+            Vector3 position = PositionOf(room, corner.Position);
+            return AddedFacesOf(room)[face].First(there => there.Position == position).Light;
         }
 
         public WrittenAddedFace[] WrittenAddedOf(int room)
