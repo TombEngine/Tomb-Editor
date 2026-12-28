@@ -55,6 +55,16 @@ internal sealed class RoomEditPlan
     public bool IsNewFlipRoom(Room room)
         => Additions.Exists(addition => addition is FlipRoomPlan && addition.Room == room);
 
+    /// <summary>Gets the room of the level that a new room gets its objects from.</summary>
+    /// <param name="room">The new room.</param>
+    /// <returns>The room, or <see langword="null"/> for an empty one.</returns>
+    public Room? GetSource(Room room) => Additions.Find(addition => addition.Room == room) switch
+    {
+        RoomCopyPlan copy => copy.Source,
+        FlipRoomPlan flip => flip.Base.ExistsInLevel ? flip.Base : GetSource(flip.Base),
+        _ => null
+    };
+
     /// <summary>Tells whether nothing of a trigger is left when its room gets another size.</summary>
     /// <param name="trigger">The trigger.</param>
     /// <returns><see langword="true"/> when all its sectors are outside then.</returns>

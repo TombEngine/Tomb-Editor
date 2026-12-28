@@ -451,7 +451,11 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
                 }).OfType<ObjectId>().Select(targets.TryFindObject).OfType<ObjectInstance>()
             ];
 
-            if (resize.Room.Versions.SelectMany(static version => version.Triggers).Any(trigger => !settled.Contains(trigger) && !trigger.GetValidArea(resize.Area).Contains(trigger.Area)))
+            // The triggers of a copy come with it later, and no change can name them.
+            IEnumerable<TriggerInstance> triggers = resize.Room.Versions.SelectMany(static version => version.Triggers).Where(trigger => !settled.Contains(trigger))
+                .Concat(plan.Additions.Where(addition => GetBase(addition.Room, plan) == resize.Room).SelectMany(addition => plan.GetSource(addition.Room)?.Triggers ?? []));
+
+            if (triggers.Any(trigger => !trigger.GetValidArea(resize.Area).Contains(trigger.Area)))
                 throw refusals.Create("TriggersCut");
         }
     }

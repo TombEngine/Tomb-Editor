@@ -35,6 +35,7 @@ public sealed class RoomEditsTests
         RoomId cellar = rig.IdOf(rig.Cellar);
         ObjectId door = rig.IdOf(rig.Door);
         RoomId made = RoomId.CreateNew();
+        RoomId other = RoomId.CreateNew();
         var room = new AddRoom(default, 5, 5, 1024);
 
         (string Name, LevelChange[] Changes, string Reason)[] wrong =
@@ -66,6 +67,9 @@ public sealed class RoomEditsTests
             ("portal torn by unlike moves", [new MoveRoom(hall, From(rig.Hall, 1, 0, 0)), new MoveRoom(next, From(rig.Next, 2, 0, 0))], "The move tears portals apart, and the edit does not name them."),
             ("portal cut", [new ResizeRoom(hall, new SectorArea(0, 5, 20, 15)) { WithTriggers = true }], "The new size cuts portals, and the edit does not name them."),
             ("trigger cut", [new ResizeRoom(hall, new SectorArea(0, 1, 20, 19))], "The new size cuts triggers, and the edit does not name them."),
+            ("trigger of a copy cut", [new CopyRoom(attic) { Id = made }, new ResizeRoom(made, new SectorArea(0, 0, 8, 5))], "The new size cuts triggers, and the edit does not name them."),
+            ("trigger of a new flip room cut", [new AddFlipRoom(loft, 1), new DeleteTrigger(rig.IdOf(rig.ToBear)), new ResizeRoom(loft, new SectorArea(0, 0, 8, 6))], "The new size cuts triggers, and the edit does not name them."),
+            ("trigger of the flip room of a copy cut", [new CopyRoom(attic) { Id = made }, new AddFlipRoom(made, 1) { Id = other }, new ResizeRoom(other, new SectorArea(0, 0, 8, 5))], "The new size cuts triggers, and the edit does not name them."),
             ("portals of a deleted room", [new DeleteRoom(next)], "Portals lead to the room, and the edit does not name them."),
             ("triggers to a deleted room", [new DeleteRoom(attic) { WithPortals = true }], "Triggers of other rooms point at the room or into it, and the edit does not name them."),
             ("every room", [.. rig.Level.ExistingRooms.Except([rig.Flipped]).Select(each => new DeleteRoom(rig.IdOf(each)) { WithPortals = true, WithTriggers = true })], "A level needs at least one room."),
