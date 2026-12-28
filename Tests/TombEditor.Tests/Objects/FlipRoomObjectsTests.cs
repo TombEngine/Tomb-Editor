@@ -92,12 +92,14 @@ public class FlipRoomObjectsTests
 
         if (tool == EditorToolType.Fill)
         {
-            workspace.Get<Actions>().ExecuteFill(room);
+            workspace.Get<ObjectBrushFill>().Fill(room, new BrushDirection());
             return;
         }
 
-        workspace.Get<Actions>().BeginBrushStroke(room, room.WorldPos + new Vector3(RoomCenter, 0.0f, RoomCenter));
-        workspace.Get<Actions>().EndBrushStroke();
+        ObjectBrushStroke stroke = workspace.Get<ObjectBrushStroke>();
+
+        stroke.Begin(room, room.WorldPos + new Vector3(RoomCenter, 0.0f, RoomCenter), new BrushDirection());
+        stroke.End();
     }
 
     // The level stays as it is, there is nothing to undo, and the user reads one message.
