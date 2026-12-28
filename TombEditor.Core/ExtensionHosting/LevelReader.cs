@@ -120,6 +120,7 @@ public sealed class LevelReader(LevelIds ids)
         Length = room.NumZSectors,
         Tags = [.. room.Properties.Tags],
         IsLocked = room.Properties.Locked,
+        Settings = RoomSettingValues.Read(room.Properties, room.Level.Settings.Engine.Rooms),
         FlipMap = room.Alternated ? room.AlternateGroup : null,
         FlipRoom = GetRoom(room.AlternateOpposite),
         IsFlipped = room.IsAlternate

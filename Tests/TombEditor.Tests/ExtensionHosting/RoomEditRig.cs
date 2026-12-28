@@ -1,6 +1,7 @@
 using System.IO;
 using System.Numerics;
 using TestSupport;
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Rooms;
 using TombLib;
@@ -87,7 +88,7 @@ internal sealed class RoomEditRig : IDisposable
 
     /// <summary>Gets everything that a save would write and that the rooms draw, but for the order of the textures of a sector.</summary>
     public string Show()
-        => string.Join(Environment.NewLine, Level.ExistingRooms.Select(static room => $"{room.Position} {room.AlternateGroup} {room.Properties.Locked} {string.Join(' ', room.AnyObjects.Select(static instance => instance.ToString() + (instance as PositionBasedObjectInstance)?.WorldPosition))}")
+        => string.Join(Environment.NewLine, Level.ExistingRooms.Select(static room => $"{room.Position} {room.AlternateGroup} {room.Properties.Locked} {RoomSettingValues.Read(room.Properties, room.Level.Settings.Engine.Rooms)} {string.Join(' ', room.AnyObjects.Select(static instance => instance.ToString() + (instance as PositionBasedObjectInstance)?.WorldPosition))}")
             .Append(Sectors.Show()));
 
     /// <summary>Saves the level and loads it again.</summary>

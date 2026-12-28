@@ -44,6 +44,9 @@ public sealed record LevelRoom
     /// <summary>Gets whether the room is locked, which keeps it from being moved.</summary>
     public bool IsLocked { get; init; }
 
+    /// <summary>Gets how the room looks, sounds and plays.</summary>
+    public RoomSettings Settings { get; init; } = new();
+
     /// <summary>Gets the number of the flipmap that swaps the room, or <see langword="null"/> when none does.</summary>
     public int? FlipMap { get; init; }
 

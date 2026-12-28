@@ -1,5 +1,7 @@
+using System.Numerics;
 using TombEditor.Commands;
 using TombEditor.Extensions;
+using TombEditor.Features.DockableViews.RoomOptionsPanel;
 using TombEditor.Objects;
 using TombEditor.Rooms;
 using TombLib;
@@ -72,6 +74,25 @@ public sealed class RoomEditsByHandTests
         ["fill a portal"] = (
             static rig => [new ChangePortal(rig.IdOf(rig.Door)) { Opacity = LevelPortalOpacity.SolidFaces }],
             static rig => rig.Base.Workspace.Get<RoomPortals>().SetOpacity(rig.Door, PortalOpacity.SolidFaces)),
+        ["settings"] = (
+            static rig =>
+            [
+                new ChangeRoom(rig.IdOf(rig.Hall)) { Settings = new RoomSettings { AmbientLight = new Vector3(0.75f, 0.5f, 1.5f), Type = LevelRoomType.Water, Flags = LevelRoomFlags.Sky, PortalShade = LevelPortalShade.Sharp } },
+                new ChangeRoom(rig.IdOf(rig.Flipped)) { Settings = new RoomSettings { Effect = LevelRoomEffect.Mist, EffectStrength = 3, Reverb = 2, IsHidden = true } }
+            ],
+            static rig =>
+            {
+                var edits = rig.Base.Workspace.Get<RoomOptionEdits>();
+
+                edits.SetProperty(rig.Hall, static properties => properties.AmbientLight, static (properties, light) => properties.AmbientLight = light, new Vector3(0.75f, 0.5f, 1.5f));
+                edits.SetType(rig.Hall, RoomType.Water, 0);
+                edits.SetProperty(rig.Hall, static properties => properties.LightInterpolationMode, static (properties, shade) => properties.LightInterpolationMode = shade, RoomLightInterpolationMode.NoInterpolate);
+                rig.Base.Workspace.Get<RoomPropertyServices>().ToggleFlag(rig.Hall, RoomFlag.Skybox);
+                edits.SetProperty(rig.Flipped, static properties => properties.LightEffect, static (properties, effect) => properties.LightEffect = effect, RoomLightEffect.Mist);
+                edits.SetProperty(rig.Flipped, static properties => properties.LightEffectStrength, static (properties, strength) => properties.LightEffectStrength = strength, (byte)3);
+                edits.SetProperty(rig.Flipped, static properties => properties.Reverberation, static (properties, reverb) => properties.Reverberation = reverb, (byte)2);
+                rig.Base.Workspace.Get<RoomPropertyServices>().ToggleFlag(rig.Flipped, RoomFlag.Hidden);
+            }),
         ["swap the number of a flipmap"] = (
             static rig => [new ChangeRoom(rig.IdOf(rig.Flipped)) { FlipMap = 7 }],
             static rig =>

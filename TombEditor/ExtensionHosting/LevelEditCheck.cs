@@ -18,6 +18,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="ids">Numbers the rooms and the objects.</param>
 /// <param name="values">Checks the values of the objects.</param>
 /// <param name="structure">Checks what adds, moves, resizes, connects and deletes rooms.</param>
+/// <param name="settings">Checks the settings of rooms.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
 /// <param name="refusals">Says why a change is refused.</param>
 internal sealed class LevelEditCheck(
@@ -25,6 +26,7 @@ internal sealed class LevelEditCheck(
     LevelIds ids,
     ObjectValueCheck values,
     RoomEditCheck structure,
+    RoomSettingsCheck settings,
     SectorChangeCheck sectors,
     LevelEditRefusals refusals)
 {
@@ -223,7 +225,8 @@ internal sealed class LevelEditCheck(
             change.Name == room.Name && room.ExistsInLevel ? null : change.Name,
             tags is null || tags.SequenceEqual(room.Properties.Tags) ? null : tags,
             change.IsLocked == room.Properties.Locked ? null : change.IsLocked,
-            change.FlipMap is { } number ? CheckFlipMap(number, room, targets) : null);
+            change.FlipMap is { } number ? CheckFlipMap(number, room, targets) : null,
+            change.Settings is { } given ? settings.Check(given, room) : null);
     }
 
     private short? CheckFlipMap(int number, Room room, EditTargets targets)
@@ -231,13 +234,11 @@ internal sealed class LevelEditCheck(
         if (room.AlternateOpposite is not { } other || targets.Deleted.Contains(other))
             throw refusals.Create("NoFlipRoom");
 
-        short flipMap = structure.CheckFlipMap(number);
-
         // Both rooms have the number, so only one of them can name it.
         if (!targets.Take((room.AlternateBaseRoom ?? room, nameof(ChangeRoom.FlipMap))))
             throw refusals.Create("RoomTwice");
 
-        return room.AlternateGroup == flipMap && other.AlternateGroup == flipMap ? null : flipMap;
+        return room.AlternateGroup == number && other.AlternateGroup == number ? null : structure.CheckFlipMap(number);
     }
 
     private string CheckTag(string tag)

@@ -96,7 +96,7 @@ public sealed record DeleteRoom(RoomId Room) : LevelChange
     /// <summary>Gets whether the portals go that lead to the room.</summary>
     public bool WithPortals { get; init; }
 
-    /// <summary>Gets whether the triggers in other rooms go that point at the room or at an object in it.</summary>
+    /// <summary>Gets whether the triggers in other rooms go that point at the room or at an object in it, also those of a copy that the edit makes of this room.</summary>
     public bool WithTriggers { get; init; }
 }
 

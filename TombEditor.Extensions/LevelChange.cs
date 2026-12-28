@@ -108,6 +108,9 @@ public sealed record ChangeRoom(RoomId Room) : LevelChange
     /// <summary>Gets whether the room is locked, which keeps it from being moved.</summary>
     public bool? IsLocked { get; init; }
 
+    /// <summary>Gets how the room looks, sounds and plays. A flip room has settings of its own.</summary>
+    public RoomSettings? Settings { get; init; }
+
     /// <summary>Gets the number of the flipmap that swaps the room with its flip room, from 0 to the highest one of the engine. Both rooms get it. A room without a flip room gets one with <see cref="AddFlipRoom"/>.</summary>
     public int? FlipMap { get; init; }
 }

@@ -299,6 +299,61 @@ public sealed class RoomEditsTests
     }
 
     [TestMethod]
+    public void OnlyTheSettingsOfTheEngine_AreTaken()
+    {
+        foreach (TRVersion.Game version in new[] { TRVersion.Game.TR2, TRVersion.Game.TR4, TRVersion.Game.TRNG, TRVersion.Game.TombEngine })
+        {
+            using var rig = new RoomEditRig(version);
+            RoomId hall = rig.IdOf(rig.Hall);
+            string before = rig.Show();
+
+            // What was read is no change, and every room takes the settings of another one.
+            LevelContent content = rig.Base.Extension.Read()!;
+            Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply([.. content.Rooms.Select(static room => new ChangeRoom(room.Id) { Settings = room.Settings, IsLocked = room.IsLocked })]).Kind);
+
+            (RoomSettings Settings, string Reason)[] wrong =
+            [
+                (new RoomSettings { AmbientLight = new Vector3(0, 0, 2.5f) }, "Red, green and blue have to be from 0 to 2."),
+                (new RoomSettings { AmbientLight = new Vector3(float.NaN) }, "Red, green and blue have to be from 0 to 2."),
+                (new RoomSettings { WeatherStrength = 2 }, "Only rain and snow have a strength."),
+                (new RoomSettings { Type = (LevelRoomType)77 }, "The engine of the level has no rooms of the type '77'."),
+                (new RoomSettings { EffectStrength = 5 }, rig.Level.Settings.Engine.Rooms.HasLightEffect ? "The strength of the effect of a room is from 0 to 4." : "The engine of the level has no such effect for a room."),
+                (new RoomSettings { Reverb = 200 }, rig.Level.Settings.Engine.Rooms.HasReverb ? $"The number of a reverb is from 0 to {rig.Level.Settings.Engine.Rooms.ReverbCount(rig.Level.Settings) - 1}." : "The rooms of this engine have no reverb.")
+            ];
+
+            foreach ((RoomSettings settings, string reason) in wrong)
+                Assert.AreEqual((LevelEditOutcomeKind.Refused, reason), GetEnd(rig.Apply(new ChangeRoom(hall) { Settings = settings })), $"{version}: {settings}");
+
+            Assert.AreEqual(version == TRVersion.Game.TR2, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { AmbientLight = new Vector3(0, 0, 1) } }).Reason == "The engine of the level has only gray light for a room, from 0 to 1.");
+            Assert.AreEqual(version == TRVersion.Game.TombEngine, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { Flags = LevelRoomFlags.NoCaustics } }).Kind == LevelEditOutcomeKind.Applied);
+
+            while (rig.Undo.UndoPossible)
+                rig.Undo.Undo();
+
+            SectorEditRig.AssertSame(before, rig.Show(), version.ToString());
+        }
+
+        using var wet = new RoomEditRig(TRVersion.Game.TRNG);
+        RoomId attic = wet.IdOf(wet.Attic);
+
+        Assert.AreEqual(1, Weather(new RoomSettings { Type = LevelRoomType.Rain }));
+        Assert.AreEqual(4, Weather(new RoomSettings { WeatherStrength = 4 }));
+        Assert.AreEqual(4, Weather(new RoomSettings { Type = LevelRoomType.Snow }));
+        Assert.AreEqual("The strength of rain and snow is from 1 to 4.", wet.Apply(new ChangeRoom(attic) { Settings = new RoomSettings { WeatherStrength = 5 } }).Reason);
+        Assert.IsNull(Weather(new RoomSettings { Type = LevelRoomType.Normal }));
+        Assert.AreEqual(1, Weather(new RoomSettings { Type = LevelRoomType.Snow }));
+
+        int? Weather(RoomSettings settings)
+        {
+            Assert.AreEqual((LevelEditOutcomeKind.Applied, null), GetEnd(wet.Apply(new ChangeRoom(attic) { Settings = settings })));
+            return wet.Base.Extension.Read()!.Rooms.Single(room => room.Id == attic).Settings.WeatherStrength;
+        }
+
+        static (LevelEditOutcomeKind Kind, string? Reason) GetEnd(LevelEditOutcome outcome)
+            => (outcome.Kind, outcome.Reason);
+    }
+
+    [TestMethod]
     public void AFailureOnTheWay_TakesAllOfItBack()
     {
         using var rig = new RoomEditRig();

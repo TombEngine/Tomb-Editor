@@ -50,7 +50,7 @@ internal sealed class LevelEditSteps(
             Change(plan.Changes, unlit);
             Rename(plan.Changes);
             Add(plan.Additions, unlit);
-            Change(plan.Rooms);
+            Change(plan.Rooms, unlit);
 
             // What the edit takes out of a room is out of it now.
             rooms.Delete(plan.Structure);
@@ -203,14 +203,14 @@ internal sealed class LevelEditSteps(
         }
     }
 
-    private void Change(List<RoomChangePlan> rooms)
+    private void Change(List<RoomChangePlan> rooms, HashSet<Room> unlit)
     {
         List<UndoRedoInstance> steps = [];
         List<Room> changed = [];
 
         foreach (RoomChangePlan change in rooms)
         {
-            if (change is { Name: null, Tags: null, IsLocked: null, FlipMap: null })
+            if (change is { Name: null, Tags: null, IsLocked: null, FlipMap: null, Settings: null })
                 continue;
 
             changed.Add(change.Room);
@@ -221,7 +221,7 @@ internal sealed class LevelEditSteps(
                 change.Room.Name = name;
             }
 
-            if (change.Tags is not null || change.IsLocked is not null)
+            if (change.Tags is not null || change.IsLocked is not null || change.Settings is not null)
                 steps.Add(new RoomPropertyUndoInstance(history, change.Room));
 
             if (change.Tags is { } tags)
@@ -229,6 +229,14 @@ internal sealed class LevelEditSteps(
 
             if (change.IsLocked is { } isLocked)
                 change.Room.Properties.Locked = isLocked;
+
+            if (change.Settings is { } settings)
+            {
+                if (settings.AmbientLight is { } light && light != change.Room.Properties.AmbientLight)
+                    unlit.Add(change.Room);
+
+                RoomSettingValues.Write(settings, change.Room.Properties);
+            }
 
             if (change.FlipMap is { } flipMap)
             {
