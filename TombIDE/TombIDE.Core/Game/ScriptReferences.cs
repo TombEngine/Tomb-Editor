@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombIDE.Core.Engines;
+using TombLib.Utils;
 
 namespace TombIDE.Core.Game;
 
