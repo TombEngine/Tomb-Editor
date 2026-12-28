@@ -135,9 +135,13 @@ public partial class MainViewModel : ObservableObject
         Run(() => Load(filename));
     }
 
-    public void Save() => SaveArchive(_currentArchive);
+    /// <summary>Saves the catalog to its file, and asks for one when it has none.</summary>
+    /// <returns><see langword="false"/> when the user cancelled, or when the file could not be written, which the user was told.</returns>
+    public bool Save() => SaveArchive(_currentArchive);
 
-    public void SaveAs() => SaveArchive(null);
+    /// <summary>Asks for a file and saves the catalog to it.</summary>
+    /// <returns><see langword="false"/> when the user cancelled, or when the file could not be written, which the user was told.</returns>
+    public bool SaveAs() => SaveArchive(null);
 
     private bool SaveArchive(string? filename)
     {

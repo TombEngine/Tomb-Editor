@@ -128,13 +128,13 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
                 CommandKind.Interactive,
                 "FileSave",
                 "CategoryFile",
-                _viewModel.Save,
+                () => RequireSaved(_viewModel.Save()),
                 () => _viewModel.CanSave ? null : Text("NothingToSave")),
             KeyScope.Global,
             static primary => [primary.Stroke(KeyCode.S)]);
 
         yield return new(
-            Command(SoundToolCommandIds.FileSaveAs, CommandKind.Interactive, "FileSaveAs", "CategoryFile", _viewModel.SaveAs),
+            Command(SoundToolCommandIds.FileSaveAs, CommandKind.Interactive, "FileSaveAs", "CategoryFile", () => RequireSaved(_viewModel.SaveAs())),
             KeyScope.Global,
             static primary => [primary.Stroke(KeyCode.S, KeyModifiers.Shift)]);
 
@@ -286,6 +286,13 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
             descriptor = descriptor.WithDescription(description);
 
         return getUnavailableReason is null ? descriptor : descriptor.WithAvailability(getUnavailableReason);
+    }
+
+    // The user knows that nothing was saved: they cancelled, or a message told them why. An extension that runs the command learns it from how the run ended.
+    private void RequireSaved(bool isSaved)
+    {
+        if (!isSaved)
+            throw new CommandUnavailableException(Text("NotSaved"));
     }
 
     private string? NeedsSelection()

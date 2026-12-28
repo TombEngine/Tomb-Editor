@@ -16,7 +16,8 @@
     "SampleAdd": "Add sample", "SampleBrowse": "Browse for samples", "SampleDelete": "Delete samples", "SampleDeleteDescription": "Deletes the samples that the user selected in the list of samples of the selected sound.",
     "SfxBuildTr2": "Build MAIN.SFX for TR2", "SfxBuildTr3": "Build MAIN.SFX for TR3", "SfxUnpack": "Unpack MAIN.SFX",
     "ToolsOptions": "Options", "HelpAbout": "About Sound Tool", "EditUndo": "Undo", "EditRedo": "Redo", "EditUndoNext": "Undo {0}", "EditRedoNext": "Redo {0}",
-    "NothingToSave": "There is nothing to save.", "NoSoundSelected": "No sound is selected.", "NoReferenceProject": "No reference project is loaded."
+    "NothingToSave": "There is nothing to save.", "NoSoundSelected": "No sound is selected.", "NoReferenceProject": "No reference project is loaded.",
+    "NotSaved": "The catalog was not saved.", "WindowOpen": "Close the window that is open over the main window of SoundTool first."
   },
   "ChangeId": {
     "Title": "Change sound info ID", "Label": "New ID of sound info #{0} ({1}):", "Invalid": "Insert a valid non-negative sound ID.", "Taken": "The ID {0} is already assigned to the sound info {1}. Change the ID of that sound info or delete it first."
