@@ -15,7 +15,7 @@ namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 /// step half included), ghost block and portals, solid or not. Two stamps that are equal mean the generator gives the same data; a change that the generator does not read (a texture, a light, an
 /// object, a climbable wall) keeps the stamp.
 /// </summary>
-/// <remarks>Rooms are named by their place in the order, so the stamp does not tell two room objects with the same content apart; the cache compares the rooms themselves.</remarks>
+/// <remarks>Rooms are named by their place in the order, so the stamp does not tell two room objects with the same content apart; <see cref="PathfindingSnapshot.Build"/> compares the rooms themselves.</remarks>
 internal static class PathfindingInputStamp
 {
     // The flags of a sector that the generator reads.

@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TombLib.LevelData.Compilers.Pathfinding;
 
@@ -48,6 +49,17 @@ public sealed class PathfindingData
     /// <param name="z">The sector on Z, in the room.</param>
     public int SectorBox(Room room, int x, int z)
         => _sectorBoxes[room][x, z];
+
+    /// <summary>Makes the same data for other rooms, which take the place of those that the generator went through.</summary>
+    /// <param name="roomOf">Gets the other room of each room.</param>
+    /// <returns>The data. It takes over the boxes, so this data is not used any more.</returns>
+    internal PathfindingData For(IReadOnlyDictionary<Room, Room> roomOf)
+    {
+        foreach (PathfindingBox box in Boxes)
+            box.Room = roomOf[box.Room];
+
+        return new PathfindingData(Boxes, Overlaps, _zones, _sectorBoxes.ToDictionary(pair => roomOf[pair.Key], static pair => pair.Value));
+    }
 
     /// <summary>Gets the size of a room in sectors on X and Z when the generator went through it.</summary>
     internal (int X, int Z) SizeOf(Room room)

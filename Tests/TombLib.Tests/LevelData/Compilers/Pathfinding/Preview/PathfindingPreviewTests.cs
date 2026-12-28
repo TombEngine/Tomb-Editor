@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
@@ -13,8 +12,8 @@ using TombLib.Utils;
 namespace TombLib.Tests.LevelData.Compilers.Pathfinding.Preview;
 
 /// <summary>
-/// The pathfinding preview runs the generator of the compilers without a compile. These tests hold it to the data the compiler itself writes, and check that its
-/// cache follows the level.
+/// The pathfinding preview runs the generator of the compilers without a compile. These tests hold it to the data the compiler itself writes, and check what it
+/// keeps of the level.
 /// </summary>
 [TestClass]
 public class PathfindingPreviewTests
@@ -141,80 +140,6 @@ public class PathfindingPreviewTests
     }
 
     [TestMethod]
-    public void TheCacheBuildsAgainOnlyWhenWhatTheGeneratorReadsChanges()
-    {
-        var builder = new LevelBuilder(TRVersion.Game.TR4);
-        RoomBuilder hall = builder.AddRoom("Hall", 6, 5);
-        Level level = builder.Build();
-        var cache = new PathfindingPreviewCache();
-
-        PathfindingPreview first = cache.Get(level, out bool built);
-        Assert.IsTrue(built, "the first call builds");
-
-        Assert.AreSame(first, cache.Get(level, out built));
-        Assert.IsFalse(built, "an unchanged level comes from the cache");
-
-        hall.Room.Name = "Renamed";
-        hall.Room.Properties.Hidden = true;
-        Assert.AreSame(first, cache.Get(level, out built));
-        Assert.IsFalse(built, "the name and the visibility of a room are not read by the generator");
-
-        hall.Floor(new RectangleInt2(2, 2, 2, 2), 256);
-        PathfindingPreview raised = cache.Get(level, out built);
-        Assert.IsTrue(built, "a raised floor is read by the generator");
-        Assert.AreNotEqual(first.Data.Boxes.Count, raised.Data.Boxes.Count, "the raised sector splits the box of the hall");
-
-        hall.Flags(new RectangleInt2(1, 1, 1, 1), TombLib.LevelData.SectorEnums.SectorFlags.Monkey);
-        Assert.AreNotSame(raised, cache.Get(level, out built));
-        Assert.IsTrue(built, "a monkey swing is read by the generator");
-
-        builder.AddRoom("Annex", 4, 4, new VectorInt3(10, 0, 0));
-        cache.Get(level, out built);
-        Assert.IsTrue(built, "a new room is read by the generator");
-
-        cache.Get(PathfindingLevels.Build("Flat", TRVersion.Game.TR4), out built);
-        Assert.IsTrue(built, "another level is built");
-    }
-
-    [TestMethod]
-    public void TheCacheBuildsAgainWhenOnlyTheStepHalfOfADetachedCeilingChanges()
-    {
-        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
-        RoomBuilder hall = builder.AddRoom("Hall", 6, 5);
-        hall.CeilingCorners(2, 2, 9 * 256, 9 * 256, 9 * 256, 10 * 256, DiagonalSplit.XpZp);
-        Level level = builder.Build();
-        ref SectorSurface ceiling = ref hall.Room.Sectors[2, 2].Ceiling;
-        ceiling.SetStepDiagonal(11 * 256, 11 * 256);
-        var cache = new PathfindingPreviewCache();
-
-        cache.Get(level, out bool built);
-        Assert.IsTrue(built, "the first call builds");
-
-        // The generator takes the ceiling of a sector from its highest corner, and the step half's own diagonal heights count for it.
-        ceiling.SetStepDiagonal(12 * 256, 11 * 256);
-        Assert.AreEqual(12 * 256, ceiling.Max, "the raised step half is the highest point of the ceiling");
-        cache.Get(level, out built);
-        Assert.IsTrue(built, "a detached step half of a ceiling is read by the generator");
-
-        ceiling.JoinStepHalf();
-        cache.Get(level, out built);
-        Assert.IsTrue(built, "joining the step half to its apex lowers the ceiling the generator reads");
-    }
-
-    [TestMethod]
-    public void TheCacheDoesNotKeepAClosedLevelAlive()
-    {
-        var cache = new PathfindingPreviewCache();
-        WeakReference closed = PreviewOfAClosedLevel(cache);
-
-        GC.Collect();
-        GC.WaitForPendingFinalizers();
-        GC.Collect();
-
-        Assert.IsFalse(closed.IsAlive, "the cache holds its levels weakly, so a level nothing else holds is collected with its rooms");
-    }
-
-    [TestMethod]
     public void ThePreviewKeepsTheRoomOrderItWasBuiltWith()
     {
         Level level = PathfindingLevels.Build("Flat", TRVersion.Game.TombEngine);
@@ -269,16 +194,6 @@ public class PathfindingPreviewTests
 
         Assert.AreEqual(PathfindingData.NoBox, preview.BoxAt(hall.Room, 8, 2));
         Assert.AreEqual(PathfindingData.NoBox, preview.BoxAt(hall.Room, 2, 2), "the sectors of the room can have moved");
-    }
-
-    // In a method of its own, so no local of the test holds the level.
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference PreviewOfAClosedLevel(PathfindingPreviewCache cache)
-    {
-        Level level = PathfindingLevels.Build("Flat", TRVersion.Game.TR4);
-
-        cache.Get(level);
-        return new WeakReference(level);
     }
 
     // The pathfinding data of one game version as CompiledPathfinding writes it.

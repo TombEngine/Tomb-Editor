@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.LevelOptions;
 using TombLib.Utils;
@@ -15,7 +16,7 @@ namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 /// overlaps and zones are the ones the level file would get.
 /// </summary>
 /// <remarks>
-/// The preview reads the level when it is built and keeps no link to later changes: <see cref="PathfindingPreviewCache"/> builds it again when the level changes.
+/// The preview keeps no link to later changes of the level. Where the level goes on changing during the build, a <see cref="PathfindingSnapshot"/> builds it on another thread.
 /// Box heights are read in world units with Y up (<see cref="FloorOf"/>), whatever unit the engine stores.
 /// </remarks>
 public sealed class PathfindingPreview
@@ -28,21 +29,25 @@ public sealed class PathfindingPreview
     private readonly bool[][] _inWater;
     private readonly Lazy<ILookup<int, PathfindingOverlap>> _overlapsTo;
 
-    private PathfindingPreview(TRVersion.Game gameVersion, IReadOnlyList<Room?> rooms, PathfindingRules rules, PathfindingData data)
+    // The rooms and the data are those of the level, not of the copy that the data was built from; which boxes are in water comes from the copy.
+    private PathfindingPreview(TRVersion.Game gameVersion, ulong stamp, IReadOnlyList<Room?> rooms, PathfindingRules rules, PathfindingData data, bool[][] inWater)
     {
         GameVersion = gameVersion;
+        Stamp = stamp;
         Rooms = rooms;
         _rules = rules;
         Data = data;
-        bool hasWaterZones = EngineSpec.OfOrUnknown(gameVersion).Enemies.HasWaterZones;
-        Zones = hasWaterZones ? s_tombEngineZones : s_classicZones;
+        Zones = HasWaterZones(gameVersion) ? s_tombEngineZones : s_classicZones;
         _generatedRooms = new HashSet<Room>(data.Rooms, ReferenceEqualityComparer.Instance);
-        _inWater = [BoxesInWater(flipped: false, hasWaterZones), BoxesInWater(flipped: true, hasWaterZones)];
+        _inWater = inWater;
         _overlapsTo = new Lazy<ILookup<int, PathfindingOverlap>>(() => data.Overlaps.ToLookup(static overlap => overlap.Box));
     }
 
     /// <summary>Gets the game version the data was built for.</summary>
     public TRVersion.Game GameVersion { get; }
+
+    /// <summary>Gets the stamp of what the data was built from (<see cref="PathfindingInputStamp"/>).</summary>
+    internal ulong Stamp { get; }
 
     /// <summary>Gets the rooms in the order the compiler numbers them, empty slots included; the order decides the box numbers.</summary>
     internal IReadOnlyList<Room?> Rooms { get; }
@@ -64,11 +69,11 @@ public sealed class PathfindingPreview
     public bool OverlapLimitReached
         => Data.Overlaps.Count >= _rules.OverlapLimit;
 
-    /// <summary>Builds the pathfinding data of a level.</summary>
+    /// <summary>Builds the pathfinding data of a level. Nothing may change the level meanwhile; <see cref="PathfindingSnapshot"/> is the way to build it where something can.</summary>
     /// <param name="level">The level.</param>
     /// <returns>The data, as the compiler of the engine of the level would build it.</returns>
     public static PathfindingPreview Build(Level level)
-        => Build(level, RoomsInEngineOrder(level));
+        => PathfindingSnapshot.Take(level).Build();
 
     /// <summary>Gets the rooms of a level in the order the compiler of its engine numbers them: rearranged for the classic engines, as they are for TombEngine.</summary>
     /// <param name="level">The level.</param>
@@ -163,31 +168,39 @@ public sealed class PathfindingPreview
         }
     }
 
-    /// <summary>Builds the pathfinding data of a level from its rooms in the order the engine numbers them.</summary>
-    internal static PathfindingPreview Build(Level level, IReadOnlyList<Room?> rooms)
+    /// <summary>Builds the pathfinding data from copies of the rooms of a level.</summary>
+    /// <param name="version">The game version of the level.</param>
+    /// <param name="stamp">The stamp of the copies.</param>
+    /// <param name="copies">The copies in the order the engine numbers the rooms.</param>
+    /// <param name="roomOf">Gets the room of the level for each copy.</param>
+    /// <param name="cancellationToken">Ends the build early.</param>
+    internal static PathfindingPreview Build(TRVersion.Game version, ulong stamp, IReadOnlyList<Room?> copies, IReadOnlyDictionary<Room, Room> roomOf, CancellationToken cancellationToken)
     {
-        // The rooms are copied: the list of the level is the array the level keeps, and it changes with the level.
-        Room?[] order = [.. rooms];
-        TRVersion.Game version = level.Settings.GameVersion;
         PathfindingRules rules = PathfindingRules.ForGame(version);
-        PathfindingData data = PathfindingGenerator.Generate(order, rules, new SilentReporter());
+        PathfindingData data = PathfindingGenerator.Generate(copies, rules, new SilentReporter(), cancellationToken);
+        bool leavesOutShallow = HasWaterZones(version);
+        bool[][] inWater = [BoxesInWater(data, flipped: false, leavesOutShallow), BoxesInWater(data, flipped: true, leavesOutShallow)];
+        Room?[] rooms = [.. copies.Select(copy => copy is null ? null : roomOf[copy])];
 
-        return new PathfindingPreview(version, order, rules, data);
+        return new PathfindingPreview(version, stamp, rooms, rules, data.For(roomOf), inWater);
     }
 
-    private bool[] BoxesInWater(bool flipped, bool leavesOutShallow)
-    {
-        var inWater = new bool[Data.Boxes.Count];
+    private static bool HasWaterZones(TRVersion.Game version)
+        => EngineSpec.OfOrUnknown(version).Enemies.HasWaterZones;
 
-        foreach (Room room in _generatedRooms.Where(room => room.Properties.Type == RoomType.Water && RoomIn(room, flipped) == room))
+    private static bool[] BoxesInWater(PathfindingData data, bool flipped, bool leavesOutShallow)
+    {
+        var inWater = new bool[data.Boxes.Count];
+
+        foreach (Room room in data.Rooms.Where(room => room.Properties.Type == RoomType.Water && RoomIn(room, flipped) == room))
         {
             for (int x = 0; x < room.NumXSectors; x++)
             {
                 for (int z = 0; z < room.NumZSectors; z++)
                 {
-                    int box = Data.SectorBox(room, x, z);
+                    int box = data.SectorBox(room, x, z);
 
-                    if (box != PathfindingData.NoBox && (Data.Boxes[box].Water || !leavesOutShallow))
+                    if (box != PathfindingData.NoBox && (data.Boxes[box].Water || !leavesOutShallow))
                         inWater[box] = true;
                 }
             }

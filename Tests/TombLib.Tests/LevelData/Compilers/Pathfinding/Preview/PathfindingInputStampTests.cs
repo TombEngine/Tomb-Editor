@@ -99,17 +99,14 @@ public class PathfindingInputStampTests
     public void AChangeOfAnInputGivesANewPreview(string name)
     {
         var scene = new Scene();
-        var cache = new PathfindingPreviewCache();
-
-        PathfindingPreview before = cache.Get(scene.Level);
-        Assert.AreSame(before, cache.Get(scene.Level), "the level has not changed yet");
+        PathfindingPreview before = PathfindingPreview.Build(scene.Level);
+        Assert.AreSame(before, PathfindingSnapshot.Take(scene.Level).Build(before), "the level has not changed yet");
 
         s_inputs[name](scene);
 
-        PathfindingPreview after = cache.Get(scene.Level, out bool built);
-        Assert.IsTrue(built);
+        PathfindingPreview after = PathfindingSnapshot.Take(scene.Level).Build(before);
         Assert.AreNotSame(before, after);
-        Assert.AreEqual(TextOf(PathfindingPreview.Build(scene.Level)), TextOf(after));
+        Assert.AreEqual(TextOf(DataOf(scene.Level)), TextOf(after.Data));
     }
 
     [TestMethod]
@@ -117,14 +114,12 @@ public class PathfindingInputStampTests
     public void AChangeOfSomethingElseKeepsThePreview_WhichStaysRight(string name)
     {
         var scene = new Scene();
-        var cache = new PathfindingPreviewCache();
-        PathfindingPreview before = cache.Get(scene.Level);
+        PathfindingPreview before = PathfindingPreview.Build(scene.Level);
 
         s_others[name](scene);
 
-        Assert.AreSame(before, cache.Get(scene.Level, out bool built));
-        Assert.IsFalse(built);
-        Assert.AreEqual(TextOf(PathfindingPreview.Build(scene.Level)), TextOf(before));
+        Assert.AreSame(before, PathfindingSnapshot.Take(scene.Level).Build(before));
+        Assert.AreEqual(TextOf(DataOf(scene.Level)), TextOf(before.Data));
     }
 
     [TestMethod]
@@ -140,11 +135,10 @@ public class PathfindingInputStampTests
         builder.AddFlipRoom(hall.Room, 1).Floor(new RectangleInt2(3, 1, 4, 4), Click);
         RoomBuilder cellarFlipped = builder.AddFlipRoom(cellar.Room, 1);
         Level level = builder.Build();
-        var cache = new PathfindingPreviewCache();
-        PathfindingPreview together = cache.Get(level);
+        PathfindingPreview together = PathfindingPreview.Build(level);
 
         cellar.Room.AlternateGroup = cellarFlipped.Room.AlternateGroup = 2;
-        PathfindingPreview apart = cache.Get(level);
+        PathfindingPreview apart = PathfindingSnapshot.Take(level).Build(together);
 
         Assert.AreNotEqual(FloorAt(together), FloorAt(apart));
         Assert.AreEqual(0, FloorAt(apart));
@@ -159,21 +153,28 @@ public class PathfindingInputStampTests
     private static void SetOpacity(PortalInstance portal, PortalOpacity opacity)
         => portal.Opacity = portal.FindOppositePortal(portal.Room).Opacity = opacity;
 
-    // The whole result, so two previews of one level can be compared.
-    private static string TextOf(PathfindingPreview preview)
+    // The data as the compiler makes it: the generator runs on the rooms of the level themselves.
+    private static PathfindingData DataOf(Level level)
+        => PathfindingGenerator.Generate(PathfindingPreview.RoomsInEngineOrder(level), PathfindingRules.ForGame(level.Settings.GameVersion), new CollectingProgressReporter());
+
+    // The whole result, so that two of one level can be compared.
+    private static string TextOf(PathfindingData data)
     {
         var lines = new List<string>();
 
-        for (int box = 0; box < preview.Data.Boxes.Count; box++)
+        for (int index = 0; index < data.Boxes.Count; index++)
         {
-            PathfindingBox data = preview.Data.Boxes[box];
-            IEnumerable<int> zones = new[] { false, true }.SelectMany(flipped => preview.Zones.Select(zone => preview.ZoneOf(zone, flipped, box)));
+            PathfindingBox box = data.Boxes[index];
+            IEnumerable<int> zones = new[] { false, true }.SelectMany(flipped => Enumerable.Range(0, 5).Select(zone => data.Zone(zone, flipped, index)));
 
-            lines.Add(string.Join(" ", data.Xmin, data.Xmax, data.Zmin, data.Zmax, data.Height, data.Water, data.Shallow, data.Slope, data.Monkey, data.Blockable, data.Flipped, data.Unflipped)
-                + " to " + string.Join(", ", preview.OverlapsOf(box)) + " zones " + string.Join(" ", zones));
+            lines.Add(string.Join(" ", box.Room.Name, box.Xmin, box.Xmax, box.Zmin, box.Zmax, box.Height, box.Water, box.Shallow, box.Slope, box.Monkey, box.Blockable, box.Flipped, box.Unflipped, box.OverlapIndex)
+                + " zones " + string.Join(" ", zones));
         }
 
-        return string.Join("\n", lines);
+        foreach (Room room in data.Rooms)
+            lines.Add(room.Name + ": " + string.Join(" ", Enumerable.Range(0, room.NumXSectors).SelectMany(x => Enumerable.Range(0, room.NumZSectors).Select(z => data.SectorBox(room, x, z)))));
+
+        return string.Join("\n", lines.Concat(data.Overlaps.Select(static overlap => overlap.ToString())));
     }
 
     private sealed class Scene

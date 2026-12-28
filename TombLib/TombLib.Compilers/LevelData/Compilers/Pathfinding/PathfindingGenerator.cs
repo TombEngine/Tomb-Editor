@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -44,23 +45,28 @@ public sealed class PathfindingGenerator
     private readonly int _roomCount;
     private bool _reportedLoop;
 
-    private PathfindingGenerator(PathfindingRules rules, IProgressReporter reporter, Room firstRoom, int roomCount)
+    private readonly CancellationToken _cancellationToken;
+
+    private PathfindingGenerator(PathfindingRules rules, IProgressReporter reporter, Room firstRoom, int roomCount, CancellationToken cancellationToken)
     {
         _rules = rules;
         _reporter = reporter;
         _room = firstRoom;
         _roomCount = roomCount;
+        _cancellationToken = cancellationToken;
     }
 
     /// <summary>Builds the pathfinding data of a set of rooms.</summary>
     /// <param name="rooms">The rooms in the order the engine numbers them; empty slots are <see langword="null"/>. The order decides the box numbers.</param>
     /// <param name="rules">The rules of the engine.</param>
     /// <param name="reporter">Gets the warnings about portals the generator cannot follow.</param>
+    /// <param name="cancellationToken">Ends the build early.</param>
     /// <returns>
     /// The data. When the boxes reach the box limit, the data has the boxes found so far and no overlaps; when the overlaps reach the overlap limit, it
     /// has the overlaps found so far, and the list of the last box has no end.
     /// </returns>
-    public static PathfindingData Generate(IReadOnlyList<Room?> rooms, PathfindingRules rules, IProgressReporter reporter)
+    /// <exception cref="OperationCanceledException">The build was ended early.</exception>
+    public static PathfindingData Generate(IReadOnlyList<Room?> rooms, PathfindingRules rules, IProgressReporter reporter, CancellationToken cancellationToken = default)
     {
         var sectorBoxes = new Dictionary<Room, int[,]>(ReferenceEqualityComparer.Instance);
         Room? firstRoom = null;
@@ -85,7 +91,7 @@ public sealed class PathfindingGenerator
         if (firstRoom is null)
             return new PathfindingData([], [], NewZones(rules, 0), sectorBoxes);
 
-        var generator = new PathfindingGenerator(rules, reporter, firstRoom, sectorBoxes.Count);
+        var generator = new PathfindingGenerator(rules, reporter, firstRoom, sectorBoxes.Count, cancellationToken);
 
         if (generator.BuildBoxes(rooms, sectorBoxes))
             generator.BuildOverlaps();
@@ -110,6 +116,8 @@ public sealed class PathfindingGenerator
 
                 for (int z = 0; z < room.NumZSectors; z++)
                 {
+                    _cancellationToken.ThrowIfCancellationRequested();
+
                     for (int x = 0; x < room.NumXSectors; x++)
                     {
                         int boxIndex = PathfindingData.NoBox;
@@ -620,6 +628,7 @@ public sealed class PathfindingGenerator
             int count = _overlaps.Count;
             IReadOnlyList<int> near = grid.GetNear(box);
 
+            _cancellationToken.ThrowIfCancellationRequested();
             box.OverlapIndex = PathfindingBox.NoOverlaps;
 
             if (box.Unflipped)
@@ -836,6 +845,7 @@ public sealed class PathfindingGenerator
                     if (boxZones[i] != _rules.UnassignedZone)
                         continue;
 
+                    _cancellationToken.ThrowIfCancellationRequested();
                     boxZones[i] = next;
 
                     foreach (int box in GetReachableBoxes(i, zone, flipped: flip == 1))
