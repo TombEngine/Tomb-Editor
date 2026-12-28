@@ -56,7 +56,7 @@ what it is in the middle of, such as an open dialog or a build. A start that end
 extension.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
-`ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then, so
+`ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so
 a program with this call shuts down in `ExtensionStartup` and not by its `ShutdownMode`. Extensions start with the context of the UI thread in all programs, so an `await` in them goes on there.
 The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
 change means for the extensions that exist; the project file of `TombLib.Extensions` says which version it raises.

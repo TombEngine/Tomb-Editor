@@ -237,8 +237,13 @@ public class SoundToolCatalogExtensionTests
             startup.Follow(window);
             window.Show();
             WaitUntil(() => host.Provider.GetRequiredService<ExtensionProgram>().IsReady);
+
+            bool isIdle = false;
+
+            _ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => isIdle = true);
             window.Close();
 
+            Assert.IsFalse(isIdle, "What the program does with the shown window in an idle moment would find it closed.");
             Assert.AreEqual("Worker: started True\nWorker: read 0\nWorker: ended True", string.Join("\n", shown));
         });
 

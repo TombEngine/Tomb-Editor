@@ -40,6 +40,22 @@ public sealed class ExtensionNoticesTests
     }
 
     [TestMethod]
+    public async Task WhenTheWindowIsClosedBeforeTheProgramIsReady_TheExtensionHearsOnlyOfTheEnd()
+    {
+        using var rig = new ExtensionRig();
+        AddFollower(rig, "Watcher", "Task worker = null; program.Ready += _ => { worker = Task.Delay(1); messages.Show(\"ready\"); return worker; }; program.Ending += _ => { messages.Show(\"ended\"); return worker; };");
+
+        await rig.StartAsync("test.Watcher");
+
+        Task end = rig.Get<ExtensionProgram>().EndAsync(s_longTime);
+
+        rig.Get<ExtensionProgram>().AnnounceReady();
+        await end;
+
+        Assert.AreEqual("Watcher: ended", rig.Messages.All.Single().Text, "A worker that was never started is no failure either.");
+    }
+
+    [TestMethod]
     public async Task TheProgramWaitsUntilAWorkerHasEnded()
     {
         const string Worker = """

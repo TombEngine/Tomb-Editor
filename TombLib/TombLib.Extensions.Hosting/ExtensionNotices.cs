@@ -108,7 +108,9 @@ public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher?
 
         try
         {
-            await handler(create(extension?.Id));
+            // A handler of an extension can return the task of work that never began, which is null.
+            if (handler(create(extension?.Id)) is { } task)
+                await task;
         }
         catch (OperationCanceledException)
         {
