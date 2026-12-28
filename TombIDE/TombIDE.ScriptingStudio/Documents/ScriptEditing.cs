@@ -12,6 +12,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting.Editing;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
@@ -20,8 +21,9 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// </summary>
 /// <param name="documents">The documents of the project.</param>
 /// <param name="files">Says which files can be changed.</param>
+/// <param name="localization">Names the undo step that sets texts back.</param>
 /// <param name="logger">The logger.</param>
-internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules files, ILogger<ScriptEditing> logger) : IStudioStopStep
+internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules files, ILocalizationService localization, ILogger<ScriptEditing> logger) : IStudioStopStep
 {
 	// How long an edit that failed waits for another program to let go of a new file.
 	private static readonly TimeSpan s_newFileWait = TimeSpan.FromSeconds(5);
@@ -208,7 +210,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 
 			_ = await documents.ApplyEditAsync(
 				new WorkspaceEdit([new TextDocumentEdit(snapshot.DocumentUri, [new TextEdit(whole, before.Text)]) { Version = snapshot.Version }]),
-				title,
+				localization.Format("~TombIDE.Documents.TakeBackDescription", title),
 				saveOpenCleanDocuments: true,
 				CancellationToken.None,
 				keepFailedDocuments: true).ConfigureAwait(true);

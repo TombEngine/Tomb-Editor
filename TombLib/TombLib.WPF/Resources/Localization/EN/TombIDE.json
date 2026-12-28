@@ -477,6 +477,7 @@
 		"SaveFailedCaption": "Cannot save",
 		"SaveFailedPrompt": "{0} could not be saved.\n\n{1}\n\nTry again?",
 		"SaveWithEncodingFailedPrompt": "{0} could not be saved as {1}.\n\n{2}",
+		"TakeBackDescription": "Take back '{0}'",
 		"UnencodableCaption": "Character cannot be saved",
 		"UnencodableGamePrompt": "{0} contains the character {1} (line {2}, column {3}), which Windows-1252 cannot store.\n\nThe game and its compilers read script files as Windows-1252, so the build rejects this character. Cancel keeps the file as it is. Save as UTF-8 with BOM keeps your text, but the build rejects the file until the character is removed.",
 		"UnencodablePrompt": "{0} contains the character {1} (line {2}, column {3}), which {4} cannot store.\n\nCancel keeps the file as it is. Save as UTF-8 with BOM keeps your text.",

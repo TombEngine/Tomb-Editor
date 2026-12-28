@@ -442,6 +442,7 @@ public class StudioScriptEditTests
 		Assert.AreEqual("; mine\r\n" + Strings, typed.Editor.Text);
 		Assert.AreEqual(Strings, ReadFile(studio, "French.txt"), "The text of the user is still not saved.");
 		CollectionAssert.AreEqual(new[] { "French.txt", "Script.txt" }, Kept(studio), "The user is not asked about a file that no tab shows.");
+		Assert.AreEqual("Take back 'Change names'", HistoryOf(studio, "Script.txt").NextUndoDescription, "An undo of it brings the text of the edit again.");
 	});
 
 	[TestMethod]
