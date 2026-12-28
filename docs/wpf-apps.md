@@ -64,7 +64,7 @@ How it is stored is in `docs/tomblib.md`. Rules that follow from it:
   the list. The list holds the instances while the level is open and the numbers of the file in the file, so it stays right without the extension too. A deleted one is `null`, and an undo of the delete brings it back.
   Where the editor puts another instance in the place of a room, a portal or a trigger, it says so (`ExtensionParts.Follow`): turning and mirroring, merging, cutting with a room, and splitting (the data then
   means one of the pieces). A copy, and an object that was cut and
-  pasted, is another one, and so is a trigger that ends up in the new room when a room is split. A wad needs no such list, because an object there is its slot.
+  pasted, is another one, and so is a trigger or a ghost block that ends up in the new room when a room is split. A wad needs no such list, because an object there is its slot.
 - **An extension that does not run** (not installed, turned off, failed) loses nothing: its part is written back byte for byte, but for the numbers in these lists. `MissingExtensionNotice` names it when the level or the destination wad opens, once for each file in
   a run of the program. Nothing warns where the file is not edited: a source wad, a reference level, a wad of a level, a batch build, TombIDE and SoundTool.
 - **Older programs.** Tomb Editor 2.0.2 opens a level with such data only read-only, but its autosave writes backups without the data. WadTool 2.0.2 warns that the wad is of a newer version and saves it without the data when the user
