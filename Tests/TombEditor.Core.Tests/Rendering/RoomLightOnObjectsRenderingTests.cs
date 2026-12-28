@@ -5,6 +5,8 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Lighting;
+using TombLib.LevelData.Engines;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
@@ -13,7 +15,7 @@ using static TestSupport.RenderingTestDevice;
 
 namespace TombEditor.Tests.Rendering;
 
-/// <summary>The light of the room lights on merged static meshes and imported geometry in the lighting view.</summary>
+/// <summary>The light of the room lights on objects in the lighting view.</summary>
 [TestClass]
 public sealed class RoomLightOnObjectsRenderingTests
 {
@@ -90,15 +92,91 @@ public sealed class RoomLightOnObjectsRenderingTests
             if (instance is ImportedGeometryInstance geometry)
                 geometry.LightingModel = ImportedGeometryLightingModel.NoLighting;
             else
-                room.Level.Settings.AutoStaticMeshMerges.Clear();
+                RemoveLights(room);
 
             Assert.IsFalse(HasFade(Draw(surface, renderer, room)));
         }
 
         AssertNoValidationErrors(device);
 
-        static bool HasFade(Picture picture)
-            => MathF.Abs(picture.Left - picture.Right) > 5.0f;
+        static void RemoveLights(Room room)
+        {
+            foreach (LightInstance light in room.Objects.OfType<LightInstance>().ToList())
+                room.RemoveObject(room.Level, light);
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AMoveableHasTheLightOfTheGame(TRVersion.Game version)
+    {
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry()) { FinishesObjectLight = true };
+        using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
+
+        (Room room, PositionBasedObjectInstance instance, LightInstance light) = CreateLevel(version, CreateMoveable);
+        light.IsDynamicallyUsed = true;
+
+        Picture lit = Draw(surface, renderer, room);
+
+        Assert.AreEqual(Expected(version, GameLightAt(instance, isRight: false)), lit.Left, Tolerance);
+        Assert.AreEqual(Expected(version, GameLightAt(instance, isRight: true)), lit.Right, Tolerance);
+
+        light.IsDynamicallyUsed = false;
+        Picture dark = Draw(surface, renderer, room);
+
+        Assert.IsTrue(lit.Right > dark.Right + 5.0f, $"{lit} {dark}");
+        Assert.AreEqual(dark.Left, dark.Right, 1.0f);
+
+        light.IsDynamicallyUsed = true;
+        Assert.IsTrue(dark.Right + 5.0f < Draw(surface, renderer, room).Right);
+        Assert.AreEqual(255.0f * Texel / 255.0f * 0.25f, Draw(surface, renderer, room, isOn: false).Right, Tolerance, "The ambient light alone.");
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    [TestCategory("LevelRendering")]
+#if !WINDOWS
+    [TestCategory("Vulkan")]
+#endif
+    public void AMeshThatTheGameDoesNotLight_LooksTheSameWithTheSwitch()
+    {
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry()) { FinishesObjectLight = true };
+        using var surface = new OffscreenSurface(device, ImageSize, ImageSize, antialias: false);
+
+        // A moveable of TR4 whose colors are in its mesh, with and without a tint of its own, and a static mesh.
+        AssertSame(TRVersion.Game.TR4, CreateMoveable, static mesh => mesh.LightingType = WadMeshLightingType.VertexColors, tint: 1.0f);
+        AssertSame(TRVersion.Game.TR4, CreateMoveable, static mesh => mesh.LightingType = WadMeshLightingType.VertexColors, tint: 0.5f);
+        AssertSame(TRVersion.Game.TombEngine, CreateMoveable, static mesh => mesh.LightingType = WadMeshLightingType.VertexColors, tint: 0.5f);
+        AssertSame(TRVersion.Game.TR4, CreateStatic, static _ => { }, tint: 1.0f);
+
+        (Room room, _, _) = CreateLevel(TRVersion.Game.TombEngine, CreateStatic);
+        Assert.IsTrue(HasFade(Draw(surface, renderer, room)), "TombEngine lights a static mesh with normals.");
+        AssertNoValidationErrors(device);
+
+        void AssertSame(TRVersion.Game version, Func<Level, ImageC, PositionBasedObjectInstance> createObject, Action<WadMesh> change, float tint)
+        {
+            (Room room, PositionBasedObjectInstance instance, _) = CreateLevel(version, createObject);
+
+            change(MeshOf(instance));
+            ((IColorable)instance).Color = new Vector3(tint);
+
+            Picture off = Draw(surface, renderer, room, isOn: false);
+            Picture on = Draw(surface, renderer, room);
+
+            Assert.IsTrue(off.Left > 10.0f);
+            Assert.AreEqual(off.Left, on.Left, 1.0f, $"{version} {instance} {tint}");
+            Assert.AreEqual(off.Right, on.Right, 1.0f, $"{version} {instance} {tint}");
+        }
     }
 
     [TestMethod]
@@ -160,6 +238,32 @@ public sealed class RoomLightOnObjectsRenderingTests
         }
     }
 
+    private static bool HasFade(Picture picture)
+        => MathF.Abs(picture.Left - picture.Right) > 5.0f;
+
+    private static WadMesh MeshOf(PositionBasedObjectInstance instance)
+    {
+        LevelSettings settings = instance.Room.Level.Settings;
+
+        return instance is MoveableInstance moveable
+            ? settings.WadTryGetMoveable(moveable.WadObjectId)!.Bones[0].Mesh
+            : settings.WadTryGetStatic(((StaticInstance)instance).WadObjectId)!.Mesh;
+    }
+
+    // The light that the game gives the middle of a side of a moveable.
+    private static Vector3 GameLightAt(PositionBasedObjectInstance instance, bool isRight)
+    {
+        LightRules rules = instance.Room.Level.Settings.Engine.Lights;
+        WadMesh mesh = MeshOf(instance);
+        var model = new LitModel([new LitModel.Part(mesh, Matrix4x4.Identity, isLitByNormals: true)], Vector3.Zero);
+        var colors = new Vector3[mesh.VertexPositions.Count];
+
+        GameVertexLight.OfMoveable((MoveableInstance)instance, model, new RoomGameLights(instance.Room, rules))!.Calculate(0, colors);
+
+        Vector3[] side = [.. colors.Where((_, vertex) => mesh.VertexPositions[vertex].X > 0.0f == isRight)];
+        return side.Aggregate(Vector3.Zero, (sum, color) => sum + color) / side.Length;
+    }
+
     // A texel with the light of one channel, as the engine draws it.
     private static float Expected(TRVersion.Game version, Vector3 light)
     {
@@ -168,7 +272,8 @@ public sealed class RoomLightOnObjectsRenderingTests
         return 255.0f * version switch
         {
             TRVersion.Game.TR2 => texel * MathF.Min(light.X, 1.0f),
-            TRVersion.Game.TR4 => (texel * MathF.Min(light.X, 1.0f)) + (MathF.Max(light.X - 1.0f, 0.0f) * 64.0f / 255.0f),
+            TRVersion.Game.TR2X => texel * MathF.Min(light.X, 1.5f),
+            TRVersion.Game.TR4 or TRVersion.Game.TR5 => (texel * MathF.Min(light.X, 1.0f)) + (MathF.Max(light.X - 1.0f, 0.0f) * 64.0f / 255.0f),
             _ => texel * light.X
         };
     }
@@ -222,6 +327,9 @@ public sealed class RoomLightOnObjectsRenderingTests
 
     // A quad that fills the picture, over the floor of a room, with a light over its right edge.
     private static (Room Room, PositionBasedObjectInstance Instance, LightInstance Light) CreateLevel(TRVersion.Game version, bool isImported, bool doubleSided = false)
+        => CreateLevel(version, isImported ? (level, image) => CreateImported(level, image, doubleSided) : CreateMergedStatic);
+
+    private static (Room Room, PositionBasedObjectInstance Instance, LightInstance Light) CreateLevel(TRVersion.Game version, Func<Level, ImageC, PositionBasedObjectInstance> createObject)
     {
         Level level = Level.CreateSimpleLevel(version);
         Room room = level.Rooms[0];
@@ -234,7 +342,7 @@ public sealed class RoomLightOnObjectsRenderingTests
         room.Properties.AmbientLight = new Vector3(0.25f);
         room.AddObject(level, light);
 
-        PositionBasedObjectInstance instance = isImported ? CreateImported(level, image, doubleSided) : CreateMergedStatic(level, image);
+        PositionBasedObjectInstance instance = createObject(level, image);
 
         instance.Position = middle;
         room.AddObject(level, instance);
@@ -243,15 +351,42 @@ public sealed class RoomLightOnObjectsRenderingTests
 
     private static StaticInstance CreateMergedStatic(Level level, ImageC image)
     {
-        var item = new WadStatic(new WadStaticId(1)) { Mesh = new WadMesh() };
+        level.Settings.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(1, true, false, false, false, level.Settings));
+        return CreateStatic(level, image);
+    }
+
+    private static StaticInstance CreateStatic(Level level, ImageC image)
+    {
+        var item = new WadStatic(new WadStaticId(1)) { Mesh = CreateQuad(image) };
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TR4 };
+
+        wad.Statics.Add(item.Id, item);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        return new StaticInstance { WadObjectId = item.Id };
+    }
+
+    private static MoveableInstance CreateMoveable(Level level, ImageC image)
+    {
+        var item = new WadMoveable(new WadMoveableId(50));
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TR4 };
+
+        item.Bones.Add(new WadBone { Mesh = CreateQuad(image) });
+        wad.Moveables.Add(item.Id, item);
+        level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        return new MoveableInstance { WadObjectId = item.Id };
+    }
+
+    private static WadMesh CreateQuad(ImageC image)
+    {
+        var mesh = new WadMesh();
 
         foreach ((float x, float z) in new[] { (-HalfSize, HalfSize), (HalfSize, HalfSize), (HalfSize, -HalfSize), (-HalfSize, -HalfSize) })
         {
-            item.Mesh.VertexPositions.Add(new Vector3(x, 0.0f, z));
-            item.Mesh.VertexNormals.Add(Vector3.UnitY);
+            mesh.VertexPositions.Add(new Vector3(x, 0.0f, z));
+            mesh.VertexNormals.Add(Vector3.UnitY);
         }
 
-        item.Mesh.Polys.Add(new WadPolygon
+        mesh.Polys.Add(new WadPolygon
         {
             Shape = WadPolygonShape.Quad,
             Index0 = 0,
@@ -261,11 +396,7 @@ public sealed class RoomLightOnObjectsRenderingTests
             Texture = new TextureArea { Texture = new WadTexture(image), TexCoord0 = Vector2.Zero, TexCoord1 = new Vector2(64, 0), TexCoord2 = new Vector2(64, 64), TexCoord3 = new Vector2(0, 64) }
         });
 
-        var wad = new Wad2 { GameVersion = TRVersion.Game.TR4 };
-        wad.Statics.Add(item.Id, item);
-        level.Settings.Wads.Add(InMemoryWad.Create(wad));
-        level.Settings.AutoStaticMeshMerges.Add(new AutoStaticMeshMergeEntry(1, true, false, false, false, level.Settings));
-        return new StaticInstance { WadObjectId = item.Id };
+        return mesh;
     }
 
     private static ImportedGeometryInstance CreateImported(Level level, ImageC image, bool doubleSided)

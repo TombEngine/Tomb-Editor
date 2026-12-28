@@ -7,6 +7,7 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Utils;
@@ -406,7 +407,7 @@ internal sealed class ObjectRenderer : IDisposable
                             }
 
                             bool isSelected = highlighted is not null && highlighted.Contains(obj);
-                            var light = showsRoomLights && !isSelected ? _roomLit.Get(si, s.Mesh) : null;
+                            var light = showsRoomLights && !isSelected ? _roomLit.Get(si, _geometry.GetLitModel(s)) : null;
 
                             if (light is not null)
                                 mesh = GetLitStatic(si, s.Mesh, light, level.Settings);
@@ -432,6 +433,15 @@ internal sealed class ObjectRenderer : IDisposable
                             EnsureMoveableUploaded(mesh, mv, level.Settings);
 
                             bool isSelected = highlighted is not null && highlighted.Contains(obj);
+                            var litModel = showsRoomLights && !isSelected ? _geometry.GetLitModel(mv, level.Settings) : null;
+
+                            if (litModel is not null && _roomLit.Get(mi, litModel) is { } light)
+                            {
+                                mesh = GetLitMoveable(mi, litModel, light, level.Settings);
+                                AddInstance(mesh.Instances, obj, new InstanceData { Model = Matrix4x4.Transpose(model), Tint = s_litTint });
+                                break;
+                            }
+
                             AddInstance(mesh.Instances, obj, MoveableData(scene, mi, model, isSelected ? selTint : null));
                             break;
                         }
@@ -663,6 +673,23 @@ internal sealed class ObjectRenderer : IDisposable
         return AddLit(instance, light);
     }
 
+    private GpuMesh GetLitMoveable(MoveableInstance instance, LitModel model, RoomLitObjects.ObjectColors light, LevelSettings settings)
+    {
+        if (FindLit(instance, light) is { } known)
+            return known;
+
+        int start = 0;
+        BeginMesh();
+
+        foreach (var part in model.Parts)
+        {
+            AppendWadMesh(part.Mesh, part.Transform, light: new ArraySegment<Vector3>(light.Colors, start, part.Mesh.VertexPositions.Count), brightLight: new BrightRoomLight(settings));
+            start += part.Mesh.VertexPositions.Count;
+        }
+
+        return AddLit(instance, light);
+    }
+
     private GpuMesh GetLitImported(ImportedGeometryInstance instance, ImportedGeometry.Model model, RoomLitObjects.ObjectColors light, LevelSettings settings)
     {
         if (FindLit(instance, light) is { } known)
@@ -698,7 +725,7 @@ internal sealed class ObjectRenderer : IDisposable
         BeginMesh();
 
         foreach (var part in _geometry.GetPose(item, settings))
-            AppendWadMesh(part.Mesh, part.Transform, part.IsSkin || part.Mesh.LightingType == WadMeshLightingType.Normals);
+            AppendWadMesh(part.Mesh, part.Transform, WadSceneGeometry.IsLitByNormals(part));
 
         UploadMesh(mesh, "Moveable:" + item.Id);
     }
@@ -836,7 +863,7 @@ internal sealed class ObjectRenderer : IDisposable
     }
 
     // The light of the vertices, where there is one, replaces their colors.
-    private void AppendWadMesh(WadMesh mesh, Matrix4x4 transform, bool normalLit = false, Vector3[]? light = null, BrightRoomLight brightLight = default)
+    private void AppendWadMesh(WadMesh mesh, Matrix4x4 transform, bool normalLit = false, ArraySegment<Vector3> light = default, BrightRoomLight brightLight = default)
     {
         if (mesh is null)
             return;
@@ -876,7 +903,7 @@ internal sealed class ObjectRenderer : IDisposable
 
             void AddTriangle((int Index, Vector2 Uv) corner0, (int Index, Vector2 Uv) corner1, (int Index, Vector2 Uv) corner2)
             {
-                if (light is not null)
+                if (light.Array is not null)
                 {
                     AddLitTriangle(material, Vertex(corner0), Vertex(corner1), Vertex(corner2), new(light[corner0.Index], light[corner1.Index], light[corner2.Index]), blendMode, brightLight);
                     return;

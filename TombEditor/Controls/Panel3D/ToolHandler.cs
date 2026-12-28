@@ -1,10 +1,7 @@
 #nullable enable
 
 using System;
-using System.Drawing;
 using System.Linq;
-using TombEditor.SectorEditing;
-using TombEditor.Selection;
 using TombEditor.Texturing;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -14,23 +11,11 @@ namespace TombEditor.Controls.Panel3D
 {
     internal partial class Panel3D
     {
+        /// <summary>
+        /// The face that a tool for heights was pressed on. A face between the floor and the ceiling is moved to the nearer of the two.
+        /// </summary>
         private class ToolHandler
         {
-            private readonly Panel3D _parent;
-            private bool[,] _processedSectors = new bool[0, 0];
-            private RoomHeightsSnapshot? _heightsBeforeDrag;
-            private Point _referencePosition;
-            private Point _newPosition;
-
-            private Point GetQuantizedPosition(int x, int y) => new Point((int)(x * _parent.View.DragMouseSensitivity), (int)(y * _parent.View.DragMouseSensitivity));
-
-            // Terrain map resolution must be ALWAYS POWER OF 2 PLUS 1 - this is the requirement of diamond square algorithm.
-            public float[,] RandomHeightMap;
-
-            public bool Engaged { get; private set; }
-            public bool Dragged { get; private set; }
-            public bool PositionDiffers(int x, int y) => _newPosition != GetQuantizedPosition(x, y);
-
             public PickingResultSector ReferencePicking { get; private set; }
             public Room ReferenceRoom { get; private set; }
             public Sector ReferenceSector => ReferenceRoom.GetSectorTry(ReferencePicking.Pos.X, ReferencePicking.Pos.Y);
@@ -122,78 +107,11 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            public ToolHandler(Panel3D parent)
+            public ToolHandler(PickingResultSector picking, Room room)
             {
-                _parent = parent;
-            }
-
-            private void GenerateNewTerrain()
-            {
-                // Algorithm used here is naive Diamond-Square, which should be enough for low-res TR geometry.
-
-                int s = RandomHeightMap.GetLength(0) - 1;
-
-                if ((s & s - 1) != 0)
-                    throw new Exception("Wrong heightmap size defined for Diamond-Square algorithm. Must be power of 2.");
-
-                float range = 1.0f;
-                float rough = 0.9f;
-                float average = 0.0f;
-
-                Random rndValue = new Random();
-                Array.Clear(RandomHeightMap, 0, RandomHeightMap.Length);
-
-                // While the side length is greater than 1
-                for (int sideLength = s; sideLength > 1; sideLength /= 2)
-                {
-                    int halfSide = sideLength / 2;
-
-                    // Run Diamond Step
-                    for (int x = 0; x < s; x += sideLength)
-                        for (int y = 0; y < s; y += sideLength)
-                        {
-                            // Get the average of the corners
-                            average = RandomHeightMap[x, y];
-                            average += RandomHeightMap[x + sideLength, y];
-                            average += RandomHeightMap[x, y + sideLength];
-                            average += RandomHeightMap[x + sideLength, y + sideLength];
-                            average /= 4.0f;
-
-                            // Offset by a random value
-                            average += ((float)rndValue.NextDouble() - 0.5f) * (2.0f * range);
-                            RandomHeightMap[x + halfSide, y + halfSide] = average;
-                        }
-
-                    // Run Square Step
-                    for (int x = 0; x < s; x += halfSide)
-                        for (int y = (x + halfSide) % sideLength; y < s; y += sideLength)
-                        {
-                            // Get the average of the corners
-                            average = RandomHeightMap[(x - halfSide + s) % s, y];
-                            average += RandomHeightMap[(x + halfSide) % s, y];
-                            average += RandomHeightMap[x, (y + halfSide) % s];
-                            average += RandomHeightMap[x, (y - halfSide + s) % s];
-                            average /= 4.0f;
-
-                            // Offset by a random value
-                            average += ((float)rndValue.NextDouble() - 0.5f) * (2.0f * range);
-
-                            // Set the height value to be the calculated average
-                            RandomHeightMap[x, y] = average + range;
-
-                            // Set the height on the opposite edge if this is an edge piece
-                            if (x == 0)
-                                RandomHeightMap[s, y] = average;
-                            if (y == 0)
-                                RandomHeightMap[x, s] = average;
-                        }
-
-                    // Lower the random value range
-                    range -= range * 0.5f * rough;
-                }
-
-                // Hacky postprocess first point to be in sync during scaling operations
-                RandomHeightMap[0, 0] = (RandomHeightMap[0, 1] + RandomHeightMap[1, 0]) / 2.0f;
+                ReferencePicking = picking;
+                ReferenceRoom = room;
+                RelocatePicking();
             }
 
             private void RelocatePicking()
@@ -300,98 +218,10 @@ namespace TombEditor.Controls.Panel3D
                 }
             }
 
-            public void Engage(int refX, int refY, PickingResultSector refPicking, bool relocatePicking = true, Room? refRoom = null)
-            {
-                if (!Engaged)
-                {
-                    Engaged = true;
-                    _referencePosition = new Point((int)(refX * _parent.View.DragMouseSensitivity), (int)(refY * _parent.View.DragMouseSensitivity));
-                    _newPosition = _referencePosition;
-                    ReferencePicking = refPicking;
-                    ReferenceRoom = refRoom ?? _parent._selection.Value.Room!;
-
-                    // Relocate picking may be not needed for texture operations (e.g. wall 4x4 painting)
-                    if (relocatePicking)
-                        RelocatePicking();
-
-                    // Initialize data structures
-                    _processedSectors = new bool[ReferenceRoom.NumXSectors, ReferenceRoom.NumZSectors];
-                    _heightsBeforeDrag = new RoomHeightsSnapshot(ReferenceRoom);
-
-                    int randomHeightMapSize = 1;
-                    while (randomHeightMapSize < Math.Max(ReferenceRoom.NumXSectors, ReferenceRoom.NumZSectors))
-                        randomHeightMapSize *= 2; // Find random height map that is a power of two plus.
-                    ++randomHeightMapSize;
-                    RandomHeightMap = new float[randomHeightMapSize, randomHeightMapSize];
-
-                    if (_parent._modes.Tool.Tool == EditorToolType.Terrain)
-                        GenerateNewTerrain();
-                }
-            }
-
-            public void Disengage()
-            {
-                if (Engaged)
-                {
-                    Engaged = false;
-                    Dragged = false;
-                    _parent._selection.Value.HighlightSectors(SectorSelection.None);
-                    _parent.InvalidateRoom(ReferenceRoom);
-                }
-            }
-
-            /// <summary>Ends a drag whose level was closed, and lets go of its room.</summary>
-            public void ForgetRoom()
-            {
-                Engaged = false;
-                Dragged = false;
-                ReferencePicking = null!;
-                ReferenceRoom = null!;
-                _heightsBeforeDrag = null;
-            }
-
-            public bool Process(int x, int y)
-            {
-                SectorSelection sectors = _parent._selection.Value.Sectors;
-
-                if ((sectors.Valid && sectors.Region.Contains(x, y) || sectors.Empty) && !_processedSectors[x, y])
-                {
-                    _processedSectors[x, y] = true;
-                    return true;
-                }
-                else
-                    return false;
-            }
-
-            public Point? UpdateDragState(int newX, int newY, bool relative, bool highlightSelection = true)
-            {
-                var newPosition = GetQuantizedPosition(newX, newY);
-
-                if (newPosition != _newPosition)
-                {
-                    Point delta;
-                    if (relative)
-                        delta = new Point(Math.Sign(_newPosition.X - newPosition.X), Math.Sign(_newPosition.Y - newPosition.Y));
-                    else
-                        delta = new Point(_referencePosition.X - newPosition.X, _referencePosition.Y - newPosition.Y);
-                    _newPosition = newPosition;
-                    Dragged = true;
-                    if (highlightSelection)
-                    {
-                        ISelectionService selection = _parent._selection.Value;
-
-                        selection.HighlightSectors(selection.Sectors);
-                    }
-
-                    _parent.InvalidateRoom(ReferenceRoom);
-                    return delta;
-                }
-                else
-                    return null;
-            }
-
-            public void DiscardEditedGeometry()
-                => _heightsBeforeDrag?.Restore();
+            /// <summary>
+            /// Gets whether the pressed face belongs to the floor instead of the ceiling. The middle of a wall counts to the nearer of the two.
+            /// </summary>
+            public bool BelongsToFloor => ReferencePicking.BelongsToFloor;
         }
     }
 }

@@ -84,7 +84,7 @@ internal partial class Panel3D
     // The view stays while levels come and go. A room, or the menu of an object, would keep the closed level with all of its wads and textures in memory.
     private void ForgetClosedLevel()
     {
-        _toolHandler.ForgetRoom();
+        _gesture = null;
         _brushCursorPosition = null;
         _brushCursorRoom = null;
 
@@ -197,7 +197,7 @@ internal partial class Panel3D
 
             // Reset tool handler state
             if (_modes.Tool.Tool != EditorToolType.PortalDigger)
-                _toolHandler.Disengage();
+                ChangeToolOfGesture();
         }
 
         RedrawLevel();
@@ -225,13 +225,13 @@ internal partial class Panel3D
         _brushWheelRemainder = 0;
 
         // Reset tool handler state
-        _toolHandler.Disengage();
+        ChangeToolOfGesture();
         RedrawLevel();
     }
 
     private void OnToolChanged()
     {
-        _toolHandler.Disengage();
+        ChangeToolOfGesture();
         RedrawLevel();
     }
 

@@ -43,7 +43,7 @@ TR3 in TRX expands 5 bits as `(c<<3)|(c>>2)`, so it is up to about 3% brighter t
 
 ## (b) Differences, most noticeable first
 
-**1. Objects show no lights of the room. Proven. Size L (M for a first step), risk medium.**
+**1. Objects show no lights of the room. Proven. Repaired after this check, with "Show room lights on objects" on (`LightRules.ObjectLighting`; [feature-proposals.md](../feature-proposals.md), 11).**
 - Preview: `TombEditor.Core/Rendering/ObjectRenderer.cs:219-284`. Moveables get the room ambient only; statics and imported geometry get a tint. A static that the compiler merges into the room is drawn as an ordinary static.
 - Engines: TR4 `tomb4-legacy/TOMB4/specific/lighting.cpp:432` (all lights of the room); TombEngine `RendererFrame.cpp:668` (best 8 lights, neighbor rooms too); TRX TR1/2 brightest light only (`lights/tr12.c`); TR3 sun plus brightest bulb.
 - Tried to refute: ordinary statics in TR4 really get no room lights (`output.cpp:388-420`), so the preview is right for them.

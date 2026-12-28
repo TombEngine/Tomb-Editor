@@ -92,6 +92,40 @@ public class TextRendererTests
     }
 
     [TestMethod]
+    [DataRow(200, 100, false)]
+    [DataRow(-30, -20, false)]
+    [DataRow(200, 100, true)]
+    [DataRow(-30, -20, true)]
+    public void ALabelThatStaysInViewIsMovedInsideAsAWhole(int x, int y, bool isInWorld)
+    {
+        using var device = CreateDevice();
+        using var surface = new OffscreenSurface(device, 256, 128);
+        using var renderer = new TextRenderer(device);
+
+        int CountPixels(Vector2 place, bool staysInView)
+        {
+            var view = Matrix4x4.CreateOrthographicOffCenter(0.0f, surface.Width, surface.Height, 0.0f, -1.0f, 1.0f);
+            TextLabel label = isInWorld
+                ? TextLabel.World("Local offset", new Vector3(place, 0.0f), Vector4.One, true, Vector2.Zero, staysInView: staysInView)
+                : TextLabel.Screen("Local offset", place, Vector4.One, true, Vector2.Zero, staysInView);
+
+            byte[] pixels = surface.Draw(Vector4.Zero, commands =>
+            {
+                renderer.Render(commands, renderer.PrepareVisible([label], view, surface.Width, surface.Height), view, surface.Width, surface.Height);
+            });
+
+            return Enumerable.Range(0, pixels.Length / 4).Count(index => pixels[(index * 4) + 3] > 0);
+        }
+
+        int whole = CountPixels(new Vector2(20.0f), false);
+
+        Assert.IsTrue(whole > 0);
+        Assert.IsTrue(CountPixels(new Vector2(x, y), false) < whole, "The edge cuts off this place.");
+        Assert.AreEqual(whole, CountPixels(new Vector2(x, y), true));
+        AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
     public void LineEndingsKeepBlankLinesAndTabsAlignedAcrossPlatforms()
     {
         using var device = CreateDevice();

@@ -85,14 +85,14 @@ public class LevelChecksTests
         Assert.AreEqual(new VectorInt2(4, 1), findings[1].Sector);
     }
 
+    // Older versions left such a portal behind when they enlarged a room, so the levels of users have some.
     [TestMethod]
-    public void AWallPortalThatAResizeLeftInsideItsRoomIsAnErrorOfThatRoom()
+    public void AWallPortalInsideItsRoomIsAnErrorOfThatRoom()
     {
-        LevelBuilder builder = Connected(out RoomBuilder first, out _);
-        Level level = builder.Build();
-        first.Room.Resize(level, new RectangleInt2(0, 0, first.Room.NumXSectors + 1, first.Room.NumZSectors - 1));
+        LevelBuilder builder = Rooms(out RoomBuilder first, out RoomBuilder second);
+        first.Room.AddObjectAndSingularPortal(builder.Level, new PortalInstance(new RectangleInt2(4, 1, 4, 3), PortalDirection.WallPositiveX, second.Room));
 
-        LevelFinding finding = new PortalCheck().Run(level).First(finding => finding.Room == first.Room);
+        LevelFinding finding = new PortalCheck().Run(builder.Build()).First(finding => finding.Room == first.Room);
 
         Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
         StringAssert.Contains(finding.Message, "stands inside the room, not at its east wall");

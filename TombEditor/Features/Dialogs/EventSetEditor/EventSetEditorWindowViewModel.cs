@@ -44,6 +44,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         // The state at open, restored by a Cancel and by the one undo step that an OK close pushes.
         private readonly EventSetsSnapshot _undoSnapshot;
+        private readonly bool _wasSavedAtOpen;
+
+        // The change number of the level for as long as only this window changed it.
+        private int _ownChangeNumber;
 
         // The editor is modeless and works on copies of the event sets, so undo and redo wait until it is closed.
         private IDisposable? _undoBlock;
@@ -113,6 +117,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             TreeRoots.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasTreeNodes));
 
             _undoSnapshot = EventSetsSnapshot.Capture(level.Level);
+            _wasSavedAtOpen = !level.HasUnsavedChanges;
+            _ownChangeNumber = level.ChangeNumber;
 
             BuildTree();
 
@@ -760,7 +766,17 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private void UpdateVolume()
         {
             if (_instance?.Room != null)
-                _level.AnnounceVolumeChange(_instance);
+                ChangeLevel(() => _level.AnnounceVolumeChange(_instance));
+        }
+
+        private void ChangeLevel(Action change)
+        {
+            bool isOnlyOwn = _level.ChangeNumber == _ownChangeNumber;
+
+            change();
+
+            if (isOnlyOwn)
+                _ownChangeNumber = _level.ChangeNumber;
         }
 
         // Commands.
@@ -833,7 +849,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         return;
 
                     foreach (var set in setsInFolder)
-                        _level.Delete(set);
+                        ChangeLevel(() => _level.Delete(set));
                 }
 
                 // The tree view selects its first row when the selected one goes, and a selected set is given to the volume.
@@ -853,7 +869,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var toDelete = node.Set!;
             var nextSet = FindAdjacentSet(node);
 
-            _level.Delete(toDelete);
+            ChangeLevel(() => _level.Delete(toDelete));
             BuildTree();
 
             SelectedSet = nextSet != null && _usedList.Contains(nextSet) ? nextSet : FirstAvailableSet();
@@ -930,23 +946,27 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             {
                 Cancelled = true;
 
-                // Announced only when there was something to take back: the announcement marks the level as changed.
+                // Announced only when there was something to take back.
                 bool isUnchanged = _undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_level.Level));
 
                 RestoreState();
 
-                if (isUnchanged)
-                    return;
-            }
-            else
-            {
-                // The tree shows the sets of a folder together, which can be another order than the one of the level. That alone is no change.
-                if (!_undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_level.Level)))
-                    SyncFoldersFromTree();
+                if (!isUnchanged)
+                    ChangeLevel(_level.AnnounceEventSetsChange);
 
-                // One undo step per session, and none if the session changed nothing.
-                _level.PushChanges(_undoSnapshot);
+                // All is as it was when the window opened, so a level without other changes is still the saved one.
+                if (_wasSavedAtOpen && _level.HasUnsavedChanges && _level.ChangeNumber == _ownChangeNumber)
+                    _level.MarkSaved();
+
+                return;
             }
+
+            // The tree shows the sets of a folder together, which can be another order than the one of the level. That alone is no change.
+            if (!_undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_level.Level)))
+                SyncFoldersFromTree();
+
+            // One undo step per session, and none if the session changed nothing.
+            _level.PushChanges(_undoSnapshot);
             _level.AnnounceEventSetsChange();
         }
 
@@ -959,7 +979,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
 
             foreach (var volume in _undoSnapshot.RestoreVolumes(_level.Level).Where(static volume => volume.Room is not null))
-                _level.AnnounceVolumeChange(volume);
+                ChangeLevel(() => _level.AnnounceVolumeChange(volume));
         }
 
         private void RefreshCommandStates()

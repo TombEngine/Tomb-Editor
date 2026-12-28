@@ -195,11 +195,6 @@ namespace TombEditor.Controls.Panel3D
         private Point _lastMousePosition;
         private Point _startMousePosition;
         private bool _objectPlaced = false;
-        private bool _doSectorSelection;
-        // The Ctrl+Shift drag that adds sectors to the selection or takes them out; null for a drag that selects a new rectangle.
-        private SectorRegionDrag? _sectorRegionDrag;
-        // The press that began a sector selection, which selects the picked half of a split sector until it turns into a drag.
-        private SectorClick? _sectorClick;
         private bool _noSelectionConfirm;
         private Gizmo? _gizmo;
         // The settings that the view reads for each frame.
@@ -211,10 +206,7 @@ namespace TombEditor.Controls.Panel3D
         // right-click branches (object / sector / selected geometry) now
         // use the WPF menus under TombEditor.Features.ContextMenus.
         private System.Windows.Controls.ContextMenu? _currentWpfContextMenu;
-        private ToolHandler _toolHandler;
         private readonly MovementTimer _movementTimer;
-        private bool _dragObjectPicked = false;
-        private bool _dragObjectMoved = false;
         private HighlightedObjects _highlightedObjects = HighlightedObjects.Create(null);
 
         // Picking bounds for service objects.
@@ -301,7 +293,6 @@ namespace TombEditor.Controls.Panel3D
 
             _viewProjection = Matrix4x4.Identity;
 
-            _toolHandler = new ToolHandler(this);
             _movementTimer = new MovementTimer(MoveTimer_Tick);
 
             _flyModeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1) };

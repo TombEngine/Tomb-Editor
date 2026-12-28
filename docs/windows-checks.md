@@ -1894,3 +1894,6 @@ direction turned around, for the light and the bump maps on them.
 8. Lighting mode with "Show room lights on objects" in the View menu on (it is off at first): imported geometry with "Calculate from room lights" and a merged static mesh are
    brighter near a light and dark away from it. Drag the light: they follow, a little later in a large room, and the view stays smooth. A selected object has the color of the
    selection. Off: they look as before. Build the level and compare with the game, once for TR4 and once for Tomb Engine. The switch survives a restart.
+   The same with Lara and other moveables beside colored lights, a sun, a spotlight and a shadow bulb, in TR4, TR5, Tomb Engine and in TRX levels of TR1 to TR3: the colors, the bright side and
+   the strength are about those of the game. In TR3 they get darker than without the switch, as in TRX. In Tomb Engine a light in the next room reaches them too, and static meshes that are lit
+   by normals. Drag one of the moveables: its light follows.
