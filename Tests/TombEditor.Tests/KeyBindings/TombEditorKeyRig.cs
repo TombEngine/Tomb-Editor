@@ -3,6 +3,7 @@ using Nickelony.Toolkit.KeyBindings;
 using System.IO;
 using System.Windows;
 using TombEditor.Commands;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 
@@ -19,12 +20,17 @@ internal sealed class TombEditorKeyRig : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-key-rig-" + Guid.NewGuid().ToString("N"));
 
-    private TombEditorKeyRig(KeyboardLayout layout, string? initialFile, bool shared)
+    private TombEditorKeyRig(KeyboardLayout layout, string? initialFile, bool shared, ExtensionCommands? extensions)
     {
         Host = new CommandHost();
         Focus = new TombEditorEditingFocus(() => FocusedElement);
 
-        WorkbenchKeyBinding[] declarations = [.. new TombEditorKeyContributor(() => layout).CreateKeyBindings(PrimaryModifierProfile.Windows)];
+        var editorKeys = new TombEditorKeyContributor(() => layout);
+        WorkbenchKeyBinding[] declarations =
+        [
+            .. editorKeys.CreateKeyBindings(PrimaryModifierProfile.Windows),
+            .. new ExtensionKeyContributor(extensions ?? new([]), [editorKeys], EditorKeyMap.CanBeCommandKey).CreateKeyBindings(PrimaryModifierProfile.Windows)
+        ];
 
         string file = Path.Combine(_folder, "TombEditorKeyBindings.json");
 
@@ -64,9 +70,10 @@ internal sealed class TombEditorKeyRig : IDisposable
     /// <param name="layout">The layout whose default keys are declared.</param>
     /// <param name="initialFile">The text of the file of the keys that the key bindings read, or <see langword="null"/> for no file.</param>
     /// <param name="shared"><see langword="true"/> for the store that several instances share (the store of the editor), <see langword="false"/> for the plain store of the Toolkit.</param>
+    /// <param name="extensions">The commands of extensions that have keys besides, or <see langword="null"/> for none.</param>
     /// <returns>The rig.</returns>
-    public static TombEditorKeyRig Create(KeyboardLayout layout = KeyboardLayout.Qwerty, string? initialFile = null, bool shared = false)
-        => new(layout, initialFile, shared);
+    public static TombEditorKeyRig Create(KeyboardLayout layout = KeyboardLayout.Qwerty, string? initialFile = null, bool shared = false, ExtensionCommands? extensions = null)
+        => new(layout, initialFile, shared, extensions);
 
     /// <summary>Counts the runs of a command.</summary>
     /// <param name="commandName">The command.</param>

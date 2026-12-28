@@ -51,6 +51,7 @@
     <Compile Include="../Shared/LayoutFit.cs" Link="Shared/LayoutFit.cs" />
     <Compile Include="../Shared/SmallestSizeKit.cs" Link="Shared/SmallestSizeKit.cs" />
     <Compile Include="../Shared/ShownContent.cs" Link="Shared/ShownContent.cs" />
+    <Compile Include="../Shared/LongCommand.cs" Link="Shared/LongCommand.cs" />
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
   </ItemGroup>
 

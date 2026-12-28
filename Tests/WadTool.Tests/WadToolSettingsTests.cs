@@ -113,7 +113,7 @@ public class WadToolSettingsTests
     public void EverySettingChangesExactlyTheConfigurationPropertiesOfItsOwnAndComesBack()
     {
         var defaultConfiguration = new Configuration();
-        var properties = typeof(WadToolSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static property => property.Name != nameof(WadToolSettings.RecentFiles)).ToList();
+        var properties = typeof(WadToolSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static property => !WadToolSettingsChanges.WithoutConfiguration.Contains(property.Name)).ToList();
 
         Assert.IsTrue(properties.Count >= 60);
 
@@ -764,7 +764,7 @@ public class WadToolSettingsTests
     {
         var baseline = new WadToolSettings();
 
-        foreach (var (property, index) in typeof(WadToolSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static property => property.Name != nameof(WadToolSettings.RecentFiles)).Select((property, index) => (property, index)))
+        foreach (var (property, index) in typeof(WadToolSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static property => !WadToolSettingsChanges.WithoutConfiguration.Contains(property.Name)).Select((property, index) => (property, index)))
         {
             var edited = WithNonDefault(baseline, property, index);
             var result = WadToolSettingsChanges.Apply(baseline, edited, baseline);
@@ -1311,10 +1311,15 @@ public class WadToolSettingsTests
     {
         var settings = new WadToolSettings();
 
-        foreach (var (property, index) in typeof(WadToolSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static property => property.Name != nameof(WadToolSettings.RecentFiles)).Select((property, index) => (property, index)))
+        foreach (var (property, index) in typeof(WadToolSettings).GetProperties(BindingFlags.Public | BindingFlags.Instance).Where(static property => !WadToolSettingsChanges.WithoutConfiguration.Contains(property.Name)).Select((property, index) => (property, index)))
             settings = WithNonDefault(settings, property, index);
 
-        return settings with { RecentFiles = Entries("x.wad2", "y.wad2") };
+        return settings with
+        {
+            RecentFiles = Entries("x.wad2", "y.wad2"),
+            ExtensionsTurnedOn = ["someone.first", "someone.second"],
+            ExtensionOptions = new Dictionary<string, string> { ["someone.first/size"] = "7" }
+        };
     }
 
     private static IReadOnlyDictionary<string, WadToolWindowPlacement> With(IReadOnlyDictionary<string, WadToolWindowPlacement> windows, string key, WadToolWindowPlacement placement)
@@ -1324,7 +1329,7 @@ public class WadToolSettingsTests
         return copy;
     }
 
-    // The names of the settings in which two documents differ; a window entry or the list of recent files is one name each.
+    // The names of the settings in which two documents differ; a window entry and each list is one name.
     private static string[] SettingsDifferences(WadToolSettings first, WadToolSettings second)
     {
         var names = new List<string>();
@@ -1350,6 +1355,18 @@ public class WadToolSettingsTests
 
                 case nameof(WadToolSettings.RecentFiles):
                     if (!((IReadOnlyList<RecentFileEntry>)a!).SequenceEqual((IReadOnlyList<RecentFileEntry>)b!))
+                        names.Add(property.Name);
+
+                    break;
+
+                case nameof(WadToolSettings.ExtensionsTurnedOn):
+                    if (!first.ExtensionsTurnedOn.SequenceEqual(second.ExtensionsTurnedOn))
+                        names.Add(property.Name);
+
+                    break;
+
+                case nameof(WadToolSettings.ExtensionOptions):
+                    if (!first.ExtensionOptions.OrderBy(static option => option.Key).SequenceEqual(second.ExtensionOptions.OrderBy(static option => option.Key)))
                         names.Add(property.Name);
 
                     break;

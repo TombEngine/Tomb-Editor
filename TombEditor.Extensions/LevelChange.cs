@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using System.Numerics;
+using TombLib.Extensions;
+
+namespace TombEditor.Extensions;
+
+/// <summary>
+/// One change of a level. A later version can add some.
+/// </summary>
+public abstract record LevelChange
+{
+    private protected LevelChange()
+    { }
+}
+
+/// <summary>
+/// The values that an object gets. What is <see langword="null"/> stays as it is, or as the editor makes a new object. A value that the kind of the object or the engine of the level does not have is refused, unless the
+/// object shows it already.
+/// </summary>
+public abstract record ObjectChange : LevelChange
+{
+    private protected ObjectChange()
+    { }
+
+    /// <summary>Gets the turn around the upright axis in degrees.</summary>
+    public float? RotationY { get; init; }
+
+    /// <summary>Gets the tilt up and down in degrees. It is from -90 to 90 for a light, a flyby camera and an imported geometry.</summary>
+    public float? RotationX { get; init; }
+
+    /// <summary>Gets the tilt to the side in degrees.</summary>
+    public float? Roll { get; init; }
+
+    /// <summary>Gets the scale, where 1 is the size of the model. A sphere volume is 128 units large at 1.</summary>
+    public float? Scale { get; init; }
+
+    /// <summary>Gets the size of a box volume in units.</summary>
+    public Vector3? Size { get; init; }
+
+    /// <summary>Gets red, green and blue, where 1 is the usual brightness and 2 the highest.</summary>
+    public Vector3? Color { get; init; }
+
+    /// <summary>Gets the slot that a moveable or a static mesh shows. It is of the kind of the object, and a wad of the level has it.</summary>
+    public WadSlot? Slot { get; init; }
+
+    /// <summary>Gets the OCB.</summary>
+    public int? Ocb { get; init; }
+
+    /// <summary>Gets the name for Lua scripts, which no other object may have. An empty text removes it.</summary>
+    public string? LuaName { get; init; }
+
+    /// <summary>Gets the text of a memo.</summary>
+    public string? Text { get; init; }
+
+    /// <summary>Gets the number of the sound that a sound source plays. The sound catalogs of the level need not have it.</summary>
+    public int? Sound { get; init; }
+}
+
+/// <summary>
+/// Changes an object. Triggers, portals and ghost blocks cannot be changed.
+/// </summary>
+/// <param name="Object">The object.</param>
+public sealed record ChangeObject(ObjectId Object) : ObjectChange
+{
+    /// <summary>Gets the room that the object goes to. It keeps its place in the level, unless <see cref="Position"/> gives another one.</summary>
+    public RoomId? Room { get; init; }
+
+    /// <summary>Gets the place in the level, in units. It does not change the room, also when it is outside of it.</summary>
+    public Vector3? Position { get; init; }
+}
+
+/// <summary>
+/// Adds an object. In an engine whose objects have script numbers or names, it gets one as every new object does.
+/// </summary>
+/// <param name="Kind">The kind: a moveable or a static mesh, which need a <see cref="ObjectChange.Slot"/>, or a light, a camera, a sink, a sound source, a volume or a memo.</param>
+/// <param name="Room">The room.</param>
+/// <param name="Position">The place in the level, in units.</param>
+public sealed record AddObject(LevelObjectKind Kind, RoomId Room, Vector3 Position) : ObjectChange
+{
+    /// <summary>
+    /// Gets the type of a light (<c>Point</c>, <c>Shadow</c>, <c>Spot</c>, <c>Effect</c>, <c>Sun</c> or <c>FogBulb</c>) or the shape of a volume (<c>Box</c> or <c>Sphere</c>). Without it, the light is a
+    /// <c>Point</c> and the volume a <c>Box</c>.
+    /// </summary>
+    public string? Type { get; init; }
+}
+
+/// <summary>
+/// Deletes an object and the triggers that point at it. Triggers, portals and ghost blocks cannot be deleted.
+/// </summary>
+/// <param name="Object">The object.</param>
+public sealed record DeleteObject(ObjectId Object) : LevelChange;
+
+/// <summary>
+/// Changes the properties of a room. What is <see langword="null"/> stays as it is.
+/// </summary>
+/// <param name="Room">The room.</param>
+public sealed record ChangeRoom(RoomId Room) : LevelChange
+{
+    /// <summary>Gets the name.</summary>
+    public string? Name { get; init; }
+
+    /// <summary>Gets the tags, which replace the ones that the room has. Each is one word, which is stored in lower case.</summary>
+    public IReadOnlyList<string>? Tags { get; init; }
+}

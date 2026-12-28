@@ -90,7 +90,7 @@ Counts below are from grep over TombLib, TombEditor and Tests, excluding `.claud
 | Diagonal wall | RoomExtensionMethods.cs:827-1000 (`startMinY/endMinY` and the `IsAnyWall` variants) | step-half heights per end |
 | Cardinal walls | RoomExtensionMethods.cs 127-166, 323-361, 519-557, 715-753 | replace the "apex at both ends" blocks with an edge-aware accessor (net code removal) |
 | Sector ops | Sector.cs `Transform` (333-536), `FixHeight` (545-593), triangle normals/slopes (596-743) | rotate the values; clamp; per-triangle planes |
-| Editing | SectorHeights.cs, EditorActions.cs:124-380 (arrows), 2788-3090 (set/clear split), ToolHandler.cs:40-130 | route to a half (section 8) |
+| Editing | SectorHeights.cs, EditorActions.cs:124-380 (arrows), 2788-3090 (set/clear split), `SectorHalf.IsOnStepHalf` | route to a half (section 8) |
 | TEN compiler | Compilers/TombEngine/FloorData.cs:378-604; portal planes TombEngine/Rooms.cs:1471-1510 | explicit per-triangle planes |
 | Classic compiler | Compilers/FloorData.cs:815-1121; portal planes Compilers/Rooms.cs:1602-1630 | encode a constant step, warn otherwise |
 | Pathfinding | Compilers/Pathfinding/PathfindingGenerator.cs:405-450 (`GetHeight`, shared by classic and TEN) and 532 (`IsSteep`) | read heights per triangle (unverified how deep) |
@@ -260,7 +260,7 @@ What exists today:
 - Arrows: clicking inside the selection cycles edge arrows N->E->S->W->whole face; Ctrl+click cycles corners NW->NE->SE->SW->whole face (Panel3DMouseUp.cs:44-75).
   - `EditSectorGeometry` (EditorActions.cs:124-380) turns the arrow into corners.
   - For split floors and ceilings it currently **skips edge arrows** (345-346) and limits corner arrows (350-361).
-- Mouse drag in 3D picks the half from the clicked face: `ReferenceIsOppositeDiagonalStep` (ToolHandler.cs:41-125) maps Floor or Floor_Triangle2 and the side walls to "step half".
+- Mouse drag in 3D picks the half from the clicked face: `SectorHalf.IsOnStepHalf`, which `GrabbedFace` asks, maps Floor or Floor_Triangle2 and the side walls to "step half".
 - Ghost blocks have per-corner control cubes. They are picked in Panel3DPicking.cs:140-172 (`SelectedCorner`, GhostBlockInstance.cs:13) and moved with the gizmo (Gizmo.cs:155-201).
 
 Proposal (no new keys):

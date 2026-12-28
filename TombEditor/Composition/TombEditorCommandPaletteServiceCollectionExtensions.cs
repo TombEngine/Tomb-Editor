@@ -7,6 +7,7 @@ using TombEditor.Features.CommandPalette;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Palette;
 using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Composition;
@@ -39,7 +40,7 @@ public static class TombEditorCommandPaletteServiceCollectionExtensions
 
             host.GetShortcutText = id => shortcuts[id];
 
-            return new CommandPaletteLauncher(host);
+            return new CommandPaletteLauncher(host, provider.GetRequiredService<ExtensionIcons>());
         });
 
         return services;

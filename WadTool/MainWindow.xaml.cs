@@ -12,16 +12,19 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
+using TombLib.Extensions;
 using TombLib.Icons;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.Workbench.Wpf.Commands;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Controls.Rendering;
 using TombLib.WPF.CustomControls;
 using WadTool.Commands;
 using WadTool.Controls;
 using WadTool.Documents;
+using WadTool.Extensions;
 using WadTool.Features.Main;
 using WadTool.Notifications;
 using WadTool.Operations;
@@ -56,6 +59,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
     private readonly ContextMenu _contextMenuMoveableItem;
     private readonly ContextMenu _contextMenuStatics;
+    private readonly ContextMenu? _contextMenuSpriteSequences;
 
 
     public MainWindow(
@@ -70,6 +74,7 @@ public partial class MainWindow : Window, IWadToolWindow
         WadToolCommandBindings commands,
         HostCommandTitles titles,
         ShortcutTexts shortcuts,
+        ExtensionsMenu extensions,
         IPreviewPanelFactory previewFactory)
     {
         _workspace = workspace;
@@ -89,6 +94,7 @@ public partial class MainWindow : Window, IWadToolWindow
         InitializeComponent();
         _viewModel = new MainWindowViewModel();
         DataContext = _viewModel;
+        extensions.Fill(extensionsMenu, id => commands[id]);
 
         // Only show debug menu when a debugger is attached.
         debugMenu.Visibility = Debugger.IsAttached ? Visibility.Visible : Visibility.Collapsed;
@@ -110,8 +116,13 @@ public partial class MainWindow : Window, IWadToolWindow
         _treeSourceWad.SelectedWadObjectIdsChanged += treeSourceWad_SelectedWadObjectIdsChanged;
         _treeSourceWad.DoubleClick += treeSourceWad_DoubleClick;
 
-        _contextMenuMoveableItem = BuildMoveableContextMenu();
-        _contextMenuStatics = BuildStaticsContextMenu();
+        _contextMenuMoveableItem = AddExtensions(BuildMoveableContextMenu(), WadMenus.DestinationMoveable)!;
+        _contextMenuStatics = AddExtensions(BuildStaticsContextMenu(), WadMenus.DestinationStatic)!;
+        _contextMenuSpriteSequences = AddExtensions(null, WadMenus.DestinationSpriteSequence);
+        _treeSourceWad.ContextMenu = AddExtensions(null, WadMenus.Source);
+
+        ContextMenu? AddExtensions(ContextMenu? menu, ContextMenuPlace place)
+            => extensions.AddTo(menu, place, id => commands[id]);
 
         _messenger.Register<MainWindow, WadSessionChangedMessage>(this, static (window, message) => window.OnWadSessionChanged(message));
         _messenger.Register<MainWindow, WadChangedMessage>(this, static (window, message) => window.OnWadChanged(message));

@@ -17,6 +17,7 @@ using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -108,6 +109,9 @@ internal static class Program
         try
         {
             var startup = ParseArguments(args);
+            var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(provider);
+            extensions.Start(args);
+
             var mainWindow = provider.GetRequiredService<MainWindow>();
 
             // An update that another tool runs asks WadTool to save and close. The slot stays taken until the process ends.
@@ -119,12 +123,14 @@ internal static class Program
 
                 // The keys load without blocking the window; a failure is logged and the menus and buttons work.
                 _ = WadToolKeys.StartAsync(provider, mainWindow);
+                extensions.ShowFailures();
 
                 if (startup.ReferenceLevel is not null)
                     provider.GetRequiredService<IReferenceLevelService>().Load(startup.ReferenceLevel);
                 if (startup.Wad is not null)
                     provider.GetRequiredService<WadToolShell>().Load(WadArea.Destination, startup.Wad);
             };
+            extensions.Follow(mainWindow);
             application.Run(mainWindow);
         }
         catch (Exception exception)

@@ -1,0 +1,85 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace TombLib.Extensions;
+
+/// <summary>
+/// Lists the commands of the program, with those of all its extensions, and runs them. It can be used from <see cref="IProgram.Ready"/> on, and on any thread.
+/// </summary>
+public interface IProgramCommands
+{
+    /// <summary>
+    /// Gets the commands that can be run.
+    /// </summary>
+    /// <returns>The commands, in the order of the program.</returns>
+    /// <exception cref="InvalidOperationException">The program is not ready.</exception>
+    IReadOnlyList<ProgramCommand> GetAll();
+
+    /// <summary>
+    /// Runs a command as if the user had chosen it: it acts on what is selected, what it changes is in the undo list under its own title, and it can open windows and wait for the
+    /// user. A failure is not shown to the user, because the outcome tells it.
+    /// </summary>
+    /// <remarks>
+    /// A command of the program, also one that changes nothing, is <see cref="CommandOutcomeKind.Unavailable"/> while the program is busy, for example while a level is built or an object is
+    /// open in an editor of its own, and always in work that may only read, such as the work before a build.
+    /// </remarks>
+    /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>).</param>
+    /// <param name="values">
+    /// The values for a command of an extension that asks for some, by their names (<see cref="ProgramCommand.Values"/>); one that is not named has its default. With
+    /// <see langword="null"/> the command asks the user.
+    /// </param>
+    /// <param name="cancellationToken">Ends the run early, if the command can.</param>
+    /// <returns>How the run ended. A command that fails throws nothing here.</returns>
+    /// <exception cref="InvalidOperationException">The program is not ready.</exception>
+    Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// A command of the program or of an extension.
+/// </summary>
+/// <param name="Id">The id. The one of a command of an extension is <c>extension.</c>, the id of the extension, a dot and the name of the command.</param>
+/// <param name="Title">The title that the user sees.</param>
+/// <param name="Category">The group in which lists show the command.</param>
+/// <param name="Description">What the command does, or an empty text.</param>
+public sealed record ProgramCommand(string Id, string Title, string Category, string Description)
+{
+    /// <summary>
+    /// Gets the values that the command takes, as its extension describes them (<see cref="ExtensionCommand.Values"/>): the name under which <see cref="IProgramCommands.RunAsync"/> takes each,
+    /// its kind, its title and its default. So a command can be run that the caller was not written for. It is empty for a command that takes none, as those of the program itself.
+    /// </summary>
+    public IReadOnlyList<ExtensionOption> Values { get; init; } = [];
+}
+
+/// <summary>
+/// How the run of a command ended.
+/// </summary>
+/// <param name="Kind">The kind of the end.</param>
+/// <param name="Message">Why the command did not do its work, or an empty text when it did.</param>
+/// <param name="Answer">What a command of an extension answered (<see cref="CommandRun.Answer"/>), or <see langword="null"/>.</param>
+public sealed record CommandOutcome(CommandOutcomeKind Kind, string Message = "", string? Answer = null);
+
+/// <summary>
+/// The kinds of ends of a run. A later version of the library can have more of them.
+/// </summary>
+public enum CommandOutcomeKind
+{
+    /// <summary>The command did its work.</summary>
+    Done,
+
+    /// <summary>The user or the caller cancelled it.</summary>
+    Cancelled,
+
+    /// <summary>It cannot run now, for example because nothing is selected or because it is running.</summary>
+    Unavailable,
+
+    /// <summary>No command has the id.</summary>
+    NotFound,
+
+    /// <summary>The command does not have such a value, or the value is not one that it can have.</summary>
+    InvalidValues,
+
+    /// <summary>It failed.</summary>
+    Failed
+}

@@ -82,7 +82,9 @@ public sealed class WadFileService
             Replace(WadArea.Destination, WadFiles.Load(path, _settings.Configuration.Tool_AllowTRNGDecryption));
 
         wad.FileName = path;
-        MarkDestinationSaved();
+
+        if (_workspace.Destination is { } destination)
+            WadDocumentState.Of(destination).NotifySaved();
 
         if (!AgentFilePaths.AreSameFile(path, ownFile))
             _settings.AddRecentFile(path);
