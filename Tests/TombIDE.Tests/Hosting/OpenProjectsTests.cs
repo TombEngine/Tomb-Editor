@@ -365,7 +365,7 @@ public class OpenProjectsTests
 		}
 
 		Assert.IsTrue(window.IsVisible);
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
 		window.Close();
 	});
 
