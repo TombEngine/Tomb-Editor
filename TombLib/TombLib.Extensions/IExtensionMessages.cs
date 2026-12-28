@@ -9,7 +9,7 @@ public interface IExtensionMessages
     /// Shows a message, in place of the one that is shown. It can be called on any thread.
     /// </summary>
     /// <param name="text">The text. The program puts the name of the extension before it.</param>
-    /// <param name="kind">The kind of the message, which gives it its color.</param>
+    /// <param name="kind">The kind of the message, which gives it its color where the program has one for it.</param>
     void Show(string text, MessageKind kind = MessageKind.Information);
 }
 
