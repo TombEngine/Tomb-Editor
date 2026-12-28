@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Reflection;
+using TestSupport;
 using TombEditor.Rendering;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -8,6 +9,8 @@ using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Text;
+using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.WPF.Controls.Rendering;
 using static TombEditor.Tests.Controls.Panel3D.ViewportStage;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
@@ -151,6 +154,62 @@ public sealed class ViewportVolumeTests
             // The icon of the small box stands over an edge of the other one.
             small.Position = MiddleOfEdge(box) - stage.Room.WorldPos - (Vector3.UnitY * 1000.0f);
             Assert.AreSame(small, stage.Point(At(stage.Panel, small.WorldPosition)));
+        });
+
+    [TestMethod]
+    public void AModelInFrontHidesTheOutline()
+        => WithVolumes((stage) =>
+        {
+            // A model that lies flat, with both sides, so that it does not matter from where the camera looks.
+            WadPolygon Face(int second, int fourth) => new() { Shape = WadPolygonShape.Quad, Index0 = 0, Index1 = second, Index2 = 2, Index3 = fourth, Texture = new TextureArea { Texture = new WadTexture(ImageC.CreateNew(1, 1)) } };
+            var model = new WadStatic(new WadStaticId(900))
+            {
+                Mesh = new WadMesh { VertexPositions = [new(-400, 0, -400), new(400, 0, -400), new(400, 0, 400), new(-400, 0, 400)], Polys = [Face(1, 3), Face(3, 1)] }
+            };
+
+            var wad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+            wad.Statics.Add(model.Id, model);
+            stage.Workspace.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
+
+            var statue = new StaticInstance { WadObjectId = model.Id, Position = new Vector3(4.0f * Level.SectorSizeUnit, 3000.0f, 4.0f * Level.SectorSizeUnit) };
+            _ = stage.Room.AddObject(stage.Workspace.Level, statue);
+            stage.Panel.ShowStatics = true;
+
+            Vector3 eye = stage.Panel.Camera.GetPosition();
+            Vector3 way = Vector3.Normalize(statue.WorldPosition - eye);
+            BoxVolumeInstance box = stage.AddBox(4, 4);
+
+            // The middle of an edge stands right behind the model.
+            box.Position += statue.WorldPosition + (way * 1200.0f) - MiddleOfEdge(box);
+            nint place = At(stage.Panel, MiddleOfEdge(box));
+
+            stage.Click(place);
+            Assert.AreSame(statue, stage.Selected);
+            stage.Workspace.Selection.SelectObject(null);
+            Assert.IsNull(stage.Point(place));
+
+            stage.Panel.ShowStatics = false;
+            Assert.AreSame(box, stage.Point(place));
+        });
+
+    [TestMethod]
+    public void AMoveFarFromEveryVolumeAllocatesNothing()
+        => WithVolumes((stage) =>
+        {
+            _ = stage.AddBox(4, 4);
+            stage.Move(At(stage.Panel, stage.Room, 8, 8));
+
+            var find = typeof(LevelPanel).GetMethod("FindPointedVolume", Fields)!.CreateDelegate<Func<VolumeInstance?>>(stage.Panel);
+
+            for (int i = 0; i < 100; i++)
+                _ = find();
+
+            long before = GC.GetAllocatedBytesForCurrentThread();
+
+            for (int i = 0; i < 100; i++)
+                Assert.IsNull(find());
+
+            Assert.AreEqual(0L, GC.GetAllocatedBytesForCurrentThread() - before);
         });
 
     [TestMethod]
