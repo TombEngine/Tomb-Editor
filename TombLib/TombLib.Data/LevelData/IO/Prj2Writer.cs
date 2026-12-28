@@ -88,17 +88,9 @@ namespace TombLib.LevelData.IO
                 var objectInstanceLookup = new ConcurrentDictionary<ObjectInstance, int>();
                 Parallel.For(0, level.Rooms.Length, i =>
                 {
-                    if (level.Rooms[i] == null) return;
-                    var objList = level.Rooms[i].Objects;
-                    for (int j = 0; j < objList.Count; j++)
-                    {
-                        // Use room number and a hashcode truncated to 22 bits as a lookup ID.
-                        // Truncating hashcode is risky, but since we also use room number as a part
-                        // of an ID, there's a slim chance that ID will misfire.
-
-                        var encodedID = ((objList[j].GetHashCode() & 0x3FFFFF) << 10) | i;
-                        objectInstanceLookup.TryAdd(objList[j], encodedID);
-                    }
+                    if (level.Rooms[i] is { } room)
+                        foreach ((int id, ObjectInstance instance) in CopiedObjectIds.OfRoom(room, i))
+                            objectInstanceLookup.TryAdd(instance, id);
                 });
 
                 // Index rooms

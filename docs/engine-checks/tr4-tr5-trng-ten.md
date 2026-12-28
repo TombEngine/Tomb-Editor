@@ -107,6 +107,11 @@ S6: from which slope Lara slides | TR5 | classic rule | same | MATCHES | t5:game
 S6: from which slope Lara slides | TRNG | classic rule | same | MATCHES | by TR4 t4:game/control.cpp:1332 | basic TR4 code; TRNG is not known to change it
 S6: from which slope Lara slides | TRNGCE | classic rule | same | MATCHES | by TR4 t4:game/control.cpp:1332 | basic TR4 code; TRNG is not known to change it
 S6: from which slope Lara slides | TombEngine | more than 36 degrees | DEFAULT_STEEP_FLOOR_SLOPE_ANGLE = 36 for every triangle | MATCHES | ten:Game/collision/collide_room.h:19 | the other two answers of the editor are wrong for TEN, see 2b-12
+S6: which way Lara slides | TR4 | steeper axis, X on a tie | the same, in whole clicks | MATCHES | tomb4 4559318: TOMB4/game/lara.cpp:765; TOMB4/game/collide.cpp:374 | GetTiltType gives 0 more than 512 above the height of the sector
+S6: which way Lara slides | TR5 | steeper axis, X on a tie | same | MATCHES | t5:game/lara.cpp:499; t5:game/collide.cpp:414 | 
+S6: which way Lara slides | TRNG | steeper axis, X on a tie | same | MATCHES | tomb4.exe that comes with TRNG-CE: 0x420CD0, 0x4467A0 | read as assembler; that the DLL does not patch it is not proven
+S6: which way Lara slides | TRNGCE | steeper axis, X on a tie | same | MATCHES | ce:tomb4/game/lara.cpp:329 (not replaced), :71 before :76 | she is tested for a slide before the quicksand
+S6: which way Lara slides | TombEngine | tilts rounded to whole sectors, X on a tie, none in quicksand | same | MATCHES | ten:Game/Lara/lara_helpers.cpp:1202, 1538; ten:Game/collision/floordata.cpp:388 | the setting SlideExtended for free directions is off
 S7 TEX3: footstep sounds, the last one offered | TR4 | up to Custom2 (15) | footsounds[14] indexed without a test: 14 and 15 read past the table | DIFFERS | t4:game/footprnt.cpp:33 | table at :8
 S7 TEX3: footstep sounds, the last one offered | TR5 | up to Custom2 (15) | same | DIFFERS | t5:game/footprnt.cpp:39 | table at :18
 S7 TEX3: footstep sounds, the last one offered | TRNG | up to Custom2 | not visible | CANNOT CHECK | - | the editor itself says "with FLEP" (Enumerations.cs:146)
@@ -440,11 +445,11 @@ K5 PATH1: which zones enemies search | TombEngine | all but crocodile; flyers ev
 
 engine | MATCHES | DIFFERS | CANNOT CHECK
 --- | --- | --- | ---
-TR4 | 65 | 9 | 0
-TR5 | 56 | 17 | 0
-TRNG | 43 | 1 | 26
-TRNGCE | 44 | 1 | 25
-TombEngine | 74 | 5 | 0
+TR4 | 66 | 9 | 0
+TR5 | 57 | 17 | 0
+TRNG | 44 | 1 | 26
+TRNGCE | 45 | 1 | 25
+TombEngine | 75 | 5 | 0
 
 Left out:
 - NG header chunks, floor data of NG triggers and the trigger catalogs (T2, T8 names, TRG1-TRG5, script id chunks): another agent checks them.
@@ -463,7 +468,7 @@ id | right in the engine
 2a-5, D1 flip groups | Room for 10 in TR4, 255 in TR5, 32 in TRNG and TRNG-CE, 256 in TEN. The editor's 14 is wrong for TR4 only.
 2a-7 reverb | Neither. Native TR4 and TR5 play no reverb at all (the call is commented out). Extra presets are a FLEP patch.
 2a-11 horizon TR5 | The catalog: 454. WadMoveable.GetHorizon (459) is wrong.
-2b-12 slope in TEN | SectorTextures (36 degrees). IllegalSlopes and IsSteep are wrong for TEN.
+2b-12 slope in TEN | SectorTextures (36 degrees). IllegalSlopes and IsSteep were wrong for TEN; all three have the 36 degrees now.
 2b-14, D10 limits | TR4 and TR5 have 256 places, so exactly 256 items load but leave no place for created items (bullets, flares). ">=" of the compiler is the better answer.
 2b-16 font in TEN | The compiler. TEN reads a sky and no font.
 D4 script ids | NG only. TEN and native TR4 read none.

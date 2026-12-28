@@ -1894,3 +1894,21 @@ direction turned around, for the light and the bump maps on them.
 8. Lighting mode with "Show room lights on objects" in the View menu on (it is off at first): imported geometry with "Calculate from room lights" and a merged static mesh are
    brighter near a light and dark away from it. Drag the light: they follow, a little later in a large room, and the view stays smooth. A selected object has the color of the
    selection. Off: they look as before. Build the level and compare with the game, once for TR4 and once for Tomb Engine. The switch survives a restart.
+   The same with Lara and other moveables beside colored lights, a sun, a spotlight and a shadow bulb, in TR4, TR5, Tomb Engine and in TRX levels of TR1 to TR3: the colors, the bright side and
+   the strength are about those of the game. In TR3 they get darker than without the switch, as in TRX. In Tomb Engine a light in the next room reaches them too, and static meshes that are lit
+   by normals. Drag one of the moveables: its light follows.
+
+## Slide directions as in the engines
+
+"Draw slide directions" on, one sector for each row, then the same place in the game: Lara steps or drops onto the slope and slides the way of the arrow.
+Heights of the floor corners in clicks, in the order XnZp, XpZp, XpZn, XnZn.
+
+| Engine | Corners | Arrow |
+|---|---|---|
+| TR3, TR4, TRNG, TRX | 5, 9, 4, 0 | toward the lower Z (an earlier version: the lower X) |
+| TombEngine | 5, 9, 4, 0 | toward the lower X |
+| TombEngine | 6, 11, 5, 0 | toward the lower X (an earlier version: the lower Z) |
+| TR4, TRNG, TRX | 0, 0, 4, 4, diagonal step with the corner XpZn | both halves: the flat one toward the higher X, the other one toward the higher Z |
+| TombEngine | the same step | only the sloped half, toward the higher Z |
+| TR2 | 0, 5, 0, 0 | none; from TR3 on, the half at XpZp has one toward the lower X |
+| TR4, TR1X | 0, 2, 0, 0, diagonal step with the corner XnZn, whose half at XpZp is at 6 on the diagonal | none; with 1 and 5 there is one toward the higher X |

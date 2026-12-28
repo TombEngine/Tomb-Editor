@@ -5,6 +5,8 @@ using Nickelony.Toolkit.Windowing.Wpf;
 using Point = System.Drawing.Point;
 using Size = System.Drawing.Size;
 using System;
+using System.Collections.Generic;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -35,7 +37,7 @@ public static class WindowConfiguration
     }
 
     /// <summary>
-    /// Restores a window from a store and hooks <see cref="Window.Closing"/> to keep it there.
+    /// Restores a window from a store and hooks <see cref="Window.Closing"/> of the window and of its owners to keep it there. Call it once the window has its owner.
     /// </summary>
     /// <param name="window">The window.</param>
     /// <param name="store">Where the places of the windows are kept.</param>
@@ -44,6 +46,21 @@ public static class WindowConfiguration
     {
         LoadWindowProperties(window, store.Read(key));
         window.Closing += (_, _) => SaveWindowProperties(window, store, key);
+
+        // A window that closes with its owner gets no Closing of its own, and has no place any more when it is closed.
+        Window[] owners = [.. GetOwners(window)];
+
+        foreach (Window owner in owners)
+            owner.Closing += HandleOwnerClosing;
+
+        window.Closed += (_, _) =>
+        {
+            foreach (Window owner in owners)
+                owner.Closing -= HandleOwnerClosing;
+        };
+
+        void HandleOwnerClosing(object? sender, CancelEventArgs e)
+            => SaveWindowProperties(window, store, key);
     }
 
     /// <summary>
@@ -72,6 +89,16 @@ public static class WindowConfiguration
         if (Window.GetWindow(view) is { } window)
             ConfigureWindow(window, store, key);
     }
+
+    private static IEnumerable<Window> GetOwners(Window window)
+    {
+        for (Window? owner = GetOwner(window); owner is not null; owner = GetOwner(owner))
+            yield return owner;
+    }
+
+    // The window that the dialog service opens over the main window has its owner as a handle only.
+    private static Window? GetOwner(Window window)
+        => window.Owner ?? (new WindowInteropHelper(window).Owner is var handle and not 0 ? HwndSource.FromHwnd(handle)?.RootVisual as Window : null);
 
     private static void LoadWindowProperties(Window window, StoredWindowPlacement placement)
     {

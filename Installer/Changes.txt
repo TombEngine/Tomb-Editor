@@ -97,7 +97,7 @@ Tomb Editor - changes and improvements:
  * Added a crosshair in the middle of the 3D view during fly mode. "Draw crosshair in Fly Mode" in the options turns it off.
  * Changed the lighting mode of the 3D view to show the light at portals as the game does: it fades from one room to the other.
  * Changed the lighting mode of the 3D view to show room light above 1.0 as each game engine draws it.
- * Added "Show room lights on objects" to the View menu, for the lighting mode of the 3D view: merged static meshes, and imported geometry that is calculated from the room lights, are lit as in the game. It is off at first.
+ * Added "Show room lights on objects" to the View menu, for the lighting mode of the 3D view: moveables, merged static meshes, imported geometry that is calculated from the room lights, and the static meshes that Tomb Engine lights are lit as in the game. It is off at first.
  * Changed the default speed of fly mode from 5 to 15. The settings of an earlier version keep their speed.
  * Improved the 2D map, which now follows the theme. The old light look is still a choice.
  * Changed the lists of object files, sound catalogs and sample paths in the level settings: rows are moved with the Move up and Move down buttons only, not by dragging.
@@ -113,7 +113,9 @@ Tomb Editor - fixes:
  * Fixed the extra splits of walls with a portal, and their textures, getting lost when the level is saved.
  * Fixed "Add portal" removing the extra splits of the selected wall, and their textures, also below and above the opening.
  * Fixed textures lying turned on the halves of diagonal steps and beside triangular portals with "Fix Texture Coordinates" on, and after such a room is rotated or mirrored.
+ * Fixed triangular walls turning invisible after an undo or a reload of the level, when their room was mirrored and their texture was from when they were square.
  * Fixed slide arrows and illegal slope marks being wrong on some diagonal steps.
+ * Fixed slide arrows pointing along the wrong axis on slopes that tilt both ways, and ignoring ghost blocks and quicksand.
  * Fixed nodes that name a deleted or renamed object silently taking the first object of the list when the event is opened.
  * Fixed copied, stamped and grouped moveables and statics sharing their Lua properties with the original until the level is saved and loaded.
  * Fixed Ctrl+Z, Ctrl+Y, Ctrl+S and other shortcuts with Ctrl doing nothing while a drop-down list of the main window has the focus.
@@ -125,6 +127,7 @@ Tomb Editor - fixes:
  * Fixed missing files not being found when folder names repeat in their path.
  * Fixed pasting sectors near portals leaving missing faces in the room behind the portal.
  * Fixed pasting a trigger whose target is gone pasting nothing at all.
+ * Fixed copying many objects at once sometimes losing one of them, or pointing a pasted trigger at another object. A trigger that is pasted in another running Tomb Editor, or after a restart, comes without the object it pointed at.
  * Fixed new, copied and pasted event sets getting the name of an existing one, so that nodes could not find them.
  * Fixed "Replace object" not replacing the OCB or the scale when the object itself stays the same.
  * Fixed the question of "Delete lights in selected rooms", which spoke of all lights in the level.
@@ -138,6 +141,7 @@ Tomb Editor - fixes:
  * Fixed the object brush placing, erasing and selecting in the wrong part of the next room when "Place in adjacent rooms" is on and sectors are selected.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
+ * Fixed "Resize room" keeping a wall portal in the middle of a room that grows past it, and asking about lost portals when none are lost.
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
  * Fixed "Add ghost blocks to selected area" saying that there already are some when the area is full of walls.
  * Fixed undo not bringing back a deleted object that stood in the outer wall on the east or north side, or outside of its room.
@@ -145,6 +149,8 @@ Tomb Editor - fixes:
  * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.
  * Fixed autosave cleanup deleting backups of another level with a similar name.
+ * Fixed animated textures getting lost when rooms are pasted into another level and two animations share a texture.
+ * Fixed autosave deleting the older, whole backups of a level whose file is damaged: the backups of such a level have "(damaged)" in their name and are counted apart.
  * Fixed Save after "Import TRLE level..." replacing an existing .prj2 file of the same name without asking.
  * Fixed "Export rooms" failing when a texture crosses the border of a 256 pixel page. A warning names the face.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.

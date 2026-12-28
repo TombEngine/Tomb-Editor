@@ -29,7 +29,7 @@ public static class IllegalSlopes
         const int lowestPassableStep = 2 * Level.FullClickHeight;  // Lara still can bug out of 2-click step heights
 
         var normals = sector.GetFloorTriangleNormals();
-        var slopeDirections = sector.GetFloorTriangleSlopeDirections(slideRule);
+        var slopeDirections = SlideDirections.OfFloor(room, new VectorInt2(x, z));
 
         if (slopeDirections[0] != Direction.None && slopeDirections[1] != Direction.None &&
             slopeDirections[0] != slopeDirections[1])
@@ -185,7 +185,7 @@ public static class IllegalSlopes
                     slopeIsIllegal = true;
                 else
                 {
-                    var lookupSectorSlopeDirections = lookupSector.Sector.GetFloorTriangleSlopeDirections(slideRule);
+                    var lookupSectorSlopeDirections = SlideDirections.OfFloor(lookupSector.Room, lookupSector.SectorPosition);
 
                     for (int j = 0; j < 2; j++)
                     {
