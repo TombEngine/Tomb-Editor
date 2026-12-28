@@ -270,6 +270,7 @@ WadTool:
  * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
  * Fixed scrolling grid of the animation editor moving too far in some animations.
  * Fixed crash when all animations were deleted during chained playback and the playback was stopped.
+ * Fixed crash when an animation command with a negative distance is changed to a sound or a flipeffect.
  * Fixed the animation editor hanging when footstep sounds are previewed and the reference level has exactly two of them.
  * Fixed the "Linear reverse" and "Smooth reverse" modes of the animation editor not fading out when the selection starts later in the animation.
  * Fixed the key frame at the cursor not changing when it is the first one selected and several key frames are changed at once.

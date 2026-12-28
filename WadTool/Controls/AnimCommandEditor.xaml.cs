@@ -143,7 +143,7 @@ namespace WadTool
                         tbFlipEffectFrame.Value = cmd.Parameter1;
                         tbFlipEffect.Value = cmd.Parameter2;
 
-                        comboFlipeffectConditions.SelectedIndex = cmd.Parameter3;
+                        comboFlipeffectConditions.SelectedIndex = IsFlipeffectCondition(cmd.Parameter3) ? cmd.Parameter3 : -1;
                         break;
                 }
             }
@@ -176,7 +176,7 @@ namespace WadTool
             if (_soundItems.Count == 0)
                 return;
 
-            comboSound.SelectedItem = _soundItems[Math.Min(soundId, _soundItems.Count - 1)];
+            comboSound.SelectedItem = _soundItems[Math.Clamp(soundId, 0, _soundItems.Count - 1)];
         }
 
         private void comboCommandType_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -186,8 +186,22 @@ namespace WadTool
 
             WadAnimCommandType newType = (WadAnimCommandType)(comboCommandType.SelectedIndex + 1);
             _command.Type = newType;
+            RemoveImpossibleValues(_command);
             UpdateUI(_command);
             InvokeChanged();
+        }
+
+        private bool IsFlipeffectCondition(int value)
+            => value >= 0 && value < comboFlipeffectConditions.Items.Count;
+
+        // The values of a command stay when its type changes, but a distance can be a number that is no sound and no condition.
+        private void RemoveImpossibleValues(WadAnimCommand command)
+        {
+            if (command.Type == WadAnimCommandType.PlaySound && command.Parameter2 < 0)
+                command.Parameter2 = 0;
+
+            if (command.Type == WadAnimCommandType.FlipEffect && !IsFlipeffectCondition(command.Parameter3))
+                command.Parameter3 = 0;
         }
 
         private void tbPosX_ValueChanged(object sender, EventArgs e)
