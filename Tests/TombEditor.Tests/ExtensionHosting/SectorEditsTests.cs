@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.Numerics;
+using TombEditor.Commands;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
@@ -11,6 +12,7 @@ using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Rendering;
 using TombLib.Utils;
 using static TombEditor.Tests.ExtensionHosting.SectorEditRig;
 using SectorCorner = TombEditor.Extensions.SectorCorner;
@@ -225,6 +227,85 @@ public sealed class SectorEditsTests
 
         static (CornerHeights Floor, CornerHeights Ceiling) GetHeights(LevelSector sector)
             => (sector.Floor.Heights, sector.Ceiling.Heights);
+    }
+
+    [TestMethod]
+    public void HeightsThatNobodyGives_AreNotMovedForTheOtherSurface()
+    {
+        using var rig = new SectorEditRig();
+        var low = new CornerHeights(2 * Click, 2 * Click, 8 * Click, 8 * Click);
+        rig.Apply(rig.Change(Slope) with { Ceiling = new SurfaceChange { Heights = low } });
+        rig.Apply(rig.Change(Crossing) with { Ceiling = new SurfaceChange { Diagonal = SectorCorner.NorthWest, Heights = new CornerHeights(10 * Click), Step = new StepEnds(11 * Click, 11 * Click) } });
+
+        // By hand, a floor corner can be above another corner of the ceiling.
+        rig.Base.Workspace.Get<SectorServices>().Raise(rig.Hall, new RectangleInt2(CeilingStep, CeilingStep), 18 * Click, SectorVerticalPart.QA, false, false, ArrowType.CornerSW);
+
+        ChangeSector floorStep = rig.Change(Crossing) with { Floor = new SurfaceChange { Step = new StepEnds(12 * Click, 3 * Click) } };
+
+        (string Name, ChangeSector Change)[] refused =
+        [
+            ("a new diagonal wall with a step in its ceiling", rig.Change(Slope) with { Kind = LevelSectorKind.DiagonalWall, Ceiling = new SurfaceChange { Step = new StepEnds(9 * Click, 9 * Click) } }),
+            ("a half of the floor above the ceiling", floorStep),
+            ("the same with a half of the ceiling", floorStep with { Ceiling = new SurfaceChange { Step = new StepEnds(13 * Click, 13 * Click) } }),
+            ("a half of a ceiling below the floor", rig.Change(CeilingStep) with { Ceiling = new SurfaceChange { Step = new StepEnds(19 * Click, 19 * Click) } })
+        ];
+
+        string before = rig.Save();
+
+        foreach ((string name, ChangeSector change) in refused)
+        {
+            LevelEditOutcome outcome = rig.Apply(change);
+
+            Assert.AreEqual((LevelEditOutcomeKind.Refused, "The floor would be above the ceiling."), (outcome.Kind, outcome.Reason), name);
+            Assert.AreEqual(before, rig.Save(), name);
+        }
+
+        // New splits do not put the surface in order.
+        LevelSector read = rig.Read(CeilingStep);
+        LevelEditOutcome split = rig.Apply(rig.Change(CeilingStep) with { Ceiling = new SurfaceChange { Splits = [new CornerHeights(25 * Click)] } });
+        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (split.Kind, split.Reason));
+        Assert.AreEqual((read.Ceiling.Heights, read.Ceiling.Step, read.Floor.Heights), (rig.Read(CeilingStep).Ceiling.Heights, rig.Read(CeilingStep).Ceiling.Step, rig.Read(CeilingStep).Floor.Heights));
+    }
+
+    [TestMethod]
+    public void ANewCeilingStep_LevelsTheCornersBesideIt_ButNotInANewDiagonalWall()
+    {
+        using var rig = new SectorEditRig();
+        var sloped = new CornerHeights(10 * Click, 11 * Click, 12 * Click, 13 * Click);
+        var step = new SurfaceChange { Diagonal = SectorCorner.SouthEast, Step = new StepEnds(14 * Click, 15 * Click) };
+        rig.Apply(rig.Change(Slope) with { Ceiling = new SurfaceChange { Heights = sloped } });
+
+        Assert.AreEqual((new CornerHeights(10 * Click, 12 * Click, 12 * Click, 12 * Click), step.Step), Make(rig.Change(Slope) with { Ceiling = step }));
+
+        // A flat half would be below the main half at both ends, so its corner goes up to it.
+        Assert.AreEqual((new CornerHeights(12 * Click), new StepEnds(12 * Click, 12 * Click)), Make(rig.Change(Slope) with { Ceiling = step with { Step = null } }));
+        Assert.AreEqual((sloped, step.Step), Make(rig.Change(Slope) with { Kind = LevelSectorKind.DiagonalWall, Ceiling = step }));
+
+        // The corners go up to the highest one of the floor.
+        rig.Apply(rig.Change(Slope) with { Ceiling = new SurfaceChange { Heights = new CornerHeights(2 * Click, 2 * Click, 8 * Click, 8 * Click) } });
+        Assert.AreEqual((new CornerHeights(4 * Click, 4 * Click, 8 * Click, 4 * Click), step.Step), Make(rig.Change(Slope) with { Ceiling = step with { Diagonal = SectorCorner.NorthWest } }));
+
+        (CornerHeights Heights, StepEnds? Step) Make(ChangeSector change)
+        {
+            LevelEditOutcome outcome = rig.Apply(change);
+            Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+
+            LevelSurface made = rig.Read(Slope).Ceiling;
+            rig.Base.Workspace.Undo.Undo();
+
+            return (made.Heights, made.Step);
+        }
+    }
+
+    [TestMethod]
+    public void OnlyAFlatHalf_CanBeAboveADiagonalWall()
+    {
+        using var rig = new SectorEditRig();
+        ChangeSector change = rig.Change(DiagonalWall) with { Floor = new SurfaceChange { Heights = new CornerHeights(6 * Click, 9 * Click, 6 * Click, 6 * Click), Step = new StepEnds(9 * Click, 9 * Click) } };
+
+        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(change).Kind);
+        Assert.AreEqual((change.Floor.Heights, change.Floor.Step), (rig.Read(DiagonalWall).Floor.Heights, rig.Read(DiagonalWall).Floor.Step));
+        Assert.AreEqual(LevelEditOutcomeKind.Refused, rig.Apply(change with { Floor = change.Floor with { Step = new StepEnds(8 * Click, 9 * Click) } }).Kind);
     }
 
     [TestMethod]

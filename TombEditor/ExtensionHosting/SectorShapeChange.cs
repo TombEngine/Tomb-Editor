@@ -42,17 +42,19 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
         bool isFloorMoved = !sector.Floor.Equals(floorBefore) || (isOtherKind && sector.Floor.DiagonalSplit != DiagonalSplit.None);
         bool isCeilingMoved = !sector.Ceiling.Equals(ceilingBefore) || (isOtherKind && sector.Ceiling.DiagonalSplit != DiagonalSplit.None);
 
-        // A floor without given heights makes way for a new kind, but not for a given ceiling, which is refused when it is too low.
+        // Heights that are not given make way for the other surface only where a surface gets a new step, and in the floor of a new diagonal wall. The floor does not make way for a given ceiling.
+        bool isFloorFree = !isCeilingLeading && ((isOtherKind && sector.IsDiagonalWall) || sector.Floor.DiagonalSplit != floorBefore.DiagonalSplit);
+        bool isCeilingFree = sector.Ceiling.DiagonalSplit != ceilingBefore.DiagonalSplit;
+        CornerHeights? floorHeld = isFloorFree ? floor.Heights : SectorShapes.GetHeights(sector.Floor);
+        CornerHeights? ceilingHeld = isCeilingFree ? ceiling.Heights : SectorShapes.GetHeights(sector.Ceiling);
+
         if (isCeilingLeading)
-        {
-            Settle(ceiling, isFloor: false, isCeilingMoved, isCeilingSplit, ceiling.Heights);
-            Settle(floor, isFloor: true, isFloorMoved, isFloorSplit, SectorShapes.GetHeights(sector.Floor));
-        }
-        else
-        {
-            Settle(floor, isFloor: true, isFloorMoved, isFloorSplit, floor.Heights);
-            Settle(ceiling, isFloor: false, isCeilingMoved, isCeilingSplit, ceiling.Heights);
-        }
+            Settle(ceiling, isFloor: false, isCeilingMoved, isCeilingSplit, ceilingHeld);
+
+        Settle(floor, isFloor: true, isFloorMoved, isFloorSplit, floorHeld);
+
+        if (!isCeilingLeading)
+            Settle(ceiling, isFloor: false, isCeilingMoved, isCeilingSplit, ceilingHeld);
 
         Fold(ref sector.Floor, floor.Fold);
         Fold(ref sector.Ceiling, ceiling.Fold);
@@ -193,16 +195,21 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
     {
         SectorVerticalPart part = isFloor ? SectorVerticalPart.QA : SectorVerticalPart.WS;
 
-        if (!isMoved && !isSplit)
+        if (!isMoved)
+        {
+            // New splits alone move nothing else, also when the surface is not in order.
+            if (isSplit && !AreInOrder(change.Splits ?? [], SectorShapes.GetHeights(GetSurface()), isFloor))
+                throw refusals.Create("SplitOrder");
+
             return;
+        }
 
         sector.FixHeights(part);
 
         if (IsOther(held))
             throw refusals.Create("FloorAboveCeiling");
 
-        if (isMoved)
-            DiagonalHalves.KeepFlatStepMeeting(sector, part);
+        DiagonalHalves.KeepFlatStepMeeting(sector, part);
 
         if (IsOther(change.Heights))
             throw refusals.Create("StepTurned");
@@ -224,6 +231,12 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
         bool IsPastOtherSurface(StepEnds given)
             => isFloor ? Math.Max(given.West, given.East) > sector.Ceiling.Min : Math.Min(given.West, given.East) < sector.Floor.Max;
     }
+
+    private static bool AreInOrder(IReadOnlyList<CornerHeights> splits, CornerHeights surface, bool isFloor)
+        => splits.Prepend(surface).Zip(splits).All(pair => isFloor ? IsAtOrBelow(pair.Second, pair.First) : IsAtOrBelow(pair.First, pair.Second));
+
+    private static bool IsAtOrBelow(CornerHeights lower, CornerHeights upper)
+        => lower.NorthWest <= upper.NorthWest && lower.NorthEast <= upper.NorthEast && lower.SouthEast <= upper.SouthEast && lower.SouthWest <= upper.SouthWest;
 
     private void Fold(ref SectorSurface surface, SurfaceFold? fold)
     {
