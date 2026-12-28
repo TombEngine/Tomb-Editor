@@ -47,7 +47,7 @@ public class PathfindingPreviewTests
 
     [TestMethod]
     [DynamicData(nameof(Levels), DynamicDataSourceType.Property)]
-    public void ThePreviewHasTheBoxesZonesAndSectorBoxesThatTheCompilerWrites_ForEveryGameVersion(string levelName)
+    public void ThePreviewHasTheBoxesOverlapsZonesAndSectorBoxesThatTheCompilerWrites_ForEveryGameVersion(string levelName)
     {
         foreach (TRVersion.Game version in Enum.GetValues<TRVersion.Game>())
         {
@@ -57,7 +57,7 @@ public class PathfindingPreviewTests
             string where = $"{levelName}, {version}";
 
             Assert.AreEqual(compiled.Boxes.Count, preview.Data.Boxes.Count, where + ": boxes");
-            Assert.AreEqual(compiled.Overlaps, preview.Data.Overlaps.Count, where + ": overlaps");
+            CollectionAssert.AreEqual(compiled.Overlaps, preview.Data.Overlaps.Select(overlap => OverlapText(preview, overlap)).ToArray(), where + ": overlaps");
 
             for (int box = 0; box < compiled.Boxes.Count; box++)
             {
@@ -66,6 +66,7 @@ public class PathfindingPreviewTests
 
                 Assert.AreEqual((fields["Xmin"], fields["Xmax"], fields["Zmin"], fields["Zmax"]), (data.Xmin, data.Xmax, data.Zmin, data.Zmax), $"{where}: bounds of box {box}");
                 Assert.AreEqual(fields["TrueFloor"], -preview.FloorOf(data), $"{where}: floor of box {box}");
+                Assert.AreEqual(FlagsOf(fields, level.IsTombEngine), (data.Blockable, level.IsTombEngine && data.Water, level.IsTombEngine && data.Shallow), $"{where}: flags of box {box}");
 
                 for (int flip = 0; flip < 2; flip++)
                 {
@@ -106,6 +107,36 @@ public class PathfindingPreviewTests
         Assert.IsFalse(classic.Zones.Contains(EnemyZone.Water));
         Assert.IsFalse(tombEngine.Zones.Contains(EnemyZone.Crocodile));
         Assert.ThrowsException<ArgumentOutOfRangeException>(() => classic.ZoneOf(EnemyZone.Amphibious, false, 0));
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void TheOverlapsToABoxAreAllThatNameIt(TRVersion.Game version)
+    {
+        PathfindingPreview preview = PathfindingPreview.Build(PathfindingLevels.Build("WallPortals", version));
+
+        for (int box = 0; box < preview.Data.Boxes.Count; box++)
+            CollectionAssert.AreEqual(preview.Data.Overlaps.Where(overlap => overlap.Box == box).ToArray(), preview.OverlapsTo(box).ToArray());
+    }
+
+    [TestMethod]
+    public void AnEnemyIsInWaterInAWaterRoom_AndInTombEngineOnlyWhereItIsNotShallow()
+    {
+        foreach (TRVersion.Game version in new[] { TRVersion.Game.TR4, TRVersion.Game.TombEngine })
+        {
+            Level level = PathfindingLevels.Build("ShallowWater", version);
+            PathfindingPreview preview = PathfindingPreview.Build(level);
+            bool IsInWater(string name, int x) => preview.IsInWater(preview.BoxAt(level.ExistingRooms.Single(room => room.Name == name), x, 1), flipped: false);
+
+            Assert.IsFalse(IsInWater("Bank", 1));
+            Assert.AreEqual(version == TRVersion.Game.TR4, IsInWater("Pool1", 1));
+            Assert.IsTrue(IsInWater("Pool8", 1));
+
+            // The preview does not follow the level.
+            level.ExistingRooms.Single(static room => room.Name == "Pool8").Properties.Type = RoomType.Normal;
+            Assert.IsTrue(IsInWater("Pool8", 1));
+        }
     }
 
     [TestMethod]
@@ -195,6 +226,35 @@ public class PathfindingPreviewTests
         Assert.AreNotEqual(PathfindingData.NoBox, preview.BoxAt(flat, 2, 2));
     }
 
+    // An overlap as the dump of the compiled level prints it. The level file marks jumps and monkey swings from TR4 on, and in TombEngine the overlaps for amphibious enemies.
+    private static string OverlapText(PathfindingPreview preview, PathfindingOverlap overlap)
+    {
+        bool isTombEngine = preview.GameVersion == TRVersion.Game.TombEngine;
+        bool hasMarks = isTombEngine || preview.GameVersion.Native() >= TRVersion.Game.TR4;
+        int flags = overlap.End ? 0x8000 : 0;
+
+        if (hasMarks && overlap.Jump)
+            flags |= 0x0800;
+
+        if (hasMarks && overlap.Monkey)
+            flags |= 0x2000;
+
+        if (!isTombEngine)
+            return "0x" + (flags | overlap.Box).ToString("X4", CultureInfo.InvariantCulture);
+
+        if (TombEnginePathfindingRules.IsAmphibiousTraversable(preview.Data.Boxes[overlap.From], preview.Data.Boxes[overlap.Box]))
+            flags |= 0x4000;
+
+        return $"Box={overlap.Box} Flags={flags}";
+    }
+
+    // The flags of a box in the level file: in the classic engines only the one for the Box flag, in the top bit of the index of the overlaps.
+    private static (bool Blockable, bool Water, bool Shallow) FlagsOf(IReadOnlyDictionary<string, int> compiledBox, bool isTombEngine)
+    {
+        int flags = compiledBox[isTombEngine ? "Flags" : "OverlapIndex"];
+        return ((flags & 0x8000) != 0, isTombEngine && (flags & 0x0200) != 0, isTombEngine && (flags & 0x0400) != 0);
+    }
+
     // In a method of its own, so no local of the test holds the level.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference PreviewOfAClosedLevel(PathfindingPreviewCache cache)
@@ -208,7 +268,7 @@ public class PathfindingPreviewTests
     // The pathfinding data of one game version as CompiledPathfinding writes it.
     private sealed record CompiledData(
         List<Dictionary<string, int>> Boxes,
-        int Overlaps,
+        List<string> Overlaps,
         List<Dictionary<string, int>> ClassicZones,
         List<int[][]> TombEngineZones,
         Dictionary<string, string[][]> SectorBoxes)
@@ -219,7 +279,7 @@ public class PathfindingPreviewTests
             int index = 0;
 
             var boxes = Section(lines, ref index, "boxes: ").Select(Fields).ToList();
-            int overlaps = Section(lines, ref index, "overlaps: ").Count;
+            List<string> overlaps = Section(lines, ref index, "overlaps: ");
             List<string> zoneLines = Section(lines, ref index, "zones: ");
             bool tombEngine = zoneLines.Count > 0 && zoneLines[0].Contains('|');
 

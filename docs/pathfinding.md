@@ -9,8 +9,11 @@ The same generator runs without a compile (`Pathfinding/Preview/`): `Pathfinding
 order the compiler of the engine numbers them, so its boxes, overlaps and zones are the ones the level file gets (a test
 holds it to the output of the compiler for every golden level and game version). `PathfindingPreviewCache` keeps the
 result until something the generator reads changes (`PathfindingInputStamp`): an input that is added to the generator
-belongs in the stamp too. `EnemyReach` finds the way of an enemy between two sectors, by the zone or over every box, as
-`EnemySearches` says for the engine and the kind of enemy.
+belongs in the stamp too. `EnemyReach` tells where one enemy gets to: the way between two sectors (`Find`), or every box
+it gets to from its place (`FindAll`). It takes the limits of the enemy from `EnemyRules.Movements` and tests each overlap
+as the engines do; a test compares it with a plain copy of the engine search on every golden level, for every kind of
+limits in the tables. A way that only leads through a sector with the box flag is an answer of its own, because the
+engines block such sectors (item 8 of the classic engines, item 8 of TombEngine).
 
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in
@@ -31,7 +34,12 @@ sources of TR4 and TR5 are TOMB4 and TOMB5, with paths relative to `TOMB4/` and 
   room below, is a floor with a box of its own. The engines know no ghost blocks: the sector is written without a room
   below, as over any solid floor, so an enemy stands there like Lara (tomb4 `GetFloor` and TRX `Room_GetSector` go down
   only through a pit room; TombEngine `FloorInfo::GetNextRoomNumber` only through the portal of the triangle).
-- **Overlaps** list, for each box, the boxes an enemy can step to. TR4 and later mark an overlap that takes a jump or
+- **Overlaps** list, for each box, the boxes an enemy can step into it *from*. The engines search from the target back to the
+  enemy: the search starts with the target box, goes over the overlaps of each box it takes out, and tells every box it
+  finds to go on to that box (TRX `M_UpdateLOT` and `Box_SearchLOT`, `pathing/box.c:84-123` and `:200-292`; TOMB4
+  `UpdateLOT` and `SearchLOT`, `game/box.cpp:292-318` and `:204-290`; TombEngine `SearchLOT_BFS` in
+  `Game/control/box.cpp:1840`). So an overlap of box A that names box B lets an enemy step from B to A. Nearly all overlaps
+  come in pairs; a portal that is solid from one side only gives a single one. TR4 and later mark an overlap that takes a jump or
   a monkey swing (TRX `pathing/box.c:13-20`, `M_GetOverlapFlags` at `pathing/box.c:43-47`; TombEngine
   `Game/control/box.h:90-93`); TombEngine also marks the overlaps an amphibious enemy may take.
 - **Zones** number the boxes so that boxes with the same number are connected for one kind of enemy. An enemy only
@@ -114,6 +122,10 @@ code) and TombEngine `CanExpandToBox` (`Game/control/box.cpp:1783-1813`):
 limits of its flight and is marked as one that varies, and an enemy that stands still, follows AI objects or goes straight
 at Lara does not use the boxes at all. An enemy that no source settles is left out: the ones that only TRNG has, whose
 routines the source of TRNG-CE lacks. The table does not mix in the zones: an enemy has to pass both.
+
+An enemy that goes on land and in water has limits for each (the crocodiles of TR1, TR4 and TombEngine, the big rat).
+`EnemyReach` gives it those of the box it steps out of, because it searches anew on its way. The crocodile of TR4 climbs
+out of a deep pool that way, but does not step down into one.
 
 Where the two disagree is listed below: an enemy that drops two clicks is held to one by the zones (classic item 3,
 TombEngine item 1), the TR1 to TR3 enemies that step two clicks get a zone built for one (classic item 1), and the flyer

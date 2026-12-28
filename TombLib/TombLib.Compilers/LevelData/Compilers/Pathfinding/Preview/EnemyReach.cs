@@ -7,154 +7,228 @@ using TombLib.LevelData.Engines;
 namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 
 /// <summary>
-/// Tells whether an enemy at one place can reach another place by the pathfinding data, as the engines search it: for most kinds the boxes of both places
-/// must be in the same zone of the enemy's kind; where the engine ignores the zone (<see cref="EnemySearch.EveryBox"/>), a chain of overlaps must join
-/// them. A path of boxes between them shows the way: the steps up and down, the jumps and the monkey swings it takes, which the engine checks against the
-/// limits of each enemy.
+/// Tells where an enemy gets to by the pathfinding data, with the tests that the engines make for each step from one box to the next (TRX <c>Box_SearchLOT</c>, tomb4 and tomb5 <c>SearchLOT</c>,
+/// TombEngine <c>CanExpandToBox</c>): the zone, the step up and the drop, jumps, monkey swings and the overlaps for amphibious enemies.
 /// </summary>
+/// <remarks>
+/// The engines search from the target back to the enemy, so an overlap of a box lets an enemy step into that box from the other one. An enemy with limits of its own for water has the limits of the
+/// box it steps out of. Boxes that can be blocked (<see cref="PathfindingBox.Blockable"/>) are never taken for open: the engines block most of them when the level starts, and only a door or another
+/// object opens them. A way around them comes first, and a way through them says so.
+/// </remarks>
 public static class EnemyReach
 {
-    /// <summary>Gets the box and zone of a place for a kind of enemy.</summary>
+    /// <summary>Gets the box, the zone and the floor of a place for an enemy.</summary>
     /// <param name="preview">The pathfinding data.</param>
-    /// <param name="zone">The kind of enemy, one of <see cref="PathfindingPreview.Zones"/>.</param>
+    /// <param name="limits">The limits of the enemy, from <see cref="EnemyRules.Movements"/> of the engine of the level.</param>
     /// <param name="flipped">Whether the flip maps are on: a base room with a flip room is read as its flip room, a flip room as its base room while they are off.</param>
     /// <param name="place">The place.</param>
     /// <returns>The place with its box, zone and floor.</returns>
-    public static EnemyReachEnd Locate(PathfindingPreview preview, EnemyZone zone, bool flipped, EnemyPlace place)
-    {
-        Room room = PathfindingPreview.RoomIn(place.Room, flipped);
-        int box = preview.BoxAt(room, place.X, place.Z);
+    /// <exception cref="ArgumentException">No enemy of the engine searches a zone of the limits.</exception>
+    public static EnemyReachEnd Locate(PathfindingPreview preview, EnemyLimits limits, bool flipped, EnemyPlace place)
+        => Locate(new Search(preview, limits, flipped), place);
 
-        if (box == PathfindingData.NoBox || !preview.Exists(box, flipped))
-            return new EnemyReachEnd(room, place.X, place.Z, PathfindingData.NoBox, null, null);
-
-        return new EnemyReachEnd(room, place.X, place.Z, box, preview.ZoneOf(zone, flipped, box), preview.FloorOf(preview.Data.Boxes[box]));
-    }
-
-    /// <summary>
-    /// Tells whether an enemy at one place can reach another, searched as the engine of the level searches for that kind (<see cref="EnemySearches.Of"/>):
-    /// by the zone, or over every box where the engine ignores the zone.
-    /// </summary>
+    /// <summary>Tells whether an enemy at one place gets to another, and over which boxes. The way stays clear of boxes that can be blocked as far as it can.</summary>
     /// <param name="preview">The pathfinding data.</param>
-    /// <param name="zone">The kind of enemy, one of <see cref="PathfindingPreview.Zones"/>.</param>
+    /// <param name="limits">The limits of the enemy, from <see cref="EnemyRules.Movements"/> of the engine of the level.</param>
     /// <param name="flipped">Whether the flip maps are on.</param>
     /// <param name="from">The place of the enemy.</param>
     /// <param name="to">The place it should reach.</param>
-    /// <returns>What was found, with a path of boxes when the enemy reaches the place.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">No enemy of the engine searches the zone of that kind (<see cref="EnemySearch.NoEnemy"/>).</exception>
-    public static EnemyReachResult Find(PathfindingPreview preview, EnemyZone zone, bool flipped, EnemyPlace from, EnemyPlace to)
+    /// <returns>What was found, with the boxes of the way when there is one.</returns>
+    /// <exception cref="ArgumentException">No enemy of the engine searches a zone of the limits.</exception>
+    public static EnemyReachResult Find(PathfindingPreview preview, EnemyLimits limits, bool flipped, EnemyPlace from, EnemyPlace to)
     {
-        EnemySearch search = EnemySearches.Of(preview.GameVersion, zone);
+        var search = new Search(preview, limits, flipped);
+        EnemyReachEnd start = Locate(search, from);
+        EnemyReachEnd goal = Locate(search, to);
 
-        if (search == EnemySearch.NoEnemy)
-            throw new ArgumentOutOfRangeException(nameof(zone), zone, $"No enemy of {preview.GameVersion} searches the {zone} zone.");
+        if (preview.BoxLimitReached)
+            return EnemyReachResult.Without(EnemyReachOutcome.BoxLimitReached, start, goal);
 
-        EnemyReachEnd start = Locate(preview, zone, flipped, from);
-        EnemyReachEnd goal = Locate(preview, zone, flipped, to);
+        if (start.Box == PathfindingData.NoBox)
+            return EnemyReachResult.Without(EnemyReachOutcome.StartInNoBox, start, goal);
 
-        if (start.Zone is null)
-            return EnemyReachResult.Without(search, EnemyReachOutcome.StartInNoBox, start, goal);
+        if (goal.Box == PathfindingData.NoBox)
+            return EnemyReachResult.Without(EnemyReachOutcome.GoalInNoBox, start, goal);
 
-        if (goal.Zone is null)
-            return EnemyReachResult.Without(search, EnemyReachOutcome.GoalInNoBox, start, goal);
+        Dictionary<int, Arrival> arrivals = search.Run(start.Box, goal.Box);
 
-        return search == EnemySearch.EveryBox ? FindOverEveryBox(preview, flipped, start, goal) : FindInZone(preview, zone, flipped, start, goal);
-    }
-
-    private static EnemyReachResult FindInZone(PathfindingPreview preview, EnemyZone zone, bool flipped, EnemyReachEnd start, EnemyReachEnd goal)
-    {
-        if (start.Zone != goal.Zone)
-            return EnemyReachResult.Without(EnemySearch.Zone, EnemyReachOutcome.OtherZone, start, goal);
-
-        int number = preview.ZoneOf(zone, flipped, start.Box);
-
-        // The path that keeps to the rule the zone was built with is the one to show.
-        List<EnemyStep>? path = FindPath(preview, start.Box, goal.Box, overlap => InZone(overlap, keepToZoneRule: true));
-        bool keepsToZoneRule = path is not null;
-
-        path ??= FindPath(preview, start.Box, goal.Box, overlap => InZone(overlap, keepToZoneRule: false));
-
-        if (path is null)
-            return EnemyReachResult.Without(EnemySearch.Zone, EnemyReachOutcome.NotConnected, start, goal);
-
-        return new EnemyReachResult(EnemySearch.Zone, EnemyReachOutcome.Reachable, start, goal, path, keepsToZoneRule);
-
-        bool InZone(PathfindingOverlap overlap, bool keepToZoneRule)
+        if (arrivals.TryGetValue(goal.Box, out Arrival arrival))
         {
-            if (!preview.Exists(overlap.Box, flipped) || preview.ZoneOf(zone, flipped, overlap.Box) != number)
-                return false;
-
-            return !keepToZoneRule || preview.CrossesInZone(zone, start.Box, overlap);
+            EnemyReachOutcome outcome = arrival.ThroughBlockable ? EnemyReachOutcome.ReachableThroughBlockable : EnemyReachOutcome.Reachable;
+            return new EnemyReachResult(outcome, start, goal, search.StepsTo(goal.Box, arrivals));
         }
+
+        // The limits of an enemy that also swims change on the way, and with them the zone, so the zones of the two places do not settle it.
+        bool isOtherZone = !limits.SearchesEveryBox && limits.InWater is null && start.Zone != goal.Zone;
+        return EnemyReachResult.Without(isOtherZone ? EnemyReachOutcome.OtherZone : EnemyReachOutcome.NotConnected, start, goal);
     }
 
-    // The engines search every box for these enemies, but take no jumps and no step beyond theirs (TRX Box_SearchLOT, TombEngine CanExpandToBox). The
-    // boxes that do not exist in the flip state are left out: the engine does not test for them, but no enemy flies through them.
-    private static EnemyReachResult FindOverEveryBox(PathfindingPreview preview, bool flipped, EnemyReachEnd start, EnemyReachEnd goal)
+    /// <summary>Gets every box that an enemy gets to from its place.</summary>
+    /// <param name="preview">The pathfinding data.</param>
+    /// <param name="limits">The limits of the enemy, from <see cref="EnemyRules.Movements"/> of the engine of the level.</param>
+    /// <param name="flipped">Whether the flip maps are on.</param>
+    /// <param name="from">The place of the enemy.</param>
+    /// <returns>The boxes, with a mark on those that the enemy only gets to through a box that can be blocked.</returns>
+    /// <exception cref="ArgumentException">No enemy of the engine searches a zone of the limits.</exception>
+    public static EnemyReachArea FindAll(PathfindingPreview preview, EnemyLimits limits, bool flipped, EnemyPlace from)
     {
-        List<EnemyStep>? path = FindPath(preview, start.Box, goal.Box, overlap =>
+        var search = new Search(preview, limits, flipped);
+        EnemyReachEnd start = Locate(search, from);
+        var access = new EnemyBoxAccess[preview.Data.Boxes.Count];
+
+        if (start.Box != PathfindingData.NoBox && !preview.BoxLimitReached)
         {
-            if (overlap.Jump || !preview.Exists(overlap.Box, flipped))
-                return false;
+            foreach ((int box, Arrival arrival) in search.Run(start.Box, goal: null))
+                access[box] = arrival.ThroughBlockable ? EnemyBoxAccess.ThroughBlockable : EnemyBoxAccess.Free;
+        }
 
-            int rise = preview.FloorOf(preview.Data.Boxes[overlap.Box]) - preview.FloorOf(preview.Data.Boxes[overlap.From]);
-            return Math.Abs(rise) <= EnemySearches.EveryBoxStep;
-        });
-
-        if (path is null)
-            return EnemyReachResult.Without(EnemySearch.EveryBox, EnemyReachOutcome.NotConnected, start, goal);
-
-        return new EnemyReachResult(EnemySearch.EveryBox, EnemyReachOutcome.Reachable, start, goal, path, PathKeepsToZoneRule: null);
+        return new EnemyReachArea(start, access);
     }
 
-    // A shortest chain of overlaps from one box to another, over the overlaps that the search takes.
-    private static List<EnemyStep>? FindPath(PathfindingPreview preview, int start, int goal, Func<PathfindingOverlap, bool> takes)
+    private static EnemyReachEnd Locate(Search search, EnemyPlace place)
     {
-        var entered = new Dictionary<int, PathfindingOverlap?> { [start] = null };
-        var queue = new Queue<int>();
+        PathfindingPreview preview = search.Preview;
+        Room room = PathfindingPreview.RoomIn(place.Room, search.Flipped);
+        int box = preview.BoxAt(room, place.X, place.Z);
 
-        queue.Enqueue(start);
+        // At the box limit no box is marked for the flipped state, though the boxes are there.
+        if (box == PathfindingData.NoBox || !preview.BoxLimitReached && !preview.Exists(box, search.Flipped))
+            return new EnemyReachEnd(room, place.X, place.Z, PathfindingData.NoBox, null, null);
 
-        while (queue.Count > 0)
+        return new EnemyReachEnd(room, place.X, place.Z, box, preview.ZoneOf(search.LimitsIn(box).Zone, search.Flipped, box), search.FloorOf(box));
+    }
+
+    // How the enemy came into a box: over which overlap, or none for the box where it starts.
+    private readonly record struct Arrival(PathfindingOverlap? Overlap, bool ThroughBlockable);
+
+    // The search for one enemy in one flip state.
+    private sealed class Search
+    {
+        private readonly EnemyLimits _limits;
+        private readonly bool _readsOverlapFlags;
+
+        public Search(PathfindingPreview preview, EnemyLimits limits, bool flipped)
         {
-            int box = queue.Dequeue();
+            RequireZone(preview, limits);
 
-            if (box == goal)
-                return Steps(preview, entered, goal);
+            if (limits.InWater is not null)
+                RequireZone(preview, limits.InWater);
 
-            foreach (PathfindingOverlap overlap in preview.OverlapsOf(box))
+            Preview = preview;
+            Flipped = flipped;
+            _limits = limits;
+
+            // The overlaps have flags for monkey swings since the engines that know jumps. The one engine before them with monkey swings only uses them for its zones.
+            _readsOverlapFlags = EngineSpec.OfOrUnknown(preview.GameVersion).Enemies.UsesJumps;
+        }
+
+        public PathfindingPreview Preview { get; }
+
+        public bool Flipped { get; }
+
+        public EnemyLimits LimitsIn(int box)
+            => _limits.InWater is not null && Preview.IsInWater(box, Flipped) ? _limits.InWater : _limits;
+
+        public int FloorOf(int box)
+            => Preview.FloorOf(Preview.Data.Boxes[box]);
+
+        // Goes from box to box, first around the boxes that can be blocked and then through them, until it is in the goal or nothing is left.
+        public Dictionary<int, Arrival> Run(int start, int? goal)
+        {
+            var arrivals = new Dictionary<int, Arrival> { [start] = new(Overlap: null, ThroughBlockable: false) };
+
+            if (!IsBlockable(start))
+                Expand(new Queue<int>([start]), isFree: true);
+
+            // Every box of the first round can border one that can be blocked.
+            if (goal is not int wanted || !arrivals.ContainsKey(wanted))
+                Expand(new Queue<int>(arrivals.Keys), isFree: false);
+
+            return arrivals;
+
+            void Expand(Queue<int> queue, bool isFree)
             {
-                if (entered.ContainsKey(overlap.Box) || !takes(overlap))
-                    continue;
+                while (queue.TryDequeue(out int box))
+                {
+                    if (box == goal)
+                        return;
 
-                entered[overlap.Box] = overlap;
-                queue.Enqueue(overlap.Box);
+                    foreach (PathfindingOverlap overlap in Preview.OverlapsTo(box))
+                    {
+                        int next = overlap.From;
+
+                        if (arrivals.ContainsKey(next) || isFree && IsBlockable(next) || !Takes(overlap))
+                            continue;
+
+                        arrivals[next] = new Arrival(overlap, ThroughBlockable: !isFree);
+                        queue.Enqueue(next);
+                    }
+                }
             }
         }
 
-        return null;
-    }
-
-    private static List<EnemyStep> Steps(PathfindingPreview preview, Dictionary<int, PathfindingOverlap?> entered, int goal)
-    {
-        var steps = new List<EnemyStep>();
-
-        for (int box = goal; ; )
+        public IReadOnlyList<EnemyStep> StepsTo(int goal, Dictionary<int, Arrival> arrivals)
         {
-            PathfindingOverlap? overlap = entered[box];
-            int floor = preview.FloorOf(preview.Data.Boxes[box]);
+            var steps = new List<EnemyStep>();
 
-            if (overlap is not PathfindingOverlap step)
+            for (int box = goal; ;)
             {
-                steps.Add(new EnemyStep(box, floor, 0, Jump: false, Monkey: false));
-                break;
+                int floor = FloorOf(box);
+
+                if (arrivals[box].Overlap is not PathfindingOverlap overlap)
+                {
+                    steps.Add(new EnemyStep(box, floor, Rise: 0, Jump: false, Monkey: false, IsBlockable(box)));
+                    break;
+                }
+
+                int rise = RiseOf(overlap);
+                steps.Add(new EnemyStep(box, floor, rise, overlap.Jump, Monkey: !IsStep(LimitsIn(overlap.Box), rise), IsBlockable(box)));
+                box = overlap.Box;
             }
 
-            steps.Add(new EnemyStep(box, floor, floor - preview.FloorOf(preview.Data.Boxes[step.From]), step.Jump, step.Monkey));
-            box = step.From;
+            steps.Reverse();
+            return steps;
         }
 
-        steps.Reverse();
-        return steps;
+        // Whether the enemy steps over an overlap: into the box that the overlap belongs to, out of the box that it names.
+        private bool Takes(PathfindingOverlap overlap)
+        {
+            int from = overlap.Box;
+            int to = overlap.From;
+            EnemyLimits limits = LimitsIn(from);
+
+            // The engines do not test whether a box exists in the flip state, but no enemy goes through one that does not.
+            if (!Preview.Exists(from, Flipped) || !Preview.Exists(to, Flipped))
+                return false;
+
+            if (!limits.SearchesEveryBox && Preview.ZoneOf(limits.Zone, Flipped, from) != Preview.ZoneOf(limits.Zone, Flipped, to))
+                return false;
+
+            if (limits.AvoidsBoxFlag && (IsBlockable(from) || IsBlockable(to)))
+                return false;
+
+            if (limits.Zone == EnemyZone.Amphibious && !TombEnginePathfindingRules.IsAmphibiousTraversable(Preview.Data.Boxes[to], Preview.Data.Boxes[from]))
+                return false;
+
+            if (_readsOverlapFlags && overlap.Jump && !limits.Jumps)
+                return false;
+
+            return IsStep(limits, RiseOf(overlap)) || _readsOverlapFlags && overlap.Monkey && limits.UsesMonkeySwings;
+        }
+
+        private static bool IsStep(EnemyLimits limits, int rise)
+            => rise <= limits.StepUp && -rise <= limits.Drop;
+
+        private int RiseOf(PathfindingOverlap overlap)
+            => FloorOf(overlap.From) - FloorOf(overlap.Box);
+
+        private bool IsBlockable(int box)
+            => Preview.Data.Boxes[box].Blockable;
+
+        private static void RequireZone(PathfindingPreview preview, EnemyLimits limits)
+        {
+            if (EnemySearches.Of(preview.GameVersion, limits.Zone) == EnemySearch.NoEnemy)
+                throw new ArgumentException($"No enemy of {preview.GameVersion} searches the {limits.Zone} zone.", nameof(limits));
+        }
     }
 }
