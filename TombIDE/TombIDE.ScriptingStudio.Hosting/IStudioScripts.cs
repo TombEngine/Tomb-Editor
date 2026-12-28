@@ -1,0 +1,131 @@
+using Nickelony.CodeKit.Text;
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace TombIDE.ScriptingStudio.Hosting;
+
+/// <summary>
+/// The script files of the project as the studio has them: their texts with what is not saved yet, what the user is working in, and what happens to them.
+/// </summary>
+/// <remarks>
+/// <para>
+/// It belongs to the UI thread, and its events come there. It answers from a studio that has started (<see cref="IScriptingStudioHost.StartAndWaitAsync"/>); until then no file is open.
+/// </para>
+/// <para>
+/// A path is a full path, or one that starts at the script folder. A file outside the script folder, or one that belongs to the studio or a tool (its name, or the name of a folder above it, starts
+/// with a dot), is no script file.
+/// </para>
+/// </remarks>
+public interface IStudioScripts
+{
+	/// <summary>
+	/// Raised when the text of a file is different, saved or not, or when a file was made, renamed or deleted. The event names the path; a renamed file raises it for both paths. Typing raises it
+	/// again and again.
+	/// </summary>
+	event EventHandler<StudioScriptEventArgs>? Changed;
+
+	/// <summary>
+	/// Raised when the studio wrote the unsaved text of a file.
+	/// </summary>
+	event EventHandler<StudioScriptEventArgs>? Saved;
+
+	/// <summary>
+	/// Raised when a file was opened in a tab, or when its last tab was closed.
+	/// </summary>
+	event EventHandler? OpenFilesChanged;
+
+	/// <summary>
+	/// Raised when the user works in another file, or moved the caret or the selection.
+	/// </summary>
+	event EventHandler? ActiveChanged;
+
+	/// <summary>
+	/// Finds the script files of the project: the files in the script folder and below that the studio has a language for.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the search.</param>
+	/// <returns>The files, ordered by their paths.</returns>
+	/// <exception cref="System.IO.IOException">The script folder cannot be read.</exception>
+	/// <exception cref="UnauthorizedAccessException">The script folder cannot be read.</exception>
+	Task<IReadOnlyList<StudioScriptFile>> GetFilesAsync(CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Reads the text of a file, with what the user has typed and not saved. It opens no tab.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <param name="cancellationToken">A token that cancels the read.</param>
+	/// <returns>The text, or <see langword="null"/> when the path names no script file, or one that cannot be read.</returns>
+	Task<StudioScriptText?> ReadAsync(string path, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Finds a script file.
+	/// </summary>
+	/// <param name="path">The full path of the file, or one that starts at the script folder.</param>
+	/// <returns>The file, or <see langword="null"/> when there is no such script.</returns>
+	StudioScriptFile? Find(string path);
+
+	/// <summary>
+	/// Gets the file that the user works in.
+	/// </summary>
+	/// <returns>The file with the selection, or <see langword="null"/> when no tab with a script file is active.</returns>
+	StudioActiveScript? GetActive();
+
+	/// <summary>
+	/// Shows a file in a tab, and selects a place in it.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <param name="range">What to select, zero-based, or <see langword="null"/> to show the file where the user left it. A range that ends behind the text is cut.</param>
+	/// <param name="cancellationToken">A token that cancels the jump.</param>
+	/// <returns><see langword="false"/> when the path names no script file, or one that cannot be opened.</returns>
+	Task<bool> ShowAsync(string path, TextPositionRange? range, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Changes, makes and renames script files as one undo step. A file that has unsaved text gets the change unsaved, and any other file is saved.
+	/// </summary>
+	/// <param name="edit">The changes.</param>
+	/// <param name="cancellationToken">A token that cancels the edit before it is made. One that has begun is made completely.</param>
+	/// <returns>What became of the edit. When there is a problem, everything is as before.</returns>
+	Task<StudioScriptEditReport> EditAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// A script file as the studio has it.
+/// </summary>
+/// <param name="Path">The full path.</param>
+/// <param name="LanguageId">The id of the language that the studio reads the file with, or an empty text for a plain text.</param>
+/// <param name="IsOpen">Whether a tab shows the file.</param>
+/// <param name="HasUnsavedChanges">Whether the user has changed the file without saving it.</param>
+/// <param name="IsReadOnly">Whether the studio lets nobody change the file, as one of a library of the language.</param>
+public sealed record StudioScriptFile(string Path, string LanguageId, bool IsOpen, bool HasUnsavedChanges, bool IsReadOnly);
+
+/// <summary>
+/// The text of a script file.
+/// </summary>
+/// <param name="File">The file.</param>
+/// <param name="Text">The whole text, with the line ends of the file.</param>
+/// <param name="Revision">A number that stands for the text: the same text has the same number.</param>
+public sealed record StudioScriptText(StudioScriptFile File, string Text, long Revision);
+
+/// <summary>
+/// The file that the user works in.
+/// </summary>
+/// <param name="File">The file.</param>
+/// <param name="Selection">
+/// The selection, zero-based, which is empty at the caret when nothing is selected; <see langword="null"/> when the file is shown in another way than as a text, such as a table of strings.
+/// </param>
+public sealed record StudioActiveScript(StudioScriptFile File, TextPositionRange? Selection);
+
+/// <summary>
+/// Tells which script file something happened to, and by whom.
+/// </summary>
+/// <param name="path">The full path of the file.</param>
+/// <param name="origin">Who made the text, as the edit named it, or <see langword="null"/> when it was the user or something else.</param>
+public sealed class StudioScriptEventArgs(string path, object? origin = null) : EventArgs
+{
+	/// <summary>Gets the full path of the file.</summary>
+	public string Path { get; } = path;
+
+	/// <summary>Gets who made the text, as the edit named it, or <see langword="null"/> when it was the user or something else.</summary>
+	public object? Origin { get; } = origin;
+}

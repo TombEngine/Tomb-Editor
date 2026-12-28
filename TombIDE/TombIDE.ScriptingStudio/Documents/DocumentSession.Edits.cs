@@ -26,6 +26,9 @@ internal sealed partial class DocumentSession
 	/// <param name="description">The text of the undo step, or <see langword="null"/> for the default.</param>
 	/// <param name="saveOpenCleanDocuments">Whether a document that a tab shows and that had no unsaved text before the edit is written to its file too (the finishing rule of the silent actions of the shell, as WinForms saved them).</param>
 	/// <param name="cancellationToken">A token that cancels the apply.</param>
+	/// <param name="keepFailedDocuments">
+	/// Whether a document that no tab shows and that could not be written stays open with its text, for a caller that takes the whole edit back; otherwise, it is dropped.
+	/// </param>
 	/// <returns>What the edit did. A plan with an issue changes nothing; a replacement that fails keeps the documents replaced before it.</returns>
 	/// <remarks>
 	/// A document that a tab shows keeps its edited text unsaved (the user decides), unless <paramref name="saveOpenCleanDocuments"/> asks for the
@@ -33,7 +36,7 @@ internal sealed partial class DocumentSession
 	/// written to its file by the apply (an <see cref="DocumentSaveOrigin.Program"/> save), and closed again, so the store keeps no clean
 	/// document that nobody sees.
 	/// </remarks>
-	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, bool saveOpenCleanDocuments = false, CancellationToken cancellationToken = default)
+	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, bool saveOpenCleanDocuments = false, CancellationToken cancellationToken = default, bool keepFailedDocuments = false)
 	{
 		ObjectDisposedException.ThrowIf(_isDisposed, this);
 
@@ -139,7 +142,7 @@ internal sealed partial class DocumentSession
 		// A closed file that the apply opened and could not write (a character that its encoding cannot store: Windows-1252 for an ASCII game script) must not stay behind as a
 		// tracked document with unsaved text and no tab: it is closed again, so the file and the store are as they were. A file that this edit
 		// created is deleted again when it is still empty, so the next attempt creates it with its content instead of finding an empty file and leaving it as it is.
-		foreach (DocumentUri failed in failedSaves.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, IdentityPolicy.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
+		foreach (DocumentUri failed in keepFailedDocuments ? [] : failedSaves.Keys.Where(uri => applied.OpenedDocuments.Contains(uri, IdentityPolicy.Comparer) || _coordinator.GetAttachedViews(uri).Count == 0).ToList())
 		{
 			_ = await DiscardAsync(failed, CancellationToken.None).ConfigureAwait(true);
 
@@ -166,7 +169,10 @@ internal sealed partial class DocumentSession
 
 			_logger.LogWarning("A workspace edit cannot be applied: {Kind} in {Document}.", issue.Kind, issue.DocumentUri);
 
-			return new DocumentEditResult(Succeeded: false, ChangedDocuments: 0, Failure: $"The edit cannot be applied: {issue.Kind} in {NameOf(issue.DocumentUri)}.");
+			return new DocumentEditResult(Succeeded: false, ChangedDocuments: 0, Failure: $"The edit cannot be applied: {issue.Kind} in {NameOf(issue.DocumentUri)}.")
+			{
+				IsOutdated = issue.Kind == WorkspaceEditPlanIssueKind.DocumentChanged
+			};
 		}
 
 		DocumentReplacementResult? replaced = applied.Replacement;

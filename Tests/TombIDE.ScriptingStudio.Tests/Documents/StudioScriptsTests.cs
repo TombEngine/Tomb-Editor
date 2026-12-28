@@ -1,0 +1,202 @@
+using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.LocalPaths;
+using System.IO;
+using System.Text;
+using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Hosting;
+using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.LevelData;
+using TombLib.Scripting.Wpf.Editor;
+
+namespace TombIDE.ScriptingStudio.Tests.Documents;
+
+/// <summary>
+/// The script files as the host of the studio gets them: which files they are in each kind of script, their text with what the user has typed, what the user works in, and what is told of them.
+/// </summary>
+[TestClass]
+public class StudioScriptsTests
+{
+	private const string Script = "[Level]\r\nName= Caves\r\n";
+
+	static StudioScriptsTests()
+		=> Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+	private static Task<StudioHarness> StartAsync(TRVersion.Game game, string main, params (string File, string Text)[] files)
+		=> StudioHarness.StartAsync(
+			seed: studio =>
+			{
+				foreach ((string file, string text) in files)
+				{
+					string path = Path.Combine(studio.ScriptFolder, file);
+
+					_ = Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+					File.WriteAllText(path, text);
+				}
+
+				File.WriteAllText(Path.Combine(studio.Root, "Notes.txt"), "notes\r\n");
+			},
+			gameVersion: game,
+			mainScriptName: main,
+			hasLanguageFile: game is TRVersion.Game.TR4 or TRVersion.Game.TRNG);
+
+	private static Task<StudioHarness> StartClassicAsync()
+		=> StartAsync(TRVersion.Game.TRNG, "Script.txt", ("Script.txt", Script), ("English.txt", "[Strings]\r\nCaves\r\n"));
+
+	private static async Task<ScriptEditorView> OpenAsync(StudioHarness studio, string file)
+	{
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string path = Path.Combine(studio.ScriptFolder, file);
+
+		return DocumentSession.GetView(await documents.OpenAsync(path, editorId: TextStudioEditor.Id)) ?? throw new AssertFailedException(file + " did not open.");
+	}
+
+	[TestMethod]
+	public void TheFilesOfEachKindOfScriptAreFound_WithoutTheOnesOfTheToolsAndTheEngine() => WpfTestHost.RunAsync(async () =>
+	{
+		await CheckAsync(TRVersion.Game.TRNG, "Script.txt", ["English.txt", "Script.txt", @"Sub\More.txt"], ["Script.dat", @".tools\Hidden.txt"]);
+		await CheckAsync(TRVersion.Game.TR3, "Script.txt", ["Script.txt"], ["Picture.png"]);
+		await CheckAsync(TRVersion.Game.TR1X, "gameflow.json5", ["gameflow.json5", "strings.json5"], ["Notes.md"]);
+		await CheckAsync(TRVersion.Game.TombEngine, "Gameflow.lua", ["Gameflow.lua", @"Levels\Jungle.lua", "Strings.lua"], [@"Engine\Core.lua", @".API\Stub.lua", "Picture.png"]);
+
+		static async Task CheckAsync(TRVersion.Game game, string main, string[] scripts, string[] others)
+		{
+			await using StudioHarness studio = await StartAsync(game, main, [.. scripts.Concat(others).Select(static file => (file, "text\r\n"))]);
+
+			IReadOnlyList<StudioScriptFile> files = await studio.Services.GetRequiredService<StudioScripts>().GetFilesAsync();
+
+			CollectionAssert.AreEqual(scripts, files.Select(file => Path.GetRelativePath(studio.ScriptFolder, file.Path)).ToArray(), game.ToString());
+			Assert.IsTrue(files.All(static file => file.LanguageId.Length > 0 && !file.HasUnsavedChanges), game.ToString());
+		}
+	});
+
+	[TestMethod]
+	public void TheTextHasWhatTheUserTyped_AndANumberThatFollowsIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartClassicAsync();
+
+		var scripts = studio.Services.GetRequiredService<StudioScripts>();
+		StudioScriptText closed = (await scripts.ReadAsync("English.txt"))!;
+		ScriptEditorView view = await OpenAsync(studio, "English.txt");
+		StudioScriptText open = (await scripts.ReadAsync(Path.Combine(studio.ScriptFolder, "ENGLISH.txt")))!;
+
+		Assert.AreEqual("[Strings]\r\nCaves\r\n", closed.Text);
+		Assert.IsFalse(closed.File.IsOpen);
+		Assert.AreEqual(closed.Text, open.Text);
+		Assert.AreEqual(closed.Revision, open.Revision, "The text is the same, open or not.");
+		Assert.IsTrue(open.File is { IsOpen: true, HasUnsavedChanges: false });
+
+		view.Editor.Document.Insert(view.Editor.Document.TextLength, "Temple\r\n");
+
+		StudioScriptText typed = (await scripts.ReadAsync("English.txt"))!;
+
+		Assert.AreEqual("[Strings]\r\nCaves\r\nTemple\r\n", typed.Text);
+		Assert.IsTrue(typed.File.HasUnsavedChanges);
+		Assert.AreNotEqual(open.Revision, typed.Revision);
+		Assert.AreEqual("[Strings]\r\nCaves\r\n", File.ReadAllText(Path.Combine(studio.ScriptFolder, "English.txt")), "Reading saves nothing.");
+	});
+
+	[TestMethod]
+	public void AFileOutsideTheScriptFolder_AndOneOfATool_IsNeitherReadNorShown() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartClassicAsync();
+
+		string hidden = Path.Combine(studio.ScriptFolder, ".tools", "Hidden.txt");
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(hidden)!);
+		File.WriteAllText(hidden, "hidden");
+
+		var scripts = studio.Services.GetRequiredService<StudioScripts>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string[] paths = [Path.Combine(studio.Root, "Notes.txt"), @"..\Notes.txt", hidden, "Missing.txt", string.Empty, "a|b\0"];
+
+		foreach (string path in paths)
+		{
+			Assert.IsNull(await scripts.ReadAsync(path), path);
+			Assert.IsFalse(await scripts.ShowAsync(path, null), path);
+		}
+
+		// The user can open such a file, which makes it no script.
+		Assert.IsNotNull(await documents.OpenAsync(paths[0]));
+		Assert.IsNull(scripts.GetActive());
+	});
+
+	[TestMethod]
+	public void APlaceIsShown_AndIsWhereTheUserIsThen() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartClassicAsync();
+
+		var scripts = studio.Services.GetRequiredService<StudioScripts>();
+		var range = new TextPositionRange(new TextPosition(1, 6), new TextPosition(1, 11));
+
+		Assert.IsTrue(await scripts.ShowAsync("Script.txt", range));
+
+		StudioActiveScript active = scripts.GetActive()!;
+
+		Assert.AreEqual(Path.Combine(studio.ScriptFolder, "Script.txt"), active.File.Path, ignoreCase: true);
+		Assert.AreEqual(range, active.Selection);
+
+		// Without a place, the file comes to the front as the user left it.
+		_ = await OpenAsync(studio, "English.txt");
+		Assert.IsTrue(await scripts.ShowAsync("Script.txt", null));
+		Assert.AreEqual(range, scripts.GetActive()!.Selection);
+	});
+
+	[TestMethod]
+	public void WhatTheUserDoesIsTold() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartClassicAsync();
+
+		var scripts = studio.Services.GetRequiredService<StudioScripts>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		List<string> told = [];
+
+		scripts.Changed += (_, e) => told.Add("changed " + Path.GetFileName(e.Path));
+		scripts.Saved += (_, e) => told.Add("saved " + Path.GetFileName(e.Path));
+		scripts.OpenFilesChanged += (_, _) => told.Add("open files");
+		scripts.ActiveChanged += (_, _) => told.Add("active");
+
+		ScriptEditorView view = await OpenAsync(studio, "English.txt");
+
+		await WpfTestHost.WaitUntilAsync(() => told.Contains("open files") && told.Contains("active"), "the open file was told");
+
+		view.Editor.CaretOffset = 4;
+		told.Clear();
+		view.Editor.CaretOffset = 6;
+		CollectionAssert.AreEqual(new[] { "active" }, told.Distinct().ToArray());
+
+		told.Clear();
+		view.Editor.Document.Insert(view.Editor.Document.TextLength, "Temple\r\n");
+		await WpfTestHost.WaitUntilAsync(() => told.Contains("changed English.txt"), "the typing was told");
+
+		told.Clear();
+		Assert.IsTrue((await documents.SaveAsync(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "English.txt")))).Succeeded);
+		CollectionAssert.Contains(told, "saved English.txt");
+
+		told.Clear();
+		_ = await documents.Closer.CloseAllAsync();
+		await WpfTestHost.WaitUntilAsync(() => told.Contains("open files") && scripts.GetActive() is null, "the closed file was told");
+	});
+
+	[TestMethod]
+	public void AFileThatAnotherProgramWritesIsTold_WhetherItIsOpenOrNot() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartClassicAsync();
+
+		var scripts = studio.Services.GetRequiredService<StudioScripts>();
+		List<string> told = [];
+
+		scripts.Changed += (_, e) => told.Add(Path.GetFileName(e.Path));
+
+		File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.dat"), "data");
+		File.WriteAllText(Path.Combine(studio.ScriptFolder, "English.txt"), "[Strings]\r\nTemple\r\n");
+		await WpfTestHost.WaitUntilAsync(() => told.Contains("English.txt"), "the closed file was told");
+
+		_ = await OpenAsync(studio, "Script.txt");
+		File.WriteAllText(Path.Combine(studio.ScriptFolder, "Script.txt"), "[Level]\r\n");
+		await WpfTestHost.WaitUntilAsync(() => told.Contains("Script.txt"), "the open file was told");
+
+		Assert.IsFalse(told.Contains("Script.dat"));
+		Assert.AreEqual("[Level]\r\n", (await scripts.ReadAsync("Script.txt"))!.Text);
+	});
+}

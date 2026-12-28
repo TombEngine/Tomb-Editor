@@ -78,6 +78,14 @@ internal sealed class ScriptFileRules(DocumentSession documents, DocumentAccess 
 		=> Relative(filePath).Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries).Any(static segment => segment.StartsWith('.'));
 
 	/// <summary>
+	/// Resolves a path to a script: a file below the script folder that is not hidden and that the studio has a language for.
+	/// </summary>
+	/// <param name="path">A path relative to the script folder, or a full path.</param>
+	/// <returns>The full path of the file as the workspace spells it, or <see langword="null"/> when the path names no script. The file can be missing.</returns>
+	public string? FindScript(string? path)
+		=> Resolve(path).FullPath is { } filePath && !IsHidden(filePath) && documents.BindingOfPath(filePath) is not null ? filePath : null;
+
+	/// <summary>
 	/// Tells what keeps the text of a file from being changed.
 	/// </summary>
 	/// <param name="filePath">The full path of the file, from <see cref="Resolve"/>.</param>

@@ -85,6 +85,12 @@ public static class StudioDocumentsServiceCollectionExtensions
 		// The files of the script folder are followed on disk: documents reload, a conflict asks, and the listeners of the language modules are told what changed.
 		services.TryAddSingleton(StudioDocumentOptions.Default);
 		services.AddScoped<DocumentReloadService>();
+
+		// The script files as the host sees them; the reload service tells them what changed on the disk.
+		services.AddScoped<ScriptEditing>();
+		services.AddScoped<StudioScripts>();
+		services.AddScoped<IProjectFilesListener>(static provider => provider.GetRequiredService<StudioScripts>());
+
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<DocumentReloadService>());
 		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<DocumentReloadService>());
 
