@@ -47,7 +47,8 @@ public class LevelResourceLoadingTests
             Assert.AreEqual((TextureWidth, GetHeight(i)), (settings.Textures[i].Image.Width, settings.Textures[i].Image.Height));
         }
 
-        Assert.IsInstanceOfType(settings.Textures[TextureCount].LoadException, typeof(InvalidDataException));
+        // The type of the error depends on the decoder of the system.
+        Assert.IsNotNull(settings.Textures[TextureCount].LoadException);
         Assert.IsInstanceOfType(settings.Textures[TextureCount + 1].LoadException, typeof(FileNotFoundException));
 
         Assert.IsTrue(settings.Wads[0].Wad.SpriteSequences.ContainsKey(new WadSpriteSequenceId(WadFixture.SpriteSequenceId)));
