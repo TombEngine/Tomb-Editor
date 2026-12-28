@@ -181,6 +181,33 @@ public partial struct SectorSurface
     }
 
     /// <summary>
+    /// Gets whether an extra split cuts a wall of the diagonal step though it does not reach past the sectors beside it. The main half limits the splits, not the step half, so a split can be
+    /// past the step half at an end of the diagonal (above it on a floor, below it on a ceiling). There it cuts the wall between the halves. Halves that cross have that wall at one end only;
+    /// for others the split may not be on the other side of the step half at the other end. It also takes the place of the outer wall under a tilted step half, when that has one.
+    /// </summary>
+    /// <param name="split">The extra split, within the height rules (<see cref="Sector.FixHeights"/>).</param>
+    /// <param name="isFloor">Whether the surface is a floor; otherwise it is a ceiling.</param>
+    /// <param name="heightBeside">The lowest floor or the highest ceiling beside the sector, from the same zero as the surface.</param>
+    /// <returns><see langword="true"/> when it cuts such a wall; <see langword="false"/> for a surface with no diagonal split.</returns>
+    internal readonly bool IsStepCutBy(SectorSplit split, bool isFloor, long heightBeside)
+    {
+        if (DiagonalSplit == DiagonalSplit.None)
+            return false;
+
+        (SectorEdge lowXEnd, SectorEdge highXEnd) = DiagonalSplit.GetDiagonalCorners();
+        (int stepAtLowXEnd, int stepAtHighXEnd) = GetStepDiagonal();
+        int side = isFloor ? 1 : -1;
+        int atLowXEnd = side * (split.GetEdge(lowXEnd) - stepAtLowXEnd);
+        int atHighXEnd = side * (split.GetEdge(highXEnd) - stepAtHighXEnd);
+
+        if (atLowXEnd <= 0 && atHighXEnd <= 0)
+            return false;
+
+        bool hasOuterWall = side * (GetHeight(DiagonalSplit.GetApex()) - heightBeside) > 0;
+        return hasOuterWall || HasReverseWall(isFloor) || (atLowXEnd >= 0 && atHighXEnd >= 0);
+    }
+
+    /// <summary>
     /// Gets the diagonal split whose main half stands at the highest or at the lowest corner. Among corners of the same height the first of XnZp, XpZp, XpZn and XnZn wins.
     /// </summary>
     /// <param name="highest">Whether to take the highest corner instead of the lowest.</param>
