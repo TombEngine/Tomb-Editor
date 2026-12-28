@@ -16,6 +16,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
@@ -245,6 +247,62 @@ public class SoundToolCatalogExtensionTests
 
             Assert.IsFalse(isIdle, "What the program does with the shown window in an idle moment would find it closed.");
             Assert.AreEqual("Worker: started True\nWorker: read 0\nWorker: ended True", string.Join("\n", shown));
+        });
+
+    // The handler of a shown window, a click on a menu and a click that closes the window all have a lower priority than the wait at the end lets through.
+    [TestMethod]
+    [Timeout(60000)]
+    [DataRow(false, DispatcherPriority.Normal)]
+    [DataRow(false, DispatcherPriority.Input)]
+    [DataRow(true, DispatcherPriority.Normal)]
+    [DataRow(true, DispatcherPriority.Input)]
+    public void WhatAnExtensionStartedInTheUiThread_EndsWithTheProgram(bool isCommand, DispatcherPriority closing)
+        => StaUiThread.Run(() =>
+        {
+            const string Work = """
+                async Task WorkAsync(CancellationToken token)
+                {
+                    try
+                    {
+                        await Task.Delay(Timeout.Infinite, token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        messages.Show("saved");
+                    }
+                }
+                """;
+
+            string start = isCommand
+                ? "registration.Add(new ExtensionCommand(\"Watch\", \"Watch\", run => work = WorkAsync(run.CancellationToken)));"
+                : "program.Ready += _ => { work = WorkAsync(program.CancellationToken); return Task.CompletedTask; };";
+
+            SynchronizationContext.SetSynchronizationContext(null);
+            using var folder = new ExtensionFolder();
+            string id = Add(folder, "Worker", $"Task work = Task.CompletedTask;\nprogram.Ending += async _ => {{ await work; await Task.Delay(1); messages.Show(\"ended\"); }};\n{start}\n{Work}");
+            using SoundToolTestHost host = Build(folder, id);
+            List<string> shown = Listen(host);
+            ExtensionStartup startup = ActivatorUtilities.CreateInstance<ExtensionStartup>(host.Provider);
+
+            startup.Start([]);
+
+            MainWindow window = host.Provider.GetRequiredService<MainWindow>();
+            startup.Follow(window);
+            window.Show();
+            WaitUntil(() => host.Provider.GetRequiredService<ExtensionProgram>().IsReady);
+            Settle();
+
+            if (isCommand)
+            {
+                var item = (MenuItem)window.ExtensionsMenuItem.Items[0];
+
+                ((IInvokeProvider)new MenuItemAutomationPeer(item)).Invoke();
+                Settle();
+            }
+
+            Dispatcher.CurrentDispatcher.Invoke(window.Close, closing);
+
+            Assert.AreEqual("Worker: saved\nWorker: ended", string.Join("\n", shown));
         });
 
     [TestMethod]

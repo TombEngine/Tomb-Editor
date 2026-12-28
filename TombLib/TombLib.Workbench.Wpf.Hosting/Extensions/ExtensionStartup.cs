@@ -64,13 +64,13 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
             messages.ShowError(string.Join("\n\n", extensions.Failures.Select(Describe)), program.Name);
     }
 
-    // A program can come here before its message loop sets the context, and what an extension awaits has to go on in the UI thread in all programs.
+    // A program can come here before its message loop sets the context, and what an extension awaits has to go on in the UI thread in all programs. The user closes the window with a click, and the priority
+    // of a click is too low for EndExtensions.
     private static void RunWithUiContext(Action action)
     {
         SynchronizationContext? before = SynchronizationContext.Current;
 
-        if (before is null)
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
 
         try
         {
@@ -82,7 +82,7 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
         }
     }
 
-    // The message loop goes on until the extensions have ended, so work of theirs that waits for the UI thread can end: it comes back with normal priority. What has a lower one is work of the program
+    // The message loop goes on until the extensions have ended, so work of theirs that waits for the UI thread can end: it comes back with normal priority (CallWithNormalPriority). What has a lower one is work of the program
     // for the shown window, such as a first look at it when it is idle, and that window is gone.
     private void EndExtensions()
     {

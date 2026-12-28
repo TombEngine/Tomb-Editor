@@ -78,12 +78,15 @@ public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher?
         dispatcher.RunOnUiThread(() =>
         {
             if (runs is null)
-                all = CallAllAsync(handlers, create);
+                all = Call();
             else
-                runs.CallOutside(() => all = CallAllAsync(handlers, create));
+                runs.CallOutside(() => all = Call());
         });
 
         return all;
+
+        Task Call()
+            => dispatcher.CallWithNormalPriority(() => CallAllAsync(handlers, create));
     }
 
     private static ExtensionLoadContext? GetExtension(Delegate handler)

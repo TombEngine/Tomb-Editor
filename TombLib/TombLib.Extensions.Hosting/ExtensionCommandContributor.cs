@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using System;
 using System.Collections.Generic;
@@ -6,6 +7,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Threading;
 
 namespace TombLib.Extensions.Hosting;
 
@@ -18,8 +20,9 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="logger">Takes the states that could not be read.</param>
 /// <param name="runs">Marks what a run does, so the changes of one run can be one undo step, or <see langword="null"/> when nothing asks for it.</param>
 /// <param name="program">Ends the runs with the program, or <see langword="null"/> to leave them.</param>
+/// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> when the program has none.</param>
 public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ICommandProgressWindows? progress = null, ILogger<ExtensionCommandContributor>? logger = null, ExtensionRuns? runs = null,
-    IProgram? program = null) : ICommandContributor
+    IProgram? program = null, IUiDispatcher? dispatcher = null) : ICommandContributor
 {
     /// <summary>The category of the commands, which the lists of commands show.</summary>
     public const string Category = "Extensions";
@@ -64,7 +67,7 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
         {
             using ExtensionRun? mark = runs?.BeginCommand(entry.Command.Title);
 
-            await entry.Command.RunAsync(run);
+            await dispatcher.CallWithNormalPriority(() => entry.Command.RunAsync(run));
 
             return new ExtensionCommandAnswer(IsCancelled: false, run.Answer);
         }

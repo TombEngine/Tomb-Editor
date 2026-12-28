@@ -47,6 +47,33 @@ public static class UiThreadExtensions
     }
 
     /// <summary>
+    /// Calls a method whose awaits go on in the UI thread with normal priority. Otherwise they come back with the priority of the caller, which is lower for a click or a shown window, and work with a
+    /// low priority is not done while the program ends.
+    /// </summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> when the program has none. In another thread than its own, the method is called as it is.</param>
+    /// <param name="method">The method.</param>
+    /// <returns>The result of the method.</returns>
+    public static T CallWithNormalPriority<T>(this IUiDispatcher? dispatcher, Func<T> method)
+    {
+        if (dispatcher is null || !dispatcher.CheckAccess())
+            return method();
+
+        SynchronizationContext? before = SynchronizationContext.Current;
+
+        SynchronizationContext.SetSynchronizationContext(new UiThreadContext(dispatcher));
+
+        try
+        {
+            return method();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(before);
+        }
+    }
+
+    /// <summary>
     /// Runs a function on the UI thread without holding up the caller. On the UI thread it runs at once.
     /// </summary>
     /// <typeparam name="T">The type of the result.</typeparam>
