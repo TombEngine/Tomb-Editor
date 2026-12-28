@@ -113,6 +113,7 @@ public sealed record SurfaceChange
     /// </summary>
     /// <remarks>
     /// Without it, a half that nobody detached stays flat and follows its corner, and another one keeps its heights as far as the main half and the other surface let it.
+    /// A floor that goes up past the second half of the ceiling is refused, so an edit that lifts both gives that half too.
     /// </remarks>
     public StepEnds? Step { get; init; }
 }
