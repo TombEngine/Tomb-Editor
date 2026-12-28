@@ -802,6 +802,39 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    public void AMarkedSector_HasTheColorOfTheMarkOnItsFloorAndInTheGrid()
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        Room room = level.Rooms[0];
+        room.Sectors[3, 3].Flags = SectorFlags.Box;
+        var scheme = new ColorScheme { ColorBox = new Vector4(0, 0, 1, 1) };
+        var colors = new SectorColoringInfo(scheme);
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        Check(scheme.ColorBox, 0x0000FFu);
+        colors.FindMark = (markedRoom, x, z) => markedRoom == room && (x, z) == (3, 3) ? new Vector4(0, 1, 0, 1) : null;
+        Check(new Vector4(0, 1, 0, 1), 0x00FF00u);
+        colors.FindMark = null;
+        Check(scheme.ColorBox, 0x0000FFu);
+        AssertNoValidationErrors(device);
+
+        void Check(Vector4 expected, uint rgb)
+        {
+            Assert.AreEqual(expected, colors.GetColors(scheme, room, 3, 3, false)!.Single(static tile => tile.Shape == SectorColoringShape.Rectangle).Color);
+
+            renderer.InvalidateSectorColors();
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false,
+                false, false, false, false, EditorMode.Geometry, 1.5f / 1024.0f);
+            byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            Assert.AreEqual(rgb, BitConverter.ToUInt32(pixels, (32 * 65 + 12) * 4) & 0xFFFFFF);
+        }
+    }
+
+    [TestMethod]
     public void GeometrySelectionChangesArrowsAndRoomsWithoutRebuildingTheFloor()
     {
         var (level, camera, projection) = CreateRedFloor();

@@ -39,6 +39,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddScoped<LevelEditSteps>();
         services.TryAddSingleton<ToolStrokes>();
         services.TryAddSingleton<LevelTools>();
+        services.TryAddSingleton<LevelMarks>();
         services.TryAddSingleton<ILevelEdits, LevelEdits>();
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
         services.TryAddSingleton<LevelBuilds>();
@@ -48,6 +49,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelSelection>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelEdits>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelTools>().For));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(_ => provider.GetRequiredService<LevelMarks>().CreateMarks()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(provider.GetRequiredService<LevelBuilds>().For));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));

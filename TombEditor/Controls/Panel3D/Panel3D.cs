@@ -172,6 +172,7 @@ namespace TombEditor.Controls.Panel3D
         private readonly SplitHighlightKeys? _splitKeys;
         private readonly ToolStrokes _strokes;
         private readonly LevelIds _ids;
+        private readonly LevelMarks _marks;
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
         private readonly DroppedFiles _droppedFiles;
         private readonly IDisposable? _cameraAttachment;
@@ -244,6 +245,7 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="actions">Opens the window of an object.</param>
         /// <param name="strokes">Runs the strokes of the tools of extensions.</param>
         /// <param name="ids">Numbers the rooms and the objects for the extensions.</param>
+        /// <param name="marks">The texts that extensions show.</param>
         /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
         /// <param name="droppedFiles">Opens files that were dropped on the view.</param>
         /// <param name="splitKeys">The keys that highlight a split, or <see langword="null"/> without key bindings.</param>
@@ -266,6 +268,7 @@ namespace TombEditor.Controls.Panel3D
             IPanelActions actions,
             ToolStrokes strokes,
             LevelIds ids,
+            LevelMarks marks,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
             DroppedFiles droppedFiles,
             SplitHighlightKeys? splitKeys = null)
@@ -289,6 +292,7 @@ namespace TombEditor.Controls.Panel3D
             _actions = actions;
             _strokes = strokes;
             _ids = ids;
+            _marks = marks;
             _createGizmo = createGizmo;
             _droppedFiles = droppedFiles;
             _splitKeys = splitKeys;

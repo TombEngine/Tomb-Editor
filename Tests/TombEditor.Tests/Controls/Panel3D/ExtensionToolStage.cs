@@ -8,11 +8,13 @@ using TombEditor.Extensions;
 using TombEditor.Rooms;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
+using TombLib.Rendering;
 using static TombEditor.Tests.Controls.Panel3D.ViewportStage;
 using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
@@ -102,6 +104,11 @@ internal static class ExtensionToolStage
         public SectorSelection Highlight => Workspace.Selection.HighlightedSectors;
 
         public (int Shape, Vector4 Center, Vector4 Color, float Rotation)? Overlay => panel.BuildBrushOverlay();
+
+        public SectorColoringInfo Coloring => rig.Provider.GetRequiredService<ISectorColoring>().Info;
+
+        public ILevelMarks CreateMarks()
+            => rig.Provider.GetRequiredService<LevelMarks>().CreateMarks();
 
         public void Choose(LevelTool tool)
             => Choose(tool.Name);
