@@ -587,6 +587,32 @@ public class SoundToolCatalogExtensionTests
             }
         });
 
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnEditKeepsTheSelectedOneOfTwoSoundsWithTheSameId()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            var old = new WadSounds();
+            string file = Path.Combine(folder.Path, "old.xml");
+
+            old.SoundInfos.AddRange([new WadSoundInfo(1) { Name = "ONE" }, new WadSoundInfo(5) { Name = "FIRST" }, new WadSoundInfo(5) { Name = "SECOND" }]);
+            WadSounds.SaveToXml(file, old);
+            host.ViewModel.Open(file);
+
+            SoundInfoViewModel second = host.ViewModel.Sounds[2];
+            var passed = new List<string?>();
+
+            host.ViewModel.SelectedSound = second;
+            host.ViewModel.PropertyChanged += (_, e) => passed.Add(e.PropertyName == nameof(MainViewModel.SelectedSound) ? host.ViewModel.SelectedSound?.Name : null);
+
+            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new SetSound(new CatalogSound(1) { Name = "OTHER" })).Kind);
+            Assert.AreEqual(SoundEditOutcomeKind.Applied, Apply(host, new DeleteSound(1)).Kind);
+            Assert.AreSame(second, host.ViewModel.SelectedSound);
+            Assert.IsTrue(passed.All(static name => name is null), "It does not go to the other one in between.");
+        });
+
     private static MainWindow Show(SoundToolTestHost host)
     {
         MainWindow window = host.Provider.GetRequiredService<MainWindow>();

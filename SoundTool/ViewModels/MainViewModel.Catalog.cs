@@ -66,6 +66,10 @@ public partial class MainViewModel
         SoundInfoViewModel[] gone = [.. Sounds.Where((_, index) => kept[index] is null)];
         SoundInfoViewModel? selected = SelectedSound is null ? null : FindSelectionWithout(gone);
 
+        // The sounds of an old file can share an id, so the place in the list tells the selected one, and not the id.
+        int? placeBefore = SelectedSound is { } current ? Sounds.IndexOf(current) : null;
+        int? placeAfter = selected is null ? null : kept.Take(Sounds.IndexOf(selected)).OfType<SoundState>().Count();
+
         CatalogState before = CaptureCatalog();
         var after = new CatalogState([.. kept.OfType<SoundState>(), .. added], selected is null ? null : kept[Sounds.IndexOf(selected)]?.Id);
 
@@ -78,11 +82,11 @@ public partial class MainViewModel
 
         try
         {
-            ApplyCatalog(after);
+            ApplyCatalog(after, placeAfter);
         }
         catch
         {
-            ApplyCatalog(before);
+            ApplyCatalog(before, placeBefore);
 
             throw;
         }
