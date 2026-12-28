@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Linq;
 using TombEditor.Modes;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
@@ -77,7 +78,7 @@ internal sealed class ObjectSelectionCommands(
             return;
         }
 
-        if (instance is VolumeInstance && !session.Level.Settings.Engine.Objects.HasVolumes)
+        if ((instance is VolumeInstance || (instance is ObjectGroup group && group.Any(static member => member is VolumeInstance))) && !session.Level.Settings.Engine.Objects.HasVolumes)
         {
             notifications.NotifyOrClear("Volume is not supported in current game version.", PopupType.Info);
             return;

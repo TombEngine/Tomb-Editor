@@ -267,6 +267,31 @@ public sealed class BoxVolumeResizeTests
         Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
+    [TestMethod]
+    public void AnArrow_MovesATurnedAndResizedBoxOnlyAlongItself()
+    {
+        using var workspace = Workspace.Create();
+        workspace.Room.Position = new VectorInt3(45, 256, 37);
+        BoxVolumeInstance box = Add(workspace, new Vector3(1024.0f), 30.0f);
+        Gizmo gizmo = CreateGizmo(workspace);
+
+        _ = Drag(gizmo, 0, gizmo.GetPublicState().Box!.Value.Axes.X * 1024.0f);
+
+        Vector3 start = box.Position;
+        BaseGizmo.PublicState state = gizmo.GetPublicState();
+        Vector3 tip = new GizmoArrow(state.Position, Vector3.UnitY, state.Size, state.TranslationConeSize).ShaftEnd;
+
+        gizmo.BeginDrag(gizmo.DoPicking(RayTo(tip, 2).Ray) ?? throw new InvalidOperationException("There is no arrow."));
+        Assert.AreEqual(GizmoMode.TranslateY, gizmo.GetPublicState().ActiveMode);
+
+        (Ray moved, Matrix4x4 view) = RayTo(tip + (Vector3.UnitY * 512.0f), 2);
+        _ = gizmo.MouseMoved(view, moved);
+        gizmo.MouseUp();
+
+        Assert.IsTrue(box.Position.Y > start.Y);
+        Assert.AreEqual(start with { Y = box.Position.Y }, box.Position);
+    }
+
     // The gizmo has a radius of 1536, so the sides of the largest box here are where its rings and the tips of its arrows are.
     [TestMethod]
     [DataRow(32.0f)]

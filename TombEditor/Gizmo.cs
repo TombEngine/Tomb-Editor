@@ -150,7 +150,8 @@ namespace TombEditor
             if (Drag is { } drag && !DragAxes.IsWorld)
                 (newPos, precision) = GetStepAlong(DragAxes[drag.Axis], newPos, precision, precision[drag.Axis]);
 
-            _transforms.Value.MoveTo(instance, newPos - instance.Room.WorldPos, precision, modifiers.HasFlag(Keys.Alt));
+            // The place in the level has fewer digits than the one in the room, so only the way is taken from it: the axes that are not dragged stay exactly as they are.
+            _transforms.Value.MoveTo(instance, instance.Position + (newPos - Position), precision, modifiers.HasFlag(Keys.Alt));
         }
 
         // The position on the way of an arrow that follows the object. Only an arrow along the grid can keep to it; any other one counts its steps from the press.

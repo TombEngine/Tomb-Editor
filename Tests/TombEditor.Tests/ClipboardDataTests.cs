@@ -278,16 +278,18 @@ public class ClipboardDataTests
     }
 
     [TestMethod]
-    [DataRow(TRVersion.Game.TombEngine, true)]
-    [DataRow(TRVersion.Game.TR4, false)]
-    public void AVolumeIsStampedOnlyWhereTheGameHasThem(TRVersion.Game version, bool isStamped)
+    [DataRow(TRVersion.Game.TombEngine, false, true)]
+    [DataRow(TRVersion.Game.TombEngine, true, true)]
+    [DataRow(TRVersion.Game.TR4, false, false)]
+    [DataRow(TRVersion.Game.TR4, true, false)]
+    public void AVolumeIsStampedOnlyWhereTheGameHasThem(TRVersion.Game version, bool isInGroup, bool isStamped)
     {
         using Workspace workspace = Workspace.Create();
         var volume = new BoxVolumeInstance { Position = new Vector3(2048.0f, 512.0f, 2048.0f) };
         workspace.Room.AddObject(workspace.Level, volume);
         workspace.Level.Settings.GameVersion = version;
 
-        workspace.Get<ObjectSelectionCommands>().Stamp(volume);
+        workspace.Get<ObjectSelectionCommands>().Stamp(isInGroup ? new ObjectGroup(volume) : volume);
 
         Assert.AreEqual(isStamped, workspace.Modes.Action is EditorActionPlace);
     }

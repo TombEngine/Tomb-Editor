@@ -2280,7 +2280,8 @@ public sealed class LevelRendererTests
         }
 
         float behind = Red(false);
-        float expected = 0.6f * 255.0f * 0.55f + behind * 0.45f;
+        // The side that is seen has a shade of its own.
+        float expected = 0.83f * 0.6f * 255.0f * 0.55f + behind * 0.45f;
         Assert.AreEqual(expected, Red(true), 3.0f);
         AssertNoValidationErrors(device);
     }
