@@ -35,7 +35,7 @@ public sealed class KeptScriptsTests
         }
 
         AssertScripts(("a.lua", "own"), ("mine.lua", "own"));
-        Assert.IsFalse(Directory.Exists(copies));
+        Assert.IsFalse(Directory.Exists(Path.GetDirectoryName(copies)));
     }
 
     [TestMethod]
@@ -111,10 +111,104 @@ public sealed class KeptScriptsTests
         StringAssert.Contains(messages.ToString(), $"The files as they were are in {copies}.");
         Assert.AreEqual("own", File.ReadAllText(Path.Combine(copies, "a.lua")));
 
-        Directory.Delete(copies, recursive: true);
+        // The next run would take the files for those of the user.
+        Assert.ThrowsException<InvalidOperationException>(() => Keep(out _));
 
-        // Also then the next run can start.
+        Directory.Delete(Path.GetDirectoryName(copies)!, recursive: true);
         Keep(out _).Dispose();
+    }
+
+    [TestMethod]
+    public void AfterARunThatWasKilledTheNextOneNamesTheCopiesAndChangesNothing()
+    {
+        WriteScripts(("a.lua", "own"), ("mine.lua", "own"));
+
+        string left = LeaveCopies();
+
+        Build();
+
+        string message = Assert.ThrowsException<InvalidOperationException>(() => Keep(out _)).Message;
+        string copies = Path.Combine(left, "NodeCatalogs");
+
+        StringAssert.Contains(message, "The files as they were: " + copies);
+        StringAssert.Contains(message, "The folder of the game: " + _scripts);
+        StringAssert.Contains(message, $"Delete the folder {left}");
+        Assert.IsFalse(message.Contains("gone", StringComparison.Ordinal));
+        AssertScripts(("a.lua", "program"), ("b.lua", "program"));
+
+        // Something cleans up the folder for temporary files.
+        File.Delete(Path.Combine(copies, "mine.lua"));
+        StringAssert.Contains(Assert.ThrowsException<InvalidOperationException>(() => Keep(out _)).Message, "in the game folder: mine.lua");
+
+        Directory.Delete(left, recursive: true);
+        Keep(out _).Dispose();
+    }
+
+    // The game folder is untouched then, and the copies are not complete.
+    [TestMethod]
+    public void ARunThatWasKilledWhileItCopiedIsNoReasonToStop()
+    {
+        WriteScripts(("a.lua", "own"));
+
+        string left = LeaveCopies();
+
+        File.Delete(Path.Combine(left, "files.txt"));
+
+        try
+        {
+            using (Keep(out _))
+                Build();
+
+            AssertScripts(("a.lua", "own"));
+        }
+        finally
+        {
+            Directory.Delete(left, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AFileWhoseCopyIsGoneStaysAndIsNamed(bool isFolderGone)
+    {
+        WriteScripts(("b.lua", "own"), ("mine.lua", "own"));
+
+        var messages = new StringWriter();
+        var scripts = new KeptScripts(_game, messages);
+        string copies = CopiesNamedIn(messages);
+
+        if (isFolderGone)
+            Directory.Delete(Path.GetDirectoryName(copies)!, recursive: true);
+        else
+            File.Delete(Path.Combine(copies, "mine.lua"));
+
+        WriteScripts(("program.lua", "program"));
+        scripts.Dispose();
+
+        AssertScripts(("b.lua", "own"), ("mine.lua", "own"));
+        StringAssert.Contains(messages.ToString(), Path.Combine(_scripts, "mine.lua") + ": Its copy is gone.");
+        Assert.AreEqual(isFolderGone, messages.ToString().Contains(Path.Combine(_scripts, "b.lua") + ": Its copy is gone.", StringComparison.Ordinal));
+
+        if (!isFolderGone)
+            Directory.Delete(Path.GetDirectoryName(copies)!, recursive: true);
+    }
+
+    // What a run leaves that is killed after it has copied the files aside.
+    private string LeaveCopies()
+    {
+        using (Keep(out StringWriter messages))
+        {
+            string root = Path.GetDirectoryName(CopiesNamedIn(messages))!;
+            string left = root + "-left";
+
+            Directory.CreateDirectory(Path.Combine(left, "NodeCatalogs"));
+
+            foreach (string file in Directory.GetFiles(root, "*", SearchOption.AllDirectories))
+                File.Copy(file, Path.Combine(left, Path.GetRelativePath(root, file)));
+
+            return left;
+        }
     }
 
     // As the build does it: it deletes the files and copies its own.

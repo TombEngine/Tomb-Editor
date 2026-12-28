@@ -39,6 +39,7 @@
   <ItemGroup>
     <Compile Include="..\..\Tools\LevelTimes\GameFolderLock.cs" Link="LevelTimes\GameFolderLock.cs" />
     <Compile Include="..\..\Tools\LevelTimes\KeptScripts.cs" Link="LevelTimes\KeptScripts.cs" />
+    <Compile Include="..\..\Tools\LevelTimes\ScriptCopies.cs" Link="LevelTimes\ScriptCopies.cs" />
   </ItemGroup>
 
   <ItemGroup>

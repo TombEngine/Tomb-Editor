@@ -15,7 +15,7 @@ internal sealed class KeptScripts : IDisposable
     private readonly TextWriter _messages;
     private readonly string _folder;
     private readonly List<string> _missingFolders = [];
-    private readonly DirectoryInfo _copies;
+    private readonly ScriptCopies _copies;
 
     // What could not be put back or taken away, with the reason.
     private readonly SortedDictionary<string, string> _failures = new(StringComparer.Ordinal);
@@ -23,7 +23,7 @@ internal sealed class KeptScripts : IDisposable
     /// <summary>Copies the node scripts of a game folder aside.</summary>
     /// <param name="gameFolder">The full path of the game folder.</param>
     /// <param name="messages">Takes the name of the folder with the copies, and what could not be put back.</param>
-    /// <exception cref="InvalidOperationException">Another LevelTimes works with the game folder.</exception>
+    /// <exception cref="InvalidOperationException">Another LevelTimes works with the game folder, or an earlier one has not put the scripts back.</exception>
     public KeptScripts(string gameFolder, TextWriter messages)
     {
         _lock = new GameFolderLock(gameFolder);
@@ -33,15 +33,13 @@ internal sealed class KeptScripts : IDisposable
             _messages = messages;
             _folder = Path.Combine(gameFolder, ScriptingUtils.GameNodeScriptPath);
 
+            ScriptCopies.ThrowIfLeft(_lock.Key, _folder);
+
             for (string? missing = _folder; missing is not null && !Directory.Exists(missing); missing = Path.GetDirectoryName(missing))
                 _missingFolders.Add(missing);
 
-            _copies = Directory.CreateTempSubdirectory("level-times-scripts-");
-
-            foreach (string file in GetFiles(_folder))
-                File.Copy(file, GetCopy(file));
-
-            messages.WriteLine($"Until this program ends, the files of {_folder} are also in {_copies.FullName}.");
+            _copies = new ScriptCopies(_lock.Key, _folder);
+            messages.WriteLine($"Until this program ends, the files of {_folder} are also in {_copies.Folder}.");
         }
         catch
         {
@@ -62,14 +60,12 @@ internal sealed class KeptScripts : IDisposable
     {
         using (_lock)
         {
-            string[] copies = GetFiles(_copies.FullName);
-
-            PutBack(copies);
-            DeleteOthers([.. copies.Select(copy => Path.GetFileName(copy))]);
+            PutBack();
+            DeleteOthers();
 
             // On a full disk there may be room only now.
             if (_failures.Count > 0)
-                PutBack(copies);
+                PutBack();
 
             if (_failures.Count > 0)
             {
@@ -78,7 +74,9 @@ internal sealed class KeptScripts : IDisposable
                 foreach ((string file, string reason) in _failures)
                     _messages.WriteLine($"  {file}: {reason}");
 
-                _messages.WriteLine($"The files as they were are in {_copies.FullName}. Put back by hand what is missing.");
+                _messages.WriteLine(Directory.Exists(_copies.Folder)
+                    ? $"The files as they were are in {_copies.Folder}. Put back by hand what is missing, and delete that folder."
+                    : $"The folder with the copies, {_copies.Folder}, is gone.");
                 return;
             }
 
@@ -90,21 +88,26 @@ internal sealed class KeptScripts : IDisposable
                         Directory.Delete(folder);
                 });
 
-            foreach (string copy in copies)
-                File.SetAttributes(copy, FileAttributes.Normal);
+            Try(_copies.Folder, _copies.Delete);
 
-            _copies.Delete(recursive: true);
+            if (_failures.Count > 0)
+                _messages.WriteLine($"The node scripts of the game are as they were, but the copies in {_copies.Folder} could not be deleted. Delete them.");
         }
     }
 
-    private void PutBack(string[] copies)
+    private void PutBack()
     {
-        foreach (string copy in copies)
+        foreach (string name in _copies.Names)
         {
-            string file = Path.Combine(_folder, Path.GetFileName(copy));
+            string file = Path.Combine(_folder, name);
+            string copy = _copies.GetPath(name);
 
             Try(file, () =>
             {
+                // Before anything is deleted: the file in the game folder may still be the one of the user.
+                if (!File.Exists(copy))
+                    throw new IOException("Its copy is gone. What is there now may be the file of a build.");
+
                 // A build that failed may have left the file, perhaps because nobody can delete it.
                 if (IsSame(file, copy))
                     return;
@@ -116,10 +119,10 @@ internal sealed class KeptScripts : IDisposable
         }
     }
 
-    private void DeleteOthers(HashSet<string> kept)
+    private void DeleteOthers()
         => Try(_folder, () =>
         {
-            foreach (string file in GetFiles(_folder).Where(file => !kept.Contains(Path.GetFileName(file), s_fileNames)))
+            foreach (string file in GetFiles(_folder).Where(file => !_copies.Names.Contains(Path.GetFileName(file), s_fileNames)))
                 Try(file, () => Delete(file));
         });
 
@@ -136,9 +139,6 @@ internal sealed class KeptScripts : IDisposable
             _failures[path] = exception.Message;
         }
     }
-
-    private string GetCopy(string file)
-        => Path.Combine(_copies.FullName, Path.GetFileName(file));
 
     private static void Delete(string file)
     {

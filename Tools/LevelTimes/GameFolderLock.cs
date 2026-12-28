@@ -15,7 +15,8 @@ internal sealed class GameFolderLock : IDisposable
     /// <exception cref="InvalidOperationException">Another program holds the lock.</exception>
     public GameFolderLock(string gameFolder)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"level-times-{GetKey(gameFolder)}.lock");
+        Key = GetKey(gameFolder);
+        string path = Path.Combine(Path.GetTempPath(), $"level-times-{Key}.lock");
 
         try
         {
@@ -27,6 +28,9 @@ internal sealed class GameFolderLock : IDisposable
                 $"Another LevelTimes works with the game folder {gameFolder}. Nothing was changed. Start this one again when the other one is done. (The lock is {path}: {exception.Message})", exception);
         }
     }
+
+    /// <summary>Gets a short text that stands for the game folder and is the same for each way to write its path.</summary>
+    public string Key { get; }
 
     /// <inheritdoc/>
     public void Dispose()
