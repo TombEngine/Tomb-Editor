@@ -12,7 +12,7 @@ using TombLib.Scripting;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Says which files of the script folder a feature may read, change, make, rename or delete without the user at the keyboard, and reads their text as the studio has it. Each answer is a reason and no
+/// Says which files of the script folder a feature may read, change, make, rename or delete, and reads their text as the studio has it. Each answer is a reason and no
 /// text: the feature that asks says it in its own words.
 /// </summary>
 /// <remarks>
