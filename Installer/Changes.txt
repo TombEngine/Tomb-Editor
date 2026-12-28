@@ -186,7 +186,6 @@ Tomb Editor - level compiler:
  * Fixed ghost blocks without offsets closing the triangle portal of a diagonal step or wall, and others opening the raised half of a step.
  * Fixed enemies not crossing bridges made of ghost blocks over a floor portal, and seeing ghost blocks at a wrong height.
  * Fixed picked parts of group-textured animated textures not being animated on other faces.
- * Fixed animated textures lying turned to a wrong side in the game when a group texturing tool spread one frame over several faces.
  * Fixed black or wrong pictures on some group-textured faces when the texture ends at the edge of its image.
  * Fixed scrolling textures standing still on triangles with a turned texture, and lying turned on triangles of merged statics and objects (TR4, TR5, TRNG).
  * Fixed build error with a scrolling texture that is only one pixel high.
