@@ -21,6 +21,10 @@ public interface IProgramCommands
     /// Runs a command as if the user had chosen it: it acts on what is selected, what it changes is in the undo list under its own title, and it can open windows and wait for the
     /// user. A failure is not shown to the user, because the outcome tells it.
     /// </summary>
+    /// <remarks>
+    /// A command of the program, also one that changes nothing, is <see cref="CommandOutcomeKind.Unavailable"/> while the program is busy with another one, for example while its window is
+    /// open, and always in work that may only read, such as the work before a build.
+    /// </remarks>
     /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>).</param>
     /// <param name="values">
     /// The values for a command of an extension that asks for some, by their names (<see cref="ProgramCommand.Values"/>); one that is not named has its default. With
