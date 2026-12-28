@@ -68,13 +68,22 @@ public sealed class ObjectTransformActionsTests
             }, s => s.Workspace.Get<ObjectTransforms>().ScaleTo((IScaleable)Placed(s), scale, quantization));
         }
 
-        foreach ((Vector3 size, double quantization) in new[] { (new Vector3(1000.0f, 1300.0f, 700.0f), 512.0), (new Vector3(1000.4f, 0.0f, -700.0f), 0.0), (new Vector3(100.0f, 200.0f, 300.0f), 128.0) })
+        foreach ((Vector3 outward, Vector3 distance, float step, bool bothSides) in new[]
         {
-            log.Write($"size {size} in steps of {quantization}", static s =>
+            (Vector3.UnitX, new Vector3(1300.0f, 0.0f, 0.0f), 512.0f, false), (-Vector3.UnitY, new Vector3(0.0f, 300.0f, 0.0f), 128.0f, false),
+            (Vector3.UnitZ, new Vector3(0.0f, 0.0f, -300.4f), 1.0f, false), (-Vector3.UnitZ, new Vector3(0.0f, 0.0f, 600.0f), 512.0f, true),
+            (new Vector3(1.0f, 0.0f, -1.0f), new Vector3(1300.0f, 0.0f, -300.0f), 512.0f, false)
+        })
+        {
+            log.Write($"resize {outward} by {distance} in steps of {step}{(bothSides ? ", both sides" : "")}", static s =>
             {
                 Place(s, new BoxVolumeInstance());
                 s.Workspace.Selection.SelectObject(s.Camera);
-            }, s => s.Workspace.Get<ObjectTransforms>().ResizeTo((ISizeable)Placed(s), size, quantization));
+            }, s => 
+            {
+                var box = (BoxVolumeInstance)Placed(s);
+                s.Workspace.Get<ObjectTransforms>().Resize(box, (box.Size, box.Position), outward, distance, step, bothSides);
+            });
         }
 
         log.Verify();

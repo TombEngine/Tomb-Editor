@@ -178,6 +178,8 @@ public sealed class GizmoRenderer : IDisposable
     private const uint CxHi = 0xFF_99_99_FFu;
     private const uint CyHi = 0xFF_99_FF_99u;
     private const uint CzHi = 0xFF_FF_99_99u;
+    private const uint Corner = 0xFF_B0_B0_B0u;
+    private const uint CornerHi = 0xFF_FF_FF_FFu;
 
     // Pie colour: same axis hue, alpha ~0.58 (legacy _rotationAlpha).
     private const uint PieX = 0x94_00_00_FFu;
@@ -232,6 +234,33 @@ public sealed class GizmoRenderer : IDisposable
 
             // Z scale shifts in -Z to match the picking.
             EmitScaleHandle(s, -axes.Z * scaleAxis, axes.X, axes.Y, scaleR, AxisColor(GizmoMode.ScaleZ, s, Cz, CzHi), v, ref n);
+        }
+
+        // --- Handles of a box ----------------------------------------------
+        if (s.Box is { } box)
+        {
+            for (int i = 0; i < GizmoBox.HandleCount; i++)
+            {
+                GizmoMode mode = GizmoBox.GetMode(i);
+
+                // The corner that makes the box narrow stays under the pointer.
+                if (!box.HasHandle(i) && s.ActiveMode != mode)
+                    continue;
+
+                (uint normal, uint hi) = GizmoBox.IsCorner(i) ? (Corner, CornerHi) : (i / 2) switch { 0 => (Cx, CxHi), 1 => (Cy, CyHi), _ => (Cz, CzHi) };
+                uint color = AxisColor(mode, s, normal, hi);
+                Vector3 anchor = box.GetAnchor(i);
+                Vector3 handle = box.GetHandle(i);
+
+                // A handle that stands off its side is tied to it.
+                if (handle.LengthSquared() > anchor.LengthSquared() * 1.0001f)
+                {
+                    EmitTube(s.Position + anchor, s.Position + handle, box.Axes[(i / 2 + 1) % 3], box.Axes[(i / 2 + 2) % 3],
+                             axisR * 0.5f, AxisSegments, color, v, ref n);
+                }
+
+                EmitCube(s.Position + handle, box.Axes, box.GetCubeSize(i) * 0.5f, color, v, ref n);
+            }
         }
 
         // --- Translate arrows ---------------------------------------------

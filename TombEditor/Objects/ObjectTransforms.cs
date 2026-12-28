@@ -103,14 +103,32 @@ public sealed class ObjectTransforms(
         TellSelectedChanged();
     }
 
-    /// <summary>Gives an object a size while the user drags it, and tells that the selected object changed.</summary>
-    /// <param name="instance">The object, which is the selected one.</param>
-    /// <param name="size">The size.</param>
-    /// <param name="step">The step that the edges are rounded to.</param>
-    public void ResizeTo(ISizeable instance, Vector3 size, double step)
+    /// <summary>
+    /// Resizes a box volume while the user drags a side or a corner of it. The opposite sides stay where they are, so the middle of the box moves, also out of the room; or they go as far the other way
+    /// and the middle stays.
+    /// </summary>
+    /// <param name="box">The box volume.</param>
+    /// <param name="start">The size and the position at the start of the drag.</param>
+    /// <param name="outward">For each axis of the box 1 when the side along the axis is dragged, -1 when the other one is, and 0 when the length stays.</param>
+    /// <param name="distance">How far the dragged sides went outward, for each axis.</param>
+    /// <param name="step">The step that the changed lengths are rounded to.</param>
+    /// <param name="bothSides">Whether the opposite sides go as far the other way.</param>
+    public void Resize(BoxVolumeInstance box, (Vector3 Size, Vector3 Position) start, Vector3 outward, Vector3 distance, float step, bool bothSides)
     {
-        instance.Size = ObjectSizes.LimitSize(size, step);
-        TellSelectedChanged();
+        Vector3 size = start.Size;
+
+        for (int axis = 0; axis < 3; axis++)
+        {
+            if (outward[axis] != 0.0f)
+                size[axis] = ObjectSizes.ChangeEdge(size[axis], bothSides ? distance[axis] * 2.0f : distance[axis], step);
+        }
+
+        box.Size = size;
+
+        // The box has limits of its own, so the way of its middle comes from the size that it took.
+        Vector3 shift = bothSides ? Vector3.Zero : (box.Size - start.Size) * outward * 0.5f;
+        box.Position = start.Position + Vector3.TransformNormal(shift, box.RotationMatrix);
+        TellTransformed(box);
     }
 
     /// <summary>Gives an object a position in its room while the user drags it.</summary>

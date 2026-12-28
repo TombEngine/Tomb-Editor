@@ -77,6 +77,9 @@ namespace TombEditor
             if (Drag is not { } drag || Selected is not { } selected)
                 return null;
 
+            if (drag.IsResize)
+                return DescribeResize(drag.Outward, GetScale(selected) - _dragStart.Scale);
+
             char axis = "XYZ"[drag.Axis];
 
             if (drag.IsMove)
@@ -99,9 +102,17 @@ namespace TombEditor
                 return $"Turned by {turned:0.##} degrees around {axis}";
             }
 
-            return selected is ISizeable sizeable
-                ? $"Size {axis} changed by {sizeable.Size[drag.Axis] - _dragStart.Scale[drag.Axis]:0.##}"
-                : $"Scaled from {_dragStart.Scale.X:0.###} to {GetScale(selected).X:0.###}";
+            return $"Scaled from {_dragStart.Scale.X:0.###} to {GetScale(selected).X:0.###}";
+        }
+
+        private static string DescribeResize(Vector3 outward, Vector3 change)
+        {
+            if (outward.X != 0.0f && outward.Z != 0.0f)
+                return $"Size X changed by {change.X:0.##}, Z by {change.Z:0.##}";
+
+            int axis = outward.X != 0.0f ? 0 : outward.Y != 0.0f ? 1 : 2;
+
+            return $"Size {"XYZ"[axis]} changed by {change[axis]:0.##}";
         }
 
         // The turn around X, Y and Z in degrees, as the windows of the objects show it.
@@ -224,25 +235,21 @@ namespace TombEditor
             => _transforms.Value.TurnTo(Selected, axis, (float)(radians * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
 
         protected override void GizmoScaleX(float scale)
-            => ScaleTo(scale, static (size, edge) => size with { X = edge });
+            => ScaleTo(scale);
 
         protected override void GizmoScaleY(float scale)
-            => ScaleTo(scale, static (size, edge) => size with { Y = edge });
+            => ScaleTo(scale);
 
         protected override void GizmoScaleZ(float scale)
-            => ScaleTo(scale, static (size, edge) => size with { Z = edge });
+            => ScaleTo(scale);
 
-        // An object with a scale gets the same one along all axes; one with a size changes along the dragged axis alone.
-        private void ScaleTo(float scale, Func<Vector3, float, Vector3> setEdge)
+        // An object with a scale gets the same one along all axes.
+        private void ScaleTo(float scale)
         {
             switch (Selected)
             {
                 case IScaleable scaleable:
                     _transforms.Value.ScaleTo(scaleable, scale, ScaleQuantization());
-                    break;
-
-                case ISizeable sizeable:
-                    _transforms.Value.ResizeTo(sizeable, setEdge(sizeable.Size, scale), SizeQuantization());
                     break;
 
                 case ObjectGroup group:
@@ -251,6 +258,19 @@ namespace TombEditor
 
                     break;
             }
+        }
+
+        /// <inheritdoc/>
+        protected override Vector3? BoxSize => (Selected as BoxVolumeInstance)?.Size;
+
+        /// <inheritdoc/>
+        protected override void GizmoResize(Vector3 outward, Vector3 distance)
+        {
+            if (Selected is not BoxVolumeInstance box)
+                return;
+
+            var start = (_dragStart.Scale, _dragStart.Position - box.Room.WorldPos);
+            _transforms.Value.Resize(box, start, outward, distance, SizeQuantization(), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
         }
 
         protected override void GizmoMoveDelta(Vector3 delta)
@@ -295,8 +315,6 @@ namespace TombEditor
 
                 if (selected is IScaleable scalable)
                     return new Vector3(scalable.Scale);
-                else if (selected is ISizeable sizeable)
-                    return sizeable.Size;
                 else
                     return new Vector3(1.0f);
             }
@@ -339,7 +357,7 @@ namespace TombEditor
             {
                 ObjectInstance? selected = Selected;
 
-                return (selected is IScaleable or ISizeable || (selected is ObjectGroup grp && grp.Any(o => o is IScaleable))) && !DisableCustomScale(selected);
+                return (selected is IScaleable || (selected is ObjectGroup grp && grp.Any(o => o is IScaleable))) && !DisableCustomScale(selected);
             }
         }
 
