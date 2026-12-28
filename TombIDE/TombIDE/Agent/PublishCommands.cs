@@ -67,7 +67,7 @@ internal sealed class PublishCommands(ShellViewModel shell, IPublishService publ
 		int levels = project.ListLevels().Count;
 		string? problem = levels == 0 ? "The project has no level to publish."
 			: !plan.HasEngineFiles ? "The project has no file to publish."
-			: AgentProjects.IsBuilding(session) ? "The levels of the project are being built."
+			: session.IsBuildingLevels() ? "The levels of the project are being built."
 			: null;
 
 		PublishEntryInfo[] entries =

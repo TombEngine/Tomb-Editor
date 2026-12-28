@@ -1,7 +1,5 @@
-using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.Localization;
 using System.Windows.Interop;
-using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombLib.Extensions.Hosting;
 
@@ -27,9 +25,6 @@ internal sealed class ShellActivity(ShellViewModel shell, Localizer text) : IPro
 		if (!session.CanLeaveCurrentPage)
 			return text.Format("TombIDE.Shell.Busy.Message", session.Name, session.BusyTitle);
 
-		// The Level Manager can be left while it builds, so the page does not tell.
-		BuildRunningRequest build = session.Messenger.Send(new BuildRunningRequest(session.Session));
-
-		return build is { HasReceivedResponse: true, Response: true } ? text.Format("TombIDE.Shell.Extensions.Building", session.Name) : null;
+		return session.IsBuildingLevels() ? text.Format("TombIDE.Shell.Extensions.Building", session.Name) : null;
 	}
 }

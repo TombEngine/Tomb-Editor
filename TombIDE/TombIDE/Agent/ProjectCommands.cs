@@ -305,12 +305,10 @@ internal sealed class ProjectCommands(
 	public static async Task<ProjectInfo> OpenAsync(ShellViewModel shell, string projectFile, CancellationToken cancellationToken)
 	{
 		// The shell tells the user nothing in a box: the agent gets the reason.
-		ShellOpenOutcome outcome = await shell.OpenProjectAsync(projectFile, reportProblems: false, cancellationToken).ConfigureAwait(true);
+		ShellOpenOutcome outcome = await shell.OpenAndStartAsync(projectFile, cancellationToken).ConfigureAwait(true);
 
 		if (outcome.Session is not { } session)
 			throw new CommandUnavailableException(DescribeFailure(outcome, projectFile));
-
-		await AgentProjects.WhenStartedAsync(session, cancellationToken).ConfigureAwait(true);
 
 		return await DescribeAsync(session, cancellationToken).ConfigureAwait(true);
 	}

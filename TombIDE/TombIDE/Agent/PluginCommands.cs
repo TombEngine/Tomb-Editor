@@ -85,7 +85,7 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 	{
 		ProjectSessionViewModel session = FindWithPlugins(arguments.Project);
 
-		await AgentProjects.WhenStartedAsync(session, cancellationToken).ConfigureAwait(true);
+		await session.WhenStartedAsync(cancellationToken).ConfigureAwait(true);
 
 		AgentProjects.RequireIdle(session);
 
@@ -146,7 +146,7 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 	{
 		ProjectSessionViewModel session = FindWithPlugins(arguments.Project);
 
-		await AgentProjects.WhenStartedAsync(session, cancellationToken).ConfigureAwait(true);
+		await session.WhenStartedAsync(cancellationToken).ConfigureAwait(true);
 
 		AgentProjects.RequireIdle(session);
 
