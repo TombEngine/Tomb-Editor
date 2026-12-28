@@ -6,6 +6,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// What is selected in the open level. It can be used on any thread. Selecting does not change the level and leaves the camera where it is.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <remarks>The event is raised on the UI thread, shortly after the change. Several changes in a row can be one notice.</remarks>
 public interface ILevelSelection

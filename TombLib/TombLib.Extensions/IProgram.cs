@@ -6,6 +6,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// The program in which the extension runs.
+/// Only the program implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>

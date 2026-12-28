@@ -5,6 +5,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// Changes the open level. It can be used on any thread; the user interface waits while an edit is applied.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>

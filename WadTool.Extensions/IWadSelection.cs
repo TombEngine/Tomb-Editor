@@ -7,6 +7,7 @@ namespace WadTool.Extensions;
 
 /// <summary>
 /// Tells what is selected in the two lists of the main window. It can be used on any thread.
+/// Only WadTool implements it, and a later version can add members.
 /// </summary>
 public interface IWadSelection
 {

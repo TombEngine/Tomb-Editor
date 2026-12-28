@@ -7,6 +7,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// Tells when the open level is built, and lets an extension do something before it. A build that starts from a command line or a batch list runs no extensions.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 public interface ILevelBuilds
 {

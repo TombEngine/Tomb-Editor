@@ -5,6 +5,7 @@ namespace SoundTool.Extensions;
 
 /// <summary>
 /// Changes the sounds of the open catalog. It can be used on any thread; the user interface waits while an edit is applied.
+/// Only SoundTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>

@@ -9,6 +9,7 @@ namespace TombIDE.Extensions;
 /// <summary>
 /// The projects that are open in TombIDE, with their levels. An extension can list them for a report or a check, follow them, and open and close them for work on many projects. It can be used on any
 /// thread.
+/// Only TombIDE implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>

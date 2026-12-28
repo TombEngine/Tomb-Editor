@@ -6,6 +6,7 @@ namespace SoundTool.Extensions;
 
 /// <summary>
 /// Tells about the sound catalog that is open in SoundTool, and reads it. It can be used on any thread.
+/// Only SoundTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// The events are raised on the UI thread, shortly after what they tell (<see cref="TombLib.Extensions.IProgram"/> says how handlers work). Several changes in a row can be one notice, but typing a name still gives many of them: read the catalog when its content is

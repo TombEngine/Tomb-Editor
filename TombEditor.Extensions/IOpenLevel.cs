@@ -6,6 +6,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// Tells about the level that is open in the editor, and reads it. It can be used on any thread.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// The events are raised on the UI thread, shortly after what they tell (<see cref="TombLib.Extensions.IProgram"/> says how handlers work). Several changes in a row can be one notice, but a drag still gives many of them: read the level when its content is needed, not

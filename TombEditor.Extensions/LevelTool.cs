@@ -81,7 +81,7 @@ public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task>
 }
 
 /// <summary>
-/// What a tool works on.
+/// What a tool works on. A later version can add some.
 /// </summary>
 [Experimental(ExperimentalTypes.Tools)]
 [Flags]

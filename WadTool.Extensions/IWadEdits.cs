@@ -5,6 +5,7 @@ namespace WadTool.Extensions;
 
 /// <summary>
 /// Changes the destination wad. It can be used on any thread; the user interface waits while an edit is applied.
+/// Only WadTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>

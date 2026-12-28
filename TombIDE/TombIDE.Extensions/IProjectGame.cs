@@ -8,6 +8,7 @@ namespace TombIDE.Extensions;
 /// <summary>
 /// Starts and stops the game of an open project and finds the logs that it writes, for something like a test that runs the game again and again or a view of the last crash. It can be used on any
 /// thread.
+/// Only TombIDE implements it, and a later version can add members.
 /// </summary>
 /// <remarks>The game plays the levels and the scripts as they were built last.</remarks>
 public interface IProjectGame

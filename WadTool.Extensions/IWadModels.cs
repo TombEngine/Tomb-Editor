@@ -8,6 +8,7 @@ namespace WadTool.Extensions;
 
 /// <summary>
 /// Reads meshes from 3D files and writes the models of the open wads to them. It can be used on any thread, and it works in the background: WadTool stays usable, and nothing asks the user.
+/// Only WadTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// A preset says how the axes, the scale and the textures of a file are read or written. They are those of the import and export windows, and their names are what the user sees there. The path of
@@ -59,6 +60,7 @@ public sealed record ModelFileOptions
 
 /// <summary>
 /// A mesh that was read from a file.
+/// Only WadTool implements it, and a later version can add members.
 /// </summary>
 public interface IWadMesh
 {

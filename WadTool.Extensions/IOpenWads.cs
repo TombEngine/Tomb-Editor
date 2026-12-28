@@ -6,6 +6,7 @@ namespace WadTool.Extensions;
 
 /// <summary>
 /// Tells about the wads that are open in WadTool. It can be used on any thread.
+/// Only WadTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// The events are raised on the UI thread, shortly after what they tell (<see cref="TombLib.Extensions.IProgram"/> says how handlers work): when WadTool has finished it, so a handler reads the wad as it is
