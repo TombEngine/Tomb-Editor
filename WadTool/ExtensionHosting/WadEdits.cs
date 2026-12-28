@@ -61,7 +61,7 @@ public sealed class WadEdits(
             return CreateUnavailable("ExtensionEditWindowOpen");
 
         MainSelection? selection = workspace.MainSelection is { WadArea: WadArea.Destination } selected ? selected : null;
-        var edit = new WadEdit(content, selection?.Id);
+        var edit = new WadEdit(content, extension, selection?.Id);
 
         // Only the lighting is changed in the meshes themselves, and the objects that get a new one are not known yet.
         List<WadMesh> meshes = WadObjectOperations.GatherObjectMeshes(destination.Wad, [.. destination.Wad.Moveables.Keys, .. destination.Wad.Statics.Keys], out _);

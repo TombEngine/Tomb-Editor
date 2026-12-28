@@ -48,6 +48,8 @@ namespace TombLib.LevelData.IO
             {
                 LevelSettingsIds levelSettingsIds = new LevelSettingsIds();
                 Level level = new Level();
+                var newRooms = new Dictionary<long, Room>();
+                var newObjects = new Dictionary<long, ObjectInstance>();
                 chunkIO.ReadChunks((id, chunkSize) =>
                 {
                     LevelSettings settings = null;
@@ -58,8 +60,13 @@ namespace TombLib.LevelData.IO
                         level.ApplyNewLevelSettings(settings);
                         return true;
                     }
-                    else if (LoadRooms(chunkIO, id, level, levelSettingsIds, progressReporter, cancelToken))
+                    else if (LoadRooms(chunkIO, id, level, levelSettingsIds, newRooms, newObjects, progressReporter, cancelToken))
                         return true;
+                    else if (id == Prj2Chunks.ExtensionData)
+                    {
+                        level.ExtensionParts = ExtensionParts.Read(chunkIO, chunkSize, newRooms.GetValueOrDefault, newObjects.GetValueOrDefault);
+                        return true;
+                    }
                     return false;
                 });
 
@@ -803,16 +810,14 @@ namespace TombLib.LevelData.IO
             return true;
         }
 
-        private static bool LoadRooms(ChunkReader chunkIO, ChunkId idOuter, Level level, LevelSettingsIds levelSettingsIds, IProgressReporter progressReporter, CancellationToken cancelToken)
+        private static bool LoadRooms(ChunkReader chunkIO, ChunkId idOuter, Level level, LevelSettingsIds levelSettingsIds,
+            Dictionary<long, Room> newRooms, Dictionary<long, ObjectInstance> newObjects, IProgressReporter progressReporter, CancellationToken cancelToken)
         {
             if (idOuter != Prj2Chunks.Rooms)
                 return false;
 
             List<KeyValuePair<long, Action<Room>>> roomLinkActions = new List<KeyValuePair<long, Action<Room>>>();
-            Dictionary<long, Room> newRooms = new Dictionary<long, Room>();
-
             List<KeyValuePair<long, Action<ObjectInstance>>> objectLinkActions = new List<KeyValuePair<long, Action<ObjectInstance>>>();
-            Dictionary<long, ObjectInstance> newObjects = new Dictionary<long, ObjectInstance>();
             var diagonalGhostBlocks = new HashSet<GhostBlockInstance>();
 
             progressReporter?.ReportInfo("Loading rooms");

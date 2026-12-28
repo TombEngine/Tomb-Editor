@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using TombEditor.Extensions;
 using TombLib;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -43,6 +44,9 @@ internal sealed class LevelEditPlan
 
     /// <summary>Gets the changes of sectors.</summary>
     public List<SectorChangePlan> Sectors { get; } = [];
+
+    /// <summary>Gets or sets what the extensions keep in the level after the edit, or <see langword="null"/> when that stays.</summary>
+    public ExtensionParts? ExtensionParts { get; set; }
 
     /// <summary>Gets the faces that turned out to be missing for their textures, once the changes were made.</summary>
     public List<MissingFace> MissingFaces { get; } = [];

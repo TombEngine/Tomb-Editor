@@ -76,7 +76,7 @@ internal sealed class LevelEdits(
 
         try
         {
-            LevelEditPlan plan = check.Value.Check(edit);
+            LevelEditPlan plan = check.Value.Check(edit, extension);
 
             if (!notices.ChangeAs(extension.Id, () => Run(run?.Title ?? edit.Title, plan, stroke?.Step ?? (object?)run)))
                 return new LevelEditOutcome(OutcomeKind.Unchanged, level.Revision) { MissingFaces = plan.MissingFaces };

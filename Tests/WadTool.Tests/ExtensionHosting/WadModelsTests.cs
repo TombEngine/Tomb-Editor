@@ -122,5 +122,5 @@ public sealed class WadModelsTests
         => ActivatorUtilities.CreateInstance<WadModels>(scope.Services);
 
     private static WadEdits CreateEdits(ToolScope scope)
-        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, "Importer");
+        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, ExtensionServiceAccess.Describe("Importer"));
 }

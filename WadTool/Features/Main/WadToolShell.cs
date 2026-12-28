@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Wpf.Extensions;
 using WadTool.Documents;
 using WadTool.Features.Dialogs.LuaProperties;
 using WadTool.History;
@@ -67,6 +68,7 @@ public sealed class WadToolShell : IDisposable
     private readonly IWadWorkspace _workspace;
     private readonly IReferenceLevelService _referenceLevel;
     private readonly IMessenger _messenger;
+    private readonly MissingExtensionNotice? _missingExtensions;
     private bool _saveAsLatched;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolShell"/> class.</summary>
@@ -85,6 +87,7 @@ public sealed class WadToolShell : IDisposable
     /// </param>
     /// <param name="referenceLevel">The reference level, which the shell loads and unloads.</param>
     /// <param name="messenger">The messenger of WadTool, whose changes of the destination the availability of Save As follows.</param>
+    /// <param name="missingExtensions">Words the warning about data of extensions that do not run, or <see langword="null"/> without extensions.</param>
     public WadToolShell(
         WadToolSettingsSession settings,
         INotificationService notifications,
@@ -97,7 +100,8 @@ public sealed class WadToolShell : IDisposable
         IEditorLauncher editors,
         IWadWorkspace workspace,
         IReferenceLevelService referenceLevel,
-        IMessenger messenger)
+        IMessenger messenger,
+        MissingExtensionNotice? missingExtensions = null)
     {
         _settings = settings;
         _notifications = notifications;
@@ -111,6 +115,7 @@ public sealed class WadToolShell : IDisposable
         _workspace = workspace;
         _referenceLevel = referenceLevel;
         _messenger = messenger;
+        _missingExtensions = missingExtensions;
 
         _messenger.Register<WadToolShell, WadSessionChangedMessage>(this, static (shell, _) => shell.UpdateSaveAsLatch());
         _messenger.Register<WadToolShell, WadChangedMessage>(this, static (shell, _) => shell.UpdateSaveAsLatch());
@@ -177,7 +182,7 @@ public sealed class WadToolShell : IDisposable
     /// <summary>Loads a wad file into a role without asking about the wad it replaces: a load that fails or that the user cancels is told and changes nothing.</summary>
     /// <param name="area">The role.</param>
     /// <param name="path">The file: a wad2, a legacy wad or a level of the classic games.</param>
-    /// <remarks>A legacy wad asks for the files it misses while it loads; a wad2 of a newer version of WadTool loads with a warning that data was lost, and so does a wad2 that is damaged.</remarks>
+    /// <remarks>A legacy wad asks for the files it misses while it loads; a wad2 of a newer version of WadTool loads with a warning that data was lost, and so does a wad2 that is damaged. A destination with data of extensions that do not run loads with a warning that names them; a source is never saved, so there is nothing to warn of.</remarks>
     public void Load(WadArea area, string path)
     {
         Wad2 wad;
@@ -186,10 +191,17 @@ public sealed class WadToolShell : IDisposable
         {
             wad = _files.Read(path, _filePrompts.LoadQuestions);
 
-            if (wad.HasUnknownData)
-                _notifications.Notify("Loaded wad2 is of newer version.\nSome data was lost. Don't save this wad2 and use newest version of Wad Tool.", PopupType.Warning);
-            else if (wad.HasDamagedData)
-                _notifications.Notify("Parts of this wad2 are damaged and could not be read.\nIf you save it over its file, they are lost for good. Save it under another name and keep the original file.", PopupType.Warning);
+            string?[] warnings =
+            [
+                wad.HasUnknownData ? "Loaded wad2 is of newer version.\nSome data was lost. Don't save this wad2 and use newest version of Wad Tool."
+                    : wad.HasDamagedData ? "Parts of this wad2 are damaged and could not be read.\nIf you save it over its file, they are lost for good. Save it under another name and keep the original file."
+                    : null,
+                area is WadArea.Destination ? _missingExtensions?.Describe(path, wad.ExtensionParts) : null
+            ];
+
+            // One popup takes the place of another.
+            if (string.Join("\n\n", warnings.OfType<string>()) is { Length: > 0 } warning)
+                _notifications.Notify(warning, PopupType.Warning);
         }
         catch (OperationCanceledException)
         {
