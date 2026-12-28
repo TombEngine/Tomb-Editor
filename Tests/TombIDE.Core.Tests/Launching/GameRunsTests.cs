@@ -102,6 +102,39 @@ public class GameRunsTests
 		Assert.AreEqual(GameLaunchStatus.Ready, launcher.Evaluate(project).Status, "It does not run any more.");
 	}
 
+	[TestMethod]
+	[DataRow(10, true, DisplayName = "The launcher")]
+	[DataRow(11, true, DisplayName = "The engine that it started")]
+	[DataRow(12, true, DisplayName = "What the engine started")]
+	[DataRow(20, false, DisplayName = "A program that names the id of the launcher, and is older")]
+	[DataRow(21, false, DisplayName = "A game that the older program started")]
+	[DataRow(30, false, DisplayName = "A game whose starter has ended")]
+	[DataRow(31, false, DisplayName = "A game whose starter has ended, and a later program has its id")]
+	[DataRow(40, false, DisplayName = "Two programs that name each other")]
+	public void AProgramIsOfTheLauncher_OnlyWhenTheLauncherWasThereBefore(int id, bool expected)
+	{
+		GameRuns.ProgramStart launcher = Program(10, parentId: 5, minute: 60);
+
+		var running = new List<GameRuns.ProgramStart>
+		{
+			Program(11, parentId: 10, minute: 61),
+			Program(12, parentId: 11, minute: 62),
+			Program(20, parentId: 10, minute: 1),
+			Program(21, parentId: 20, minute: 90),
+			Program(30, parentId: 99, minute: 90),
+			Program(31, parentId: 12, minute: 30),
+			Program(40, parentId: 41, minute: 70),
+			Program(41, parentId: 40, minute: 70)
+		};
+
+		GameRuns.ProgramStart asked = id == launcher.Id ? launcher : running.Single(program => program.Id == id);
+
+		Assert.AreEqual(expected, GameRuns.IsOrDescendsFrom(asked, launcher, other => running.Where(program => program.Id == other).Select(static program => (GameRuns.ProgramStart?)program).SingleOrDefault()));
+
+		static GameRuns.ProgramStart Program(int id, int parentId, int minute)
+			=> new(id, parentId, DateTime.UnixEpoch.AddMinutes(minute));
+	}
+
 	private async Task<(Project Project, string Engine)> OpenAsync()
 	{
 		FixtureProject fixture = _workspace.CreateProject(EngineIds.Tr2x);

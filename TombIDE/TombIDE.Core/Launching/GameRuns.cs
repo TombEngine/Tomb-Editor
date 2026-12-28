@@ -11,8 +11,8 @@ namespace TombIDE.Core.Launching;
 /// Remembers the programs that TombIDE started as the game of a project, so that a game which the user started another way can be told from them.
 /// </summary>
 /// <remarks>
-/// The launcher of a project starts the engine and may end at once. Windows keeps the id of the program that started another one, also when it ended, and it gives no other program the id of one that is
-/// still held here, so the engine can be told by it. An engine is not found when yet another program, which has ended, stood between the two. Every member can be used on any thread.
+/// The launcher of a project starts the engine and may end at once. Windows keeps the id of the program that started another one, also when it ended, and it gives no later program the id of one that
+/// is still held here. An earlier one can name the same id for a starter that ended long ago, so the times of the starts count too. An engine is not found when yet another program, which has ended, stood between the two. Every member can be used on any thread.
 /// </remarks>
 public sealed class GameRuns : IDisposable
 {
@@ -52,7 +52,7 @@ public sealed class GameRuns : IDisposable
 	public bool Contains(Project project, Process process)
 	{
 		lock (_gate)
-			return _programs.TryGetValue(FolderPaths.Normalize(project.Root), out Process? started) && IsOrDescendsFrom(process, started.Id);
+			return _programs.TryGetValue(FolderPaths.Normalize(project.Root), out Process? started) && IsOrDescendsFrom(process, started);
 	}
 
 	/// <inheritdoc/>
@@ -67,42 +67,57 @@ public sealed class GameRuns : IDisposable
 		}
 	}
 
-	private static bool IsOrDescendsFrom(Process process, int ancestorId)
+	/// <summary>
+	/// Tells whether a program is another one, or was started by it or by a program that it started.
+	/// </summary>
+	/// <param name="program">The program.</param>
+	/// <param name="ancestor">The other one, whose id is still held.</param>
+	/// <param name="find">Finds a program that runs by its id.</param>
+	/// <returns><see langword="false"/> also when a program between the two has ended.</returns>
+	internal static bool IsOrDescendsFrom(ProgramStart program, ProgramStart ancestor, Func<int, ProgramStart?> find)
 	{
-		if (process.Id == ancestorId)
+		if (program.Id == ancestor.Id)
 			return true;
 
-		try
+		for (int depth = 0; depth < MaxDepth && program.ParentId > 0; depth++)
 		{
-			int parentId = GetParentId(process);
+			ProgramStart? parent = program.ParentId == ancestor.Id ? ancestor : find(program.ParentId);
 
-			if (parentId == ancestorId)
+			// The id of a program that ended may belong to a later one, which cannot have started this one.
+			if (parent is not { } starter || starter.Time > program.Time)
+				return false;
+
+			if (starter.Id == ancestor.Id)
 				return true;
 
-			DateTime start = process.StartTime;
-
-			for (int depth = 0; depth < MaxDepth && parentId > 0; depth++)
-			{
-				using var parent = Process.GetProcessById(parentId);
-
-				// The id of a program that ended may belong to a later one, which cannot have started this one.
-				if (parent.StartTime > start)
-					return false;
-
-				start = parent.StartTime;
-				parentId = GetParentId(parent);
-
-				if (parentId == ancestorId)
-					return true;
-			}
-		}
-		catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or NotSupportedException or ArgumentException)
-		{
-			// The program ended meanwhile, or belongs to somebody else.
+			program = starter;
 		}
 
 		return false;
 	}
+
+	private static bool IsOrDescendsFrom(Process process, Process ancestor)
+	{
+		try
+		{
+			return IsOrDescendsFrom(ReadStart(process), new ProgramStart(ancestor.Id, 0, ancestor.StartTime), FindStart);
+		}
+		catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or NotSupportedException or ArgumentException)
+		{
+			// A program ended meanwhile, or belongs to somebody else.
+			return false;
+		}
+	}
+
+	private static ProgramStart? FindStart(int id)
+	{
+		using var process = Process.GetProcessById(id);
+
+		return ReadStart(process);
+	}
+
+	private static ProgramStart ReadStart(Process process)
+		=> new(process.Id, GetParentId(process), process.StartTime);
 
 	private static int GetParentId(Process process)
 	{
@@ -114,6 +129,14 @@ public sealed class GameRuns : IDisposable
 
 	[DllImport("ntdll.dll", ExactSpelling = true)]
 	private static extern int NtQueryInformationProcess(IntPtr process, int informationClass, ref ProcessInformation information, int length, out int returnLength);
+
+	/// <summary>
+	/// A program as the search for its starter needs it.
+	/// </summary>
+	/// <param name="Id">The id of the program.</param>
+	/// <param name="ParentId">The id that its starter had.</param>
+	/// <param name="Time">When it started.</param>
+	internal readonly record struct ProgramStart(int Id, int ParentId, DateTime Time);
 
 	// PROCESS_BASIC_INFORMATION
 	[StructLayout(LayoutKind.Sequential)]
