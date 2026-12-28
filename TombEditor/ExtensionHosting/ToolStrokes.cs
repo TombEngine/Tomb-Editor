@@ -112,9 +112,11 @@ internal sealed class ToolStrokes : IDisposable
         if (stroke.IsEnded)
             return;
 
+        LegacyUndoBridge bridge = stroke.History.Bridge;
+
         stroke.Cancel();
         _strokes.Remove(stroke);
-        stroke.History.Bridge.TakeBack(stroke.Step);
+        bridge.TakeBack(stroke.Step);
     }
 
     /// <summary>Cancels the strokes that are not over.</summary>
@@ -176,10 +178,10 @@ internal sealed class ToolStrokes : IDisposable
         if (stroke.IsEnded)
             return;
 
+        LegacyUndoBridge bridge = stroke.History.Bridge;
+
         stroke.End();
         _strokes.Remove(stroke);
-
-        LegacyUndoBridge bridge = stroke.History.Bridge;
 
         if (failure is null)
         {

@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Channels;
@@ -46,8 +47,11 @@ internal sealed class RunningStroke : ToolStroke
     /// <inheritdoc />
     public override CancellationToken CancellationToken => _cancellation.Token;
 
-    /// <summary>Gets the undo history of the level that the stroke works on.</summary>
-    public EditorUndoManager History { get; }
+    /// <summary>
+    /// Gets the undo history of the level that the stroke works on, or <see langword="null"/> when the stroke is over. The extension can keep the stroke, or begin something in its work that does, and
+    /// must not keep a closed level with it.
+    /// </summary>
+    public EditorUndoManager? History { get; private set; }
 
     /// <summary>Gets the undo step that takes in what the stroke changes.</summary>
     public HeldUndoStep Step { get; }
@@ -56,7 +60,8 @@ internal sealed class RunningStroke : ToolStroke
     public bool IsCancelled => _cancellation.IsCancellationRequested;
 
     /// <summary>Gets a value indicating whether the stroke is over: its work has ended, or it was cancelled.</summary>
-    public bool IsEnded { get; private set; }
+    [MemberNotNullWhen(false, nameof(History))]
+    public bool IsEnded => History is null;
 
     /// <summary>Adds what the pointer is over now. The place of the last point is not added again.</summary>
     /// <param name="point">The point.</param>
@@ -75,12 +80,12 @@ internal sealed class RunningStroke : ToolStroke
 
     /// <summary>Ends the stroke with what it has done.</summary>
     public void End()
-        => IsEnded = true;
+        => History = null;
 
     /// <summary>Ends the stroke and has the tool stop.</summary>
     public void Cancel()
     {
-        IsEnded = true;
+        End();
 
         // What the tool does when it hears of it runs on a thread of its own.
         _ = _cancellation.CancelAsync();
