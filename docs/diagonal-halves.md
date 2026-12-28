@@ -11,7 +11,7 @@ directions) give a detached step half its own plane. The smart raise of section 
 `Editor_RaiseConnectedDiagonalHalves` (on by default). It reads the step rule of section 12 per diagonal corner: a raise
 that would take the step half past the main half at either corner moves the whole sector. The solid half of a diagonal
 wall never moves with its floor, and a main half that is connected alone keeps the old refusal. Phases 3 and 4 (the
-compilers) are built: the shared `RoomSectorShape` (TombLib/TombLib.Compilers/LevelData/Compilers/Collision) reads the
+compilers) are built: the shared `RoomSectorShape` (TombLib/TombLib.Data/LevelData/SectorCollision) reads the
 step half at its own heights through `StepHalfShape`, TombEngine writes its plane exactly, the classic rule writes a
 step that is the same at both ends exactly and the rounded average of a twisted one with a warning, TR1 and TR2 warn,
 and both compilers give floor and ceiling portals the step half's plane; the pathfinding generator is unchanged

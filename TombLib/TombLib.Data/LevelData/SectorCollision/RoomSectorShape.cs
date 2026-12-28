@@ -5,7 +5,7 @@ using System.Numerics;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.LevelData.Compilers.Collision;
+namespace TombLib.LevelData.SectorCollision;
 
 /// <summary>
 /// The collision shape of a floor or ceiling of a sector, as both compilers read it: the heights with the ghost block, the diagonal the surface is split
