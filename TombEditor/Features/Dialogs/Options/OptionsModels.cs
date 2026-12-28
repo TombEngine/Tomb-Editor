@@ -29,7 +29,10 @@ namespace TombEditor.Features.Dialogs.Options
         ThemePicker,
 
         /// <summary>The page of the file types of the suite; it has no setting, its model keeps its own state.</summary>
-        FileTypes
+        FileTypes,
+
+        /// <summary>The page of the extensions; its model gives the one setting that it has to the commit of the window.</summary>
+        Extensions
     }
 
     /// <summary>
@@ -39,7 +42,7 @@ namespace TombEditor.Features.Dialogs.Options
     {
         /// <summary>
         /// Gets the setting the value is read from and written to, or <see langword="null"/> for a row whose model keeps its own state (the theme picker, the
-        /// preset of the view colors, the file types) or that only holds the options of its <see cref="Children"/>.
+        /// preset of the view colors, the file types, the extensions) or that only holds the options of its <see cref="Children"/>.
         /// </summary>
         public SettingDescriptor? Setting { get; init; }
 

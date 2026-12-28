@@ -6,7 +6,7 @@ namespace TombLib.Tests.Architecture;
 /// <summary>
 /// The projects of the <c>TombLib</c> folder, the layer of the suite each belongs to, and the projects each references. The layers are horizontal: the level
 /// and wad data at the bottom, the compilers and the shared support code on it, rendering above the support code, and the WPF libraries on top; the scripting
-/// and workbench libraries stand beside them. The applications sit on top of everything and are the only projects that reference the compilers.
+/// and workbench libraries stand beside them, and what the programs for levels and wads add to the workbench is on both. The applications sit on top of everything and are the only projects that reference the compilers.
 /// </summary>
 internal static class TombLibProjectGraph
 {
@@ -38,6 +38,9 @@ internal static class TombLibProjectGraph
             ["TombLib.Scripting", "TombLib.Scripting.GameFlowScript", "TombLib.Scripting.IrisScript", "TombLib.Scripting.Lua", "TombLib.Scripting.TRX"]),
 
         new("TombLib.Workbench", ProjectLayer.Workbench, []),
+        new("TombLib.Extensions", ProjectLayer.Workbench, []),
+        new("TombLib.Extensions.Hosting", ProjectLayer.Workbench, ["TombLib.Extensions", "TombLib.Workbench"]),
+        new("TombLib.Extensions.GameData", ProjectLayer.LevelWorkbench, ["TombLib.Data", "TombLib.Extensions", "TombLib.Extensions.Hosting"]),
 
         new("TombLib.Icons", ProjectLayer.Wpf, ["DarkUI.WPF"]),
         new("TombLib.Theming.Wpf", ProjectLayer.Wpf, ["DarkUI.WPF"]),
@@ -47,7 +50,7 @@ internal static class TombLibProjectGraph
                 "DarkUI.WPF", "TombLib", "TombLib.Icons", "TombLib.Rendering", "TombLib.Rendering.Graphics", "TombLib.Rendering.Graphics.DX11",
                 "TombLib.Rendering.Graphics.OpenGL", "TombLib.Rendering.Graphics.Vulkan", "TombLib.Theming.Wpf", "TombLib.Updates"
             ]),
-        new("TombLib.Workbench.Wpf.Hosting", ProjectLayer.Wpf, ["DarkUI.WPF", "TombLib.Icons", "TombLib.WPF", "TombLib.Workbench"]),
+        new("TombLib.Workbench.Wpf.Hosting", ProjectLayer.Wpf, ["DarkUI.WPF", "TombLib.Extensions.Hosting", "TombLib.Icons", "TombLib.WPF", "TombLib.Workbench"]),
         new("TombLib.Workbench.Wpf", ProjectLayer.Wpf,
             ["DarkUI.WPF", "TombLib", "TombLib.Icons", "TombLib.Theming.Wpf", "TombLib.WPF", "TombLib.Workbench", "TombLib.Workbench.Wpf.Hosting"]),
     ];
@@ -118,6 +121,9 @@ internal sealed record ProjectLayer(string Name, ProjectLayer[] MayUse)
 
     /// <summary>The tool shell without user interface: commands, settings and the agent bridge.</summary>
     public static readonly ProjectLayer Workbench = new("workbench", []);
+
+    /// <summary>What the programs for levels and wads add to the tool shell, without user interface.</summary>
+    public static readonly ProjectLayer LevelWorkbench = new("level workbench", [Workbench, Data]);
 
     /// <summary>The WPF libraries: controls, theming, icons, dialogs, the script editor and the workbench window.</summary>
     public static readonly ProjectLayer Wpf = new("WPF", [Rendering, Support, Data, Scripting, Workbench]);

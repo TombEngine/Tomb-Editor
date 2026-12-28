@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombEditor.Lighting;
 using TombEditor.Sessions;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.Settings;
 

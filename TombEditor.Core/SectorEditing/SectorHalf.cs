@@ -2,6 +2,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.SectorEditing;
 
@@ -39,6 +40,23 @@ public static class SectorHalf
         }
 
         return SectorPart.Whole;
+    }
+
+    /// <summary>
+    /// Gets whether a face belongs to the step half of a split floor or ceiling: it draws that half, or it is a wall on one of the two sides of it. The wall along the diagonal and the middle of a wall
+    /// belong to no half.
+    /// </summary>
+    /// <param name="sector">The sector of the face.</param>
+    /// <param name="face">The face.</param>
+    /// <returns><see langword="true"/> when the face belongs to the step half.</returns>
+    public static bool IsOnStepHalf(Sector sector, SectorFace face)
+    {
+        SectorSurface surface = face.IsOnFloor() ? sector.Floor : sector.Ceiling;
+
+        if (face.IsNonWall())
+            return surface.HalfOf(face) == SurfaceHalf.Step;
+
+        return (face.IsFloorWall() || face.IsCeilingWall()) && !face.IsDiagonal() && surface.HalfOf(face.GetDirection()) == SurfaceHalf.Step;
     }
 
     /// <summary>

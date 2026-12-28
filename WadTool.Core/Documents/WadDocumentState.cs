@@ -74,6 +74,14 @@ public sealed class WadDocumentState
     public void MarkSaved()
         => Mark(false);
 
+    /// <summary>Marks the wad as matching its file, as <see cref="MarkSaved"/> does, and sends <see cref="WadSavedMessage"/>: the wad was written to its file.</summary>
+    public void NotifySaved()
+    {
+        Mark(false);
+
+        _messenger.Send(new WadSavedMessage(Session));
+    }
+
     private void Mark(bool unsaved)
     {
         HasUnsavedChanges = unsaved;

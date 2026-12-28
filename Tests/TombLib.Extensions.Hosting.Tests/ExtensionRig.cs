@@ -1,0 +1,78 @@
+using Microsoft.Extensions.DependencyInjection;
+using TestSupport;
+
+namespace TombLib.Extensions.Hosting.Tests;
+
+/// <summary>
+/// A program with an empty folder of extensions, which keeps the settings and the messages in the memory.
+/// </summary>
+internal sealed class ExtensionRig : IDisposable
+{
+    private readonly ServiceProvider _program;
+
+    public ExtensionRig(string? language = "en")
+    {
+        Environment = new(ExtensionFolder.Program, "Test Program", Extensions.Path, Path.Combine(Extensions.Path, "Data"), () => language);
+
+        _program = new ServiceCollection()
+            .AddSingleton(Environment)
+            .AddSingleton<IExtensionMessages>(Messages)
+            .AddSingleton<IExtensionSettings>(Settings)
+            .AddExtensionHosting()
+            .BuildServiceProvider();
+    }
+
+    public ExtensionFolder Extensions { get; } = new();
+
+    public ExtensionEnvironment Environment { get; }
+
+    public RecordedMessages Messages { get; } = new();
+
+    public MemorySettings Settings { get; } = new();
+
+    public ExtensionHost Host => Get<ExtensionHost>();
+
+    /// <summary>Gets the titles of the commands of the extensions that run.</summary>
+    public string[] Titles => [.. Host.Running.SelectMany(static extension => extension.Commands).Select(static command => command.Title)];
+
+    /// <summary>Gets a service of the program.</summary>
+    public T Get<T>()
+        where T : notnull
+        => _program.GetRequiredService<T>();
+
+    /// <summary>Turns on the extensions with the given names and starts them.</summary>
+    public async Task StartAsync(params string[] ids)
+    {
+        await Settings.SetTurnedOnAsync(ids);
+        Host.Find();
+        await Host.StartAsync();
+    }
+
+    public void Dispose()
+    {
+        _program.Dispose();
+        Extensions.Dispose();
+    }
+
+    internal sealed class RecordedMessages : IExtensionMessages
+    {
+        public List<(string Text, MessageKind Kind)> All { get; } = [];
+
+        public void Show(string text, MessageKind kind = MessageKind.Information)
+            => All.Add((text, kind));
+    }
+
+    internal sealed class MemorySettings : IExtensionSettings
+    {
+        public IReadOnlyList<string> TurnedOn { get; private set; } = [];
+
+        public IReadOnlyDictionary<string, string> Options { get; set; } = new Dictionary<string, string>();
+
+        public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
+        {
+            TurnedOn = ids;
+
+            return Task.CompletedTask;
+        }
+    }
+}

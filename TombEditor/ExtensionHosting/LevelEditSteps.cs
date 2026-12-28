@@ -1,0 +1,205 @@
+#nullable enable
+
+using System.Collections.Generic;
+using System.Linq;
+using TombEditor.Documents;
+using TombEditor.Lighting;
+using TombEditor.Objects;
+using TombEditor.Sessions;
+using TombLib.LevelData;
+using TombLib.Utils;
+
+namespace TombEditor.ExtensionHosting;
+
+/// <summary>
+/// Makes the changes of an edit that was checked, with the undo step and the notices that the same work by hand has. Each room is lit again once, after all the changes.
+/// </summary>
+/// <param name="session">The session of the level.</param>
+/// <param name="document">The document of the level, which announces what changed.</param>
+/// <param name="history">The undo history of the level.</param>
+/// <param name="lighting">Lights the rooms of changed lights again.</param>
+internal sealed class LevelEditSteps(LevelSession session, ILevelDocument document, EditorUndoManager history, ILevelLighting lighting)
+{
+    /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
+    /// <param name="title">The name of the step.</param>
+    /// <param name="plan">The changes.</param>
+    /// <param name="owner">What the edit is a part of, whose edits are one step as long as nothing else comes between them, or <see langword="null"/>.</param>
+    /// <returns><see langword="true"/> when the level changed.</returns>
+    public bool Run(string title, LevelEditPlan plan, object? owner = null)
+        => history.RunWhole(title, () =>
+        {
+            HashSet<Room> unlit = [];
+
+            // The deleted objects go first, because the others can get their names and script ids.
+            Delete(plan.Deletions, unlit);
+            Change(plan.Changes, unlit);
+            Rename(plan.Changes);
+            Add(plan.Additions, unlit);
+            Change(plan.Rooms);
+
+            if (unlit.Count > 0)
+                lighting.UpdateRooms(unlit);
+        }, owner);
+
+    private void Delete(List<PositionBasedObjectInstance> objects, HashSet<Room> unlit)
+    {
+        if (objects.Count == 0)
+            return;
+
+        var removal = new ObjectRemoval(document, room => unlit.Add(room), history.RebuildRoom);
+
+        ObjectsDeletionStep.Capture(history, objects).Push();
+
+        foreach (PositionBasedObjectInstance instance in objects)
+            removal.Remove(instance);
+    }
+
+    private void Change(List<ObjectChangePlan> changes, HashSet<Room> unlit)
+    {
+        List<EditorUndoRedoInstance> steps = [];
+        List<ObjectInstance> changed = [];
+
+        foreach (ObjectChangePlan change in changes)
+        {
+            Room room = change.Instance.Room;
+            EditorUndoRedoInstance[] before = [history.CreateObjectTransformed(change.Instance), new ChangeObjectPropertyUndoInstance(history, change.Instance)];
+
+            try
+            {
+                Write(change);
+            }
+            catch
+            {
+                // The objects before this one have no step yet, and without one nothing takes them back.
+                history.Push(new EditorUndoRedoBatch(history, [.. steps, .. before]));
+                throw;
+            }
+
+            EditorUndoRedoInstance[] real = [.. before.Where(static step => step.HasChanged())];
+
+            if (real.Length == 0)
+                continue;
+
+            steps.AddRange(real);
+            changed.Add(change.Instance);
+
+            if (change.Instance is LightInstance)
+                unlit.UnionWith([room, change.Instance.Room]);
+        }
+
+        if (steps.Count == 0)
+            return;
+
+        history.Push(new EditorUndoRedoBatch(history, steps));
+        document.AnnounceObjectChange(changed, ObjectChangeType.Change);
+    }
+
+    private void Write(ObjectChangePlan change)
+    {
+        PositionBasedObjectInstance instance = change.Instance;
+
+        // Before the object changes rooms, because the place in the level is a sum that can round differently in another one.
+        bool isMoved = change.Position is not null && change.Position != instance.WorldPosition;
+
+        if (change.Room is { } room && room != instance.Room)
+            room.MoveObjectFrom(session.Level, instance.Room, instance);
+
+        if (isMoved && change.Position is { } position)
+            instance.Position = position - instance.Room.WorldPos;
+
+        ObjectValues.Write(change.Values, instance);
+
+        // The place of a selected group is that of its root.
+        if (history.Selection.Object is ObjectGroup group && group.RootObject == instance)
+            group.SetRoom(instance.Room).SetOrigin(instance.Position);
+    }
+
+    private void Rename(List<ObjectChangePlan> changes)
+    {
+        List<PositionAndScriptBasedObjectInstance> objects = [];
+        List<string?> names = [];
+        List<string?> previous = [];
+
+        foreach (ObjectChangePlan change in changes)
+        {
+            if (change.Values.LuaName is not { } name || change.Instance is not PositionAndScriptBasedObjectInstance named)
+                continue;
+
+            objects.Add(named);
+            names.Add(name);
+            previous.Add(named.LuaName);
+            named.LuaName = name;
+        }
+
+        if (objects.Count == 0)
+            return;
+
+        history.Push(new LuaNamesUndoInstance(history, objects, names, previous));
+        document.AnnounceObjectChange(objects, ObjectChangeType.Change);
+    }
+
+    private void Add(List<ObjectAdditionPlan> additions, HashSet<Room> unlit)
+    {
+        if (additions.Count == 0)
+            return;
+
+        // The names that later additions bring along are taken too.
+        HashSet<string> takenNames = [.. session.Level.GetAllLuaNames(), .. additions.Select(static addition => addition.Values.LuaName).OfType<string>()];
+
+        foreach (ObjectAdditionPlan addition in additions)
+        {
+            PositionBasedObjectInstance instance = addition.Instance;
+
+            instance.Position = addition.Position - addition.Room.WorldPos;
+            ObjectValues.Write(addition.Values, instance);
+
+            if (addition.Values.LuaName is { } name && instance is PositionAndScriptBasedObjectInstance named)
+                named.LuaName = name;
+
+            addition.Room.AddObject(session.Level, instance);
+            history.PushObjectCreated(instance);
+            NewObjectIds.Give(session.Level, [instance], takenNames);
+            document.AnnounceObjectChange(instance, ObjectChangeType.Add);
+
+            if (instance is LightInstance)
+                unlit.Add(addition.Room);
+        }
+    }
+
+    private void Change(List<RoomChangePlan> rooms)
+    {
+        List<UndoRedoInstance> steps = [];
+        List<Room> changed = [];
+
+        foreach (RoomChangePlan change in rooms)
+        {
+            if (change.Name is null && change.Tags is null)
+                continue;
+
+            changed.Add(change.Room);
+
+            if (change.Name is { } name)
+            {
+                steps.Add(new RoomNameUndoInstance(history, change.Room));
+                change.Room.Name = name;
+            }
+
+            if (change.Tags is { } tags)
+            {
+                steps.Add(new RoomPropertyUndoInstance(history, change.Room));
+                change.Room.Properties.Tags = tags;
+            }
+        }
+
+        if (changed.Count == 0)
+            return;
+
+        history.Push(steps);
+
+        foreach (Room room in changed)
+            document.AnnounceRoomPropertiesChange(room);
+
+        if (rooms.Any(static change => change.Name is not null))
+            document.AnnounceRoomListChange();
+    }
+}

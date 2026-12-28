@@ -1,12 +1,12 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 
-namespace TombEditor;
+namespace TombLib.Workbench.Threading;
 
 /// <summary>
 /// Lets a service announce on the UI thread, to which the views belong, what work in the background tells it.
 /// </summary>
-internal static class UiThreadExtensions
+public static class UiThreadExtensions
 {
     /// <summary>Gets a value that tells whether the caller may talk to the views: it runs on the UI thread, or the program has none.</summary>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> when the program has none.</param>

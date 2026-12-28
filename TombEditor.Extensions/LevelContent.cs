@@ -1,0 +1,31 @@
+using System.Collections.Generic;
+
+namespace TombEditor.Extensions;
+
+/// <summary>
+/// What a level holds at the moment it was read. It does not follow later changes.
+/// </summary>
+public sealed record LevelContent
+{
+    /// <summary>Gets the full path of the level file, or <see langword="null"/> when the level was never saved.</summary>
+    public string? FileName { get; init; }
+
+    /// <summary>Gets the name of the engine that the level is for, such as <c>TR4</c> or <c>TombEngine</c>.</summary>
+    public required string Engine { get; init; }
+
+    /// <summary>Gets whether the level has changes that were not saved.</summary>
+    public bool HasUnsavedChanges { get; init; }
+
+    /// <summary>Gets the revision that was read, to compare with <see cref="IOpenLevel.Revision"/>.</summary>
+    public long Revision { get; init; }
+
+    /// <summary>Gets the rooms, in the order of their numbers.</summary>
+    public required IReadOnlyList<LevelRoom> Rooms { get; init; }
+
+    /// <summary>Gets the objects of all rooms, triggers and portals among them.</summary>
+    public required IReadOnlyList<LevelObject> Objects { get; init; }
+
+    /// <summary>Gets the files that the level uses.</summary>
+    public required IReadOnlyList<LevelFile> Files { get; init; }
+}
+

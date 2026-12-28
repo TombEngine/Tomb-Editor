@@ -255,6 +255,12 @@
                 <MenuItem editor:EditorMenu.Command="StartSoundTool" />
             </MenuItem>
 
+            <!--  Filled by the code; hidden while no extension has a command.  -->
+            <MenuItem
+                x:Name="extensionsMenu"
+                Header="Extensions"
+                Visibility="Collapsed" />
+
             <MenuItem Header="Window" SubmenuOpened="WindowMenu_SubmenuOpened">
                 <MenuItem Header="{tombLib:Localize Layouts_Header}" SubmenuOpened="LayoutsMenu_SubmenuOpened">
                     <!--  Placeholder so the SubmenuOpened event fires when the menu is opened.  -->

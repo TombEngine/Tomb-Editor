@@ -1,0 +1,150 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+
+namespace TombLib.Extensions.Hosting;
+
+/// <summary>
+/// Reads the description file of an extension (<see cref="FileName"/>). One extension can serve several programs, and the file names a DLL for each:
+/// <c>"programs": { "TombEditor": "Backup.TombEditor.dll", "WadTool": "Backup.WadTool.dll" }</c>. The same DLL may stand at several.
+/// </summary>
+/// <remarks>
+/// Extensions can work with each other. The giver names a small DLL that holds only the interfaces and records that both sides know, <c>"shares": "Someone.Exporter.Shared.dll"</c>, and offers
+/// its objects with <see cref="IExtensionRegistration.Share{T}"/>. The user names the giver, <c>"uses": [ { "id": "Someone.Exporter", "version": "1.2", "optional": true } ]</c>, and gets the
+/// objects by its constructor. The version is that of the giver in its description file: the same major version fits, from the minor version on that is asked for. So the author of a giver
+/// raises the major version when a change of the shared DLL breaks those that use it. An extension that also works without the giver says <c>"optional": true</c> and keeps a copy of the shared
+/// DLL in its own folder, which is used while the giver does not run.
+/// </remarks>
+public static class ExtensionManifestReader
+{
+    /// <summary>The name of the description file in the folder of an extension.</summary>
+    public const string FileName = "extension.json";
+
+    private static readonly JsonDocumentOptions s_options = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
+
+    /// <summary>
+    /// Reads the description file.
+    /// </summary>
+    /// <param name="file">The full path of the file.</param>
+    /// <param name="programId">The name of the program in the file.</param>
+    /// <returns>What the file says, or <see langword="null"/> when the extension has nothing for the program.</returns>
+    /// <exception cref="InvalidDataException">The file cannot be used; the message tells the user why.</exception>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file cannot be read.</exception>
+    public static ExtensionManifest? Read(string file, string programId)
+    {
+        try
+        {
+            // From a stream, which may begin with the mark that some editors put before UTF-8.
+            using FileStream stream = File.OpenRead(file);
+            using JsonDocument document = JsonDocument.Parse(stream, s_options);
+
+            return Read(document.RootElement, programId);
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+        {
+            // A text in another encoding than UTF-8 is an invalid operation, and it is found when the text is read.
+            throw new InvalidDataException($"{FileName} is damaged: {exception.Message}", exception);
+        }
+    }
+
+    /// <summary>
+    /// Tells whether a text can name an extension or one of its commands: letters and digits of ASCII, <c>-</c> and <c>_</c>.
+    /// </summary>
+    /// <param name="name">The text.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    public static bool IsValidName(string name)
+        => name.Length > 0 && name.All(static character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+
+    private static ExtensionManifest? Read(JsonElement root, string programId)
+    {
+        if (root.ValueKind is not JsonValueKind.Object)
+            throw new InvalidDataException($"{FileName} holds no description of an extension.");
+
+        string id = Require(root, "id");
+
+        if (!id.Split('.').All(IsValidName))
+            throw new InvalidDataException($"The id \"{id}\" in {FileName} may hold only letters, digits, \"-\", \"_\" and dots between them.");
+
+        if (!root.TryGetProperty("programs", out JsonElement programs) || programs.ValueKind is not JsonValueKind.Object || !programs.EnumerateObject().Any())
+            throw new InvalidDataException($"\"programs\" in {FileName} does not name the programs of the extension and their DLLs.");
+
+        if (!programs.TryGetProperty(programId, out _))
+            return null;
+
+        string assembly = Require(programs, programId);
+
+        CheckFileName(programId, assembly);
+
+        var manifest = new ExtensionManifest(id, Require(root, "name"), Require(root, "version"), Find(root, "author"), Find(root, "description"), assembly);
+
+        return ReadLinks(root, manifest);
+    }
+
+    private static ExtensionManifest ReadLinks(JsonElement root, ExtensionManifest manifest)
+    {
+        if (Find(root, "shares") is { Length: > 0 } sharedFile)
+        {
+            CheckFileName("shares", sharedFile);
+
+            if (!Version.TryParse(manifest.Version, out _))
+                throw new InvalidDataException($"The \"version\" of an extension that shares something is made of numbers, such as 1.2, and in {FileName} it is \"{manifest.Version}\".");
+
+            manifest = manifest with { SharedFile = sharedFile };
+        }
+
+        return root.TryGetProperty("uses", out JsonElement uses) ? manifest with { Uses = ReadUses(uses) } : manifest;
+    }
+
+    private static IReadOnlyList<ExtensionUse> ReadUses(JsonElement uses)
+    {
+        if (uses.ValueKind is not JsonValueKind.Array || uses.EnumerateArray().Any(static use => use.ValueKind is not JsonValueKind.Object))
+            throw new InvalidDataException($"\"uses\" in {FileName} is no list of extensions with an \"id\" and a \"version\".");
+
+        ExtensionUse[] read = [.. uses.EnumerateArray().Select(ReadUse)];
+
+        return read.DistinctBy(static use => use.Id, StringComparer.OrdinalIgnoreCase).Count() == read.Length
+            ? read
+            : throw new InvalidDataException($"\"uses\" in {FileName} names an extension twice.");
+    }
+
+    private static ExtensionUse ReadUse(JsonElement use)
+    {
+        string id = Require(use, "id");
+
+        // A newer patch adds nothing that could be asked for, as with the libraries of the program.
+        if (!Version.TryParse(Require(use, "version"), out Version? version) || version.Build >= 0)
+            throw new InvalidDataException($"The \"version\" of \"{id}\" in {FileName} is made of two numbers, such as 1.2.");
+
+        bool isOptional = use.TryGetProperty("optional", out JsonElement optional) && optional.ValueKind switch
+        {
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            _ => throw new InvalidDataException($"\"optional\" of \"{id}\" in {FileName} is true or false.")
+        };
+
+        return new(id, version, isOptional);
+    }
+
+    // A DLL lies in the folder of the extension, so a path is a mistake.
+    private static void CheckFileName(string property, string file)
+    {
+        if (file.AsSpan().IndexOfAny('/', '\\', ':') >= 0)
+            throw new InvalidDataException($"\"{property}\" in {FileName} is the name of a file and no path.");
+    }
+
+    private static string Require(JsonElement root, string property)
+        => Find(root, property) is { Length: > 0 } value ? value : throw new InvalidDataException($"\"{property}\" is missing in {FileName}.");
+
+    private static string Find(JsonElement root, string property)
+    {
+        if (!root.TryGetProperty(property, out JsonElement value))
+            return string.Empty;
+
+        return value.ValueKind is JsonValueKind.String
+            ? value.GetString()!.Trim()
+            : throw new InvalidDataException($"\"{property}\" in {FileName} is no text.");
+    }
+}

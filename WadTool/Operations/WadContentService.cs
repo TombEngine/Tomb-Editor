@@ -102,9 +102,7 @@ public sealed class WadContentService
     /// <exception cref="InvalidOperationException">A wad is not open.</exception>
     internal bool RunCopy(WadArea from, CopyPlan plan, bool useReferenceLara)
     {
-        var source = RequireWad(from);
-        var destination = RequireWad(WadArea.Destination);
-        bool consolidate = _configuration.Tool_AutoConsolidateTexturesOnCopy;
+        _ = RequireWad(from);
 
         if (plan.Items.Count == 0)
             return false;
@@ -115,13 +113,7 @@ public sealed class WadContentService
 
             try
             {
-                WadObjectCopy.Copy(source, destination, plan, useReferenceLara);
-
-                // The copies are new instances, so packing their textures in place is part of the step.
-                bool packed = consolidate && WadMesh.ConsolidateTextures(
-                    WadObjectOperations.GatherObjectMeshes(destination, plan.Items.Select(static item => item.To), out _),
-                    0,
-                    WadObjectOperations.ConsolidateTexturePageSize);
+                bool packed = CopyObjects(from, plan, useReferenceLara);
 
                 completed = true;
 
@@ -140,6 +132,25 @@ public sealed class WadContentService
                 }
             }
         });
+    }
+
+    /// <summary>Carries out a plan of <see cref="PlanCopy"/> as a part of a change that the caller records and tells of.</summary>
+    /// <param name="from">The wad that the plan reads.</param>
+    /// <param name="plan">The plan.</param>
+    /// <param name="useReferenceLara">Whether Lara of an older game is replaced by the Lara of the reference wad.</param>
+    /// <returns>Whether the textures of the copies were packed.</returns>
+    /// <exception cref="InvalidOperationException">A wad is not open.</exception>
+    internal bool CopyObjects(WadArea from, CopyPlan plan, bool useReferenceLara)
+    {
+        var destination = RequireWad(WadArea.Destination);
+
+        WadObjectCopy.Copy(RequireWad(from), destination, plan, useReferenceLara);
+
+        // The copies are new instances, so packing their textures in place is part of the step.
+        return _configuration.Tool_AutoConsolidateTexturesOnCopy && WadMesh.ConsolidateTextures(
+            WadObjectOperations.GatherObjectMeshes(destination, plan.Items.Select(static item => item.To), out _),
+            0,
+            WadObjectOperations.ConsolidateTexturePageSize);
     }
 
     /// <summary>Puts a new instance of an object into its slot of the destination wad as one step of the history.</summary>

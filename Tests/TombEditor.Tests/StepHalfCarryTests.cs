@@ -4,6 +4,7 @@ using TombEditor.Tests.RoomStructureUndo;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
@@ -41,6 +42,40 @@ public class StepHalfCarryTests
         Assert.IsTrue(pasted[0, 0].GetFaceTexture(SectorFace.Wall_Diagonal_WS_Reverse).TextureIsInvisible);
         Assert.AreEqual(plain.Floor, pasted[1, 0].Floor, "A sector without a split comes back without a step half.");
         Assert.AreEqual(plain.Ceiling, pasted[1, 0].Ceiling);
+    }
+
+    [TestMethod]
+    public void CopiedSectorsAndRoomsKeepAFlatStepHalfPastTheMainHalfAndItsSplits()
+    {
+        var level = new Level();
+        var room = new Room(level, 6, 6, Vector3.Zero);
+        level.AssignRoomToFree(room);
+
+        foreach (Sector sector in room.Sectors)
+            sector.Floor.SetHeight(4 * Click);
+
+        // The corner of the main half at the lower X is lowered past the flat step half. The split cuts only the wall between the halves: the sectors around it are as high as the main half.
+        Sector step = room.Sectors[3, 3];
+        step.Floor.DiagonalSplit = DiagonalSplit.XnZn;
+        step.Floor.SetHeight(DiagonalSplit.XnZn.GetApex(), 0);
+        step.Floor.SetHeight(DiagonalSplit.XnZn.GetDiagonalCorners().AtLowXEnd, -3 * Click);
+        step.ExtraFloorSplits.Add(new SectorSplit(2 * Click));
+        step.FixHeights();
+        room.BuildGeometry();
+
+        Assert.IsTrue(step.Floor.HasReverseWall(isFloor: true));
+
+        Sector[,] sectors = new SectorsClipboardData(room, new RectangleInt2(3, 3, 3, 3)).GetSectors([]);
+        Level copied = new RoomClipboardData(level, [room]).CreateLevel();
+
+        foreach (Sector copy in new[] { sectors[0, 0], copied.ExistingRooms.Single(copy => copy.NumXSectors == room.NumXSectors).Sectors[3, 3] })
+        {
+            Assert.AreEqual(step.Floor, copy.Floor);
+            Assert.AreEqual(1, copy.ExtraFloorSplits.Count);
+
+            for (SectorEdge corner = 0; corner < SectorEdge.Count; corner++)
+                Assert.AreEqual(step.ExtraFloorSplits[0].GetEdge(corner), copy.ExtraFloorSplits[0].GetEdge(corner));
+        }
     }
 
     [TestMethod]
