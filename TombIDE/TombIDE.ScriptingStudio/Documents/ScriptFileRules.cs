@@ -169,6 +169,25 @@ internal sealed class ScriptFileRules(DocumentSession documents, DocumentAccess 
 	}
 
 	/// <summary>
+	/// Tells what keeps a file from being written at the moment, such as another program that has it in use.
+	/// </summary>
+	/// <param name="filePath">The full path of a file that exists.</param>
+	/// <returns>What the disk said, or <see langword="null"/> when it can be written.</returns>
+	public static string? FindWriteFailure(string filePath)
+	{
+		try
+		{
+			using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+
+			return null;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return exception.Message;
+		}
+	}
+
+	/// <summary>
 	/// Reads the text and the version of an open document after its editors handed their typing over; read together, so the version names exactly that text.
 	/// </summary>
 	/// <param name="uri">The document.</param>

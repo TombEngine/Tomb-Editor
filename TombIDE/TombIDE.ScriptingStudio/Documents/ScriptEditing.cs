@@ -1,14 +1,17 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
+using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Hosting;
+using TombLib.Scripting.Editing;
 
 namespace TombIDE.ScriptingStudio.Documents;
 
@@ -20,6 +23,9 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// <param name="logger">The logger.</param>
 internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules files, ILogger<ScriptEditing> logger) : IDisposable
 {
+	// How long an edit that failed waits for another program to let go of a new file.
+	private static readonly TimeSpan s_newFileWait = TimeSpan.FromSeconds(5);
+
 	// An edit is planned with the texts that the one before it leaves.
 	private readonly SemaphoreSlim _gate = new(1, 1);
 
@@ -100,7 +106,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 
 		logger.LogWarning("The edit {Title} was not made: {Failure}", title, result.Failure);
 
-		bool isTakenBack = await TakeBackAsync(group, plan).ConfigureAwait(true);
+		bool isTakenBack = await TakeBackAsync(group, title, plan).ConfigureAwait(true);
 
 		DeleteFolders(folders);
 
@@ -110,32 +116,87 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		return new StudioScriptEditReport(result.IsOutdated ? StudioScriptEditProblem.Changed : StudioScriptEditProblem.Failed) { Detail = result.Failure };
 	}
 
-	private async Task<bool> TakeBackAsync(UndoGroup group, ScriptEditPlan plan)
+	private async Task<bool> TakeBackAsync(UndoGroup group, string title, ScriptEditPlan plan)
 	{
+		await WaitForNewFilesAsync(plan.MovedFiles).ConfigureAwait(true);
+
 		UndoResult reverted = await group.RevertAsync(CancellationToken.None).ConfigureAwait(true);
 
 		await documents.SettleViewsAsync().ConfigureAwait(true);
 
 		bool isTakenBack = reverted.Outcome is UndoOutcome.Applied or UndoOutcome.NothingToApply;
 
+		if (!isTakenBack)
+			await SetTextsBackAsync(title, plan).ConfigureAwait(true);
+
 		// The texts are back; the files that the edit had saved get them again.
-		foreach ((string path, SavedScript before) in plan.SavedFiles)
+		foreach ((string path, FormerScript before) in plan.FormerScripts)
 		{
 			var uri = DocumentUri.FromLocalPath(path);
 
 			// What the user typed meanwhile is neither saved nor dropped here.
-			if (!documents.IsModified(uri) || (await files.ReadOpenAsync(uri, CancellationToken.None).ConfigureAwait(true))?.Content != before.Text)
+			if (before.WrittenAt is null || !documents.IsModified(uri) || (await files.ReadOpenAsync(uri, CancellationToken.None).ConfigureAwait(true))?.Content != before.Text)
 				continue;
 
 			isTakenBack &= File.GetLastWriteTimeUtc(path) == before.WrittenAt
 				? await documents.DiscardAsync(uri, CancellationToken.None).ConfigureAwait(true)
-				: (await documents.SaveAsync(uri, DocumentSaveOrigin.Program, CancellationToken.None).ConfigureAwait(true)).Succeeded;
+				: await SaveBackAsync(uri).ConfigureAwait(true);
 		}
 
 		if (!isTakenBack)
 			logger.LogError("An edit that failed could not be taken back completely: {Result}.", reverted);
 
 		return isTakenBack;
+	}
+
+	// A virus scanner or a sync tool reads a file as soon as it is there. The step is taken back as a whole, so one file that cannot be deleted would keep all others from it.
+	private static async Task WaitForNewFilesAsync(IReadOnlyList<string> paths)
+	{
+		var clock = Stopwatch.StartNew();
+
+		while (clock.Elapsed < s_newFileWait && paths.Any(static path => File.Exists(path) && ScriptFileRules.FindWriteFailure(path) is not null))
+			await Task.Delay(StoreRetries.Delay).ConfigureAwait(true);
+	}
+
+	// The studio reads a file that was just written again, which holds the document for a moment.
+	private async Task<bool> SaveBackAsync(DocumentUri uri)
+		=> await StoreRetries.RunAsync(
+			static () => true,
+			async token => (await documents.SaveAsync(uri, DocumentSaveOrigin.Program, token).ConfigureAwait(true)).Outcome switch
+			{
+				DocumentSessionSaveOutcome.Saved => RetryAnswer.Done,
+				DocumentSessionSaveOutcome.Failed or DocumentSessionSaveOutcome.HeldBack => RetryAnswer.Busy,
+				_ => RetryAnswer.Failed
+			},
+			Task.Delay,
+			CancellationToken.None).ConfigureAwait(true) == RetryResult.Done;
+
+	// The step could not be taken back as a whole, so each text goes back by itself, and only the files that are in the way stay as they are.
+	private async Task SetTextsBackAsync(string title, ScriptEditPlan plan)
+	{
+		foreach ((string path, FormerScript before) in plan.FormerScripts)
+		{
+			// The user can have typed in it meanwhile.
+			if (await files.ReadOpenAsync(DocumentUri.FromLocalPath(path), CancellationToken.None).ConfigureAwait(true) is not { } snapshot || snapshot.Content != plan.Texts[path])
+				continue;
+
+			var text = new StringTextSnapshot(snapshot.Content);
+			var whole = new TextPositionRange(new TextPosition(0, 0), SnapshotEdits.GetPosition(text, snapshot.Content.Length));
+
+			_ = await documents.ApplyEditAsync(
+				new WorkspaceEdit([new TextDocumentEdit(snapshot.DocumentUri, [new TextEdit(whole, before.Text)]) { Version = snapshot.Version }]),
+				title,
+				saveOpenCleanDocuments: true,
+				CancellationToken.None,
+				keepFailedDocuments: true).ConfigureAwait(true);
+		}
+
+		// The user knows nothing of a new file that no tab shows, and is not asked about its text.
+		foreach (var uri in plan.MovedFiles.Where(plan.Texts.ContainsKey).Select(DocumentUri.FromLocalPath).Where(uri => documents.Coordinator.GetAttachedViews(uri).Count == 0))
+		{
+			_ = await documents.DiscardAsync(uri, CancellationToken.None).ConfigureAwait(true);
+			_ = await documents.CloseAsync(uri, CancellationToken.None).ConfigureAwait(true);
+		}
 	}
 
 	private async Task LetGoAsync(string path)

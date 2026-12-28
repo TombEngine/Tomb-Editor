@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.RecycleBin;
 using Nickelony.Toolkit.Undo;
@@ -8,6 +10,7 @@ using System.Text;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Scripting.Wpf.Editor;
 
@@ -22,6 +25,7 @@ public class StudioScriptEditTests
 {
 	private const string Script = "[Level]\r\nName= Caves\r\nLevel= DATA\\CAVES, 110\r\n";
 	private const string Strings = "[Strings]\r\nCaves\r\n";
+	private const int Many = 40;
 
 	static StudioScriptEditTests()
 		=> Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
@@ -40,6 +44,12 @@ public class StudioScriptEditTests
 			mainScriptName: main,
 			hasLanguageFile: game is TRVersion.Game.TR4 or TRVersion.Game.TRNG);
 
+	private static Task<StudioHarness> StartWithManyAsync()
+		=> StartAsync(files: [("Script.txt", Script), ("English.txt", Strings), ("Index.txt", "; index\r\n"), .. Enumerable.Range(0, Many).Select(static index => (NameOf(index), Strings))]);
+
+	private static string NameOf(int index)
+		=> $"Text{index:00}.txt";
+
 	private static string PathOf(StudioHarness studio, string file)
 		=> Path.Combine(studio.ScriptFolder, file);
 
@@ -51,6 +61,45 @@ public class StudioScriptEditTests
 
 	private static DocumentSession Documents(StudioHarness studio)
 		=> studio.Services.GetRequiredService<DocumentSession>();
+
+	private static UndoHistory HistoryOf(StudioHarness studio, string file)
+		=> Documents(studio).Undo.GetOrCreateHistory(UriOf(studio, file));
+
+	private static DocumentUri UriOf(StudioHarness studio, string file)
+		=> DocumentUri.FromLocalPath(PathOf(studio, file));
+
+	// An extension hears of the first change of Script.txt the way the host tells it, and answers with an edit.
+	private static Task<StudioScriptEditReport> AnswerAsync(StudioHarness studio, Func<Task<StudioScriptEditReport>> edit)
+	{
+		var answer = new TaskCompletionSource<StudioScriptEditReport>();
+		bool isAnswered = false;
+		var queue = new NoticeQueue<string>(studio.Services.GetRequiredService<IUiDispatcher>(), (_, _) => _ = RunAsync());
+
+		Scripts(studio).Changed += (_, e) =>
+		{
+			if (Path.GetFileName(e.Path) == "Script.txt")
+				queue.Add(e.Path);
+		};
+
+		return answer.Task;
+
+		async Task RunAsync()
+		{
+			if (isAnswered)
+				return;
+
+			isAnswered = true;
+
+			try
+			{
+				answer.SetResult(await edit());
+			}
+			catch (Exception exception)
+			{
+				answer.SetException(exception);
+			}
+		}
+	}
 
 	private static async Task CloseAllAsync(StudioHarness studio)
 	{
@@ -253,6 +302,173 @@ public class StudioScriptEditTests
 		Assert.IsTrue((await EditAsync(studio, new StudioReplaceText("English.txt", At(1, 0, 5), "Temple"))).IsChanged);
 		Assert.AreEqual("[Strings]\r\nTemple\r\n", ReadFile(studio, "English.txt"));
 	});
+
+	[TestMethod]
+	public void AnEditThatAnswersAnUndoOfTheUser_IsAStepOfItsOwn() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(files: [("Script.txt", Script), ("English.txt", Strings), ("Index.txt", "; index\r\n")]);
+
+		await CloseAllAsync(studio);
+		_ = await OpenAsync(studio, "Script.txt");
+
+		Task<StudioScriptEditReport> answer = Task.FromException<StudioScriptEditReport>(new AssertFailedException("Nobody answered yet."));
+
+		// The undo goes from the last change to the first one, which takes until the answer is there.
+		using (Documents(studio).Undo.UndoTracker.BeginGroup("Change names"))
+		{
+			HistoryOf(studio, "English.txt").Record(UndoEntryFactory.Create("Other files", async _ => await answer.WaitAsync(TimeSpan.FromSeconds(20)), static _ => ValueTask.CompletedTask));
+			_ = await Documents(studio).ApplyEditAsync(new WorkspaceEdit([new TextDocumentEdit(UriOf(studio, "Script.txt"), [new TextEdit(At(1, 6, 11), "Temple")])]), saveOpenCleanDocuments: true);
+		}
+
+		answer = AnswerAsync(studio, () => EditAsync(studio, new StudioSetText("Index.txt", "; undone\r\n")));
+
+		UndoResult undone = await Documents(studio).Undo.UndoAsync(HistoryOf(studio, "Script.txt"));
+
+		Assert.AreEqual(UndoOutcome.Applied, undone.Outcome, undone + " " + undone.Exception);
+		Assert.IsTrue((await answer).IsChanged);
+		Assert.AreEqual("; undone\r\n", ReadFile(studio, "Index.txt"));
+		Assert.IsTrue(HistoryOf(studio, "Index.txt").CanUndo, "The edit has no undo step.");
+		_ = await Documents(studio).Undo.UndoAsync(HistoryOf(studio, "Index.txt"));
+		Assert.AreEqual("; index\r\n", ReadFile(studio, "Index.txt"));
+	});
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void AnEditThatAnswersAStepOfTheUser_DoesNotJoinIt_AndIsStillAllOrNothing(bool fails) => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartWithManyAsync();
+
+		await CloseAllAsync(studio);
+		_ = await OpenAsync(studio, "Script.txt");
+
+		StudioScriptEdit edit = new("Index", [new StudioSetText("Index.txt", "; changed\r\n"), new StudioReplaceText("English.txt", At(1, 0, 5), "Temple")]);
+		FileStream? reader = null;
+		StudioScriptEditReport report;
+
+		try
+		{
+			Task<StudioScriptEditReport> answer = AnswerAsync(studio, async () => (await studio.Services.GetRequiredService<ScriptEditing>().ApplyAsync(edit, (_, _) => Hold(), CancellationToken.None)).Report);
+
+			// As a rename of the language does.
+			using (Documents(studio).Undo.UndoTracker.BeginGroup("Rename symbol"))
+			{
+				_ = await Documents(studio).ApplyEditAsync(
+					new WorkspaceEdit(
+					[
+						new TextDocumentEdit(UriOf(studio, "Script.txt"), [new TextEdit(At(1, 6, 11), "Temple")]),
+						.. Enumerable.Range(0, Many).Select(index => new TextDocumentEdit(UriOf(studio, NameOf(index)), [new TextEdit(At(1, 0, 5), "Temple")]))
+					]),
+					saveOpenCleanDocuments: true);
+			}
+
+			report = await answer;
+		}
+		finally
+		{
+			reader?.Dispose();
+		}
+
+		void Hold()
+		{
+			if (fails)
+				reader ??= new FileStream(PathOf(studio, "English.txt"), FileMode.Open, FileAccess.Read, FileShare.Read);
+		}
+
+		Assert.AreEqual(fails ? StudioScriptEditProblem.Failed : StudioScriptEditProblem.None, report.Problem, report.ToString());
+		Assert.AreEqual(fails ? "; index\r\n" : "; changed\r\n", ReadFile(studio, "Index.txt"));
+		Assert.AreEqual(fails ? null : "Index", HistoryOf(studio, "Index.txt").NextUndoDescription);
+		Assert.AreEqual("Rename symbol", HistoryOf(studio, "Script.txt").NextUndoDescription);
+	});
+
+	[TestMethod]
+	public void ANewFileThatAnotherProgramReadsForAMoment_KeepsNothingOfTheEditThere() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+
+		Assert.IsTrue((await EditAsync(studio, new StudioReplaceText("Script.txt", At(0, 0, 0), "; before\r\n"))).IsChanged);
+
+		(StudioScriptEditReport report, bool wasHeld) = await EditWithAReaderAsync(studio, TimeSpan.FromSeconds(2.5), new StudioReplaceText("Script.txt", At(2, 6, 11), "Temple"), new StudioCreateScript("New.txt", "; new\r\n"));
+
+		Assert.IsTrue(wasHeld);
+		Assert.AreEqual(StudioScriptEditProblem.Failed, report.Problem, report.ToString());
+		Assert.AreEqual("; before\r\n" + Script, open.Editor.Text);
+		Assert.AreEqual(open.Editor.Text, ReadFile(studio, "Script.txt"));
+		Assert.IsFalse(File.Exists(PathOf(studio, "New.txt")));
+		Assert.IsTrue(HistoryOf(studio, "Script.txt").CanUndo, "The steps before the edit can still be undone.");
+		CollectionAssert.AreEqual(new[] { "Script.txt" }, Kept(studio));
+	});
+
+	[TestMethod]
+	public void ANewFileThatAnotherProgramKeeps_IsAllThatStaysOfTheEdit() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(files: [("Script.txt", Script), ("English.txt", Strings), ("French.txt", Strings)]);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		ScriptEditorView typed = await OpenAsync(studio, "French.txt");
+
+		typed.Editor.Document.Insert(0, "; mine\r\n");
+
+		(StudioScriptEditReport report, bool wasHeld) = await EditWithAReaderAsync(
+			studio,
+			TimeSpan.FromSeconds(30),
+			new StudioReplaceText("Script.txt", At(1, 6, 11), "Temple"),
+			new StudioReplaceText("English.txt", At(1, 0, 5), "Temple"),
+			new StudioReplaceText("French.txt", At(2, 0, 5), "Temple"),
+			new StudioCreateScript("New.txt", "; new\r\n"));
+
+		Assert.IsTrue(wasHeld);
+		Assert.AreEqual(StudioScriptEditProblem.Broken, report.Problem, report.ToString());
+		Assert.AreEqual(Script, open.Editor.Text);
+		Assert.AreEqual(Script, ReadFile(studio, "Script.txt"));
+		Assert.AreEqual(Strings, ReadFile(studio, "English.txt"));
+		Assert.AreEqual("; mine\r\n" + Strings, typed.Editor.Text);
+		Assert.AreEqual(Strings, ReadFile(studio, "French.txt"), "The text of the user is still not saved.");
+		CollectionAssert.AreEqual(new[] { "French.txt", "Script.txt" }, Kept(studio), "The user is not asked about a file that no tab shows.");
+	});
+
+	private static string[] Kept(StudioHarness studio)
+		=> [.. Documents(studio).Store.GetSnapshots().Select(static snapshot => Path.GetFileName(snapshot.DocumentUri.LocalPath)!).Order(StringComparer.Ordinal)];
+
+	// Another program, such as a virus scanner, opens New.txt as soon as it is there and lets nobody write or delete it.
+	private static async Task<(StudioScriptEditReport Report, bool WasHeld)> EditWithAReaderAsync(StudioHarness studio, TimeSpan time, params StudioScriptChange[] changes)
+	{
+		string path = PathOf(studio, "New.txt");
+		using var stop = new CancellationTokenSource();
+		Task<bool> reader = Task.Run(() => ReadAsync(path, time, stop.Token));
+		StudioScriptEditReport report = await EditAsync(studio, changes);
+
+		stop.Cancel();
+
+		return (report, await reader);
+
+		static async Task<bool> ReadAsync(string path, TimeSpan time, CancellationToken cancellationToken)
+		{
+			while (!cancellationToken.IsCancellationRequested)
+			{
+				try
+				{
+					using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+					await Task.Delay(time, cancellationToken).ContinueWith(static _ => { }, TaskScheduler.Default);
+
+					return true;
+				}
+				catch (IOException)
+				{
+					// The file is not there yet.
+				}
+			}
+
+			return false;
+		}
+	}
 
 	[TestMethod]
 	public void AFileIsRenamed_AndItsTabFollows_ButNotWithUnsavedText() => WpfTestHost.RunAsync(async () =>

@@ -32,7 +32,7 @@ internal sealed class ScriptEditPlanner(DocumentSession documents, ScriptFileRul
 	private readonly List<WorkspaceChange> _changes = [];
 	private readonly Dictionary<string, string> _texts = new(StringComparer.OrdinalIgnoreCase);
 	private readonly List<string> _movedFiles = [];
-	private readonly Dictionary<string, SavedScript> _savedFiles = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, FormerScript> _formerScripts = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>Gets the full paths of the files that the plan opened.</summary>
 	public IReadOnlyList<string> OpenedFiles => _openedFiles;
@@ -71,7 +71,7 @@ internal sealed class ScriptEditPlanner(DocumentSession documents, ScriptFileRul
 				return Refuse(refusal);
 		}
 
-		return new ScriptEditPlan { Changes = [.. texts, .. _changes], Texts = _texts, MovedFiles = _movedFiles, SavedFiles = _savedFiles };
+		return new ScriptEditPlan { Changes = [.. texts, .. _changes], Texts = _texts, MovedFiles = _movedFiles, FormerScripts = _formerScripts };
 	}
 
 	private static ScriptEditPlan Refuse(StudioScriptEditReport refusal)
@@ -208,7 +208,8 @@ internal sealed class ScriptEditPlanner(DocumentSession documents, ScriptFileRul
 
 		bool isSaved = !documents.IsModified(snapshot.DocumentUri);
 
-		if (isSaved && FindWriteFailure(path) is { } failure)
+		// Another program can have the file in use, which is better known before the first file is changed.
+		if (isSaved && ScriptFileRules.FindWriteFailure(path) is { } failure)
 			return Report(StudioScriptEditProblem.Failed, changes[0], path) with { Detail = failure };
 
 		if (CheckText(newText, text, snapshot.FileFormat.Encoding, changes[0], path) is { } refusal)
@@ -224,25 +225,9 @@ internal sealed class ScriptEditPlanner(DocumentSession documents, ScriptFileRul
 
 		_texts[path] = newText;
 
-		if (isSaved)
-			_savedFiles[path] = new SavedScript(text, File.GetLastWriteTimeUtc(path));
+		_formerScripts[path] = new FormerScript(text, isSaved ? File.GetLastWriteTimeUtc(path) : null);
 
 		return null;
-	}
-
-	// Another program can have the file in use, which is better known before the first file is changed.
-	private static string? FindWriteFailure(string path)
-	{
-		try
-		{
-			using var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
-
-			return null;
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			return exception.Message;
-		}
 	}
 
 	private async Task<DocumentSnapshot?> HoldAsync(string path, CancellationToken cancellationToken)
