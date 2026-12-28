@@ -422,7 +422,7 @@ internal sealed class ObjectRenderer : IDisposable
                             if (mv == null) continue;
 
                             var mesh = GetMoveable(mv, level.Settings);
-                            var model = mi.ObjectMatrix;
+                            var model = mi.GameObjectMatrix;
 
                             if (!IsVisible(mesh.Bounds, model))
                                 continue;

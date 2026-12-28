@@ -16,18 +16,9 @@ namespace TombLib.LevelData.IO;
 /// <param name="cancelToken">Stops the conversion.</param>
 internal sealed class TombEngineObjectConversion(Level level, TombEngineSlotMap slots, IProgressReporter progressReporter, CancellationToken cancelToken)
 {
-    // The OCB of teeth spikes in TR4 has the direction in its lowest three bits, in steps of 45 degrees, and in the next bit the axis around which they turn.
-    private const int SpikeDirectionMask = 7;
-    private const int SpikeAxisFlag = 8;
-
     // Bits for the way the spikes move; TombEngine has the numbers 1 and 2 for them.
     private const int SpikeFirstModeFlag = 16;
     private const int SpikeSecondModeFlag = 32;
-
-    // For each direction of the spikes: their angle in TombEngine, and how far their position moves down and to the side.
-    private static readonly float[] s_spikeAngles = [180.0f, 225.0f, 270.0f, 315.0f, 0.0f, 45.0f, 90.0f, 135.0f];
-    private static readonly float[] s_spikeHeights = [-1024.0f, 0.0f, -512.0f, 0.0f, 0.0f, 0.0f, -512.0f, 0.0f];
-    private static readonly float[] s_spikeSideOffsets = [0.0f, 0.0f, 512.0f, 0.0f, 0.0f, 0.0f, -512.0f, 0.0f];
 
     /// <summary>Changes the objects of all rooms.</summary>
     public void Convert()
@@ -83,23 +74,16 @@ internal sealed class TombEngineObjectConversion(Level level, TombEngineSlotMap 
     // TombEngine turns spikes as any object, where TR4 reads the direction from the OCB.
     private static void TurnSpikes(MoveableInstance spikes)
     {
-        int direction = spikes.Ocb & SpikeDirectionMask;
-        float sideOffset = s_spikeSideOffsets[direction];
+        TeethSpikes placement = TeethSpikes.FromOcb(spikes.Ocb);
 
         spikes.RotationY = 0.0f;
 
-        if ((spikes.Ocb & SpikeAxisFlag) != 0)
-        {
-            spikes.RotationX = s_spikeAngles[direction];
-            spikes.Position -= new Vector3(0.0f, 0.0f, sideOffset);
-        }
+        if (placement.TurnsAboutX)
+            spikes.RotationX = placement.Angle;
         else
-        {
-            spikes.Roll = -s_spikeAngles[direction];
-            spikes.Position += new Vector3(sideOffset, 0.0f, 0.0f);
-        }
+            spikes.Roll = -placement.Angle;
 
-        spikes.Position -= new Vector3(0.0f, s_spikeHeights[direction], 0.0f);
+        spikes.Position += placement.Offset;
 
         if ((spikes.Ocb & SpikeFirstModeFlag) != 0)
             spikes.Ocb = 1;

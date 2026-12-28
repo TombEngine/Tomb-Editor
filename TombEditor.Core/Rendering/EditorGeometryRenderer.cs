@@ -957,7 +957,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         if (wad == null || wad.Animations.Count == 0 || wad.Animations[0].KeyFrames.Count == 0)
             return;
         var bb = wad.Animations[0].KeyFrames[0].BoundingBox;
-        Matrix4x4 m = Matrix4x4.CreateTranslation(bb.Center) * mov.RotationPositionMatrix;
+        Matrix4x4 m = Matrix4x4.CreateTranslation(bb.Center) * mov.GameObjectMatrix;
         EmitWireBox(v, ref n, m, bb.Size * 0.5f, color);
     }
 
