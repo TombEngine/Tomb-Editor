@@ -87,7 +87,7 @@ internal sealed class ObjectDeletionRecord
             int index = instance.Room is null ? -1 : GetIndex(indexes, room, instance);
             string? uniqueName = instance is IHasLuaName { LuaName: { Length: > 0 } luaName } && uniqueNames.Contains(luaName) ? luaName : null;
 
-            removedObjects.Add(new RemovedObject(instance, room, index, uniqueName));
+            removedObjects.Add(new RemovedObject(instance, room, index, uniqueName, IsOverSector(room, instance)));
         }
 
         var removedTriggers = CollectTriggers(present, triggers, triggersByReference, out int pointingTriggerCount);
@@ -223,12 +223,9 @@ internal sealed class ObjectDeletionRecord
 
             var room = removed.Room;
 
-            if (!room.ExistsInLevel ||
-                room.LocalArea.Width <= removed.Instance.SectorPosition.X ||
-                room.LocalArea.Height <= removed.Instance.SectorPosition.Y)
-            {
+            // An object that stood outside already, such as a volume that reaches through a wall, goes back there. For the others the room became smaller.
+            if (!room.ExistsInLevel || (removed.WasOverSector && !IsOverSector(room, removed.Instance)))
                 return false;
-            }
 
             if (removed.Instance is IHasScriptID { ScriptId: { } scriptId } &&
                 scriptId < level.GlobalScriptingIdsTable.Length &&
@@ -367,7 +364,10 @@ internal sealed class ObjectDeletionRecord
         return counts;
     }
 
-    private sealed record RemovedObject(PositionBasedObjectInstance Instance, Room Room, int Index, string? UniqueLuaName);
+    private static bool IsOverSector(Room room, PositionBasedObjectInstance instance)
+        => instance.SectorPosition.X < room.LocalArea.Width && instance.SectorPosition.Y < room.LocalArea.Height;
+
+    private sealed record RemovedObject(PositionBasedObjectInstance Instance, Room Room, int Index, string? UniqueLuaName, bool WasOverSector);
 
     // A trigger with the trigger lists of its sectors as they were.
     private sealed class RemovedTrigger

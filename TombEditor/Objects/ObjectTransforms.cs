@@ -135,12 +135,12 @@ public sealed class ObjectTransforms(
     /// <param name="instance">The object.</param>
     /// <param name="position">The position in the room.</param>
     /// <param name="precision">The distance of the grid that the object keeps to along each axis, or 0 for none.</param>
-    /// <param name="canLeaveRoom">Whether the object can go into a wall and out of the room; otherwise such a position leaves it where it is.</param>
+    /// <param name="canLeaveRoom">Whether the object can go into a wall and out of the room; otherwise such a position leaves it where it is, unless it is outside already.</param>
     public void MoveTo(PositionBasedObjectInstance instance, Vector3 position, Vector3 precision, bool canLeaveRoom)
     {
         position = ObjectMovement.Snap(position, instance.Position, precision);
 
-        if (!canLeaveRoom && !ObjectMovement.IsInside(instance.Room, position))
+        if (!canLeaveRoom && ObjectMovement.IsInside(instance.Room, instance.Position) && !ObjectMovement.IsInside(instance.Room, position))
             return;
 
         instance.Position = position;

@@ -1,4 +1,5 @@
 using System.Numerics;
+using TombEditor.Commands.Objects;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Objects;
 using TombEditor.Tests.Infrastructure;
@@ -161,6 +162,109 @@ public sealed class BoxVolumeResizeTests
         gizmo.MouseUp();
 
         Assert.AreEqual(new Vector3(2048.0f, 1024.0f, 1024.0f), box.Size);
+    }
+
+    // The far upper corner of a tall box can be as high as the camera, though the view looks down: a small move of the pointer must not send it far away.
+    [TestMethod]
+    [DataRow(5.0f)]
+    [DataRow(10.0f)]
+    [DataRow(12.0f)]
+    [DataRow(15.0f)]
+    [DataRow(34.0f)]
+    public void ACornerAsHighAsTheCamera_StaysAtThePointer(float tilt)
+    {
+        const float width = 1200.0f;
+        const float height = 900.0f;
+
+        using var workspace = Workspace.Create();
+        BoxVolumeInstance box = Add(workspace, new Vector3(2048.0f));
+        Gizmo gizmo = CreateGizmo(workspace);
+        int dragged = 0;
+
+        foreach (float tall in new[] { 1024.0f, 2048.0f, 3072.0f })
+        {
+            foreach (float distance in new[] { 4000.0f, 8000.0f, 12000.0f })
+            {
+                Reset();
+
+                BaseGizmo.PublicState state = gizmo.GetPublicState();
+                var camera = new ArcBallCamera(state.Position, tilt * MathF.PI / 180.0f, 0.6f, -1.57f, 1.57f, distance, 100.0f, 1000000.0f, 50.0f * MathF.PI / 180.0f);
+                Matrix4x4 view = camera.GetViewProjectionMatrix(width, height);
+
+                for (int corner = 6; corner < GizmoBox.HandleCount; corner++)
+                {
+                    var place = Vector4.Transform(new Vector4(state.Position + state.Box!.Value.GetHandle(corner), 1.0f), view);
+                    var pixel = new Vector2(((place.X / place.W) + 1.0f) * width / 2.0f, (1.0f - (place.Y / place.W)) * height / 2.0f);
+
+                    if (gizmo.DoPicking(Ray.GetPickRay(pixel, view, width, height)) is not { } picked)
+                        continue;
+
+                    foreach (float way in new[] { -10.0f, 10.0f })
+                    {
+                        gizmo.BeginDrag(picked);
+
+                        if (gizmo.GetPublicState().ActiveMode == GizmoBox.GetMode(corner))
+                        {
+                            _ = gizmo.MouseMoved(view, Ray.GetPickRay(pixel, view, width, height));
+                            _ = gizmo.MouseMoved(view, Ray.GetPickRay(pixel + new Vector2(0.0f, way), view, width, height));
+                            dragged++;
+
+                            Assert.IsTrue(MathF.Abs(box.Size.X - 2048.0f) < 1536.0f && MathF.Abs(box.Size.Z - 2048.0f) < 1536.0f, $"Height {tall}, distance {distance}, corner {corner}, {way} pixels: {box.Size}.");
+                        }
+
+                        gizmo.MouseUp();
+                        Reset();
+                    }
+                }
+
+                void Reset()
+                {
+                    box.Size = new Vector3(2048.0f, tall, 2048.0f);
+                    box.Position = s_start;
+                }
+            }
+        }
+
+        Assert.IsTrue(dragged > 20, $"Only {dragged} corners were dragged.");
+    }
+
+    [TestMethod]
+    public void AfterAResizeIntoTheWall_TheBoxStillMoves_AndAnUndoneDeleteBringsItBack()
+    {
+        using var workspace = Workspace.Create();
+        BoxVolumeInstance box = Add(workspace, new Vector3(1024.0f));
+        Gizmo gizmo = CreateGizmo(workspace);
+
+        box.Position = new Vector3((workspace.Room.NumXSectors - 1.5f) * 1024.0f, 512.0f, 5000.0f);
+        _ = Drag(gizmo, 0, Vector3.UnitX * 4096.0f);
+        Assert.IsTrue(box.SectorPosition.X >= workspace.Room.NumXSectors, "The middle of the box is outside.");
+
+        Vector3 above = box.Position + (Vector3.UnitY * 512.0f);
+        workspace.Get<ObjectTransforms>().MoveTo(box, above, Vector3.Zero, canLeaveRoom: false);
+        Assert.AreEqual(above, box.Position);
+
+        workspace.Get<ObjectDeletion>().Delete([box]);
+        Assert.IsNull(box.Room);
+        workspace.Undo.Undo();
+        Assert.AreSame(workspace.Room, box.Room);
+    }
+
+    // The place in the level has less digits than the one in the room.
+    [TestMethod]
+    public void ASmallWayOfATurnedBox_LeavesNoStep()
+    {
+        using var workspace = Workspace.Create();
+        workspace.Room.Position = new VectorInt3(45, 256, 37);
+        BoxVolumeInstance box = Add(workspace, new Vector3(1024.0f), 30.0f);
+        Gizmo gizmo = CreateGizmo(workspace);
+
+        _ = Drag(gizmo, 0, gizmo.GetPublicState().Box!.Value.Axes.X * 1024.0f);
+        workspace.Undo.UndoClear();
+        Vector3 position = box.Position;
+        _ = Drag(gizmo, 0, Vector3.UnitX);
+
+        Assert.AreEqual(position, box.Position);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
     }
 
     // The gizmo has a radius of 1536, so the sides of the largest box here are where its rings and the tips of its arrows are.

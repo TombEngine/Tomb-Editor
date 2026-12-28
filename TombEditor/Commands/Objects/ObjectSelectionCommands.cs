@@ -77,6 +77,12 @@ internal sealed class ObjectSelectionCommands(
             return;
         }
 
+        if (instance is VolumeInstance && !session.Level.Settings.Engine.Objects.HasVolumes)
+        {
+            notifications.NotifyOrClear("Volume is not supported in current game version.", PopupType.Info);
+            return;
+        }
+
         if (selection.Object is null)
         {
             selection.SelectObject(instance);

@@ -66,7 +66,7 @@ namespace TombEditor
                 _ => null
             };
 
-            _dragStart = new DragStart(Position, GetAngles(Selected), GetScale(Selected));
+            _dragStart = new DragStart(Position, (Selected as PositionBasedObjectInstance)?.Position ?? Vector3.Zero, GetAngles(Selected), GetScale(Selected));
             ActivateGizmo(picking);
         }
 
@@ -269,7 +269,7 @@ namespace TombEditor
             if (Selected is not BoxVolumeInstance box)
                 return;
 
-            var start = (_dragStart.Scale, _dragStart.Position - box.Room.WorldPos);
+            var start = (_dragStart.Scale, _dragStart.PositionInRoom);
             _transforms.Value.Resize(box, start, outward, distance, SizeQuantization(), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
         }
 
@@ -365,6 +365,6 @@ namespace TombEditor
         protected override bool SupportRotationX => Selected is IRotateableYX && !DisableCustomRotation();
         protected override bool SupportRotationZ => Selected is IRotateableYXRoll && !DisableCustomRotation();
 
-        private readonly record struct DragStart(Vector3 Position, Vector3 Angles, Vector3 Scale);
+        private readonly record struct DragStart(Vector3 Position, Vector3 PositionInRoom, Vector3 Angles, Vector3 Scale);
     }
 }

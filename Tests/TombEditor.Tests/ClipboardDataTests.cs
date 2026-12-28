@@ -277,6 +277,21 @@ public class ClipboardDataTests
         Assert.AreEqual(1, target.Level.ExistingRooms.Sum(static each => each.Objects.OfType<FlybyCameraInstance>().Count()));
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine, true)]
+    [DataRow(TRVersion.Game.TR4, false)]
+    public void AVolumeIsStampedOnlyWhereTheGameHasThem(TRVersion.Game version, bool isStamped)
+    {
+        using Workspace workspace = Workspace.Create();
+        var volume = new BoxVolumeInstance { Position = new Vector3(2048.0f, 512.0f, 2048.0f) };
+        workspace.Room.AddObject(workspace.Level, volume);
+        workspace.Level.Settings.GameVersion = version;
+
+        workspace.Get<ObjectSelectionCommands>().Stamp(volume);
+
+        Assert.AreEqual(isStamped, workspace.Modes.Action is EditorActionPlace);
+    }
+
     private static T ThroughBytes<T>(T data) where T : class, IClipboardData<T>
         => ClipboardHelper.FromBytes<T>(ClipboardHelper.ToBytes(data)) ?? throw new InvalidOperationException("The bytes hold no data.");
 

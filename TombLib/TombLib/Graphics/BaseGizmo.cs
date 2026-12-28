@@ -57,6 +57,7 @@ namespace TombLib.Graphics
         private Vector3 _scaleBase;
         private Vector3 _dragStart;
         private Vector3 _initialPosition;
+        private Vector3? _cornerNormal;
         private float _rotationLastMouseAngle;
         private float _rotationLastMouseRadius;
         private float _rotationPickAngle;
@@ -220,7 +221,7 @@ namespace TombLib.Graphics
             // The middle of the box moves with the handle, so the way counts from the place at the press.
             if (outward.X != 0.0f && outward.Z != 0.0f)
             {
-                if (!TryGetWayOfCorner(viewProjection, ray, axes, out way))
+                if (!TryGetWayOfCorner(ray, axes, out way))
                     return;
             }
             else
@@ -236,11 +237,12 @@ namespace TombLib.Graphics
             GizmoResize(outward, way * outward);
         }
 
-        // The corner goes over the flat plane of the box. Where the view looks along that plane, it goes over the one that faces the view, so only the length that can be seen changes.
-        private bool TryGetWayOfCorner(Matrix4x4 viewProjection, Ray ray, in GizmoAxes axes, out Vector3 way)
+        // The corner goes over the flat plane of the box. Where the pointer looks along that plane, a small move of it would be a long way there, so the corner goes over the plane that faces
+        // the pointer and only the length that can be seen changes. The first move after the press decides, as the box must not jump from one plane to the other during a drag.
+        private bool TryGetWayOfCorner(Ray ray, in GizmoAxes axes, out Vector3 way)
         {
-            Vector3 view = Vector3.Normalize(new Vector3(viewProjection.M13, viewProjection.M23, viewProjection.M33));
-            Vector3 normal = Math.Abs(Vector3.Dot(view, axes.Y)) >= 0.15f ? axes.Y : view;
+            Vector3 toCorner = Vector3.Normalize(ray.Direction);
+            Vector3 normal = _cornerNormal ??= Math.Abs(Vector3.Dot(toCorner, axes.Y)) >= 0.2f ? axes.Y : toCorner;
             Vector3 grabbed = _dragStart + _initialPosition;
             bool found = Collision.RayIntersectsPlane(ray, MathC.CreatePlaneAtPoint(grabbed, normal), out Vector3 intersection);
 
@@ -468,6 +470,7 @@ namespace TombLib.Graphics
             _mode = pickingResult.Mode;
 
             _dragStart = Position;
+            _cornerNormal = null;
             _scaleBase = SupportScale ? Scale : Vector3.One;
             _rotationPickAngle = SimplifyAngle(pickingResult.RotationPickAngle);
             _rotationPickAngleOffset = SimplifyAngle(
