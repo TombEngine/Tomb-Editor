@@ -288,11 +288,12 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
         return getUnavailableReason is null ? descriptor : descriptor.WithAvailability(getUnavailableReason);
     }
 
-    // The user knows that nothing was saved: they cancelled, or a message told them why. An extension that runs the command learns it from how the run ended.
-    private void RequireSaved(bool isSaved)
+    // The user knows that nothing was saved: they cancelled, or a message told them why. An extension that runs the command learns it from how the run ended, and the inner exception tells it
+    // that the user cancelled.
+    private void RequireSaved(SaveResult result)
     {
-        if (!isSaved)
-            throw new CommandUnavailableException(Text("NotSaved"));
+        if (result is not SaveResult.Saved)
+            throw new CommandUnavailableException(Text("NotSaved"), result is SaveResult.Cancelled ? new OperationCanceledException() : null);
     }
 
     private string? NeedsSelection()

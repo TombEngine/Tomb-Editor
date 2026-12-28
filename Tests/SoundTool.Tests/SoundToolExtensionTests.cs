@@ -184,7 +184,7 @@ public class SoundToolExtensionTests
 
             host.ViewModel.CreateSound(1, "ONE").Indexed = true;
             host.Dialogs.SavePath = Path.Combine(folder.Path, "sounds.xml");
-            Assert.IsTrue(host.ViewModel.SaveAs());
+            Assert.AreEqual(SaveResult.Saved, host.ViewModel.SaveAs());
 
             Run(host, "sound.excludeAll file.save");
 
@@ -259,7 +259,7 @@ public class SoundToolExtensionTests
             using SoundToolTestHost host = CreateForCommands(folder, out List<string> shown);
 
             Run(host, "file.saveAs");
-            Assert.AreEqual("Commands: Unavailable.The catalog was not saved.", shown.Single());
+            Assert.AreEqual("Commands: Cancelled.The catalog was not saved.", shown.Single());
             Assert.AreEqual(0, host.Messages.Errors.Count, "The user cancelled.");
 
             host.Dialogs.SavePath = Path.Combine(folder.Path, "absent", "sounds.xml");
@@ -272,15 +272,45 @@ public class SoundToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void ASaveThatTheUserCancelsWithTheKeyChangesNothing()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = CreateForCommands(folder, out _);
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+            var ended = new List<string>();
+
+            host.Host.CommandRunCompleted += (_, e) => ended.Add(e.Request.CommandId + "=" + e.Result.Outcome);
+            host.ViewModel.CreateSound(1, "ONE");
+
+            int steps = history.UndoDescriptions.Count;
+
+            host.Host.Start("file.save");
+            host.Host.Start("file.saveAs");
+            Assert.IsTrue(host.ViewModel.IsDirty);
+            Assert.AreEqual(steps, history.UndoDescriptions.Count);
+            Assert.AreEqual(0, host.Messages.Errors.Count);
+
+            host.Dialogs.SavePath = Path.Combine(folder.Path, "sounds.xml");
+            host.Host.Start("file.save");
+            Assert.IsFalse(host.ViewModel.IsDirty);
+            Assert.AreEqual("file.save=Unavailable file.saveAs=Unavailable file.save=Completed", string.Join(" ", ended));
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void AnExtensionForEveryProgramLearnsTheEngines()
         => StaUiThread.Run(static () =>
         {
             using var folder = new ExtensionFolder();
-            string id = folder.AddFor(["TombEditor", "SoundTool"], "Engines", "SoundTool",
-                "public sealed class Entry(IEngineCatalog engines) : IExtension { public void Register(IExtensionRegistration registration) => _ = engines.ToString(); }");
+            string id = folder.AddFor(["TombEditor", "SoundTool"], "Engines", "SoundTool", ExtensionFolder.EnginesCode);
             using SoundToolTestHost host = Create(folder, id);
+            var shown = new List<string>();
 
             Assert.AreEqual(1, host.Provider.GetRequiredService<ExtensionHost>().Running.Count);
+            host.Provider.GetRequiredService<SoundToolExtensionMessages>().Shown += (text, _) => shown.Add(text);
+            Run(host, "Ask");
+            StringAssert.Contains(shown.Single(), ExtensionFolder.EnginesAnswer);
         });
 
     [TestMethod]

@@ -58,6 +58,10 @@ public sealed class ProgramCommands(
         if (result.Exception is ProgramBusyException busy)
             return new CommandOutcome(CommandOutcomeKind.Unavailable, busy.Message);
 
+        // A command that the user cancelled in its own dialog says so with this cause. The runner itself knows only a cancel of the whole run.
+        if (result is { Outcome: CommandRunOutcome.Unavailable, Exception: OperationCanceledException })
+            return new CommandOutcome(CommandOutcomeKind.Cancelled, result.Message ?? string.Empty);
+
         if (result.Outcome is CommandRunOutcome.Failed)
             logger?.LogWarning(result.Exception, "The command {Command}, which an extension ran, failed.", id);
 

@@ -172,6 +172,18 @@ public sealed class ExtensionCommandRunTests
         Assert.AreEqual(CommandOutcomeKind.Cancelled, (await program.Commands.RunAsync("extension.Test.A.Ask")).Kind);
     }
 
+    // The host reports a run that failed to the user, and one that was unavailable not, so a command of the program ends like this when the user cancels its dialog.
+    [TestMethod]
+    public async Task ACommandOfTheProgramThatTheUserCancelled_IsCancelled()
+    {
+        using var program = new Program(null, s_build);
+
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.saveAs", CommandKind.Interactive, static (_, _) => throw new CommandUnavailableException("Not saved.", new OperationCanceledException())).WithTitle("Save As")]);
+
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Cancelled, "Not saved."), await program.Commands.RunAsync("file.saveAs"));
+        Assert.AreEqual(CommandRunOutcome.Unavailable, (await program.Host.RunAsync(new CommandRunRequest("file.saveAs"))).Outcome);
+    }
+
     [TestMethod]
     [DataRow("steps", 10)]
     [DataRow("steps", "many")]
