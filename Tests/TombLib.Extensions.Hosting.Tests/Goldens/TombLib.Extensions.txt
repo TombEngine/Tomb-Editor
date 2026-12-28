@@ -115,8 +115,8 @@ public enum TombLib.Extensions.FileOptionKind : int
     Folder = 2
 
 public sealed record TombLib.Extensions.FileType
-    public FileType(string Title, params string[] Extensions)
-    public string[] Extensions { get; init; }
+    public FileType(string Title, IReadOnlyList<string> Extensions)
+    public IReadOnlyList<string> Extensions { get; init; }
     public string Title { get; init; }
 
 public interface TombLib.Extensions.ICommandStates
@@ -235,3 +235,5 @@ public readonly struct TombLib.Extensions.WadSlot : IEquatable<WadSlot>
     public WadSlot(WadObjectKind Kind, uint Number)
     public WadObjectKind Kind { get; init; }
     public uint Number { get; init; }
+    public override string ToString()
+    public static bool TryParse(string? text, out WadSlot slot)

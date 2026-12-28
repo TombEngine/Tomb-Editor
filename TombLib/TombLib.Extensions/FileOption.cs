@@ -16,7 +16,7 @@ public sealed record FileOption(string Name, string Title, FileOptionKind Kind =
 }
 
 /// <summary>
-/// What the user picks for a <see cref="FileOption"/>.
+/// What the user picks for a <see cref="FileOption"/>. A later version can add some.
 /// </summary>
 public enum FileOptionKind
 {
@@ -35,4 +35,4 @@ public enum FileOptionKind
 /// </summary>
 /// <param name="Title">The title, such as <c>Pictures</c>.</param>
 /// <param name="Extensions">The ends of the file names without the dot, such as <c>png</c>.</param>
-public sealed record FileType(string Title, params string[] Extensions);
+public sealed record FileType(string Title, IReadOnlyList<string> Extensions);
