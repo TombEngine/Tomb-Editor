@@ -791,52 +791,42 @@ namespace TombLib.LevelData
             AddObject(level, instance);
         }
 
+        /// <summary>
+        /// Builds the geometry of this room and of the rooms that a change of its sectors reaches (<see cref="GetRoomsReachedFrom"/>).
+        /// </summary>
+        /// <param name="area">The bounds of the sectors that changed.</param>
+        /// <param name="relight">Whether to light the rooms now.</param>
+        /// <param name="highQualityLighting">Whether that light is one of high quality.</param>
         public void SmartBuildGeometry(RectangleInt2 area, bool relight, bool highQualityLighting = false)
-        {
-            area = area.Inflate(1); // Add margin
+            => Parallel.ForEach(GetRoomsReachedFrom(area), room => room.Rebuild(relight, highQualityLighting));
 
-            // Update adjoining rooms
-            var roomsToProcess = new List<Room> { this };
-            var areaToProcess = new List<RectangleInt2> { area };
-            foreach (var portal in Portals)
+        /// <summary>
+        /// Gets the rooms whose geometry a change of sectors reaches: this one, those behind the portals in and beside the sectors, and the flip rooms of both.
+        /// </summary>
+        /// <param name="area">The bounds of the sectors that changed.</param>
+        /// <returns>The rooms, each once and this one first.</returns>
+        public IReadOnlyList<Room> GetRoomsReachedFrom(RectangleInt2 area)
+        {
+            area = area.Inflate(1); // The walls of the sectors beside them change too.
+
+            List<Room> rooms = [this];
+
+            foreach (PortalInstance portal in Portals)
             {
                 if (!portal.Area.Intersects(area))
-                    continue; // This portal is irrelavant since no changes happend in its area
+                    continue;
 
-                RectangleInt2 portalArea = portal.Area.Intersect(area);
-                RectangleInt2 otherRoomPortalArea = PortalInstance.GetOppositePortalArea(portal.Direction, portalArea) + (SectorPos - portal.AdjoiningRoom.SectorPos);
-
-                // Find all related rooms or alternate rooms around the portals
-                foreach (var roomPairs in PortalConnections.GetPossibleAlternateRoomPairs(this, portal.AdjoiningRoom))
+                foreach (KeyValuePair<Room, Room> pair in PortalConnections.GetPossibleAlternateRoomPairs(this, portal.AdjoiningRoom))
                 {
-                    // Add itself if necessary
-                    int thisRoomIndex = roomsToProcess.IndexOf(roomPairs.Key);
-                    if (thisRoomIndex == -1)
+                    foreach (Room room in (ReadOnlySpan<Room>)[pair.Key, pair.Value])
                     {
-                        roomsToProcess.Add(roomPairs.Key);
-                        areaToProcess.Add(area);
+                        if (!rooms.Contains(room))
+                            rooms.Add(room);
                     }
-                    else
-                        areaToProcess[thisRoomIndex] = areaToProcess[thisRoomIndex].Union(area);
-
-                    // Add other if necessary
-                    int adjoiningRoomIndex = roomsToProcess.IndexOf(roomPairs.Value);
-                    if (adjoiningRoomIndex == -1)
-                    {
-                        roomsToProcess.Add(roomPairs.Value);
-                        areaToProcess.Add(otherRoomPortalArea);
-                    }
-                    else
-                        areaToProcess[adjoiningRoomIndex] = areaToProcess[adjoiningRoomIndex].Union(otherRoomPortalArea);
                 }
             }
-            System.Diagnostics.Debug.Assert(roomsToProcess.Count == areaToProcess.Count);
 
-            // Update the collected stuff now
-            Parallel.For(0, roomsToProcess.Count, index =>
-            {
-                roomsToProcess[index].Rebuild(relight, highQualityLighting);
-            });
+            return rooms;
         }
 
         public HashSet<Texture> GetTextures()

@@ -12,6 +12,9 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.Texturing;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombEditor.Tests.ExtensionHosting;
@@ -77,6 +80,37 @@ public sealed class OpenLevelTests
         CollectionAssert.AreEqual(new[] { LevelFileKind.Texture, LevelFileKind.Sky }, content.Files.Select(static file => file.Kind).ToArray());
         Assert.IsNotNull(content.Files[0].Problem);
         Assert.IsNull(content.Files[1].Problem);
+    }
+
+    [TestMethod]
+    public void AnExtensionReadsTheSectorsOfTheRoomsItAsksFor()
+    {
+        using var rig = new Rig();
+        var texture = new LevelTexture(rig.Level.Settings, Path.Combine(Path.GetTempPath(), "Sand.png"));
+
+        typeof(Texture).GetProperty(nameof(Texture.Image))!.SetValue(texture, ImageC.CreateNew(64, 32));
+        rig.Level.Settings.Textures.Add(texture);
+
+        PickedTexture tile = PickedTexture.FromRectangle(texture.Path, 16, 8, 32, 16);
+        rig.Hall.Sectors[2, 3].Floor.SetHeight(512);
+        rig.Hall.Sectors[2, 3].SetFaceTexture(SectorFace.Floor, TextureAreas.FromRectangle(texture, new Rectangle2(16, 8, 48, 24), 0, false, BlendMode.Normal, false));
+        rig.Hall.Rebuild(relight: false);
+
+        LevelContent content = rig.Extension.Read()!;
+        LevelFile file = content.Files.Single();
+        RoomSectors sectors = rig.Extension.ReadSectors(content.Rooms[0].Id)!;
+
+        Assert.AreEqual((64, 32), (file.Width, file.Height));
+        Assert.AreEqual((content.Rooms[0].Id, content.Revision, rig.Hall.NumXSectors, rig.Hall.NumZSectors), (sectors.Room, sectors.Revision, sectors.Width, sectors.Length));
+        Assert.AreEqual((2, 3, new CornerHeights(512)), (sectors[2, 3].X, sectors[2, 3].Z, sectors[2, 3].Floor.Heights));
+        Assert.AreEqual(new FaceTexture(LevelFace.Floor, tile) { IsFitted = true }, sectors[2, 3].Faces.Single(static face => face.Face == LevelFace.Floor));
+
+        // What was read stays as it was.
+        rig.Hall.Sectors[2, 3].Floor.SetHeight(0);
+        Assert.AreEqual(512, sectors[2, 3].Floor.Heights.Highest);
+
+        rig.Level.Rooms[0] = null;
+        Assert.IsNull(rig.Extension.ReadSectors(content.Rooms[0].Id));
     }
 
     [TestMethod]
@@ -203,6 +237,7 @@ public sealed class OpenLevelTests
         using var rig = new Rig(isOpen: false);
 
         Assert.IsNull(rig.Extension.Read());
+        Assert.IsNull(rig.Extension.ReadSectors(new RoomId(1)));
         Assert.AreEqual(0, rig.Selection.Rooms.Count + rig.Selection.Objects.Count + rig.Selection.Sectors.Count);
         Assert.ThrowsException<InvalidOperationException>(() => rig.Selection.SelectObjects([]));
     }
@@ -231,7 +266,7 @@ public sealed class OpenLevelTests
 
             var ids = new LevelIds();
             var notices = new ExtensionNotices(new SilentMessages());
-            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), Messenger, notices);
+            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), Messenger, notices);
             _extension.Opened += () => _heard.Add("Opened");
             _extension.Changed += () => _heard.Add("Changed");
             _extension.Saved += () => _heard.Add("Saved");

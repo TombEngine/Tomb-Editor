@@ -334,5 +334,8 @@ public sealed class EditorExtensionTests
 
         public LevelContent? Read()
             => null;
+
+        public RoomSectors? ReadSectors(RoomId room)
+            => null;
     }
 }

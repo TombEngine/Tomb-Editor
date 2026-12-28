@@ -102,3 +102,50 @@ public sealed record ChangeRoom(RoomId Room) : LevelChange
     /// <summary>Gets the tags, which replace the ones that the room has. Each is one word, which is stored in lower case.</summary>
     public IReadOnlyList<string>? Tags { get; init; }
 }
+
+/// <summary>
+/// Changes a sector. What is <see langword="null"/> stays as it is, except that it makes way for what is given, as in the work by hand: a split goes down with its floor, and a wall loses its diagonal steps.
+/// </summary>
+/// <remarks>
+/// <para>
+/// A value that is given is taken exactly, or the edit is refused with the reason. Nothing is rounded or moved without a word. The faces of the room are known only after the heights have changed, so a texture for a face that
+/// the sector does not show then is left out, and <see cref="LevelEditOutcome.MissingFaces"/> names it.
+/// </para>
+/// <para>
+/// Only this sector changes, not the one behind a portal and not the same sector of a flip room. At a portal in an outer wall, the height of the opening comes from the sector behind it, so a floor that runs through takes a
+/// change of both.
+/// </para>
+/// <para>
+/// A shape that another sector has can be refused. The work by hand and an edit of one surface put only that surface in order, so a sector can have a floor corner above a part of its ceiling, or a diagonal step that is the wrong way
+/// round. Such a sector takes its own values back, which changes nothing, but an edit cannot give them to another one.
+/// </para>
+/// </remarks>
+/// <param name="Room">The room.</param>
+/// <param name="X">The place along X (<see cref="LevelSector.X"/>).</param>
+/// <param name="Z">The place along Z (<see cref="LevelSector.Z"/>).</param>
+public sealed record ChangeSector(RoomId Room, int X, int Z) : LevelChange
+{
+    /// <summary>
+    /// Gets what the sector becomes. A sector of the outer wall stays one, and no other sector can become one. A diagonal wall stands along the step that the floor has or gets, or else at the highest corner of the floor.
+    /// A diagonal wall that becomes a floor loses its steps, except where <see cref="SurfaceChange.Diagonal"/> names the corner that it has.
+    /// </summary>
+    /// <remarks>
+    /// The floor of a new diagonal wall goes down where it would be above the ceiling, unless its heights are given or the ceiling gets new ones: the edit is refused then. In a step that stays when a diagonal wall becomes a
+    /// floor, a flat half that is past the main half at both ends goes back to it.
+    /// </remarks>
+    public LevelSectorKind? Kind { get; init; }
+
+    /// <summary>Gets the new shape of the floor.</summary>
+    public SurfaceChange? Floor { get; init; }
+
+    /// <summary>Gets the new shape of the ceiling.</summary>
+    public SurfaceChange? Ceiling { get; init; }
+
+    /// <summary>Gets the flags, which replace all that the sector has. A flag that the engine of the level does not know is refused, unless the sector has it already.</summary>
+    public LevelSectorFlags? Flags { get; init; }
+
+    /// <summary>
+    /// Gets the textures of faces of the sector; all other faces keep theirs. A face can be named only once, and a texture is a part of a file that the level has loaded, inside its borders, with a blend mode of the engine.
+    /// </summary>
+    public IReadOnlyList<FaceTexture>? Textures { get; init; }
+}
