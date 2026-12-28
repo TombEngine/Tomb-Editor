@@ -107,49 +107,5 @@ public sealed class RoomEditsByHandTests
     [DataRow(TRVersion.Game.TRNG)]
     [DataRow(TRVersion.Game.TombEngine)]
     public void AnEditIsTheSameAsTheWorkByHand(TRVersion.Game version)
-    {
-        List<string> failures = [];
-
-        foreach ((string name, var pair) in s_pairs)
-        {
-            using var edited = new RoomEditRig(version);
-            using var worked = new RoomEditRig(version);
-
-            Assert.AreEqual(edited.Save(), worked.Save(), "The levels start the same.");
-
-            string before = edited.Show();
-            LevelEditOutcome outcome = edited.Apply(pair.Edit(edited));
-            string saved = edited.Save();
-            string after = edited.Show();
-
-            pair.ByHand(worked);
-
-            string byHand = worked.Save();
-
-            edited.Undo.Undo();
-
-            string undone = edited.Show();
-            bool isWhole = !edited.Undo.UndoPossible;
-
-            edited.Undo.Redo();
-
-            string redone = edited.Show();
-
-            (string What, bool IsRight)[] results =
-            [
-                ($"applied: {outcome.Kind} {outcome.Reason}", outcome.Kind == LevelEditOutcomeKind.Applied),
-                ("changed", before != after),
-                ("as by hand", byHand == saved),
-                ("drawn as by hand", worked.Show() == after),
-                ("undone", before == undone),
-                ("one step", isWhole),
-                ("done again", after == redone),
-                ("loaded again", edited.SaveAndLoad() == Describe(edited.Level))
-            ];
-
-            failures.AddRange(results.Where(static result => !result.IsRight).Select(result => $"{name}: not {result.What}"));
-        }
-
-        Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, failures));
-    }
+        => Assert.AreEqual(string.Empty, string.Join(Environment.NewLine, s_pairs.SelectMany(pair => CompareWithWorkByHand(pair.Key, version, pair.Value.Edit, pair.Value.ByHand))));
 }

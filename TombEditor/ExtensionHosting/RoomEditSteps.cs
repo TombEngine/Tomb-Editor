@@ -42,7 +42,6 @@ internal sealed class RoomEditSteps(
     public IReadOnlySet<Room> Run(RoomEditPlan plan, List<CopiedObject> copied)
     {
         HashSet<Room> unbuilt = [];
-        Dictionary<PortalInstance, PortalInstance> replaced = [];
 
         if (plan.ChangesStructure)
         {
@@ -50,13 +49,13 @@ internal sealed class RoomEditSteps(
 
             Add(plan.Additions, unbuilt, copied);
             RemovePortals(plan.LostPortals, unbuilt);
-            Resize(plan.Resizes, unbuilt, replaced);
+            Resize(plan, unbuilt);
             Move(plan.Moves, unbuilt);
             Connect(plan.Portals, unbuilt);
             undo.Push();
         }
 
-        Change(plan.PortalChanges, unbuilt, replaced);
+        Change(plan, unbuilt);
 
         return unbuilt;
     }
@@ -135,16 +134,14 @@ internal sealed class RoomEditSteps(
         Touch(removed.SelectMany(static portal => portal.Room.Versions).Distinct(), unbuilt);
     }
 
-    private void Resize(List<RoomResizePlan> resizes, HashSet<Room> unbuilt, Dictionary<PortalInstance, PortalInstance> replaced)
+    private void Resize(RoomEditPlan plan, HashSet<Room> unbuilt)
     {
-        foreach (RoomResizePlan resize in resizes)
+        foreach (RoomResizePlan resize in plan.Resizes)
         {
             IReadOnlySet<Room> changed = RoomCropping.Resize(session.Level, resize.Room, resize.Area, resize.IsFloor, (old, copy) =>
             {
                 ids.PassOn(old, copy);
-
-                if (old is PortalInstance portal)
-                    replaced[portal] = (PortalInstance)copy;
+                plan.Replaced[old] = copy;
             });
 
             cropping.KeepSelectedSectors(resize.Room, resize.Area);
@@ -185,9 +182,9 @@ internal sealed class RoomEditSteps(
         }
     }
 
-    private void Change(List<PortalChangePlan> changes, HashSet<Room> unbuilt, Dictionary<PortalInstance, PortalInstance> replaced)
+    private void Change(RoomEditPlan plan, HashSet<Room> unbuilt)
     {
-        List<PortalChangePlan> current = [.. changes.Select(change => change with { Portal = GetCurrent(change.Portal) })];
+        List<PortalChangePlan> current = [.. plan.PortalChanges.Select(change => change with { Portal = plan.GetCurrent(change.Portal) })];
 
         if (current.Count == 0)
             return;
@@ -206,15 +203,6 @@ internal sealed class RoomEditSteps(
                 unbuilt.Add(portal.Room);
 
             document.AnnounceObjectChange(portal, ObjectChangeType.Change);
-        }
-
-        // Two rooms that get another size can cut a portal one after the other.
-        PortalInstance GetCurrent(PortalInstance portal)
-        {
-            while (replaced.TryGetValue(portal, out PortalInstance? next))
-                portal = next;
-
-            return portal;
         }
     }
 

@@ -20,6 +20,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="structure">Checks what adds, moves, resizes, connects and deletes rooms.</param>
 /// <param name="settings">Checks the settings of rooms.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
+/// <param name="triggers">Checks the changes of triggers.</param>
 /// <param name="refusals">Says why a change is refused.</param>
 internal sealed class LevelEditCheck(
     LevelSession session,
@@ -28,6 +29,7 @@ internal sealed class LevelEditCheck(
     RoomEditCheck structure,
     RoomSettingsCheck settings,
     SectorChangeCheck sectors,
+    TriggerEditCheck triggers,
     LevelEditRefusals refusals)
 {
     /// <summary>Checks an edit. The level does not change.</summary>
@@ -50,12 +52,11 @@ internal sealed class LevelEditCheck(
         // The rooms have to meet with the heights that they get.
         drafts?.Shape(plan.Sectors);
         structure.CheckPortals(edit, targets, plan, drafts);
-        structure.CheckLostTriggers(
-            edit,
-            targets,
-            plan.Structure,
-            plan.Changes.Where(static change => change.Room is not null).ToDictionary(static change => (ObjectInstance)change.Instance, static change => change.Room!),
-            plan.Deletions.ToHashSet<ObjectInstance>());
+
+        var lost = new LostTargets(targets, plan);
+
+        triggers.Check(edit, targets, plan, drafts, lost);
+        structure.CheckLostTriggers(edit, targets, plan, lost);
 
         if (names.FindTaken(session.Level, targets.Deleted) is { } taken)
         {
@@ -110,7 +111,7 @@ internal sealed class LevelEditCheck(
                 plan.Sectors.Add(sectors.Check(sector, home, drafts?.Get(home) ?? home, textures));
                 break;
 
-            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal:
+            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger:
                 break;
 
             default:

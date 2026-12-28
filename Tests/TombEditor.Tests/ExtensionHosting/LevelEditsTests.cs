@@ -28,7 +28,7 @@ public sealed class LevelEditsTests
         [
             ("object gone", static _ => new DeleteObject(new ObjectId(-1)), "The level does not have this object any more."),
             ("object twice", static rig => new DeleteObject(rig.IdOf(rig.Memo)), "The object is named by two changes."),
-            ("trigger", static rig => new DeleteObject(rig.IdOf(rig.Hall.Triggers.Single())), "Triggers, portals and ghost blocks cannot be changed here."),
+            ("trigger", static rig => new DeleteObject(rig.IdOf(rig.Hall.Triggers.Single())), "Portals and triggers have changes of their own, and ghost blocks cannot be changed."),
             ("room gone", static _ => new ChangeRoom(new RoomId(-1)), "The level does not have this room any more."),
             ("room twice", static rig => new ChangeRoom(rig.IdOf(rig.Hall)), "The room is named by two changes."),
             ("room without a name", static rig => new ChangeRoom(rig.IdOf(rig.Attic)) { Name = " " }, "A room needs a name."),

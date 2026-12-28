@@ -105,6 +105,26 @@ internal sealed class EditTargets(Level level, LevelIds ids, LevelEditRefusals r
     public PortalInstance TakePortal(ObjectId id)
         => TakeObject<PortalInstance>(id, "NoPortal");
 
+    /// <summary>Finds a trigger, and notes that a change is for it.</summary>
+    /// <param name="id">The id.</param>
+    /// <returns>The trigger.</returns>
+    /// <exception cref="LevelEditRefusedException">There is no such trigger, or another change is for it.</exception>
+    public TriggerInstance TakeTrigger(ObjectId id)
+        => TakeObject<TriggerInstance>(id, "NoTrigger");
+
+    /// <summary>Finds what a trigger can point at, also something that another change is for or that the edit deletes.</summary>
+    /// <param name="id">The id.</param>
+    /// <returns>The object.</returns>
+    /// <exception cref="LevelEditRefusedException">There is no such object.</exception>
+    public ObjectInstance FindObject(ObjectId id)
+        => TryFindObject(id) ?? throw refusals.Create("ObjectGone");
+
+    /// <summary>Looks for an object, also one that the edit deletes.</summary>
+    /// <param name="id">The id.</param>
+    /// <returns>The object, or <see langword="null"/> when there is none.</returns>
+    public ObjectInstance? TryFindObject(ObjectId id)
+        => Objects.GetValueOrDefault(id);
+
     /// <summary>Notes that a change is for something.</summary>
     /// <param name="target">What it is for.</param>
     /// <returns><see langword="false"/> when another change is for it already.</returns>
@@ -121,8 +141,7 @@ internal sealed class EditTargets(Level level, LevelIds ids, LevelEditRefusals r
 
     private T TakeObject<T>(ObjectId id, string otherKind) where T : ObjectInstance
     {
-        if (!Objects.TryGetValue(id, out ObjectInstance? found) )
-            throw refusals.Create("ObjectGone");
+        ObjectInstance found = FindObject(id);
 
         if (found is not T instance)
             throw refusals.Create(otherKind);

@@ -131,11 +131,14 @@ public sealed record LevelObject
     /// <summary>Gets the number of the sound that a sound source plays.</summary>
     public int? Sound { get; init; }
 
-    /// <summary>Gets the object that a trigger works on.</summary>
+    /// <summary>Gets the object that a trigger works on. <see cref="Trigger"/> has all that it points at.</summary>
     public ObjectId? TargetObject { get; init; }
 
     /// <summary>Gets the room that a portal leads to, or that a trigger works on.</summary>
     public RoomId? TargetRoom { get; init; }
+
+    /// <summary>Gets what a trigger does.</summary>
+    public LevelTrigger? Trigger { get; init; }
 
     /// <summary>Gets what a portal has besides its sectors and its target.</summary>
     public LevelPortal? Portal { get; init; }

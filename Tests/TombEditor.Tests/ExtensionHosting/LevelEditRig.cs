@@ -49,10 +49,25 @@ internal sealed class LevelEditRig : IDisposable
         Place(level, Sound, 6144);
         Hall.AddObject(level, new TriggerInstance(new RectangleInt2(1, 1, 2, 2)) { TargetType = TriggerTargetType.Object, Target = Wolf });
 
-        _services = new ServiceCollection().AddSingleton(TestSettings.Quiet()).AddSingleton<IUserActivity>(User)
+        (_services, Workspace) = Open(level);
+    }
+
+    /// <summary>Opens a level of the test, which has two rooms.</summary>
+    public LevelEditRig(Level level)
+    {
+        (Hall, Attic) = (level.Rooms[0], level.Rooms[1]);
+        (_services, Workspace) = Open(level);
+    }
+
+    private (ServiceProvider Services, Workspace Workspace) Open(Level level)
+    {
+        ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Quiet()).AddSingleton<IUserActivity>(User)
             .AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish())).AddTombEditorState().BuildServiceProvider();
-        Workspace = new Workspace(_services, level);
-        Workspace.Document.MarkSaved();
+        var workspace = new Workspace(services, level);
+
+        workspace.Document.MarkSaved();
+
+        return (services, workspace);
     }
 
     public Workspace Workspace { get; }

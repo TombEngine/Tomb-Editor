@@ -22,6 +22,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="ids">Numbers the objects.</param>
 /// <param name="rooms">Adds, moves, resizes, connects and deletes rooms.</param>
 /// <param name="sectors">Makes the changes of sectors.</param>
+/// <param name="triggers">Changes and adds triggers.</param>
 internal sealed class LevelEditSteps(
     LevelSession session,
     ILevelDocument document,
@@ -29,7 +30,8 @@ internal sealed class LevelEditSteps(
     ILevelLighting lighting,
     LevelIds ids,
     RoomEditSteps rooms,
-    SectorChangeSteps sectors)
+    SectorChangeSteps sectors,
+    TriggerEditSteps triggers)
 {
     /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
     /// <param name="title">The name of the step.</param>
@@ -40,16 +42,18 @@ internal sealed class LevelEditSteps(
         => history.RunWhole(title, () =>
         {
             HashSet<Room> unlit = [];
-            List<ObjectInstance> before = plan.Structure.LosesObjects || plan.Deletions.Count > 0 ? [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects)] : [];
+            List<ObjectInstance> before = plan.Structure.LosesObjects || plan.Deletions.Count > 0 || plan.Triggers.Deletions.Count > 0 ? [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects)] : [];
 
             // The copies of rooms are made before anything else changes, and the places of objects are those in the moved rooms.
             IReadOnlySet<Room> unbuilt = rooms.Run(plan.Structure, plan.Copied);
 
             // The deleted objects go first, because the others can get their names and script ids.
-            Delete(plan.Deletions, unlit);
+            triggers.Detach(plan);
+            Delete([.. GetDeletedTriggers(plan).Where(static trigger => trigger.Room is not null), .. plan.Deletions], unlit);
             Change(plan.Changes, unlit);
             Rename(plan.Changes);
             Add(plan.Additions, unlit);
+            triggers.Run(plan);
             Change(plan.Rooms, unlit);
 
             // What the edit takes out of a room is out of it now.
@@ -74,11 +78,15 @@ internal sealed class LevelEditSteps(
         HashSet<ObjectId> left = [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects).Select(ids.GetId)];
 
         plan.Copied.RemoveAll(copy => !left.Contains(copy.Copy));
-        left.UnionWith(plan.Deletions.Concat<ObjectInstance>(plan.Structure.NamedPortals).Select(ids.GetId));
+        left.UnionWith(plan.Deletions.Concat<ObjectInstance>(plan.Structure.NamedPortals).Concat(GetDeletedTriggers(plan)).Select(ids.GetId));
         plan.AlsoDeleted.AddRange(before.Select(ids.GetId).Distinct().Where(id => !left.Contains(id)));
     }
 
-    private void Delete(List<PositionBasedObjectInstance> objects, HashSet<Room> unlit)
+    // One that lost all its sectors is in no room any more.
+    private static IEnumerable<TriggerInstance> GetDeletedTriggers(LevelEditPlan plan)
+        => plan.Triggers.Deletions.Select(plan.Structure.GetCurrent);
+
+    private void Delete(List<ObjectInstance> objects, HashSet<Room> unlit)
     {
         if (objects.Count == 0)
             return;
@@ -87,7 +95,7 @@ internal sealed class LevelEditSteps(
 
         ObjectsDeletionStep.Capture(history, objects).Push();
 
-        foreach (PositionBasedObjectInstance instance in objects)
+        foreach (ObjectInstance instance in objects)
             removal.Remove(instance);
     }
 

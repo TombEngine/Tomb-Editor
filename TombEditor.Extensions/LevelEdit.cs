@@ -46,7 +46,7 @@ public sealed record LevelEditOutcome(LevelEditOutcomeKind Kind, long Revision)
     public IReadOnlyList<CopiedObject> Copied { get; init; } = [];
 
     /// <summary>
-    /// Gets the objects, triggers and portals that went with what the edit deleted, moved or resized, without a <see cref="DeleteObject"/> or <see cref="DeletePortal"/> of their own. A trigger or a portal that was cut has not gone.
+    /// Gets the objects, triggers and portals that went with what the edit deleted, moved or resized, without a <see cref="DeleteObject"/>, <see cref="DeletePortal"/> or <see cref="DeleteTrigger"/> of their own. A trigger or a portal that was cut has not gone.
     /// </summary>
     public IReadOnlyList<ObjectId> AlsoDeleted { get; init; } = [];
 

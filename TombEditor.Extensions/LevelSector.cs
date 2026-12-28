@@ -74,6 +74,9 @@ public sealed record LevelSector
     /// <summary>Gets the portal in the outer wall, or <see langword="null"/>.</summary>
     public ObjectId? WallPortal { get; init; }
 
+    /// <summary>Gets the triggers of the sector in their order. The first one sets the sector up, unless one of a type that the game waits for, such as a switch or a key, is behind it.</summary>
+    public IReadOnlyList<ObjectId> Triggers { get; init; } = [];
+
     /// <summary>
     /// Gets the faces that the sector shows, each with its texture. A face without a texture is among them; one that the heights leave no room for, or that a portal takes the place of, is not.
     /// </summary>

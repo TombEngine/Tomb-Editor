@@ -57,7 +57,7 @@ public abstract record ObjectChange : LevelChange
 }
 
 /// <summary>
-/// Changes an object. Triggers and ghost blocks cannot be changed, and <see cref="ChangePortal"/> changes a portal.
+/// Changes an object. Ghost blocks cannot be changed, and <see cref="ChangePortal"/> and <see cref="ChangeTrigger"/> are for portals and triggers.
 /// </summary>
 /// <param name="Object">The object.</param>
 public sealed record ChangeObject(ObjectId Object) : ObjectChange
@@ -88,7 +88,7 @@ public sealed record AddObject(LevelObjectKind Kind, RoomId Room, Vector3 Positi
 }
 
 /// <summary>
-/// Deletes an object and the triggers that point at it. Triggers and ghost blocks cannot be deleted, and <see cref="DeletePortal"/> deletes a portal.
+/// Deletes an object and the triggers that point at it, except those that a <see cref="ChangeTrigger"/> of the same edit gives another target. Ghost blocks cannot be deleted, and <see cref="DeletePortal"/> and <see cref="DeleteTrigger"/> are for portals and triggers.
 /// </summary>
 /// <param name="Object">The object.</param>
 public sealed record DeleteObject(ObjectId Object) : LevelChange;

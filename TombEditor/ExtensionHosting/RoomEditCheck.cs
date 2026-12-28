@@ -186,39 +186,35 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
     /// <summary>Refuses an edit whose deleted rooms take triggers of other rooms along that no change names.</summary>
     /// <param name="edit">The edit.</param>
     /// <param name="targets">What the changes can name.</param>
-    /// <param name="plan">The plan.</param>
-    /// <param name="moved">The objects that change rooms, with the room that they go to.</param>
-    /// <param name="deleted">The objects that the edit deletes by name.</param>
-    public void CheckLostTriggers(LevelEdit edit, EditTargets targets, RoomEditPlan plan, IReadOnlyDictionary<ObjectInstance, Room> moved, IReadOnlySet<ObjectInstance> deleted)
+    /// <param name="edited">The plan, which has the changes of all triggers already.</param>
+    /// <param name="lost">What the level loses.</param>
+    public void CheckLostTriggers(LevelEdit edit, EditTargets targets, LevelEditPlan edited, LostTargets lost)
     {
         if (targets.Deleted.Count == 0)
             return;
 
-        HashSet<Room> copied = [.. plan.Additions.OfType<RoomCopyPlan>().Select(static copy => copy.Source), .. plan.Additions.OfType<FlipRoomPlan>().Select(static flip => flip.Base)];
+        List<RoomAdditionPlan> additions = edited.Structure.Additions;
+        HashSet<Room> copied = [.. additions.OfType<RoomCopyPlan>().Select(static copy => copy.Source), .. additions.OfType<FlipRoomPlan>().Select(static flip => flip.Base)];
         HashSet<Room> wanted = [];
 
-        // The copy of a trigger points at what its source points at, so it goes too when that is in the deleted room.
+        // The deleted triggers and those that get another target lose nothing.
+        HashSet<TriggerInstance> settled = [.. edited.Triggers.Deletions, .. edited.Triggers.Changes.Select(static change => change.Trigger)];
+
+        // The copy of a trigger points at what its source points at before the edit, so it goes too when that is in the deleted room.
         foreach (Room room in session.Level.ExistingRooms.Where(room => !targets.Deleted.Contains(room) || copied.Contains(room)))
         {
-            foreach (TriggerInstance trigger in room.Triggers)
+            foreach (TriggerInstance trigger in room.Triggers.Where(trigger => copied.Contains(room) || !settled.Contains(trigger)))
             {
-                ITriggerParameter?[] parameters = [trigger.Target, trigger.Timer, trigger.Extra];
+                ITriggerParameter[] parameters = [.. TriggerState.Of(trigger).PointsAt];
 
                 // A trigger goes with an object that the edit names.
-                if (!parameters.OfType<ObjectInstance>().Any(deleted.Contains))
-                    wanted.UnionWith(parameters.Select(GetHome).OfType<Room>().Where(targets.Deleted.Contains));
+                if (!parameters.Any(lost.IsDeleted))
+                    wanted.UnionWith(parameters.Select(lost.FindDeletedRoom).OfType<Room>());
             }
         }
 
         edit.ForEach<DeleteFlipRoom>(change => Check(change.WithTriggers, [targets.FindAnyRoom(change.Room).Versions.First(static version => version.IsAlternate)]));
         edit.ForEach<DeleteRoom>(change => Check(change.WithTriggers, targets.FindAnyRoom(change.Room).Versions));
-
-        Room? GetHome(ITriggerParameter? parameter) => parameter switch
-        {
-            Room room => room,
-            ObjectInstance instance when Level.IsTriggerTarget(instance) => moved.GetValueOrDefault(instance) ?? instance.Room,
-            _ => null
-        };
 
         void Check(bool isNamed, IEnumerable<Room> rooms)
         {
@@ -441,11 +437,22 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
 
         void CheckTriggers(ResizeRoom change)
         {
-            if (!change.WithTriggers && FindResize(GetRoom(change.Room)) is { } resize
-                && resize.Room.Versions.SelectMany(static version => version.Triggers).Any(trigger => !trigger.GetValidArea(resize.Area).Contains(trigger.Area)))
-            {
+            if (change.WithTriggers || FindResize(GetRoom(change.Room)) is not { } resize)
+                return;
+
+            // A trigger that the edit deletes or gives other sectors is named by that.
+            HashSet<ObjectInstance> settled =
+            [
+                .. edit.Changes.Select(static other => other switch
+                {
+                    DeleteTrigger deleted => deleted.Trigger,
+                    ChangeTrigger { Area: not null } changed => changed.Trigger,
+                    _ => (ObjectId?)null
+                }).OfType<ObjectId>().Select(targets.TryFindObject).OfType<ObjectInstance>()
+            ];
+
+            if (resize.Room.Versions.SelectMany(static version => version.Triggers).Any(trigger => !settled.Contains(trigger) && !trigger.GetValidArea(resize.Area).Contains(trigger.Area)))
                 throw refusals.Create("TriggersCut");
-            }
         }
     }
 

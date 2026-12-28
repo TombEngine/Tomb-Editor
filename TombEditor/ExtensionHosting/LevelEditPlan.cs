@@ -17,7 +17,7 @@ internal sealed class LevelEditPlan
     /// <summary>Gets the numbers that the extension made for the new rooms and objects.</summary>
     public IReadOnlyDictionary<object, long> NewNumbers { get; init; } = new Dictionary<object, long>();
 
-    /// <summary>Gets the objects and the portals to add, by the index of their change.</summary>
+    /// <summary>Gets the objects, the portals and the triggers to add, by the index of their change.</summary>
     public SortedDictionary<int, ObjectInstance> Added { get; } = [];
 
     /// <summary>Gets the rooms to add, by the index of their change.</summary>
@@ -34,6 +34,9 @@ internal sealed class LevelEditPlan
 
     /// <summary>Gets the objects to add.</summary>
     public List<ObjectAdditionPlan> Additions { get; } = [];
+
+    /// <summary>Gets what happens to triggers.</summary>
+    public TriggerEditPlan Triggers { get; } = new();
 
     /// <summary>Gets the changes of rooms.</summary>
     public List<RoomChangePlan> Rooms { get; } = [];

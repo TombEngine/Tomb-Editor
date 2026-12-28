@@ -375,7 +375,10 @@ public sealed class RoomEditsTests
             new AddFlipRoom(rig.IdOf(rig.Hall), 1),
             new ResizeRoom(rig.IdOf(rig.Hall), new SectorArea(0, 4, 20, 16)) { WithPortals = true, WithTriggers = true },
             new DeleteRoom(rig.IdOf(rig.Attic)) { WithPortals = true, WithTriggers = true },
-            new AddObject(LevelObjectKind.Memo, made, default)
+            new AddObject(LevelObjectKind.Memo, made, default),
+            new DeleteObject(rig.IdOf(rig.Bear)),
+            new ChangeTrigger(rig.IdOf(rig.ToBear)) { Values = new LevelTrigger { Target = rig.IdOf(rig.Base.Wolf) }, Area = new SectorArea(1, 1, 2, 2) },
+            new AddTrigger(made, new SectorArea(1, 1, 3, 3), new LevelTrigger { Target = rig.IdOf(rig.Base.Wolf) })
         ];
 
         string before = rig.Show();

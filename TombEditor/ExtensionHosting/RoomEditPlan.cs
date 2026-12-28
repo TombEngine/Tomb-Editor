@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 using TombEditor.Extensions;
 using TombLib;
 using TombLib.LevelData;
@@ -39,6 +40,9 @@ internal sealed class RoomEditPlan
     /// <summary>Gets the rooms to delete.</summary>
     public List<Room> Deletions { get; } = [];
 
+    /// <summary>Gets the portals, triggers and ghost blocks that a copy took the place of when a room got another size, once the changes were made.</summary>
+    public Dictionary<ObjectInstance, ObjectInstance> Replaced { get; } = [];
+
     /// <summary>Gets a value indicating whether the edit does something that the undo keeps the state of whole rooms for.</summary>
     public bool ChangesStructure => Additions.Count > 0 || Moves.Count > 0 || Resizes.Count > 0 || LostPortals.Count > 0 || Portals.Count > 0;
 
@@ -50,6 +54,25 @@ internal sealed class RoomEditPlan
     /// <returns><see langword="true"/> for a new flip room.</returns>
     public bool IsNewFlipRoom(Room room)
         => Additions.Exists(addition => addition is FlipRoomPlan && addition.Room == room);
+
+    /// <summary>Tells whether nothing of a trigger is left when its room gets another size.</summary>
+    /// <param name="trigger">The trigger.</param>
+    /// <returns><see langword="true"/> when all its sectors are outside then.</returns>
+    public bool CutsAway(TriggerInstance trigger)
+        => Resizes.Exists(resize => trigger.Room.Versions.Contains(resize.Room) && !trigger.GetValidArea(resize.Area).Intersects(trigger.Area));
+
+    /// <summary>Gets what stands for an object once the changes of rooms were made.</summary>
+    /// <typeparam name="T">The kind of the object.</typeparam>
+    /// <param name="instance">The object.</param>
+    /// <returns>The object, or the copy that took its place.</returns>
+    public T GetCurrent<T>(T instance) where T : ObjectInstance
+    {
+        // Two rooms that get another size can cut a portal one after the other.
+        while (Replaced.TryGetValue(instance, out ObjectInstance? next))
+            instance = (T)next;
+
+        return instance;
+    }
 }
 
 /// <summary>A room to add.</summary>
