@@ -8,13 +8,20 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 
 namespace TombEditor
 {
     public class SectorsClipboardData : IClipboardData<SectorsClipboardData>
     {
+        // Stands for a face that is no half of a floor or a ceiling.
+        private const byte NoHalf = byte.MaxValue;
+
         private readonly byte[] _data;
+
+        // Which faces of the sectors are drawn, and how. That depends on the sectors beside them and on portals, which are not copied.
+        private readonly byte[] _drawnFaces;
 
         public int Width { get; set; }
         public int Height { get; set; }
@@ -94,13 +101,16 @@ namespace TombEditor
 
                 _data = ms.ToArray();
             }
+
+            _drawnFaces = WriteDrawnFaces(room, area);
         }
 
-        private SectorsClipboardData(int width, int height, byte[] data)
+        private SectorsClipboardData(int width, int height, byte[] data, byte[] drawnFaces)
         {
             Width = width;
             Height = height;
             _data = data;
+            _drawnFaces = drawnFaces;
         }
 
         /// <inheritdoc/>
@@ -109,7 +119,9 @@ namespace TombEditor
             int width = reader.ReadInt32();
             int height = reader.ReadInt32();
 
-            return new SectorsClipboardData(width, height, ClipboardHelper.ReadByteArray(reader));
+            byte[] data = ClipboardHelper.ReadByteArray(reader);
+
+            return new SectorsClipboardData(width, height, data, ClipboardHelper.ReadByteArray(reader));
         }
 
         /// <inheritdoc/>
@@ -118,6 +130,7 @@ namespace TombEditor
             writer.Write(Width);
             writer.Write(Height);
             ClipboardHelper.WriteByteArray(writer, _data);
+            ClipboardHelper.WriteByteArray(writer, _drawnFaces);
         }
 
         /// <summary>Makes the copied sectors anew.</summary>
@@ -201,6 +214,64 @@ namespace TombEditor
             }
 
             return sectors;
+        }
+
+        /// <summary>Gets the textured faces that the room of the copied sectors drew.</summary>
+        /// <param name="textures">The textures of the level that gets them. A face whose texture is not among them has no <see cref="TextureArea.Texture"/>.</param>
+        /// <returns>The faces of each sector.</returns>
+        public IReadOnlyList<DrawnFaceTexture>[,] GetDrawnFaces(IReadOnlyList<LevelTexture> textures)
+        {
+            Sector[,] sectors = GetSectors(textures);
+            var faces = new IReadOnlyList<DrawnFaceTexture>[Width, Height];
+
+            using var reader = new BinaryReader(new MemoryStream(_drawnFaces));
+
+            for (int x = 0; x < Width; x++)
+            {
+                for (int z = 0; z < Height; z++)
+                {
+                    var drawn = new DrawnFaceTexture[reader.ReadInt32()];
+
+                    for (int i = 0; i < drawn.Length; i++)
+                    {
+                        var face = (SectorFace)reader.ReadByte();
+                        var shape = (FaceShape)reader.ReadByte();
+                        byte halfCorner = reader.ReadByte();
+
+                        drawn[i] = new DrawnFaceTexture(face, shape, halfCorner == NoHalf ? null : (SectorEdge)halfCorner, sectors[x, z].GetFaceTexture(face));
+                    }
+
+                    faces[x, z] = drawn;
+                }
+            }
+
+            return faces;
+        }
+
+        private static byte[] WriteDrawnFaces(Room room, RectangleInt2 area)
+        {
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+
+            for (int x = area.X0; x <= area.X1; x++)
+            {
+                for (int z = area.Y0; z <= area.Y1; z++)
+                {
+                    IReadOnlyList<DrawnFaceTexture> faces = FaceTextureCopy.Read(room, x, z);
+                    writer.Write(faces.Count);
+
+                    foreach (DrawnFaceTexture drawn in faces)
+                    {
+                        writer.Write((byte)drawn.Face);
+                        writer.Write((byte)drawn.Shape);
+                        writer.Write((byte?)drawn.HalfCorner ?? NoHalf);
+                    }
+                }
+            }
+
+            writer.Flush();
+
+            return stream.ToArray();
         }
 
         // The step half's own heights at the two diagonal corners, the corner with the lower X first, after a flag that says whether it has them.
