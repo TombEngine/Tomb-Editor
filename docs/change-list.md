@@ -305,6 +305,7 @@ A level compiles as before, with these exceptions:
 | --- | --- | --- |
 | fix (Tomb Engine) | A trigger that runs an event set that no longer exists could run the triggers of another sector, for example "finish level" | The sector gets no trigger; the warning is the same as before |
 | fix (TR4, Tomb Engine) | A wall textured with a group tool from an animated frame did not animate, or not in step | All parts animate in step |
+| fix | In a build that animates the parts of an animated texture from a group tool, a part could lie turned to another side in the game and with "Animate textures", by a quarter with a texture just as it is selected on the texture map | The part lies as in the editor, however its texture is turned or mirrored, on ceilings and on both sides of a face too. Whole frames were always right. Build the level again |
 | fix (TR4, TR5, TRNG) | A scrolling texture stood still on a triangle whose texture was turned in the editor, while the faces around it scrolled | It scrolls |
 | fix (TR4, TR5, TRNG) | Triangles of merged statics, imported geometry and objects, and the back of double-sided triangles, could show a scrolling texture turned to the wrong side | They show it as in the editor |
 | fix | A picture at the right or lower edge of its image that a group tool spread over several faces could be black on some faces, or show another texture, for example 64 x 64 pixels over 7 sectors. The same happened to parts of animated frames | All faces show their part |
