@@ -5,6 +5,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.RoomEditing;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -253,6 +254,21 @@ public class PathfindingPreviewTests
     {
         int flags = compiledBox[isTombEngine ? "Flags" : "OverlapIndex"];
         return ((flags & 0x8000) != 0, isTombEngine && (flags & 0x0200) != 0, isTombEngine && (flags & 0x0400) != 0);
+    }
+
+    [TestMethod]
+    public void ARoomOfAnotherSizeThanInThePreviewIsInNoBox()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 6, 5);
+        Level level = builder.Build();
+        PathfindingPreview preview = PathfindingPreview.Build(level);
+        Assert.AreNotEqual(PathfindingData.NoBox, preview.BoxAt(hall.Room, 2, 2));
+
+        RoomArea.Resize(hall.Room, level, new RectangleInt2(0, 0, 9, 7));
+
+        Assert.AreEqual(PathfindingData.NoBox, preview.BoxAt(hall.Room, 8, 2));
+        Assert.AreEqual(PathfindingData.NoBox, preview.BoxAt(hall.Room, 2, 2), "the sectors of the room can have moved");
     }
 
     // In a method of its own, so no local of the test holds the level.

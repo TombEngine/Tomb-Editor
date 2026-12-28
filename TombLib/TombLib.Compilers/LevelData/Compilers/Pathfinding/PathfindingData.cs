@@ -32,7 +32,7 @@ public sealed class PathfindingData
     public IEnumerable<Room> Rooms => _sectorBoxes.Keys;
 
     /// <summary>
-    /// Gets the zone of a box for a kind of enemy: boxes with the same zone are reachable from each other by that enemy. Zones start at 1.
+    /// Gets the zone of a box for a kind of enemy: an enemy that keeps to its zone never gets to a box with another one. Zones start at 1.
     /// </summary>
     /// <param name="zone">
     /// The kind of enemy: a <see cref="ClassicZone"/> value for the classic engines or a <see cref="TombEngineZone"/> value for TombEngine.
@@ -48,4 +48,8 @@ public sealed class PathfindingData
     /// <param name="z">The sector on Z, in the room.</param>
     public int SectorBox(Room room, int x, int z)
         => _sectorBoxes[room][x, z];
+
+    /// <summary>Gets the size of a room in sectors on X and Z when the generator went through it.</summary>
+    internal (int X, int Z) SizeOf(Room room)
+        => (_sectorBoxes[room].GetLength(0), _sectorBoxes[room].GetLength(1));
 }

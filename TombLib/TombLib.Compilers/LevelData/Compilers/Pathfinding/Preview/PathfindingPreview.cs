@@ -103,13 +103,18 @@ public sealed class PathfindingPreview
     public int ZoneOf(EnemyZone zone, bool flipped, int box)
         => Data.Zone(EngineIndexOf(zone), flipped, box);
 
-    /// <summary>Gets the box of a sector, or <see cref="PathfindingData.NoBox"/> when the sector is in no box or the room was not in the level.</summary>
+    /// <summary>
+    /// Gets the box of a sector, or <see cref="PathfindingData.NoBox"/> when the sector is in no box, or when the room was not in the level or had another size when the preview was built.
+    /// </summary>
     /// <param name="room">The room, as it stands in the level (a flip room has sectors of its own).</param>
     /// <param name="x">The sector on X, in the room.</param>
     /// <param name="z">The sector on Z, in the room.</param>
     public int BoxAt(Room room, int x, int z)
     {
-        if (!_generatedRooms.Contains(room) || x < 0 || z < 0 || x >= room.NumXSectors || z >= room.NumZSectors)
+        if (!_generatedRooms.Contains(room) || Data.SizeOf(room) != (room.NumXSectors, room.NumZSectors))
+            return PathfindingData.NoBox;
+
+        if (x < 0 || z < 0 || x >= room.NumXSectors || z >= room.NumZSectors)
             return PathfindingData.NoBox;
 
         return Data.SectorBox(room, x, z);
