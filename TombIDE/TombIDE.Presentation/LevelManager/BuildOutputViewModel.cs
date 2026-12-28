@@ -66,6 +66,7 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	private Task _worker = Task.CompletedTask;
 	private Task<BuildResult?> _lastRebuild = Task.FromResult<BuildResult?>(null);
 	private CancellationTokenSource? _cancellation;
+	private BuildJob? _running;
 	private bool _isVisible;
 	private bool _isBuilding;
 	private int _selectedTabIndex;
@@ -401,6 +402,13 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 
 		if (_isBuilding)
 		{
+			// A caller that gives up does not wait for the builds before its own.
+			job.WhenCanceled = job.Cancellation.Register(() => _services.Dispatcher.Post(() =>
+			{
+				if (_queue.Contains(job))
+					Skip(job);
+			}));
+
 			PushStatus();
 
 			return job.Completion.Task;
@@ -433,14 +441,22 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 		{
 			while (_queue.TryDequeue(out BuildJob? job))
 			{
+				job.WhenCanceled.Dispose();
+
 				if (job.Cancellation.IsCancellationRequested)
+				{
 					Skip(job);
-				else
-					await RunAsync(job);
+					continue;
+				}
+
+				_running = job;
+				await RunAsync(job);
+				_running = null;
 			}
 		}
 		finally
 		{
+			_running = null;
 			IsBuilding = false;
 
 			Progress = 0.0;
@@ -509,12 +525,22 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 		_cancellation?.Cancel();
 	}
 
-	private static void Skip(BuildJob waiting)
+	private void Skip(BuildJob waiting)
 	{
-		foreach (LevelRowViewModel row in waiting.Rows)
-			row.SetBuildState(LevelBuildState.None);
+		waiting.WhenCanceled.Dispose();
 
-		_ = waiting.Completion.TrySetResult(s_canceled);
+		// A build that was canceled by itself stays in the queue until its turn.
+		if (!waiting.Completion.TrySetResult(s_canceled))
+			return;
+
+		IEnumerable<BuildJob> others = _queue.Where(static job => !job.Completion.Task.IsCompleted);
+
+		if (_running is { } running)
+			others = others.Append(running);
+
+		// A level that another build has too still shows that one.
+		foreach (LevelRowViewModel row in waiting.Rows.Except(others.SelectMany(static job => job.Rows)))
+			row.SetBuildState(LevelBuildState.None);
 	}
 
 	private void Close()
@@ -669,6 +695,9 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	{
 		// Cancels this build alone; Cancel Build cancels every one.
 		public CancellationToken Cancellation { get; init; }
+
+		// Lets go of the token when the build waits no longer.
+		public CancellationTokenRegistration WhenCanceled { get; set; }
 
 		// Ends with the result of the build, for a caller that waits for it; a build that never starts ends canceled.
 		public TaskCompletionSource<BuildResult> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

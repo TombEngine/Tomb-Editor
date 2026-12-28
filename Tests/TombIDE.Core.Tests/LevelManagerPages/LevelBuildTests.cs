@@ -479,4 +479,34 @@ public class LevelBuildTests
 		Assert.AreEqual(LevelBuildState.None, Row(page, "Salt Cellar").BuildState);
 		Assert.AreEqual(1, told.Count, "The other build never ran.");
 	}
+
+	[TestMethod]
+	public async Task ABuildThatIsCanceledWhileItWaits_EndsAtOnce_AndLeavesTheRowsOfTheOthers()
+	{
+		(_, LevelManagerPageViewModel page) = await OpenAsync();
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		using var cancellation = new CancellationTokenSource();
+
+		Task<BuildResult> running = page.Build.BuildLevelsAsync([Row(page, "Moss Garden").Level.Directory, Row(page, "Salt Cellar").Level.Directory]);
+		Task<BuildResult> canceled = page.Build.BuildLevelsAsync([.. page.List.AllRows.Select(static row => row.Level.Directory)], cancellation.Token);
+
+		Assert.AreEqual(LevelBuildState.Queued, Row(page, "Harbor Vault").BuildState);
+		cancellation.Cancel();
+
+		Assert.AreEqual(BuildOutcome.Canceled, (await canceled.WaitAsync(TimeSpan.FromSeconds(20))).Outcome);
+		Assert.IsFalse(running.IsCompleted, "The first build still runs.");
+		Assert.AreEqual(LevelBuildState.Running, Row(page, "Moss Garden").BuildState);
+		Assert.AreEqual(LevelBuildState.Queued, Row(page, "Salt Cellar").BuildState, "The first build comes to it.");
+		Assert.AreEqual(LevelBuildState.None, Row(page, "Harbor Vault").BuildState);
+
+		Task<BuildResult> later = page.Build.BuildLevelAsync(Row(page, "Harbor Vault"));
+
+		_parts.Builder.Gate.SetResult();
+
+		Assert.AreEqual(BuildOutcome.Succeeded, (await running).Outcome);
+		Assert.AreEqual(BuildOutcome.Succeeded, (await later).Outcome);
+		Assert.AreEqual(2, _parts.Builder.Requests.Count);
+	}
 }
