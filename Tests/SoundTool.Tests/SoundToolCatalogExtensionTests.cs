@@ -364,7 +364,11 @@ public class SoundToolCatalogExtensionTests
                 if (shown.Count == 0)
                     shown = Listen(host);
 
-                Menu(host).Items.OfType<MenuItem>().Single().Command.Execute(null);
+                var command = Menu(host).Items.OfType<MenuItem>().Single().Command;
+
+                // The last message is there a moment before the run that gave it ends, and until then the command does not start again.
+                WaitUntil(() => command.CanExecute(null));
+                command.Execute(null);
                 WaitUntil(() => shown.Count == count);
             }
         });
