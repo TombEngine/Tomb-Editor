@@ -401,17 +401,7 @@ internal sealed class ProjectCommands(
 		if (result is null)
 			throw new CommandUnavailableException($"The project '{session.Name}' was not renamed: its Scripting Studio did not agree.");
 
-		if (!string.Equals(oldFile, result.Project.FilePath, StringComparison.Ordinal))
-		{
-			try
-			{
-				_ = await recents.ReplaceAsync(oldFile, result.Project.FilePath, cancellationToken).ConfigureAwait(true);
-			}
-			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-			{
-				s_logger.Warn(exception, "The list of projects could not follow the project {0} that an agent renamed.", result.Project.FilePath);
-			}
-		}
+		await recents.FollowRenameAsync(oldFile, result.Project.FilePath, cancellationToken).ConfigureAwait(true);
 
 		s_logger.Info("An agent renamed the project {0} to {1}.", oldFile, result.Project.Name);
 
