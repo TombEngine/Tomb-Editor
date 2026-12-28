@@ -72,6 +72,7 @@ namespace TombEditor.Controls.Panel3D
             _rightClickPending = false;
             _noSelectionConfirm = false;
             _objectPlaced = false;
+            _pressedVolume = null;
             CancelGesture();
             AnnounceDraggedGhostBlock(); // The ghost block stays where the drag left it.
             EndTools();
@@ -84,8 +85,11 @@ namespace TombEditor.Controls.Panel3D
             _gizmo?.MouseUp();
             Invalidate();
         }
-        private void OnMouseButtonDown(MouseButtons button, Point location)
+        private void OnMouseButtonDown(MouseButtons button, Point location, int clicks)
         {
+            if (MovePointer(null))
+                Invalidate();
+
             if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
             {
                 CancelPointer();
@@ -109,7 +113,7 @@ namespace TombEditor.Controls.Panel3D
             switch (button)
             {
                 case MouseButtons.Left:
-                    OnMouseButtonDownLeft(location);
+                    OnMouseButtonDownLeft(location, clicks);
                     break;
 
                 case MouseButtons.Right:
@@ -160,6 +164,9 @@ namespace TombEditor.Controls.Panel3D
                     ? _gizmo.GizmoUpdateHoverEffect(_gizmo.DoPicking(GetRay(location.X, location.Y)))
                     : _gizmo.GizmoUpdateHoverEffect(null);
             }
+
+            if (MovePointer(button == MouseButtons.None ? location : null))
+                redrawWindow = true;
 
             if (redrawWindow)
             {

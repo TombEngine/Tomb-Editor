@@ -11,6 +11,7 @@ using TombEditor.Tests.Surfaces;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Controls.Rendering;
@@ -41,10 +42,11 @@ internal static class ViewportStage
     /// <summary>Runs a test as <see cref="WithView(Action{Workspace, LevelPanel, PostedKeys})"/> does, with services of its own.</summary>
     /// <param name="configure">Adds the services of the test, or <see langword="null"/>.</param>
     /// <param name="test">The test.</param>
-    public static void WithView(Action<IServiceCollection>? configure, Action<SurfaceRig, LevelPanel, PostedKeys> test) => StaUiThread.Run(() =>
+    /// <param name="editObject">Opens the window of an object, or <see langword="null"/> for nothing.</param>
+    public static void WithView(Action<IServiceCollection>? configure, Action<SurfaceRig, LevelPanel, PostedKeys> test, Action<ObjectInstance, IWindowOwner?>? editObject = null) => StaUiThread.Run(() =>
     {
         using var rig = SurfaceRig.Create(configure: configure);
-        using LevelPanel panel = ViewportRig.CreatePanel(rig);
+        using LevelPanel panel = ViewportRig.CreatePanel(rig, editObject);
         using IDisposable window = ViewportRig.Show(panel);
         using var keys = new PostedKeys();
 

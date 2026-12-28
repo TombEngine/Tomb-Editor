@@ -72,6 +72,9 @@ internal partial class Panel3D
         ISelectionService selection = _selection.Value;
         EditorMode mode = _modes.Mode;
 
+        // The camera, the selection or the tool can be other ones than at the last move of the pointer.
+        _pointedVolume = FindPointedVolume();
+
         return new RenderScene(
             level: _document.Value.Level,
             camera: Camera,
@@ -126,7 +129,10 @@ internal partial class Panel3D
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
             crosshairScale: ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
-            animationTime: animationTime);
+            animationTime: animationTime,
+            selectedVolumeIconSize: SelectedVolumeIconSize * RenderingDpi.GetScale(this),
+            pointedVolume: _pointedVolume,
+            pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this));
     }
 
     private void InvalidateRoom(Room? room)
