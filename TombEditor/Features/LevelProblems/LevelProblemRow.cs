@@ -1,6 +1,7 @@
 #nullable enable
 
 using TombLib.LevelData.Analysis.Checks;
+using TombLib.WPF.Controls.Problems;
 
 namespace TombEditor.Features.LevelProblems;
 
@@ -18,6 +19,14 @@ internal sealed class LevelProblemRow(LevelFinding finding, string severityName,
 
     /// <summary>Gets how bad the problem is.</summary>
     public LevelFindingSeverity Severity { get; } = finding.Severity;
+
+    /// <summary>Gets the severity whose icon the row shows.</summary>
+    public ProblemSeverity Icon => Severity switch
+    {
+        LevelFindingSeverity.Error => ProblemSeverity.Error,
+        LevelFindingSeverity.Warning => ProblemSeverity.Warning,
+        _ => ProblemSeverity.Information
+    };
 
     /// <summary>Gets how bad the problem is, in words.</summary>
     public string SeverityName { get; } = severityName;
