@@ -11,7 +11,8 @@ namespace TombLib.LevelData.Compilers.Pathfinding.Preview;
 /// generator; checking it reads every sector once.
 /// </summary>
 /// <remarks>
-/// The cache is safe to use from several threads. It holds its levels weakly, so a closed level goes with its preview and its rooms.
+/// Several threads can ask the cache, one after the other: a call holds the others up until its preview is built. Each call reads the level itself, so it belongs where nothing can change the level
+/// meanwhile. The levels are held weakly, so a closed level goes with its preview and its rooms; a preview that is kept elsewhere keeps its rooms.
 /// </remarks>
 public sealed class PathfindingPreviewCache
 {
@@ -34,7 +35,7 @@ public sealed class PathfindingPreviewCache
             IReadOnlyList<Room?> rooms = PathfindingPreview.RoomsInEngineOrder(level);
             ulong stamp = PathfindingInputStamp.Of(level.Settings.GameVersion, rooms);
 
-            if (_entries.TryGetValue(level, out Entry? entry) && entry.Stamp == stamp && SameRooms(entry.Rooms, rooms))
+            if (_entries.TryGetValue(level, out Entry? entry) && entry.Stamp == stamp && SameRooms(entry.Preview.Rooms, rooms))
             {
                 built = false;
                 return entry.Preview;
@@ -42,18 +43,18 @@ public sealed class PathfindingPreviewCache
 
             PathfindingPreview preview = PathfindingPreview.Build(level, rooms);
 
-            _entries.AddOrUpdate(level, new Entry([.. rooms], stamp, preview));
+            _entries.AddOrUpdate(level, new Entry(stamp, preview));
             built = true;
             return preview;
         }
     }
 
-    private static bool SameRooms(Room?[] cached, IReadOnlyList<Room?> rooms)
+    private static bool SameRooms(IReadOnlyList<Room?> cached, IReadOnlyList<Room?> rooms)
     {
-        if (cached.Length != rooms.Count)
+        if (cached.Count != rooms.Count)
             return false;
 
-        for (int index = 0; index < cached.Length; index++)
+        for (int index = 0; index < cached.Count; index++)
         {
             if (!ReferenceEquals(cached[index], rooms[index]))
                 return false;
@@ -62,5 +63,5 @@ public sealed class PathfindingPreviewCache
         return true;
     }
 
-    private sealed record Entry(Room?[] Rooms, ulong Stamp, PathfindingPreview Preview);
+    private sealed record Entry(ulong Stamp, PathfindingPreview Preview);
 }
