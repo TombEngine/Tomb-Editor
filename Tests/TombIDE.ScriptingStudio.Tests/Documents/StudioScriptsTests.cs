@@ -122,6 +122,33 @@ public class StudioScriptsTests
 	});
 
 	[TestMethod]
+	public void ASaveIsOfTheEditOnlyWhenTheEditMadeIt() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartClassicAsync();
+
+		var scripts = studio.Services.GetRequiredService<StudioScripts>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		ScriptEditorView view = await OpenAsync(studio, "Script.txt");
+		object origin = new();
+		List<(string File, object? Origin)> saved = [];
+
+		scripts.Saved += (_, e) => saved.Add((Path.GetFileName(e.Path), e.Origin));
+		view.Editor.Document.Insert(0, "; mine\r\n");
+
+		StudioScriptEditReport report = await scripts.EditAsync(new StudioScriptEdit("Rename", [Replace("Script.txt", 2, 6), Replace("English.txt", 1, 0)]) { Origin = origin });
+
+		Assert.IsTrue(report.IsChanged, report.ToString());
+		CollectionAssert.AreEqual(new (string, object?)[] { ("English.txt", origin) }, saved, "The user decides when the own text is saved.");
+
+		saved.Clear();
+		Assert.IsTrue((await documents.SaveAsync(view.DocumentUri!)).Succeeded);
+		CollectionAssert.AreEqual(new (string, object?)[] { ("Script.txt", null) }, saved, "What the user typed is saved with the edit.");
+
+		static StudioReplaceText Replace(string file, int line, int from)
+			=> new(file, new TextPositionRange(new TextPosition(line, from), new TextPosition(line, from + 5)), "Temple");
+	});
+
+	[TestMethod]
 	public void APlaceIsShown_AndIsWhereTheUserIsThen() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartClassicAsync();

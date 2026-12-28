@@ -254,9 +254,13 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 
 	private void HandleSaved(object? sender, DocumentSavedEventArgs e)
 	{
-		// A text that somebody changed after the edit is not in the list any more.
-		if (e.DocumentUri.LocalPath is { } path && IsScriptFile(path))
-			Saved?.Invoke(this, new StudioScriptEventArgs(path, _written.TryGetValue(path, out (long Revision, object Origin) written) ? written.Origin : null));
+		if (e.DocumentUri.LocalPath is not { } path || !IsScriptFile(path))
+			return;
+
+		// A text that somebody changed after the edit is not in the list any more. A save of the user can have more in it than the edit, whose own saves are those of the program.
+		object? origin = e.Origin == DocumentSaveOrigin.Program && _written.TryGetValue(path, out (long Revision, object Origin) written) ? written.Origin : null;
+
+		Saved?.Invoke(this, new StudioScriptEventArgs(path, origin));
 	}
 
 	private void HandleActiveViewChanged(object? sender, EventArgs e)
