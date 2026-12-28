@@ -18,6 +18,10 @@ namespace TombEditor.Extensions;
 /// view loses the mouse or the focus. Another tool or another mode ends the stroke like a release, and another level cancels all strokes.
 /// </para>
 /// <para>
+/// Without <see cref="AllRooms"/>, another selected room ends the stroke in the same way, and the editor selects one when the tool deletes the room that it works in: no more points come, and the edits
+/// after that one are refused until the user releases the button. Such a tool makes all its changes in the edit that deletes the room, or works in all rooms.
+/// </para>
+/// <para>
 /// What the work changes with <see cref="ILevelEdits"/> is one undo step, and cancelling the stroke takes it back at once. An edit that comes after that is cancelled too. The step ends before the work
 /// does when something else changes the level, the user saves it, or a window opens that blocks undo, such as the event set editor: what the tool has changed until then stays, and the edits that still
 /// come are refused. Edits are also refused while a command runs, a window is open over the main one, or the user drags something else with the left button after the release, but the step goes on.

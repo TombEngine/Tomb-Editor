@@ -13,6 +13,10 @@ public abstract record ToolShape
 /// A rectangle of sectors in the selected room. It begins at the sector under the mouse. During a stroke the patches lie beside each other, counted from the pressed one on, and the tool gets a point for
 /// each patch that the mouse comes to (<see cref="ToolPoint.Area"/>).
 /// </summary>
+/// <remarks>
+/// The patches are counted from the number that the pressed sector had when the stroke began. When the tool resizes the room on its west or south side during the stroke (<see cref="ResizeRoom"/>), the
+/// sectors get other numbers, so a later patch can overlap an earlier one.
+/// </remarks>
 /// <param name="Width">The number of sectors along X.</param>
 /// <param name="Length">The number of sectors along Z.</param>
 public sealed record SectorPatch(int Width, int Length) : ToolShape;
