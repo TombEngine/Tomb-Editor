@@ -13,14 +13,18 @@ public interface ILevelBuilds
     /// <summary>
     /// Raised on the UI thread after the editor built the open level, before the game starts with it. The editor waits for the handlers. A build that failed or was cancelled raises nothing.
     /// </summary>
+    /// <remarks>
+    /// The window of the build is still open, so the level cannot be changed and no command of the program can run. An extension that wants to do so after a build runs the command
+    /// <c>BuildLevel</c> from a command of its own and goes on when that has ended. Whether the level was built is told by this event alone, not by the outcome of the command.
+    /// </remarks>
     event Action<BuiltLevel> Finished;
 
     /// <summary>
     /// Adds work that is done before each build, such as writing a file that the game needs or checking the level.
     /// </summary>
     /// <param name="step">
-    /// Does the work. The editor calls it in the background while it shows the window of the build, and waits for it. The level can be read and not changed there, and a command that the
-    /// step runs cannot change it either until that command ends, also when nothing waits for it. When the step throws, the log of the build says so and
+    /// Does the work. The editor calls it in the background while it shows the window of the build, and waits for it. The level can be read and not changed until the
+    /// build has ended, also not through a command or by what the step leaves behind. Save the level or change it in a command of its own. When the step throws, the log of the build says so and
     /// the build goes on; <see cref="LevelBuildRun.Stop"/> ends the build. When the user ends the build, the editor stops waiting, and what a step that goes on still reports is dropped.
     /// </param>
     void AddStep(Func<LevelBuildRun, Task> step);

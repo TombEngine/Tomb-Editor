@@ -4,8 +4,11 @@ using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using System.Windows.Threading;
 using TestSupport;
 using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 using TombLib.Wad;
 using WadTool.ExtensionHosting;
 using WadTool.Extensions;
@@ -159,6 +162,35 @@ public sealed class WadEditsTests
 
         static void AssertUnavailable(WadEditOutcome outcome, string reason)
             => Assert.AreEqual(new WadEditOutcome(WadEditOutcomeKind.Unavailable, reason), outcome);
+    }
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void WhileAnEditorIsOpen_NoCommandOfTheProgramRunsForAnExtension()
+        => StaUiThread.Run(static () =>
+        {
+            using var host = new WadToolTestHost();
+            host.Wads.Destination = WadFixture.Create();
+            host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+            host.RemoveObjects(new WadStaticId(6));
+            string before = WadTextDump.Dump(host.Wads.Destination);
+
+            using (host.OpenEditor(new WadStaticId(5)))
+                Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Close the window that is open over the main window of WadTool first."), Undo(host));
+
+            Assert.AreEqual(before, WadTextDump.Dump(host.Wads.Destination));
+            Assert.AreEqual(CommandOutcomeKind.Done, Undo(host).Kind);
+            Assert.AreNotEqual(before, WadTextDump.Dump(host.Wads.Destination));
+        });
+
+    private static CommandOutcome Undo(WadToolTestHost host)
+    {
+        Task<CommandOutcome> run = host.Provider.GetRequiredService<IProgramCommands>().RunAsync("edit.undo");
+
+        while (!run.IsCompleted)
+            Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+
+        return run.GetAwaiter().GetResult();
     }
 
     private static ToolScope Open()
