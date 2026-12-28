@@ -156,6 +156,37 @@ public sealed class ViewportToolShapeTests
 
     [TestMethod]
     [Timeout(Patience)]
+    public void AToolThatLosesItsShape_WorksAtOnePlaceAgain()
+    {
+        List<ToolPoint> points = [];
+
+        WithTools([Tool("Stamp", stroke => ReadAsync(stroke, points.Add)) with { Shape = new FloorBrush(300.0f) }], view =>
+        {
+            view.Choose("Stamp");
+            view.Move(2, 2, buttons: 0);
+            Assert.IsNotNull(view.Overlay);
+            view.Tools.SetShape("Stamp", null);
+            view.Move(3, 2, buttons: 0);
+            Assert.IsNull(view.Overlay);
+
+            // The highlight is the one of the stroke, which keeps its shape.
+            view.Tools.SetShape("Stamp", new SectorPatch(2, 2));
+            view.Press(1, 1);
+            view.Tools.SetShape("Stamp", null);
+            Assert.AreEqual(Block(1, 1, 2, 2), view.Highlight);
+            view.Release(1, 1);
+            view.Move(2, 1, buttons: 0);
+            Assert.AreEqual(SectorSelection.None, view.Highlight);
+
+            view.Press(4, 4);
+            view.Release(4, 4);
+            view.WaitForWork();
+            CollectionAssert.AreEqual(new SectorArea?[] { new SectorArea(1, 1, 2, 2), null }, points.Select(static point => point.Area).ToArray());
+        });
+    }
+
+    [TestMethod]
+    [Timeout(Patience)]
     public void ACancelledStroke_TakesItsHighlightAway()
     {
         WithTools([Tool("Stamp", static stroke => Task.Delay(Timeout.Infinite, stroke.CancellationToken)) with { Shape = new SectorPatch(2, 2) }], view =>

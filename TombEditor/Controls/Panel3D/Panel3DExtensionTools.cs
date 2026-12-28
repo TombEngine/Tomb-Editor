@@ -22,6 +22,9 @@ internal partial class Panel3D
     // How strongly the brush of a tool covers the floor.
     private const float ToolBrushDensity = 0.25f;
 
+    // The shape at the last move of the pointer without a button.
+    private ToolShape? _shownToolShape;
+
     // What comes before a tool: the gizmo, which is drawn over everything, and an object that waits for its place.
     private bool IsPressForTool(Point location)
         => _modes.Action is null && (!CanUseGizmo() || _gizmo?.DoPicking(GetRay(location.X, location.Y)) is null);
@@ -65,20 +68,22 @@ internal partial class Panel3D
             : new ExtensionToolGesture(_strokes, tool, shape, point, FindPoint, IsChosen));
     }
 
-    // Shows the shape of the tool under the pointer before the press.
+    // Shows the shape of the tool under the pointer before the press. When the tool has lost its shape, the one that was shown goes away.
     private void HoverExtensionTool(ExtensionTool tool, Point location)
     {
-        if (tool.Shape is not { } shape)
-            return;
+        ToolShape? shape = tool.Shape;
+        bool isChanged = shape != _shownToolShape;
 
-        ToolPoint? point = PickToolPoint(tool.Tool, shape, location);
+        _shownToolShape = shape;
+
+        ToolPoint? point = shape is null ? null : PickToolPoint(tool.Tool, shape, location);
         SectorSelection block = shape is SectorPatch patch && point is not null ? SectorPatchGesture.GetBlock(patch, point, point) : SectorSelection.None;
         ISelectionService selection = _selection.Value;
 
         if (selection.HighlightedSectors != block)
             selection.HighlightSectors(block);
 
-        if (shape is FloorBrush && point is not null)
+        if (isChanged || (shape is FloorBrush && point is not null))
             Invalidate();
     }
 

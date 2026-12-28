@@ -41,11 +41,11 @@ public interface ILevelTools
     ExtensionCommand CreateCommand(LevelTool tool);
 
     /// <summary>
-    /// Changes the shape of a tool, for example from a command that makes its brush larger. The view draws it at the next move of the mouse, and a stroke that runs keeps the shape that it has. This can
+    /// Changes the shape of a tool, for example from a command that makes its brush larger. The view shows it at the next move of the mouse, and a stroke that runs keeps the shape that it has. This can
     /// be called from any thread.
     /// </summary>
     /// <param name="name">The name of the tool (<see cref="LevelTool.Name"/>), which has its command already.</param>
-    /// <param name="shape">The shape.</param>
+    /// <param name="shape">The shape, or <see langword="null"/> for a tool that works at one place and draws nothing.</param>
     /// <exception cref="System.ArgumentException">There is no such tool, or it cannot have the shape.</exception>
-    void SetShape(string name, ToolShape shape);
+    void SetShape(string name, ToolShape? shape);
 }

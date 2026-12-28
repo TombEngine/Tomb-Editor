@@ -64,10 +64,9 @@ internal sealed class LevelTools(IModeService modes, ILocalizationService? text 
             };
         }
 
-        public void SetShape(string name, ToolShape shape)
+        public void SetShape(string name, ToolShape? shape)
         {
             ArgumentNullException.ThrowIfNull(name);
-            ArgumentNullException.ThrowIfNull(shape);
 
             if (!_tools.TryGetValue(name, out ExtensionTool? tool))
                 throw new ArgumentException($"There is no tool '{name}'.", nameof(name));

@@ -4,7 +4,7 @@ using System.Threading;
 namespace TombEditor.Extensions;
 
 /// <summary>
-/// One stroke of a tool, from the press of the mouse button to its release. The editor makes it.
+/// One stroke of a tool, from the press of the mouse button to its release. Only the editor makes it, so a later version can have more members.
 /// </summary>
 /// <remarks>
 /// The points are kept until the tool reads them, so a slow tool lags behind and holds up nothing. It chooses what happens to the points that came meanwhile: <see cref="ReadAllAsync"/> gives each of
@@ -12,6 +12,9 @@ namespace TombEditor.Extensions;
 /// </remarks>
 public abstract class ToolStroke
 {
+    internal ToolStroke()
+    { }
+
     /// <summary>Gets what was pressed.</summary>
     public abstract ToolPoint Press { get; }
 
