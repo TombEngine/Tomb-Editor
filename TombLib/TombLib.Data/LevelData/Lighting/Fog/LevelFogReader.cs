@@ -66,12 +66,14 @@ public static class LevelFogReader
     private static LevelFog ReadTombEngine(LevelFogQuery query, string file)
         => TombEngineGameFlowFog.Read(File.ReadAllText(file), query);
 
-    // Several games of one engine can have levels of the same name. The game whose folder has the level counts, and a copy of a game flow in a folder below the one that is used does not.
+    // Several games of one engine can have levels of the same name. If the folder of a game has the level, only that game counts. A copy of a game flow in a folder below the one that is used comes last.
     private static IEnumerable<string> FindTrxFiles(LevelFogQuery query)
-        => s_trxFolders
-            .SelectMany(folder => FindFiles(Path.Combine(query.GameDirectory, folder), "*gameflow.json5", s_below))
-            .OrderByDescending(file => query.LevelFilePath.StartsWith(Path.GetDirectoryName(file) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            .ThenBy(static file => file.Count(static letter => letter == Path.DirectorySeparatorChar));
+    {
+        string[] files = [.. s_trxFolders.SelectMany(folder => FindFiles(Path.Combine(query.GameDirectory, folder), "*gameflow.json5", s_below))];
+        string[] ofTheGame = [.. files.Where(file => query.LevelFilePath.StartsWith(Path.GetDirectoryName(file) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))];
+
+        return (ofTheGame.Length > 0 ? ofTheGame : files).OrderBy(static file => file.Count(static letter => letter == Path.DirectorySeparatorChar));
+    }
 
     private static IEnumerable<string> FindFiles(string folder, string pattern, EnumerationOptions options)
         => Directory.Exists(folder) ? Directory.EnumerateFiles(folder, pattern, options).Order(StringComparer.OrdinalIgnoreCase) : [];

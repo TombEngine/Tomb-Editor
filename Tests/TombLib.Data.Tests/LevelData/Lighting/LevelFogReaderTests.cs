@@ -102,6 +102,18 @@ public sealed class LevelFogReaderTests
     }
 
     [TestMethod]
+    [DataRow("""{"engine": 1, "levels": [{"path": "levels/other.phd"}]}""", LevelFogSource.NoLevel, DisplayName = "The game does not name the level")]
+    [DataRow("""{"engine": 1, "levels": [""", LevelFogSource.NoScript, DisplayName = "The game flow is damaged")]
+    public void ALevelInTheFolderOfAGameDoesNotGetTheFogOfAnotherGame(string gameFlow, LevelFogSource source)
+    {
+        using var folder = new GameFolder();
+        folder.Write("games/tr1/gameflow.json5", """{"engine": 1, "levels": [{"path": "levels/level1.phd"}]}""");
+        folder.Write("games/wolf/gameflow.json5", gameFlow);
+
+        Assert.AreEqual(source, folder.Read(TRVersion.Game.TR1X, "games/wolf/levels/level1.phd").Source);
+    }
+
+    [TestMethod]
     [DataRow("data/level1.tr2")]
     [DataRow("cfg/tr2/levels/level1.tr2")]
     public void ACopyInAFolderBelowDoesNotCount(string level)
