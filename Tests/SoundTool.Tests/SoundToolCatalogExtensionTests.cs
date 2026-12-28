@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF.CustomControls;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Undo;
@@ -16,6 +17,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.Extensions.Hosting;
@@ -442,7 +445,7 @@ public class SoundToolCatalogExtensionTests
                 host.ViewModel.SearchText = "ONE";
                 item.Command.Execute(null);
                 Settle();
-                Assert.AreEqual("Names: Names 1\nNames: Selected 1", string.Join("\n", shown));
+                Assert.AreEqual("Names: Names \nNames: Selected ", string.Join("\n", shown), "The list shows no selection while the search hides the sound whose values the window shows.");
 
                 shown.Clear();
                 host.ViewModel.SearchText = "";
@@ -460,6 +463,62 @@ public class SoundToolCatalogExtensionTests
                 window.Close();
             }
         });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void TheSelectedSoundsAreTheOnesThatDeleteTakes_WhileTheSearchHidesSomeOfThem()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            var selection = host.Provider.GetRequiredService<ISoundSelection>();
+            MainWindow window = Show(host);
+
+            try
+            {
+                window.SoundList.SelectedItems.Clear();
+                window.SoundList.SelectedItems.Add(host.ViewModel.FindSound(3));
+                window.SoundList.SelectedItems.Add(host.ViewModel.FindSound(1));
+                Settle();
+                Assert.AreEqual("3, 1", string.Join(", ", selection.Get()));
+
+                host.ViewModel.SearchText = "ONE";
+                Settle();
+                host.ViewModel.DeleteSounds();
+                Assert.AreEqual((0, 0, 4), (window.SoundList.SelectedItems.Count, selection.Get().Count, host.ViewModel.Sounds.Count), "The search hides the sound whose values the window shows.");
+
+                host.ViewModel.SearchText = "THREE";
+                Settle();
+                Assert.AreEqual("3", string.Join(", ", selection.Get()));
+                host.ViewModel.DeleteSounds();
+                Assert.AreEqual("1, 2, 4", string.Join(", ", host.ViewModel.Sounds.Select(static sound => sound.Id)));
+            }
+            finally
+            {
+                Close(host, window);
+            }
+        });
+
+    private static MainWindow Show(SoundToolTestHost host)
+    {
+        MainWindow window = host.Provider.GetRequiredService<MainWindow>();
+
+        Fill(host);
+        window.Show();
+        _ = window.Activate();
+        Settle();
+        window.SoundList.SelectedItems.Clear();
+        host.ViewModel.SelectedSound = host.ViewModel.FindSound(4);
+        Settle();
+
+        return window;
+    }
+
+    private static void Close(SoundToolTestHost host, MainWindow window)
+    {
+        host.Messages.Answer = 0;
+        window.Close();
+    }
 
     private static string Add(ExtensionFolder folder, string name, string code)
         => folder.AddFor(["SoundTool"], name, "SoundTool", Entry.Replace("{{code}}", code), typeof(IOpenCatalog).Assembly.Location);

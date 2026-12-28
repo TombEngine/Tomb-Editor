@@ -38,9 +38,20 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Gets the selected sounds that the list shows, which a command for them takes: the ones of the list, or else the one whose values the window shows.</summary>
+    /// <summary>
+    /// Gets the selected sounds that the list shows, which a command for them takes: the ones of the list, or else the one whose values the window shows. There are none while the search hides that one,
+    /// because the list then shows no selection at all.
+    /// </summary>
     public IReadOnlyList<SoundInfoViewModel> ChosenSounds
-        => [.. (SelectedSounds.Count > 0 ? SelectedSounds : SelectedSound is { } selected ? [selected] : []).Where(ShownSounds.IsShown)];
+    {
+        get
+        {
+            if (SelectedSound is { } main && !ShownSounds.IsShown(main))
+                return [];
+
+            return [.. (SelectedSounds.Count > 0 ? SelectedSounds : SelectedSound is { } selected ? [selected] : []).Where(ShownSounds.IsShown)];
+        }
+    }
 
     /// <summary>
     /// Changes many sounds at once, completely or not at all, as one step of the history. The selection stays on the sound that it is on, or goes on as after a delete.

@@ -15,6 +15,6 @@ public interface ISoundSelection
     /// <summary>
     /// Gets the selected sounds that the list shows, as the Delete button under the list takes them. One that the search hides is not among them, because the user cannot see what would be done to it.
     /// </summary>
-    /// <returns>The ids, the sound whose values the window shows first. The list is empty when nothing is selected.</returns>
+    /// <returns>The ids, the sound whose values the window shows first. The list is empty when nothing is selected, and also while the search hides the sound whose values the window shows.</returns>
     IReadOnlyList<int> Get();
 }
