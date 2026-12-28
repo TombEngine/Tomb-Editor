@@ -43,6 +43,12 @@ public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task>
     /// tools of the editor.
     /// </summary>
     public bool AllRooms { get; init; }
+
+    /// <summary>
+    /// Gets the shape that the tool begins with, or <see langword="null"/> for a tool that works at one place and draws nothing. A tool with a shape works on sectors only, and one with a
+    /// <see cref="SectorPatch"/> only in the selected room. <see cref="ILevelTools.SetShape"/> changes it.
+    /// </summary>
+    public ToolShape? Shape { get; init; }
 }
 
 /// <summary>

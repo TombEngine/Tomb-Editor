@@ -9,9 +9,18 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="tool">What the extension says about the tool.</param>
 public sealed class ExtensionTool(string extension, LevelTool tool)
 {
+    private volatile ToolShape? _shape = tool.Shape;
+
     /// <summary>Gets the name of the extension, which the user sees.</summary>
     public string Extension => extension;
 
     /// <summary>Gets what the extension says about the tool.</summary>
     public LevelTool Tool => tool;
+
+    /// <summary>Gets or sets the shape that the tool has now, from any thread.</summary>
+    public ToolShape? Shape
+    {
+        get => _shape;
+        set => _shape = value;
+    }
 }

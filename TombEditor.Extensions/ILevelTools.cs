@@ -37,6 +37,15 @@ public interface ILevelTools
     /// The tool stays chosen until the user chooses another one or another mode, as every tool of the editor. It is offered in all modes but the 2D map. The user finds the actions that come before a
     /// tool there too: the gizmo of a selected object, an object that waits for its place, and the camera on the other mouse buttons.
     /// </remarks>
-    /// <exception cref="System.ArgumentException">The tool works on nothing.</exception>
+    /// <exception cref="System.ArgumentException">The tool works on nothing, or it cannot have its shape.</exception>
     ExtensionCommand CreateCommand(LevelTool tool);
+
+    /// <summary>
+    /// Changes the shape of a tool, for example from a command that makes its brush larger. The view draws it at the next move of the mouse, and a stroke that runs keeps the shape that it has. This can
+    /// be called from any thread.
+    /// </summary>
+    /// <param name="name">The name of the tool (<see cref="LevelTool.Name"/>), which has its command already.</param>
+    /// <param name="shape">The shape.</param>
+    /// <exception cref="System.ArgumentException">There is no such tool, or it cannot have the shape.</exception>
+    void SetShape(string name, ToolShape shape);
 }

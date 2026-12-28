@@ -15,6 +15,9 @@ public abstract class ToolStroke
     /// <summary>Gets what was pressed.</summary>
     public abstract ToolPoint Press { get; }
 
+    /// <summary>Gets the shape that the tool had at the press. The stroke keeps it.</summary>
+    public abstract ToolShape? Shape { get; }
+
     /// <summary>
     /// Gets the token that is cancelled when the stroke is cancelled. A tool that works long hands it on or looks at it. The editor does not wait for a tool that does not.
     /// </summary>

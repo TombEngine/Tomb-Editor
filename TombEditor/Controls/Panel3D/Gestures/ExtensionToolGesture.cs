@@ -12,35 +12,47 @@ namespace TombEditor.Controls.Panel3D.Gestures;
 /// </summary>
 /// <param name="strokes">Runs the strokes.</param>
 /// <param name="tool">The tool.</param>
+/// <param name="shape">The shape of the tool, which the stroke keeps, or <see langword="null"/>.</param>
 /// <param name="press">What was pressed.</param>
 /// <param name="point">Finds what is under the pointer, or nothing that the tool works on.</param>
 /// <param name="isChosen">Tells whether the tool is still chosen and its room selected.</param>
-internal sealed class ExtensionToolGesture(ToolStrokes strokes, ExtensionTool tool, ToolPoint press, Func<Point, ToolPoint?> point, Func<bool> isChosen) : IViewportGesture
+internal class ExtensionToolGesture(
+    ToolStrokes strokes,
+    ExtensionTool tool,
+    ToolShape? shape,
+    ToolPoint press,
+    Func<Point, ToolPoint?> point,
+    Func<bool> isChosen) : IViewportGesture
 {
     private RunningStroke? _stroke;
 
+    /// <summary>Gets the shape that the view draws while the stroke runs, or <see langword="null"/>.</summary>
+    public ToolShape? Shape => shape;
+
     /// <inheritdoc/>
-    public void Begin()
-        => _stroke = strokes.Begin(tool, press);
+    public virtual void Begin()
+        => _stroke = strokes.Begin(tool, shape, press);
 
     /// <inheritdoc/>
     public bool Move(Point location)
     {
-        if (_stroke is { IsEnded: false } stroke && point(location) is { } next)
-            stroke.Add(next);
+        if (_stroke is not { IsEnded: false } stroke || Find(location) is not { } next)
+            return false;
 
-        return false;
+        stroke.Add(next);
+
+        return shape is not null;
     }
 
     /// <inheritdoc/>
-    public void End()
+    public virtual void End()
     {
         if (_stroke is { } stroke)
             strokes.Release(stroke);
     }
 
     /// <inheritdoc/>
-    public void Cancel()
+    public virtual void Cancel()
     {
         if (_stroke is { } stroke)
             strokes.Cancel(stroke);
@@ -55,4 +67,10 @@ internal sealed class ExtensionToolGesture(ToolStrokes strokes, ExtensionTool to
         End();
         return false;
     }
+
+    /// <summary>Finds what the tool gets for a place of the pointer.</summary>
+    /// <param name="location">Where the pointer is, in pixels of the view.</param>
+    /// <returns>The point, or <see langword="null"/> when the tool gets none.</returns>
+    protected virtual ToolPoint? Find(Point location)
+        => point(location);
 }

@@ -6,19 +6,22 @@ using System.Numerics;
 using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums.Extensions;
-using TombLib.Utils;
 
 namespace TombEditor.Controls.Panel3D;
 
 // The tools of the extensions, which take the left button as the ones of the editor do.
 internal partial class Panel3D
 {
+    // How strongly the brush of a tool covers the floor.
+    private const float ToolBrushDensity = 0.25f;
+
     // What comes before a tool: the gizmo, which is drawn over everything, and an object that waits for its place.
     private bool IsPressForTool(Point location)
         => _modes.Action is null && (!CanUseGizmo() || _gizmo?.DoPicking(GetRay(location.X, location.Y)) is null);
@@ -26,6 +29,7 @@ internal partial class Panel3D
     private void PressExtensionTool(ExtensionTool tool, Point location)
     {
         bool allRooms = tool.Tool.AllRooms;
+        ToolShape? shape = tool.Shape;
         Ray ray = GetRay(location.X, location.Y);
         PickingResult? picking = PickForTool(tool.Tool, ray, allRooms || _settings.Get(ViewportSettings.SelectObjectsInAnyRoom));
 
@@ -37,7 +41,7 @@ internal partial class Panel3D
             return;
         }
 
-        if (CreateToolPoint(tool.Tool, ray, picking) is not { } point)
+        if (CreateToolPoint(tool.Tool, shape, ray, picking) is not { } point)
             return;
 
         Room room = GetRoom(picking);
@@ -50,28 +54,64 @@ internal partial class Panel3D
             SelectRoom(room);
         }
 
-        BeginGesture(new ExtensionToolGesture(
-            _strokes,
-            tool,
-            point,
-            next => PickToolPoint(tool.Tool, next),
-            () => _modes.Tool.ExtensionTool == tool && (allRooms || _selection.Value.Room == room)));
+        ToolPoint? FindPoint(Point next)
+            => PickToolPoint(tool.Tool, shape, next);
+
+        bool IsChosen()
+            => _modes.Tool.ExtensionTool == tool && (allRooms || _selection.Value.Room == room);
+
+        BeginGesture(shape is SectorPatch patch
+            ? new SectorPatchGesture(_strokes, tool, patch, point, FindPoint, IsChosen, _selection, room)
+            : new ExtensionToolGesture(_strokes, tool, shape, point, FindPoint, IsChosen));
     }
 
-    private ToolPoint? PickToolPoint(LevelTool tool, Point location)
+    // Shows the shape of the tool under the pointer before the press.
+    private void HoverExtensionTool(ExtensionTool tool, Point location)
+    {
+        if (tool.Shape is not { } shape)
+            return;
+
+        ToolPoint? point = PickToolPoint(tool.Tool, shape, location);
+        SectorSelection block = shape is SectorPatch patch && point is not null ? SectorPatchGesture.GetBlock(patch, point, point) : SectorSelection.None;
+        ISelectionService selection = _selection.Value;
+
+        if (selection.HighlightedSectors != block)
+            selection.HighlightSectors(block);
+
+        if (shape is FloorBrush && point is not null)
+            Invalidate();
+    }
+
+    // The brush of the stroke that runs, or of the chosen tool.
+    private (int Shape, Vector4 Center, Vector4 Color, float Rotation)? BuildToolBrushOverlay(ExtensionTool tool)
+    {
+        ToolShape? current = _gesture is ExtensionToolGesture stroke ? stroke.Shape : tool.Shape;
+
+        if (current is not FloorBrush brush || _viewport.CameraPreview != CameraPreviewType.None || _brushCursorPosition is not { } cursor)
+            return null;
+
+        ObjectBrushShape shape = brush.IsSquare ? ObjectBrushShape.Square : ObjectBrushShape.Circle;
+
+        return ((int)shape + 1, new Vector4(cursor, brush.Radius), new Vector4(Vector3.One, ToolBrushDensity), -1.0f);
+    }
+
+    private ToolPoint? PickToolPoint(LevelTool tool, ToolShape? shape, Point location)
     {
         Ray ray = GetRay(location.X, location.Y);
 
-        return PickForTool(tool, ray, tool.AllRooms) is { } picking ? CreateToolPoint(tool, ray, picking) : null;
+        return PickForTool(tool, ray, tool.AllRooms) is { } picking ? CreateToolPoint(tool, shape, ray, picking) : null;
     }
 
     private PickingResult? PickForTool(LevelTool tool, Ray ray, bool anyRoom)
         => DoPicking(ray, anyRoom, skipObjects: !tool.Targets.HasFlag(ToolTargets.Objects), onlyLooks: true);
 
-    private ToolPoint? CreateToolPoint(LevelTool tool, Ray ray, PickingResult picking)
+    private ToolPoint? CreateToolPoint(LevelTool tool, ToolShape? shape, Ray ray, PickingResult picking)
     {
         if (picking is PickingResultSector && !tool.Targets.HasFlag(ToolTargets.Sectors))
             return null;
+
+        if (shape is FloorBrush)
+            return PlaceToolBrush(ray, picking);
 
         Room room = GetRoom(picking);
         Vector3 position = ray.Position + (ray.Direction * picking.Distance);
@@ -87,6 +127,36 @@ internal partial class Panel3D
             SectorZ = sector?.Pos.Y ?? (int)MathF.Floor(inRoom.Z / Level.SectorSizeUnit),
             Surface = sector is null ? null : sector.Face.IsFloor() ? ToolSurface.Floor : sector.Face.IsCeiling() ? ToolSurface.Ceiling : ToolSurface.Wall,
             Object = picking is PickingResultObject { ObjectInstance: { } instance } ? _ids.GetId(instance) : null
+        };
+    }
+
+    // Lays the brush of a tool on the floor, as the one for objects: also from the side of a step.
+    private ToolPoint? PlaceToolBrush(Ray ray, PickingResult picking)
+    {
+        if (picking is not PickingResultSector { BelongsToFloor: true } sector)
+            return null;
+
+        Room room = sector.Room;
+        Vector3 inRoom = ray.Position + (ray.Direction * picking.Distance) - room.WorldPos;
+
+        if (!sector.Face.IsFloor())
+        {
+            if (BrushFloor.GetHeight(room, new Vector2(inRoom.X, inRoom.Z)) is not { } height)
+                return null;
+
+            inRoom.Y = height;
+        }
+
+        SetBrushCursor(inRoom + room.WorldPos, room);
+
+        return new ToolPoint
+        {
+            Room = _ids.GetId(room),
+            Position = inRoom + room.WorldPos,
+            PositionInRoom = inRoom,
+            SectorX = (int)MathF.Floor(inRoom.X / Level.SectorSizeUnit),
+            SectorZ = (int)MathF.Floor(inRoom.Z / Level.SectorSizeUnit),
+            Surface = ToolSurface.Floor
         };
     }
 

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.Diagnostics;
-using System.IO;
 using System.Numerics;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -12,13 +11,10 @@ using TombEditor.Rooms;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib;
-using TombLib.Extensions;
-using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
-using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorStructs;
+using static TombEditor.Tests.Controls.Panel3D.ExtensionToolStage;
 using static TombEditor.Tests.Controls.Panel3D.ViewportStage;
-using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.Controls.Panel3D;
 
@@ -29,8 +25,6 @@ namespace TombEditor.Tests.Controls.Panel3D;
 [DoNotParallelize]
 public sealed class ViewportExtensionToolTests
 {
-    private const int Patience = 60000;
-
     [TestMethod]
     [Timeout(Patience)]
     public void ATool_GetsWhatWasPressedAndEachMoveUntilTheRelease()
@@ -389,11 +383,12 @@ public sealed class ViewportExtensionToolTests
     {
         WithTool(null, view =>
         {
+            Room old = view.Room;
             Task<LevelEditOutcome>? late = null;
 
             view.Work = async stroke =>
             {
-                await view.AddMemoAsync(stroke.Press.PositionInRoom);
+                await view.AddMemoAsync(stroke.Press.PositionInRoom, old);
 
                 try
                 {
@@ -402,12 +397,10 @@ public sealed class ViewportExtensionToolTests
                 }
                 catch (OperationCanceledException)
                 {
-                    late = view.AddMemoAsync(stroke.Press.PositionInRoom);
+                    late = view.AddMemoAsync(stroke.Press.PositionInRoom, old);
                     throw;
                 }
             };
-
-            Room old = view.Room;
 
             view.Press(2, 2);
             view.WaitUntil(() => old.Objects.Count == 1, "The first change.");
@@ -580,111 +573,5 @@ public sealed class ViewportExtensionToolTests
         ILevelTools tools = rig.Services.GetRequiredService<LevelTools>().For("Test");
 
         Assert.ThrowsException<ArgumentException>(() => tools.CreateCommand(Tool("Paint", static _ => Task.CompletedTask) with { Targets = ToolTargets.None }));
-    }
-
-    private static LevelTool Tool(string name, Func<ToolStroke, Task> work)
-        => new(name, name, work);
-
-    private static void WithTool(Func<ToolStroke, Task>? work, Action<TestView> test)
-    {
-        TestView? view = null;
-        LevelTool tool = Tool("Paint", stroke => (work ?? view!.Work)(stroke));
-
-        WithTools([tool], shown =>
-        {
-            view = shown;
-            view.Choose(tool);
-            test(view);
-        });
-    }
-
-    private static void WithTools(LevelTool[] tools, Action<TestView> test)
-    {
-        var user = new ExtensionHosting.LevelEditRig.BusyUser();
-        var messages = new Messages();
-
-        ViewportStage.WithView(services => services
-            .AddSingleton<IUserActivity>(user)
-            .AddSingleton<IExtensionMessages>(messages)
-            .AddSingleton(provider => new ExtensionCommands([CreateExtension(provider.GetRequiredService<LevelTools>().For("Test"), tools)])), (rig, panel, _) =>
-        {
-            rig.Workspace.Document.MarkSaved();
-            rig.Workspace.Undo.ClearAll();
-            test(new TestView(rig, panel, user, messages.Errors));
-        });
-    }
-
-    private static RunningExtension CreateExtension(ILevelTools factory, LevelTool[] tools)
-        => new(new("Test", "Test", "1.0", "Someone", string.Empty, "Test.dll"), AppContext.BaseDirectory, [.. tools.Select(factory.CreateCommand)], []);
-
-    private sealed class Messages : IExtensionMessages
-    {
-        public List<string> Errors { get; } = [];
-
-        public void Show(string text, MessageKind kind = MessageKind.Information)
-            => Errors.Add(text);
-    }
-
-    private sealed class TestView(SurfaceRig rig, LevelPanel panel, ExtensionHosting.LevelEditRig.BusyUser user, List<string> errors)
-    {
-        private readonly ToolStrokes _strokes = rig.Provider.GetRequiredService<ToolStrokes>();
-
-        public SurfaceRig Rig => rig;
-
-        public Workspace Workspace => rig.Workspace;
-
-        public LevelPanel Panel => panel;
-
-        public Room Room => rig.Workspace.Room;
-
-        public ExtensionHosting.LevelEditRig.BusyUser User => user;
-
-        public List<string> Errors => errors;
-
-        public Func<ToolStroke, Task> Work { get; set; } = static _ => Task.CompletedTask;
-
-        public void Choose(LevelTool tool)
-            => Assert.AreEqual(CommandRunOutcome.Completed, rig.Host.RunAsync(new CommandRunRequest("extension.Test." + tool.Name)).GetAwaiter().GetResult().Outcome);
-
-        public void Press(int x, int z)
-            => Send(panel, LeftDown, 1, At(panel, Room, x, z));
-
-        public void Move(int x, int z, nint buttons = 1)
-            => Send(panel, MouseMove, buttons, At(panel, Room, x, z));
-
-        public void Release(int x, int z)
-            => Send(panel, LeftUp, 0, At(panel, Room, x, z));
-
-        public RoomId IdOf(Room room)
-            => rig.Provider.GetRequiredService<LevelIds>().GetId(room);
-
-        public ObjectId IdOf(ObjectInstance instance)
-            => rig.Provider.GetRequiredService<LevelIds>().GetId(instance);
-
-        public Task<LevelEditOutcome> AddMemoAsync(Vector3 place)
-            => rig.Provider.GetRequiredService<ILevelEdits>().ApplyAsync(new LevelEdit("Add", [new AddObject(LevelObjectKind.Memo, IdOf(Room), place + Room.WorldPos)]));
-
-        public string Save()
-        {
-            using var stream = new MemoryStream();
-
-            Prj2Writer.SaveToPrj2(stream, Workspace.Level);
-
-            return Convert.ToHexString(stream.ToArray());
-        }
-
-        public void WaitForWork()
-            => WaitUntil(() => !_strokes.IsWorking, "The end of the work.");
-
-        public void WaitUntil(Func<bool> isDone, string what)
-        {
-            var watch = Stopwatch.StartNew();
-
-            while (!isDone())
-            {
-                Assert.IsTrue(watch.ElapsedMilliseconds < Patience / 4, what + " " + string.Join(" ", errors));
-                SurfaceRig.Pump();
-            }
-        }
     }
 }

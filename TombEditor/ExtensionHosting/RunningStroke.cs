@@ -21,11 +21,13 @@ internal sealed class RunningStroke : ToolStroke
 
     /// <summary>Initializes a new instance of the <see cref="RunningStroke"/> class with its first point.</summary>
     /// <param name="tool">The tool.</param>
+    /// <param name="shape">The shape of the tool, which the stroke keeps.</param>
     /// <param name="press">What was pressed.</param>
     /// <param name="history">The undo history of the level that the stroke works on.</param>
-    public RunningStroke(ExtensionTool tool, ToolPoint press, EditorUndoManager history)
+    public RunningStroke(ExtensionTool tool, ToolShape? shape, ToolPoint press, EditorUndoManager history)
     {
         Tool = tool;
+        Shape = shape;
         Press = _last = press;
         History = history;
         Step = new HeldUndoStep(tool.Tool.Title);
@@ -37,6 +39,9 @@ internal sealed class RunningStroke : ToolStroke
 
     /// <inheritdoc />
     public override ToolPoint Press { get; }
+
+    /// <inheritdoc />
+    public override ToolShape? Shape { get; }
 
     /// <inheritdoc />
     public override CancellationToken CancellationToken => _cancellation.Token;

@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Concurrent;
 using System.Threading.Tasks;
 using TombEditor.Extensions;
 using TombEditor.Modes;
@@ -18,6 +19,9 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="text">The texts of the program, or <see langword="null"/> for the ones of the current language.</param>
 internal sealed class LevelTools(IModeService modes, ILocalizationService? text = null)
 {
+    // More than the sectors of the largest room.
+    private const int MaxPatchSize = 256;
+
     private readonly ILocalizationService _text = text ?? new LocalizationService();
 
     /// <summary>Gets the tools as an extension knows them.</summary>
@@ -34,6 +38,8 @@ internal sealed class LevelTools(IModeService modes, ILocalizationService? text 
 
     private sealed class ExtensionTools(LevelTools tools, string extension) : ILevelTools
     {
+        private readonly ConcurrentDictionary<string, ExtensionTool> _tools = new(StringComparer.Ordinal);
+
         public ExtensionCommand CreateCommand(LevelTool tool)
         {
             ArgumentNullException.ThrowIfNull(tool);
@@ -42,7 +48,12 @@ internal sealed class LevelTools(IModeService modes, ILocalizationService? text 
             if ((tool.Targets & (ToolTargets.Sectors | ToolTargets.Objects)) == ToolTargets.None)
                 throw new ArgumentException($"The tool '{tool.Name}' works on nothing.", nameof(tool));
 
-            var choice = new Choice(tools, new ExtensionTool(extension, tool));
+            CheckShape(tool, tool.Shape);
+
+            var added = new ExtensionTool(extension, tool);
+            var choice = new Choice(tools, added);
+
+            _tools[tool.Name] = added;
 
             return new ExtensionCommand(tool.Name, tool.Title, choice.ChooseAsync)
             {
@@ -51,6 +62,39 @@ internal sealed class LevelTools(IModeService modes, ILocalizationService? text 
                 IsChecked = choice.IsChosen,
                 Unavailable = tools.GetObstacle
             };
+        }
+
+        public void SetShape(string name, ToolShape shape)
+        {
+            ArgumentNullException.ThrowIfNull(name);
+            ArgumentNullException.ThrowIfNull(shape);
+
+            if (!_tools.TryGetValue(name, out ExtensionTool? tool))
+                throw new ArgumentException($"There is no tool '{name}'.", nameof(name));
+
+            CheckShape(tool.Tool, shape);
+            tool.Shape = shape;
+        }
+
+        private static void CheckShape(LevelTool tool, ToolShape? shape)
+        {
+            if (shape is null)
+                return;
+
+            if (tool.Targets != ToolTargets.Sectors)
+                throw new ArgumentException($"The tool '{tool.Name}' has a shape, so it can only work on sectors.", nameof(tool));
+
+            switch (shape)
+            {
+                case SectorPatch when tool.AllRooms:
+                    throw new ArgumentException($"The tool '{tool.Name}' has a patch of sectors, so it can only work in the selected room.", nameof(tool));
+
+                case SectorPatch patch when patch.Width is < 1 or > MaxPatchSize || patch.Length is < 1 or > MaxPatchSize:
+                    throw new ArgumentException($"A patch is 1 to {MaxPatchSize} sectors wide and long.", nameof(shape));
+
+                case FloorBrush brush when !(brush.Radius > 0.0f && float.IsFinite(brush.Radius)):
+                    throw new ArgumentException("The radius of a brush is above 0.", nameof(shape));
+            }
         }
     }
 

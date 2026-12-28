@@ -22,6 +22,9 @@ public sealed record ToolPoint
     /// <summary>Gets the sector along Z.</summary>
     public required int SectorZ { get; init; }
 
+    /// <summary>Gets the sectors under the <see cref="SectorPatch"/> of the tool that lie in the room, or <see langword="null"/> for a tool without one.</summary>
+    public SectorArea? Area { get; init; }
+
     /// <summary>Gets what part of the sector is under the mouse, or <see langword="null"/> when an object is.</summary>
     public ToolSurface? Surface { get; init; }
 

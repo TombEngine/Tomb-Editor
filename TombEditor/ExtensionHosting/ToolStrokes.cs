@@ -79,11 +79,12 @@ internal sealed class ToolStrokes : IDisposable
 
     /// <summary>Begins a stroke. Its work starts at once, or when the one of the stroke before has ended.</summary>
     /// <param name="tool">The tool.</param>
+    /// <param name="shape">The shape of the tool, which the stroke keeps.</param>
     /// <param name="press">What was pressed.</param>
     /// <returns>The stroke, which takes the moves until it is released.</returns>
-    public RunningStroke Begin(ExtensionTool tool, ToolPoint press)
+    public RunningStroke Begin(ExtensionTool tool, ToolShape? shape, ToolPoint press)
     {
-        var stroke = new RunningStroke(tool, press, _history.Value);
+        var stroke = new RunningStroke(tool, shape, press, _history.Value);
 
         _held = stroke;
         _strokes.Add(stroke);

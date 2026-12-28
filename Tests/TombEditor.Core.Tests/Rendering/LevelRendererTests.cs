@@ -569,6 +569,39 @@ public sealed class LevelRendererTests
         AssertNoValidationErrors(device);
     }
 
+    [TestMethod]
+    [DataRow(EditorMode.Geometry)]
+    [DataRow(EditorMode.FaceEdit)]
+    [DataRow(EditorMode.Lighting)]
+    [DataRow(EditorMode.ObjectPlacement)]
+    public void ABrushAndHighlightedSectors_AreShownInEveryMode(EditorMode mode)
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        Room room = level.Rooms[0];
+        Vector3 middle = room.WorldPos + new Vector3(3.5f * Level.SectorSizeUnit, 0, 3.5f * Level.SectorSizeUnit);
+        var colors = new SectorColoringInfo(new ColorScheme { ColorFloor = new Vector4(0.2f, 0.4f, 0.6f, 1) });
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint plain = Sample(default, null);
+
+        Assert.AreNotEqual(plain, Sample(default, 400.0f));
+        Assert.AreNotEqual(plain, Sample(new RectangleInt2(3, 3, 3, 3), null));
+        Assert.AreEqual(plain, Sample(new RectangleInt2(1, 1, 2, 2), 10.0f));
+        AssertNoValidationErrors(device);
+
+        uint Sample(RectangleInt2 highlight, float? radius)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, highlight, default, colors, false, false, false, false, false, false, false,
+                false, false, false, false, mode, 1.0f / 1024.0f,
+                brush: radius is { } size ? (1, new Vector4(middle, size), new Vector4(Vector3.One, 0.25f), -1) : null);
+            byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 14) * 4) & 0xFFFFFF;
+        }
+    }
+
     private static (Level Level, ArcBallCamera Camera, Matrix4x4 Projection) CreateRedFloor()
     {
         var level = Level.CreateSimpleLevel();
