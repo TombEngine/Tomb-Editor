@@ -769,6 +769,9 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What they say after a level was removed from them, or <see langword="null"/> when a removal changes nothing.</summary>
 	public LevelScriptStatus? RemovalStatus { get; set; }
 
+	/// <summary>What a registration fails with, or <see langword="null"/> when it works.</summary>
+	public Exception? RegisterFailure { get; set; }
+
 	public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 	{
 		Calls.Add("status " + levelName);
@@ -780,7 +783,7 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	{
 		Calls.Add("register " + registration.LevelName);
 
-		return Task.CompletedTask;
+		return RegisterFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
 	}
 
 	public Task RenameLevelAsync(string oldName, string newName, CancellationToken cancellationToken = default)
