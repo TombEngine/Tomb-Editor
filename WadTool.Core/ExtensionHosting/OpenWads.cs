@@ -3,6 +3,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using TombLib;
 using TombLib.Extensions;
@@ -78,14 +79,25 @@ public sealed class OpenWads : IOpenWads, IDisposable
     }
 
     /// <inheritdoc />
-    public OpenWad? Get(WadPlace place)
+    public bool IsOpen(WadPlace place)
     {
         WadArea area = WadPlaces.GetArea(place);
-        OpenWad? wad = null;
+        bool isOpen = false;
 
-        _dispatcher.RunOnUiThread(() => wad = _workspace.Get(area) is { } session ? Read(session, _revisions[area]) : null);
+        _dispatcher.RunOnUiThread(() => isOpen = _workspace.Get(area) is not null);
 
-        return wad;
+        return isOpen;
+    }
+
+    /// <inheritdoc />
+    public string? GetFileName(WadPlace place)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+        string? file = null;
+
+        _dispatcher.RunOnUiThread(() => file = _workspace.Get(area) is { } session ? WadDocumentState.Of(session).FileName : null);
+
+        return file;
     }
 
     /// <inheritdoc />
@@ -97,6 +109,14 @@ public sealed class OpenWads : IOpenWads, IDisposable
         _dispatcher.RunOnUiThread(() => revision = _revisions[area]);
 
         return revision;
+    }
+
+    /// <inheritdoc />
+    public Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        return _dispatcher.RunOnUiThreadAsync(() => _workspace.Get(area) is { } session ? Read(session, _revisions[area]) : null, cancellationToken);
     }
 
     /// <summary>
@@ -149,7 +169,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
     {
         WadMeshLightingType[] types = [.. meshes.Select(static mesh => mesh.LightingType).Distinct().Take(2)];
 
-        return types.Length != 1 ? null : types[0] is WadMeshLightingType.VertexColors ? WadLighting.Static : WadLighting.Dynamic;
+        return types.Length != 1 ? null : types[0] is WadMeshLightingType.VertexColors ? WadLighting.VertexColors : WadLighting.Normals;
     }
 
     private void Add(WadSession session, Happened happened)

@@ -1,5 +1,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace TombLib.Workbench.Threading;
 
@@ -42,5 +44,21 @@ public static class UiThreadExtensions
         {
             // The UI thread ended before it came to the action.
         }
+    }
+
+    /// <summary>
+    /// Runs a function on the UI thread without holding up the caller. On the UI thread it runs at once.
+    /// </summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to run the function on the thread of the caller.</param>
+    /// <param name="function">The function.</param>
+    /// <param name="cancellationToken">Cancels a call that waits for the UI thread. One that has begun goes on.</param>
+    /// <returns>The result. The task is canceled when the UI thread has ended.</returns>
+    public static Task<T> RunOnUiThreadAsync<T>(this IUiDispatcher? dispatcher, Func<T> function, CancellationToken cancellationToken)
+    {
+        if (cancellationToken.IsCancellationRequested)
+            return Task.FromCanceled<T>(cancellationToken);
+
+        return dispatcher is null ? Task.FromResult(function()) : dispatcher.InvokeAsync(function, cancellationToken);
     }
 }

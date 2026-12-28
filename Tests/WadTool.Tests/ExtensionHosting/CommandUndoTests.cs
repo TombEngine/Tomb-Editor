@@ -16,6 +16,7 @@ using WadTool.ExtensionHosting;
 using WadTool.Extensions;
 using WadTool.History;
 using WadTool.Tests.Characterization;
+using WadChange = WadTool.Extensions.WadChange;
 
 namespace WadTool.Tests.ExtensionHosting;
 
@@ -58,13 +59,9 @@ public sealed class CommandUndoTests
             string before = work.Dump();
 
             work.Move(5, 40);
-            work.Edit(static edit =>
-            {
-                edit.SetLighting(new WadSlot(WadObjectKind.Static, 40), WadLighting.Dynamic);
-                edit.Delete(new WadSlot(WadObjectKind.Static, 6));
-            });
-            work.Edit(static edit => edit.SetLighting(new WadSlot(WadObjectKind.Moveable, WadFixture.RichMoveableId), WadLighting.Dynamic));
-            work.Edit(static edit => edit.SetLighting(new WadSlot(WadObjectKind.Moveable, WadFixture.RichMoveableId), WadLighting.Static));
+            work.Edit(new SetLighting(new WadSlot(WadObjectKind.Static, 40), WadLighting.Normals), new DeleteObject(new WadSlot(WadObjectKind.Static, 6)));
+            work.Edit(new SetLighting(new WadSlot(WadObjectKind.Moveable, WadFixture.RichMoveableId), WadLighting.Normals));
+            work.Edit(new SetLighting(new WadSlot(WadObjectKind.Moveable, WadFixture.RichMoveableId), WadLighting.VertexColors));
             work.Move(40, 41);
             work.EndCommand();
 
@@ -128,8 +125,8 @@ public sealed class CommandUndoTests
         Run(
             static work =>
             {
-                work.Edit(static edit => edit.Delete(new WadSlot(WadObjectKind.Static, 6)));
-                work.Edit(static edit => edit.Delete(new WadSlot(WadObjectKind.Moveable, 37)));
+                work.Edit(new DeleteObject(new WadSlot(WadObjectKind.Static, 6)));
+                work.Edit(new DeleteObject(new WadSlot(WadObjectKind.Moveable, 37)));
                 Assert.AreEqual("Sort the slots", work.Steps());
 
                 work.Host.RemoveObjects(new WadStaticId(5));
@@ -168,16 +165,16 @@ public sealed class CommandUndoTests
 
     private sealed class Work(WadToolTestHost host, LongCommand command)
     {
-        private readonly WadEdits _edits = ActivatorUtilities.CreateInstance<WadEdits>(host.Provider, ExtensionServiceAccess.Describe("A"));
+        private readonly IWadEdits _edits = host.Provider.GetForExtension<IWadEdits>("A");
         private readonly Task<CommandRunResult> _run = host.Host.RunAsync(new CommandRunRequest("extension.Test.A.Long"));
 
         public WadToolTestHost Host => host;
 
         public void Move(uint from, uint to)
-            => Edit(edit => edit.Move(new WadSlot(WadObjectKind.Static, from), new WadSlot(WadObjectKind.Static, to)));
+            => Edit(new MoveObject(new WadSlot(WadObjectKind.Static, from), new WadSlot(WadObjectKind.Static, to)));
 
-        public void Edit(Action<IWadEdit> change)
-            => command.Do(() => Assert.AreEqual(WadEditOutcomeKind.Done, _edits.Run("Change", change).Kind));
+        public void Edit(params WadChange[] changes)
+            => command.Do(() => Assert.AreEqual(OutcomeKind.Done, _edits.Apply("Change", changes).Kind));
 
         public bool Has(uint number)
             => host.Wads.Destination.Statics.ContainsKey(new WadStaticId(number));

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace WadTool.Extensions;
 
 /// <summary>
-/// A wad as it was when the extension asked for it.
+/// A wad as it was when the extension read it.
 /// </summary>
 public sealed record OpenWad
 {
@@ -14,7 +14,7 @@ public sealed record OpenWad
     public required string Engine { get; init; }
 
     /// <summary>Gets the revision that was read, to compare with <see cref="IOpenWads.GetRevision"/>.</summary>
-    public long Revision { get; init; }
+    public required long Revision { get; init; }
 
     /// <summary>Gets whether the wad has changes that its file does not hold.</summary>
     public required bool HasUnsavedChanges { get; init; }

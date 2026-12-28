@@ -19,11 +19,9 @@ internal static class WadPlaces
     /// <summary>Gets the role of a place.</summary>
     /// <param name="place">The place.</param>
     /// <returns>The role.</returns>
-    /// <exception cref="ArgumentOutOfRangeException">The value is not a place.</exception>
-    public static WadArea GetArea(WadPlace place) => place switch
-    {
-        WadPlace.Destination => WadArea.Destination,
-        WadPlace.Source => WadArea.Source,
-        _ => throw new ArgumentOutOfRangeException(nameof(place), place, "A wad is open in the place of the destination or of the source.")
-    };
+    /// <exception cref="ArgumentException">The value is not a place.</exception>
+    public static WadArea GetArea(WadPlace place)
+        => place == WadPlace.Destination ? WadArea.Destination
+            : place == WadPlace.Source ? WadArea.Source
+            : throw new ArgumentException($"WadTool has no place \"{place.Id}\" for a wad.", nameof(place));
 }

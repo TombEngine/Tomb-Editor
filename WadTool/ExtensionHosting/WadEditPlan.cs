@@ -1,0 +1,231 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using TombLib.Extensions;
+using TombLib.Extensions.GameData;
+using TombLib.Wad;
+using TombLib.WPF.Services.Abstract;
+using WadTool.Extensions;
+using WadTool.Operations;
+
+namespace WadTool.ExtensionHosting;
+
+/// <summary>
+/// Works out what the changes of an edit make of the destination wad. It does so with a list of the objects beside the wad, so a change that is not possible leaves the wad as it is.
+/// </summary>
+/// <remarks>
+/// The changes name the objects by their slots before the edit, so they are taken by kind and not by their order: first the objects leave and move, then the statics change, and the copies come last.
+/// </remarks>
+internal sealed class WadEditPlan
+{
+    private readonly WadContentService _content;
+    private readonly ILocalizationService _text;
+    private readonly Wad2 _wad;
+
+    // The objects after the edit, which are the same instances as in the wad while nothing changes them.
+    private readonly Wad2 _next;
+
+    // Where the objects are that move, or null for those that are deleted.
+    private readonly Dictionary<IWadObjectId, IWadObjectId?> _targets = [];
+
+    // What the changes have done to an object or put into a slot, so that no second change does it again.
+    private readonly HashSet<(Type Change, IWadObjectId Id)> _done = [];
+    private readonly Dictionary<IWadObjectId, WadMeshLightingType> _lighting = [];
+    private readonly List<WadSlot> _copied = [];
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="WadEditPlan"/> class with the changes of an edit.
+    /// </summary>
+    /// <param name="changes">The changes.</param>
+    /// <param name="content">Finds the wads and copies objects.</param>
+    /// <param name="text">The texts of WadTool.</param>
+    /// <exception cref="WadEditRefusedException">A change is not possible.</exception>
+    public WadEditPlan(IReadOnlyList<WadChange> changes, WadContentService content, ILocalizationService text)
+    {
+        _content = content;
+        _text = text;
+        _wad = content.RequireWad(WadArea.Destination);
+        _next = new Wad2 { GameVersion = _wad.GameVersion, Moveables = new(_wad.Moveables), Statics = new(_wad.Statics), SpriteSequences = new(_wad.SpriteSequences), AnimatedTextureSets = _wad.AnimatedTextureSets };
+
+        ForEach<DeleteObject>(changes, (index, change) => SetTarget(index, change.Slot, null));
+        ForEach<MoveObject>(changes, (index, change) => SetTarget(index, change.From, WadSlots.GetId(change.To)));
+
+        foreach (IWadObjectId id in _targets.Keys)
+            _next.Remove(id);
+
+        ForEach<MoveObject>(changes, Move);
+        ForEach<SetStatic>(changes, Change);
+        ForEach<SetLighting>(changes, Light);
+        ForEach<CopyObjects>(changes, Copy);
+    }
+
+    /// <summary>Gets the slots of the copies.</summary>
+    public IReadOnlyList<WadSlot> Copied => _copied;
+
+    /// <summary>Gets the meshes that <see cref="Apply"/> changes in place.</summary>
+    public IReadOnlyList<WadMesh> Lit => WadObjectOperations.GatherObjectMeshes(_next, _lighting.Keys, out _);
+
+    /// <summary>Finds the slot of an object after the edit.</summary>
+    /// <param name="id">The slot before the edit.</param>
+    /// <returns>The slot, or <see langword="null"/> when the object is gone.</returns>
+    public IWadObjectId? Follow(IWadObjectId id)
+        => _targets.TryGetValue(id, out IWadObjectId? target) ? target : id;
+
+    /// <summary>Makes the wad what the edit makes of it. Nobody is told.</summary>
+    public void Apply()
+    {
+        Fill(_wad.Moveables, _next.Moveables);
+        Fill(_wad.Statics, _next.Statics);
+        Fill(_wad.SpriteSequences, _next.SpriteSequences);
+
+        foreach ((IWadObjectId id, WadMeshLightingType lighting) in _lighting)
+            WadObjectOperations.ConvertLighting(_wad, [id], lighting);
+
+        static void Fill<TId, TObject>(SortedList<TId, TObject> objects, SortedList<TId, TObject> next)
+            where TId : notnull
+        {
+            objects.Clear();
+
+            foreach ((TId id, TObject wadObject) in next)
+                objects.Add(id, wadObject);
+        }
+    }
+
+    private static void ForEach<T>(IReadOnlyList<WadChange> changes, Action<int, T> work)
+        where T : WadChange
+    {
+        for (int i = 0; i < changes.Count; i++)
+        {
+            if (changes[i] is T change)
+                work(i, change);
+        }
+    }
+
+    private void SetTarget(int index, WadSlot slot, IWadObjectId? target)
+    {
+        IWadObjectId id = WadSlots.GetId(slot);
+
+        Require(index, id);
+
+        if (target is not null && target.GetType() != id.GetType())
+            throw Refuse(index, "OtherKind", target);
+
+        if (!_targets.TryAdd(id, target))
+            throw Refuse(index, "NamedTwice", id);
+    }
+
+    private void Move(int index, MoveObject change)
+    {
+        IWadObjectId from = WadSlots.GetId(change.From);
+        IWadObjectId to = WadSlots.GetId(change.To);
+
+        if (_next.Contains(to))
+            throw Refuse(index, "Occupied", to);
+
+        // An object that goes to its own slot is not a new one.
+        if (from.Equals(to))
+            WadObjectEdits.Replace(_next, _wad.TryGet(from)!);
+        else
+            _next.Add(to, _wad.TryGet(from)!);
+    }
+
+    private void Change(int index, SetStatic change)
+    {
+        if (WadSlots.GetId(change.Slot) is not WadStaticId id)
+            throw Refuse(index, "OtherKind", WadSlots.GetId(change.Slot));
+
+        WadStaticId target = id;
+
+        if (_wad.Statics.ContainsKey(id))
+            target = (WadStaticId)RequireOnce<SetStatic>(index, id);
+        else if (change.Mesh is null)
+            throw Refuse(index, "NoMesh", id);
+        else if (_next.Contains(id))
+            throw Refuse(index, "Occupied", id);
+
+        if (change.Mesh is null)
+            return;
+
+        if (change.Mesh is not ReadMesh read)
+            throw Refuse(index, "ForeignMesh");
+
+        if (read.PageSize != WadModels.GetPageSize(_wad))
+            throw Refuse(index, "OtherEngine");
+
+        WadStatic? old = _next.Statics.GetValueOrDefault(target);
+        WadStatic replacement = old is not null ? WadObjectEdits.CopyStatic(old) : new WadStatic(target);
+
+        replacement.Mesh = read.Mesh.Clone();
+
+        if (old is null || !change.KeepBoxes)
+            replacement.VisibilityBox = replacement.CollisionBox = replacement.Mesh.CalculateBoundingBox(Matrix4x4.Identity);
+
+        // Another mesh has its own original size.
+        replacement.ScaleNote = null;
+
+        WadObjectEdits.Replace(_next, replacement);
+    }
+
+    private void Light(int index, SetLighting change)
+    {
+        IWadObjectId id = WadSlots.GetId(change.Slot);
+
+        Require(index, id);
+
+        _lighting.Add(RequireOnce<SetLighting>(index, id), change.Lighting switch
+        {
+            WadLighting.Normals => WadMeshLightingType.Normals,
+            WadLighting.VertexColors => WadMeshLightingType.VertexColors,
+            _ => throw new ArgumentException($"WadTool has no lighting {change.Lighting}.")
+        });
+    }
+
+    private void Copy(int index, CopyObjects change)
+    {
+        WadArea area = WadPlaces.GetArea(change.From);
+        CopyRequest[] requests = [.. change.Copies.Select(static copy => new CopyRequest(WadSlots.GetId(copy.From), copy.To is { } to ? WadSlots.GetId(to) : null))];
+        CopyPlan plan;
+
+        try
+        {
+            plan = _content.PlanCopy(area, requests, change.Replace, change.UseShippedLara, _next);
+        }
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException)
+        {
+            throw new WadEditRefusedException(index, exception.Message);
+        }
+
+        // A copy replaces only what the edit leaves alone.
+        if (plan.Replaced.FirstOrDefault(id => IsPlaced(id)) is { } placed)
+            throw Refuse(index, "NamedTwice", placed);
+
+        _content.CopyObjects(area, plan, change.UseShippedLara, _next);
+
+        foreach (CopyPlanItem item in plan.Items)
+        {
+            _done.Add((typeof(CopyObjects), item.To));
+            _copied.Add(WadSlots.GetSlot(item.To));
+        }
+    }
+
+    // Whether a change has put something into the slot, or has changed what is there.
+    private bool IsPlaced(IWadObjectId id)
+        => _targets.ContainsValue(id) || _done.Any(done => done.Id.Equals(id));
+
+    private void Require(int index, IWadObjectId id)
+    {
+        if (!_wad.Contains(id))
+            throw Refuse(index, "NoObject", id);
+    }
+
+    // Gives the slot after the edit of an object to which a change of this kind does something.
+    private IWadObjectId RequireOnce<T>(int index, IWadObjectId id)
+        where T : WadChange
+        => Follow(id) is { } target && _done.Add((typeof(T), target)) ? target : throw Refuse(index, "NamedTwice", id);
+
+    private WadEditRefusedException Refuse(int index, string reason, IWadObjectId? id = null)
+        => new(index, _text.Format("~WadToolCommands.ExtensionEdit" + reason, id?.ToString(_wad.GameVersion) ?? string.Empty));
+}
