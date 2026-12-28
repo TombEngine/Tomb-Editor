@@ -30,12 +30,12 @@ public interface IProjectGame
 	Task<ProjectOutcome> StartAsync(ProjectId project, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Stops the game when TombIDE started it, at the wish of the user or of an extension, and waits until it has ended. A game that is stopped saves nothing.
+	/// Stops the game when this TombIDE started it, at the wish of the user or of an extension, and waits until it has ended. A game that is stopped saves nothing.
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <param name="cancellationToken">Cancels the wait. A game that was told to stop still ends.</param>
 	/// <returns>
-	/// The outcome; it is <see cref="ProjectOutcomeKind.Unchanged"/> when no game runs, and refused for a game that the user started without TombIDE.
+	/// The outcome; it is <see cref="ProjectOutcomeKind.Unchanged"/> when no game runs, and refused for a game that something else started, or TombIDE itself before it was restarted.
 	/// </returns>
 	Task<ProjectOutcome> StopAsync(ProjectId project, CancellationToken cancellationToken = default);
 
