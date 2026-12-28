@@ -3,6 +3,7 @@
 using Cursors = System.Windows.Input.Cursors;
 using System;
 using TombEditor.Documents;
+using TombEditor.Features.ContextMenus;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Selection;
@@ -89,7 +90,7 @@ internal partial class Panel3D
         _brushCursorRoom = null;
 
         if (_currentWpfContextMenu is not null)
-            _currentWpfContextMenu.IsOpen = false;
+            WpfContextMenuHelper.Close(_currentWpfContextMenu);
 
         _currentWpfContextMenu = null;
     }

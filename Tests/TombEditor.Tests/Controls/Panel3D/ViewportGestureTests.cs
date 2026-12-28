@@ -78,10 +78,26 @@ public sealed class ViewportGestureTests
     });
 
     [TestMethod]
-    public void TheViewLetsGoOfALevelThatWasUsedWithEveryGesture() => StaUiThread.Run(static () =>
+    public void TheViewLetsGoOfALevelThatWasUsedWithEveryGesture()
+        => CheckThatTheViewLetsGo(static script =>
+        {
+            script.Run();
+            script.LeaveMenuOpen();
+        });
+
+    // The parts that hand something of the level to Windows or WPF, each alone, so that a failure names the one that keeps the level.
+    [TestMethod]
+    [DataRow("a click")]
+    [DataRow("an object that is dragged out of the view")]
+    [DataRow("a menu that was closed")]
+    [DataRow("a menu that is still open")]
+    public void TheViewLetsGoOfALevelAfter(string use)
+        => CheckThatTheViewLetsGo(script => script.Use(use));
+
+    private static void CheckThatTheViewLetsGo(Action<Script> use) => StaUiThread.Run(() =>
     {
         using var script = new Script();
-        WeakReference closed = UseLevel(script);
+        WeakReference closed = UseLevel(script, use);
 
         script.OpenAnotherLevel();
 
@@ -98,12 +114,11 @@ public sealed class ViewportGestureTests
 
     // No local of the test may hold the level, so this is a call of its own.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static WeakReference UseLevel(Script script)
+    private static WeakReference UseLevel(Script script, Action<Script> use)
     {
         // The rig keeps the first one.
         script.OpenAnotherLevel();
-        script.Run();
-        script.LeaveMenuOpen();
+        use(script);
 
         return new WeakReference(script.Workspace.Level);
     }
@@ -949,6 +964,40 @@ public sealed class ViewportGestureTests
 
             menu.IsOpen = false;
             _menu.SetValue(_panel, null);
+        }
+
+        // Uses the level in one way alone.
+        public void Use(string use)
+        {
+            _log.Begin(use);
+            Workspace.Modes.SwitchMode(EditorMode.Geometry);
+            Use(EditorToolType.Selection);
+            LookAt(_handles.Hall);
+
+            switch (use)
+            {
+                case "a click":
+                    Click(3, 3);
+                    break;
+
+                case "an object that is dragged out of the view":
+                    _panel.ShowOtherObjects = true;
+                    DragOut(_handles.Camera!);
+                    Assert.IsTrue(_log.ToString().Contains("(an object is dragged)", StringComparison.Ordinal));
+                    break;
+
+                case "a menu that was closed":
+                    OpenMenu(At(3, 3), 0);
+                    Assert.IsTrue(_log.ToString().Contains("menu: ", StringComparison.Ordinal));
+                    break;
+
+                case "a menu that is still open":
+                    LeaveMenuOpen();
+                    break;
+
+                default:
+                    throw new ArgumentException(use, nameof(use));
+            }
         }
 
         // As when the next level is opened with a key while the menu of a sector is still the last one.
