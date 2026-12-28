@@ -80,6 +80,29 @@ namespace TombLib.LevelData
             result.Tags = new List<string>(Tags);
             return result;
         }
+
+        /// <summary>Takes over all values of other properties. The tags are a list of its own.</summary>
+        /// <param name="source">The properties to copy.</param>
+        public void CopyFrom(RoomProperties source)
+        {
+            AmbientLight = source.AmbientLight;
+            Type = source.Type;
+            TypeStrength = source.TypeStrength;
+            LightEffect = source.LightEffect;
+            LightEffectStrength = source.LightEffectStrength;
+            LightInterpolationMode = source.LightInterpolationMode;
+            FlagDamage = source.FlagDamage;
+            FlagCold = source.FlagCold;
+            FlagHorizon = source.FlagHorizon;
+            FlagOutside = source.FlagOutside;
+            FlagExcludeFromPathFinding = source.FlagExcludeFromPathFinding;
+            FlagNoLensflare = source.FlagNoLensflare;
+            FlagNoCaustics = source.FlagNoCaustics;
+            Reverberation = source.Reverberation;
+            Locked = source.Locked;
+            Hidden = source.Hidden;
+            Tags = new List<string>(source.Tags);
+        }
     }
 
     public enum RoundingMethod
