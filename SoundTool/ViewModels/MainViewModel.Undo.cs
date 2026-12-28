@@ -150,7 +150,9 @@ public partial class MainViewModel
             for (int index = 0; index < state.Sounds.Count; index++)
             {
                 var target = state.Sounds[index];
-                var sound = Sounds.FirstOrDefault(existing => existing.Id == target.Id);
+
+                // The sounds of an old file can share an id, so the ones that have their place already are left out.
+                var sound = Sounds.Skip(index).FirstOrDefault(existing => existing.Id == target.Id);
 
                 if (sound is null)
                 {
@@ -167,6 +169,12 @@ public partial class MainViewModel
 
                 if (current != index)
                     Sounds.Move(current, index);
+            }
+
+            while (Sounds.Count > state.Sounds.Count)
+            {
+                Unhook(Sounds[^1]);
+                Sounds.RemoveAt(Sounds.Count - 1);
             }
 
             SelectedSound = state.SelectedId is { } id ? Sounds.FirstOrDefault(sound => sound.Id == id) : null;
