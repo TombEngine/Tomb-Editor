@@ -19,9 +19,11 @@ namespace TombEditor.Tests.Controls.Panel3D;
 public sealed class GhostBlockDragTests
 {
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public void TheEndOfADragRenewsTheRoomOfTheGhostBlock(bool isInSelectedRoom) => StaUiThread.Run(() =>
+    [DataRow(true, false)]
+    [DataRow(false, false)]
+    [DataRow(true, true)]
+    [DataRow(false, true)]
+    public void TheEndOfADragRenewsTheRoomOfTheGhostBlock(bool isInSelectedRoom, bool isInterrupted) => StaUiThread.Run(() =>
     {
         const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
@@ -56,7 +58,13 @@ public sealed class GhostBlockDragTests
         }
 
         using (workspace.Hear(Hear))
-            typeof(LevelPanel).GetMethod("OnMouseButtonUpLeft", Hidden)!.Invoke(panel, [new System.Drawing.Point(5, 5)]);
+        {
+            // An interrupted drag is one that loses the focus with the button still down.
+            if (isInterrupted)
+                typeof(LevelPanel).GetMethod("OnPointerCanceled", Hidden)!.Invoke(panel, null);
+            else
+                typeof(LevelPanel).GetMethod("OnMouseButtonUpLeft", Hidden)!.Invoke(panel, [new System.Drawing.Point(5, 5)]);
+        }
 
         CollectionAssert.AreEqual(new[] { room }, renewed);
     });
