@@ -16,7 +16,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </summary>
 /// <remarks>
 /// A face with the invisible texture is left out on purpose and passes, and so does a hidden room, which the compilers do not write. A room without any texture is one finding, so
-/// a level that is not textured yet does not bury the other problems. The face of a portal passes when the other room draws the same surface with a double-sided texture.
+/// a level that is not textured yet does not bury the other problems. A face that added faces cover passes when all of them have textures of their own. The face of a portal passes when the other room draws the same surface with a double-sided texture.
 /// <para>
 /// A level can have a default texture, which each face gets that the geometry adds (<see cref="LevelSettings.DefaultTexture"/>). In a new level it is the white placeholder
 /// (<see cref="PlaceholderTexture"/>), and a face that still has it was never textured; where the default texture is another one, or none, the face got the picture by choice and passes. Another default texture is one that the builder chose, and a face that has it may be meant so: those faces are one
@@ -61,7 +61,7 @@ public sealed class UntexturedCheck : ILevelCheck
         var blank = new List<(VectorInt2 Sector, SectorFace Face)>();
         int textured = 0;
 
-        foreach (SectorFaceIdentity identity in SectorFacesOf(room))
+        foreach (SectorFaceIdentity identity in ShownFacesOf(room))
         {
             TextureArea texture = room.Sectors[identity.Position.X, identity.Position.Y].GetFaceTexture(identity.Face);
 
@@ -93,6 +93,17 @@ public sealed class UntexturedCheck : ILevelCheck
         }
 
         return [.. BySector(untextured, (sector, faces) => Finding(room, sector, faces)), .. BySector(blank, (sector, faces) => BlankFinding(room, sector, faces))];
+    }
+
+    // Added faces can cover a face and have textures of their own, so nothing of its texture is seen.
+    private static IEnumerable<SectorFaceIdentity> ShownFacesOf(Room room)
+    {
+        if (room.Added is not { } added)
+            return SectorFacesOf(room);
+
+        HashSet<FaceId> shownByParts = [.. added.Faces.Where(static face => face.Group.GetTexture(face.Number) == TextureArea.None).Select(static face => face.Plain)];
+
+        return SectorFacesOf(room).Where(identity => new FaceId(identity) is var face && (!added.Covers(face) || shownByParts.Contains(face)));
     }
 
     // The texture of a face is one of its sector.

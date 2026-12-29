@@ -70,6 +70,25 @@ How it is stored is in `docs/tomblib.md`. Rules that follow from it:
 - **Older programs.** Tomb Editor 2.0.2 opens a level with such data only read-only, but its autosave writes backups without the data. WadTool 2.0.2 warns that the wad is of a newer version and saves it without the data when the user
   goes on; Tomb Editor 2.0.2 warns the same when such a wad is added to a level, uses it, and leaves the file as it is. TombIDE 2.0.2 changes the game settings in the levels of a project that it imports or opens, and writes them without the data and without a warning. A file without such data is no different from before.
 
+**Faces of extensions.** An extension of Tomb Editor can give a floor, a ceiling or a wall faces that are only drawn, lit and compiled (`ChangeAddedFaces`, read with `ILevelAddedFaces`), such as rounded ground or stones. Nothing collides with them.
+They belong to the sector (`SectorLooks.AddedFaces`, one `AddedFaceGroup` for each extension and face) and not to the extension: the editor stores them in the `.prj2`, moves, turns, mirrors, resizes and copies them with the sector, and draws and
+builds them without the extension too. `Room.Added` has them as they are drawn now. Rules that follow from it:
+
+- **A corner is a place on the face of the sector and an offset.** So the faces follow when the user moves the corners of the sector. While the sector does not have the face, for example after a diagonal step was removed, the group rests: it is
+  stored and not drawn, and comes back with the face.
+- **The light and the texture come from the face of the sector** where the extension gives nothing else. A corner at the outer edge without an offset has exactly the light of the edge, so a covered floor shows no edge to the next one. A part of a sector that has a
+  texture of its own does not change when the user textures the sector.
+- **Clicks, the texture tools, the sector grid, collision, footsteps, pathfinding and the seam check** know only the face of the sector.
+- **Bent quads** are two triangles, cut from the first to the third corner, in the view and in every engine.
+- **Limits.** A group has 4096 corners and 4096 faces at most. The files of the classic engines count 65,535 vertices, quads and triangles for a room, and much smaller numbers are already too many for the original games, which the build says. A group that no longer fits, or has a
+  corner at a place that the file has no number for, is left out as a whole with a warning, and the faces of the sector that it covers are written instead, so there is no hole. Stay within half a sector around the room: what is farther away can vanish while the
+  room is not in view. `AddedFacesCheck` names such rooms.
+- **Animated textures.** The frames play on the parts of a divided face, but they are dear in the classic engines: every different part is an animation of its own. A floor in 256 parts with an animation of 3 frames takes 6 texture pages and 1,536 texture infos in TR4. A texture that
+  scrolls or plays a video stands still on a part, because the engines move only a whole picture; `AddedFacesCheck` names these too.
+- **Export.** Rooms that are exported as a 3D model have the added faces, without the faces that they cover.
+- **The user** can take them all away with "Remove added faces" in the Rooms menu, which is there while a selected room has some.
+- **Older programs.** Tomb Editor 2.0.2 does not know the faces, so it opens such a level only read-only and without them. A level without added faces is no different from before.
+
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette
 (`PaletteCommands`), the same as in TombIDE. The palette lists the interactive command table (`CommandHandler.Commands`) with the shortcut

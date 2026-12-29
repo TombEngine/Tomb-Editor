@@ -62,10 +62,7 @@ public sealed class AddedFacesCompileTests
             {
                 string at = $"{version}, {name}, {plainRoom.Name}";
 
-                // Two rooms are higher than the numbers of the classic files reach. Their own faces go around the end of the numbers, but added ones are left out.
-                if (version != TRVersion.Game.TombEngine && plainRoom.Drawn.Positions.Any(position => !ClassicRoomGeometryRules.Instance.HasPlace(plainRoom, position)))
-                    continue;
-
+                // Two rooms are higher than the numbers of the classic files reach. Added faces are left out there, and the faces of the sectors that they cover are written.
                 AssertSame(TexturesOf(plainRoom), TexturesOf(coveredRoom), at);
 
                 if (version == TRVersion.Game.TombEngine)
@@ -166,7 +163,7 @@ public sealed class AddedFacesCompileTests
     [DataRow(TRVersion.Game.TR4)]
     [DataRow(TRVersion.Game.TR5)]
     [DataRow(TRVersion.Game.TombEngine)]
-    public void AFaceThatReachesTooFarForTheFile_IsLeftOutWithOneWarning_AndTheOthersStay(TRVersion.Game version)
+    public void AGroupThatReachesTooFarForTheFile_IsLeftOutWithOneWarning_AndWhatItCoversIsWritten(TRVersion.Game version)
     {
         Level level = CompileLevels.Build(static builder => builder.AddRoom("Far", 4, 4), version);
         Room room = level.ExistingRooms.First();
@@ -174,7 +171,11 @@ public sealed class AddedFacesCompileTests
 
         var far = new AddedFaceCorner(Size, Size) { OffsetX = short.MaxValue };
         ImmutableArray<AddedFaceCorner> corners = [.. s_square, far, far with { OffsetX = 0, OffsetY = 500 }];
-        room.Sectors[1, 1].Looks.AddFaces(new AddedFaceGroup("test.far", new AddedFaceTarget(SectorFace.Floor), corners, [new(0, 4, 2), new(3, 4, 2), new(0, 5, 2)]));
+
+        // Where another group covers the same face, the face is not written again.
+        room.Sectors[1, 1].Looks.AddFaces(new AddedFaceGroup("test.far", new AddedFaceTarget(SectorFace.Floor), corners, [new(0, 4, 2), new(3, 4, 2), new(0, 5, 2)]) { CoversFace = true, ExtensionName = "Far" });
+        room.Sectors[2, 2].Looks.AddFaces(new AddedFaceGroup("test.far", new AddedFaceTarget(SectorFace.Floor), corners, [new(0, 4, 2)]) { CoversFace = true, ExtensionName = "Far" });
+        room.Sectors[2, 2].Looks.AddFaces(new AddedFaceGroup("test.near", new AddedFaceTarget(SectorFace.Floor), s_square, [new(0, 1, 2), new(0, 2, 3)]) { CoversFace = true });
         room.BuildGeometry();
 
         bool isTombEngine = version == TRVersion.Game.TombEngine;
@@ -182,16 +183,17 @@ public sealed class AddedFacesCompileTests
         CompiledRooms? rooms = null;
         CompiledLevel compiled = CompiledRooms.Compile(level, made => rooms = made);
 
-        Assert.AreEqual(plain + (isTombEngine ? 3 : 1), FaceCountOf(rooms!, room));
+        Assert.AreEqual(plain + (isTombEngine ? 4 : 1), FaceCountOf(rooms!, room));
 
         // The editor counts by the rules of the classic engines.
         Assert.AreEqual(plain + 1, counted);
 
-        string[] warnings = [.. compiled.Warnings.Where(static warning => warning.Contains("reaches too far", StringComparison.Ordinal))];
-        Assert.AreEqual(isTombEngine ? 0 : 1, warnings.Length);
+        string[] warnings = [.. compiled.Warnings.Where(static warning => warning.Contains("reach too far", StringComparison.Ordinal))];
 
-        if (!isTombEngine)
-            StringAssert.Contains(warnings[0], "sector (1,1) in room Far");
+        CollectionAssert.AreEqual(isTombEngine
+            ? []
+            : new[] { "The faces that 'Far' added to sector (1,1) in room Far reach too far for the level file. They were left out.", "The faces that 'Far' added to sector (2,2) in room Far reach too far for the level file. They were left out." },
+            warnings);
     }
 
     // The faces have the two faults in turn.
@@ -262,9 +264,10 @@ public sealed class AddedFacesCompileTests
         tr_room written = rooms!.Classic(room);
 
         // Where a face with a texture on both sides is two, there are too many quads before there are too many vertices.
-        Assert.IsTrue(int.Max(written.Vertices.Count, written.Quads.Count) is > 65500 and <= ushort.MaxValue, $"{written.Vertices.Count} vertices, {written.Quads.Count} quads");
+        Assert.IsTrue(int.Max(written.Vertices.Count, written.Quads.Count) is > 57000 and <= ushort.MaxValue, $"{written.Vertices.Count} vertices, {written.Quads.Count} quads");
         StringAssert.Contains(compiled.Warnings.Single(static warning => warning.Contains("than the level file can hold", StringComparison.Ordinal)), "faces that extensions added to it were left out");
         AssertWhole(compiled, written, version);
+        AssertNoHoles(written);
     }
 
     [TestMethod]
@@ -275,9 +278,10 @@ public sealed class AddedFacesCompileTests
         CompiledLevel compiled = CompiledRooms.Compile(level, made => rooms = made);
         tr_room written = rooms!.Classic(level.ExistingRooms.First());
 
-        Assert.IsTrue(written.Quads.Count is > 65500 and <= ushort.MaxValue, written.Quads.Count.ToString());
+        Assert.IsTrue(written.Quads.Count is > 57000 and <= ushort.MaxValue, written.Quads.Count.ToString());
         Assert.IsTrue(compiled.Warnings.Any(static warning => warning.Contains("than the level file can hold", StringComparison.Ordinal)));
         AssertWhole(compiled, written, TRVersion.Game.TR4);
+        AssertNoHoles(written);
     }
 
     [TestMethod]
@@ -463,6 +467,29 @@ public sealed class AddedFacesCompileTests
         return room.Level.IsTombEngine ? rooms.TombEngine(room).Polygons.Count : rooms.Classic(room).Quads.Count + rooms.Classic(room).Triangles.Count;
     }
 
+    // The floor of each sector is there once or more, from the grid or from the sector itself.
+    private static void AssertNoHoles(tr_room room)
+    {
+        var areas = new Dictionary<(int X, int Z), int>();
+
+        foreach (tr_face4 quad in room.Quads)
+        {
+            tr_vertex[] corners = [.. quad.Vertices.Select(index => room.Vertices[index].Position)];
+
+            if (corners.Any(static corner => corner.Y != 0))
+                continue;
+
+            int left = corners.Min(static corner => corner.X), front = corners.Min(static corner => corner.Z);
+            areas[(left / Size, front / Size)] = areas.GetValueOrDefault((left / Size, front / Size)) + ((corners.Max(static corner => corner.X) - left) * (corners.Max(static corner => corner.Z) - front));
+        }
+
+        for (int x = 1; x < 19; x++)
+        {
+            for (int z = 1; z < 3; z++)
+                Assert.IsTrue(areas.GetValueOrDefault((x, z)) >= Size * Size, $"({x}, {z}): {areas.GetValueOrDefault((x, z))}");
+        }
+    }
+
     // What the reader of WadTool finds behind the rooms is there only when the sizes of the rooms are right.
     private static void AssertWhole(CompiledLevel compiled, tr_room room, TRVersion.Game version)
     {
@@ -572,7 +599,7 @@ public sealed class AddedFacesCompileTests
         IEnumerable<string> plain = RoomGeometryFaces.Written(room, span, null)
             .Select(face => Line(room.Drawn.CornerCount(face.Face), number => room.Drawn.Positions[room.Drawn.Corner(face.Face, number)], face.FrontTexture, face.BackTexture));
 
-        IEnumerable<string> added = RoomGeometryFaces.WrittenAdded(room, span, TombEngineRoomGeometryRules.Instance, null)
+        IEnumerable<string> added = RoomGeometryFaces.WrittenAdded(room, span, TombEngineRoomGeometryRules.Instance)
             .Select(static face => Line(face.CornerCount, face.PositionOf, face.FrontTexture, face.BackTexture));
 
         return [.. plain.Concat(added).Order(StringComparer.Ordinal)];

@@ -817,7 +817,7 @@ public sealed class AddedFacesAtPortalsTests
         }
 
         public WrittenAddedFace[] WrittenAddedOf(int room)
-            => [.. RoomGeometryFaces.WrittenAdded(_rooms[room], _settings.Engine.Textures.MaxFaceSpan, TombEngineRoomGeometryRules.Instance, null)];
+            => [.. RoomGeometryFaces.WrittenAdded(_rooms[room], _settings.Engine.Textures.MaxFaceSpan, TombEngineRoomGeometryRules.Instance)];
 
         // Faces lie at the same place when a room has no height there. Those are left out.
         public Dictionary<RoomFace, (Vector3 Position, Vector3 Light)[]> PlainFacesOf(int room)

@@ -70,6 +70,30 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
     public int[] GetOrAdd(AddedVertex<TVertex>[] vertices)
         => Array.ConvertAll(vertices, GetOrAdd);
 
+    /// <summary>Counts the vertices that faces would add to the list.</summary>
+    /// <param name="faces">The vertices of each face from <see cref="CreateVertices"/>.</param>
+    /// <returns>The number of vertices that cannot share one in the list.</returns>
+    public int CountNew(IEnumerable<AddedVertex<TVertex>[]> faces)
+    {
+        HashSet<(int, Vector3?, AddedVertexPlace?)> added = [];
+        HashSet<int> plain = [];
+
+        foreach (AddedVertex<TVertex> vertex in faces.SelectMany(static face => face))
+        {
+            if (vertex.IsPlain)
+            {
+                if (!_plainMerger.TryGet(vertex.Vertex, out _))
+                    plain.Add(NumberOf(vertex.Vertex));
+            }
+            else if (KeyOf(vertex) is var key && !_indices.ContainsKey(key))
+            {
+                added.Add(key);
+            }
+        }
+
+        return added.Count + plain.Count;
+    }
+
     /// <summary>Gets what the matching of the light at the portals has to know about the vertices. The list of the room must be complete.</summary>
     /// <returns>The light, or <see langword="null"/> when all vertices are those of the faces of the sectors.</returns>
     public AddedVertexLight<TVertex>? CreateLight()
@@ -156,7 +180,7 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
         if (added.IsPlain)
             return _plainMerger.GetOrAdd(added.Vertex);
 
-        (int, Vector3?, AddedVertexPlace?) key = (NumberOf(added.Vertex), added.Place?.OwnColor, added.Place is { IsOnEdge: true } ? added.Place : null);
+        (int, Vector3?, AddedVertexPlace?) key = KeyOf(added);
 
         if (!_indices.TryGetValue(key, out int index))
         {
@@ -170,6 +194,9 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
 
         return index;
     }
+
+    private (int Number, Vector3? OwnColor, AddedVertexPlace? Edge) KeyOf(AddedVertex<TVertex> added)
+        => (NumberOf(added.Vertex), added.Place?.OwnColor, added.Place is { IsOnEdge: true } ? added.Place : null);
 
     private int NumberOf(TVertex vertex)
     {

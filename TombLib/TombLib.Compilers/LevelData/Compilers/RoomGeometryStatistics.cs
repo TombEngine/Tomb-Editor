@@ -68,23 +68,40 @@ public sealed class RoomGeometryStatistics
 
     private void AddRoomFaces(Room room)
     {
-        foreach (WrittenRoomFace face in RoomGeometryFaces.Written(room, GetMaxTexCoordSpan(room.Level), reporter: null))
+        float maxSpan = GetMaxTexCoordSpan(room.Level);
+
+        foreach (WrittenRoomFace face in RoomGeometryFaces.Written(room, maxSpan, reporter: null))
+            AddRoomFace(face);
+
+        if (room.Added is null)
+            return;
+
+        IReadOnlyList<WrittenAddedGroup> groups = RoomGeometryFaces.WrittenGroups(room, maxSpan, ClassicRoomGeometryRules.Instance, reporter: null);
+        var covered = new CoveredFaces(groups);
+
+        foreach (WrittenAddedGroup group in groups.Where(static group => group.HasPlaces))
         {
-            var copyFace = _hasFaceForEachSide && face.Texture.DoubleSided;
+            covered.Write(group);
 
-            _merger.GetOrAdd(face.Face);
-            _faces++;
-
-            if (copyFace)
-                _faces++;
+            // The compiler adds these faces after the meshes, whose vertices do not join theirs.
+            foreach (WrittenAddedFace face in group.Faces)
+            {
+                _addedFaces.Add(_addedMerger.CreateVertices(face));
+                _faces += _hasFaceForEachSide && face.FrontTexture.DoubleSided ? 2 : 1;
+            }
         }
 
-        // The compiler adds these faces after the meshes, whose vertices do not join theirs.
-        foreach (WrittenAddedFace face in RoomGeometryFaces.WrittenAdded(room, GetMaxTexCoordSpan(room.Level), ClassicRoomGeometryRules.Instance, reporter: null))
+        foreach (RoomFace face in covered.Left)
         {
-            _addedFaces.Add(_addedMerger.CreateVertices(face));
-            _faces += _hasFaceForEachSide && face.FrontTexture.DoubleSided ? 2 : 1;
+            if (RoomGeometryFaces.Find(room, face, maxSpan, reporter: null) is { } written)
+                AddRoomFace(written);
         }
+    }
+
+    private void AddRoomFace(WrittenRoomFace face)
+    {
+        _merger.GetOrAdd(face.Face);
+        _faces += _hasFaceForEachSide && face.Texture.DoubleSided ? 2 : 1;
     }
 
     private void FindMeshes(Room room)

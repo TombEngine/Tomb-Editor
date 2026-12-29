@@ -64,6 +64,7 @@ Tomb Editor - new features:
    and in the list of keyboard shortcuts. They can be put into the toolbar. Extensions can have options of their own and can work with each other.
    They can read the open level and change its rooms, portals, objects, triggers, sectors and textures, which undo takes back like work by hand.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts and colored sectors there.
+   They can add faces without collision to floors, ceilings and walls, such as rounded ground or rubble, which are lit, textured and built into the level. "Remove added faces" in the Rooms menu removes them.
    They can keep data of their own in the level file, such as notes of rooms. It stays in the file when the extension is not there, and a message names the missing extension.
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.

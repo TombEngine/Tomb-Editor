@@ -314,7 +314,7 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
     {
         var known = new HashSet<int>();
 
-        foreach (WrittenAddedFace face in RoomGeometryFaces.WrittenAdded(room, _level.Settings.Engine.Textures.MaxFaceSpan, _rules.Geometry, reporter: null))
+        foreach (WrittenAddedFace face in RoomGeometryFaces.WrittenAdded(room, _level.Settings.Engine.Textures.MaxFaceSpan, _rules.Geometry))
         {
             if (!face.Face.Group.IsLitByRoom)
                 continue;
