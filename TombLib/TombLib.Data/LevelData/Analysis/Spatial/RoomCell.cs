@@ -5,11 +5,12 @@ using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombLib.LevelData.Analysis.Spatial;
 
-/// <summary>One sector of one room: the room, and the sector in the coordinates of the room.</summary>
+/// <summary>One sector of one room: the room, and the sector in the coordinates of the room; and the deck in it, for a place on a bridge or a trapdoor over the sector.</summary>
 /// <param name="Room">The room.</param>
 /// <param name="X">The sector on X, in the room.</param>
 /// <param name="Z">The sector on Z, in the room.</param>
-public readonly record struct RoomCell(Room Room, int X, int Z)
+/// <param name="Deck">The deck whose top is the floor of the place, or <see langword="null"/> for the sector itself (<see cref="LevelSpace.Decks"/>).</param>
+public readonly record struct RoomCell(Room Room, int X, int Z, Deck? Deck = null)
 {
     /// <summary>Gets the sector.</summary>
     public Sector Sector
@@ -23,7 +24,7 @@ public readonly record struct RoomCell(Room Room, int X, int Z)
     public bool IsWater
         => Room.Properties.Type == RoomType.Water;
 
-    /// <summary>Gets the floor that Lara collides with, ghost block included.</summary>
+    /// <summary>Gets the floor of the sector that Lara collides with, ghost block included, whatever deck is over it.</summary>
     public SurfaceShape Floor
         => SurfaceShape.CollisionFloor(Sector);
 
@@ -31,12 +32,12 @@ public readonly record struct RoomCell(Room Room, int X, int Z)
     public SurfaceShape Ceiling
         => SurfaceShape.CollisionCeiling(Sector);
 
-    /// <summary>Gets the height of the floor at a point of the sector, in world units.</summary>
+    /// <summary>Gets the height of the floor of the place at a point of the sector, in world units.</summary>
     /// <param name="u">The fraction on X, 0 to 1.</param>
     /// <param name="v">The fraction on Z, 0 to 1.</param>
     /// <returns>The world height, Y up.</returns>
     public float FloorAt(float u, float v)
-        => Room.Position.Y + Floor.HeightAt(u, v);
+        => Deck?.TopAt(u, v) ?? Room.Position.Y + Floor.HeightAt(u, v);
 
     /// <summary>Gets the height of the ceiling at a point of the sector, in world units.</summary>
     /// <param name="u">The fraction on X, 0 to 1.</param>

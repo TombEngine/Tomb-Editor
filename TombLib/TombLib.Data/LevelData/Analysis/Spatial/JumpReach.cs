@@ -96,6 +96,9 @@ public sealed record JumpResult(
 /// slope that runs up to the target never has. The sectors in between must be open at the height of the take-off, with no floor above it and room for Lara to stand above it.
 /// </para>
 /// <para>
+/// Where decks lie over the target sector, every one of them and the floor below them is a target of its own, and a deck on the way is in the way as a floor or a ceiling is.
+/// </para>
+/// <para>
 /// Under a ceiling that Lara hits as she rises (<see cref="LaraJump.Hits"/>), the jump must also get across by the flight of
 /// <see cref="LaraJump.Running"/>, frame by frame: the ceiling cuts it short.
 /// </para>
@@ -110,9 +113,22 @@ public static class JumpReach
     /// <param name="rules">The movement rules, with the space of the level and the profile.</param>
     /// <param name="takeOff">The place Lara jumps from.</param>
     /// <param name="target">The world sector she jumps to, in sectors on X and Z; not the sector of the take-off.</param>
-    /// <returns>The answer.</returns>
+    /// <returns>The answer: of the floors of the target sector the first one that she gets to, or else the lowest one.</returns>
     /// <exception cref="ArgumentException">The target is the sector of the take-off.</exception>
     public static JumpResult Judge(MovementRules rules, RoomCell takeOff, VectorInt2 target)
+    {
+        IReadOnlyList<JumpResult> jumps = JudgeEach(rules, takeOff, target);
+
+        return jumps.FirstOrDefault(static jump => jump.Outcome != JumpOutcome.CannotReach) ?? jumps[0];
+    }
+
+    /// <summary>Judges a jump from a take-off place toward a world sector, for every floor of the sector: the one of the rooms and the decks over it.</summary>
+    /// <param name="rules">The movement rules, with the space of the level and the profile.</param>
+    /// <param name="takeOff">The place Lara jumps from.</param>
+    /// <param name="target">The world sector she jumps to, in sectors on X and Z; not the sector of the take-off.</param>
+    /// <returns>The answers, the floor of the rooms first; one for a jump that ends before the sector.</returns>
+    /// <exception cref="ArgumentException">The target is the sector of the take-off.</exception>
+    public static IReadOnlyList<JumpResult> JudgeEach(MovementRules rules, RoomCell takeOff, VectorInt2 target)
     {
         VectorInt2 delta = target - takeOff.WorldSector;
 
@@ -120,20 +136,20 @@ public static class JumpReach
             throw new ArgumentException("A jump goes to another sector than the one it starts from.", nameof(target));
 
         IReadOnlyList<Direction> path = Path(delta);
-        JumpResult jump = Judge(rules, takeOff, delta, path);
+        IReadOnlyList<JumpResult> jumps = Judge(rules, takeOff, delta, path);
 
-        if (jump.Target is not null)
-            return jump with { Path = path };
+        if (jumps[0].Target is not null)
+            return jumps;
 
         // At a corner she can pass on either side of it.
         IReadOnlyList<Direction> other = Path(delta, zFirst: true);
 
         if (other.SequenceEqual(path))
-            return jump with { Path = path };
+            return jumps;
 
-        JumpResult around = Judge(rules, takeOff, delta, other);
+        IReadOnlyList<JumpResult> around = Judge(rules, takeOff, delta, other);
 
-        return around.Target is null ? jump with { Path = path } : around with { Path = other };
+        return around[0].Target is null ? jumps : around;
     }
 
     /// <summary>Gets the gap of a jump: the length of the straight line between the middles of the two sectors, without the parts in these sectors.</summary>
@@ -146,7 +162,7 @@ public static class JumpReach
         return MathF.Sqrt(delta.X * delta.X + delta.Y * delta.Y) * (longest - 1) / longest;
     }
 
-    private static JumpResult Judge(MovementRules rules, RoomCell takeOff, VectorInt2 delta, IReadOnlyList<Direction> path)
+    private static IReadOnlyList<JumpResult> Judge(MovementRules rules, RoomCell takeOff, VectorInt2 delta, IReadOnlyList<Direction> path)
     {
         MovementProfile profile = rules.Profile;
         int longest = Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y));
@@ -159,7 +175,7 @@ public static class JumpReach
         float entryV = 0.5f - 0.5f * delta.Y / longest;
 
         float takeOffFloor = takeOff.FloorAt(exitU, exitV);
-        var blocked = new Blocked(takeOff, gap, profile);
+        var blocked = new Blocked(takeOff, gap, profile, path);
 
         if (takeOff.IsWater)
             return blocked.By(JumpObstacle.InWater, null);
@@ -177,7 +193,7 @@ public static class JumpReach
         LevelSpace space = rules.Space;
         float flight = takeOffFloor + 1.0f;
         RoomCell? front = null;
-        RoomCell current = takeOff;
+        RoomCell current = takeOff with { Deck = null };
 
         for (int index = 0; index < path.Count; index++)
         {
@@ -187,7 +203,19 @@ public static class JumpReach
                 return blocked.By(JumpObstacle.Wall, from);
 
             if (index == path.Count - 1)
-                return Land(rules, takeOff, space.Settle(space.Locate(next, entryU, entryV, flight) ?? next), ceilings, takeOffFloor, front, entryU, entryV);
+            {
+                IReadOnlyList<RoomCell> targets = space.SupportsOf(space.Locate(next, entryU, entryV, flight) ?? next);
+
+                if (targets.Count == 1)
+                    return [Land(rules, takeOff, targets[0], ceilings, takeOffFloor, front, entryU, entryV) with { Path = path }];
+
+                // A floor under a deck that lies lower than the take-off is not under her flight.
+                JumpResult[] jumps = [.. targets
+                    .Where(target => rules.HeightsAt(target, new(entryU, entryV)).Ceiling > flight)
+                    .Select(target => Land(rules, takeOff, target, ceilings.Copy(), takeOffFloor, front, entryU, entryV) with { Path = path })];
+
+                return jumps.Length > 0 ? jumps : blocked.By(JumpObstacle.Obstacle, next);
+            }
 
             if (space.Locate(next, 0.5f, 0.5f, flight) is not { } open)
             {
@@ -196,12 +224,15 @@ public static class JumpReach
                 return blocked.By(underFloor ? JumpObstacle.Obstacle : JumpObstacle.LowCeiling, next);
             }
 
-            ColumnSpan column = space.ColumnAt(open, 0.5f, 0.5f);
+            (float floor, float ceiling) = space.OpeningAt(open, 0.5f, 0.5f, flight);
 
-            if (column.Ceiling < takeOffFloor + profile.Headroom)
+            if (floor > flight)
+                return blocked.By(JumpObstacle.Obstacle, open);
+
+            if (ceiling < takeOffFloor + profile.Headroom)
                 return blocked.By(JumpObstacle.LowCeiling, open);
 
-            ceilings.Add(open, column.Ceiling);
+            ceilings.Add(open, ceiling);
             front = open;
             current = open;
         }
@@ -276,11 +307,11 @@ public static class JumpReach
     }
 
     // The floor in front of the target where the line of the jump crosses from there to the target: a slope can be low in its middle and meet the target at the same height.
-    private static float FrontFloor(LevelSpace space, RoomCell target, RoomCell front, float u, float v)
+    private static float FrontFloor(LevelSpace space, RoomCell target, RoomCell front, float u, float v, float flight)
     {
         VectorInt2 offset = target.WorldSector - front.WorldSector;
 
-        return space.ColumnAt(front, Math.Clamp(u + offset.X, 0.0f, 1.0f), Math.Clamp(v + offset.Y, 0.0f, 1.0f)).Floor;
+        return space.OpeningAt(front, Math.Clamp(u + offset.X, 0.0f, 1.0f), Math.Clamp(v + offset.Y, 0.0f, 1.0f), flight).Floor;
     }
 
     private static JumpResult Land(MovementRules rules, RoomCell takeOff, RoomCell target, JumpCeilings ceilings, float takeOffFloor, RoomCell? front, float u, float v)
@@ -309,7 +340,7 @@ public static class JumpReach
         float targetRoom = rules.Clearance(target);
         RoomCell? cutShortAt = null;
 
-        float frontFloor = front is { } before ? FrontFloor(rules.Space, target, before, u, v) : takeOffFloor;
+        float frontFloor = front is { } before ? FrontFloor(rules.Space, target, before, u, v, takeOffFloor + 1.0f) : takeOffFloor;
         RoomCell? frontPlace = front is { } entered ? rules.Space.Settle(entered) : null;
 
         ceilings.Add(target, ceiling);
@@ -352,10 +383,10 @@ public static class JumpReach
     }
 
     // The answer of a jump that ends before its target.
-    private readonly record struct Blocked(RoomCell TakeOff, float Gap, MovementProfile Profile)
+    private readonly record struct Blocked(RoomCell TakeOff, float Gap, MovementProfile Profile, IReadOnlyList<Direction> Path)
     {
-        public JumpResult By(JumpObstacle obstacle, RoomCell? at)
-            => new(TakeOff, null, JumpOutcome.CannotReach, obstacle, Gap, Profile.GrabGap - Gap, 0.0f, 0.0f, false, at);
+        public IReadOnlyList<JumpResult> By(JumpObstacle obstacle, RoomCell? at)
+            => [new(TakeOff, null, JumpOutcome.CannotReach, obstacle, Gap, Profile.GrabGap - Gap, 0.0f, 0.0f, false, at) { Path = Path }];
     }
 
     // The ceilings over the line of a jump, from the take-off to the target, by the offset of each sector from the take-off.
@@ -366,7 +397,7 @@ public static class JumpReach
         private readonly float _takeOffFloor;
         private readonly float _exit;
         private readonly float _length;
-        private readonly Dictionary<VectorInt2, float> _ceilings = [];
+        private readonly Dictionary<VectorInt2, float> _ceilings;
         private RoomCell _lowest;
         private float _lowestCeiling;
 
@@ -379,12 +410,30 @@ public static class JumpReach
             _length = MathF.Sqrt(delta.X * delta.X + delta.Y * delta.Y) * Level.SectorSizeUnit;
             _lowest = takeOff;
             _lowestCeiling = float.MaxValue;
+            _ceilings = [];
             Gap = gap;
 
             Add(takeOff, takeOffCeiling);
         }
 
+        private JumpCeilings(JumpCeilings other)
+        {
+            _start = other._start;
+            _delta = other._delta;
+            _takeOffFloor = other._takeOffFloor;
+            _exit = other._exit;
+            _length = other._length;
+            _lowest = other._lowest;
+            _lowestCeiling = other._lowestCeiling;
+            _ceilings = new(other._ceilings);
+            Gap = other.Gap;
+        }
+
         public float Gap { get; }
+
+        // The same ceilings, to which those of one of several targets can be added.
+        public JumpCeilings Copy()
+            => new(this);
 
         public void Add(RoomCell cell, float ceiling)
         {

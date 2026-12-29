@@ -152,10 +152,11 @@ public sealed class RouteFinder(MovementRules rules)
             if (!isWanted(from + offset))
                 continue;
 
-            JumpResult jump = JumpReach.Judge(rules, place, from + offset);
-
-            if (jump is { Outcome: not JumpOutcome.CannotReach, Hurts: false, Target: { } landing } && !MovementRules.IsDeadly(landing))
-                yield return new RouteStep(new Move(place, landing, Direction.None, MoveKind.Jump, jump.Rise, 0.0f), jump);
+            foreach (JumpResult jump in JumpReach.JudgeEach(rules, place, from + offset))
+            {
+                if (jump is { Outcome: not JumpOutcome.CannotReach, Hurts: false, Target: { } landing } && !MovementRules.IsDeadly(landing))
+                    yield return new RouteStep(new Move(place, landing, Direction.None, MoveKind.Jump, jump.Rise, 0.0f), jump);
+            }
         }
     }
 
