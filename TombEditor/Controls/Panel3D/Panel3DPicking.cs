@@ -101,6 +101,7 @@ namespace TombEditor.Controls.Panel3D
             if (result != null)
                 return result;
 
+            LevelPickCount++;
             var projection = new BillboardProjection(_viewProjection);
 
             // Asked for once: the loop goes over every object of the visible rooms.

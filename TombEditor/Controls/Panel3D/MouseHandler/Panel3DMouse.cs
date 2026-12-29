@@ -171,6 +171,7 @@ namespace TombEditor.Controls.Panel3D
             if (redrawWindow)
             {
                 Invalidate();
+                _isPointedVolumeOld = false; // It was looked for just now.
                 Update(); // Magic fix for gizmo stiffness!
             }
 

@@ -193,6 +193,66 @@ public sealed class ViewportVolumeTests
         });
 
     [TestMethod]
+    public void AMoveAndItsFramesAskTheLevelOnce_HoweverManyOutlinesAreThere()
+        => WithVolumes((stage) =>
+        {
+            stage.LookAt(stage.AddBox(4, 4), 16000.0f);
+            BoxVolumeInstance[] hidden = [.. Enumerable.Range(0, 30).Select(i => stage.AddBox(8, 4, height: -3000.0f - (i * 100.0f)))];
+
+            // The boxes stand behind each other, as the camera sees them.
+            nint covered = stage.OnEdge(hidden[0]);
+            stage.PutBehind(hidden, covered);
+
+            Assert.IsNull(stage.Point(covered));
+            Assert.IsTrue(stage.CountLevelPicks(covered + 1) <= 2, "What hides one place is asked first for the others.");
+
+            BoxVolumeInstance[] seen = [.. Enumerable.Range(0, 30).Select(i => stage.AddBox(8, 8, height: 3000.0f - (i * 20.0f)))];
+            nint edge = stage.OnEdge(seen[0]);
+            stage.PutBehind(seen, edge);
+
+            Assert.AreSame(seen[0], stage.Point(edge));
+            Assert.AreEqual(2, stage.CountLevelPicks(edge + 1), "One for the objects and one for the nearest place.");
+            Assert.AreEqual(0, stage.CountLevelPicks(At(stage.Panel, stage.Room, 2, 8)), "No volume is there.");
+        });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AnOutlineInAnotherRoom_FollowsTheSettingForEveryClick(bool isAllowed)
+    {
+        var opened = new List<ObjectInstance>();
+
+        WithVolumes((stage) =>
+        {
+            Level level = stage.Workspace.Level;
+            stage.Workspace.Settings.SetAsync(ViewportSettings.SelectObjectsInAnyRoom, isAllowed).Wait();
+            stage.Workspace.Settings.SetAsync(ViewportSettings.AnimateCameraOnDoubleClickRoomSwitch, false).Wait();
+
+            var room = new Room(level, 12, 12, Vector3.One, "Other") { Position = new VectorInt3(200, 0, 200) };
+            level.Rooms[Array.FindIndex(level.Rooms, static other => other is null)] = room;
+            room.Rebuild(relight: false);
+
+            var box = new BoxVolumeInstance { Size = new Vector3(2048.0f), Position = new Vector3(6000.0f, 1500.0f, 6000.0f) };
+            _ = room.AddObject(level, box);
+            stage.Panel.ShowAllRooms = true;
+            stage.LookAt(box, 12000.0f);
+
+            nint edge = stage.OnEdge(box);
+
+            Assert.AreEqual(isAllowed, stage.Point(edge) == box, "The outline lights up.");
+            Assert.AreEqual(isAllowed, stage.PickForMenu(edge) == box, "A right click takes it.");
+
+            Send(stage.Panel, LeftDown, 1, edge);
+            Send(stage.Panel, LeftUp, 0, edge);
+            Send(stage.Panel, LeftDoubleClick, 1, edge);
+            Send(stage.Panel, LeftUp, 0, edge);
+
+            Assert.AreEqual(isAllowed ? 1 : 0, opened.Count);
+            Assert.AreEqual(!isAllowed, stage.Workspace.Selection.Room == room, "Without the volume the double click goes to the room.");
+        }, (instance, _) => opened.Add(instance));
+    }
+
+    [TestMethod]
     public void AMoveFarFromEveryVolumeAllocatesNothing()
         => WithVolumes((stage) =>
         {
@@ -436,6 +496,41 @@ public sealed class ViewportVolumeTests
 
             Assert.IsTrue(place - At(Panel, box.WorldPosition) > 14, "The icon is larger than the small one.");
             return place;
+        }
+
+        // Moves volumes along the line of sight, so that all have an edge at the same pixel.
+        public void PutBehind(BoxVolumeInstance[] boxes, nint place)
+        {
+            Vector3 eye = Panel.Camera.GetPosition();
+            Vector3 first = MiddleOfEdge(boxes[0]);
+            Vector3 way = Vector3.Normalize(first - eye);
+
+            for (int i = 1; i < boxes.Length; i++)
+            {
+                boxes[i].Position += first + (way * i * 40.0f) - MiddleOfEdge(boxes[i]);
+                Assert.IsTrue(Math.Abs(OnEdge(boxes[i]) - place) <= 1);
+            }
+        }
+
+        // The picks of a move and of two frames that follow.
+        public int CountLevelPicks(nint place)
+        {
+            int before = Panel.LevelPickCount;
+
+            Move(place);
+            _ = Scene;
+            _ = Scene;
+
+            return Panel.LevelPickCount - before;
+        }
+
+        // What a right click takes for its menu.
+        public ObjectInstance? PickForMenu(nint place)
+        {
+            var location = new System.Drawing.Point((int)(place & 0xFFFF), (int)(place >> 16));
+            object? picked = typeof(LevelPanel).GetMethod("PickForClick", Fields)!.Invoke(Panel, [location, true, false]);
+
+            return picked?.GetType().GetProperty("ObjectInstance")?.GetValue(picked) as ObjectInstance;
         }
 
         public int CountFrames(params nint[] places)

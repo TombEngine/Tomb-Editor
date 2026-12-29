@@ -73,7 +73,8 @@ internal partial class Panel3D
         EditorMode mode = _modes.Mode;
 
         // The camera, the selection or the tool can be other ones than at the last move of the pointer.
-        _pointedVolume = FindPointedVolume();
+        if (_isPointedVolumeOld)
+            UpdatePointedVolume();
 
         return new RenderScene(
             level: _document.Value.Level,
