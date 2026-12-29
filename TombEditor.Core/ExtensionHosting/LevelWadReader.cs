@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Extensions;
@@ -50,9 +51,13 @@ public sealed class LevelWadReader
     {
         MeshCount = moveable.Bones.Count,
         PolygonCount = moveable.Bones.Sum(static bone => bone.Mesh?.Polys.Count ?? 0) + (moveable.Skin?.Polys.Count ?? 0),
-        Animations = [.. moveable.Animations.Select(static animation => new WadAnimationInfo(animation.Name ?? string.Empty, animation.GetRealNumberOfFrames(), animation.StateId))],
+        Animations = [.. moveable.Animations.Select(static animation => new WadAnimationInfo(animation.Name ?? string.Empty, CountPlayedFrames(animation), animation.StateId))],
         LuaProperties = ReadProperties(new MoveableInstance { WadObjectId = moveable.Id }, settings)
     });
+
+    // The compilers write the end frame of the animation, or the last frame that its key frames give when that is earlier.
+    private static int CountPlayedFrames(WadAnimation animation)
+        => Math.Min(animation.EndFrame + 1, animation.GetRealNumberOfFrames());
 
     private static IEnumerable<LevelWadObject> ReadStatics(LevelSettings settings) => settings.WadGetAllStatics().Values.Select(wadStatic => Create(wadStatic, settings) with
     {
