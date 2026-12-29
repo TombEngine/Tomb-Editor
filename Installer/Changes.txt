@@ -2,15 +2,27 @@ Version 3.0
 ===========
 
 Highlights:
- * Changed all tools to a new user interface with dark and light themes, new icons, and panels that can be pulled into their own windows.
- * Changed the 3D views to a new renderer, which uses Vulkan, with DirectX 11 and OpenGL as other choices.
- * Added undo to far more actions in Tomb Editor and WadTool, and added undo and redo to SoundTool.
+ * Added undo for almost everything: deleting, merging and splitting rooms, portals, event sets, pasted rooms and level settings, and most work in WadTool. SoundTool has undo and redo too.
+ * Added lighting as in the game to the 3D view: smooth light at portals, room lights on objects, fog bulbs and distance fog.
+ * Added animated textures that play in the 3D view.
+ * Added "Draw seam cracks", which marks each spot where light or gaps can show between walls, and the height at which a split closes it.
+ * Added a "Check level" command and a list of problems: missing objects, broken triggers, sounds that nothing plays. A double click takes you there.
+ * Improved building and opening large levels, which are much faster now.
+ * Added extensions: anyone can add their own commands and tools to all four programs.
+ * Added sector selections of any shape, also of only one half of a split sector.
+ * Added separate heights for the two halves of diagonal steps, and ghost blocks on diagonal walls.
+ * Added a handle on each side of box volumes, to resize them right in the 3D view.
+ * Added teeth spikes that stand in the 3D view as in the game, by their OCB.
+ * Added a round trip for animations in WadTool: export whole models with their animations to glTF, FBX or Collada, change them in a program such as Blender, and import them from glTF.
+ * Added resizing of whole models in WadTool, with joints, animations, boxes and lights, and a live preview.
+ * Changed TombIDE completely: several open projects, a new start page, and a script editor that shows errors while you type.
+ * Changed TR4 and TRNG scripts to be built by a built-in compiler, without DOSBox.
+ * Changed all tools to a new look, with dark and light themes, VS Code themes, and panels that can be pulled into their own windows.
+ * Added "Pop out 3D view" and "Pop out 2D map", for example for a second monitor.
  * Added a command palette (Ctrl+Shift+P) to Tomb Editor, to find and run any command by its name.
- * Added sector selections of any shape, and selections of one half of a diagonally split sector.
- * Added separate heights for the two halves of a diagonally split floor or ceiling.
- * Changed TombIDE completely, with several open projects, a new start page and a new script editor.
+ * Changed the 3D views to a new renderer, which uses Vulkan, with DirectX 11 and OpenGL as other choices.
  * Added TRNG Community Edition as a game engine.
- * Added a new installer and an update check. Updates download only what has changed.
+ * Fixed about 150 faults, among them wall splits and textures that got lost when a level was saved.
 
 Please note:
  * Levels, wads and projects that you worked on with version 3.0 are for version 3.0 only. Older versions cannot open them, or lose parts of them. Work in a team? Then update together.
