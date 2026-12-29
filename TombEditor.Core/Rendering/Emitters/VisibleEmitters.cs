@@ -38,7 +38,7 @@ internal sealed class VisibleEmitters
     private readonly List<Emitter> _emitters = [];
 
     /// <summary>Finds the emitters of a frame.</summary>
-    /// <param name="rooms">The visible rooms.</param>
+    /// <param name="rooms">The rooms that the view shows. An emitter outside of the view can blow into it.</param>
     /// <param name="rules">The rules of the engine.</param>
     /// <param name="viewProjection">The matrix of the camera.</param>
     /// <param name="eye">The place of the camera.</param>

@@ -312,7 +312,12 @@ public sealed class LevelRenderer : IDisposable
     /// </summary>
     public TimeSpan? NextAnimationChange { get; private set; }
 
-    public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms)
+    /// <summary>Draws a frame of the level.</summary>
+    /// <param name="cl">The commands of the frame.</param>
+    /// <param name="scene">The scene.</param>
+    /// <param name="visibleRooms">The rooms that the camera sees, the farthest one first.</param>
+    /// <param name="shownRooms">The rooms that the settings of the view show, whether the camera sees them or not. Without them, flames and smoke of the visible rooms alone are drawn.</param>
+    public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms, ReadOnlySpan<Room> shownRooms = default)
     {
         NextAnimationChange = null;
         _sprites?.ClearDisplayedSprites();
@@ -467,9 +472,12 @@ public sealed class LevelRenderer : IDisposable
             foreach (var (mesh, firstInstance) in _drawnRooms)
                 DrawRoom(cl, mesh, mesh.CutoutEnd, mesh.VertexCount, firstInstance);
 
+            // It lies on the floor, and a flame in front of it has to keep its light.
+            _enemyReach?.Render(cl, scene, visibleRooms);
+
             // The solid faces hide what is behind them, and the see-through faces in front of a flame get brighter as if it were nearer.
             if (scene.ShowFlamesAndSmoke && _emitters is not null)
-                SetNextAnimationChange(_emitters.Draw(cl, scene, visibleRooms, _atlas!));
+                SetNextAnimationChange(_emitters.Draw(cl, scene, shownRooms.IsEmpty ? visibleRooms : shownRooms, _atlas!));
 
             // Service objects (lights / cameras / sinks / sounds / memos / placeholders).
             // Billboards are alpha-blended + depth-tested so they read on top of
@@ -491,8 +499,6 @@ public sealed class LevelRenderer : IDisposable
             }
 
             var ghosts = CollectionsMarshal.AsSpan(_visibleGhosts);
-
-            _enemyReach?.Render(cl, scene, visibleRooms);
 
             // Editor overlay - room / object bounding boxes, volumes, ghost blocks,
             // flyby paths, height line. Depth-tested so it sits naturally in the

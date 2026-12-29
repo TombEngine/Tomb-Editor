@@ -37,7 +37,7 @@ internal partial class Panel3D
 
         TimeSpan? animationTime = AnimateTexturesAndEffects ? _viewAnimation.Time : null;
 
-        _levelRenderer.RenderFrame(commands, CreateScene(BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms);
+        _levelRenderer.RenderFrame(commands, CreateScene(BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms, _visibility.CollectedRooms);
         _viewAnimation.Schedule(_levelRenderer.NextAnimationChange);
 
         if (_levelRenderer.HasUnfinishedLight)

@@ -75,7 +75,7 @@ internal sealed class EmitterRenderer : IDisposable
     /// <summary>Draws the emitters of a frame, whose sprites are in the atlas (<see cref="Prepare"/>).</summary>
     /// <param name="commands">The commands of the frame.</param>
     /// <param name="scene">The scene.</param>
-    /// <param name="rooms">The visible rooms.</param>
+    /// <param name="rooms">The rooms that the view shows. An emitter outside of the view can blow into it.</param>
     /// <param name="atlas">The atlas of the level.</param>
     /// <returns>The time (<see cref="RenderScene.AnimationTime"/>) of the next picture, or <see langword="null"/> when nothing moves. An emitter that shows nothing for a while still has a next picture.</returns>
     public TimeSpan? Draw(ICommandList commands, in RenderScene scene, ReadOnlySpan<Room> rooms, TextureAtlas atlas)
