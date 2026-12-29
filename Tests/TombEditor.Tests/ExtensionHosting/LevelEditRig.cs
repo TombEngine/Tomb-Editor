@@ -8,6 +8,7 @@ using TombEditor.Extensions;
 using TombEditor.Tests.Characterization.EngineAnswers;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.WPF;
@@ -109,12 +110,24 @@ internal sealed class LevelEditRig : IDisposable
     public LevelEditOutcome Apply(params LevelChange[] changes)
         => Apply(new LevelEdit("Tidy up", changes));
 
-    /// <summary>Applies an edit, which ends at once on the thread of the test.</summary>
+    /// <summary>Applies an edit, which ends at once on the thread of the test. A trial of it before says the same and changes nothing.</summary>
     public LevelEditOutcome Apply(LevelEdit edit)
     {
+        string before = Save();
+        var undoBefore = Workspace.Undo.Bridge.NewestUndoStep;
+        LevelEditOutcome trial = Edits.CheckAsync(edit).Result;
+
+        Assert.AreEqual(before, Save(), "A trial changed the level.");
+        Assert.AreSame(undoBefore, Workspace.Undo.Bridge.NewestUndoStep);
+        Assert.AreEqual(Extension.Revision, trial.Revision);
+
         Task<LevelEditOutcome> task = Edits.ApplyAsync(edit);
 
         Assert.IsTrue(task.IsCompletedSuccessfully);
+
+        // An edit that fails while it is made has passed its checks.
+        if (task.Result.Refusal != RefusalKind.Failed)
+            Assert.AreEqual((task.Result.Kind, task.Result.Refusal, task.Result.Reason, task.Result.RefusedChange), (trial.Kind, trial.Refusal, trial.Reason, trial.RefusedChange), "The trial.");
 
         return task.Result;
     }

@@ -234,6 +234,11 @@ public sealed record TombLib.Extensions.SwitchOption : ExtensionOption<bool>
 public sealed record TombLib.Extensions.TextOption : ExtensionOption<string>
     public TextOption(string Name, string Title, string Default = "")
 
+public sealed record TombLib.Extensions.UndoStep
+    public UndoStep(string Title, bool IsOwn)
+    public bool IsOwn { get; init; }
+    public string Title { get; init; }
+
 public enum TombLib.Extensions.WadObjectKind : int
     Moveable = 0
     Static = 1

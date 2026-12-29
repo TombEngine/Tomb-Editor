@@ -109,6 +109,13 @@ public sealed class WadHistory : IDisposable
     public static async ValueTask<UndoResult> UndoAsync(UndoHistory history, CancellationToken cancellationToken)
         => MarkWhenRefused(history, await history.UndoAsync(cancellationToken));
 
+    /// <summary>Undoes the newest step for the extension that made it, and no other step. A refusal marks the wad unsaved, as <see cref="UndoAsync"/> does.</summary>
+    /// <param name="author">The id of the extension.</param>
+    /// <param name="cancellationToken">The token of the run.</param>
+    /// <returns>What the history did.</returns>
+    internal async ValueTask<UndoResult> UndoOwnAsync(string author, CancellationToken cancellationToken = default)
+        => MarkWhenRefused(History, await History.UndoIfAuthorAsync(author, cancellationToken));
+
     /// <summary>Does the newest undone step again. A refusal marks the wad unsaved, as <see cref="UndoAsync"/> does.</summary>
     /// <param name="history">The history that the command acts on, which is the one of the wad.</param>
     /// <param name="cancellationToken">The token of the run.</param>
@@ -152,9 +159,10 @@ public sealed class WadHistory : IDisposable
     /// What the change is a part of, such as one run of a command that goes on while the user works, or <see langword="null"/>. The change joins the newest step when that has the same owner and
     /// nothing else came after it: no other step, no undo or redo, and no save.
     /// </param>
+    /// <param name="author">The id of the extension that makes the change, or <see langword="null"/> for the user. Changes of two authors do not become one step.</param>
     /// <returns><see langword="true"/> when a step was recorded or joined; <see langword="false"/> when the wad is as it was before.</returns>
     public bool RunWhole(
-        string description, Action operation, Action announce, IEnumerable<WadMesh>? meshes = null, WadMeshParts parts = WadMeshParts.None, object? owner = null)
+        string description, Action operation, Action announce, IEnumerable<WadMesh>? meshes = null, WadMeshParts parts = WadMeshParts.None, object? owner = null, string? author = null)
     {
         using var change = new WadChange(this, _session.Wad, description, meshes, parts);
 
@@ -169,7 +177,7 @@ public sealed class WadHistory : IDisposable
             throw;
         }
 
-        return change.Commit(announce, owner);
+        return change.Commit(announce, owner, author);
     }
 
     /// <summary>Records the step of an editor that changed the animated texture sets in place. The history is free for other changes while the editor runs.</summary>
@@ -247,9 +255,10 @@ public sealed class WadHistory : IDisposable
         => _recording--;
 
     // The history lets the newest step take the entry over (WadChangeEntry.TryMerge), but not across an undo, a redo, a barrier or a save.
-    internal void Record(WadChangeEntry entry, object? owner = null)
+    internal void Record(WadChangeEntry entry, object? owner = null, string? author = null)
     {
         entry.Owner = owner;
+        entry.Author = author;
         History.Record(entry);
     }
 

@@ -538,6 +538,55 @@ public class SoundToolCatalogExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AGroupIsOneStep_AndTheExtensionUndoesOnlyItsOwnNewestOne()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            ISoundEdits edits = host.Provider.GetForExtension<ISoundEdits>();
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+
+            Fill(host);
+
+            string before = Save(host, folder, "before.xml");
+            int steps = history.UndoDescriptions.Count;
+            var pause = new TaskCompletionSource();
+            var second = new TaskCompletionSource();
+            SoundEditOutcome? late = null;
+
+            Task group = edits.RunGroupAsync("Import the list", async () =>
+            {
+                Assert.AreEqual(OutcomeKind.Done, Apply(host, new DeleteSound(1)).Kind);
+                await pause.Task;
+                Assert.AreEqual(OutcomeKind.Done, Apply(host, new DeleteSound(2)).Kind);
+                await second.Task;
+                late = Apply(host, new DeleteSound(3));
+            });
+
+            pause.SetResult();
+            Assert.AreEqual((steps + 1, new UndoStep("Import the list", true)), (history.UndoDescriptions.Count, Read()[0]));
+            Assert.AreEqual(RefusalKind.NotPossible, host.Provider.GetForExtension<ISoundEdits>("Other").UndoOwnAsync().Result.Refusal);
+            Assert.AreEqual(OutcomeKind.Done, edits.UndoOwnAsync().Result.Kind);
+            Assert.AreEqual(before, Save(host, folder, "after.xml"));
+
+            SoundEditOutcome refused = edits.UndoOwnAsync().Result;
+
+            Assert.AreEqual((RefusalKind.NotPossible, "The newest undo step was not made by this extension."), (refused.Refusal, refused.Reason));
+            Assert.AreEqual((steps, false), (history.UndoDescriptions.Count, Read()[0].IsOwn));
+
+            // The same sounds in another file.
+            host.ViewModel.Open(Path.Combine(folder.Path, "before.xml"));
+            second.SetResult();
+            Assert.IsTrue(group.IsCompletedSuccessfully);
+            Assert.AreEqual((RefusalKind.NothingOpen, "The catalog that these changes belong to is not open any more."), (late!.Refusal, late.Reason));
+            Assert.AreEqual((4, 0), (host.ViewModel.Sounds.Count, Read().Count));
+
+            IReadOnlyList<UndoStep> Read()
+                => edits.ReadUndoStepsAsync().Result;
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void AnEditForAnotherCatalogOrWhileAWindowWaitsIsRefused_AndOneCanBeCancelled()
         => StaUiThread.Run(static () =>
         {
@@ -875,8 +924,20 @@ public class SoundToolCatalogExtensionTests
         host.ViewModel.CreateSound(4, "FOUR");
     }
 
+    // A trial of the edit before says the same.
     private static SoundEditOutcome Apply(SoundToolTestHost host, params SoundChange[] changes)
-        => host.Provider.GetForExtension<ISoundEdits>().ApplyAsync(new SoundEdit("Rework", changes)).GetAwaiter().GetResult();
+    {
+        ISoundEdits edits = host.Provider.GetForExtension<ISoundEdits>();
+        var edit = new SoundEdit("Rework", changes);
+        SoundEditOutcome trial = edits.CheckAsync(edit).GetAwaiter().GetResult();
+        SoundEditOutcome outcome = edits.ApplyAsync(edit).GetAwaiter().GetResult();
+
+        // An edit that fails while it is made has passed its checks.
+        if (outcome.Refusal != RefusalKind.Failed)
+            Assert.AreEqual((outcome.Kind, outcome.Refusal, outcome.Reason, outcome.RefusedChange), (trial.Kind, trial.Refusal, trial.Reason, trial.RefusedChange), "The trial.");
+
+        return outcome;
+    }
 
     private static string Save(SoundToolTestHost host, ExtensionFolder folder, string name)
     {

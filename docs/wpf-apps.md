@@ -58,6 +58,10 @@ An extension that runs a command of the program gets a `CommandOutcome` that say
 it returns a `CommandEnd`, and `EndRun` ends the run with it. That is silent, because the command has told the user already. In Tomb Editor a body of the command table can also return `false`, and
 `InteractiveCommandRunner` then takes the message that the body gave the user (`INotificationService.Refuse`, or one of the type Error) as the reason.
 A command that can run without asking the user takes values from an extension: the program registers them with `AddProgramCommandValues`, and they arrive as the arguments of the command.
+Edits outside of a command are one undo step when the extension makes them in `RunGroupAsync` of the edit service. The group is an `ExtensionRun` like that of a command, so an edit joins the newest step as
+long as nothing came between: nothing holds the history or the user up while the work waits, and what the user does meanwhile stays a step of its own and splits the group. The group belongs to the file that
+was open when it began. Every step has the id of its extension as its author (`null` for the user); steps of two authors never merge, and what an extension changes in the run of another one belongs to the step of that run. `UndoOwnAsync` undoes the newest step only when the asking extension
+is its author. `CheckAsync` goes through the same checks as the edit and stops before the step, so a new check belongs in the plan of the edit and not in what carries it out.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
 `ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so

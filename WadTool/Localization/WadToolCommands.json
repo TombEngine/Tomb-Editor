@@ -70,6 +70,8 @@
   "ExtensionEditRunning": "Another change of the destination wad is running.",
   "ExtensionEditWindowOpen": "Close the window that is open over the main window of WadTool first.",
   "ExtensionEditWadChanged": "The wad has changed since the extension read it.",
+  "ExtensionEditOtherWad": "The wad that these changes belong to is not open any more.",
+  "ExtensionEditNotOwnStep": "The newest undo step was not made by this extension.",
   "ExtensionEditFailed": "The edit failed, and the wad stays as it was: {0}",
   "ExtensionEditNoObject": "The wad has no object in the slot {0}.",
   "ExtensionEditNamedTwice": "Two changes do the same to the object in the slot {0}, or one deletes it and the other needs it.",

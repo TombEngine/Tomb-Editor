@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 
 namespace TombLib.Extensions.Hosting;
 
@@ -20,15 +21,16 @@ public sealed class ExtensionRuns
     /// Begins a run. The async method that calls this belongs to it from here on, with everything that it calls.
     /// </summary>
     /// <param name="commandTitle">The title of the command that runs.</param>
+    /// <param name="extensionId">The id of the extension that has the command, or <see langword="null"/>.</param>
     /// <param name="owner">What the program runs it for (<see cref="ExtensionRun.Owner"/>), or <see langword="null"/>.</param>
     /// <returns>The run, which ends when it is disposed.</returns>
     /// <remarks>A command that is run by something that may only read may only read too.</remarks>
-    public ExtensionRun BeginCommand(string commandTitle, object? owner = null)
+    public ExtensionRun BeginCommand(string commandTitle, string? extensionId = null, object? owner = null)
     {
         // The dots of a title announce a window, which is nothing for a list of steps.
         string title = commandTitle.TrimEnd('.', '\u2026').Trim();
 
-        return Begin(new(title.Length > 0 ? title : commandTitle, isReadOnly: Current is { IsReadOnly: true }, Current, owner));
+        return Begin(new(title.Length > 0 ? title : commandTitle, isReadOnly: Current is { IsReadOnly: true }, Current, extensionId, owner));
     }
 
     /// <summary>
@@ -38,6 +40,32 @@ public sealed class ExtensionRuns
     /// <returns>The run, which ends when it is disposed.</returns>
     public ExtensionRun BeginReadOnly(string title)
         => Begin(new(title, isReadOnly: true, Current));
+
+    /// <summary>
+    /// Runs work of an extension whose edits are one undo step together, as those of a command are. Inside a run, such as one of a command, the work belongs to that one, and to its step.
+    /// </summary>
+    /// <param name="title">The title of the step.</param>
+    /// <param name="extensionId">The id of the extension.</param>
+    /// <param name="file">What stands for the open file, which is the only one that the group can change, or <see langword="null"/> when none is open.</param>
+    /// <param name="work">The work. What it leaves behind when it ends is in no group.</param>
+    /// <returns>A task that ends as the work does.</returns>
+    /// <exception cref="ArgumentException">There is no title.</exception>
+    public async Task RunGroupAsync(string title, string extensionId, object? file, Func<Task> work)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(title);
+        ArgumentNullException.ThrowIfNull(work);
+
+        if (Current is not null)
+        {
+            await work();
+            return;
+        }
+
+        // The extension can keep the work for ever, and must not keep a closed file with it.
+        using ExtensionRun group = Begin(new(title, isReadOnly: false, extensionId: extensionId, file: new WeakReference<object>(file!)));
+
+        await work();
+    }
 
     /// <summary>
     /// Calls something that belongs to no run, such as another extension that hears of a change.

@@ -70,6 +70,22 @@ internal static class ObjectValues
             source.SoundId = sound;
     }
 
+    /// <summary>Tells whether two objects of the same kind show the same values, but for the Lua name.</summary>
+    /// <param name="first">The first object.</param>
+    /// <param name="second">The second object.</param>
+    /// <returns><see langword="true"/> when all are the same.</returns>
+    public static bool AreSame(PositionBasedObjectInstance first, PositionBasedObjectInstance second)
+        => (first as IRotateableY)?.RotationY == (second as IRotateableY)?.RotationY
+            && (first as IRotateableYX)?.RotationX == (second as IRotateableYX)?.RotationX
+            && (first as IRotateableYXRoll)?.Roll == (second as IRotateableYXRoll)?.Roll
+            && (first as IScaleable)?.Scale == (second as IScaleable)?.Scale
+            && (first as ISizeable)?.Size == (second as ISizeable)?.Size
+            && (first as IColorable)?.Color == (second as IColorable)?.Color
+            && LevelReader.GetSlot(first) == LevelReader.GetSlot(second)
+            && (first as ItemInstance)?.Ocb == (second as ItemInstance)?.Ocb
+            && (first as MemoInstance)?.Text == (second as MemoInstance)?.Text
+            && (first as SoundSourceInstance)?.SoundId == (second as SoundSourceInstance)?.SoundId;
+
     private static void WriteSlot(WadSlot slot, PositionBasedObjectInstance instance)
     {
         IWadObjectId id = WadSlots.GetId(slot);

@@ -47,6 +47,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddScoped<TriggerEditSteps>();
         services.TryAddScoped<RoomEditSteps>();
         services.TryAddScoped<LevelEditCheck>();
+        services.TryAddScoped<LevelEditPreview>();
         services.TryAddScoped<LevelEditSteps>();
         services.TryAddSingleton<ToolStrokes>();
         services.TryAddSingleton<LevelTools>();

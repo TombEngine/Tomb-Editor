@@ -135,7 +135,8 @@ public class WadToolCommandTests
                 "StepResizeModel", "StepEditAnimatedTextures",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
                 "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures",
-                "ExtensionEditRunning", "ExtensionEditWindowOpen", "ExtensionEditWadChanged", "ExtensionEditFailed", "ExtensionEditNoObject", "ExtensionEditNamedTwice", "ExtensionEditOccupied",
+                "ExtensionEditRunning", "ExtensionEditWindowOpen", "ExtensionEditWadChanged", "ExtensionEditOtherWad", "ExtensionEditNotOwnStep", "ExtensionEditFailed",
+                "ExtensionEditNoObject", "ExtensionEditNamedTwice", "ExtensionEditOccupied",
                 "ExtensionEditOtherKind", "ExtensionEditNoMesh", "ExtensionEditForeignMesh", "ExtensionEditOtherEngine", "ExtensionEditNoSource", "ExtensionEditOwnDataTwice", "ValuePath"
             ];
 

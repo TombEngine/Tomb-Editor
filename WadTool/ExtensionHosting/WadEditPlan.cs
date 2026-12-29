@@ -72,6 +72,13 @@ internal sealed class WadEditPlan
     /// <summary>Gets the meshes that <see cref="Apply"/> changes in place.</summary>
     public IReadOnlyList<WadMesh> Lit => WadObjectOperations.GatherObjectMeshes(_next, _lighting.Keys, out _);
 
+    /// <summary>Tells whether <see cref="Apply"/> would change the wad.</summary>
+    /// <returns><see langword="false"/> when the wad is already what the edit makes of it.</returns>
+    public bool IsChange()
+        => !AreSame(_wad.Moveables, _next.Moveables) || !AreSame(_wad.Statics, _next.Statics) || !AreSame(_wad.SpriteSequences, _next.SpriteSequences)
+            || _wad.ExtensionParts != _next.ExtensionParts
+            || _lighting.Any(change => WadObjectOperations.GatherObjectMeshes(_next, [change.Key], out _).Any(mesh => mesh.LightingType != change.Value));
+
     /// <summary>Finds the slot of an object after the edit.</summary>
     /// <param name="id">The slot before the edit.</param>
     /// <returns>The slot, or <see langword="null"/> when the object is gone.</returns>
@@ -98,6 +105,11 @@ internal sealed class WadEditPlan
                 objects.Add(id, wadObject);
         }
     }
+
+    private static bool AreSame<TId, TObject>(SortedList<TId, TObject> objects, SortedList<TId, TObject> next)
+        where TId : notnull
+        where TObject : class
+        => objects.Count == next.Count && objects.All(pair => next.TryGetValue(pair.Key, out TObject? other) && ReferenceEquals(other, pair.Value));
 
     private static void ForEach<T>(IReadOnlyList<WadChange> changes, Action<int, T> work)
         where T : WadChange

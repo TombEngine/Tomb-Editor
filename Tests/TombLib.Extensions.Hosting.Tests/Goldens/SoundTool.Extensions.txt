@@ -50,6 +50,10 @@ public interface SoundTool.Extensions.ISampleFiles
 
 public interface SoundTool.Extensions.ISoundEdits
     Task<SoundEditOutcome> ApplyAsync(SoundEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<SoundEditOutcome> CheckAsync(SoundEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<UndoStep>> ReadUndoStepsAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task RunGroupAsync(string title, Func<Task> work)
+    Task<SoundEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface SoundTool.Extensions.ISoundSelection
     event Func<SoundSelectionNotice, Task> Changed

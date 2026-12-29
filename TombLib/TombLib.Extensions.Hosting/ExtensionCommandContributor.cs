@@ -65,7 +65,7 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
 
         try
         {
-            using ExtensionRun? mark = runs?.BeginCommand(entry.Command.Title);
+            using ExtensionRun? mark = runs?.BeginCommand(entry.Command.Title, entry.Extension.Manifest.Id);
 
             await dispatcher.CallWithNormalPriority(() => entry.Command.RunAsync(run));
 

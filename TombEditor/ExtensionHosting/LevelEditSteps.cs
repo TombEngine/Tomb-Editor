@@ -38,8 +38,9 @@ internal sealed class LevelEditSteps(
     /// <param name="title">The name of the step.</param>
     /// <param name="plan">The changes.</param>
     /// <param name="owner">What the edit is a part of, whose edits are one step as long as nothing else comes between them, or <see langword="null"/>.</param>
+    /// <param name="author">The id of the extension that makes the edit, or <see langword="null"/>.</param>
     /// <returns><see langword="true"/> when the level changed.</returns>
-    public bool Run(string title, LevelEditPlan plan, object? owner = null)
+    public bool Run(string title, LevelEditPlan plan, object? owner = null, string? author = null)
         => history.RunWhole(title, () =>
         {
             HashSet<Room> unlit = [];
@@ -71,7 +72,7 @@ internal sealed class LevelEditSteps(
                 lighting.UpdateRooms(unlit);
 
             FindDeleted(before, plan);
-        }, owner);
+        }, owner, author);
 
     private void Change(ExtensionParts? parts)
     {
@@ -232,7 +233,7 @@ internal sealed class LevelEditSteps(
 
         foreach (RoomChangePlan change in rooms)
         {
-            if (change is { Name: null, Tags: null, IsLocked: null, FlipMap: null, Settings: null })
+            if (change.IsEmpty)
                 continue;
 
             changed.Add(change.Room);

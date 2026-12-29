@@ -31,6 +31,10 @@ public interface WadTool.Extensions.IOwnWadData
 
 public interface WadTool.Extensions.IWadEdits
     Task<WadEditOutcome> ApplyAsync(WadEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadEditOutcome> CheckAsync(WadEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<UndoStep>> ReadUndoStepsAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task RunGroupAsync(string title, Func<Task> work)
+    Task<WadEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface WadTool.Extensions.IWadMesh
     string Name { get; }

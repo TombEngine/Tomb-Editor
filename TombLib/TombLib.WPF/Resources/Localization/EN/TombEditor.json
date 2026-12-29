@@ -1543,6 +1543,8 @@
     },
     "LevelEdits": {
         "NoLevel": "No level is open.",
+        "GroupOfOtherLevel": "The level that these changes belong to is not open any more.",
+        "NotOwnStep": "The newest undo step was not made by this extension.",
         "BeforeBuild": "The level cannot be changed by the work before a build.",
         "WindowOpen": "Close the window that is open over the main window first.",
         "CommandRunning": "Another command is still running: {0}",

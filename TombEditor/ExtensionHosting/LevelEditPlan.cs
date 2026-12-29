@@ -79,7 +79,11 @@ internal sealed record ObjectAdditionPlan(PositionBasedObjectInstance Instance, 
 /// <param name="IsLocked">Whether the room is locked, or <see langword="null"/> when that stays.</param>
 /// <param name="FlipMap">The number of the flipmap of the room and its flip room, or <see langword="null"/> when it stays.</param>
 /// <param name="Settings">The settings to write, or <see langword="null"/> when they stay.</param>
-internal sealed record RoomChangePlan(Room Room, string? Name, List<string>? Tags, bool? IsLocked, short? FlipMap, RoomSettings? Settings);
+internal sealed record RoomChangePlan(Room Room, string? Name, List<string>? Tags, bool? IsLocked, short? FlipMap, RoomSettings? Settings)
+{
+    /// <summary>Gets a value indicating whether the room stays as it is.</summary>
+    public bool IsEmpty => this is { Name: null, Tags: null, IsLocked: null, FlipMap: null, Settings: null };
+}
 
 /// <summary>A change of a sector.</summary>
 /// <param name="Room">The room.</param>
