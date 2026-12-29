@@ -29,6 +29,8 @@ internal sealed class TrprojFile
 
 	public required List<TrprojLevel?>? Levels { get; init; }
 
+	public List<TrprojExtensionData?>? ExtensionData { get; init; }
+
 	/// <summary>
 	/// The shape of a document in a file.
 	/// </summary>
@@ -42,7 +44,12 @@ internal sealed class TrprojFile
 		PluginsFolder = document.PluginsFolder,
 		DefaultLanguage = document.DefaultLanguage,
 		Languages = [.. document.Languages],
-		Levels = [.. document.Levels.Select(static level => new TrprojLevel { Name = level.Name, Folder = level.Folder, StartupFile = level.StartupFile })]
+		Levels = [.. document.Levels.Select(static level => new TrprojLevel { Name = level.Name, Folder = level.Folder, StartupFile = level.StartupFile })],
+
+		// A project without such data has the file that it always had.
+		ExtensionData = document.ExtensionData.Count == 0
+			? null
+			: [.. document.ExtensionData.Select(static data => new TrprojExtensionData { Id = data.Id, Name = data.Name, Version = data.Version, Data = data.Base64 })]
 	};
 
 	/// <summary>
@@ -68,6 +75,16 @@ internal sealed class TrprojFile
 		if (languages.Length != Languages.Count)
 			return null;
 
+		var extensionData = new List<ProjectExtensionData>();
+
+		foreach (TrprojExtensionData? data in ExtensionData ?? [])
+		{
+			if (data?.Id is not { } id || data.Name is not { } name || data.Data is not { } content || data.Version != decimal.Truncate(data.Version) || data.Version is < int.MinValue or > int.MaxValue)
+				return null;
+
+			extensionData.Add(new(id, name, (int)data.Version, content));
+		}
+
 		return new()
 		{
 			Name = Name,
@@ -77,7 +94,8 @@ internal sealed class TrprojFile
 			PluginsFolder = PluginsFolder,
 			DefaultLanguage = DefaultLanguage,
 			Languages = languages,
-			Levels = levels
+			Levels = levels,
+			ExtensionData = extensionData
 		};
 	}
 }
@@ -92,4 +110,19 @@ internal sealed class TrprojLevel
 	public required string? Folder { get; init; }
 
 	public string? StartupFile { get; init; }
+}
+
+/// <summary>
+/// The JSON shape of what an extension keeps in a <c>.trproj</c> file.
+/// </summary>
+internal sealed class TrprojExtensionData
+{
+	public required string? Id { get; init; }
+
+	public required string? Name { get; init; }
+
+	// A decimal for the same reason as the format version.
+	public required decimal Version { get; init; }
+
+	public required string? Data { get; init; }
 }

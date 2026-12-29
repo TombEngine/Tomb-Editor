@@ -6,6 +6,8 @@ using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests.Composition;
 
@@ -26,6 +28,7 @@ public sealed class SessionServiceRegistrationTests
 
         services.AddSingleton<IMessenger>(messenger);
         services.AddSingleton(settings);
+        services.AddSingleton<ILocalizationService>(new LocalizationService());
         services.AddTombEditorState();
 
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });

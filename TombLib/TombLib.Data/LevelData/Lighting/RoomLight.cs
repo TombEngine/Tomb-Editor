@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,6 +18,9 @@ public sealed class RoomLight(RoomFaces faces)
     private const int MinSharedLightSamples = 20_000;
 
     private LitRoomState? _litState;
+
+    // The light that was calculated for a room that waits for its light, until that light is old.
+    private WaitingLight? _waitingLight;
 
     /// <summary>
     /// Gets the number of vertices whose light the last <see cref="Relight"/> calculated. In a large room the others keep their light when nothing that reaches them changed.
@@ -50,7 +54,32 @@ public sealed class RoomLight(RoomFaces faces)
         RelitVertexCount = CalculateLight(room, lights, highQuality, kept, light);
         StoreColors(light, faces.ColorSpan);
         _litState = state;
+        _waitingLight = null;
     }
+
+    /// <summary>
+    /// Gets the baked colors of the vertices of the faces of a room that waits for its light (<see cref="Room.PendingRelight"/>), as <see cref="Relight"/> would store them, without changing the faces.
+    /// They are kept until the light of the room is called outdated again or stored.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="highQuality">Whether the light is one of high quality.</param>
+    /// <returns>The colors, one for each vertex.</returns>
+    public IReadOnlyList<Vector3> GetWaitingColors(Room room, bool highQuality)
+    {
+        if (_waitingLight is { } known && known.IsHighQuality == highQuality)
+            return known.Colors;
+
+        var colors = new Vector3[faces.Positions.Count];
+
+        CalculateVertexColors(room, highQuality, colors);
+        _waitingLight = new WaitingLight(highQuality, colors);
+
+        return colors;
+    }
+
+    /// <summary>Forgets the colors of <see cref="GetWaitingColors"/>, because something that they depend on changed.</summary>
+    internal void ForgetWaitingColors()
+        => _waitingLight = null;
 
     /// <summary>
     /// Calculates the baked colors of the vertices of the faces, as <see cref="Relight"/> stores them, into a span with one color per vertex,
@@ -143,4 +172,6 @@ public sealed class RoomLight(RoomFaces faces)
                 colors[vertexIndex] = averageColor;
         }
     }
+
+    private sealed record WaitingLight(bool IsHighQuality, Vector3[] Colors);
 }

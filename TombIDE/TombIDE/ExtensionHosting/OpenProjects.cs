@@ -38,23 +38,23 @@ internal sealed class OpenProjects : IOpenProjects
 
 		var watch = new ProjectWatch(shell, dispatcher);
 
-		watch.Opened += project => notices.Raise(Opened, handler => handler(project));
-		watch.Changed += project => notices.Raise(Changed, handler => handler(project));
-		watch.Closed += id => notices.Raise(Closed, handler => handler(id));
-		watch.FrontChanged += () => notices.Raise(FrontChanged, static handler => handler());
+		watch.Opened += project => notices.Raise(Opened, new ProjectNotice(project));
+		watch.Changed += project => notices.Raise(Changed, new ProjectNotice(project));
+		watch.Closed += project => notices.Raise(Closed, new ProjectNotice(project));
+		watch.FrontChanged += () => notices.Raise(FrontChanged, new FrontProjectNotice(Front));
 	}
 
 	/// <inheritdoc/>
-	public event Action<GameProject>? Opened;
+	public event Func<ProjectNotice, Task>? Opened;
 
 	/// <inheritdoc/>
-	public event Action<GameProject>? Changed;
+	public event Func<ProjectNotice, Task>? Changed;
 
 	/// <inheritdoc/>
-	public event Action<ProjectId>? Closed;
+	public event Func<ProjectNotice, Task>? Closed;
 
 	/// <inheritdoc/>
-	public event Action? FrontChanged;
+	public event Func<FrontProjectNotice, Task>? FrontChanged;
 
 	/// <inheritdoc/>
 	public GameProject? Front => _shell.ActiveSession is { } session ? ProjectCopies.Copy(session.Session) : null;

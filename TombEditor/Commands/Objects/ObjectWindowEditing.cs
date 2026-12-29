@@ -24,34 +24,42 @@ internal sealed class ObjectWindowEditing(ILevelDocument document, EditorUndoMan
     /// <typeparam name="TViewModel">The view model of the window, which writes to the object when it is accepted and takes back what was tried out when it is not.</typeparam>
     /// <param name="instance">The object, of a kind that <see cref="ObjectStateCaptures.OfWindow"/> knows.</param>
     /// <param name="owner">The owner of the window.</param>
-    public void Edit<TViewModel>(ObjectInstance instance, IWindowOwner? owner) where TViewModel : DialogViewModel
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Edit<TViewModel>(ObjectInstance instance, IWindowOwner? owner) where TViewModel : DialogViewModel
         => Edit(instance, windows.Create<TViewModel>(instance), owner);
 
     /// <summary>Shows the window of an object and records what it changed.</summary>
     /// <param name="instance">The object, of a kind that <see cref="ObjectStateCaptures.OfWindow"/> knows.</param>
     /// <param name="viewModel">The view model of the window.</param>
     /// <param name="owner">The owner of the window.</param>
-    public void Edit(ObjectInstance instance, DialogViewModel viewModel, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Edit(ObjectInstance instance, DialogViewModel viewModel, IWindowOwner? owner)
         => Edit(instance, viewModel, () => windows.Show(viewModel, owner));
 
     /// <summary>Shows the window of an imported geometry, which edits the list of the geometries of the level too, and records what it changed.</summary>
     /// <param name="instance">The object.</param>
     /// <param name="settings">The settings of the level.</param>
     /// <param name="owner">The owner of the window.</param>
-    public void EditGeometry(ImportedGeometryInstance instance, LevelSettings settings, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool EditGeometry(ImportedGeometryInstance instance, LevelSettings settings, IWindowOwner? owner)
     {
         ImportedGeometryWindowViewModel viewModel = windows.Create<ImportedGeometryWindowViewModel>(instance, settings);
 
-        Edit(instance, viewModel, () => windows.Show(viewModel, owner), () => viewModel.NewLevelSettings);
+        return Edit(instance, viewModel, () => windows.Show(viewModel, owner), () => viewModel.NewLevelSettings);
     }
 
     /// <summary>Shows the window of a portal, which pushes its undo step itself.</summary>
     /// <param name="portal">The portal.</param>
     /// <param name="owner">The owner of the window.</param>
-    public void EditPortal(PortalInstance portal, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool EditPortal(PortalInstance portal, IWindowOwner? owner)
     {
-        if (windows.Show(windows.Create<PortalWindowViewModel>(portal), owner))
-            document.AnnounceObjectChange(portal, ObjectChangeType.Change);
+        if (!windows.Show(windows.Create<PortalWindowViewModel>(portal), owner))
+            return false;
+
+        document.AnnounceObjectChange(portal, ObjectChangeType.Change);
+
+        return true;
     }
 
     /// <summary>Edits an object with a view model.</summary>
@@ -59,7 +67,8 @@ internal sealed class ObjectWindowEditing(ILevelDocument document, EditorUndoMan
     /// <param name="viewModel">The view model.</param>
     /// <param name="show">Shows the window and returns when it is closed.</param>
     /// <param name="newSettings">Gives the level settings that an accepted window applies with the object, or <see langword="null"/>.</param>
-    public void Edit(ObjectInstance instance, DialogViewModel viewModel, Action show, Func<LevelSettings>? newSettings = null)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Edit(ObjectInstance instance, DialogViewModel viewModel, Action show, Func<LevelSettings>? newSettings = null)
     {
         Func<ObjectState> capture = ObjectStateCaptures.OfWindow(instance) ?? throw new ArgumentException("The object has no window that is edited here.", nameof(instance));
         var before = new ObjectStateUndoInstance(history, instance, capture);
@@ -67,7 +76,7 @@ internal sealed class ObjectWindowEditing(ILevelDocument document, EditorUndoMan
         show();
 
         if (viewModel.DialogResult is not true)
-            return;
+            return false;
 
         bool changed = before.HasChanged();
 
@@ -78,5 +87,7 @@ internal sealed class ObjectWindowEditing(ILevelDocument document, EditorUndoMan
 
         if (changed)
             document.AnnounceObjectChange(instance, ObjectChangeType.Change);
+
+        return true;
     }
 }

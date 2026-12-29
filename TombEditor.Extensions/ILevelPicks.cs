@@ -1,21 +1,23 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Threading.Tasks;
 using TombLib.Extensions;
 
 namespace TombEditor.Extensions;
 
 /// <summary>
 /// What the user has picked for the next work in the open level: the texture to paint with, and the items to place. It can be used on any thread.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <remarks>The events are raised on the UI thread, shortly after the change. Several changes in a row can be one notice, and another level brings its own picks.</remarks>
 public interface ILevelPicks
 {
     /// <summary>Raised after another texture was picked.</summary>
-    event Action TextureChanged;
+    event Func<LevelPicksNotice, Task> TextureChanged;
 
     /// <summary>Raised after other items were picked.</summary>
-    event Action ItemsChanged;
+    event Func<LevelPicksNotice, Task> ItemsChanged;
 
     /// <summary>Gets the picked texture, or <see langword="null"/> for none.</summary>
     PickedTexture? Texture { get; }
@@ -39,6 +41,11 @@ public interface ILevelPicks
     /// <exception cref="InvalidOperationException">No level is open.</exception>
     void PickItems(IReadOnlyList<PickedItem> items);
 }
+
+/// <summary>
+/// Tells that the user picked something else. The picks have it by then.
+/// </summary>
+public sealed record LevelPicksNotice;
 
 /// <summary>
 /// A part of a texture file, as faces get it.

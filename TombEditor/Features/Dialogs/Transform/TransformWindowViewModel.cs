@@ -209,6 +209,7 @@ internal partial class TransformWindowViewModel : DialogViewModel
         else if (LitRooms.Of(_instance).Any())
         {
             _lightingUpdatePending = true;
+            ForgetWaitingLight();
         }
 
         _document.AnnounceObjectChange(_instance, ObjectChangeType.Change);
@@ -259,7 +260,12 @@ internal partial class TransformWindowViewModel : DialogViewModel
         if (!HasTransformChangedFromBackup())
             _lightingUpdatePending = false;
         else if (_lightingUpdatePending)
+        {
             _lighting.UpdateRooms(LitRooms.Of(_instance).OfType<Room>());
+
+            // The light that was read after the last number is the old one: a room that was lit kept it until now.
+            _document.AnnounceObjectChange(_instance, ObjectChangeType.Change);
+        }
 
         _lightingUpdatePending = false;
 
@@ -306,11 +312,23 @@ internal partial class TransformWindowViewModel : DialogViewModel
 
         if (changed && _modes.ShouldRelight())
             _lighting.UpdateRooms(LitRooms.Of(_instance).OfType<Room>());
+        else if (changed)
+            ForgetWaitingLight();
 
         _lightingUpdatePending = false;
         _dataRestored = true;
 
         if (changed)
             _document.AnnounceObjectChange(_instance, ObjectChangeType.Change);
+    }
+
+    // A room that waits for its light keeps the one that was read of it, which is old now. A room that is lit is only called outdated by OK, so a cancel leaves it lit.
+    private void ForgetWaitingLight()
+    {
+        foreach (Room room in LitRooms.Of(_instance))
+        {
+            if (room.PendingRelight)
+                room.InvalidateLighting();
+        }
     }
 }

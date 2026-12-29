@@ -30,8 +30,8 @@ public class WholeClicksCheckTests
 
         Assert.AreSame(snow.Room, findings[0].Room);
         Assert.AreEqual(LevelFindingSeverity.Warning, findings[0].Severity);
-        StringAssert.Contains(findings[0].Message, "3 sectors");
-        StringAssert.Contains(findings[0].Message, "(1, 1), (2, 1), (4, 4)");
+        StringAssert.Contains(findings[0].Message.ToString(), "3 sectors");
+        CollectionAssert.AreEqual(new[] { new VectorInt2(1, 1), new VectorInt2(2, 1), new VectorInt2(4, 4) }, findings[0].Places.Select(static place => place.Sector).ToArray());
     }
 
     [TestMethod]
@@ -44,7 +44,7 @@ public class WholeClicksCheckTests
 
         room.Room.Position = new VectorInt3(0, 128, 0);
 
-        StringAssert.Contains(new WholeClicksCheck().Run(builder.Level).Single().Message, "y 128");
+        StringAssert.Contains(new WholeClicksCheck().Run(builder.Level).Single().Message.ToString(), "at the height 128");
     }
 
     [TestMethod]
@@ -61,7 +61,7 @@ public class WholeClicksCheckTests
 
         sector.Floor.XnZn = 100;
 
-        StringAssert.Contains(new WholeClicksCheck().Run(builder.Level).Single().Message, "(2, 2)");
+        StringAssert.Contains(new WholeClicksCheck().Run(builder.Level).Single().Message.ToString(), "(2, 2)");
     }
 
     [TestMethod]

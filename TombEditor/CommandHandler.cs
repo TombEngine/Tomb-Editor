@@ -91,7 +91,7 @@ namespace TombEditor
                 // Surface the existing window if one is already open instead of stacking duplicates.
                 applyRoomProperties: InteractiveCommandTable.Body<ToolWindows>(static (windows, args) => windows.ShowOrActivate<RoomPropertiesWindowViewModel>(System.Windows.Application.Current?.MainWindow)),
                 cropRoom: InteractiveCommandTable.Body<RoomCropDialog>(static (dialog, args) => dialog.CropSelected(args.Window)),
-                selectRoomsByTags: InteractiveCommandTable.Body<RoomTagsDialog>(static (dialog, args) => dialog.Select(args.Window)));
+                selectRoomsByTags: InteractiveCommandTable.Body<RoomTagsDialog>(static (dialog, args) => dialog.Select(args.Window, args.Values.Tags, args.Values.AllTags)));
 
             LevelFileInteractiveCommands.AddTo(table);
 

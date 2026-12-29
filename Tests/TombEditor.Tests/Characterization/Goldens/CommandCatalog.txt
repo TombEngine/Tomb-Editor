@@ -1,4 +1,4 @@
-commands: 353
+commands: 355
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -38,6 +38,7 @@ BuildAndPlayPreview | File | Build level and play in preview mode | -
 BuildLevel | File | Build level | Shift+F5[116]
 CancelAnyAction | General | Cancel any action | Escape[27]
 ChangeTextureSelectionTileSize | Textures | Change texture selection tile size | -
+CheckLevel | File | Check level | -
 ClearAllTexturesInLevel | Textures | Clear all textures in level | -
 ClearAllTexturesInRoom | Textures | Clear all textures in room | -
 ConvertCeilingToQuads | Geometry | Convert ceiling to quads | -
@@ -307,6 +308,7 @@ ShowFogBulbs | View | Show fog bulbs | -
 ShowImportedGeometryBrowser | Windows | Show imported geometry browser | -
 ShowItemBrowser | Windows | Show item browser | -
 ShowItemProperties | Windows | Show item properties | -
+ShowLevelProblems | Windows | Show level problems | -
 ShowLighting | Windows | Show lighting | -
 ShowObjectList | Windows | Show object list | -
 ShowPalette | Windows | Show palette | -
@@ -387,6 +389,7 @@ File > Import TRLE level... [ImportPrj]
 File > Convert level to TombEngine... [ConvertLevelToTombEngine]
 File > Build level and play [BuildAndPlay]
 File > Build level [BuildLevel]
+File > Check level [CheckLevel]
 File > Quit editor [QuitEditor]
 Edit > Undo [Undo]
 Edit > Redo [Redo]
@@ -531,6 +534,7 @@ Window > Content Browser [ShowContentBrowser]
 Window > Triggers [ShowTriggerList]
 Window > Lighting [ShowLighting]
 Window > Palette [ShowPalette]
+Window > Level Problems [ShowLevelProblems]
 Window > Texturing [ShowTexturePanel]
 Window > Objects in Room [ShowObjectList]
 Window > Item Properties [ShowItemProperties]
@@ -612,3 +616,4 @@ Features/DockableViews/RoomOptionsPanel/RoomOptionsViewModel.cs: AddNewRoom, Cro
 Features/DockableViews/SectorOptionsPanel/SectorOptionsViewModel.cs: AddGhostBlocksToSelection, AddPortal, SetBeetleCheckpoint, SetBox, SetCeiling, SetClimbNegativeX, SetClimbNegativeZ, SetClimbPositiveX, SetClimbPositiveZ, SetDeath, SetDiagonalCeilingStep, SetDiagonalFloorStep, SetDiagonalWall, SetFloor, SetMonkeyswing, SetNotWalkable, SetTriggerTriggerer, SetWall, ToggleForceFloorSolid
 Features/DockableViews/TexturePanel/TexturePanelViewModel.cs: AddTexture, EditAnimationRanges, MirrorTexture, RotateTexture, SetTextureDoubleSided
 Features/DockableViews/TriggerList/TriggerListViewModel.cs: AddTrigger
+Features/LevelProblems/LevelProblemsViewModel.cs: CheckLevel

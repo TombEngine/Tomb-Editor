@@ -53,6 +53,7 @@
   selected rooms [Room 1] object nothing sectors <3, 3> to <9, 9> action none
 == item group in a game without them
   Message Info: Item grouping is not supported in current game version.
+  returns False
   selected rooms [Room 1] object nothing sectors none action none
 == item group of the selected items
   Message Info: Itemgroup copied into clipboard.

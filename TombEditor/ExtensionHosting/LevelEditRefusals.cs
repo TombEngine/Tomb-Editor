@@ -15,6 +15,9 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="text">The texts of the program, or <see langword="null"/> for the ones of the current language.</param>
 internal sealed class LevelEditRefusals(ILocalizationService? text = null)
 {
+    // Far beyond every level, and small enough for the heights to be added up and to be exact as the coordinates of a vertex.
+    private const int MaxHeight = 1 << 20;
+
     private readonly ILocalizationService _text = text ?? new LocalizationService();
 
     /// <summary>Gets the words of a reason.</summary>
@@ -40,6 +43,15 @@ internal sealed class LevelEditRefusals(ILocalizationService? text = null)
         // A value without a name, also one of flags with an unknown one among them, is written as a number.
         if (value is { } given && !char.IsLetter(given.ToString()[0]))
             throw Create("NoValue", typeof(T).Name, given);
+    }
+
+    /// <summary>Refuses heights that are too far away.</summary>
+    /// <param name="heights">The heights.</param>
+    /// <exception cref="LevelEditRefusedException">One is out of range.</exception>
+    public void CheckHeights(CornerHeights heights)
+    {
+        if (heights.Highest > MaxHeight || heights.Lowest < -MaxHeight)
+            throw Create("HeightRange", -MaxHeight, MaxHeight);
     }
 
     /// <summary>Refuses sectors that are not all in a room.</summary>

@@ -66,6 +66,7 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	private Task _worker = Task.CompletedTask;
 	private Task<BuildResult?> _lastRebuild = Task.FromResult<BuildResult?>(null);
 	private CancellationTokenSource? _cancellation;
+	private BuildJob? _running;
 	private bool _isVisible;
 	private bool _isBuilding;
 	private int _selectedTabIndex;
@@ -333,6 +334,33 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 			return Task.FromResult(s_nothingToBuild);
 		}
 
+		return BuildListed(request, _text["TombIDE.Shell.LevelManager.Heading.RebuildAll"], CancellationToken.None);
+	}
+
+	/// <summary>
+	/// Builds chosen levels of the project in one build, in the order of the project: the build is queued behind the build that runs, if any, and shows in the Output pane and on the rows.
+	/// </summary>
+	/// <param name="folders">The folders of the levels. A level without a <c>.prj2</c> file is left out.</param>
+	/// <param name="cancellationToken">A token that cancels this build, also while it waits, and no other one.</param>
+	/// <returns>
+	/// The result once the build ran. A build that is canceled gives <see cref="BuildOutcome.Canceled"/>, and one with no level that can be built gives <see cref="BuildOutcome.NothingToBuild"/>.
+	/// </returns>
+	public Task<BuildResult> BuildLevelsAsync(IReadOnlyCollection<string> folders, CancellationToken cancellationToken = default)
+	{
+		BuildRequest? request = BuildRequest.ForProject(_session.Session.Project, level => folders.Contains(level.Directory, StringComparer.OrdinalIgnoreCase));
+
+		if (request is null)
+		{
+			ShowRefusal(string.Empty);
+
+			return Task.FromResult(s_nothingToBuild);
+		}
+
+		return BuildListed(request, _text["TombIDE.Shell.LevelManager.Heading.RebuildSome"], cancellationToken);
+	}
+
+	private Task<BuildResult> BuildListed(BuildRequest request, string title, CancellationToken cancellationToken)
+	{
 		LevelRowViewModel[] rows = [.. request.Levels.Select(level => _list.AllRows.FirstOrDefault(row => string.Equals(row.Level.Directory, level.Directory, StringComparison.OrdinalIgnoreCase))).OfType<LevelRowViewModel>()];
 
 		// A level that the list does not show any more (it was removed meanwhile) has no row to report to; the build leaves it out.
@@ -350,7 +378,7 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 			request = narrowed;
 		}
 
-		return Enqueue(new BuildJob(_text["TombIDE.Shell.LevelManager.Heading.RebuildAll"], request, rows, IsAll: true));
+		return Enqueue(new BuildJob(title, request, rows, IsAll: true) { Cancellation = cancellationToken });
 	}
 
 	private void ShowRefusal(string levelName)
@@ -374,6 +402,13 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 
 		if (_isBuilding)
 		{
+			// A caller that gives up does not wait for the builds before its own.
+			job.WhenCanceled = job.Cancellation.Register(() => _services.Dispatcher.Post(() =>
+			{
+				if (_queue.Contains(job))
+					Skip(job);
+			}));
+
 			PushStatus();
 
 			return job.Completion.Task;
@@ -405,10 +440,23 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 		try
 		{
 			while (_queue.TryDequeue(out BuildJob? job))
+			{
+				job.WhenCanceled.Dispose();
+
+				if (job.Cancellation.IsCancellationRequested)
+				{
+					Skip(job);
+					continue;
+				}
+
+				_running = job;
 				await RunAsync(job);
+				_running = null;
+			}
 		}
 		finally
 		{
+			_running = null;
 			IsBuilding = false;
 
 			Progress = 0.0;
@@ -420,7 +468,7 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 
 	private async Task RunAsync(BuildJob job)
 	{
-		using var cancellation = new CancellationTokenSource();
+		using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(job.Cancellation);
 
 		_cancellation = cancellation;
 
@@ -461,6 +509,8 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 		{
 			_ = job.Completion.TrySetResult(result);
 		}
+
+		_ = _session.Messenger.Send(new LevelsBuiltMessage(_session.Session, job.Request, result));
 	}
 
 	private void CancelBuild()
@@ -470,14 +520,27 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 
 		// What waits in the queue is never started.
 		while (_queue.TryDequeue(out BuildJob? waiting))
-		{
-			foreach (LevelRowViewModel row in waiting.Rows)
-				row.SetBuildState(LevelBuildState.None);
-
-			_ = waiting.Completion.TrySetResult(s_canceled);
-		}
+			Skip(waiting);
 
 		_cancellation?.Cancel();
+	}
+
+	private void Skip(BuildJob waiting)
+	{
+		waiting.WhenCanceled.Dispose();
+
+		// A build that was canceled by itself stays in the queue until its turn.
+		if (!waiting.Completion.TrySetResult(s_canceled))
+			return;
+
+		IEnumerable<BuildJob> others = _queue.Where(static job => !job.Completion.Task.IsCompleted);
+
+		if (_running is { } running)
+			others = others.Append(running);
+
+		// A level that another build has too still shows that one.
+		foreach (LevelRowViewModel row in waiting.Rows.Except(others.SelectMany(static job => job.Rows)))
+			row.SetBuildState(LevelBuildState.None);
 	}
 
 	private void Close()
@@ -630,6 +693,12 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 
 	private sealed record BuildJob(string Title, BuildRequest Request, IReadOnlyList<LevelRowViewModel> Rows, bool IsAll)
 	{
+		// Cancels this build alone; Cancel Build cancels every one.
+		public CancellationToken Cancellation { get; init; }
+
+		// Lets go of the token when the build waits no longer.
+		public CancellationTokenRegistration WhenCanceled { get; set; }
+
 		// Ends with the result of the build, for a caller that waits for it; a build that never starts ends canceled.
 		public TaskCompletionSource<BuildResult> Completion { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 	}

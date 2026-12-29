@@ -32,6 +32,22 @@ public static class WindowExtensions
             window.Owner = ownerWindow;
     }
 
+    /// <summary>Closes a window, which can ask the user and stay open.</summary>
+    /// <param name="window">The window.</param>
+    /// <returns><see langword="true"/> when it is closed.</returns>
+    public static bool TryClose(this Window window)
+    {
+        bool isClosed = false;
+
+        window.Closed += OnClosed;
+        window.Close();
+        window.Closed -= OnClosed;
+
+        return isClosed;
+
+        void OnClosed(object? sender, EventArgs e) => isClosed = true;
+    }
+
     /// <summary>Gets the native owner contract for a WPF window, creating its handle if necessary.</summary>
     public static IWindowOwner GetWin32Window(this Window window)
     {

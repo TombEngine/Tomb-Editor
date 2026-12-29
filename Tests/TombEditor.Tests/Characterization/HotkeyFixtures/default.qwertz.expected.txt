@@ -36,6 +36,7 @@ BuildAndPlayPreview: -
 BuildLevel: Shift+F5[116]
 CancelAnyAction: Escape[27]
 ChangeTextureSelectionTileSize: -
+CheckLevel: -
 ClearAllTexturesInLevel: -
 ClearAllTexturesInRoom: -
 ConvertCeilingToQuads: -
@@ -287,6 +288,7 @@ ShowFogBulbs: -
 ShowImportedGeometryBrowser: -
 ShowItemBrowser: -
 ShowItemProperties: -
+ShowLevelProblems: -
 ShowLighting: -
 ShowObjectList: -
 ShowPalette: -

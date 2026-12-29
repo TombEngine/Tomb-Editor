@@ -44,9 +44,11 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// <param name="description">The text of the step, which the menu shows as "Undo" and this text.</param>
     /// <param name="steps">The steps, oldest first.</param>
     /// <param name="owner">What the entry is a part of, or <see langword="null"/>.</param>
-    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, object? owner = null)
+    /// <param name="author">The id of the extension that made the whole step, or <see langword="null"/>.</param>
+    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, object? owner = null, string? author = null)
     {
         Owner = owner;
+        Author = author;
         _bridge = bridge;
         Description = description;
         _steps = steps;
@@ -54,6 +56,9 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
     /// <inheritdoc />
     public string Description { get; }
+
+    /// <inheritdoc />
+    public string? Author { get; }
 
     /// <inheritdoc />
     public long EstimatedBytes => 0;

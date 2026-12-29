@@ -17,10 +17,12 @@ public interface IEditorLauncher
     /// Opens the editor of the object that the main selection names in the destination wad: the static editor for a static, the animation editor for a moveable and the sprite
     /// sequence editor for a sprite sequence. An accepted editor reports a change of the wad. Nothing opens for an object of the source wad, or without one.
     /// </summary>
-    void EditObject();
+    /// <returns>Whether the user accepted the editor; <see langword="false"/> when none opened.</returns>
+    bool EditObject();
 
     /// <summary>Opens the skeleton editor for the moveable that the main selection names in the destination wad; an accepted editor reports a change of the wad.</summary>
-    void EditSkeleton();
+    /// <returns>Whether the user accepted the editor; <see langword="false"/> when none opened.</returns>
+    bool EditSkeleton();
 
     /// <summary>Opens the mesh editor on the meshes of the destination wad, which it edits in place and reports itself; nothing opens without a destination.</summary>
     /// <param name="focusObjectId">The object that the editor starts on, or <see langword="null"/> for the first.</param>

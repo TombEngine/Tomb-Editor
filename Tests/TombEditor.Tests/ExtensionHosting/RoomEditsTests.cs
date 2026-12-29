@@ -47,8 +47,15 @@ public sealed class RoomEditsTests
             ("between units", [room with { Position = new Vector3(0, 0.5f, 0) }], NotOnSectors),
             ("no number", [room with { Position = new Vector3(0, float.NaN, 0) }], NotOnSectors),
             ("too far", [new MoveRoom(cellar, new Vector3(0, 0, 1025 * SectorSize))], NotOnSectors),
-            ("too narrow", [room with { Width = 2 }], "A room is from 3 to 32 sectors long and wide."),
-            ("too long", [room with { Length = 33 }], "A room is from 3 to 32 sectors long and wide."),
+            ("too narrow", [room with { Width = 2 }], "A room is from 3 to 32 sectors long and wide, or up to 255 with AllowOversized."),
+            ("too long", [room with { Length = 33 }], "A room is from 3 to 32 sectors long and wide, or up to 255 with AllowOversized."),
+            ("oversized", [room with { Width = 256, AllowOversized = true }], "A room is from 3 to 255 sectors long and wide."),
+            ("too narrow for an oversized one", [new ResizeRoom(cellar, new SectorArea(0, 0, 2, 40)) { AllowOversized = true }], "A room is from 3 to 255 sectors long and wide."),
+            ("no number of a room", [room with { Number = 1024 }], "The number of a room is from 0 to 1023."),
+            ("number below 0", [new CopyRoom(hall) { Number = -1 }], "The number of a room is from 0 to 1023."),
+            ("number of a room", [room with { Number = 0 }], "The level or the edit has a room with the number 0 already."),
+            ("number of a deleted room", [room with { Number = Array.IndexOf(rig.Level.Rooms, rig.Cellar) }, new DeleteRoom(cellar)], $"The level or the edit has a room with the number {Array.IndexOf(rig.Level.Rooms, rig.Cellar)} already."),
+            ("number twice", [room with { Number = 40 }, new CopyRoom(hall) { Number = 40 }], "The level or the edit has a room with the number 40 already."),
             ("no height", [room with { Height = 0 }], "The height of a room is from 1 to 1048576 units."),
             ("no name", [room with { Name = " " }], "A room needs a name."),
             ("copy of a new room", [new CopyRoom(made), room with { Id = made }], "A room that the same edit adds cannot be copied."),
@@ -62,7 +69,7 @@ public sealed class RoomEditsTests
             ("moved and resized", [new MoveRoom(cellar, default), new ResizeRoom(cellar, new SectorArea(0, 0, 5, 5))], "The room is named by two changes."),
             ("moved twice by its flip room", [new MoveRoom(attic, default) { WithPortals = true }, new MoveRoom(flipped, default) { WithPortals = true }], "The room is named by two changes."),
             ("new kind", [new ResizeRoom(cellar, new SectorArea(0, 0, 9, 9)) { Fill = LevelSectorKind.Border }], "The new sectors of a room can be a floor or walls."),
-            ("too large", [new ResizeRoom(cellar, new SectorArea(-1, 0, 33, 9))], "A room is from 3 to 32 sectors long and wide."),
+            ("too large", [new ResizeRoom(cellar, new SectorArea(-1, 0, 33, 9))], "A room is from 3 to 32 sectors long and wide, or up to 255 with AllowOversized."),
             ("portal torn", [new MoveRoom(hall, From(rig.Hall, 1, 0, 0))], "The move tears portals apart, and the edit does not name them."),
             ("portal torn by unlike moves", [new MoveRoom(hall, From(rig.Hall, 1, 0, 0)), new MoveRoom(next, From(rig.Next, 2, 0, 0))], "The move tears portals apart, and the edit does not name them."),
             ("portal cut", [new ResizeRoom(hall, new SectorArea(0, 5, 20, 15)) { WithTriggers = true }], "The new size cuts portals, and the edit does not name them."),
@@ -108,7 +115,7 @@ public sealed class RoomEditsTests
         {
             LevelEditOutcome outcome = rig.Apply([new ChangeRoom(rig.IdOf(rig.Hall)) { Name = "Changed" }, .. changes]);
 
-            Assert.AreEqual((LevelEditOutcomeKind.Refused, reason), (outcome.Kind, outcome.Reason), name);
+            Assert.AreEqual((OutcomeKind.Refused, reason), (outcome.Kind, outcome.Reason), name);
             Assert.IsTrue(outcome.RefusedChange > 0, name);
             Assert.AreEqual(before, rig.Save(), name);
             SectorEditRig.AssertSame(shown, rig.Show(), name);
@@ -120,9 +127,9 @@ public sealed class RoomEditsTests
         Assert.IsFalse(rig.Undo.UndoPossible);
         Assert.IsFalse(rig.Base.Workspace.Document.HasUnsavedChanges);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new MoveRoom(cellar, default), new ChangeRoom(cellar) { IsLocked = false }).Kind);
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(room with { Id = made }).Kind, "A refused edit used up no id.");
-        Assert.AreEqual(LevelEditOutcomeKind.Refused, rig.Apply(room with { Id = made }).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new MoveRoom(cellar, default), new ChangeRoom(cellar) { IsLocked = false }).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(room with { Id = made }).Kind, "A refused edit used up no id.");
+        Assert.AreEqual(OutcomeKind.Refused, rig.Apply(room with { Id = made }).Kind);
     }
 
     [TestMethod]
@@ -154,7 +161,7 @@ public sealed class RoomEditsTests
             new AddRoom(place, 7, 8, 2048) { Id = lower, Name = "Lower" },
             new AddRoom(place + new Vector3(0, 2048, 0), 7, 8, 1024) { Id = upper });
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
         CollectionAssert.AreEqual(new[] { way, wolf, stairs }, outcome.Added.ToArray());
         CollectionAssert.AreEqual(new[] { flipped, lower, upper }, outcome.AddedRooms.ToArray());
 
@@ -178,7 +185,7 @@ public sealed class RoomEditsTests
         Assert.IsFalse(rig.Undo.UndoPossible);
         rig.Undo.Redo();
         SectorEditRig.AssertSame(after, rig.Show(), "undone or redone");
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new DeleteObject(wolf), new DeleteRoom(lower) { WithPortals = true }).Kind, "The ids name the same rooms after a redo.");
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new DeleteObject(wolf), new DeleteRoom(lower) { WithPortals = true }).Kind, "The ids name the same rooms after a redo.");
     }
 
     [TestMethod]
@@ -194,7 +201,7 @@ public sealed class RoomEditsTests
             new CopyRoom(rig.IdOf(rig.Next)) { Id = next, Position = rig.Next.WorldPos + away },
             new AddPortal(hall, PortalSide.East, new SectorArea(19, 4, 1, 3), next));
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
 
         LevelContent content = rig.Base.Extension.Read()!;
         ObjectId wolf = outcome.Copied.Single(copy => copy.Source == rig.IdOf(rig.Base.Wolf)).Copy;
@@ -224,7 +231,7 @@ public sealed class RoomEditsTests
 
         // A portal that is cut keeps its id.
         outcome = rig.Apply(new ResizeRoom(rig.IdOf(rig.Hall), new SectorArea(0, 4, 20, 16)) { WithPortals = true, WithTriggers = true });
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
         Assert.AreEqual(1, outcome.AlsoDeleted.Count, "The trigger alone.");
 
         LevelContent content = rig.Base.Extension.Read()!;
@@ -240,17 +247,17 @@ public sealed class RoomEditsTests
         string before = rig.Show();
 
         LevelEditOutcome moved = rig.Apply(new MoveRoom(rig.IdOf(rig.Hall), From(rig.Hall, 0, 0, 9)), new MoveRoom(rig.IdOf(rig.Next), From(rig.Next, 5, 0, 0)) { WithPortals = true });
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, 2, 0), (moved.Kind, moved.AlsoDeleted.Count, rig.Hall.Portals.Count()));
+        Assert.AreEqual((OutcomeKind.Done, 2, 0), (moved.Kind, moved.AlsoDeleted.Count, rig.Hall.Portals.Count()));
         rig.Undo.Undo();
 
         LevelEditOutcome named = rig.Apply(new MoveRoom(rig.IdOf(rig.Hall), From(rig.Hall, 0, 0, 9)), new DeletePortal(rig.IdOf(rig.Door)));
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, 1), (named.Kind, named.AlsoDeleted.Count), "The other side was not named.");
+        Assert.AreEqual((OutcomeKind.Done, 1), (named.Kind, named.AlsoDeleted.Count), "The other side was not named.");
         rig.Undo.Undo();
         SectorEditRig.AssertSame(before, rig.Show(), "undone or redone");
 
         // The outer wall with the portal moves away from the other room.
-        Assert.AreEqual(LevelEditOutcomeKind.Refused, rig.Apply(new ResizeRoom(rig.IdOf(rig.Hall), new SectorArea(0, 0, 22, 20))).Kind);
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new ResizeRoom(rig.IdOf(rig.Hall), new SectorArea(0, 0, 22, 20)) { WithPortals = true }).Kind);
+        Assert.AreEqual(OutcomeKind.Refused, rig.Apply(new ResizeRoom(rig.IdOf(rig.Hall), new SectorArea(0, 0, 22, 20))).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ResizeRoom(rig.IdOf(rig.Hall), new SectorArea(0, 0, 22, 20)) { WithPortals = true }).Kind);
         Assert.AreEqual((0, 0), (rig.Hall.Portals.Count(), rig.Next.Portals.Count()));
         rig.Undo.Undo();
         SectorEditRig.AssertSame(before, rig.Show(), "undone or redone");
@@ -275,7 +282,7 @@ public sealed class RoomEditsTests
             new AddPortal(hall, PortalSide.Floor, new SectorArea(5, 5, 1, 1), cellar) { Id = hatch },
             new AddObject(LevelObjectKind.Memo, cellar, From(rig.Cellar, -2, 0, -2)) { Id = memo });
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
         Assert.AreEqual((new VectorInt2(11, 11), new VectorInt3(4, -Room.DefaultHeight, 4)), (rig.Cellar.SectorSize, rig.Cellar.Position));
         Assert.AreEqual(1024, rig.Hall.Sectors[5, 5].Floor.XnZn);
         Assert.AreEqual(new RectangleInt2(1, 1, 1, 1), rig.Cellar.Portals.Single().Area);
@@ -292,7 +299,7 @@ public sealed class RoomEditsTests
             new ChangePortal(rig.IdOf(rig.Door)) { Opacity = LevelPortalOpacity.TraversableFaces },
             new ChangeObject(rig.IdOf(rig.Base.Wolf)) { Position = wolf + new Vector3(0, 0, 4096) });
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
         Assert.AreEqual((new RectangleInt2(3, 3, 5, 3), 1), (rig.Attic.Portals.Single().Area, rig.Flipped.Portals.Count()));
 
         PortalInstance door = rig.Hall.Portals.Single();
@@ -318,7 +325,7 @@ public sealed class RoomEditsTests
 
             // What was read is no change, and every room takes the settings of another one.
             LevelContent content = rig.Base.Extension.Read()!;
-            Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply([.. content.Rooms.Select(static room => new ChangeRoom(room.Id) { Settings = room.Settings, IsLocked = room.IsLocked })]).Kind);
+            Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply([.. content.Rooms.Select(static room => new ChangeRoom(room.Id) { Settings = room.Settings, IsLocked = room.IsLocked })]).Kind);
 
             (RoomSettings Settings, string Reason)[] wrong =
             [
@@ -331,10 +338,10 @@ public sealed class RoomEditsTests
             ];
 
             foreach ((RoomSettings settings, string reason) in wrong)
-                Assert.AreEqual((LevelEditOutcomeKind.Refused, reason), GetEnd(rig.Apply(new ChangeRoom(hall) { Settings = settings })), $"{version}: {settings}");
+                Assert.AreEqual((OutcomeKind.Refused, reason), GetEnd(rig.Apply(new ChangeRoom(hall) { Settings = settings })), $"{version}: {settings}");
 
             Assert.AreEqual(version is TRVersion.Game.TR1 or TRVersion.Game.TR2, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { AmbientLight = new Vector3(0, 0, 1) } }).Reason == "The engine of the level has only gray light for a room, from 0 to 1.");
-            Assert.AreEqual(version == TRVersion.Game.TombEngine, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { Flags = LevelRoomFlags.NoCaustics } }).Kind == LevelEditOutcomeKind.Applied);
+            Assert.AreEqual(version == TRVersion.Game.TombEngine, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { Flags = LevelRoomFlags.NoCaustics } }).Kind == OutcomeKind.Done);
             Assert.AreEqual(version == TRVersion.Game.TR1, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { Flags = LevelRoomFlags.Sky } }).Reason == "The engine of the level does not have these room flags: Sky.");
 
             while (rig.Undo.UndoPossible)
@@ -355,11 +362,11 @@ public sealed class RoomEditsTests
 
         int? Weather(RoomSettings settings)
         {
-            Assert.AreEqual((LevelEditOutcomeKind.Applied, null), GetEnd(wet.Apply(new ChangeRoom(attic) { Settings = settings })));
+            Assert.AreEqual((OutcomeKind.Done, null), GetEnd(wet.Apply(new ChangeRoom(attic) { Settings = settings })));
             return wet.Base.Extension.Read()!.Rooms.Single(room => room.Id == attic).Settings.WeatherStrength;
         }
 
-        static (LevelEditOutcomeKind Kind, string? Reason) GetEnd(LevelEditOutcome outcome)
+        static (OutcomeKind Kind, string? Reason) GetEnd(LevelEditOutcome outcome)
             => (outcome.Kind, outcome.Reason);
     }
 
@@ -398,13 +405,13 @@ public sealed class RoomEditsTests
 
         LevelEditOutcome outcome = rig.Apply(changes);
 
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "The change failed: The view is broken."), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Refused, "The change failed: The view is broken."), (outcome.Kind, outcome.Reason));
         SectorEditRig.AssertSame(before, rig.Show(), "undone or redone");
         Assert.AreEqual(saved.Length, rig.Save().Length);
         Assert.IsFalse(rig.Undo.UndoPossible);
         Assert.IsFalse(rig.Undo.RedoPossible);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(changes).Kind, "The id is free again.");
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(changes).Kind, "The id is free again.");
         rig.Undo.Undo();
         SectorEditRig.AssertSame(before, rig.Show(), "undone or redone");
     }
@@ -416,13 +423,45 @@ public sealed class RoomEditsTests
         AddRoom[] rooms = [.. Enumerable.Repeat(new AddRoom(default, 3, 3, 256), 512 - rig.Level.ExistingRooms.Count)];
 
         LevelEditOutcome outcome = rig.Apply([.. rooms, rooms[0]]);
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "The level can have 512 rooms, and the edit needs more places than are free.", rooms.Length), (outcome.Kind, outcome.Reason, outcome.RefusedChange));
+        Assert.AreEqual((OutcomeKind.Refused, "The level can have 512 rooms, and the edit needs more places than are free.", rooms.Length), (outcome.Kind, outcome.Reason, outcome.RefusedChange));
 
         // A deleted room makes place in the count.
         outcome = rig.Apply([.. rooms, rooms[0], new DeleteRoom(rig.IdOf(rig.Cellar))]);
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, 512), (outcome.Kind, rig.Level.ExistingRooms.Count));
+        Assert.AreEqual((OutcomeKind.Done, 512), (outcome.Kind, rig.Level.ExistingRooms.Count));
         rig.Undo.Undo();
         Assert.AreEqual(6, rig.Level.ExistingRooms.Count);
+    }
+
+    [TestMethod]
+    public void ARoomGetsTheNumberThatItNames_AndTheOthersTheFreeOnes()
+    {
+        using var rig = new RoomEditRig();
+        string before = rig.Show();
+        int free = Array.IndexOf(rig.Level.Rooms, null);
+
+        LevelEditOutcome outcome = rig.Apply(
+            new AddRoom(default, 4, 4, 256),
+            new CopyRoom(rig.IdOf(rig.Hall)) { Number = free },
+            new AddRoom(default, 5, 5, 256) { Number = 700 },
+            new AddFlipRoom(rig.IdOf(rig.Cellar), 1),
+            new CopyRoom(rig.IdOf(rig.Hall)) { Number = free + 2 });
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.AreEqual((rig.Hall.SectorSize, 4, rig.Hall.SectorSize), (rig.Level.Rooms[free].SectorSize, rig.Level.Rooms[free + 1].NumXSectors, rig.Level.Rooms[free + 2].SectorSize));
+        Assert.AreSame(rig.Cellar.AlternateRoom, rig.Level.Rooms[free + 3]);
+        Assert.AreEqual((5, "Room 700"), (rig.Level.Rooms[700].NumXSectors, rig.Level.Rooms[700].Name));
+
+        LevelContent content = rig.Base.Extension.Read()!;
+
+        Assert.AreEqual(700, content.Rooms.Single(static room => room.Name == "Room 700").Number);
+        Assert.AreEqual(content.Rooms.Single(static room => room.Name == "Room 700").Id, content.CompiledRooms[rig.Level.ExistingRooms.Count - 1]);
+
+        string after = rig.Show();
+
+        rig.Undo.Undo();
+        SectorEditRig.AssertSame(before, rig.Show(), "undone");
+        rig.Undo.Redo();
+        SectorEditRig.AssertSame(after, rig.Show(), "redone");
     }
 
     /// <summary>Edits and work by hand take turns. Then undo and redo go up and down at random, and each state is there again, in a saved level too.</summary>
@@ -492,7 +531,7 @@ public sealed class RoomEditsTests
         void Edit(params LevelChange[] changes)
         {
             LevelEditOutcome outcome = rig.Apply(changes);
-            Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+            Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
         }
 
         Room Find(RoomId id)

@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.Engines;
@@ -31,6 +30,10 @@ public static class ObjectReach
     /// <summary>What the warning about a static mesh that reaches too far suggests: the game leaves out each piece that is not in view, but draws a mesh in one piece as a whole.</summary>
     public const string SplitAdvice = "Splitting this model into smaller pieces can help the game run faster.";
 
+    private static readonly FindingFormat s_visibilityBox = new("ObjectReach.VisibilityBox", "Its visibility box reaches {0:F0} units from its origin and the level file holds {1}, so the game can hide it when the camera is more than {2} sectors from its origin.");
+    private static readonly FindingFormat s_collisionBox = new("ObjectReach.CollisionBox", "Its collision box reaches {0:F0} units from its origin and is cut at {1}.");
+    private static readonly FindingFormat s_mesh = new("ObjectReach.Mesh", "It reaches {0:F0} units from its origin and the level file holds {1}: its boxes are cut there, and vertices beyond it land in the wrong place.");
+
     /// <summary>Gets how far a box reaches from the origin.</summary>
     /// <param name="box">The box, with its heights in either order.</param>
     /// <returns>The largest distance of a side from the origin, in world units.</returns>
@@ -57,30 +60,27 @@ public static class ObjectReach
     /// <param name="wadStatic">The static mesh.</param>
     /// <param name="engine">The engine of the level.</param>
     /// <returns>The problem as sentences that begin with "Its" or "It", or <see langword="null"/> when the level file holds the static as it is.</returns>
-    public static string? ProblemOf(WadStatic wadStatic, EngineSpec engine)
+    public static FindingText? ProblemOf(WadStatic wadStatic, EngineSpec engine)
     {
         if (!engine.Wads.HasUnlimitedMeshReach)
             return MeshProblem(Math.Max(Math.Max(Of(wadStatic.VisibilityBox), Of(wadStatic.CollisionBox)), Of(wadStatic.Mesh)));
 
-        var problems = new List<string>();
+        var problems = new List<FindingText>();
 
         if (!Fits(wadStatic.VisibilityBox))
-        {
-            problems.Add($"Its visibility box reaches {Text(Of(wadStatic.VisibilityBox))} units from its origin and the level file holds {Limit}, so the game can hide it when the camera is more "
-                + $"than {SectorsDrawnAround} sectors from its origin.");
-        }
+            problems.Add(s_visibilityBox.With(Of(wadStatic.VisibilityBox), Limit, SectorsDrawnAround));
 
         if (!Fits(wadStatic.CollisionBox))
-            problems.Add($"Its collision box reaches {Text(Of(wadStatic.CollisionBox))} units from its origin and is cut at {Limit}.");
+            problems.Add(s_collisionBox.With(Of(wadStatic.CollisionBox), Limit));
 
-        return problems.Count > 0 ? string.Join(" ", problems) : null;
+        return problems.Count > 0 ? FindingText.List(problems, separator: " ") : null;
     }
 
     /// <summary>Tells what the game gets wrong about a moveable that reaches too far from its origin.</summary>
     /// <param name="moveable">The moveable.</param>
     /// <param name="engine">The engine of the level.</param>
     /// <returns>The problem as a sentence that begins with "It", or <see langword="null"/> when the level file holds the moveable as it is.</returns>
-    public static string? ProblemOf(WadMoveable moveable, EngineSpec engine)
+    public static FindingText? ProblemOf(WadMoveable moveable, EngineSpec engine)
     {
         if (engine.Wads.HasUnlimitedMeshReach)
             return null;
@@ -93,13 +93,10 @@ public static class ObjectReach
     private static float Of(WadMesh? mesh)
         => mesh is null || mesh.VertexPositions.Count == 0 ? 0.0f : Of(mesh.CalculateBoundingBox());
 
-    private static string? MeshProblem(float reach)
+    private static FindingText? MeshProblem(float reach)
     {
         return reach <= -(float)short.MinValue
             ? null
-            : $"It reaches {Text(reach)} units from its origin and the level file holds {Limit}: its boxes are cut there, and vertices beyond it land in the wrong place.";
+            : s_mesh.With(reach, Limit);
     }
-
-    private static string Text(float units)
-        => units.ToString("F0", CultureInfo.InvariantCulture);
 }

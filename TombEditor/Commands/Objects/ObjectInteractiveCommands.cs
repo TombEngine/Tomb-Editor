@@ -16,6 +16,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using TombLib.Workbench.Commands;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -67,7 +68,7 @@ internal sealed class ObjectInteractiveCommands(
     /// <param name="editObjectTransform">The body of the transform command, which opens the transform window of a feature slice.</param>
     public static void AddTo(
         InteractiveCommandTable commands,
-        Action<CommandArgs, RectangleInt2, ObjectInstance?> askForTrigger,
+        Func<CommandArgs, RectangleInt2, ObjectInstance?, bool> askForTrigger,
         Action<CommandArgs> editObject,
         Action<CommandArgs, VolumeInstance> editVolume,
         Action<CommandArgs> makeItemGroup,
@@ -97,7 +98,7 @@ internal sealed class ObjectInteractiveCommands(
         table.Add("StampObject", "Stamp object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.StampSelected());
         table.Add("BookmarkObject", "Bookmark object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.BookmarkSelected());
         table.Add("SelectBookmarkedObject", "Select bookmarked object", CommandType.Objects, static (ObjectSelectionCommands selecting, CommandArgs _) => selecting.SelectBookmarked());
-        table.Add("AddWad", "Add wad...", CommandType.Objects, static (LevelWadFiles wads, CommandArgs args) => wads.Add(args.Window));
+        table.Add("AddWad", "Add wad...", CommandType.Objects, static (LevelWadFiles wads, CommandArgs args) => wads.Add(args.Window).Count > 0);
         table.Add("RemoveWads", "Remove all wads", CommandType.Objects, static (LevelWadFiles wads, CommandArgs args) => wads.RemoveAll(args.Window));
         table.Add("ReloadWads", "Reload all wads", CommandType.Objects, static (WadAndCatalogFiles files, CommandArgs args) => files.ReloadWads(new GraphicalDialogHandler(args.Window)));
         table.Add("ReloadSounds", "Reload all sound catalogs", CommandType.Objects, static (WadAndCatalogFiles files, CommandArgs args) => files.ReloadSoundCatalogs(new GraphicalDialogHandler(args.Window)));
@@ -133,70 +134,71 @@ internal sealed class ObjectInteractiveCommands(
         table.Add("MoveObjectDownPrecise", "Move object down (8 units)", CommandType.Objects, static (objects, _) => objects.MoveSelected(new Vector3(0, -8, 0)));
     }
 
+    // The user is told nothing, as it always was.
+    private static CommandEnd NoSuitableObject => CommandEnd.NotPossible("No object is selected that the command works with.");
+
     /// <summary>Opens the color picker for the selected object when it can be colored.</summary>
-    public void EditColor()
-    {
-        if (selection.Object is { } selected && selected.CanBeColored())
-            colors.Pick((IColorable)selected);
-    }
+    /// <returns>How it ended.</returns>
+    public CommandEnd EditColor()
+        => selection.Object is { } selected && selected.CanBeColored() ? CommandEnd.FromWindow(colors.Pick((IColorable)selected)) : NoSuitableObject;
 
     /// <summary>Rotates the selected object.</summary>
     /// <param name="axis">The axis.</param>
     /// <param name="degrees">The angle to add.</param>
-    public void RotateSelected(RotationAxis axis, float degrees)
+    /// <returns>How it ended.</returns>
+    public CommandEnd RotateSelected(RotationAxis axis, float degrees)
     {
-        if (selection.Object is not { } selected)
-            return;
-
         // The old command pushed an undo step even when the object did not turn around that axis; it now does nothing.
-        if (!edits.CanRotate(selected, axis))
-            return;
+        if (selection.Object is not { } selected || !edits.CanRotate(selected, axis))
+            return NoSuitableObject;
 
-        CommandRefusedException.ReportOn(notifications, () => edits.Rotate(selected, axis, degrees));
+        return CommandRefusedException.Run(notifications, () => edits.Rotate(selected, axis, degrees));
     }
 
     /// <summary>Moves the selected object, which stays silent for an object that has no position.</summary>
     /// <param name="delta">The distance in world units.</param>
-    public void MoveSelected(Vector3 delta)
+    /// <returns>How it ended.</returns>
+    public CommandEnd MoveSelected(Vector3 delta)
     {
         if (selection.Object is not PositionBasedObjectInstance selected)
-            return;
+            return NoSuitableObject;
 
-        CommandRefusedException.ReportOn(notifications, () => edits.Move(selected, delta));
+        return CommandRefusedException.Run(notifications, () => edits.Move(selected, delta));
     }
 
     /// <summary>Asks for the Lua name of the selected object (<see cref="Rename(ObjectInstance?, IWindowOwner?)"/>).</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void RenameSelected(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool RenameSelected(IWindowOwner? owner)
         => Rename(selection.Object, owner);
 
     /// <summary>Asks for the Lua name of an object, again for as long as another object has it.</summary>
     /// <param name="instance">The object; one that has no Lua name in the game version is left alone.</param>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void Rename(ObjectInstance? instance, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Rename(ObjectInstance? instance, IWindowOwner? owner)
     {
         if (instance is null)
         {
-            notifications.NotifyOrClear("Please select an object.", PopupType.Error);
-            return;
+            notifications.Refuse("Please select an object.", PopupType.Error);
+            return false;
         }
 
         if (!InteractiveChecks.IsSupported(notifications, session.Level.Settings.Engine.Objects.HasLuaNames, "Object name"))
-            return;
+            return false;
 
         if (instance is not PositionAndScriptBasedObjectInstance named || !named.SupportsLuaName())
-            return;
+            return false;
 
         while (InputBox.Show(owner, "Edit object name", "Enter new Lua name for this object:", named.LuaName, allowEmpty: true) is { } name)
         {
             if (named.CanSetLuaName(name))
-            {
-                CommandRefusedException.ReportOn(notifications, () => properties.Rename(named, name));
-                return;
-            }
+                return !CommandRefusedException.ReportOn(notifications, () => properties.Rename(named, name));
 
             UserDialogs.LuaNameAlreadyTakenError(owner);
         }
+
+        return false;
     }
 
     /// <summary>Cuts the selected sector object along the selected sectors.</summary>
@@ -209,7 +211,7 @@ internal sealed class ObjectInteractiveCommands(
     {
         if (instance is null || !selection.Sectors.Valid)
         {
-            notifications.NotifyOrClear("Please select a sector object as well as some sectors.", PopupType.Info);
+            notifications.Refuse("Please select a sector object as well as some sectors.", PopupType.Info);
             return;
         }
 
@@ -219,11 +221,9 @@ internal sealed class ObjectInteractiveCommands(
     }
 
     /// <summary>Moves the selected object to the selected room.</summary>
-    public void MoveToCurrentRoom()
-    {
-        if (selection.Object is PositionBasedObjectInstance instance && selection.Room is { } room)
-            MoveToRoom(instance, room);
-    }
+    /// <returns>How it ended.</returns>
+    public CommandEnd MoveToCurrentRoom()
+        => selection is { Object: PositionBasedObjectInstance instance, Room: { } room } ? CommandRefusedException.Run(notifications, () => edits.MoveToRoom(instance, room)) : NoSuitableObject;
 
     /// <summary>Moves an object to another room, where it stays at the same place of the level.</summary>
     /// <param name="instance">The object.</param>
@@ -248,10 +248,15 @@ internal sealed class ObjectInteractiveCommands(
         => edits.ColorStaticMeshes([.. selection.Rooms], color);
 
     /// <summary>Asks for a color and gives it to the static meshes of the selected rooms.</summary>
-    public void PickColorOfStaticMeshes()
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool PickColorOfStaticMeshes()
     {
-        if (ServiceLocator.ResolveService<IColorPickerService>().PickColor(Vector3.Zero) is { } color)
-            ColorStaticMeshes(color);
+        if (ServiceLocator.ResolveService<IColorPickerService>().PickColor(Vector3.Zero) is not { } color)
+            return false;
+
+        ColorStaticMeshes(color);
+
+        return true;
     }
 
     /// <summary>Gives the selected object a script id and copies it to the clipboard.</summary>
@@ -276,7 +281,7 @@ internal sealed class ObjectInteractiveCommands(
             if (count > 0)
                 notifications.NotifyOrClear("Generated Lua names for " + count + " unnamed objects in level.", PopupType.Info);
             else
-                notifications.NotifyOrClear("No unnamed objects were found in level. No names were generated.", PopupType.Info);
+                notifications.Refuse("No unnamed objects were found in level. No names were generated.", PopupType.Info);
         });
     }
 

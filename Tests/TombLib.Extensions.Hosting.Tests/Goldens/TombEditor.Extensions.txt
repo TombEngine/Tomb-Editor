@@ -1,0 +1,1001 @@
+TombEditor.Extensions 1.0.0
+
+public sealed record TombEditor.Extensions.AddFlipRoom : LevelChange
+    public AddFlipRoom(RoomId Room, int FlipMap)
+    public int FlipMap { get; init; }
+    public RoomId? Id { get; init; }
+    public RoomId Room { get; init; }
+
+public sealed record TombEditor.Extensions.AddObject : ObjectChange
+    public AddObject(LevelObjectKind Kind, RoomId Room, Vector3 Position)
+    public ObjectId? Id { get; init; }
+    public LevelObjectKind Kind { get; init; }
+    public Vector3 Position { get; init; }
+    public RoomId Room { get; init; }
+
+public sealed record TombEditor.Extensions.AddPortal : PortalChange
+    public AddPortal(RoomId Room, PortalSide Side, SectorArea Area, RoomId Target)
+    public SectorArea Area { get; init; }
+    public ObjectId? Id { get; init; }
+    public ObjectId? OppositeId { get; init; }
+    public RoomId Room { get; init; }
+    public PortalSide Side { get; init; }
+    public RoomId Target { get; init; }
+
+public sealed record TombEditor.Extensions.AddRoom : LevelChange
+    public AddRoom(Vector3 Position, int Width, int Length, int Height)
+    public bool AllowOversized { get; init; }
+    public int Height { get; init; }
+    public RoomId? Id { get; init; }
+    public int Length { get; init; }
+    public string? Name { get; init; }
+    public int? Number { get; init; }
+    public Vector3 Position { get; init; }
+    public int Width { get; init; }
+
+public sealed record TombEditor.Extensions.AddTrigger : LevelChange
+    public AddTrigger(RoomId Room, SectorArea Area, LevelTrigger Values)
+    public SectorArea Area { get; init; }
+    public ObjectId? Id { get; init; }
+    public RoomId Room { get; init; }
+    public LevelTrigger Values { get; init; }
+
+public sealed record TombEditor.Extensions.BuiltLevel
+    public BuiltLevel(string FileName, bool IsPreview)
+    public string FileName { get; init; }
+    public bool IsPreview { get; init; }
+
+public sealed record TombEditor.Extensions.CameraSettings : ObjectSettings
+    public CameraSettings()
+    public bool? GlidesOut { get; init; }
+    public LevelCameraMode? Mode { get; init; }
+    public int? MoveTimer { get; init; }
+
+public sealed record TombEditor.Extensions.ChangeObject : ObjectChange
+    public ChangeObject(ObjectId Object)
+    public ObjectId Object { get; init; }
+    public Vector3? Position { get; init; }
+    public RoomId? Room { get; init; }
+
+public sealed record TombEditor.Extensions.ChangeOwnData : LevelChange
+    public ChangeOwnData(ExtensionData? Data)
+    public ExtensionData? Data { get; init; }
+    public IReadOnlyList<ObjectId?> Objects { get; init; }
+    public IReadOnlyList<RoomId?> Rooms { get; init; }
+
+public sealed record TombEditor.Extensions.ChangePortal : PortalChange
+    public ChangePortal(ObjectId Portal)
+    public ObjectId Portal { get; init; }
+
+public sealed record TombEditor.Extensions.ChangeRoom : LevelChange
+    public ChangeRoom(RoomId Room)
+    public int? FlipMap { get; init; }
+    public bool? IsLocked { get; init; }
+    public string? Name { get; init; }
+    public RoomId Room { get; init; }
+    public RoomSettings? Settings { get; init; }
+    public IReadOnlyList<string>? Tags { get; init; }
+
+public sealed record TombEditor.Extensions.ChangeSector : LevelChange
+    public ChangeSector(RoomId Room, int X, int Z)
+    public SurfaceChange? Ceiling { get; init; }
+    public LevelSectorFlags? Flags { get; init; }
+    public SurfaceChange? Floor { get; init; }
+    public LevelSectorKind? Kind { get; init; }
+    public RoomId Room { get; init; }
+    public IReadOnlyList<FaceTexture>? Textures { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
+
+public sealed record TombEditor.Extensions.ChangeTrigger : LevelChange
+    public ChangeTrigger(ObjectId Trigger)
+    public SectorArea? Area { get; init; }
+    public ObjectId Trigger { get; init; }
+    public LevelTrigger? Values { get; init; }
+
+public sealed record TombEditor.Extensions.CopiedObject
+    public CopiedObject(ObjectId Source, ObjectId Copy)
+    public ObjectId Copy { get; init; }
+    public ObjectId Source { get; init; }
+
+public sealed record TombEditor.Extensions.CopyRoom : LevelChange
+    public CopyRoom(RoomId Room)
+    public RoomId? Id { get; init; }
+    public string? Name { get; init; }
+    public int? Number { get; init; }
+    public Vector3? Position { get; init; }
+    public RoomId Room { get; init; }
+
+public readonly struct TombEditor.Extensions.CornerHeights : IEquatable<CornerHeights>
+    public CornerHeights()
+    public CornerHeights(int NorthWest, int NorthEast, int SouthEast, int SouthWest)
+    public CornerHeights(int height)
+    public int Highest { get; }
+    public int Lowest { get; }
+    public int NorthEast { get; init; }
+    public int NorthWest { get; init; }
+    public int SouthEast { get; init; }
+    public int SouthWest { get; init; }
+
+public sealed record TombEditor.Extensions.DeleteFlipRoom : LevelChange
+    public DeleteFlipRoom(RoomId Room)
+    public RoomId Room { get; init; }
+    public bool WithTriggers { get; init; }
+
+public sealed record TombEditor.Extensions.DeleteObject : LevelChange
+    public DeleteObject(ObjectId Object)
+    public ObjectId Object { get; init; }
+
+public sealed record TombEditor.Extensions.DeletePortal : LevelChange
+    public DeletePortal(ObjectId Portal)
+    public ObjectId Portal { get; init; }
+
+public sealed record TombEditor.Extensions.DeleteRoom : LevelChange
+    public DeleteRoom(RoomId Room)
+    public RoomId Room { get; init; }
+    public bool WithPortals { get; init; }
+    public bool WithTriggers { get; init; }
+
+public sealed record TombEditor.Extensions.DeleteTrigger : LevelChange
+    public DeleteTrigger(ObjectId Trigger)
+    public ObjectId Trigger { get; init; }
+
+public readonly struct TombEditor.Extensions.DrawnCorner : IEquatable<DrawnCorner>
+    public DrawnCorner()
+    public DrawnCorner(Vector3 Position, Vector2 Texture, Vector3 Light)
+    public Vector3 Light { get; init; }
+    public Vector3 Position { get; init; }
+    public Vector2 Texture { get; init; }
+
+public sealed record TombEditor.Extensions.DrawnFace
+    public DrawnFace(int X, int Z, LevelFace Face, IReadOnlyList<DrawnCorner> Corners)
+    public IReadOnlyList<DrawnCorner> Corners { get; init; }
+    public LevelFace Face { get; init; }
+    public ObjectId? Portal { get; init; }
+    public PickedTexture? Texture { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
+
+public sealed record TombEditor.Extensions.DrawnRoom
+    public DrawnRoom(RoomId Room, long Revision, IReadOnlyList<DrawnFace> Faces)
+    public IReadOnlyList<DrawnFace> Faces { get; init; }
+    public long Revision { get; init; }
+    public RoomId Room { get; init; }
+
+public sealed record TombEditor.Extensions.FaceTexture
+    public FaceTexture(LevelFace Face, PickedTexture? Texture)
+    public LevelFace Face { get; init; }
+    public bool IsFitted { get; init; }
+    public PickedTexture? Texture { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.FloorBrush : ToolShape
+    public FloorBrush(float Radius)
+    public bool IsSquare { get; init; }
+    public float Radius { get; init; }
+
+public sealed record TombEditor.Extensions.FlybyCameraSettings : ObjectSettings
+    public FlybyCameraSettings()
+    public float? FieldOfView { get; init; }
+    public int? Flags { get; init; }
+    public LevelFocus? Focus { get; init; }
+    public float? FocusDistance { get; init; }
+    public float? FocusRange { get; init; }
+    public float? FocusStrength { get; init; }
+    public int? Number { get; init; }
+    public int? Sequence { get; init; }
+    public float? Speed { get; init; }
+    public int? Timer { get; init; }
+
+public sealed record TombEditor.Extensions.GhostBlockSettings : ObjectSettings
+    public GhostBlockSettings()
+    public LevelSurface? Ceiling { get; init; }
+    public LevelSurface? Floor { get; init; }
+    public bool? HasWallHalf { get; init; }
+
+public sealed record TombEditor.Extensions.HalfSector
+    public HalfSector(int X, int Z, LevelFace Face)
+    public LevelFace Face { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
+
+public interface TombEditor.Extensions.ILevelBackups
+    event Func<LevelBackupFailure, Task> Failed
+    event Func<LevelBackup, Task> Written
+
+public interface TombEditor.Extensions.ILevelBuilds
+    void AddStep(Func<LevelBuildRun, Task> step)
+    Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default(CancellationToken))
+    event Func<LevelBuildOutcome, Task> Ended
+    event Func<BuiltLevel, Task> Finished
+
+public interface TombEditor.Extensions.ILevelEdits
+    Task<LevelEditOutcome> ApplyAsync(LevelEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelEditOutcome> CheckAsync(LevelEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<UndoStep>> ReadUndoStepsAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task RunGroupAsync(string title, Func<Task> work)
+    Task<LevelEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface TombEditor.Extensions.ILevelHistory
+    IReadOnlyList<LevelHistoryEntry> Entries { get; }
+    IReadOnlyList<LevelHistoryEntry> EntriesSinceSave { get; }
+    bool HasUnsavedChanges { get; }
+
+[Experimental] public interface TombEditor.Extensions.ILevelMarks
+    void Clear()
+    void ShowLabels(IReadOnlyList<LevelLabel> labels)
+    void ShowSectors(IReadOnlyList<SectorMark> sectors)
+
+public interface TombEditor.Extensions.ILevelPicks
+    IReadOnlyList<PickedItem> Items { get; }
+    event Func<LevelPicksNotice, Task> ItemsChanged
+    void PickItems(IReadOnlyList<PickedItem> items)
+    void PickTexture(PickedTexture? texture)
+    PickedTexture? Texture { get; }
+    event Func<LevelPicksNotice, Task> TextureChanged
+
+public interface TombEditor.Extensions.ILevelSelection
+    event Func<LevelSelectionNotice, Task> Changed
+    IReadOnlyList<HalfSector> Halves { get; }
+    IReadOnlyList<ObjectId> Objects { get; }
+    IReadOnlyList<RoomId> Rooms { get; }
+    IReadOnlyList<SectorArea> Sectors { get; }
+    void SelectObjects(IReadOnlyList<ObjectId> objects)
+    void SelectRooms(IReadOnlyList<RoomId> rooms)
+    void SelectSectors(IReadOnlyList<SectorArea> sectors)
+    void SelectSectors(IReadOnlyList<SectorArea> sectors, IReadOnlyList<HalfSector> halves)
+
+public interface TombEditor.Extensions.ILevelTextures
+    Task<TextureOutcome> ChangeAsync(TextureChange change, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ExtensionPicture?> ReadAsync(string file, int x, int y, int width, int height, CancellationToken cancellationToken = default(CancellationToken))
+
+[Experimental] public interface TombEditor.Extensions.ILevelTools
+    ExtensionCommand CreateCommand(LevelTool tool)
+    void SetShape(string name, ToolShape? shape)
+
+[Experimental] public interface TombEditor.Extensions.ILevelView
+    ViewCamera? Camera { get; }
+    ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null)
+    ToolPoint? FindAt(Vector2 point)
+    bool SetCamera(ViewCamera camera)
+    bool ShowObject(ObjectId instance)
+    bool ShowRoom(RoomId room)
+    bool ShowSectors(RoomId room, SectorArea sectors)
+
+public interface TombEditor.Extensions.ILevelWads
+    Task<LevelWads?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadModel?> ReadModelAsync(WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface TombEditor.Extensions.IOpenLevel
+    event Func<LevelNotice, Task> Changed
+    string? FileName { get; }
+    event Func<LevelNotice, Task> Opened
+    Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
+    Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
+    long Revision { get; }
+    event Func<LevelNotice, Task> Saved
+
+public interface TombEditor.Extensions.IOwnLevelData
+    Task<OwnLevelData?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
+
+public interface TombEditor.Extensions.ITriggerCatalog
+    Task<TriggerOffer?> ReadAsync(LevelTrigger values, CancellationToken cancellationToken = default(CancellationToken))
+
+public sealed record TombEditor.Extensions.ImportedGeometrySettings : ObjectSettings
+    public ImportedGeometrySettings()
+    public bool? HasAlphaTest { get; init; }
+    public bool? HasSharpEdges { get; init; }
+    public bool? IsHidden { get; init; }
+    public LevelGeometryLight? Light { get; init; }
+
+public sealed record TombEditor.Extensions.LevelBackup
+    public LevelBackup(string FileName, DateTimeOffset Time)
+    public string FileName { get; init; }
+    public DateTimeOffset Time { get; init; }
+
+public sealed record TombEditor.Extensions.LevelBackupFailure
+    public LevelBackupFailure(string Reason)
+    public string Reason { get; init; }
+
+public sealed record TombEditor.Extensions.LevelBuildMessage
+    public LevelBuildMessage(string Text, MessageKind Kind)
+    public MessageKind Kind { get; init; }
+    public double? Share { get; init; }
+    public string Text { get; init; }
+
+public sealed record TombEditor.Extensions.LevelBuildOutcome
+    public LevelBuildOutcome(BuildEnd End)
+    public BuildEnd End { get; init; }
+    public string? FileName { get; init; }
+    public bool HasWarnings { get; }
+    public bool IsPreview { get; init; }
+    public IReadOnlyList<LevelBuildMessage> Messages { get; init; }
+    public string? Reason { get; init; }
+
+public abstract class TombEditor.Extensions.LevelBuildRun
+    protected LevelBuildRun()
+    public abstract CancellationToken CancellationToken { get; }
+    public abstract string FileName { get; }
+    public abstract bool IsPreview { get; }
+    public abstract void Report(string text, MessageKind kind = Information)
+    public abstract void Stop(string reason)
+
+public enum TombEditor.Extensions.LevelCameraMode : int
+    Default = 0
+    Locked = 1
+    Sniper = 2
+
+public abstract record TombEditor.Extensions.LevelChange
+
+public sealed record TombEditor.Extensions.LevelContent
+    public LevelContent()
+    public IReadOnlyList<RoomId> CompiledRooms { get; init; }
+    public required string Engine { get; init; }
+    public string? FileName { get; init; }
+    public required IReadOnlyList<LevelFile> Files { get; init; }
+    public bool HasUnsavedChanges { get; init; }
+    public required IReadOnlyList<LevelObject> Objects { get; init; }
+    public long Revision { get; init; }
+    public required IReadOnlyList<LevelRoom> Rooms { get; init; }
+
+public sealed record TombEditor.Extensions.LevelEdit
+    public LevelEdit(string Title, IReadOnlyList<LevelChange> Changes)
+    public IReadOnlyList<LevelChange> Changes { get; init; }
+    public long? ExpectedRevision { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombEditor.Extensions.LevelEditOutcome : EditOutcome
+    public LevelEditOutcome(OutcomeKind Kind, long Revision)
+    public IReadOnlyList<ObjectId> Added { get; init; }
+    public IReadOnlyList<RoomId> AddedRooms { get; init; }
+    public IReadOnlyList<ObjectId> AlsoDeleted { get; init; }
+    public IReadOnlyList<CopiedObject> Copied { get; init; }
+    public IReadOnlyList<MissingFace> MissingFaces { get; init; }
+
+public sealed record TombEditor.Extensions.LevelFace
+    public static LevelFace Ceiling { get; }
+    public static LevelFace CeilingHalf(SectorCorner corner)
+    public static LevelFace Floor { get; }
+    public static LevelFace FloorHalf(SectorCorner corner)
+    public SectorCorner Half { get; }
+    public LevelFaceKind Kind { get; }
+    public WallPart? Part { get; }
+    public SectorSide? Side { get; }
+    public int Split { get; }
+    public static LevelFace Wall(SectorSide side, WallPart part, int split = 0)
+
+public enum TombEditor.Extensions.LevelFaceKind : int
+    Floor = 0
+    Ceiling = 1
+    Wall = 2
+
+public sealed record TombEditor.Extensions.LevelFile
+    public LevelFile(LevelFileKind Kind, string FileName)
+    public string FileName { get; init; }
+    public int? Height { get; init; }
+    public LevelFileKind Kind { get; init; }
+    public string? Problem { get; init; }
+    public int? Width { get; init; }
+
+public enum TombEditor.Extensions.LevelFileKind : int
+    Texture = 0
+    Wad = 1
+    SoundCatalog = 2
+    ImportedGeometry = 3
+    Font = 4
+    Sky = 5
+    ExtraSprites = 6
+
+public enum TombEditor.Extensions.LevelFocus : int
+    None = 0
+    Full = 1
+    Front = 2
+    Back = 3
+
+public enum TombEditor.Extensions.LevelGeometryLight : int
+    None = 0
+    VertexColors = 1
+    RoomLights = 2
+    OwnColor = 3
+
+public sealed record TombEditor.Extensions.LevelHistoryEntry
+    public LevelHistoryEntry(LevelHistoryKind Kind, string Title, DateTimeOffset Time)
+    public LevelHistoryKind Kind { get; init; }
+    public DateTimeOffset Time { get; init; }
+    public string Title { get; init; }
+
+public enum TombEditor.Extensions.LevelHistoryKind : int
+    Changed = 0
+    Undone = 1
+    Redone = 2
+    Saved = 3
+
+[Experimental] public sealed record TombEditor.Extensions.LevelLabel
+    public LevelLabel(RoomId Room, Vector3 PositionInRoom, string Text)
+    public Vector3? Color { get; init; }
+    public Vector3 PositionInRoom { get; init; }
+    public RoomId Room { get; init; }
+    public string Text { get; init; }
+
+public enum TombEditor.Extensions.LevelLightQuality : int
+    Default = 0
+    Low = 1
+    Medium = 2
+    High = 3
+
+public static class TombEditor.Extensions.LevelMenus
+    public static ContextMenuPlace Object { get; }
+    public static ContextMenuPlace Room { get; }
+    public static ContextMenuPlace Sectors { get; }
+    public static ContextMenuPlace View { get; }
+
+public sealed record TombEditor.Extensions.LevelNotice
+    public LevelNotice(long Revision)
+    public bool IsOwn { get; init; }
+    public long Revision { get; init; }
+
+public sealed record TombEditor.Extensions.LevelObject
+    public LevelObject()
+    public SectorArea? Area { get; init; }
+    public Vector3? Color { get; init; }
+    public required string Description { get; init; }
+    public string? GeometryFile { get; init; }
+    public required ObjectId Id { get; init; }
+    public required LevelObjectKind Kind { get; init; }
+    public string? LuaName { get; init; }
+    public IReadOnlyDictionary<string, string>? LuaProperties { get; init; }
+    public int? Ocb { get; init; }
+    public LevelPortal? Portal { get; init; }
+    public Vector3? Position { get; init; }
+    public float? Roll { get; init; }
+    public required RoomId Room { get; init; }
+    public float? RotationX { get; init; }
+    public float? RotationY { get; init; }
+    public float? Scale { get; init; }
+    public uint? ScriptId { get; init; }
+    public ObjectSettings? Settings { get; init; }
+    public Vector3? Size { get; init; }
+    public WadSlot? Slot { get; init; }
+    public int? Sound { get; init; }
+    public ObjectId? TargetObject { get; init; }
+    public RoomId? TargetRoom { get; init; }
+    public string? Text { get; init; }
+    public LevelTrigger? Trigger { get; init; }
+    public string? Type { get; init; }
+
+public enum TombEditor.Extensions.LevelObjectKind : int
+    Other = 0
+    Moveable = 1
+    Static = 2
+    ImportedGeometry = 3
+    Sprite = 4
+    Light = 5
+    Camera = 6
+    FlybyCamera = 7
+    Sink = 8
+    SoundSource = 9
+    Volume = 10
+    Memo = 11
+    GhostBlock = 12
+    Trigger = 13
+    Portal = 14
+
+public sealed record TombEditor.Extensions.LevelPicksNotice
+    public LevelPicksNotice()
+
+public sealed record TombEditor.Extensions.LevelPortal
+    public LevelPortal(PortalSide Side, LevelPortalOpacity Opacity, LevelPortalEffect Effect, MirrorContents Mirrored)
+    public LevelPortalEffect Effect { get; init; }
+    public MirrorContents Mirrored { get; init; }
+    public LevelPortalOpacity Opacity { get; init; }
+    public PortalSide Side { get; init; }
+
+public enum TombEditor.Extensions.LevelPortalEffect : int
+    None = 0
+    Mirror = 1
+
+public enum TombEditor.Extensions.LevelPortalOpacity : int
+    None = 0
+    SolidFaces = 1
+    TraversableFaces = 2
+
+public enum TombEditor.Extensions.LevelPortalShade : int
+    Default = 0
+    Smooth = 1
+    Sharp = 2
+
+public sealed record TombEditor.Extensions.LevelRoom
+    public LevelRoom()
+    public int? FlipMap { get; init; }
+    public RoomId? FlipRoom { get; init; }
+    public required RoomId Id { get; init; }
+    public bool IsFlipped { get; init; }
+    public bool IsLocked { get; init; }
+    public required int Length { get; init; }
+    public required string Name { get; init; }
+    public required int Number { get; init; }
+    public required Vector3 Position { get; init; }
+    public RoomSettings Settings { get; init; }
+    public IReadOnlyList<string> Tags { get; init; }
+    public required int Width { get; init; }
+
+public enum TombEditor.Extensions.LevelRoomEffect : int
+    None = 0
+    Default = 1
+    Reflection = 2
+    Glow = 3
+    Movement = 4
+    GlowAndMovement = 5
+    Mist = 6
+
+[Flags] public enum TombEditor.Extensions.LevelRoomFlags : int
+    None = 0
+    Sky = 1
+    Wind = 2
+    Cold = 4
+    Damage = 8
+    NoPathfinding = 16
+    NoLensFlare = 32
+    NoCaustics = 64
+
+public enum TombEditor.Extensions.LevelRoomType : int
+    Normal = 0
+    Water = 1
+    Quicksand = 2
+    Rain = 3
+    Snow = 4
+
+public sealed record TombEditor.Extensions.LevelSector
+    public LevelSector()
+    public required LevelSurface Ceiling { get; init; }
+    public ObjectId? CeilingPortal { get; init; }
+    public IReadOnlyList<FaceTexture> Faces { get; init; }
+    public LevelSectorFlags Flags { get; init; }
+    public required LevelSurface Floor { get; init; }
+    public ObjectId? FloorPortal { get; init; }
+    public required LevelSectorKind Kind { get; init; }
+    public IReadOnlyList<ObjectId> Triggers { get; init; }
+    public ObjectId? WallPortal { get; init; }
+    public required int X { get; init; }
+    public required int Z { get; init; }
+
+[Flags] public enum TombEditor.Extensions.LevelSectorFlags : int
+    None = 0
+    Box = 1
+    Death = 2
+    MonkeySwing = 4
+    ClimbNorth = 8
+    ClimbEast = 16
+    ClimbSouth = 32
+    ClimbWest = 64
+    NotWalkable = 128
+    Beetle = 256
+    TriggerTriggerer = 512
+    SolidFloor = 1024
+
+public enum TombEditor.Extensions.LevelSectorKind : int
+    Floor = 0
+    Wall = 1
+    DiagonalWall = 2
+    Border = 3
+
+public sealed record TombEditor.Extensions.LevelSelectionNotice
+    public LevelSelectionNotice()
+
+public sealed record TombEditor.Extensions.LevelSound
+    public LevelSound(int Number, string Name)
+    public bool IsIncluded { get; init; }
+    public string Name { get; init; }
+    public int Number { get; init; }
+    public int SampleCount { get; init; }
+
+public enum TombEditor.Extensions.LevelSoundPlay : int
+    Always = 0
+    OnlyInBaseRoom = 1
+    OnlyInFlipRoom = 2
+    Automatic = 3
+
+public sealed record TombEditor.Extensions.LevelSurface
+    public LevelSurface()
+    public SectorCorner Diagonal { get; init; }
+    public SurfaceFold Fold { get; init; }
+    public required CornerHeights Heights { get; init; }
+    public IReadOnlyList<CornerHeights> Splits { get; init; }
+    public StepEnds? Step { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.LevelTool
+    public LevelTool(string Name, string Title, Func<ToolStroke, Task> WorkAsync)
+    public bool AllRooms { get; init; }
+    public string Description { get; init; }
+    public string? Icon { get; init; }
+    public string Name { get; init; }
+    public ToolShape? Shape { get; init; }
+    public ToolTargets Targets { get; init; }
+    public string Title { get; init; }
+    public Func<ToolStroke, Task> WorkAsync { get; init; }
+
+public sealed record TombEditor.Extensions.LevelTrigger
+    public LevelTrigger()
+    public int? CodeBits { get; init; }
+    public TriggerValue? Extra { get; init; }
+    public bool? IsOneShot { get; init; }
+    public int? Plugin { get; init; }
+    public TriggerValue? Target { get; init; }
+    public LevelTriggerTargetType? TargetType { get; init; }
+    public TriggerValue? Timer { get; init; }
+    public LevelTriggerType? Type { get; init; }
+
+public enum TombEditor.Extensions.LevelTriggerTargetType : int
+    Object = 0
+    Camera = 1
+    Sink = 2
+    FlipMap = 3
+    FlipOn = 4
+    FlipOff = 5
+    Target = 6
+    FinishLevel = 7
+    PlayAudio = 8
+    FlipEffect = 9
+    Secret = 10
+    Action = 11
+    FlybyCamera = 12
+    Parameter = 13
+    Fmv = 14
+    TimerField = 15
+    VolumeEvent = 16
+    GlobalEvent = 17
+
+public enum TombEditor.Extensions.LevelTriggerType : int
+    Trigger = 0
+    Pad = 1
+    Switch = 2
+    Key = 3
+    Pickup = 4
+    Heavy = 5
+    Antipad = 6
+    Combat = 7
+    Dummy = 8
+    Antitrigger = 9
+    HeavySwitch = 10
+    HeavyAntitrigger = 11
+    Condition = 12
+    Skeleton = 13
+    TightRope = 14
+    Crawl = 15
+    Climb = 16
+    Monkey = 17
+
+public sealed record TombEditor.Extensions.LevelWadObject
+    public LevelWadObject(WadSlot Slot, string Name, string File)
+    public IReadOnlyList<WadAnimationInfo> Animations { get; init; }
+    public string File { get; init; }
+    public IReadOnlyList<LuaPropertyInfo> LuaProperties { get; init; }
+    public int MeshCount { get; init; }
+    public string Name { get; init; }
+    public int PolygonCount { get; init; }
+    public WadSlot Slot { get; init; }
+    public int SpriteCount { get; init; }
+
+public sealed record TombEditor.Extensions.LevelWads
+    public LevelWads()
+    public required IReadOnlyList<LevelWadObject> Objects { get; init; }
+    public required IReadOnlyList<LevelSound> Sounds { get; init; }
+
+public sealed record TombEditor.Extensions.LightSettings : ObjectSettings
+    public LightSettings()
+    public bool? CastsShadows { get; init; }
+    public float? InnerAngle { get; init; }
+    public float? InnerRange { get; init; }
+    public float? Intensity { get; init; }
+    public bool? IsEnabled { get; init; }
+    public bool? IsObstructed { get; init; }
+    public bool? LightsImportedGeometry { get; init; }
+    public bool? LightsMoveables { get; init; }
+    public bool? LightsRooms { get; init; }
+    public float? OuterAngle { get; init; }
+    public float? OuterRange { get; init; }
+    public LevelLightQuality? Quality { get; init; }
+
+public sealed record TombEditor.Extensions.LuaPropertyInfo
+    public LuaPropertyInfo(string Name, string Title, string Type, string Default)
+    public IReadOnlyList<string> Choices { get; init; }
+    public string Default { get; init; }
+    public string Name { get; init; }
+    public string Title { get; init; }
+    public string Type { get; init; }
+
+public sealed record TombEditor.Extensions.MemoSettings : ObjectSettings
+    public MemoSettings()
+    public bool? IsAlwaysShown { get; init; }
+
+[Flags] public enum TombEditor.Extensions.MirrorContents : int
+    None = 0
+    Moveables = 1
+    Statics = 2
+    Sprites = 4
+    Lights = 8
+
+public sealed record TombEditor.Extensions.MissingFace
+    public MissingFace(RoomId Room, int X, int Z, LevelFace Face)
+    public LevelFace Face { get; init; }
+    public RoomId Room { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
+
+public sealed record TombEditor.Extensions.MoveRoom : LevelChange
+    public MoveRoom(RoomId Room, Vector3 Position)
+    public Vector3 Position { get; init; }
+    public RoomId Room { get; init; }
+    public bool WithPortals { get; init; }
+
+public sealed record TombEditor.Extensions.MoveableSettings : ObjectSettings
+    public MoveableSettings()
+    public bool? ClearsBody { get; init; }
+    public int? CodeBits { get; init; }
+    public bool? HasNoReflection { get; init; }
+    public bool? IsInvisible { get; init; }
+
+public abstract record TombEditor.Extensions.ObjectChange : LevelChange
+    public Vector3? Color { get; init; }
+    public string? GeometryFile { get; init; }
+    public string? LuaName { get; init; }
+    public IReadOnlyDictionary<string, string?>? LuaProperties { get; init; }
+    public int? Ocb { get; init; }
+    public float? Roll { get; init; }
+    public float? RotationX { get; init; }
+    public float? RotationY { get; init; }
+    public float? Scale { get; init; }
+    public ObjectSettings? Settings { get; init; }
+    public Vector3? Size { get; init; }
+    public WadSlot? Slot { get; init; }
+    public int? Sound { get; init; }
+    public string? Text { get; init; }
+    public string? Type { get; init; }
+
+public readonly struct TombEditor.Extensions.ObjectId : IEquatable<ObjectId>
+    public ObjectId()
+    public ObjectId(long Number)
+    public static ObjectId CreateNew()
+    public long Number { get; init; }
+
+public abstract record TombEditor.Extensions.ObjectSettings
+
+public sealed record TombEditor.Extensions.OwnLevelData
+    public OwnLevelData(ExtensionData Data)
+    public ExtensionData Data { get; init; }
+    public bool Equals(OwnLevelData? other)
+    public override int GetHashCode()
+    public IReadOnlyList<ObjectId?> Objects { get; init; }
+    public IReadOnlyList<RoomId?> Rooms { get; init; }
+
+public sealed record TombEditor.Extensions.PickedItem
+    public PickedItem()
+    public string? GeometryFile { get; init; }
+    public string Name { get; init; }
+    public WadSlot? Slot { get; init; }
+
+public sealed record TombEditor.Extensions.PickedTexture
+    public PickedTexture(string? File)
+    public string Blend { get; init; }
+    public Vector2 Corner1 { get; init; }
+    public Vector2 Corner2 { get; init; }
+    public Vector2 Corner3 { get; init; }
+    public Vector2 Corner4 { get; init; }
+    public string? File { get; init; }
+    public static PickedTexture FromRectangle(string file, float x, float y, float width, float height)
+    public bool IsDoubleSided { get; init; }
+
+public abstract record TombEditor.Extensions.PortalChange : LevelChange
+    public LevelPortalEffect? Effect { get; init; }
+    public MirrorContents? Mirrored { get; init; }
+    public LevelPortalOpacity? Opacity { get; init; }
+
+public enum TombEditor.Extensions.PortalSide : int
+    Floor = 0
+    Ceiling = 1
+    North = 2
+    East = 3
+    South = 4
+    West = 5
+
+public sealed record TombEditor.Extensions.ResizeRoom : LevelChange
+    public ResizeRoom(RoomId Room, SectorArea Area)
+    public bool AllowOversized { get; init; }
+    public SectorArea Area { get; init; }
+    public LevelSectorKind Fill { get; init; }
+    public RoomId Room { get; init; }
+    public bool WithPortals { get; init; }
+    public bool WithTriggers { get; init; }
+
+public readonly struct TombEditor.Extensions.RoomId : IEquatable<RoomId>
+    public RoomId()
+    public RoomId(long Number)
+    public static RoomId CreateNew()
+    public long Number { get; init; }
+
+public sealed record TombEditor.Extensions.RoomSectors
+    public RoomSectors()
+    public required int Length { get; init; }
+    public long Revision { get; init; }
+    public required RoomId Room { get; init; }
+    public required IReadOnlyList<LevelSector> Sectors { get; init; }
+    public required int Width { get; init; }
+    public LevelSector this[int x, int z] { get; }
+
+public sealed record TombEditor.Extensions.RoomSettings
+    public RoomSettings()
+    public Vector3? AmbientLight { get; init; }
+    public LevelRoomEffect? Effect { get; init; }
+    public int? EffectStrength { get; init; }
+    public LevelRoomFlags? Flags { get; init; }
+    public bool? IsHidden { get; init; }
+    public LevelPortalShade? PortalShade { get; init; }
+    public int? Reverb { get; init; }
+    public LevelRoomType? Type { get; init; }
+    public int? WeatherStrength { get; init; }
+
+public readonly struct TombEditor.Extensions.SectorArea : IEquatable<SectorArea>
+    public SectorArea()
+    public SectorArea(int X, int Z, int Width, int Length)
+    public int Length { get; init; }
+    public int Width { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
+
+public enum TombEditor.Extensions.SectorCorner : int
+    None = 0
+    NorthWest = 1
+    NorthEast = 2
+    SouthEast = 3
+    SouthWest = 4
+
+[Experimental] public sealed record TombEditor.Extensions.SectorMark
+    public SectorMark(RoomId Room, SectorArea Area, Vector3 Color)
+    public SectorArea Area { get; init; }
+    public Vector3 Color { get; init; }
+    public RoomId Room { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.SectorPatch : ToolShape
+    public SectorPatch(int Width, int Length)
+    public int Length { get; init; }
+    public int Width { get; init; }
+
+public enum TombEditor.Extensions.SectorSide : int
+    North = 0
+    East = 1
+    South = 2
+    West = 3
+    Diagonal = 4
+    DiagonalBack = 5
+
+public sealed record TombEditor.Extensions.SinkSettings : ObjectSettings
+    public SinkSettings()
+    public int? Strength { get; init; }
+
+public sealed record TombEditor.Extensions.SoundSourceSettings : ObjectSettings
+    public SoundSourceSettings()
+    public LevelSoundPlay? Play { get; init; }
+
+public sealed record TombEditor.Extensions.SpriteSettings : ObjectSettings
+    public SpriteSettings()
+    public int? Frame { get; init; }
+
+public readonly struct TombEditor.Extensions.StepEnds : IEquatable<StepEnds>
+    public StepEnds()
+    public StepEnds(int West, int East)
+    public int East { get; init; }
+    public int West { get; init; }
+
+public sealed record TombEditor.Extensions.SurfaceChange
+    public SurfaceChange()
+    public SectorCorner? Diagonal { get; init; }
+    public SurfaceFold? Fold { get; init; }
+    public CornerHeights? Heights { get; init; }
+    public IReadOnlyList<CornerHeights>? Splits { get; init; }
+    public StepEnds? Step { get; init; }
+
+public enum TombEditor.Extensions.SurfaceFold : int
+    None = 0
+    SouthWestToNorthEast = 1
+    NorthWestToSouthEast = 2
+
+public sealed record TombEditor.Extensions.TextureChange
+    public TextureChange(string File, int X, int Y, ExtensionPicture Before, ExtensionPicture After)
+    public ExtensionPicture After { get; init; }
+    public ExtensionPicture Before { get; init; }
+    public string File { get; init; }
+    public int X { get; init; }
+    public int Y { get; init; }
+
+public sealed record TombEditor.Extensions.TextureOutcome : Outcome
+    public TextureOutcome(OutcomeKind Kind)
+
+[Experimental] public sealed record TombEditor.Extensions.ToolPoint
+    public ToolPoint()
+    public SectorArea? Area { get; init; }
+    public LevelFace? Face { get; init; }
+    public ObjectId? Object { get; init; }
+    public required Vector3 Position { get; init; }
+    public required Vector3 PositionInRoom { get; init; }
+    public required RoomId Room { get; init; }
+    public required int SectorX { get; init; }
+    public required int SectorZ { get; init; }
+
+[Experimental] public abstract record TombEditor.Extensions.ToolShape
+
+[Experimental] public abstract class TombEditor.Extensions.ToolStroke
+    public abstract CancellationToken CancellationToken { get; }
+    public abstract ToolPoint Press { get; }
+    public abstract IAsyncEnumerable<ToolPoint> ReadAllAsync()
+    public abstract IAsyncEnumerable<ToolPoint> ReadLatestAsync()
+    public abstract ToolShape? Shape { get; }
+
+[Experimental] [Flags] public enum TombEditor.Extensions.ToolTargets : int
+    None = 0
+    Sectors = 1
+    Objects = 2
+
+public sealed record TombEditor.Extensions.TriggerChoice
+    public TriggerChoice(TriggerValue Value, string Text)
+    public string Text { get; init; }
+    public TriggerValue Value { get; init; }
+
+public readonly struct TombEditor.Extensions.TriggerNumbers : IEquatable<TriggerNumbers>
+    public TriggerNumbers()
+    public TriggerNumbers(int First, int Last)
+    public int First { get; init; }
+    public int Last { get; init; }
+
+public sealed record TombEditor.Extensions.TriggerOffer
+    public TriggerOffer()
+    public bool AreExtrasButtons { get; init; }
+    public bool CanBeOneShot { get; init; }
+    public required TriggerValueOffer Extras { get; init; }
+    public required TriggerValueOffer Plugins { get; init; }
+    public required IReadOnlyList<LevelTriggerTargetType> TargetTypes { get; init; }
+    public required TriggerValueOffer Targets { get; init; }
+    public required TriggerValueOffer Timers { get; init; }
+    public required IReadOnlyList<LevelTriggerType> Types { get; init; }
+
+public sealed record TombEditor.Extensions.TriggerValue
+    public static TriggerValue None { get; }
+    public int? Number { get; }
+    public ObjectId? Object { get; }
+    public RoomId? Room { get; }
+    public string? Text { get; }
+    public static implicit operator TriggerValue(ObjectId value)
+    public static implicit operator TriggerValue(RoomId value)
+    public static implicit operator TriggerValue(int value)
+    public static implicit operator TriggerValue(string value)
+
+public sealed record TombEditor.Extensions.TriggerValueOffer
+    public TriggerValueOffer()
+    public IReadOnlyList<TriggerChoice> Choices { get; init; }
+    public IReadOnlyList<TriggerNumbers> Numbers { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.ViewCamera
+    public ViewCamera(Vector3 Target, float RotationY, float RotationX, float Distance)
+    public Vector3 Direction { get; }
+    public float Distance { get; init; }
+    public Vector3 Position { get; }
+    public RoomId? Room { get; init; }
+    public float RotationX { get; init; }
+    public float RotationY { get; init; }
+    public Vector3 Target { get; init; }
+
+public sealed record TombEditor.Extensions.VolumeSettings : ObjectSettings
+    public VolumeSettings()
+    public bool? DetectsInAdjacentRooms { get; init; }
+    public string? EventSet { get; init; }
+    public bool? IsEnabled { get; init; }
+
+public sealed record TombEditor.Extensions.WadAnimationInfo
+    public WadAnimationInfo(string Name, int FrameCount, int State)
+    public int FrameCount { get; init; }
+    public string Name { get; init; }
+    public int State { get; init; }
+
+public enum TombEditor.Extensions.WallPart : int
+    BelowFloor = 0
+    Middle = 1
+    AboveCeiling = 2

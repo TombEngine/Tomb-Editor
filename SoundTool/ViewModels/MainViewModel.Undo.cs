@@ -41,6 +41,12 @@ public partial class MainViewModel
 {
     private static readonly Logger s_undoLogger = LogManager.GetCurrentClassLogger();
 
+    /// <summary>Gets what stands for the open catalog, whose sounds change in place when another one is opened.</summary>
+    internal object OpenCatalog { get; private set; } = new();
+
+    /// <summary>Gets the history of the open catalog.</summary>
+    internal UndoHistory History => _history;
+
     private int _trackingSuspended;
     private int _editRun;
     private UndoCaptureHandle<CatalogState>? _propertyEdit;
@@ -114,13 +120,14 @@ public partial class MainViewModel
         }
     }
 
-    private UndoCaptureRequest<CatalogState> CreateCaptureRequest(string description, object? mergeKey)
+    private UndoCaptureRequest<CatalogState> CreateCaptureRequest(string description, object? mergeKey, string? author = null)
         => new()
         {
             Description = description,
             CaptureState = CaptureCatalog,
             ApplyState = ApplyCatalog,
-            MergeKey = mergeKey
+            MergeKey = mergeKey,
+            Author = author
         };
 
     private CatalogState CaptureCatalog()
@@ -241,6 +248,7 @@ public partial class MainViewModel
     // A new, opened or imported catalog starts a history of its own, at its saved point; an imported file has no XML file yet, so it starts unsaved.
     private void ResetHistory(bool isSaved)
     {
+        OpenCatalog = new object();
         AbandonPropertyEdit();
         _history.Clear();
 

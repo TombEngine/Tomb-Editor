@@ -2,6 +2,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace TombLib.Extensions.Hosting;
 
@@ -41,7 +42,7 @@ internal sealed class ExtensionOptions : IExtensionOptions
     }
 
     /// <inheritdoc />
-    public event Action? Changed;
+    public event Func<OptionsNotice, Task>? Changed;
 
     /// <inheritdoc />
     public T Get<T>(ExtensionOption<T> option)
@@ -51,11 +52,13 @@ internal sealed class ExtensionOptions : IExtensionOptions
     {
         IReadOnlyDictionary<string, string> stored = GetStored();
 
-        if (stored.Count == _told.Count && !stored.Except(_told).Any())
+        string[] changed = [.. stored.Except(_told).Concat(_told.Except(stored)).Select(pair => pair.Key[ExtensionOptionValues.GetKey(_extensionId, string.Empty).Length..]).Distinct()];
+
+        if (changed.Length == 0)
             return;
 
         _told = stored;
-        _notices.Raise(Changed, static handler => handler());
+        _notices.Raise(Changed, new OptionsNotice(changed));
     }
 
     private IReadOnlyDictionary<string, string> GetStored()

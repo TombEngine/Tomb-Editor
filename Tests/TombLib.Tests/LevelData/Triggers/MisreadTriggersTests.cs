@@ -51,7 +51,7 @@ public class MisreadTriggersTests
         CollectionAssert.AreEqual(new[] { "0: The next level" }, ChoicesFor(null));
         CollectionAssert.AreEqual(new[] { "0: The next level", "3: 3" }, ChoicesFor(existing));
         Assert.IsTrue(NgParameterInfo.TriggerIsValid(level.Settings, existing));
-        StringAssert.Contains(TriggerMisreads.Of(level.Settings, existing).Single().Problem, "always goes to the next level");
+        StringAssert.Contains(TriggerMisreads.Of(level.Settings, existing).Single().Problem.ToString(), "always goes to the next level");
 
         existing.Target = new TriggerParameterUshort(0);
         Assert.AreEqual(0, TriggerMisreads.Of(level.Settings, existing).Count());

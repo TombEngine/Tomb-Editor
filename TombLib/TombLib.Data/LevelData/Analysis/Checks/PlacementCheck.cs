@@ -22,6 +22,16 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class PlacementCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_outside = new("Placement.OutsideMap", "The room is outside the map, at x {0}, z {1} (in sectors). The enemies and the collision of the game can go wrong there.");
+    private static readonly FindingFormat s_moveLevel = new("Placement.MoveLevel", "Move the whole level so that no room is at a negative x or z.");
+    private static readonly FindingFormat s_moveable = new("Placement.MoveableInWall", "The moveable {0} is inside a wall. {1}");
+    private static readonly FindingFormat s_camera = new("Placement.CameraInWall", "The camera is inside a wall. {0}");
+    private static readonly FindingFormat s_flybyCamera = new("Placement.FlybyCameraInWall", "The flyby camera is inside a wall. {0}");
+    private static readonly FindingFormat s_moveIn = new("Placement.MoveIntoRoom", "Move it into the room.");
+    private static readonly FindingFormat s_lookFromCamera = new("Placement.LookFromCamera", "Look at the picture from there, and move the camera into the room when a wall covers it.");
+    private static readonly FindingFormat s_pile = new("Placement.SamePlace", "{0} items {1} lie at the very same place, so they look like one.");
+    private static readonly FindingFormat s_deleteOthers = new("Placement.DeleteOthers", "Delete the others, unless Lara is meant to find several there.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "placement";
 
@@ -31,9 +41,11 @@ public sealed class PlacementCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Placement: rooms outside the map (at a negative x or z), where the pathfinding and the collision of the engines fail, and enemies and items deep inside a wall. Cameras inside a wall and several items of the same kind at one place are "
-            + "information.";
+    public FindingText Name { get; } = new FindingFormat("Placement.Name", "Misplaced objects");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("Placement.Description",
+        "Looks for enemies, items and cameras inside walls, items that lie at the very same place, and rooms outside the map.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -44,19 +56,24 @@ public sealed class PlacementCheck : ILevelCheck
         // The two versions of a flip room are always at the same place.
         if ((room.Position.X < 0 || room.Position.Z < 0) && room.AlternateBaseRoom is null)
         {
-            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, null,
-                $"The room is outside the map, at x {room.Position.X}, z {room.Position.Z} (in sectors). The enemies and the collision of the game can go wrong there.",
-                "Move the whole level so that no room is at a negative x or z.");
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, null, s_outside.With(room.Position.X, room.Position.Z), s_moveLevel);
         }
 
         foreach (IGrouping<string, PositionBasedObjectInstance> kind in room.Objects.Where(instance => IsInWall(room, instance)).GroupBy(KindOf).Where(static kind => kind.Key.Length > 0))
         {
             PositionBasedObjectInstance[] objects = [.. kind];
             bool isCamera = objects[0] is not MoveableInstance;
+            FindingText places = PlacedObjects.Describe(objects);
+
+            FindingText message = objects[0] switch
+            {
+                MoveableInstance moveable => s_moveable.With(moveable.ItemType, places),
+                FlybyCameraInstance => s_flybyCamera.With(places),
+                _ => s_camera.With(places)
+            };
 
             yield return new LevelFinding(CheckId, isCamera ? LevelFindingSeverity.Information : LevelFindingSeverity.Warning, room, objects[0].SectorPosition,
-                $"The {kind.Key} is inside a wall. {PlacedObjects.Describe(objects)}",
-                isCamera ? "Look at the picture from there, and move the camera into the room when a wall covers it." : "Move it into the room.");
+                message, isCamera ? s_lookFromCamera : s_moveIn) { Object = objects[0], Places = PlacedObjects.Places(objects) };
         }
 
         foreach (IGrouping<(uint, Vector3), MoveableInstance> pile in room.Objects.OfType<MoveableInstance>().Where(IsItem).GroupBy(static item => (item.WadObjectId.TypeId, item.Position)))
@@ -67,8 +84,7 @@ public sealed class PlacementCheck : ILevelCheck
                 continue;
 
             yield return new LevelFinding(CheckId, LevelFindingSeverity.Information, room, items[0].SectorPosition,
-                $"{items.Length} items {items[0].ItemType} lie at the very same place, so they look like one.",
-                "Delete the others, unless Lara is meant to find several there.");
+                s_pile.With(items.Length, items[0].ItemType), s_deleteOthers) { Object = items[0] };
         }
     }
 

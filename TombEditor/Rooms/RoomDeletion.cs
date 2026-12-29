@@ -38,10 +38,11 @@ public sealed class RoomDeletion(
     /// Whether a delete that does not ask tells the user afterwards how many triggers went with the rooms; a caller that asked with the count before passes <see langword="false"/>.
     /// </param>
     /// <param name="confirm">Asks the user the question and tells whether to go on, or <see langword="null"/> to delete without a question.</param>
-    public void Delete(IReadOnlyCollection<Room> deleted, bool announceTriggers = true, Func<string, bool>? confirm = null)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Delete(IReadOnlyCollection<Room> deleted, bool announceTriggers = true, Func<string, bool>? confirm = null)
     {
         if (deleted.Count == 0)
-            return;
+            return false;
 
         int count = deleted.Distinct().Count();
         HashSet<Room> rooms = [.. deleted.SelectMany(static room => room.Versions)];
@@ -49,8 +50,8 @@ public sealed class RoomDeletion(
 
         if (level.ExistingRooms.All(room => rooms.Contains(room) || rooms.Contains(room.AlternateOpposite)))
         {
-            notifications.NotifyOrClear("You must have at least one room in your level.", PopupType.Error);
-            return;
+            notifications.Refuse("You must have at least one room in your level.", PopupType.Error);
+            return false;
         }
 
         int pointingTriggers = DeletionNotice.CountForRooms(level, rooms);
@@ -58,7 +59,7 @@ public sealed class RoomDeletion(
         if (confirm is not null && !confirm(DeletionNotice.WithNotice(
             "All objects (including portals) inside rooms will be deleted and \ntriggers pointing to them will be removed.", pointingTriggers, inOtherRooms: true, count)))
         {
-            return;
+            return false;
         }
 
         using var undo = new RoomStructureUndoInstance(history, rooms);
@@ -94,5 +95,7 @@ public sealed class RoomDeletion(
 
         if (confirm is null && announceTriggers)
             DeletionNotice.Report(notifications, pointingTriggers, inOtherRooms: true, count);
+
+        return true;
     }
 }

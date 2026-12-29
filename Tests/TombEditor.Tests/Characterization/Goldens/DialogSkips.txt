@@ -27,6 +27,7 @@ SetStaticMeshesColor | object-Door | dialog detector: InvalidOperationException,
 UnloadTextures | sectors | dialog detector: NullReferenceException in WindowHelper.FindViableOwner
 
 # commands whose dialog view model fails before the dialog is shown: command | selection | the missing service
+CheckLevel | room | InvalidOperationException: service TombLib.WPF.Services.Abstract.ILocalizationService is not registered
 CropRoom | rooms | InvalidOperationException: service TombLib.WPF.Services.Abstract.ILocalizationService is not registered
 EditKeyboardLayout | room | InvalidOperationException: service TombLib.WPF.Services.Abstract.IMessageService is not registered
 EditObjectTransform | object-Door | InvalidOperationException: service TombLib.WPF.Services.Abstract.ILocalizationService is not registered

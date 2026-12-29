@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Editor.Bookmarks;
 using Nickelony.CodeKit.Editor.Navigation;
 using Nickelony.Toolkit.LocalPaths;
@@ -53,6 +54,7 @@ public static class StudioDocumentsServiceCollectionExtensions
 		// The commands that save, close and arrange the tabs, and the keys they declare up front (the key catalog is fixed when the key bindings are
 		// first created). The File menu comes before Edit and View: the menu order is the order of the first registration.
 		services.TryAddSingleton<IFileShell, WindowsFileShell>();
+		services.TryAddSingleton<IDocumentFileSystem, LocalDocumentFileSystem>();
 		services.TryAddSingleton<IRecycleBin, WindowsRecycleBin>();
 		services.TryAddSingleton<IFileDialogs, WindowsFileDialogs>();
 		services.AddScoped<NewFileService>();
@@ -85,6 +87,13 @@ public static class StudioDocumentsServiceCollectionExtensions
 		// The files of the script folder are followed on disk: documents reload, a conflict asks, and the listeners of the language modules are told what changed.
 		services.TryAddSingleton(StudioDocumentOptions.Default);
 		services.AddScoped<DocumentReloadService>();
+
+		// The script files as the host sees them; the reload service tells them what changed on the disk.
+		services.AddScoped<ScriptEditing>();
+		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<ScriptEditing>());
+		services.AddScoped<StudioScripts>();
+		services.AddScoped<IProjectFilesListener>(static provider => provider.GetRequiredService<StudioScripts>());
+
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<DocumentReloadService>());
 		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<DocumentReloadService>());
 

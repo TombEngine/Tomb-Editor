@@ -15,13 +15,14 @@ internal sealed class ObjectColorPicking(ISelectionService selection, ObjectColo
 {
     /// <summary>Lets the user pick the color of an object.</summary>
     /// <param name="instance">The object.</param>
-    public void Pick(IColorable instance)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Pick(IColorable instance)
         => colors.Pick(instance);
 
     /// <summary>Lets the user pick the color of the selected light. The color that is edited is the one of the selected light, whichever light the user pointed at.</summary>
-    public void PickOfSelectedLight()
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool PickOfSelectedLight()
     {
-        if (selection.Object is LightInstance selected)
-            lights.PickColor(selected);
+        return selection.Object is LightInstance selected && lights.PickColor(selected);
     }
 }

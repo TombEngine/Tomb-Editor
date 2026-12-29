@@ -32,11 +32,11 @@ public sealed record SeamFinding(
     public bool IsAcrossPortal
         => Meeting.Any(face => face.Room != Room);
 
-    /// <summary>Gets what is wrong, in a sentence that names the room, the sector, the face, the corner and the heights in clicks.</summary>
-    public string Message
+    /// <summary>Gets what is wrong, in a sentence that names the sector, the face, the corner and the heights in clicks.</summary>
+    public FindingText Message
         => SeamText.Message(this);
 
     /// <summary>Gets how to fix it: give the face a corner at the heights (a subdivision), or match the heights of the neighbouring sectors.</summary>
-    public string SuggestedFix
+    public FindingText SuggestedFix
         => SeamText.Fix(this);
 }

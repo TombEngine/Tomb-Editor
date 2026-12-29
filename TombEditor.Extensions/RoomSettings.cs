@@ -86,7 +86,7 @@ public enum LevelRoomEffect
 }
 
 /// <summary>
-/// How the light of two rooms meets at a portal.
+/// How the light of two rooms meets at a portal. A later version can add some.
 /// </summary>
 public enum LevelPortalShade
 {
@@ -101,7 +101,7 @@ public enum LevelPortalShade
 }
 
 /// <summary>
-/// The flags of a room.
+/// The flags of a room. A later version can add some.
 /// </summary>
 [Flags]
 public enum LevelRoomFlags

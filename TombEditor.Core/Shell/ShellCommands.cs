@@ -20,10 +20,11 @@ public sealed class ShellCommands(IMessenger messenger) : IShellCommands
         => _window.Attach(window);
 
     /// <inheritdoc/>
-    public void Quit()
+    public bool Quit()
     {
         messenger.Send(new QuitRequestedMessage());
-        _window.Current?.Quit();
+
+        return _window.Current?.Quit() == true;
     }
 
     /// <inheritdoc/>

@@ -68,7 +68,7 @@ public sealed class ToolStrokeHistoryTests
                     {
                         LevelEditOutcome outcome = work.Apply(CreateEdit(rig, random));
 
-                        applied += outcome.Kind is LevelEditOutcomeKind.Applied ? 1 : 0;
+                        applied += outcome.Kind is OutcomeKind.Done ? 1 : 0;
                         continue;
                     }
 
@@ -169,7 +169,7 @@ public sealed class ToolStrokeHistoryTests
 
         var work = new GuidedStroke(rig);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, work.Apply(new DeleteObject(rig.IdOf(volume))).Kind);
+        Assert.AreEqual(OutcomeKind.Done, work.Apply(new DeleteObject(rig.IdOf(volume))).Kind);
         work.Strokes.Release(work.Stroke);
 
         using (rig.Workspace.Undo.BlockUndo("The event sets are open."))
@@ -273,7 +273,7 @@ public sealed class ToolStrokeHistoryTests
         var work = new GuidedStroke(rig, level.Rooms[0]);
         object? holder = null;
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, work.Apply(new AddObject(LevelObjectKind.Memo, rig.IdOf(level.Rooms[0]), new Vector3(2048.0f))).Kind);
+        Assert.AreEqual(OutcomeKind.Done, work.Apply(new AddObject(LevelObjectKind.Memo, rig.IdOf(level.Rooms[0]), new Vector3(2048.0f))).Kind);
 
         work.Do(() =>
         {

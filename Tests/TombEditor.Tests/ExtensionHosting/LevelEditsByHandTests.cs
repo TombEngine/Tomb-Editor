@@ -121,12 +121,12 @@ public sealed class LevelEditsByHandTests
 
             if (missing.Split(", ").Contains(name))
             {
-                Assert.AreEqual(LevelEditOutcomeKind.Refused, outcome.Kind, name);
+                Assert.AreEqual(OutcomeKind.Refused, outcome.Kind, name);
                 Assert.AreEqual(before, edited.Save(), name);
                 continue;
             }
 
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, $"{name}: {outcome.Reason}");
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, $"{name}: {outcome.Reason}");
             Assert.AreEqual(edited.Extension.Revision, outcome.Revision, name);
 
             pair.ByHand(worked);
