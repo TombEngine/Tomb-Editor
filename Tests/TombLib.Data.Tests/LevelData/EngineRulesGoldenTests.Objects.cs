@@ -94,6 +94,8 @@ public partial class EngineRulesGoldenTests
         table.Section("Enemies");
         table.Ask("units over the feet where the room of an enemy is looked up", static game => EngineSpec.Of(game).Enemies.RoomLookupHeight);
         table.Ask("units over the feet where the room of a swimmer is looked up", static game => EngineSpec.Of(game).Enemies.RoomLookupHeightOfSwimmers);
+        table.Ask("does a tilted bridge slope to whatever angle it has", static game => EngineSpec.Of(game).Objects.HasBridgesOfAnyAngle);
+        table.Ask("units across the sector where a tilted bridge is highest", static game => EngineSpec.Of(game).Objects.BridgeEdge);
     }
 
     private static void AskAboutSavedLevels(EngineTable table)

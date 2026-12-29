@@ -144,6 +144,8 @@ internal static class Tr5
         {
             HasMoveableOcb = true,
             HasAiObjects = true,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1023,
             SlotsWithHolsterForHead = [3, 4, 5],
             TeethSpikesSlot = 117,
             SleepingMoveables = SleepingSlots.OfTr5,

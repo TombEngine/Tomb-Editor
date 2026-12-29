@@ -60,8 +60,13 @@ in a pool of one click an enemy of TR1 to TR3 starts in the dry room above and g
 looked up at its position itself and starts in the water. The source for TR1 to TR3 is TRX (`Creature_Animate`,
 `creature/common.c`), not the original games. TombEngine looks at the middle of the body, which the view does not know;
 it takes the room at the feet, whose box is the one of the room above too, unless one of them has a flip room. A flat or
-tilted bridge under the enemy, up to the opening or higher, keeps it in the room above too. The view does not know other
-objects that carry an enemy, such as a closed trapdoor or a raised block: it starts such an enemy on the floor below.
+tilted bridge that carries the enemy, with its surface at the height of the enemy or under it, counts as the floor for
+this, so it keeps the enemy in the room above when the surface there reaches up to the opening or nearly so. The engines
+compute the surface of a tilted bridge in their own ways (`Bridges.DropAt`, `ObjectRules.HasBridgesOfAnyAngle` and
+`BridgeEdge`): the classic ones only know four directions, and TombEngine slopes it to any angle. A custom bridge counts
+as flat, and the bridges of TRNG as those of TR4, because the source for its own ones is not public. The view does not
+know other objects that carry an enemy, such as a closed trapdoor or a raised block: it starts such an enemy on the
+floor below.
 
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in

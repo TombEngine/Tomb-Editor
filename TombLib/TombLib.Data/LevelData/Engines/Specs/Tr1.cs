@@ -141,6 +141,8 @@ internal static class Tr1
         {
             HasMoveableOcb = false,
             HasAiObjects = false,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1024,
             SlotsWithHolsterForHead = [2],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr1,

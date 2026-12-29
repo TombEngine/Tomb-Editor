@@ -157,6 +157,8 @@ internal static class Tr4
         {
             HasMoveableOcb = true,
             HasAiObjects = true,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1023,
             SlotsWithHolsterForHead = [3, 4, 5],
             TeethSpikesSlot = 132,
             SleepingMoveables = SleepingSlots.OfTr4,

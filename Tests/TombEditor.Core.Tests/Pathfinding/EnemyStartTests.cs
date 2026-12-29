@@ -160,11 +160,12 @@ public sealed class EnemyStartTests
         static Room StartIn(RoomBuilder room, int x, float part) => EnemyStart.Of(room.Room, At(new VectorInt2(x, 4), part, part), s_walker, flipped: false).Room;
     }
 
-    // The bridge can be an object of either room. One under the surface, over the enemy or on another sector does not hold it.
+    // The bridge can be an object of either room. One under the opening, over the enemy or on another sector does not hold it.
     [TestMethod]
     [DataRow(true, 0, 0, 4, true)]
     [DataRow(true, 2, 3, 4, true)]
-    [DataRow(true, 1, 0, 4, true)]
+    [DataRow(true, 1, 0, 4, false)]
+    [DataRow(true, 1, 1, 4, true)]
     [DataRow(false, 4, 0, 4, true)]
     [DataRow(false, 3, 0, 4, false)]
     [DataRow(true, 6, 0, 4, false)]
@@ -181,6 +182,48 @@ public sealed class EnemyStartTests
         Assert.AreSame((staysInHall ? hall : pool).Room, start.Room);
 
         Assert.AreEqual(staysInHall ? "Hall 48" : "Pool 16", Marked(PathfindingPreview.Build(level), LimitsOfTr4(Baddy), start));
+    }
+
+    // The surface of the bridge counts and not the height of its object. The enemy stands on the surface, which is so far under the object at the point, and one unit lower it is under the bridge and
+    // falls. The numbers are those of BridgeTilt1Floor and BridgeTilt2Floor (tomb4, tomb5), of TRX objects/general/bridge.c and of GetTiltOffset (TombEngine).
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, 336u, 0, 0.0f, 512, 512, 0, true)]
+    [DataRow(TRVersion.Game.TR4, 337u, 0, 0.0f, 512, 512, 127, false)]
+    [DataRow(TRVersion.Game.TR4, 337u, 1, 0.0f, 512, 512, 127, true)]
+    [DataRow(TRVersion.Game.TR4, 338u, 1, 0.0f, 512, 512, 255, true)]
+    [DataRow(TRVersion.Game.TR4, 338u, 0, 0.0f, 960, 512, 31, true)]
+    [DataRow(TRVersion.Game.TR4, 338u, 0, 0.0f, 958, 512, 32, false)]
+    [DataRow(TRVersion.Game.TR4, 337u, 0, 90.0f, 512, 52, 13, true)]
+    [DataRow(TRVersion.Game.TR4, 337u, 0, 90.0f, 512, 972, 243, false)]
+    [DataRow(TRVersion.Game.TR4, 337u, 0, 180.0f, 52, 512, 13, true)]
+    [DataRow(TRVersion.Game.TR4, 337u, 0, 270.0f, 512, 972, 12, true)]
+    [DataRow(TRVersion.Game.TR4, 337u, 0, 45.0f, 52, 972, 12, true)]
+    [DataRow(TRVersion.Game.TR4, 337u, 0, 45.0f, 972, 52, 242, false)]
+    [DataRow(TRVersion.Game.TRNG, 337u, 0, 0.0f, 512, 512, 127, false)]
+    [DataRow(TRVersion.Game.TR5, 453u, 0, 0.0f, 512, 512, 255, false)]
+    [DataRow(TRVersion.Game.TR5, 453u, 1, 0.0f, 512, 512, 255, true)]
+    [DataRow(TRVersion.Game.TR1, 69u, 0, 0.0f, 512, 512, 128, true)]
+    [DataRow(TRVersion.Game.TR2X, 119u, 0, 180.0f, 972, 512, 486, true)]
+    [DataRow(TRVersion.Game.TR3, 144u, 0, 0.0f, 52, 512, 486, true)]
+    [DataRow(TRVersion.Game.TombEngine, 1341u, 0, 0.0f, 512, 512, 128, false)]
+    [DataRow(TRVersion.Game.TombEngine, 1342u, 1, 0.0f, 512, 512, 256, true)]
+    [DataRow(TRVersion.Game.TombEngine, 1344u, 2, 90.0f, 512, 512, 512, true)]
+    [DataRow(TRVersion.Game.TombEngine, 1341u, 1, 90.0f, 512, 52, 13, true)]
+    [DataRow(TRVersion.Game.TombEngine, 1341u, 0, 45.0f, 972, 52, -35, true)]
+    [DataRow(TRVersion.Game.TombEngine, 1341u, 1, 45.0f, 52, 972, 291, false)]
+    public void ATiltedBridgeHoldsTheEnemyWhereItsSurfaceReachesTheOpening(TRVersion.Game version, uint slot, int bridgeClicks, float rotation, int x, int z, int drop, bool staysInHall)
+    {
+        (RoomBuilder hall, RoomBuilder pool, _) = CreateShore(version, 4, 20, RoomConnectionType.FullPortal);
+        MoveableInstance bridge = EnemyReachRig.Moveable(slot, 4, 4);
+
+        bridge.Position += new Vector3(0.0f, bridgeClicks * Click, 0.0f);
+        bridge.RotationY = rotation;
+        hall.Add(bridge);
+
+        var surface = new Vector3(4 * Level.SectorSizeUnit + x, bridgeClicks * Click - drop, 4 * Level.SectorSizeUnit + z);
+
+        Assert.AreSame((staysInHall ? hall : pool).Room, EnemyStart.Of(hall.Room, surface, s_walker, flipped: false).Room);
+        Assert.AreSame(pool.Room, EnemyStart.Of(hall.Room, surface - Vector3.UnitY, s_walker, flipped: false).Room);
     }
 
     // A hall of 8 by 8 sectors over a pool of 4 by 4, with the edge along the diagonal in one corner of the pool.

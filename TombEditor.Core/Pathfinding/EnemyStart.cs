@@ -16,9 +16,6 @@ namespace TombEditor.Pathfinding;
 /// </summary>
 internal static class EnemyStart
 {
-    // A tilted bridge goes down from the height of its object: the steepest one by two clicks in the middle of the sector.
-    private const float BridgeSlope = 2 * Level.FullClickHeight;
-
     /// <summary>Gets the sector where the search for an enemy starts.</summary>
     /// <param name="room">The room of the enemy, as it is with the flip maps that are on.</param>
     /// <param name="position">The position of the enemy in its room.</param>
@@ -31,17 +28,17 @@ internal static class EnemyStart
         SectorPlace place = new SectorPlace(room, sector).BehindDoorway(flipped);
 
         // The level file has whole units.
-        float x = MathF.Round(position.X) - sector.X * Level.SectorSizeUnit;
-        float z = MathF.Round(position.Z) - sector.Y * Level.SectorSizeUnit;
-        float height = room.WorldPos.Y + position.Y;
+        int x = (int)MathF.Round(position.X) - sector.X * (int)Level.SectorSizeUnit;
+        int z = (int)MathF.Round(position.Z) - sector.Y * (int)Level.SectorSizeUnit;
 
         List<SectorPlace> column = GetColumn(place, x, z, flipped);
-        float lookup = FloorAt(column[^1], x, z) + LookupHeight(room.Level.Settings.Engine.Enemies, limits);
+        float feet = Math.Max(FloorAt(column[^1], x, z), BridgeUnder(column, HeightOf(room, position), x, z) ?? float.MinValue);
+        float lookup = feet + LookupHeight(room.Level.Settings.Engine.Enemies, limits);
 
         // From the highest room down, the one whose opening is under the height that the game looks at.
         foreach (SectorPlace candidate in column.SkipLast(1))
         {
-            if (lookup > OpeningOf(candidate) || HasBridgeUnder(candidate, height, flipped))
+            if (lookup > OpeningOf(candidate))
                 return candidate;
         }
 
@@ -52,7 +49,7 @@ internal static class EnemyStart
         => limits.Habitat is EnemyHabitat.Water or EnemyHabitat.LandAndWater ? rules.RoomLookupHeightOfSwimmers : rules.RoomLookupHeight;
 
     // The rooms that are open to each other at a point, from the highest to the one with the floor. The portals of a damaged level can lead round in a circle.
-    private static List<SectorPlace> GetColumn(SectorPlace place, float x, float z, bool flipped)
+    private static List<SectorPlace> GetColumn(SectorPlace place, int x, int z, bool flipped)
     {
         for (int left = Level.MaxNumberOfRooms; left > 0 && place.Above(flipped) is { } above && IsOpenUnder(above, x, z); left--)
             place = above;
@@ -68,7 +65,7 @@ internal static class EnemyStart
         return column;
     }
 
-    private static float FloorAt(SectorPlace place, float x, float z)
+    private static float FloorAt(SectorPlace place, int x, int z)
         => new RoomCell(place.Room, place.Sector.X, place.Sector.Y).FloorAt(x / Level.SectorSizeUnit, z / Level.SectorSizeUnit);
 
     // The solid half of a sector is higher than the open one, and a ghost block can move both.
@@ -76,7 +73,7 @@ internal static class EnemyStart
         => place.Room.WorldPos.Y + new RoomCell(place.Room, place.Sector.X, place.Sector.Y).Floor.Min;
 
     // Asks for the half that the enemy is over. An object that was just placed is in the middle of its sector, so it matters whose the diagonal is.
-    private static bool IsOpenUnder(SectorPlace place, float x, float z)
+    private static bool IsOpenUnder(SectorPlace place, int x, int z)
     {
         RoomConnectionType opening = place.Opening;
 
@@ -91,17 +88,17 @@ internal static class EnemyStart
         return isAtLowX == (opening is RoomConnectionType.TriangularPortalXnZn or RoomConnectionType.TriangularPortalXnZp);
     }
 
-    // A bridge that reaches up to the opening can be an object of either room. One that is lower down does not keep the enemy in the room above.
-    private static bool HasBridgeUnder(SectorPlace place, float height, bool flipped)
-    {
-        float opening = OpeningOf(place);
-
-        return HasBridge(place, opening, height + BridgeSlope) || HasBridge(place.Below(flipped), opening, height + BridgeSlope);
-    }
+    // The highest surface of a bridge that carries the enemy: one at its height or under it. The bridge can be an object of any of the rooms.
+    private static int? BridgeUnder(List<SectorPlace> column, int height, int x, int z)
+        => column.Max(place => BridgesAt(place).Select(bridge => (int?)(HeightOf(place.Room, bridge.Position) - Bridges.DropAt(place.Room.Level.Settings, bridge, x, z)))
+            .Where(surface => surface <= height).Max());
 
     // The objects of a room stay where they are when its flip room is shown.
-    private static bool HasBridge(SectorPlace place, float lowest, float highest)
-        => place.Room.Objects.Concat(place.Room.AlternateBaseRoom?.Objects ?? []).OfType<MoveableInstance>().Any(moveable => moveable.SectorPosition == place.Sector
-            && place.Room.WorldPos.Y + moveable.Position.Y >= lowest && place.Room.WorldPos.Y + moveable.Position.Y <= highest
-            && Bridges.IsBridge(place.Room.Level.Settings.GameVersion, moveable));
+    private static IEnumerable<MoveableInstance> BridgesAt(SectorPlace place)
+        => place.Room.Objects.Concat(place.Room.AlternateBaseRoom?.Objects ?? []).OfType<MoveableInstance>()
+            .Where(moveable => moveable.SectorPosition == place.Sector && Bridges.IsBridge(place.Room.Level.Settings.GameVersion, moveable));
+
+    // The level file has whole units.
+    private static int HeightOf(Room room, Vector3 position)
+        => (int)MathF.Round(room.WorldPos.Y + position.Y);
 }

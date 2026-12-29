@@ -145,6 +145,8 @@ internal static class TombEngine
         {
             HasMoveableOcb = true,
             HasAiObjects = true,
+            HasBridgesOfAnyAngle = true,
+            BridgeEdge = 1024,
             SlotsWithHolsterForHead = [],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTombEngine,

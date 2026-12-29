@@ -148,6 +148,8 @@ internal static class Tr3
         {
             HasMoveableOcb = false,
             HasAiObjects = false,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1024,
             SlotsWithHolsterForHead = [3, 6, 7, 8, 9],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr3,
