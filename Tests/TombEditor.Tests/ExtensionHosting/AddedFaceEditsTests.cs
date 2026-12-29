@@ -389,6 +389,13 @@ public sealed class AddedFaceEditsTests
     }
 
     [TestMethod]
+    public void ACornerHasItsLight_HoweverItIsMade()
+    {
+        Assert.AreEqual(new AddedCorner(512, 256), new AddedCorner { Along = 512, Up = 256 });
+        Assert.AreEqual(Vector3.One, new AddedCorner { Along = 512, Up = 256 }.Color);
+    }
+
+    [TestMethod]
     public void AnEditOfAnotherLevelDoesNotReachThisOne_AndACancelledReadGivesNothing()
     {
         using var rig = new SectorEditRig();

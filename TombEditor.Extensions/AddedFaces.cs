@@ -55,6 +55,11 @@ public sealed record AddedFaces(IReadOnlyList<AddedCorner> Corners, IReadOnlyLis
 /// <param name="Up">The place from 0 to 1024: along Z on a floor or a ceiling, and from the lower to the upper edge on a wall. On a half, the place has to be on that half.</param>
 public readonly record struct AddedCorner(int Along, int Up)
 {
+    /// <summary>Makes a corner at the place 0, 0 whose light is not changed.</summary>
+    public AddedCorner() : this(0, 0)
+    {
+    }
+
     /// <summary>Gets how far the corner is from its place along X, in units, up to 32767 in both directions.</summary>
     public int OffsetX { get; init; }
 
