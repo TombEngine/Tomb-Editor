@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
@@ -158,6 +159,9 @@ namespace TombLib.LevelData
         public Room AlternateRoom { get; set; }
         public short AlternateGroup { get; set; } = -1;
 
+        /// <summary>Gets or sets the messages of the level checks that are ignored in this room, with the note of each (<see cref="Analysis.Checks.IgnoredFindings"/>).</summary>
+        public ImmutableSortedDictionary<string, string> IgnoredFindings { get; set; } = Analysis.Checks.IgnoredFindings.None;
+
         // Internal data structures
         /// <summary>
         /// Gets the faces that the sectors give. Code about heights, portals, slopes and the 2D map reads them.
@@ -197,6 +201,19 @@ namespace TombLib.LevelData
         public Room(Level level, VectorInt2 sectorSize, Vector3 ambientLight, string name = "Unnamed", int ceiling = DefaultHeight)
             : this(level, sectorSize.X, sectorSize.Y, ambientLight, name, ceiling)
         { }
+
+        /// <summary>
+        /// Makes a room that is part of no level and has no faces, for a calculation on a copy of the sectors.
+        /// </summary>
+        /// <param name="sectors">The sectors, which can be filled in later.</param>
+        internal Room(Sector[,] sectors)
+        {
+            Name = string.Empty;
+            RoomLight = new RoomLight(Drawn);
+            RoomPicker = new RoomPicker(Drawn);
+            Properties = new RoomProperties();
+            Sectors = sectors;
+        }
 
         /// <summary>
         /// This methode should be invoked after the object was added to a room and the object will go out of scope.

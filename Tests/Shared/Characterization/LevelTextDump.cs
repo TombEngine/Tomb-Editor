@@ -191,6 +191,9 @@ public static class LevelTextDump
                 Line("settings " + member.Name + "=" + Format(value));
             }
 
+            if (!settings.IgnoredFindings.IsEmpty)
+                Line("settings IgnoredFindings=" + Format(settings.IgnoredFindings));
+
             Line("settings Palette " + TextChecksum.OfLines(settings.Palette.Select(color => $"{color.R},{color.G},{color.B},{color.A}")));
 
             for (int i = 0; i < settings.Textures.Count; i++)
@@ -348,6 +351,9 @@ public static class LevelTextDump
                 + $" alternateGroup={room.AlternateGroup}");
             Line($"{prefix} properties {FormatMembers(room.Properties, 1)}");
             Line($"{prefix} geometry {DescribeGeometry(room)}");
+
+            if (!room.IgnoredFindings.IsEmpty)
+                Line($"{prefix} ignoredFindings {Format(room.IgnoredFindings)}");
 
             WriteSectorObjects(room, prefix);
             WriteSectors(room, prefix);

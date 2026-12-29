@@ -7,6 +7,7 @@ Highlights:
  * Added animated textures that play in the 3D view.
  * Added "Draw seam cracks", which marks each spot where light or gaps can show between walls, and the height at which a split closes it.
  * Added a "Check level" command and a list of problems: missing objects, broken triggers, sounds that nothing plays. A double click takes you there.
+ * Added "Draw enemy reach": select an enemy, and the 3D view marks the floor that it can get to, over all rooms.
  * Improved building and opening large levels, which are much faster now.
  * Added extensions: anyone can add their own commands and tools to all four programs.
  * Added sector selections of any shape, also of only one half of a split sector.
@@ -102,6 +103,7 @@ Tomb Editor - new features:
  * Added ghost blocks with a diagonal step or a diagonal wall of their own, made with the diagonal buttons or the context menu while a ghost block is selected. The Floor and Ceiling buttons remove them.
  * Added a "Level Problems" panel and a "Check level" command (File menu), which look for mistakes in the level: no Lara, bad portals and triggers, missing objects and more.
    A double click goes to the place, and the status bar shows how many errors and warnings there are.
+   The context menu ignores a message in the level or in one room, with a note that says why. The level keeps both, and "Show ignored" lists them.
  * Added level checks for objects that no trigger starts, faces with the plain texture of a new face, triggers with a wrong first target,
    sounds that are missing in the level, objects in only one version of a flip room, misplaced rooms, portals and objects, volumes in a game that has none, and very thin steps.
  * Added a warning in the status bar and a level check for diagonal steps that the engine of the level cannot hold as they are drawn.
@@ -120,6 +122,8 @@ Tomb Editor - new features:
  * Volumes can no longer be pasted into levels whose game has none. The icons of volumes that such a level already has are always shown, so they can be deleted.
  * Added the time of a camera above it while it is dragged on the Flyby Timeline.
  * Added "Draw seam cracks", which marks the edges where faces do not meet and light or gaps can show, with a dot at the height to split them.
+ * Added "Draw enemy reach" to the View menu and the toolbar: select an enemy, and the floor that it can get to is marked in the 3D view. A text tells how the enemy moves
+   and whether it can get to the selected sector or object. It is off at first.
  * Added TRNG Community Edition as a game version.
  * Added a "Reachability limits" page to the level settings: how high Lara climbs, how far she jumps and so on. "Check level" uses these values to find what Lara cannot reach. They do not change the game.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.

@@ -46,6 +46,12 @@ public sealed record SectorRules
     /// </summary>
     public required bool MissesStepsThatCrossInTheMiddle { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether a point exactly on the diagonal X = Z of a floor lies in the triangle at the higher X. The other engines take the one at the lower X, as every engine does on the
+    /// other diagonal. It counts for objects, because a new one is put in the middle of its sector.
+    /// </summary>
+    public required bool HasDiagonalXEqualsZAtHighX { get; init; }
+
     /// <summary>Gets the rule by which Lara slides on a slope, and in which direction (<see cref="SectorStructs.SectorSurface.IsSlide(double, double, Sector.SlopeCalculationMode)"/>, <see cref="Analysis.SlideDirections"/>).</summary>
     public required Sector.SlopeCalculationMode SlideRule { get; init; }
 

@@ -3,8 +3,9 @@
 namespace TombLib.LevelData.Compilers.Pathfinding;
 
 /// <summary>
-/// An overlap of the enemy pathfinding data: a link from one box to another that an enemy can move along. The overlaps of a box are stored one after
-/// the other from <see cref="PathfindingBox.OverlapIndex"/>, and the last one of the list has <see cref="End"/> set.
+/// An overlap of the enemy pathfinding data: a link between two boxes that an enemy can move along. The engines search from the target back to the enemy, so the overlap lets an enemy step out of
+/// <see cref="Box"/> into <see cref="From"/>; the way back takes an overlap of its own, which nearly every pair of boxes has. The overlaps of a box are stored one after the other from
+/// <see cref="PathfindingBox.OverlapIndex"/>, and the last one of the list has <see cref="End"/> set.
 /// </summary>
 /// <param name="From">The index of the box the overlap belongs to.</param>
 /// <param name="Box">The index of the box the overlap leads to.</param>

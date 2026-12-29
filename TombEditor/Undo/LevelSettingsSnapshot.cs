@@ -53,7 +53,7 @@ public sealed class LevelSettingsSnapshot
         nameof(LevelSettings.ImportedGeometries)
     ];
 
-    // These settings belong to other parts of the editor (the palette, the event set editor, saving the level), not to the level
+    // These settings belong to other parts of the editor (the palette, the event set editor, the level problems, saving the level), not to the level
     // settings window, so a restore keeps their live values.
     private static readonly string[] s_ownedElsewhere =
     [
@@ -63,6 +63,7 @@ public sealed class LevelSettingsSnapshot
         nameof(LevelSettings.CollapsedVolumeEventSetFolders),
         nameof(LevelSettings.Palette),
         nameof(LevelSettings.Favorites),
+        nameof(LevelSettings.IgnoredFindings),
         nameof(LevelSettings.LastSelectedRoom),
         nameof(LevelSettings.LevelFilePath),
         nameof(LevelSettings.HasUnknownData)

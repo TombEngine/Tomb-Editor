@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Collections.Generic;
+using TombEditor.LevelProblems;
 using TombLib;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.WPF.Controls.Problems;
@@ -11,6 +12,8 @@ namespace TombEditor.Features.LevelProblems;
 /// <summary>One row of the list of the level problems: a problem, or one of the places of the problem whose row is above.</summary>
 internal sealed partial class LevelProblemRow : ObservableObject
 {
+    private readonly string _ignoredText = string.Empty;
+
     [ObservableProperty] private bool _isExpanded;
 
     /// <summary>Whether the row shows its whole text, and how to fix the problem below it.</summary>
@@ -23,7 +26,9 @@ internal sealed partial class LevelProblemRow : ObservableObject
     /// <param name="suggestion">How to fix it, or <see langword="null"/>.</param>
     /// <param name="room">The room, as the lists of rooms name it, or an empty text for a problem of the whole level.</param>
     /// <param name="checkName">The name of the check that found it.</param>
-    public LevelProblemRow(LevelFinding finding, string severityName, string message, string? suggestion, string room, string checkName)
+    /// <param name="ignored">How it is ignored, or <see langword="null"/>.</param>
+    /// <param name="ignoredText">How it is ignored, in words with the note, or an empty text.</param>
+    public LevelProblemRow(LevelFinding finding, string severityName, string message, string? suggestion, string room, string checkName, IgnoredFinding? ignored, string ignoredText)
         : this(finding, finding.Sector, message)
     {
         SeverityName = severityName;
@@ -31,6 +36,11 @@ internal sealed partial class LevelProblemRow : ObservableObject
         Room = room;
         CheckName = checkName;
         HasPlaces = finding.Places.Count > 0;
+        IsIgnored = ignored is not null;
+        Note = ignored?.Note ?? string.Empty;
+        _ignoredText = ignoredText;
+        Tip = finding.Id is { } id ? ignoredText.Length == 0 ? id : id + "\n" + ignoredText : null;
+        CopiedText = finding.Id is null ? message : $"{message} [{finding.Id}]{(ignoredText.Length == 0 ? string.Empty : " " + ignoredText)}";
     }
 
     /// <summary>Initializes a new instance of the <see cref="LevelProblemRow"/> class for a place of a problem.</summary>
@@ -42,6 +52,8 @@ internal sealed partial class LevelProblemRow : ObservableObject
     {
         Parent = parent;
         Place = place;
+        IsIgnored = parent.IsIgnored;
+        Tip = message;
     }
 
     private LevelProblemRow(LevelFinding finding, VectorInt2? sector, string message)
@@ -49,6 +61,7 @@ internal sealed partial class LevelProblemRow : ObservableObject
         Finding = finding;
         Severity = finding.Severity;
         Message = message;
+        CopiedText = message;
         Sector = sector is { } position ? $"{position.X}, {position.Y}" : string.Empty;
         SectorOrder = sector is { } order ? order.X * 1000 + order.Y : -1;
     }
@@ -88,6 +101,18 @@ internal sealed partial class LevelProblemRow : ObservableObject
     /// <summary>Gets what is wrong, or what is at the place.</summary>
     public string Message { get; }
 
+    /// <summary>Gets the text of the row in the clipboard: what is wrong with the id of the message, and how the problem is ignored.</summary>
+    public string CopiedText { get; }
+
+    /// <summary>Gets what the row says under the mouse: the id of the message, by which it can be ignored, and how it is ignored; what is at the place in the row of a place; or <see langword="null"/>.</summary>
+    public string? Tip { get; }
+
+    /// <summary>Gets whether the problem is ignored.</summary>
+    public bool IsIgnored { get; }
+
+    /// <summary>Gets why the problem is ignored, or an empty text, as in the row of a place.</summary>
+    public string Note { get; } = string.Empty;
+
     /// <summary>Gets how to fix the problem, or <see langword="null"/>.</summary>
     public string? Suggestion { get; }
 
@@ -117,5 +142,5 @@ internal sealed partial class LevelProblemRow : ObservableObject
 
     /// <summary>Gets the name of the row for a screen reader.</summary>
     public override string ToString()
-        => IsPlace ? $"{Sector}: {Message}" : $"{SeverityName}: {Message}";
+        => IsPlace ? $"{Sector}: {Message}" : _ignoredText.Length == 0 ? $"{SeverityName}: {Message}" : $"{SeverityName}: {Message} {_ignoredText}";
 }

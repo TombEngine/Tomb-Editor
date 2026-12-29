@@ -769,6 +769,8 @@ namespace TombLib.LevelData.IO
                 }
                 else if (id == Prj2Chunks.MovementProfile)
                     settings.MovementProfile = Prj2MovementProfileChunk.Read(chunkIO);
+                else if (id == Prj2Chunks.IgnoredFindings)
+                    settings.IgnoredFindings = Prj2IgnoredFindingsChunk.Read(chunkIO);
                 else if (id == Prj2Chunks.LaraCanCrawl)
                     settings.LaraCanCrawl = chunkIO.ReadChunkBool(chunkSize);
                 else if (id == Prj2Chunks.OnlySquareSurfaces)
@@ -1153,6 +1155,8 @@ namespace TombLib.LevelData.IO
                         room.Properties.Locked = chunkIO.ReadChunkBool(chunkSize2);
                     else if (id2 == Prj2Chunks.RoomHidden)
                         room.Properties.Hidden = chunkIO.ReadChunkBool(chunkSize2);
+                    else if (id2 == Prj2Chunks.IgnoredFindings)
+                        room.IgnoredFindings = Prj2IgnoredFindingsChunk.Read(chunkIO);
                     else if (id2 == Prj2Chunks.RoomAlternate)
                     {
                         short alternateGroup = 1;

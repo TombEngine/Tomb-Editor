@@ -13,6 +13,9 @@ public sealed class TextureAnimationTimerTests
 {
     private static readonly TimeSpan s_step = TimeSpan.FromMilliseconds(30);
 
+    // The timers of WPF count in ticks of the Windows clock, so one can end up to a tick early. The view then draws once more.
+    private static readonly TimeSpan s_clockTick = TimeSpan.FromMilliseconds(16);
+
     [TestMethod]
     public void AFrameIsAskedForWhenTheNextPictureIsDue()
         => StaUiThread.Run(static () =>
@@ -35,7 +38,7 @@ public sealed class TextureAnimationTimerTests
 
                 Wait(() => frames > 0);
                 Assert.AreEqual(1, frames);
-                Assert.IsTrue(redrawn >= due - TimeSpan.FromMilliseconds(2), $"{redrawn} is before {due}.");
+                Assert.IsTrue(redrawn >= due - s_clockTick, $"{redrawn} is before {due}.");
                 Assert.IsFalse(timer.IsWaiting, "Only the next frame can ask for another one.");
 
                 // A picture that is already due.
