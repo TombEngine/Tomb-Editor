@@ -13,9 +13,6 @@ internal sealed record ParticleRecipe
     /// <summary>Gets the number of ticks at the start of each interval that send out a particle.</summary>
     public int Births { get; init; } = 1;
 
-    /// <summary>Gets how often the game draws the same particle, which makes it brighter.</summary>
-    public int Copies { get; init; } = 1;
-
     public required ParticleRange Life { get; init; }
 
     public ParticleRange ColorTicks { get; init; } = 1.0f;
@@ -126,10 +123,7 @@ internal sealed record ParticleRecipe
                 continue;
 
             Particle particle = life.At(age);
-            particle = particle with { Position = particle.Position * size, Width = particle.Width * size, Height = particle.Height * size, Color = particle.Color * brightness };
-
-            for (int copy = 0; copy < Copies; copy++)
-                particles.Add(particle);
+            particles.Add(particle with { Position = particle.Position * size, Width = particle.Width * size, Height = particle.Height * size, Color = particle.Color * brightness });
         }
     }
 }

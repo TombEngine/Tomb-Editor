@@ -73,7 +73,7 @@ internal sealed class SpriteQuadBuffer : IDisposable
         });
     }
 
-    /// <summary>Makes room for a number of pictures. Those of the last frame are gone.</summary>
+    /// <summary>Makes room for a number of pictures and keeps those that are set.</summary>
     /// <param name="count">The number of pictures.</param>
     public void Reserve(int count)
     {
@@ -152,7 +152,7 @@ internal sealed class SpriteQuadBuffer : IDisposable
         if (_vertices.IsValid)
             _device.Destroy(_vertices);
 
-        _corners = new SpriteVertex[vertexCount];
+        Array.Resize(ref _corners, vertexCount);
         _vertices = _device.CreateBuffer(new BufferDesc(vertexCount * SpriteVertex.Size, BufferUsage.DynamicVertex, BufferBindFlags.Vertex, debugName: $"{_name}Vertices"), []);
     }
 }

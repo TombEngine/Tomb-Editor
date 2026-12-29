@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using TombEditor.Rendering.Particles;
+using TombLib.LevelData;
+using TombLib.LevelData.Engines;
+using TombLib.Rendering.Graphics.Rhi;
+
+namespace TombEditor.Rendering.Emitters;
+
+/// <summary>Draws the flames of the emitters of a level as its game shows them. The objects themselves are drawn elsewhere, and only they can be picked.</summary>
+internal sealed class EmitterRenderer : IDisposable
+{
+    private enum Blend
+    {
+        Cover,
+        Add
+    }
+
+    // From this distance on, a fire has no smoke, whose particles are never brighter than this.
+    private const float SimpleDistance = 16.0f * Level.SectorSizeUnit;
+    private const float SmokeBrightness = 33.0f / 255.0f;
+
+    /// <summary>Pictures that follow each other and are drawn in the same way.</summary>
+    /// <param name="Blend">How they change what is behind them.</param>
+    /// <param name="Copies">How often they are drawn over each other.</param>
+    /// <param name="First">The first picture.</param>
+    /// <param name="Count">The number of pictures.</param>
+    private readonly record struct Batch(Blend Blend, int Copies, int First, int Count);
+
+    private readonly IRhiDevice _device;
+    private readonly SpriteQuadBuffer _quads;
+    private readonly PipelineHandle _cover;
+    private readonly PipelineHandle _add;
+
+    private readonly VisibleEmitters _visible = new();
+    private readonly EmitterPictures _pictures = new();
+    private readonly List<Batch> _batches = [];
+
+    private EmitterSprites? _sprites;
+    private int _quadCount;
+
+    // The camera of the frame: the matrix, the size of the viewport, and the pixels of one unit at the distance 1.
+    private Matrix4x4 _viewProjection;
+    private Size _viewport;
+    private Vector2 _scale;
+
+    /// <summary>Makes the pass.</summary>
+    /// <param name="device">The graphics device.</param>
+    public EmitterRenderer(IRhiDevice device)
+    {
+        _device = device;
+        _quads = new SpriteQuadBuffer(device, "Emitter");
+        _cover = SpriteQuadBuffer.CreatePipeline(device, BlendState.AlphaBlend, "EmitterPipeline");
+        _add = SpriteQuadBuffer.CreatePipeline(device, BlendState.Additive, "EmitterAdditivePipeline");
+    }
+
+    /// <summary>Forgets the places of the sprites, because the atlas is another one.</summary>
+    public void ForgetSprites()
+        => _sprites = null;
+
+    /// <summary>Puts the sprites of a level into its atlas, unless they are there. The atlas can get another texture.</summary>
+    /// <param name="settings">The settings of the level.</param>
+    /// <param name="atlas">The atlas of the level.</param>
+    public void Prepare(LevelSettings settings, TextureAtlas atlas)
+        => _sprites ??= new EmitterSprites(settings, atlas);
+
+    /// <summary>Draws the emitters of a frame, whose sprites are in the atlas (<see cref="Prepare"/>).</summary>
+    /// <param name="commands">The commands of the frame.</param>
+    /// <param name="scene">The scene.</param>
+    /// <param name="rooms">The visible rooms.</param>
+    /// <param name="atlas">The atlas of the level.</param>
+    /// <returns>The time (<see cref="RenderScene.AnimationTime"/>) at which the next picture differs, or <see langword="null"/> when nothing moves.</returns>
+    public TimeSpan? Draw(ICommandList commands, in RenderScene scene, ReadOnlySpan<Room> rooms, TextureAtlas atlas)
+    {
+        if (_sprites is null or { IsEmpty: true } || scene.ViewportSize.Width <= 0 || scene.ViewportSize.Height <= 0)
+            return null;
+
+        SetCamera(scene);
+        EmitterRules rules = scene.Level.Settings.Engine.Objects.Emitters;
+        IReadOnlyList<VisibleEmitters.Emitter> emitters = _visible.Find(rooms, rules, scene.ViewProjection, scene.Camera.GetPosition(), scene.HideHiddenRooms);
+        int? tick = scene.AnimationTime is { } time ? EmitterParticles.GetTick(time) : null;
+
+        _batches.Clear();
+        _pictures.Start(_sprites, rules.Style, tick, _viewProjection);
+        _quadCount = 0;
+
+        for (int index = emitters.Count - 1; index >= 0; index--)
+            Add(emitters[index], rules.Style, tick, scene);
+
+        if (_quadCount == 0)
+            return null;
+
+        _quads.Upload(commands, _quadCount, _viewport, atlas, scene.BilinearFilter);
+        DrawBatches(commands);
+        return tick is { } current ? EmitterParticles.GetStart(current + 1) : null;
+    }
+
+    /// <inheritdoc/>
+    public void Dispose()
+    {
+        _quads.Dispose();
+        _device.Destroy(_cover);
+        _device.Destroy(_add);
+    }
+
+    private void SetCamera(in RenderScene scene)
+    {
+        Matrix4x4 matrix = scene.ViewProjection;
+        _viewProjection = matrix;
+        _viewport = scene.ViewportSize;
+
+        _scale = new Vector2(new Vector3(matrix.M11, matrix.M21, matrix.M31).Length() * _viewport.Width, new Vector3(matrix.M12, matrix.M22, matrix.M32).Length() * _viewport.Height) / 2.0f;
+    }
+
+    private void Add(in VisibleEmitters.Emitter emitter, EmitterStyle style, int? tick, in RenderScene scene)
+    {
+        Vector4 center = Vector4.Transform(new Vector4(emitter.Center, 1.0f), _viewProjection);
+        float brightness = emitter.Brightness * GetClearness(scene, emitter.Center, center.W);
+
+        if (brightness <= 0.0f)
+            return;
+
+        int first = _quadCount;
+
+        if (emitter.Look.Effect is EmitterEffect.WhiteSmoke or EmitterEffect.BlackSmoke or EmitterEffect.Steam)
+            return;
+
+        if (emitter.Look.Effect == EmitterEffect.FlameSprite)
+        {
+            AddFlame(center, tick ?? 0, brightness);
+            AddBatch(Blend.Cover, 1, first);
+            return;
+        }
+
+        EmitterTint? tint = style == EmitterStyle.TombEngine ? EmitterTint.Of(emitter.Moveable, emitter.Look.Effect) : null;
+        ReadOnlySpan<EmitterPictures.Picture> pictures = _pictures.Get(emitter.Look, RuntimeHelpers.GetHashCode(emitter.Moveable));
+        _quads.Reserve(_quadCount + pictures.Length);
+
+        bool isSimple = emitter.Distance >= SimpleDistance;
+
+        foreach (ref readonly EmitterPictures.Picture picture in pictures)
+        {
+            if (!isSimple || !picture.Particle.IsOfFire || picture.Particle.Color.X > SmokeBrightness)
+                AddPicture(picture, center, emitter.Look.Size, brightness, tint);
+        }
+
+        // The games of the fourth generation draw their fires twice.
+        int copies = emitter.Look.Effect == EmitterEffect.Fire && style is EmitterStyle.Tr4 or EmitterStyle.Tr5 ? 2 : 1;
+        AddBatch(Blend.Add, copies, first);
+    }
+
+    // How much of an emitter the distance fog leaves. The fog behind a flame has its color already, so nothing is added.
+    private static float GetClearness(in RenderScene scene, Vector3 center, float depth)
+    {
+        if (scene.Fog is not { } fog)
+            return 1.0f;
+
+        Vector3 light = Vector3.One;
+        fog.ShadeSprite(ref light, center, scene.Camera.GetPosition(), depth);
+        return light.X;
+    }
+
+    private void AddPicture(in EmitterPictures.Picture picture, Vector4 center, float size, float brightness, in EmitterTint? tint)
+    {
+        Vector4 clip = center + (picture.Offset * size);
+
+        if (!TryProject(clip, out Vector3 middle))
+            return;
+
+        Vector2 half = new Vector2(picture.Particle.Width, picture.Particle.Height) * size / 2.0f * _scale / clip.W;
+        Vector2 right = new Vector2(picture.Axis.X, picture.Axis.Y) * half.X;
+        Vector2 down = new Vector2(-picture.Axis.Y, picture.Axis.X) * half.Y;
+        Vector2 reach = Vector2.Abs(right) + Vector2.Abs(down);
+
+        if (IsOutside(middle, reach))
+            return;
+
+        Vector3 color = tint is { } own ? own.Apply(picture.Particle.Color, picture.Particle.IsOfFire) : picture.Particle.Color;
+        AddQuad(picture.Frame, SpriteVertex.Pack(new Vector4(color * brightness, 1.0f)), middle, -right - down, right - down);
+    }
+
+    // A flame of the first games is one sprite, whose edges the wad gives.
+    private void AddFlame(Vector4 center, int tick, float brightness)
+    {
+        if (!_sprites!.TryGetFlame(tick, out EmitterSprites.Frame frame) || !TryProject(center, out Vector3 place))
+            return;
+
+        Vector2 scale = _scale / center.W;
+        var start = new Vector2(-frame.Alignment.X1, frame.Alignment.Y0);
+        var end = new Vector2(-frame.Alignment.X0, frame.Alignment.Y1);
+        Vector2 half = (end - start) / 2.0f * scale;
+        var middle = new Vector3(new Vector2(place.X, place.Y) + ((start + end) / 2.0f * scale), place.Z);
+
+        if (IsOutside(middle, Vector2.Abs(half)))
+            return;
+
+        _quads.Reserve(_quadCount + 1);
+        AddQuad(frame, SpriteVertex.Pack(new Vector4(1.0f, 1.0f, 1.0f, brightness)), middle, -half, new Vector2(half.X, -half.Y));
+    }
+
+    // Projects a place to its pixel and its depth, unless it is behind the camera or too close to it.
+    private bool TryProject(Vector4 clip, out Vector3 pixel)
+    {
+        pixel = default;
+
+        if (clip.W <= 1.0f || clip.Z < 0.0f || clip.Z >= clip.W)
+            return false;
+
+        Vector3 place = new Vector3(clip.X, clip.Y, clip.Z) / clip.W;
+        pixel = new Vector3((place.X + 1.0f) * _viewport.Width / 2.0f, (1.0f - place.Y) * _viewport.Height / 2.0f, place.Z);
+        return true;
+    }
+
+    private bool IsOutside(Vector3 middle, Vector2 reach)
+        => middle.X + reach.X <= 0.0f || middle.X - reach.X >= _viewport.Width || middle.Y + reach.Y <= 0.0f || middle.Y - reach.Y >= _viewport.Height;
+
+    private void AddQuad(in EmitterSprites.Frame frame, uint color, Vector3 middle, Vector2 topLeft, Vector2 topRight)
+    {
+        var corner = new SpriteVertex { Position = middle + new Vector3(topLeft, 0.0f), Uv = frame.UvMin, Color = color, Layer = frame.Layer };
+
+        _quads.Set(_quadCount++, corner,
+            corner with { Position = middle + new Vector3(topRight, 0.0f), Uv = new Vector2(frame.UvMax.X, frame.UvMin.Y) },
+            corner with { Position = middle - new Vector3(topLeft, 0.0f), Uv = frame.UvMax },
+            corner with { Position = middle - new Vector3(topRight, 0.0f), Uv = new Vector2(frame.UvMin.X, frame.UvMax.Y) });
+    }
+
+    private void AddBatch(Blend blend, int copies, int first)
+    {
+        int count = _quadCount - first;
+
+        if (count == 0)
+            return;
+
+        if (_batches.Count > 0 && _batches[^1] is var last && last.Blend == blend && last.Copies == copies)
+            _batches[^1] = last with { Count = last.Count + count };
+        else
+            _batches.Add(new Batch(blend, copies, first, count));
+    }
+
+    private void DrawBatches(ICommandList commands)
+    {
+        foreach (Batch batch in _batches)
+        {
+            _quads.Bind(commands, batch.Blend == Blend.Add ? _add : _cover);
+
+            for (int copy = 0; copy < batch.Copies; copy++)
+                SpriteQuadBuffer.Draw(commands, batch.First, batch.Count);
+        }
+    }
+}

@@ -19,6 +19,16 @@ public class EmitterParticlesTests
     private static readonly EmitterJet s_bursts = new(Vector3.UnitX, 150, 213, 60, 123);
 
     [TestMethod]
+    public void ATickStartsAtItsTimeAndNotBefore()
+    {
+        for (int tick = 0; tick < 200; tick++)
+        {
+            Assert.AreEqual(tick, EmitterParticles.GetTick(EmitterParticles.GetStart(tick)));
+            Assert.AreEqual(tick, EmitterParticles.GetTick(EmitterParticles.GetStart(tick + 1) - TimeSpan.FromTicks(1)));
+        }
+    }
+
+    [TestMethod]
     [DynamicData(nameof(Effects), DynamicDataSourceType.Method)]
     public void ATimeAlwaysShowsTheSame(EmitterStyle style, EmitterLook look)
     {

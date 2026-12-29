@@ -1,0 +1,182 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using TombEditor.Rendering;
+using TombEditor.Rendering.Emitters;
+using TombLib.Graphics;
+using TombLib.LevelData;
+using TombLib.LevelData.Engines;
+
+namespace TombEditor.Core.Tests.Rendering.Emitters;
+
+/// <summary>The flames of the emitters in the level renderer.</summary>
+[TestClass]
+[TestCategory("LevelRendering")]
+#if !WINDOWS
+[TestCategory("Vulkan")]
+#endif
+public sealed class EmitterRendererTests
+{
+    private static readonly TimeSpan s_time = TimeSpan.FromSeconds(20.0);
+    private static readonly TimeSpan s_tick = TimeSpan.FromMilliseconds(33.4);
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    [DataRow(TRVersion.Game.TR3)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AFlameBurnsAndStandsStillWithoutATime(TRVersion.Game game)
+    {
+        using EmitterView view = CreateView(game);
+
+        byte[] without = view.Draw(false);
+        byte[] still = view.Draw(true);
+
+        Assert.IsNull(view.Renderer.NextAnimationChange);
+        AssertSame(still, view.Draw(true));
+
+        byte[] moving = view.Draw(true, s_time);
+
+        Assert.AreEqual((s_time + s_tick).TotalSeconds, view.Renderer.NextAnimationChange!.Value.TotalSeconds, 0.001);
+        AssertSame(moving, view.Draw(true, s_time));
+        AssertDiffers(moving, view.Draw(true, s_time + s_tick));
+
+        // Fire is more red than blue.
+        (Vector3 light, _) = EmitterView.Compare(without, still);
+        Assert.IsTrue(light.X > 100.0f && light.X > light.Z * 1.25f, $"{light}");
+        AssertSame(without, view.Draw(false));
+        view.AssertValid();
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AWadWithoutTheSpritesShowsTheObjectAlone(TRVersion.Game game)
+    {
+        using EmitterView view = CreateView(game, hasSprites: false);
+
+        AssertSame(view.Draw(false), view.Draw(true, s_time));
+        Assert.IsNull(view.Renderer.NextAnimationChange);
+        view.AssertValid();
+    }
+
+    [TestMethod]
+    public void HiddenObjectsAndRoomsHaveNoFlame()
+    {
+        var level = new EmitterLevel(TRVersion.Game.TR4);
+        Room room = level.AddRoom(6, 6);
+        level.Add(room, EmitterKind.Flame, room.GetLocalCenter());
+        using var view = new EmitterView(level.Level);
+
+        AssertSame(view.Draw(false, showsMoveables: false), view.Draw(true, s_time, showsMoveables: false));
+        Assert.IsNull(view.Renderer.NextAnimationChange);
+
+        room.Properties.Hidden = true;
+        AssertDiffers(view.Draw(false), view.Draw(true, s_time));
+        AssertSame(view.Draw(false, hidesHiddenRooms: true), view.Draw(true, s_time, hidesHiddenRooms: true));
+        Assert.IsNull(view.Renderer.NextAnimationChange);
+        view.AssertValid();
+    }
+
+    [TestMethod]
+    public void NothingMovesWhenNoFlameIsInTheView()
+    {
+        using EmitterView view = CreateView(TRVersion.Game.TR4);
+        Vector3 eye = view.Camera.GetPosition();
+        view.Camera = new ArcBallCamera(eye + (Vector3.UnitZ * 50000.0f), 0.0f, 0.0f, -1.57f, 1.57f, 1000.0f, 10, 1000000, 0.9f);
+
+        view.Draw(true, s_time);
+        Assert.IsNull(view.Renderer.NextAnimationChange);
+    }
+
+    [TestMethod]
+    [DataRow(EditorMode.Geometry)]
+    [DataRow(EditorMode.Lighting)]
+    public void EveryModeShowsTheFlames(EditorMode mode)
+    {
+        using EmitterView view = CreateView(TRVersion.Game.TR4);
+        AssertDiffers(view.Draw(false, mode: mode), view.Draw(true, mode: mode));
+        view.AssertValid();
+    }
+
+    [TestMethod]
+    public void AChangeOfTheObjectShowsAtOnce()
+    {
+        var level = new EmitterLevel(TRVersion.Game.TombEngine);
+        Room room = level.AddRoom(6, 6);
+        MoveableInstance emitter = level.Add(room, EmitterKind.Flame, room.GetLocalCenter());
+        using var view = new EmitterView(level.Level);
+        byte[] without = view.Draw(false);
+        byte[] fire = view.Draw(true);
+
+        // A blue object has a blue flame.
+        emitter.Color = new Vector3(0.1f, 0.3f, 2.0f);
+        (Vector3 blue, _) = EmitterView.Compare(view.Draw(false), view.Draw(true));
+        Assert.IsTrue(blue.Z > blue.X, $"{blue}");
+
+        emitter.Color = Vector3.One;
+        emitter.Ocb = -2;
+        AssertDiffers(fire, view.Draw(true));
+
+        emitter.Position += Vector3.UnitY * 20000.0f;
+        room.RemoveObject(level.Level, emitter);
+        Assert.IsTrue(EmitterView.Compare(without, view.Draw(true)).Brighter.X < 5.0f);
+        view.AssertValid();
+    }
+
+    [TestMethod]
+    public void ANewAtlasHasTheSpritesToo()
+    {
+        using EmitterView view = CreateView(TRVersion.Game.TR4);
+        byte[] first = view.Draw(true);
+
+        view.Renderer.InvalidateAllRooms();
+        AssertSame(first, view.Draw(true));
+        view.AssertValid();
+    }
+
+    [TestMethod]
+    public void OnlyTheNearestOfManyFlamesAreShown()
+    {
+        var level = new EmitterLevel(TRVersion.Game.TR4);
+        Room room = level.AddRoom(20, 20);
+
+        for (int index = 0; index < VisibleEmitters.Limit * 2; index++)
+            level.Add(room, EmitterKind.Flame, new Vector3(1500.0f + (index % 16 * 1000.0f), 0.0f, 1500.0f + (index / 16 * 1000.0f)));
+
+        var eye = new Vector3(10000.0f, 1000.0f, -20000.0f);
+        Matrix4x4 viewProjection = Matrix4x4.CreateLookAtLeftHanded(eye, new Vector3(10000.0f, 0.0f, 10000.0f), Vector3.UnitY) * Matrix4x4.CreatePerspectiveFieldOfViewLeftHanded(1.5f, 1.0f, 10.0f, 100000.0f);
+        IReadOnlyList<VisibleEmitters.Emitter> emitters = new VisibleEmitters().Find([room], level.Rules, viewProjection, eye, false);
+
+        Assert.AreEqual(VisibleEmitters.Limit, emitters.Count);
+        Assert.IsTrue(emitters.Zip(emitters.Skip(1)).All(static pair => pair.First.Distance <= pair.Second.Distance));
+
+        float nearest = room.Objects.Select(emitter => Vector3.Distance(eye, room.WorldPos + emitter.Position)).Order().ElementAt(VisibleEmitters.Limit - 1);
+        Assert.AreEqual(nearest, emitters[^1].Distance, 0.01f);
+        Assert.IsTrue(emitters.All(static emitter => emitter.Brightness is > 0.0f and <= 1.0f));
+
+        // Far away there are none.
+        Assert.AreEqual(0, new VisibleEmitters().Find([room], level.Rules, viewProjection, eye - (Vector3.UnitZ * 40000.0f), false).Count);
+    }
+
+    private static EmitterView CreateView(TRVersion.Game game, bool hasSprites = true, EmitterKind kind = EmitterKind.Flame)
+    {
+        var level = new EmitterLevel(game, hasSprites);
+        Room room = level.AddRoom(6, 6);
+        level.Add(room, kind, room.GetLocalCenter());
+        return new EmitterView(level.Level);
+    }
+
+    private static void AssertSame(byte[] expected, byte[] actual)
+        => CollectionAssert.AreEqual(expected, actual);
+
+    private static void AssertDiffers(byte[] first, byte[] second)
+    {
+        (Vector3 brighter, Vector3 darker) = EmitterView.Compare(first, second);
+        Assert.IsTrue((brighter + darker).X > 5.0f, $"{brighter} {darker}");
+    }
+}

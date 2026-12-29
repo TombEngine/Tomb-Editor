@@ -73,7 +73,6 @@ internal static class FireRecipes
 
     private static readonly ParticleRecipe s_flameOfTr4 = s_flameOfTr3 with
     {
-        Copies = 2,
         Life = new(32.0f, 39.0f),
         ColorTicks = new(8.0f, 11.0f),
         Spread = ParticleRange.Around(64.0f),
@@ -83,7 +82,6 @@ internal static class FireRecipes
 
     private static readonly ParticleRecipe s_smokeOfTr4 = s_smokeOfTr3 with
     {
-        Copies = 2,
         Interval = 8,
         Size = new(512.0f, 1020.0f)
     };
@@ -132,7 +130,6 @@ internal static class FireRecipes
         s_flameOfTr4,
         s_glowOfTr3 with
         {
-            Copies = 2,
             StartColor = new(new(192.0f, 255.0f), new(96.0f, 159.0f), 64.0f),
             EndColor = new(new(192.0f, 255.0f), new(96.0f, 159.0f), 64.0f),
             Size = new(512.0f, 636.0f)
@@ -144,7 +141,6 @@ internal static class FireRecipes
     [
         s_smokeOfTr4 with
         {
-            Copies = 1,
             Drift = ParticleRange.Around(2.7f),
             Rise = new(0.33f, 0.67f),
             Lift = new(0.33f, 0.67f),
@@ -154,7 +150,6 @@ internal static class FireRecipes
         },
         s_flameOfTr4 with
         {
-            Copies = 1,
             Drift = ParticleRange.Around(5.3f),
             Rise = new(0.33f, 0.67f),
             Lift = new(0.67f, 1.33f),

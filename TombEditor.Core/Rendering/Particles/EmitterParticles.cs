@@ -11,8 +11,8 @@ namespace TombEditor.Rendering.Particles;
 /// <remarks>The numbers follow what the games do, with some simplifications: a jet keeps the length of its bursts, and speeds are not rounded to whole units.</remarks>
 internal static class EmitterParticles
 {
-    /// <summary>The number of ticks in a second.</summary>
-    public const int TicksPerSecond = 30;
+    // The number of ticks of the games in a second.
+    private const int TicksPerSecond = 30;
 
     // By then every effect has all of its particles.
     private const int TypicalTick = 240;
@@ -22,6 +22,16 @@ internal static class EmitterParticles
 
     // The size of the small fire that a jet leaves behind in its pauses.
     private const float PilotSize = 0.25f;
+
+    /// <summary>Gets the tick of a time.</summary>
+    /// <param name="time">The time.</param>
+    public static int GetTick(TimeSpan time)
+        => (int)(time.Ticks * TicksPerSecond / TimeSpan.TicksPerSecond);
+
+    /// <summary>Gets the time at which a tick starts.</summary>
+    /// <param name="tick">The tick.</param>
+    public static TimeSpan GetStart(int tick)
+        => new(((tick * TimeSpan.TicksPerSecond) + TicksPerSecond - 1) / TicksPerSecond);
 
     /// <summary>Adds the particles of an emitter.</summary>
     /// <param name="particles">The particles. Their places are measured from the emitter with its offset (<see cref="EmitterLook.Offset"/>).</param>
@@ -86,7 +96,7 @@ internal static class EmitterParticles
     {
         // Each kind of particle has random numbers of its own.
         for (int kind = 0; kind < recipes.Length; kind++)
-            recipes[kind].AddTo(particles, tick, HashCode.Combine(seed, kind), size, brightness);
+            recipes[kind].AddTo(particles, tick, unchecked((seed * 31) + kind), size, brightness);
     }
 
     private static void AddSmoke(List<Particle> particles, EmitterStyle style, in EmitterLook look, int? tick, int seed)
