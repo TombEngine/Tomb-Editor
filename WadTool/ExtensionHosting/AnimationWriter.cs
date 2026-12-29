@@ -18,13 +18,17 @@ namespace WadTool.ExtensionHosting;
 /// </summary>
 /// <param name="boneCount">The number of the bones of the moveable.</param>
 /// <param name="version">The game version of the wad, which has only some of the commands.</param>
-internal sealed class AnimationWriter(int boneCount, TRVersion.Game version)
+/// <param name="present">The animations that the moveable has, whose commands any of its animations can have.</param>
+internal sealed class AnimationWriter(int boneCount, TRVersion.Game version, IReadOnlyList<WadAnimation> present)
 {
     private const int MaxFrameRate = 255;
     private const int MaxState = ushort.MaxValue - 1;
 
     // The flags that the editor has a field for.
     private const RootMotion KnownMotion = RootMotion.MoveX | RootMotion.MoveY | RootMotion.MoveZ | RootMotion.TurnX | RootMotion.TurnY | RootMotion.TurnZ;
+
+    // An old command can have values that its type does not use.
+    private readonly Lazy<Dictionary<AnimationCommand, WadAnimCommand>> _presentCommands = new(() => Read(present.SelectMany(static animation => animation.AnimCommands)));
 
     /// <summary>Makes an animation.</summary>
     /// <param name="data">The record.</param>
@@ -123,13 +127,19 @@ internal sealed class AnimationWriter(int boneCount, TRVersion.Game version)
 
     private IEnumerable<WadAnimCommand> CreateCommands(IReadOnlyList<AnimationCommand> commands, WadAnimation? old)
     {
+        Dictionary<AnimationCommand, WadAnimCommand> known = Read(old?.AnimCommands ?? []);
+
+        return commands.Select(command => known.TryGetValue(command, out WadAnimCommand? same) || _presentCommands.Value.TryGetValue(command, out same) ? same.Clone() : CreateCommand(command));
+    }
+
+    private static Dictionary<AnimationCommand, WadAnimCommand> Read(IEnumerable<WadAnimCommand> commands)
+    {
         var known = new Dictionary<AnimationCommand, WadAnimCommand>();
 
-        // An old command can have values that its type does not use.
-        foreach (WadAnimCommand command in old?.AnimCommands ?? [])
+        foreach (WadAnimCommand command in commands)
             _ = known.TryAdd(WadObjectReader.Read(command), command);
 
-        return commands.Select(command => known.TryGetValue(command, out WadAnimCommand? same) ? same.Clone() : CreateCommand(command));
+        return known;
     }
 
     private WadAnimCommand CreateCommand(AnimationCommand command)

@@ -419,6 +419,30 @@ public sealed class WadObjectEditsTests
     }
 
     [TestMethod]
+    public async Task ACommandThatTheMoveableHas_CanBeAddedAgain()
+    {
+        using ToolScope scope = Open();
+        Wad2 wad = scope.Wads.Destination = CreateWad(TRVersion.Game.TombEngine);
+        List<WadAnimation> present = wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations;
+        var step = new WadAnimCommand { Type = WadAnimCommandType.FlipEffect, Parameter1 = 3, Parameter2 = 32, Parameter3 = (short)WadFootstepFlipeffectCondition.LeftFoot };
+
+        present[0].AnimCommands.Add(step);
+
+        MoveableAnimation walk = (await CreateWads(scope).ReadAnimationsAsync(WadPlace.Destination, s_moveable))![0];
+        WadEditOutcome outcome = scope.CreateEdits("Animator").Apply("Add", new SetAnimations(s_moveable) { Added = [walk] });
+        WadAnimation added = wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations[^1];
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        CollectionAssert.AreEqual(present[0].AnimCommands, added.AnimCommands);
+        Assert.AreNotSame(present[0].AnimCommands[^1], added.AnimCommands[^1]);
+
+        WadEditOutcome other = scope.CreateEdits("Animator").Apply(
+            "Another", new SetAnimations(s_moveable) { Added = [walk with { Commands = [new EffectCommand(4, 32) { Foot = EffectFoot.Left }] }] });
+
+        Assert.AreEqual(RefusalKind.NotPossible, other.Refusal, "TombEngine has no feet of its own.");
+    }
+
+    [TestMethod]
     public void WhileAnEditorIsOpen_NoObjectChanges()
     {
         using ToolScope scope = Open();

@@ -93,7 +93,7 @@ internal sealed partial class WadEditPlan
             : PrepareTarget<SetAnimations, WadMoveableId>(index, change.Slot, "NoObject");
 
         WadMoveable edited = WadObjectEdits.CopyMoveable(_next.Moveables[target]);
-        var writer = new AnimationWriter(edited.Bones.Count, _wad.GameVersion);
+        var writer = new AnimationWriter(edited.Bones.Count, _wad.GameVersion, [.. edited.Animations]);
 
         CheckNumbers(index, change, edited.Animations.Count);
 
