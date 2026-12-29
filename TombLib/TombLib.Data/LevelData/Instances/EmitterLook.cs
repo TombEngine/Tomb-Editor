@@ -133,10 +133,20 @@ public readonly record struct EmitterLook(EmitterEffect Effect, Vector3 Offset, 
         return style switch
         {
             EmitterStyle.TombEngine when moveable.Ocb != 0 => new EmitterLook(effect, Vector3.Zero, 1.0f, GetSmokeJet(GetTiltedDirection(moveable), Math.Abs((int)moveable.Ocb) >> 4)),
-            EmitterStyle.Tr4 when kind == EmitterKind.Steam => OfSteam(moveable, 320.0f),
+            EmitterStyle.Tr4 when kind == EmitterKind.Steam => OfSteamOfTr4(moveable),
             EmitterStyle.Tr5 => OfSmokeOfTr5(effect, moveable),
             _ => new EmitterLook(effect, Vector3.Zero)
         };
+    }
+
+    private static EmitterLook OfSteamOfTr4(MoveableInstance moveable)
+    {
+        const float Distance = 320.0f;
+
+        // With a negative OCB, the first burst comes only after more than half an hour. Until then the usual smoke rises where the jet would start.
+        return moveable.Ocb < 0 && (moveable.Ocb & 8) != 0
+            ? new EmitterLook(EmitterEffect.Steam, MoveForward(moveable, Distance))
+            : OfSteam(moveable, Distance);
     }
 
     private static EmitterLook? OfSmokeOfTr5(EmitterEffect effect, MoveableInstance moveable)
@@ -151,20 +161,17 @@ public readonly record struct EmitterLook(EmitterEffect Effect, Vector3 Offset, 
 
         // The game sets bit 2 for a steam without a pause. A steam that has the bit and a pause never starts.
         bool neverStarts = (moveable.Ocb & 12) == 12 && moveable.Ocb >> 4 > 0;
-        return neverStarts ? null : OfSteam(moveable, 256.0f);
+
+        // With a negative OCB, bit 3 makes a jet of another kind, which the view does not show.
+        bool isOther = moveable.Ocb < 0 && (moveable.Ocb & 8) != 0;
+        return neverStarts || isOther ? null : OfSteam(moveable, 256.0f);
     }
 
     // Bit 3 of the OCB of a steam emitter blows the steam out of a wall, and the bits above it are the pause.
-    private static EmitterLook? OfSteam(MoveableInstance moveable, float distance)
-    {
-        if ((moveable.Ocb & 8) == 0)
-            return new EmitterLook(EmitterEffect.Steam, Vector3.Zero);
-
-        // With a negative OCB, the steam of Tomb Raider V is another effect, and that of Tomb Raider IV waits more than half an hour for its first burst.
-        return moveable.Ocb < 0
-            ? null
+    private static EmitterLook OfSteam(MoveableInstance moveable, float distance)
+        => (moveable.Ocb & 8) == 0
+            ? new EmitterLook(EmitterEffect.Steam, Vector3.Zero)
             : new EmitterLook(EmitterEffect.Steam, MoveForward(moveable, distance), 1.0f, GetSmokeJet(-GetForward(moveable.RotationY), moveable.Ocb >> 4));
-    }
 
     private static EmitterJet GetSmokeJet(Vector3 direction, int pause)
         => pause == 0 ? EmitterJet.Steady(direction) : new EmitterJet(direction, 30, 93, pause, pause);

@@ -136,6 +136,22 @@ public class EmitterLookTests
     }
 
     [TestMethod]
+    [DataRow(-8)]
+    [DataRow(-1)]
+    [DataRow(-(45 << 4) + 8)]
+    public void ANegativeOcbLeavesOnlyTheUsualSteam(int ocb)
+    {
+        // The jet would come after more than half an hour, but its place is moved at once.
+        EmitterLook? steam = Look(TRVersion.Game.TR4, WhiteSmokeOfTr4 + 2, ocb, 90.0f);
+        AssertLook(Steam, 1.0f, new Vector3(320.0f, 0.0f, 0.0f), steam);
+        Assert.IsNull(steam!.Value.Jet);
+        Assert.AreEqual(new EmitterLook(Steam, Vector3.Zero), Look(TRVersion.Game.TR4, WhiteSmokeOfTr4 + 2, -16, 90.0f), "Bit 3 is not set.");
+
+        // In Tomb Raider V it is a jet of another kind.
+        Assert.IsNull(Look(TRVersion.Game.TR5, WhiteSmokeOfTr5 + 2, ocb, 90.0f));
+    }
+
+    [TestMethod]
     [DataRow(0u, WhiteSmoke)]
     [DataRow(1u, BlackSmoke)]
     [DataRow(2u, Steam)]
