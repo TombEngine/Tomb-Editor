@@ -30,6 +30,7 @@ public static class ExtensionHostingServiceCollectionExtensions
         services.TryAddSingleton(static provider => new ExtensionLogs(provider.GetService<ILoggerFactory>()));
         services.TryAddSingleton<ExtensionRuns>();
         services.TryAddSingleton<ExtensionButtons>();
+        services.TryAddSingleton<ExtensionQuestions>();
         services.TryAddSingleton<ExtensionNotices>();
         services.TryAddSingleton<ExtensionProgram>();
         services.TryAddSingleton<IProgram>(static provider => provider.GetRequiredService<ExtensionProgram>());

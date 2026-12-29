@@ -3,7 +3,11 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using TombLib.Extensions.Hosting;
+using TombLib.Workbench.Dialogs;
+using TombLib.Workbench.Wpf.Dialogs;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.Workbench.Wpf.Extensions;
 
@@ -30,7 +34,7 @@ public static class ExtensionSurfacesServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers what fills the menu, what asks for the values of a command, and what shows how far a command is.
+    /// Registers what fills the menu, what asks for the values of a command and the questions of the extensions, and what shows how far a command is.
     /// </summary>
     /// <param name="services">The service collection, with <see cref="AddExtensionSurfaces"/>, the command host, the texts of the shortcuts and the dialog host with <see cref="AddExtensionDialogs"/>.</param>
     /// <returns>The service collection.</returns>
@@ -38,6 +42,10 @@ public static class ExtensionSurfacesServiceCollectionExtensions
     {
         services.TryAddSingleton<ExtensionsMenu>();
         services.TryAddSingleton<ICommandValuePrompt>(static provider => new CommandValuePrompt(provider.GetRequiredService<DialogHost>));
+        services.TryAddSingleton<IMessageBoxService>(static _ => new WorkbenchMessageBoxService());
+        services.TryAddSingleton<IQuestionWindows>(static provider => new QuestionWindows(
+            provider.GetRequiredService<IMessageBoxService>(), provider.GetRequiredService<DialogHost>, provider.GetRequiredService<ExtensionProgram>(), provider.GetService<ILocalizationService>() ?? new LocalizationService(),
+            provider.GetService<IUiDispatcher>()));
         services.TryAddSingleton<ICommandProgressWindows>(static provider => new CommandProgressWindows(provider.GetRequiredService<DialogHost>, provider.GetService<IUiDispatcher>()));
 
         return services;

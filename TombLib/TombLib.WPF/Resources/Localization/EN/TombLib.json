@@ -331,6 +331,8 @@
         "TurnedOn": "Turned on",
         "TurnOn": "Turn on {0}",
         "NoOptions": "This extension has no options.",
+        "ProgramStarts": "{0} is still starting.",
+        "WindowOpen": "A window of the program waits for you.",
         "ButtonBusy": "Working...",
         "ButtonDone": "Done.",
         "ButtonFailed": "It failed. The log can say more.",
