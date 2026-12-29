@@ -49,7 +49,7 @@ public sealed class EnemyReachAnswerTests
                     Room room = PathfindingPreview.RoomIn(rooms[random.Next(rooms.Length)], flipped);
                     string name = $"{version} level {seed} {limits.Habitat} {limits.Zone} flipped {flipped}";
 
-                    if (Create(preview, limits, flipped, room, random.Next(RoomSize), random.Next(RoomSize)) is not { } picture)
+                    if (Create(preview, limits, flipped, room, random.Next(RoomSize) + random.NextSingle(), random.Next(RoomSize) + random.NextSingle()) is not { } picture)
                         continue;
 
                     asked[limits.Habitat] = asked.GetValueOrDefault(limits.Habitat) + 1;
@@ -117,10 +117,10 @@ public sealed class EnemyReachAnswerTests
     private static EnemyLimits LimitsOf(TRVersion.Game version, uint slot)
         => EngineSpec.OfOrUnknown(version).Enemies.Movements[slot].Limits!;
 
-    // The picture as the service makes it, or null for an enemy in no box.
-    private static EnemyReachPicture? Create(PathfindingPreview preview, EnemyLimits limits, bool flipped, Room room, int x, int z)
+    // The picture as the service makes it for an enemy at a place in sectors, or null for one in no box.
+    private static EnemyReachPicture? Create(PathfindingPreview preview, EnemyLimits limits, bool flipped, Room room, float x, float z)
     {
-        SectorPlace start = new SectorPlace(room, new VectorInt2(x, z)).OnFloor(flipped);
+        SectorPlace start = EnemyStart.Of(room, new Vector3(x, 0.0f, z) * Level.SectorSizeUnit, flipped);
         EnemyReachArea area = EnemyReach.FindAll(preview, limits, flipped, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
 
         if (area.From.Box == PathfindingData.NoBox)
@@ -128,7 +128,8 @@ public sealed class EnemyReachAnswerTests
 
         var picture = new EnemyReachPicture { State = EnemyReachState.Shown, Preview = preview, Area = area, IsFlipped = flipped, Floor = EnemyReachFloorBuilder.Build(preview, area, flipped) };
 
-        Assert.IsTrue(TilesOf(picture).ContainsKey(FloorSeenAt(room, new VectorInt2(x, z), flipped)), "The floor of the enemy itself is marked.");
+        // One on the solid half of a sector stays in the room above, and the floor that is seen there is the one below, where it may not get to.
+        Assert.IsTrue(start.IsOpenBelow || TilesOf(picture).ContainsKey(FloorSeenAt(room, new VectorInt2((int)x, (int)z), flipped)), "The floor of the enemy itself is marked.");
         return picture;
     }
 
@@ -166,6 +167,7 @@ public sealed class EnemyReachAnswerTests
     {
         Dictionary<(Room, VectorInt2), EnemyReachTile> tiles = TilesOf(picture);
         EnemyReachEnd from = picture.Area!.From;
+        (Room, VectorInt2) start = FloorSeenAt(from.Room, new VectorInt2(from.X, from.Z), picture.IsFlipped);
 
         foreach (EnemyReachRoom room in picture.Floor.Rooms)
         {
@@ -192,7 +194,7 @@ public sealed class EnemyReachAnswerTests
             {
                 foreach (VectorInt2 side in s_sides)
                 {
-                    bool isStart = room.Room == from.Room && tile.Sector == new VectorInt2(from.X, from.Z);
+                    bool isStart = (room.Room, tile.Sector) == start;
                     bool ends = !tiles.ContainsKey(FloorSeenAt(room.Room, tile.Sector + side, picture.IsFlipped));
 
                     Assert.AreEqual(isStart || ends, lines.Contains((tile.Sector, side)), $"{name}: {room.Room.Name} {tile.Sector} side {side}");

@@ -38,7 +38,7 @@ internal sealed class EnemyReachFloorBuilder
         _area = area;
         _flipped = flipped;
 
-        // An enemy in the air over an opening is shown on the floor below it.
+        // An enemy on the solid half of a sector that is open below starts in the room above, but the floor of such a sector is the one below.
         _start = new SectorPlace(area.From.Room, new VectorInt2(area.From.X, area.From.Z)).OnFloor(flipped);
     }
 

@@ -463,6 +463,31 @@ public sealed class EnemyReachServiceTests
         Assert.AreSame(pool.Room, picture.Floor.Rooms.Single().Room);
     }
 
+    [TestMethod]
+    [DataRow(0.2f, 48)]
+    [DataRow(0.8f, 16)]
+    public void AnEnemyAtADiagonalShoreStartsOnTheSideWhereItStands(float part, int sectors)
+    {
+        const uint baddy = 41;
+
+        using var rig = new EnemyReachRig();
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 10, 10, new VectorInt3(0, 20 * Level.FullClickHeight, 0));
+        RoomBuilder pool = builder.AddRoom("Pool", 6, 6, new VectorInt3(2, 19 * Level.FullClickHeight, 2), ceiling: Level.FullClickHeight);
+        pool.Room.Properties.Type = RoomType.Water;
+        hall.Portal(new RectangleInt2(3, 3, 6, 6), PortalDirection.Floor, pool.Room);
+        hall.FloorCorners(3, 3, 0, 0, 0, Level.FullClickHeight, DiagonalSplit.XnZn);
+        MoveableInstance enemy = hall.Add(EnemyReachRig.Moveable(baddy, 3, 3));
+        enemy.Position = new Vector3((3 + part) * Level.SectorSizeUnit, Level.FullClickHeight, (3 + part) * Level.SectorSizeUnit);
+
+        rig.Open(builder.Build());
+        EnemyReachPicture picture = rig.Show(enemy);
+
+        Assert.AreEqual((EnemyReachState.Shown, sectors), (picture.State, picture.Floor.SectorCount));
+        Assert.AreSame((sectors == 48 ? hall : pool).Room, picture.Floor.Rooms.Single().Room);
+        Assert.AreEqual(sectors == 48 ? 1 : 0, picture.Count(hall.Room, [new(1, 1)]).Reached);
+    }
+
     // A hall with 8 by 8 sectors of floor and an enemy in a corner.
     private static (Level Level, RoomBuilder Hall, MoveableInstance Enemy) CreateHall()
     {

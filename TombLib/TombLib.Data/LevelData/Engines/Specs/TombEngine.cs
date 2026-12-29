@@ -61,6 +61,7 @@ internal static class TombEngine
             // FloorInfo::IsSurfaceDiagonalStep in Game/collision/floordata.cpp. Only the floor is asked: by the collision of Lara (Game/collision/collide_room.cpp) and by the traps that look for
             // their next sector (IsNextSectorValid in Game/misc.cpp).
             MissesStepsThatCrossInTheMiddle = true,
+            HasDiagonalXEqualsZAtHighX = true,
 
             SlideRule = Sector.SlopeCalculationMode.TombEngine,
             HasSlidesInQuicksand = false,

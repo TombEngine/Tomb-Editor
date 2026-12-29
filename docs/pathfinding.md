@@ -41,10 +41,21 @@ classic engines leads into water but not out of it, so it only joins a pool to i
 number, which comes from the order of the rooms. The crocodile and the rat of TR1 change their shape at the shore, but their
 zone on land ends there, and the zone of the rat in water too.
 
-The answer for a selected sector, the line round the floor and the place where the enemy starts all take the floor that is
-seen at a sector (`SectorPlace`): behind a doorway, and down through every opening. The box of the upper sector itself can be
+The answer for a selected sector and the line round the floor take the floor that is seen at a sector (`SectorPlace`):
+behind a doorway, and down through every opening, also one in half of a sector. The box of the upper sector itself can be
 another one. Over a pool the classic engines have a box for the dry room and one for the water, and over a flip room the
 upper room only has the box of the level without flips.
+
+The enemy starts where the game looks for its box (`EnemyStart`): at the sector in the room of the enemy (tomb4
+`CreatureAIInfo`, `game/box.cpp:139-142`). The game puts it in the room behind a doorway. Over an opening it falls or swims
+down, and its room becomes the one below, but only through the half that it is over (tomb4 `GetFloor` and
+`CheckNoColFloorTriangle`, TRX `M_IsPortalSolid` in `rooms/geometry.c`, TombEngine `FloorInfo::GetNextRoomNumber`). On the solid
+half it stays in the room above, whose box there is still as low as the floor below: at a pool of the classic engines, unless
+it is one click deep, an enemy that takes steps of one click gets nowhere from there, and the text says so. TR1 and TR2 have
+no halves, so there the whole sector is open. An enemy in the middle of a sector is on the diagonal: the half at the lower X
+has it, but in TombEngine the one at the higher X when the diagonal is X = Z (`SectorRules.HasDiagonalXEqualsZAtHighX`). A flat
+or tilted bridge under the enemy, up to the opening or higher, keeps it in the room above too. The view does not know other
+objects that carry an enemy, such as a closed trapdoor or a raised block: it starts such an enemy on the floor below.
 
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in
