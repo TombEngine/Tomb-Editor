@@ -2062,6 +2062,11 @@
 				"ScriptNotRemovable": "What the scripts have about {0} cannot be told apart from the rest. Remove it in the script editor.",
 				"ScriptLeft": "Something about {0} is left in the scripts."
 			},
+			"Publish": {
+				"NoLevel": "{0} has no level that can be published.",
+				"NotReplaceable": "The file {0} is read-only or a folder, so it cannot be replaced.",
+				"Kept": "The file {0} was not replaced."
+			},
 			"Edit": {
 				"NoScript": "{0} is not a script file of the project.",
 				"Missing": "The file {0} does not exist.",

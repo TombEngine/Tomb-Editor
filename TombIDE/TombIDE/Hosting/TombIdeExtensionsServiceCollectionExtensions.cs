@@ -8,6 +8,7 @@ using TombIDE.ExtensionHosting;
 using TombIDE.Extensions;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
+using TombIDE.Presentation.Publish;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombLib.Extensions;
@@ -53,6 +54,8 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<IProjectGame, ProjectGame>();
 		services.AddSingleton<LevelSteps>();
 		services.AddSingleton<IProjectLevels, ProjectLevels>();
+		services.AddSingleton<PublishSteps>();
+		services.AddSingleton<IProjectPublishing, ProjectPublishing>();
 		services.AddSingleton<OpenStudios>();
 		services.AddSingleton<IProjectScripts, ProjectScripts>();
 		services.AddSingleton<IProjectBuilds, ProjectBuilds>();
@@ -61,6 +64,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenProjects>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectGame>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectLevels>()));
+		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectPublishing>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectScripts>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectBuilds>()));
 		services.AddSingleton(static provider => ExtensionService.CreateForEach<IScriptEdits>(extension => ActivatorUtilities.CreateInstance<ScriptEdits>(provider, extension)));
