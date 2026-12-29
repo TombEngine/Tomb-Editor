@@ -9,6 +9,7 @@ using TombEditor.Settings;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Settings;
 
@@ -20,10 +21,12 @@ namespace TombEditor.ExtensionHosting;
 /// </summary>
 /// <param name="sessions">Gives the open level, whose engine decides about the step heights.</param>
 /// <param name="settings">Holds the step height of the user.</param>
-/// <param name="text">The texts.</param>
-internal sealed class CommandValues(ILevelSessionHost sessions, ISettings settings, ILocalizationService text)
+/// <param name="text">The texts, or <see langword="null"/> for the ones of the program.</param>
+internal sealed class CommandValues(ILevelSessionHost sessions, ISettings settings, ILocalizationService? text = null)
 {
     private const int MostClicks = 256;
+
+    private readonly ILocalizationService _text = text ?? new LocalizationService();
 
     /// <summary>
     /// Describes the values of each command.
@@ -55,5 +58,5 @@ internal sealed class CommandValues(ILevelSessionHost sessions, ISettings settin
         => number.ToString(CultureInfo.InvariantCulture);
 
     private string Text(string key)
-        => text["~TombEditor.CommandValues." + key];
+        => _text["~TombEditor.CommandValues." + key];
 }

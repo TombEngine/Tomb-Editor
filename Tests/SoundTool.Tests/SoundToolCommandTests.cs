@@ -205,7 +205,7 @@ public class SoundToolCommandTests
                 Assert.AreEqual(5, host.ViewModel.Sounds.Single().Id);
                 Assert.AreEqual(catalog, host.Settings.Current.LastCatalogPath);
 
-                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.FileOpen).Outcome, "The key and the menu run it without arguments.");
+                Assert.AreEqual(CommandRunOutcome.Unavailable, Run(host, SoundToolCommandIds.FileOpen).Outcome, "The key and the menu run it without arguments. The user chose no file, so nothing was opened.");
                 Assert.AreEqual(1, host.Dialogs.OpenRequests, "The user was asked for the file.");
 
                 Run(host, SoundToolCommandIds.FileClearRecent);

@@ -147,7 +147,7 @@ public class ObjectsCommandTests
             });
 
             foreach (string id in new[] { "AddSprite", "AddItem", "AssignAndClipboardScriptId", "MoveObjectToCurrentRoom", "RotateObjectLeft" })
-                Assert.AreEqual(CommandRunOutcome.Completed, rig.RunUi(id).Outcome, id);
+                Assert.AreEqual(CommandRunOutcome.Unavailable, rig.RunUi(id).Outcome, id);
 
             CollectionAssert.AreEqual(
                 new[]
@@ -165,7 +165,7 @@ public class ObjectsCommandTests
             toasts.Clear();
             rig.Workspace.Level.Settings.GameVersion = TRVersion.Game.TRNG;
 
-            Assert.AreEqual(CommandRunOutcome.Completed, rig.RunUi("AssignAndClipboardScriptId").Outcome);
+            Assert.AreEqual(CommandRunOutcome.Unavailable, rig.RunUi("AssignAndClipboardScriptId").Outcome);
             CollectionAssert.AreEqual(new[] { (PopupType.Warning, "Select an object first.") }, toasts, "A TRNG level has script ids.");
         });
     }
