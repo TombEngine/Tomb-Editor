@@ -21,6 +21,7 @@ using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -95,6 +96,12 @@ internal static class Program
 
         var application = Application.Current;
         application.DispatcherUnhandledException += (_, e) => {
+            if (provider.GetRequiredService<ExtensionFaults>().TryHandle(e.Exception))
+            {
+                e.Handled = true;
+                return;
+            }
+
             logging.HandleException(e.Exception);
             provider.GetRequiredService<IMessageService>().ShowError(e.Exception.Message, "SoundTool");
             e.Handled = true;

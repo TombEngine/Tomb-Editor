@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
+using TombLib.Extensions.Wpf;
 using TombLib.Utils;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
@@ -32,6 +33,7 @@ public static class WadToolExtensionsServiceCollectionExtensions
             SuiteUserData.WadTool, "WadTool", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
             ProgramLibrary = typeof(IOpenWads).Assembly,
+            MoreLibraries = [typeof(ExtensionWindow).Assembly],
             LogFile = Logging.LogFileName
         });
         services.TryAddSingleton<IOpenWads, OpenWads>();
@@ -43,7 +45,9 @@ public static class WadToolExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IWadEdits>(extension => ActivatorUtilities.CreateInstance<WadEdits>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IOwnWadData>(extension => ActivatorUtilities.CreateInstance<OwnWadData>(provider, extension)));
         services.TryAddSingleton<IExtensionMessages, WadToolExtensionMessages>();
-        services.TryAddSingleton<IExtensionSettings, WadToolExtensionSettings>();
+        services.TryAddSingleton<WadToolExtensionSettings>();
+        services.TryAddSingleton<IExtensionSettings>(static provider => provider.GetRequiredService<WadToolExtensionSettings>());
+        services.TryAddSingleton<IExtensionWindowSettings>(static provider => provider.GetRequiredService<WadToolExtensionSettings>());
         services.TryAddSingleton<IProgramActivity, WadActivity>();
         services.AddProgramCommandValues(static provider => ActivatorUtilities.CreateInstance<WadCommandValues>(provider).GetAll());
 
@@ -53,6 +57,8 @@ public static class WadToolExtensionsServiceCollectionExtensions
             [provider.GetRequiredService<WadToolCommandContributor>(), provider.GetRequiredService<WadToolUndoContributor>()], TextFieldKeys.LeaveFree);
         services.AddExtensionSurfaces();
         services.AddExtensionsMenu();
+        services.AddExtensionWindows();
+        services.AddExtensionPanels();
 
         return services;
     }

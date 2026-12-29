@@ -10,6 +10,7 @@ using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.Workbench.Wpf.Extensions;
 
@@ -21,8 +22,12 @@ namespace TombLib.Workbench.Wpf.Extensions;
 /// <param name="host">The host that runs the commands and knows their state.</param>
 /// <param name="shortcuts">The texts of the shortcuts.</param>
 /// <param name="icons">The icons of the commands.</param>
-public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host, ShortcutTexts shortcuts, ExtensionIcons icons)
+/// <param name="text">The texts of the program.</param>
+public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host, ShortcutTexts shortcuts, ExtensionIcons icons, ILocalizationService text)
 {
+    // More panels than this get a submenu, so the menu of the program stays short.
+    private const int MaximumPanels = 5;
+
     /// <summary>
     /// Adds the commands to the menu.
     /// </summary>
@@ -32,7 +37,7 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
     {
         var items = new List<(MenuItem Item, ExtensionCommandEntry Entry)>();
 
-        foreach (ExtensionCommandEntry entry in commands.All)
+        foreach (ExtensionCommandEntry entry in commands.All.Where(static entry => !entry.IsPanel))
         {
             MenuItem item = CreateItem(entry, getCommand(entry.Id));
 
@@ -42,6 +47,33 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
 
         menu.Visibility = items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         menu.SubmenuOpened += (_, _) => items.ForEach(pair => ShowState(pair.Item, pair.Entry));
+    }
+
+    /// <summary>
+    /// Adds the commands that show and hide the panels of the extensions to a menu, after what it has.
+    /// </summary>
+    /// <param name="menu">The menu. One that is still empty and hidden is shown when there is a panel.</param>
+    /// <param name="getCommand">Gets the command that a menu item runs, by its id.</param>
+    public void AddPanels(MenuItem menu, Func<string, ICommand> getCommand)
+    {
+        (MenuItem Item, ExtensionCommandEntry Entry)[] items = [.. commands.All.Where(static entry => entry.IsPanel).Select(entry => (CreateItem(entry, getCommand(entry.Id)), entry))];
+
+        if (items.Length == 0)
+            return;
+
+        MenuItem place = menu;
+
+        if (menu.Items.Count > 0)
+            _ = menu.Items.Add(new Separator());
+
+        if (items.Length > MaximumPanels)
+            _ = menu.Items.Add(place = new MenuItem { Header = text["~TombLib.Extensions.Panels"] });
+
+        foreach ((MenuItem item, _) in items)
+            _ = place.Items.Add(item);
+
+        menu.Visibility = Visibility.Visible;
+        menu.SubmenuOpened += (_, _) => Array.ForEach(items, pair => ShowState(pair.Item, pair.Entry));
     }
 
     /// <summary>

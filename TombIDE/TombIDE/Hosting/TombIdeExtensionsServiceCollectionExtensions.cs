@@ -11,6 +11,7 @@ using TombIDE.Presentation.Shell.Commands;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
+using TombLib.Extensions.Wpf;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
@@ -43,6 +44,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 			SuiteUserData.TombIDE, "TombIDE", GetExtensionsFolder(environment), GetDataFolder(environment), static () => AppLocalization.Instance.LanguageTag)
 		{
 			ProgramLibrary = typeof(IOpenProjects).Assembly,
+			MoreLibraries = [typeof(ExtensionWindow).Assembly],
 			LogFile = Logging.LogFileName,
 			OffersCommand = id => provider.GetRequiredService<ShellViewModel>().Commands.Find(id) is not null
 		});
@@ -65,6 +67,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<IExtensionMessages, TombIdeExtensionMessages>();
 		services.AddSingleton<TombIdeExtensionSettings>();
 		services.AddSingleton<IExtensionSettings>(static provider => provider.GetRequiredService<TombIdeExtensionSettings>());
+		services.AddSingleton<IExtensionWindowSettings>(static provider => provider.GetRequiredService<TombIdeExtensionSettings>());
 		services.AddSingleton<IProgramActivity, ShellActivity>();
 
 		services.AddExtensionHosting();
@@ -73,6 +76,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<ShortcutTexts>();
 		services.AddExtensionSurfaces();
 		services.AddExtensionsMenu();
+		services.AddExtensionWindows();
 		services.AddSingleton<IExtensionsEditor, ExtensionsEditor>();
 
 		// The shell tells about its own commands itself, so only the failures of the others are shown.

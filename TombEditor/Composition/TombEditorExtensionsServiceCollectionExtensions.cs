@@ -12,6 +12,7 @@ using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
+using TombLib.Extensions.Wpf;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -88,10 +89,13 @@ public static class TombEditorExtensionsServiceCollectionExtensions
             SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
             ProgramLibrary = typeof(IOpenLevel).Assembly,
+            MoreLibraries = [typeof(ExtensionWindow).Assembly],
             LogFile = Logging.LogFileName
         });
         services.TryAddSingleton<IExtensionMessages, EditorExtensionMessages>();
-        services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();
+        services.TryAddSingleton<EditorExtensionSettings>();
+        services.TryAddSingleton<IExtensionSettings>(static provider => provider.GetRequiredService<EditorExtensionSettings>());
+        services.TryAddSingleton<IExtensionWindowSettings>(static provider => provider.GetRequiredService<EditorExtensionSettings>());
         services.TryAddSingleton<IProgramActivity>(static provider => new OpenCommand(
             provider.GetRequiredService<ICurrent<EditorUndoManager>>(), provider.GetRequiredService<DialogHost>, provider.GetRequiredService<LevelEditRefusals>(), provider.GetRequiredService<InteractiveCommandStates>));
         services.AddProgramCommandValues(static provider => ActivatorUtilities.CreateInstance<CommandValues>(provider).GetAll());
@@ -113,6 +117,9 @@ public static class TombEditorExtensionsServiceCollectionExtensions
     {
         services.AddExtensionCommands(static provider => [provider.GetRequiredService<TombEditorKeyContributor>()], EditorKeyMap.CanBeCommandKey);
         services.AddExtensionsMenu();
+        services.AddExtensionWindows();
+        services.AddExtensionPanels();
+        services.AddSingleton<ExtensionDock>();
         services.AddSingleton<ExtensionMenuItems>();
         services.AddSingleton<ExtensionToolbarButtons>();
         services.AddSingleton<ExtensionStateNotices>();

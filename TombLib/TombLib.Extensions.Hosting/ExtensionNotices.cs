@@ -91,6 +91,21 @@ public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher?
             => dispatcher.CallWithNormalPriority(() => CallAllAsync(handlers, create));
     }
 
+    /// <summary>
+    /// Logs that an extension failed and tells the user.
+    /// </summary>
+    /// <param name="extension">The extension.</param>
+    /// <param name="text">What failed, for the log.</param>
+    /// <param name="exception">The exception.</param>
+    /// <param name="isShown">Whether the user is told. An extension that fails again and again is only logged.</param>
+    public void Report(ExtensionManifest extension, string text, Exception exception, bool isShown = true)
+    {
+        logs?.For(extension.Id).Fail(text, exception);
+
+        if (isShown)
+            Show(extension.Name, exception);
+    }
+
     private static ExtensionLoadContext? GetExtension(Delegate handler)
         => AssemblyLoadContext.GetLoadContext(handler.Method.Module.Assembly) as ExtensionLoadContext;
 
@@ -126,11 +141,17 @@ public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher?
             string name = extension?.Name ?? handler.Method.Module.Assembly.GetName().Name!;
 
             if (extension is null)
+            {
                 logger?.LogError(exception, "{Name} failed in a notice.", name);
+                Show(name, exception);
+            }
             else
-                logs?.For(extension.Id).Fail($"The extension {name} failed in a notice ({typeof(TNotice).Name}).", exception);
-
-            messages.Show($"The extension {name} failed: {exception.Message}", MessageKind.Error);
+            {
+                Report(extension, $"The extension {name} failed in a notice ({typeof(TNotice).Name}).", exception);
+            }
         }
     }
+
+    private void Show(string name, Exception exception)
+        => messages.Show($"The extension {name} failed: {exception.Message}", MessageKind.Error);
 }

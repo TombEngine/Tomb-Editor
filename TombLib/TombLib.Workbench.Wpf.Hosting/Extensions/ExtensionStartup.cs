@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
 using TombLib.Extensions.Hosting;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.Workbench.Wpf.Extensions;
@@ -19,8 +20,9 @@ namespace TombLib.Workbench.Wpf.Extensions;
 /// <param name="messages">Shows the message.</param>
 /// <param name="installer">Replaces and removes extensions.</param>
 /// <param name="marks">Knows which extensions ended the program while they started.</param>
+/// <param name="contents">The panels and windows of the extensions, which are thrown away when the program ends.</param>
 public sealed class ExtensionStartup(
-    ExtensionHost extensions, ExtensionProgram program, ILocalizationService text, IMessageService messages, ExtensionInstaller installer, ExtensionStartMarks marks)
+    ExtensionHost extensions, ExtensionProgram program, ILocalizationService text, IMessageService messages, ExtensionInstaller installer, ExtensionStartMarks marks, ExtensionContents contents)
 {
     private IReadOnlyList<string> _crashed = [];
 
@@ -102,6 +104,9 @@ public sealed class ExtensionStartup(
 
         while (!ending.Wait(s_step))
             Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Normal);
+
+        // The extensions could still read their panels while they ended.
+        contents.EndAll();
     }
 
     // Whoever starts an extension from the command line waits for it, and the page of the options is far away.
