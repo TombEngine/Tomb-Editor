@@ -35,7 +35,7 @@ namespace WadTool.Features.Dialogs.SkeletonEditor;
 /// (bone hierarchy, per-bone pivot / lighting / mesh, optional skin) using the WPF
 /// <see cref="PanelRenderingSkeleton"/> 3D view, committing back to the wad on OK.
 /// </summary>
-public partial class SkeletonEditorWindowViewModel : DialogViewModel
+public partial class SkeletonEditorWindowViewModel : EditorDialogViewModel
 {
     private readonly EditorSession _session;
     private readonly Configuration _configuration;
@@ -782,15 +782,7 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (DialogResult == true || (_openedState is not null && GetState().HasSameContent(_openedState)))
             return true;
 
-        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"],
-            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No) || (answer == MessageBoxOutcome.Yes && !SaveChanges()))
-            return false;
-
-        RecordResult(answer == MessageBoxOutcome.Yes);
-
-        return true;
+        return AskToKeepChanges(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"], SaveChanges);
     }
 
     private bool SaveChanges()
