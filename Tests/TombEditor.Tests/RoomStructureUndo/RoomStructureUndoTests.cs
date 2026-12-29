@@ -363,6 +363,29 @@ public class RoomStructureUndoTests
     }
 
     [TestMethod]
+    [DataRow(1)]
+    [DataRow(2)]
+    public void WhatIsLeftOfAGroupIsStillSelectedLastAfterTheUndoOfASplit(int staying)
+    {
+        using var scenario = new RoomStructureScenario();
+        ISelectionService selection = scenario.Workspace.Selection;
+        var cameras = Enumerable.Range(0, staying).Select(static index => new CameraInstance { Position = new Vector3(2560.0f + (index * 1024.0f), 0.0f, 15872.0f) }).ToList();
+
+        foreach (CameraInstance camera in cameras)
+            scenario.Room1.AddObject(scenario.Level, camera);
+
+        selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(4, 4, 12, 12) });
+        selection.SelectObjects([.. cameras, scenario.Light]);
+
+        scenario.Workspace.Get<RoomSplitting>().Split(scenario.Room1, new RectangleInt2(4, 4, 7, 7));
+        Assert.AreNotSame(scenario.Room1, scenario.Light.Room, "The split takes one object of the group along.");
+        scenario.Workspace.Undo.Undo();
+
+        CollectionAssert.IsSubsetOf(cameras, selection.GetSingleObjects().ToList());
+        Assert.AreEqual(LastSelectionType.SpatialObject, selection.LastKind);
+    }
+
+    [TestMethod]
     public void SplitSectorObjectOnSelectionWithoutOverlapPushesNothing()
     {
         using var scenario = new RoomStructureScenario();

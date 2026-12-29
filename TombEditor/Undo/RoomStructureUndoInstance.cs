@@ -33,6 +33,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
     private readonly IReadOnlyList<Room> _selectedRooms;
     private readonly SectorSelection _selectedSectors;
     private readonly ObjectInstance? _selectedObject;
+    private readonly IReadOnlyList<ObjectInstance> _selectedSingleObjects;
     private readonly LastSelectionType _lastKind;
     private RoomStructureUndoInstance? _redo;
     private bool _finished;
@@ -56,6 +57,7 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
         _selectedRooms = parent.Selection.Rooms;
         _selectedSectors = parent.Selection.Sectors;
         _selectedObject = parent.Selection.Object;
+        _selectedSingleObjects = [.. parent.Selection.GetSingleObjects()];
         _lastKind = parent.Selection.LastKind;
 
         Valid = () => ReferenceEquals(Parent.Level, _snapshot.Level) && _snapshot.CanRestore();
@@ -237,8 +239,9 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
             RestoreObject();
         }
 
-        // A trigger or a portal can be selected while the last kind is still that of the spatial object before it. An object that was picked after the step does not count.
-        if (_lastKind == LastSelectionType.SpatialObject && _selectedObject is not null && ReferenceEquals(selectionService.Object, _selectedObject))
+        // A trigger or a portal can be selected while the last kind is still that of the spatial object before it. An object that was picked after the step does not count,
+        // but what is left of a group does: a group loses the members that the undo moves back to another room.
+        if (_lastKind == LastSelectionType.SpatialObject && selectionService.GetSingleObjects() is { Count: > 0 } selected && selected.All(_selectedSingleObjects.Contains))
             selectionService.NoteObjectSelected();
 
         void RestoreObject()
