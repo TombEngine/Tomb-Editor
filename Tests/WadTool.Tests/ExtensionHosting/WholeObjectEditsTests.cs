@@ -168,7 +168,7 @@ public sealed class WholeObjectEditsTests
         Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.IsNotNull(outcome.Losses);
         Assert.AreEqual((TRVersion.Game.TombEngine, file), (scope.Wads.Destination.GameVersion, scope.Wads.Destination.FileName));
-        CollectionAssert.AreEqual(WadBytes.Save(converted), File.ReadAllBytes(file));
+        CollectionAssert.AreEqual(WadBytes.Save(converted, scope.Wads.Destination.Timestamp), File.ReadAllBytes(file));
         Assert.AreEqual(before, WadTextDump.Dump(older));
         Assert.AreEqual("The wad is one for TombEngine already.", (await files.ConvertToTombEngineAsync(file)).Reason);
         await Assert.ThrowsExceptionAsync<ArgumentException>(() => files.ConvertToTombEngineAsync(Path.Combine(_folder, "Newer.wad")));
