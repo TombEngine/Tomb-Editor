@@ -119,6 +119,7 @@ public partial class EngineRulesGoldenTests
         table.Ask("does the engine let Lara crawl", static game => EngineSpec.Of(game).Lara.CanCrawl);
         table.Ask("does a flip map turn all rooms", static game => EngineSpec.Of(game).Rooms.FlipsAllRooms(new LevelSettings { GameVersion = game }));
         table.Ask("are there ropes and poles to jump off", static game => EngineSpec.Of(game).Lara.HasRopesAndPoles);
+        table.Ask("can Lara have keys and puzzle items when a level starts", static game => EngineSpec.Of(game).Lara.CanStartWithQuestItems);
         table.Ask("can Lara crawl", static game => MovementProfile.Default.ForGame(game).CanCrawl);
         table.Ask("lowest passage that Lara gets through, in units", static game => MovementProfile.Default.ForGame(game).LeastHeight);
 

@@ -65,7 +65,8 @@ internal static class Tr3
         {
             CanCrawl = true,
             StartsWithCrawling = true,
-            HasRopesAndPoles = false
+            HasRopesAndPoles = false,
+            CanStartWithQuestItems = true
         },
 
         Lights = new()
@@ -215,7 +216,13 @@ internal static class Tr3
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            FlippingEffects = [13],
+            // Tony Firehands turns one when he dies.
+            FlippingSlots = [73],
+            // The springboard, which the catalog does not list.
+            CarryingSlots = [115],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,

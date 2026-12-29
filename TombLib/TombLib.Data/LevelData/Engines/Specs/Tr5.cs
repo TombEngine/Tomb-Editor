@@ -65,7 +65,8 @@ internal static class Tr5
         {
             CanCrawl = true,
             StartsWithCrawling = true,
-            HasRopesAndPoles = true
+            HasRopesAndPoles = true,
+            CanStartWithQuestItems = true
         },
 
         Lights = new()
@@ -215,7 +216,10 @@ internal static class Tr5
             TargetTypes = [.. TriggerRules.ClassicTargetTypes.Where(static type => type != TriggerTargetType.Secret), TriggerTargetType.FlyByCamera],
             IgnoredTargetTypes = [TriggerTargetType.Secret],
             MaxFlipMap = null,
+            FlipOnNeedsCodeBits = false,
             FlipEffects = FlipEffectSet.AnyNumber,
+            // The airlock switch turns one with a puzzle hole that has the OCB 998 at the same place (PuzzleDone).
+            FlippingSlots = [274],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,

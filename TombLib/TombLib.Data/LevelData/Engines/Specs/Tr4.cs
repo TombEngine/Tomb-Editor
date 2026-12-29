@@ -74,7 +74,8 @@ internal static class Tr4
         {
             CanCrawl = true,
             StartsWithCrawling = true,
-            HasRopesAndPoles = true
+            HasRopesAndPoles = true,
+            CanStartWithQuestItems = true
         },
 
         Lights = new()
@@ -227,6 +228,7 @@ internal static class Tr4
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey],
             TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera],
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.Tr4,
             HasFloodSound = true,
             HasPlugins = false,

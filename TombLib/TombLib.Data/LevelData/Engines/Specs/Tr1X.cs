@@ -43,7 +43,8 @@ internal static class Tr1X
 
         Lara = Tr1.Spec.Lara with
         {
-            CanCrawl = true
+            CanCrawl = true,
+            CanStartWithQuestItems = true
         },
 
         Fog = Tr1.Spec.Fog with

@@ -66,7 +66,8 @@ internal static class Tr1
         {
             CanCrawl = false,
             StartsWithCrawling = false,
-            HasRopesAndPoles = false
+            HasRopesAndPoles = false,
+            CanStartWithQuestItems = false
         },
 
         Lights = new()
@@ -210,7 +211,12 @@ internal static class Tr1
             MisreadTypes = [TriggerType.Antitrigger],
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            // The flip map and the flicker of the lights. The shack on a wire rope turns one when it falls, and a trigger moves the sliding pillar.
+            FlippingEffects = [13, 16],
+            FlippingSlots = [162],
+            CarryingSlots = [52],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,

@@ -72,7 +72,8 @@ internal static class TombEngine
         {
             CanCrawl = true,
             StartsWithCrawling = true,
-            HasRopesAndPoles = true
+            HasRopesAndPoles = true,
+            CanStartWithQuestItems = true
         },
 
         Lights = new()
@@ -211,6 +212,7 @@ internal static class TombEngine
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.TightRope, TriggerType.Crawl, TriggerType.Climb],
             TargetTypes = [.. TriggerRules.ClassicTargetTypes, TriggerTargetType.FlyByCamera, TriggerTargetType.VolumeEvent, TriggerTargetType.GlobalEvent],
             MaxFlipMap = null,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
             HasFloodSound = false,
             HasPlugins = false,

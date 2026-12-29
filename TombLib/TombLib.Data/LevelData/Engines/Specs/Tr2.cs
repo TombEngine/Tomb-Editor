@@ -65,7 +65,8 @@ internal static class Tr2
         {
             CanCrawl = false,
             StartsWithCrawling = false,
-            HasRopesAndPoles = false
+            HasRopesAndPoles = false,
+            CanStartWithQuestItems = true
         },
 
         Lights = new()
@@ -208,7 +209,11 @@ internal static class Tr2
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            FlippingEffects = [13],
+            // The big bowl of the Ice Palace.
+            FlippingSlots = [71],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,

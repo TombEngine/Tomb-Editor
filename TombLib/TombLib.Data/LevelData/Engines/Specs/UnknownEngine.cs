@@ -37,7 +37,8 @@ internal static class UnknownEngine
         Lara = Tr1.Spec.Lara with
         {
             CanCrawl = true,
-            StartsWithCrawling = true
+            StartsWithCrawling = true,
+            CanStartWithQuestItems = true
         },
 
         Lights = Tr1.Spec.Lights with
@@ -56,7 +57,10 @@ internal static class UnknownEngine
         {
             Types = TriggerRules.ClassicTypes,
             MisreadTypes = [],
-            MaxFlipMap = null
+            MaxFlipMap = null,
+            FlippingEffects = [],
+            FlippingSlots = [],
+            CarryingSlots = []
         },
 
         Files = Tr1.Spec.Files with
