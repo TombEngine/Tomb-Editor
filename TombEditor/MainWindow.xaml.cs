@@ -50,6 +50,7 @@ internal partial class MainWindow : Window, IShellCommands
 {
     private readonly ICurrent<ILevelDocument> _document;
     private readonly ICurrent<ISelectionService> _selection;
+    private readonly ILevelSessionHost _sessions;
     private readonly IModeService _modes;
     private readonly ViewMessages _messages;
     private readonly ISettings _settings;
@@ -91,6 +92,7 @@ internal partial class MainWindow : Window, IShellCommands
     /// <summary>Initializes a new instance of the <see cref="MainWindow"/> class.</summary>
     /// <param name="document">The document of the open level.</param>
     /// <param name="selection">The selection of the open level.</param>
+    /// <param name="sessions">The open level, whose services hear that the window was activated.</param>
     /// <param name="modes">The mode.</param>
     /// <param name="settings">The settings.</param>
     /// <param name="settingsAnnouncer">Announces a layout that the window applied to the settings.</param>
@@ -110,6 +112,7 @@ internal partial class MainWindow : Window, IShellCommands
     public MainWindow(
         ICurrent<ILevelDocument> document,
         ICurrent<ISelectionService> selection,
+        ILevelSessionHost sessions,
         IModeService modes,
         ISettings settings,
         ISettingsAnnouncer settingsAnnouncer,
@@ -127,6 +130,7 @@ internal partial class MainWindow : Window, IShellCommands
     {
         _document = document;
         _selection = selection;
+        _sessions = sessions;
         _modes = modes;
         _settings = settings;
         _settingsAnnouncer = settingsAnnouncer;
@@ -446,6 +450,8 @@ internal partial class MainWindow : Window, IShellCommands
         _panel3D.ShowLightingWhiteTextureOnly = settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
         _panel3D.ShowRealTintForObjects = settings.Get(ViewportSettings.ShowRealTintForObjects);
         _panel3D.ShowRoomLightsOnObjects = settings.Get(ViewportSettings.ShowRoomLightsOnObjects);
+        _panel3D.ShowFogBulbs = settings.Get(ViewportSettings.ShowFogBulbs);
+        _panel3D.ShowDistanceFog = settings.Get(ViewportSettings.ShowDistanceFog);
         _panel3D.ShowFlyModeCrosshair = settings.Get(ViewportSettings.ShowFlyModeCrosshair);
 
         _panel3D.Invalidate();

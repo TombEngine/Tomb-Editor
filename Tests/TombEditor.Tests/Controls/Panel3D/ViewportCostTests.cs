@@ -161,7 +161,7 @@ public sealed class ViewportCostTests
             _panel.Camera = new ArcBallCamera(sink.WorldPosition, 0.0f, 0.0f, -1.57f, 1.57f, 4096.0f, 10.0f, 100000.0f, 1.0f);
             _panel.UpdateDisplayedCamera();
 
-            nint tip = At(sink.WorldPosition + Vector3.UnitX * _workspace.Settings.Get(GizmoSettings.Size) * 1.13f);
+            nint tip = At(ViewportStage.GetArrowTip(_workspace, _panel, sink.WorldPosition));
 
             Send(MouseMove, 0, tip);
             yield return Measure("object drag", LeftDown, LeftUp, 1, tip + 40, tip + 60, start: tip,

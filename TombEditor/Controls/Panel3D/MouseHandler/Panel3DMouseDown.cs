@@ -18,8 +18,13 @@ namespace TombEditor.Controls.Panel3D
 {
     internal partial class Panel3D
     {
-        private void OnMouseButtonDownLeft(Point location)
+        private void OnMouseButtonDownLeft(Point location, int clicks)
         {
+            if (IsSecondPress(clicks))
+                return;
+
+            _pressedVolume = null;
+
             if (_modes.Tool.ExtensionTool is { } extensionTool && IsPressForTool(location))
             {
                 PressExtensionTool(extensionTool, location);
@@ -28,7 +33,7 @@ namespace TombEditor.Controls.Panel3D
 
             // Do picking on the scene
             bool skipObjectPicking = _modes.Mode == EditorMode.ObjectPlacement && _modes.Tool.Tool != EditorToolType.Selection && !ModifierKeys.HasFlag(Keys.Alt);
-            var newPicking = DoPicking(GetRay(location.X, location.Y), _settings.Get(ViewportSettings.SelectObjectsInAnyRoom), skipObjectPicking);
+            var newPicking = PickForClick(location, _settings.Get(ViewportSettings.SelectObjectsInAnyRoom), skipObjectPicking);
 
             ISelectionService selection = _selection.Value;
 
@@ -191,6 +196,7 @@ namespace TombEditor.Controls.Panel3D
             else if (newPicking is PickingResultObject)
             {
                 var obj = ((PickingResultObject)newPicking).ObjectInstance;
+                _pressedVolume = obj as VolumeInstance;
 
                 if (obj.Room != selection.Room && _settings.Get(ViewportSettings.AutoswitchCurrentRoom))
                     SelectRoom(obj.Room);

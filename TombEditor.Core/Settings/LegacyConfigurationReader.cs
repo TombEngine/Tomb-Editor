@@ -43,15 +43,14 @@ public sealed record LegacyConfigurationContent(IReadOnlyList<SettingValue> Valu
 /// <see cref="LegacyConfigurationContent.Problems"/>. A color of the view whose alpha is zero takes its default color, as the old program did.
 /// </para>
 /// <para>
-/// Three elements have no setting and are left out: the hotkeys (<c>UI_Hotkeys</c>, which reach the key bindings file by their own migration), the place of the
-/// old color dialog and the last animation preset, which nothing reads.
+/// Four elements are left out: the hotkeys (<c>UI_Hotkeys</c>, which reach the key bindings file by their own migration), the buttons of the toolbar
+/// (<c>UI_ToolbarButtons</c>), because everybody starts with the new ones, and the place of the old color dialog and the last animation preset, which nothing reads.
 /// </para>
 /// </remarks>
 public static partial class LegacyConfigurationReader
 {
     private const string ColorSchemeElement = "UI_ColorScheme";
     private const string CustomColorsElement = "CustomColors";
-    private const string ToolbarElement = "UI_ToolbarButtons";
     private const string CurrentLayoutElement = "Window_Layout";
     private const string SavedLayoutsElement = "Window_CustomLayouts";
 
@@ -123,7 +122,6 @@ public static partial class LegacyConfigurationReader
         ReadTheme(elements, values, resolveTheme);
         ReadColors(elements, values, problems);
         ReadTools(elements, values, problems);
-        ReadToolbar(elements, values, problems);
         ReadLayouts(elements, values, problems);
         ReadWindowPlacements(elements, values, problems);
 
@@ -195,12 +193,6 @@ public static partial class LegacyConfigurationReader
                 return ToolState.From(tool);
             });
         }
-    }
-
-    private static void ReadToolbar(Dictionary<string, XElement> elements, List<SettingValue> values, List<string> problems)
-    {
-        if (elements.TryGetValue(ToolbarElement, out XElement? element))
-            Add(values, problems, UiStateSettings.ToolbarButtons, ToolbarElement, () => element.Elements("string").Select(static item => item.Value).ToArray());
     }
 
     private static void ReadLayouts(Dictionary<string, XElement> elements, List<SettingValue> values, List<string> problems)
