@@ -61,6 +61,9 @@ public sealed record SoundToolSettings
     /// <summary>Gets the ids of the extensions that the user turned on.</summary>
     public IReadOnlyList<string> ExtensionsTurnedOn { get; init; } = [];
 
+    /// <summary>Gets the ids of the extensions whose item in the status bar the user has hidden.</summary>
+    public IReadOnlyList<string> ExtensionsHiddenInStatusBar { get; init; } = [];
+
     /// <summary>Gets the options of the extensions that differ from their defaults, as texts under the id of the extension and the name of the option.</summary>
     public IReadOnlyDictionary<string, string> ExtensionOptions { get; init; } = FrozenDictionary<string, string>.Empty;
 }

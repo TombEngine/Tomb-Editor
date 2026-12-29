@@ -1,8 +1,10 @@
 <Window x:Class="SoundTool.MainWindow" x:Name="Root"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:bars="clr-namespace:TombLib.Workbench.Wpf.StatusBars;assembly=TombLib.Workbench.Wpf.Hosting"
         xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
         xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+        xmlns:extensions="clr-namespace:TombLib.Workbench.Wpf.Extensions;assembly=TombLib.Workbench.Wpf.Hosting"
         xmlns:icons="clr-namespace:TombLib.Icons;assembly=TombLib.Icons"
         xmlns:tomb="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
         Title="{Binding Title}" Icon="ST.ico" Width="1050" Height="700" MinWidth="802" MinHeight="513"
@@ -51,8 +53,14 @@
             <MenuItem x:Name="ExtensionsMenuItem" Header="{tomb:Localize Extensions}" />
             <MenuItem Header="{tomb:Localize Help}"><MenuItem Header="{tomb:Localize About}" Command="{Binding Commands[help.about], ElementName=Root}" /></MenuItem>
         </Menu>
-        <StatusBar DockPanel.Dock="Bottom">
-            <TextBlock Text="{Binding Status}" />
+        <StatusBar x:Name="Bar" DockPanel.Dock="Bottom">
+            <StatusBar.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <bars:StatusBarPanel />
+                </ItemsPanelTemplate>
+            </StatusBar.ItemsPanel>
+            <TextBlock Text="{Binding Status}" TextTrimming="CharacterEllipsis" />
+            <extensions:ExtensionStatusItemsView x:Name="ExtensionItems" Margin="12,0,0,0" />
         </StatusBar>
         <Grid Margin="{StaticResource Metric_MediumThickness}" ColumnDefinitions="300,8,*">
             <DockPanel>

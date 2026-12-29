@@ -10,6 +10,11 @@ namespace TombLib.Workbench.Tests.Extensions;
 [TestClass]
 public sealed class ExtensionOptionsViewModelTests
 {
+    private static readonly SwitchOption s_switch = new("switch", "Switch");
+    private static readonly NumberOption s_number = new("number", "Number", Default: 1, Minimum: 0, Maximum: 10);
+    private static readonly TextOption s_text = new("text", "Text");
+    private static readonly CheckListOption s_list = new("list", "List", [new CheckListEntry("a", "A"), new CheckListEntry("b", "B")]);
+
     [TestMethod]
     public void EachExtensionWithOptionsHasAGroup_WhoseRowsShowAndStoreTheValues()
     {
@@ -43,8 +48,62 @@ public sealed class ExtensionOptionsViewModelTests
             options.Collect(new Dictionary<string, string> { ["Test.B/number"] = "7", ["Test.Other/text"] = "Kept" }).ToDictionary());
 
         options.Show(new Dictionary<string, string>());
+        Assert.AreEqual("Second", choice.Selected.Title, "The user has not stored it yet.");
 
+        options.Show(new Dictionary<string, string> { ["Test.B/choice"] = "b" });
+        options.Show(new Dictionary<string, string>());
         Assert.AreEqual("First", choice.Selected.Title, "Without stored values the rows show the defaults.");
+    }
+
+    [TestMethod]
+    public void NewValuesAreShown_AndTheChangesOfTheUserStay()
+    {
+        ExtensionOptionsViewModel page = CreatePage();
+        page.Show(Store((s_switch, true), (s_text, "Old")));
+        CollectionAssert.AreEqual(new object[] { true, 1.0, "Old", CheckListValue.Default }, GetValues(page));
+
+        page.Groups[0].Rows[2].Value = "Mine";
+
+        IReadOnlyDictionary<string, string> stored = Store((s_number, 5.0), (s_text, "New"));
+        page.Show(stored);
+
+        CollectionAssert.AreEqual(new object[] { false, 5.0, "Mine", CheckListValue.Default }, GetValues(page));
+        CollectionAssert.AreEqual(new[] { "text" }, page.GetChanges().Select(static item => item.Option.Name).ToArray());
+
+        // The extension sets a value after the page showed the values and before the user stores them.
+        CollectionAssert.AreEquivalent(Store((s_number, 7.0), (s_text, "Mine")).ToDictionary(), page.Collect(Store((s_number, 7.0), (s_text, "New"))).ToDictionary());
+
+        page.Show(Store((s_text, "Mine")));
+        Assert.AreEqual(0, page.GetChanges().Count, "The user has stored it.");
+        page.Show(Store((s_text, "Newer")));
+        Assert.AreEqual("Newer", page.Groups[0].Rows[2].Value);
+    }
+
+    [TestMethod]
+    public void TheDefaults_CountWhenTheyAreStored()
+    {
+        ExtensionOptionsViewModel page = CreatePage();
+        IReadOnlyDictionary<string, string> stored = Store((s_switch, true), (s_number, 5.0));
+        page.Show(stored);
+
+        page.ShowDefaults();
+        page.Show(stored);
+
+        CollectionAssert.AreEqual(new object[] { false, 1.0, string.Empty, CheckListValue.Default }, GetValues(page));
+        Assert.AreEqual(0, page.Collect(stored).Count);
+    }
+
+    [TestMethod]
+    public void AListThatSaysTheSameInAnotherWay_IsNoChangeOfTheUser()
+    {
+        ExtensionOptionsViewModel page = CreatePage();
+        page.Show(Store((s_list, new CheckListValue(new Dictionary<string, bool> { ["a"] = true, ["b"] = false }))));
+
+        page.LoadEntries();
+        Assert.AreEqual(0, page.GetChanges().Count, "The first one is checked by default.");
+
+        page.Show(Store((s_list, new CheckListValue(new Dictionary<string, bool> { ["a"] = false }))));
+        CollectionAssert.AreEqual(new[] { false, true }, ((CheckListOptionRow)page.Groups[0].Rows[3]).Entries.Select(static row => row.IsChecked).ToArray());
     }
 
     [TestMethod]
@@ -110,6 +169,15 @@ public sealed class ExtensionOptionsViewModelTests
         row.Buttons[1].IsSelected = true;
         Assert.AreEqual("keep", row.Value);
     }
+
+    private static ExtensionOptionsViewModel CreatePage()
+        => new([Extension("A", s_switch, s_number, s_text, s_list)]);
+
+    private static object[] GetValues(ExtensionOptionsViewModel page)
+        => [.. page.Groups[0].Rows.Select(static row => row.Value)];
+
+    private static IReadOnlyDictionary<string, string> Store(params (ExtensionOption Option, object Value)[] values)
+        => ExtensionOptionValues.Write(new Dictionary<string, string>(), values.Select(static item => ("Test.A", item.Option, item.Value)));
 
     private static RunningExtension Extension(string name, params ExtensionOption[] options)
         => new(new("Test." + name, name, "1.0", "Someone", string.Empty, name + ".dll"), string.Empty, [], options);

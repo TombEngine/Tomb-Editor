@@ -33,7 +33,12 @@ internal sealed class ExtensionRegistration(Assembly? sharedLibrary) : IExtensio
         ArgumentException.ThrowIfNullOrWhiteSpace(command.Title);
 
         for (int i = 0; i < command.Values.Count; i++)
+        {
+            if (command.Values[i] is ButtonOption button)
+                throw new ArgumentException($"The value \"{button.Name}\" of the command \"{command.Name}\" is a button, which has no value.");
+
             CheckOption("value", command.Values[i], [.. command.Values.Take(i)]);
+        }
 
         _commands.Add(command);
     }

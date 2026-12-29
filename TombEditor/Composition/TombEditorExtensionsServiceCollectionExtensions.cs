@@ -87,7 +87,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
-            ProgramLibrary = typeof(IOpenLevel).Assembly
+            ProgramLibrary = typeof(IOpenLevel).Assembly,
+            LogFile = Logging.LogFileName
         });
         services.TryAddSingleton<IExtensionMessages, EditorExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();

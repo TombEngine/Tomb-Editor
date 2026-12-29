@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Extensions;
 
 namespace TombLib.Workbench.Wpf.Extensions;
@@ -31,6 +34,16 @@ public sealed class ExtensionOptionForm
 
     /// <summary>Gets the rows as they are shown.</summary>
     public IReadOnlyList<ExtensionOptionFormSection> Sections { get; }
+
+    /// <summary>
+    /// Gives the buttons what they need to run. Without it they do nothing.
+    /// </summary>
+    /// <param name="run">Runs a button with the values that the rows show, by the names of the options, and gives its answer, or <see langword="null"/> when it was cancelled.</param>
+    public void ConnectButtons(Func<ButtonOption, IReadOnlyDictionary<string, object>, CancellationToken, Task<ButtonAnswer?>> run)
+    {
+        foreach (ButtonOptionRow row in Rows.OfType<ButtonOptionRow>())
+            row.Connect(Rows, run);
+    }
 
     /// <summary>Asks the extension for the entries of its check lists, which can be others each time the options are shown.</summary>
     public void LoadEntries()

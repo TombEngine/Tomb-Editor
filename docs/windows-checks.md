@@ -710,7 +710,7 @@ Run at a display scale of 125 percent, then once at 100 percent.
   level" again. Hide the bar, edit, show it again: the counts are up to date. Drag an object around quickly in a large
   level: the editor stays smooth and the counts settle on the final state.
 - By hand, autosave: switch it on with a short interval in the options; edit a saved level: a backup
-  `<name><separator><date>.backup.prj2` appears beside the level file and the status bar shows "Autosave OK: <time>";
+  `<name><separator><date>.backup.prj2` appears beside the level file and the status bar shows "Autosaved <time>";
   with cleanup on, only the newest backups of that level are kept; an untitled level backs up to the Autosave folder of
   the Tomb Editor user data; save the level: no backup while it has no unsaved changes; make the folder read-only:
   "Autosave failed!" in the status bar and the failure message in the main window. Switch autosave off: no more
