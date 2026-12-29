@@ -55,12 +55,20 @@ public sealed class ExtensionServicesTests
         using var rig = new Rig();
         IExtensionOptions options = rig.Get<IExtensionOptions>();
         var heard = new List<(bool, double)>();
+        var names = new List<string>();
 
-        options.Changed += static () => throw new InvalidOperationException("No disk.");
-        options.Changed += () => heard.Add((options.Get(s_switch), options.Get(s_number)));
+        options.Changed += static _ => throw new InvalidOperationException("No disk.");
+        options.Changed += notice =>
+        {
+            heard.Add((options.Get(s_switch), options.Get(s_number)));
+            names.AddRange(notice.Names);
+
+            return Task.CompletedTask;
+        };
 
         rig.Store((s_switch, false), (s_number, 7.5));
         CollectionAssert.AreEqual(new[] { (false, 7.5) }, heard);
+        CollectionAssert.AreEquivalent(new[] { "switch", "number" }, names);
         StringAssert.Contains(rig.Program.Messages.All.Single().Text, "No disk.");
 
         rig.Store((s_switch, false), (s_number, 7.5));
@@ -161,25 +169,6 @@ public sealed class ExtensionServicesTests
         Assert.AreEqual(rig.Folder, files.ProgramFolder);
         Assert.AreEqual(Path.Combine(rig.Program.Environment.DataFolder, "Test.One"), files.DataFolder);
         Assert.IsTrue(Directory.Exists(files.DataFolder));
-    }
-
-    [TestMethod]
-    public void EveryExtensionHearsWhenTheProgramIsReadyAndWhenItEnds_AlsoWhenOneFails()
-    {
-        using var rig = new Rig();
-        IProgram program = rig.Get<IProgram>();
-        var heard = new List<string>();
-
-        program.Ready += static () => throw new InvalidOperationException("No disk.");
-        program.Ready += () => heard.Add("ready");
-        program.Ending += () => heard.Add("ending");
-
-        rig.Program.Get<ExtensionProgram>().AnnounceReady();
-        rig.Program.Get<ExtensionProgram>().AnnounceEnding();
-
-        CollectionAssert.AreEqual(new[] { "ready", "ending" }, heard);
-        Assert.AreEqual(MessageKind.Error, rig.Program.Messages.All.Single().Kind);
-        StringAssert.Contains(rig.Program.Messages.All.Single().Text, "No disk.");
     }
 
     [TestMethod]

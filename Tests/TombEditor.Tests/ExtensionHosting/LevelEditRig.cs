@@ -8,6 +8,7 @@ using TombEditor.Extensions;
 using TombEditor.Tests.Characterization.EngineAnswers;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.WPF;
@@ -62,7 +63,7 @@ internal sealed class LevelEditRig : IDisposable
 
     private (ServiceProvider Services, Workspace Workspace) Open(Level level)
     {
-        ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Quiet()).AddSingleton<IUserActivity>(User)
+        ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Quiet()).AddSingleton<IUserActivity>(User).AddSingleton<IMessageService>(Messages)
             .AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish())).AddTombEditorState().BuildServiceProvider();
         var workspace = new Workspace(services, level);
 
@@ -93,6 +94,8 @@ internal sealed class LevelEditRig : IDisposable
 
     public BusyUser User { get; } = new();
 
+    public AskedUser Messages { get; } = new();
+
     public ILevelEdits Edits => _services.GetForExtension<ILevelEdits>();
 
     public IOpenLevel Extension => _services.GetRequiredService<IOpenLevel>();
@@ -109,12 +112,24 @@ internal sealed class LevelEditRig : IDisposable
     public LevelEditOutcome Apply(params LevelChange[] changes)
         => Apply(new LevelEdit("Tidy up", changes));
 
-    /// <summary>Applies an edit, which ends at once on the thread of the test.</summary>
+    /// <summary>Applies an edit, which ends at once on the thread of the test. A trial of it before says the same and changes nothing.</summary>
     public LevelEditOutcome Apply(LevelEdit edit)
     {
+        string before = Save();
+        var undoBefore = Workspace.Undo.Bridge.NewestUndoStep;
+        LevelEditOutcome trial = Edits.CheckAsync(edit).Result;
+
+        Assert.AreEqual(before, Save(), "A trial changed the level.");
+        Assert.AreSame(undoBefore, Workspace.Undo.Bridge.NewestUndoStep);
+        Assert.AreEqual(Extension.Revision, trial.Revision);
+
         Task<LevelEditOutcome> task = Edits.ApplyAsync(edit);
 
         Assert.IsTrue(task.IsCompletedSuccessfully);
+
+        // An edit that fails while it is made has passed its checks.
+        if (task.Result.Refusal != RefusalKind.Failed)
+            Assert.AreEqual((task.Result.Kind, task.Result.Refusal, task.Result.Reason, task.Result.RefusedChange), (trial.Kind, trial.Refusal, trial.Reason, trial.RefusedChange), "The trial.");
 
         return task.Result;
     }
@@ -149,5 +164,32 @@ internal sealed class LevelEditRig : IDisposable
         public bool IsDragging { get; set; }
 
         public bool IsDraggingWithLeftButton { get; set; }
+    }
+
+    /// <summary>
+    /// Says yes to every question, unless a test has another answer.
+    /// </summary>
+    internal sealed class AskedUser : IMessageService
+    {
+        public List<string> Questions { get; } = [];
+
+        public Func<bool> Answer { get; set; } = static () => true;
+
+        public void ShowInformation(string message, string caption = "Information")
+            => Assert.Fail(message);
+
+        public void ShowError(string message, string caption = "Error")
+            => Assert.Fail(message);
+
+        public bool ShowConfirmation(string message, string caption = "Are you sure?", bool? defaultValue = null, bool isRisky = false)
+        {
+            Questions.Add(message);
+
+            return Answer();
+        }
+
+        public T ShowConfirmation<T>(string message, string caption, T yesValue, T noValue, T? cancelValue = null, T? defaultValue = null, bool isRisky = false)
+            where T : struct
+            => ShowConfirmation(message, caption) ? yesValue : noValue;
     }
 }

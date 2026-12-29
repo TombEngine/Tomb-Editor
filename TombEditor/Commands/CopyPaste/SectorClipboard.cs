@@ -68,15 +68,16 @@ internal sealed class SectorClipboard(
     /// sector is left within the border walls.
     /// </summary>
     /// <param name="data">The copied sectors.</param>
-    public void Paste(SectorsClipboardData data)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Paste(SectorsClipboardData data)
     {
         if (selection.Room is not { } room)
-            return;
+            return false;
 
         SectorSelection selected = selection.Sectors;
 
         if (SectorPaste.GetArea(room, selected.Bounds.Start, new VectorInt2(data.Width, data.Height)) is not { } area)
-            return;
+            return false;
 
         history.PushGeometryChanged(room);
         SectorPaste.Apply(session.Level, room, area, selected.Empty || selected.Single ? null : selected.Region, data.GetSectors(session.Level.Settings.Textures));
@@ -86,6 +87,8 @@ internal sealed class SectorClipboard(
             document.AnnounceRoomGeometryChange(neighbor);
 
         document.AnnounceRoomSectorPropertiesChange(room);
+
+        return true;
     }
 
     /// <summary>

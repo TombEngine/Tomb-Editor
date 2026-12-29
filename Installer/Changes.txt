@@ -2,15 +2,27 @@ Version 3.0
 ===========
 
 Highlights:
- * Changed all tools to a new user interface with dark and light themes, new icons, and panels that can be pulled into their own windows.
- * Changed the 3D views to a new renderer, which uses Vulkan, with DirectX 11 and OpenGL as other choices.
- * Added undo to far more actions in Tomb Editor and WadTool, and added undo and redo to SoundTool.
+ * Added undo for almost everything: deleting, merging and splitting rooms, portals, event sets, pasted rooms and level settings, and most work in WadTool. SoundTool has undo and redo too.
+ * Added lighting as in the game to the 3D view: smooth light at portals, room lights on objects, fog bulbs and distance fog.
+ * Added animated textures that play in the 3D view.
+ * Added "Draw seam cracks", which marks each spot where light or gaps can show between walls, and the height at which a split closes it.
+ * Added a "Check level" command and a list of problems: missing objects, broken triggers, sounds that nothing plays. A double click takes you there.
+ * Improved building and opening large levels, which are much faster now.
+ * Added extensions: anyone can add their own commands and tools to all four programs.
+ * Added sector selections of any shape, also of only one half of a split sector.
+ * Added separate heights for the two halves of diagonal steps, and ghost blocks on diagonal walls.
+ * Added a handle on each side of box volumes, to resize them right in the 3D view.
+ * Added teeth spikes that stand in the 3D view as in the game, by their OCB.
+ * Added a round trip for animations in WadTool: export whole models with their animations to glTF, FBX or Collada, change them in a program such as Blender, and import them from glTF.
+ * Added resizing of whole models in WadTool, with joints, animations, boxes and lights, and a live preview.
+ * Changed TombIDE completely: several open projects, a new start page, and a script editor that shows errors while you type.
+ * Changed TR4 and TRNG scripts to be built by a built-in compiler, without DOSBox.
+ * Changed all tools to a new look, with dark and light themes, VS Code themes, and panels that can be pulled into their own windows.
+ * Added "Pop out 3D view" and "Pop out 2D map", for example for a second monitor.
  * Added a command palette (Ctrl+Shift+P) to Tomb Editor, to find and run any command by its name.
- * Added sector selections of any shape, and selections of one half of a diagonally split sector.
- * Added separate heights for the two halves of a diagonally split floor or ceiling.
- * Changed TombIDE completely, with several open projects, a new start page and a new script editor.
+ * Changed the 3D views to a new renderer, which uses Vulkan, with DirectX 11 and OpenGL as other choices.
  * Added TRNG Community Edition as a game engine.
- * Added a new installer and an update check. Updates download only what has changed.
+ * Fixed about 150 faults, among them wall splits and textures that got lost when a level was saved.
 
 Please note:
  * Levels, wads and projects that you worked on with version 3.0 are for version 3.0 only. Older versions cannot open them, or lose parts of them. Work in a team? Then update together.
@@ -61,9 +73,19 @@ All tools:
 
 Tomb Editor - new features:
  * Added extensions: programs of other authors that add commands to Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu, in the command palette
-   and in the list of keyboard shortcuts. They can be put into the toolbar. Extensions can have options of their own and can work with each other.
-   They can read the open level and change its rooms, portals, objects, triggers, sectors and textures, which undo takes back like work by hand.
+   and in the list of keyboard shortcuts. They can be put into the toolbar and into the menus of the right mouse button for objects, sectors, rooms and the 3D view.
+   Extensions can have options of their own and can work with each other.
+   They can run the commands of the program, some with values, such as the level to open, and learn whether a command did its work.
+   They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
+   They can select sectors, and one half of a split floor or ceiling alone.
+   They can tell the number of a room in the compiled level, and give a new room a number of their choice.
+   They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them.
+   They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
+   They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
+   They can build the level, follow the log of a build and learn how it ended.
+   They can make several changes one undo step, try a change before they make it, and take back their own newest change.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts and colored sectors there.
+   They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it.
    They can keep data of their own in the level file, such as notes of rooms. It stays in the file when the extension is not there, and a message names the missing extension.
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.
  * Added undo for event sets, deleted triggers, cleared textures, the Texture sounds and Bump maps windows, and many actions with wads and geometry.
@@ -277,7 +299,7 @@ Tomb Editor - TombEngine and TRX:
 
 WadTool:
  * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
-   They can keep data of their own in the wad file, such as whose work a model is.
+   They can keep data of their own in the wad file, such as whose work a model is, and read the models as they are.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
@@ -334,6 +356,8 @@ TombIDE:
  * Added extensions, as in Tomb Editor. They are turned on with Extensions in the Help menu, and their commands are in the new Extensions menu of the title bar and in the list of
    keyboard shortcuts. They are something else than the plugins of a TRNG project.
    Extensions can list the open projects with their levels, open and close projects, start the game, stop a game that TombIDE started, and find its logs.
+   They can read and change the scripts, with one undo step for a whole change, add lines to the Problems list, build levels and the script, and have commands in the menu of the script editor.
+   They can keep data of their own in the project file, such as the settings of a build step. It stays there when the extension is missing, and a message names the missing extension.
  * Changed the windows for projects, levels, plugins, engine updates and publishing to a new design.
  * Changed the Utilities page to a Game page, which sets the icon, launcher name, splash screen, title logo, menu image and loading screens.
  * Added a way to open the game log from the Game page and the Command Center.

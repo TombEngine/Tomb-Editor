@@ -113,23 +113,25 @@ public sealed class ExtensionFinderTests
     [TestMethod]
     [DataRow("{", "extension.json is damaged")]
     [DataRow("[]", "holds no description")]
-    [DataRow("""{ "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" } }""", "\"id\" is missing")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1" }""", "\"programs\" in extension.json does not name")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { } }""", "\"programs\" in extension.json does not name")]
+    [DataRow("""{ "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" } }""", "\"id\" is missing")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0" }""", "\"programs\" in extension.json does not name")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { } }""", "\"programs\" in extension.json does not name")]
     [DataRow("""{ "id": 5 }""", "\"id\" in extension.json is no text")]
-    [DataRow("""{ "id": "a b", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" } }""", "The id \"a b\"")]
-    [DataRow("""{ "id": "a..b", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" } }""", "The id \"a..b\"")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "../A.dll" } }""", "is the name of a file")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" } }""", "A.dll is missing")]
+    [DataRow("""{ "id": "a b", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" } }""", "The id \"a b\"")]
+    [DataRow("""{ "id": "a..b", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" } }""", "The id \"a..b\"")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "../A.dll" } }""", "is the name of a file")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" } }""", "A.dll is missing")]
     [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" }, "shares": "Shared/A.dll" }""", "\"shares\" in extension.json is the name of a file")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "new", "programs": { "TestProgram": "A.dll" }, "shares": "A.Shared.dll" }""", "it is \"new\"")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": "b" }""", "\"uses\" in extension.json is no list")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": ["b"] }""", "\"uses\" in extension.json is no list")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "version": "1.2" }] }""", "\"id\" is missing")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b" }] }""", "\"version\" is missing")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b", "version": "1.2.3" }] }""", "The \"version\" of \"b\"")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b", "version": "1.2", "optional": "yes" }] }""", "\"optional\" of \"b\"")]
-    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b", "version": "1.2" }, { "id": "B", "version": "1.3" }] }""", "names an extension twice")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "new", "programs": { "TestProgram": "A.dll" } }""", "it is \"new\"")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1", "programs": { "TestProgram": "A.dll" } }""", "it is \"1\"")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "WadTool": "A.dll", "testprogram": "A.dll" } }""", "names \"testprogram\", which is none of TombEditor, WadTool, SoundTool, TombIDE.")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" }, "uses": "b" }""", "\"uses\" in extension.json is no list")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" }, "uses": ["b"] }""", "\"uses\" in extension.json is no list")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" }, "uses": [{ "version": "1.2" }] }""", "\"id\" is missing")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b" }] }""", "\"version\" is missing")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b", "version": "1.2.3" }] }""", "The \"version\" of \"b\"")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b", "version": "1.2", "optional": "yes" }] }""", "\"optional\" of \"b\"")]
+    [DataRow("""{ "id": "a", "name": "A", "version": "1.0", "programs": { "TestProgram": "A.dll" }, "uses": [{ "id": "b", "version": "1.2" }, { "id": "B", "version": "1.3" }] }""", "names an extension twice")]
     public void AnExtensionThatCannotBeStarted_IsListedWithTheReason(string description, string reason)
     {
         using var folder = new ExtensionFolder();
@@ -157,7 +159,7 @@ public sealed class ExtensionFinderTests
     public void AnExtensionForOtherProgramsOnly_IsLeftOut()
     {
         using var folder = new ExtensionFolder();
-        folder.AddDescription("Other", """{ "id": "a", "name": "A", "version": "1", "programs": { "AnotherProgram": "A.dll" } }""");
+        folder.AddDescription("Other", """{ "id": "a", "name": "A", "version": "1.0", "programs": { "WadTool": "A.dll" } }""");
 
         Assert.AreEqual(0, Find(folder.Path).Count);
     }
@@ -166,7 +168,7 @@ public sealed class ExtensionFinderTests
     public void AnExtensionForSeveralPrograms_HasADllForEach()
     {
         using var folder = new ExtensionFolder();
-        string file = Path.Combine(folder.AddDescription("Both", """{ "id": "a", "name": "A", "version": "1", "programs": { "One": "A.One.dll", "Two": "A.Two.dll" } }"""), ExtensionManifestReader.FileName);
+        string file = Path.Combine(folder.AddDescription("Both", """{ "id": "a", "name": "A", "version": "1.0", "programs": { "One": "A.One.dll", "Two": "A.Two.dll" } }"""), ExtensionManifestReader.FileName);
 
         Assert.AreEqual(("A.One.dll", "A.Two.dll"), (ExtensionManifestReader.Read(file, "One")!.AssemblyFile, ExtensionManifestReader.Read(file, "Two")!.AssemblyFile));
     }

@@ -115,7 +115,7 @@ internal static class ExtensionToolStage
             => Choose(tool.Name);
 
         public void Choose(string tool)
-            => Assert.AreEqual(CommandRunOutcome.Completed, rig.Host.RunAsync(new CommandRunRequest("extension.Test." + tool)).GetAwaiter().GetResult().Outcome);
+            => Assert.AreEqual(CommandRunOutcome.Completed, rig.Host.RunAsync(new CommandRunRequest("extension.test." + tool.ToLowerInvariant())).GetAwaiter().GetResult().Outcome);
 
         public void Press(int x, int z)
             => Send(panel, LeftDown, 1, At(panel, Room, x, z));

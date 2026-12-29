@@ -63,7 +63,7 @@ public enum LevelPortalEffect
 }
 
 /// <summary>
-/// What a mirror can show.
+/// What a mirror can show. A later version can add some.
 /// </summary>
 [Flags]
 public enum MirrorContents

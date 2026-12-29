@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TombLib.Extensions;
 
 namespace SoundTool.Extensions;
 
@@ -13,7 +14,7 @@ namespace SoundTool.Extensions;
 /// <example>
 /// A command that makes the selected sounds quieter:
 /// <code>
-/// SoundCatalog content = catalog.Read();
+/// SoundCatalog content = await catalog.ReadAsync();
 /// IReadOnlyList&lt;int&gt; selected = selection.Get();
 ///
 /// SoundEditOutcome outcome = await edits.ApplyAsync(new SoundEdit("Halve the volume",
@@ -36,30 +37,8 @@ public sealed record SoundEdit(string Title, IReadOnlyList<SoundChange> Changes)
 }
 
 /// <summary>
-/// What became of an edit.
+/// What became of an edit of the catalog.
 /// </summary>
 /// <param name="Kind">How it ended.</param>
 /// <param name="Revision">The revision of the catalog afterwards, which the next edit can expect.</param>
-public sealed record SoundEditOutcome(SoundEditOutcomeKind Kind, long Revision)
-{
-    /// <summary>Gets why the edit was refused, in the language of the user, or <see langword="null"/>.</summary>
-    public string? Reason { get; init; }
-
-    /// <summary>Gets the index in <see cref="SoundEdit.Changes"/> of the change that is not possible, or <see langword="null"/> when the edit was refused for another reason.</summary>
-    public int? RefusedChange { get; init; }
-}
-
-/// <summary>
-/// How an edit ended. Later versions can add values.
-/// </summary>
-public enum SoundEditOutcomeKind
-{
-    /// <summary>The catalog has the changes, as one undo step.</summary>
-    Applied,
-
-    /// <summary>The catalog was already as the edit wants it.</summary>
-    Unchanged,
-
-    /// <summary>Nothing was changed. <see cref="SoundEditOutcome.Reason"/> tells why.</summary>
-    Refused
-}
+public sealed record SoundEditOutcome(OutcomeKind Kind, long Revision) : EditOutcome(Kind, Revision);

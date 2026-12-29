@@ -33,8 +33,8 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
     {
         RoomEditPlan plan = edited.Structure;
 
-        edit.ForEach<AddRoom>((added, index) => Add(new RoomAdditionPlan(CreateRoom(added), CheckName(added.Name)), added.Id, index));
-        edit.ForEach<CopyRoom>((copied, index) => Add(CreateCopy(copied, targets), copied.Id, index));
+        edit.ForEach<AddRoom>((added, index) => Add(new RoomAdditionPlan(CreateRoom(added), CheckName(added.Name)) { Number = CheckNumber(added.Number, plan) }, added.Id, index));
+        edit.ForEach<CopyRoom>((copied, index) => Add(CreateCopy(copied, targets) with { Number = CheckNumber(copied.Number, plan) }, copied.Id, index));
 
         // A flip room can be that of a new room.
         edit.ForEach<AddFlipRoom>((added, index) => Add(CreateFlipRoom(added, targets, plan), added.Id, index));
@@ -266,7 +266,7 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
     {
         VectorInt3 position = CheckPosition(added.Position);
 
-        CheckSize(added.Width, added.Length, VectorInt2.Zero);
+        CheckSize(added.Width, added.Length, VectorInt2.Zero, added.AllowOversized);
 
         if (added.Height is <= 0 or > MaxCoordinate)
             throw refusals.Create("RoomHeight", MaxCoordinate);
@@ -308,6 +308,17 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
     private string? CheckName(string? name)
         => name is null || !string.IsNullOrWhiteSpace(name) ? name : throw refusals.Create("RoomNameEmpty");
 
+    private int? CheckNumber(int? number, RoomEditPlan plan)
+    {
+        if (number is < 0 or >= Level.MaxNumberOfRooms)
+            throw refusals.Create("RoomNumber", Level.MaxNumberOfRooms - 1);
+
+        if (number is { } slot && (session.Level.Rooms[slot] is not null || plan.Additions.Exists(addition => addition.Number == slot)))
+            throw refusals.Create("RoomNumberUsed", slot);
+
+        return number;
+    }
+
     private VectorInt3 CheckPosition(Vector3 position)
     {
         const int sector = (int)Level.SectorSizeUnit;
@@ -322,19 +333,20 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
     }
 
     // An old room can be larger than the engine takes; it need not shrink, but it does not grow either.
-    private void CheckSize(int width, int length, VectorInt2 present)
+    private void CheckSize(int width, int length, VectorInt2 present, bool allowOversized)
     {
-        int largest = Math.Min(session.Level.Settings.Engine.LimitOf(Limit.RoomDimensions), RoomResize.MaxOversizedDimensions);
+        const int highest = RoomResize.MaxOversizedDimensions;
+        int largest = Math.Min(RoomResize.MaxDimensions(session.Level.Settings.Engine.LimitOf(Limit.RoomDimensions), allowOversized), highest);
 
         if (width < RoomResize.MinDimensions || length < RoomResize.MinDimensions || width > Math.Max(largest, present.X) || length > Math.Max(largest, present.Y))
-            throw refusals.Create("RoomSize", RoomResize.MinDimensions, largest);
+            throw largest < highest ? refusals.Create("RoomSizeOfEngine", RoomResize.MinDimensions, largest, highest) : refusals.Create("RoomSize", RoomResize.MinDimensions, largest);
     }
 
     private RoomResizePlan CheckResize(ResizeRoom resized, Room room)
     {
         SectorArea area = resized.Area;
 
-        CheckSize(area.Width, area.Length, room.SectorSize);
+        CheckSize(area.Width, area.Length, room.SectorSize, resized.AllowOversized);
 
         if (resized.Fill is not (LevelSectorKind.Floor or LevelSectorKind.Wall))
             throw refusals.Create("FillKind");

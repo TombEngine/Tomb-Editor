@@ -78,6 +78,14 @@ internal sealed class ScriptFileRules(DocumentSession documents, DocumentAccess 
 		=> Relative(filePath).Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries).Any(static segment => segment.StartsWith('.'));
 
 	/// <summary>
+	/// Resolves a path to a script: a file below the script folder that is not hidden and that the studio has a language for.
+	/// </summary>
+	/// <param name="path">A path relative to the script folder, or a full path.</param>
+	/// <returns>The full path of the file as the workspace spells it, or <see langword="null"/> when the path names no script. The file can be missing.</returns>
+	public string? FindScript(string? path)
+		=> Resolve(path).FullPath is { } filePath && !IsHidden(filePath) && documents.BindingOfPath(filePath) is not null ? filePath : null;
+
+	/// <summary>
 	/// Tells what keeps the text of a file from being changed.
 	/// </summary>
 	/// <param name="filePath">The full path of the file, from <see cref="Resolve"/>.</param>
@@ -158,6 +166,25 @@ internal sealed class ScriptFileRules(DocumentSession documents, DocumentAccess 
 			return ScriptFileProblem.Unsaved;
 
 		return explorer.CanRecycle(filePath) ? ScriptFileProblem.None : ScriptFileProblem.NoRecycleBin;
+	}
+
+	/// <summary>
+	/// Tells what keeps a file from being written at the moment, such as another program that has it in use.
+	/// </summary>
+	/// <param name="filePath">The full path of a file that exists.</param>
+	/// <returns>What the disk said, or <see langword="null"/> when it can be written.</returns>
+	public static string? FindWriteFailure(string filePath)
+	{
+		try
+		{
+			using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+
+			return null;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return exception.Message;
+		}
 	}
 
 	/// <summary>

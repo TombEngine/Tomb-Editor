@@ -528,6 +528,37 @@ public class ScriptingSessionStudioTests
 
 		public IScriptingStudioRequests Requests => this;
 
+		public event EventHandler? Started
+		{
+			add { }
+			remove { }
+		}
+
+		public event EventHandler<StudioEditorMenuEventArgs>? EditorMenuOpening
+		{
+			add { }
+			remove { }
+		}
+
+		public event EventHandler<StudioScriptBuiltEventArgs>? ScriptBuilt
+		{
+			add { }
+			remove { }
+		}
+
+		public bool HasStarted => StartCalls > 0;
+
+		public IStudioProblems Problems => throw new NotSupportedException("The recording host has no problems.");
+
+		public IStudioScripts Scripts => throw new NotSupportedException("The recording host has no scripts.");
+
+		public Task<bool> StartAndWaitAsync(CancellationToken cancellationToken = default)
+		{
+			Start();
+
+			return Task.FromResult(true);
+		}
+
 		public IScriptingStudioShellLink? ShellLink { get; private set; }
 
 		public IReadOnlyList<QuickPickMode> QuickPickModes { get; set; } = [];

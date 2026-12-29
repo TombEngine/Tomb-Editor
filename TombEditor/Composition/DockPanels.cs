@@ -2,6 +2,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using TombEditor.Commands;
@@ -9,6 +10,7 @@ using TombEditor.Commands.CopyPaste;
 using TombEditor.Controls;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Events;
+using TombEditor.Extensions;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Dialogs;
 using TombEditor.Features.Dialogs.BumpMaps;
@@ -44,6 +46,7 @@ using TombEditor.Modes;
 using TombEditor.Picks;
 using TombEditor.Sessions;
 using TombEditor.Viewport;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Workbench.Settings;
@@ -110,7 +113,10 @@ internal sealed class DockPanels
     /// <summary>Attaches the panel of the rooms.</summary>
     /// <param name="view">The panel.</param>
     public void Attach(RoomsView view)
-        => view.Attach(Create<RoomsViewModel>());
+    {
+        view.Attach(Create<RoomsViewModel>());
+        view.RoomsList.ContextMenu = CreateListMenu(LevelMenus.Room);
+    }
 
     /// <summary>Attaches the panel of the room options.</summary>
     /// <param name="view">The panel.</param>
@@ -150,7 +156,10 @@ internal sealed class DockPanels
     /// <summary>Attaches the object list.</summary>
     /// <param name="view">The panel.</param>
     public void Attach(ObjectListView view)
-        => view.Attach(Create<ObjectListViewModel>());
+    {
+        view.Attach(Create<ObjectListViewModel>());
+        view.ObjectsList.ContextMenu = CreateListMenu(LevelMenus.Object);
+    }
 
     /// <summary>Attaches the panel of the lights.</summary>
     /// <param name="view">The panel.</param>
@@ -255,11 +264,15 @@ internal sealed class DockPanels
     {
         var clipboard = Create<ObjectClipboard>();
 
-        return new ViewportMenus(
+        return Create<ViewportMenus>(
             Create<MaterialObjectWpfContextMenu>(clipboard),
             Create<SelectedGeometryWpfContextMenu>(clipboard),
             Create<SectorWpfContextMenu>(clipboard));
     }
+
+    // The right button selects the row under it, so the selection is what the menu is for. Without a command of an extension there is no menu.
+    private ContextMenu? CreateListMenu(ContextMenuPlace place)
+        => _services.GetService<ExtensionMenuItems>()?.AddTo(null, place);
 
     /// <summary>Makes a part of a panel, such as its view model, with the services that its constructor names.</summary>
     /// <typeparam name="T">The type.</typeparam>

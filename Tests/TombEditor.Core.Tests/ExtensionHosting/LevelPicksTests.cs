@@ -104,13 +104,20 @@ public sealed class LevelPicksTests
         var time = new DateTime(2026, 5, 4, 3, 2, 1, DateTimeKind.Local);
         var heard = new List<object>();
 
-        backups.Written += heard.Add;
-        backups.Failed += heard.Add;
+        backups.Written += Hear;
+        backups.Failed += Hear;
 
         messenger.Send(new AutoSaveCompletedMessage("Backup.prj2", time, null));
         messenger.Send(new AutoSaveCompletedMessage(string.Empty, time, new IOException("No disk.")));
 
-        CollectionAssert.AreEqual(new object[] { new LevelBackup("Backup.prj2", time), "No disk." }, heard);
+        CollectionAssert.AreEqual(new object[] { new LevelBackup("Backup.prj2", time), new LevelBackupFailure("No disk.") }, heard);
+
+        Task Hear(object notice)
+        {
+            heard.Add(notice);
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class Rig : IDisposable
@@ -127,8 +134,15 @@ public sealed class LevelPicksTests
             Level = Level.CreateSimpleLevel();
             Picks = Sessions.Open(Level).Services.GetRequiredService<IPickService>();
             _extension = new LevelPicks(Sessions, _services.GetRequiredService<ICurrent<IPickService>>(), Messenger, new ExtensionNotices(new SilentMessages()));
-            _extension.TextureChanged += () => _heard.Add("Texture");
-            _extension.ItemsChanged += () => _heard.Add("Items");
+            _extension.TextureChanged += _ => Hear("Texture");
+            _extension.ItemsChanged += _ => Hear("Items");
+
+            Task Hear(string what)
+            {
+                _heard.Add(what);
+
+                return Task.CompletedTask;
+            }
         }
 
         public string Folder { get; } = Directory.CreateTempSubdirectory("level-picks-").FullName;

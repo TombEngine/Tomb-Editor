@@ -6,6 +6,7 @@ using System.Linq;
 using TombEditor.Navigation;
 using TombEditor.Sessions;
 using TombLib.LevelData;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Rooms;
 
@@ -26,4 +27,10 @@ public sealed class MatchingRooms(LevelSession session, RoomNavigation navigatio
 
         return rooms;
     }
+
+    /// <summary>Gets the end of a command that selects rooms. The user sees that nothing happened, so there is no message.</summary>
+    /// <param name="selected">What <see cref="Select"/> found.</param>
+    /// <returns>How it ended.</returns>
+    public static CommandEnd GetEnd(IReadOnlyList<Room> selected)
+        => selected.Count > 0 ? CommandEnd.Done : CommandEnd.NotPossible("No room matches, so the selection stays as it was.");
 }

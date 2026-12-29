@@ -8,6 +8,7 @@
     <InternalsVisibleTo Include="TombLib.Extensions.Hosting.Tests" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(MicrosoftExtensionsVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.Undo" Version="$(NickelonyVersion)" />
     <ProjectReference Include="..\TombLib.Extensions\TombLib.Extensions.csproj" />
     <ProjectReference Include="..\TombLib.Workbench\TombLib.Workbench.csproj" />
   </ItemGroup>

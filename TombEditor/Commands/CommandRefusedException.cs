@@ -3,6 +3,7 @@
 using System;
 using TombEditor.Notifications;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Commands;
 
@@ -36,19 +37,27 @@ public sealed class CommandRefusedException : Exception
     /// <param name="core">The call of the core.</param>
     /// <returns><see langword="true"/> when the core refused and the toast was shown, so a wrapper can leave out what follows (selecting what the command made, for example); otherwise, <see langword="false"/>.</returns>
     public static bool ReportOn(INotificationService notifications, Action core)
+        => !Run(notifications, core).IsDone;
+
+    /// <summary>Runs a core as <see cref="ReportOn"/> does, for a command that says how it ended.</summary>
+    /// <param name="notifications">Shows the toast.</param>
+    /// <param name="core">The call of the core.</param>
+    /// <returns>How the core ended.</returns>
+    public static CommandEnd Run(INotificationService notifications, Action core)
     {
+        string? refusal = null;
+
         try
         {
             core();
-
-            return false;
         }
-        catch (CommandRefusedException refusal)
+        catch (CommandRefusedException exception)
         {
-            notifications.NotifyOrClear(refusal.Message, refusal.Popup);
-
-            return true;
+            notifications.Refuse(exception.Message, exception.Popup);
+            refusal = exception.Message;
         }
+
+        return refusal is null ? CommandEnd.Done : CommandEnd.NotPossible(refusal);
     }
 
     private static string Validate(string message)

@@ -22,7 +22,7 @@ namespace WadTool.Tests.ExtensionHosting;
 public sealed class OpenWadsTests
 {
     [TestMethod]
-    public void AWadIsReadAsItIsNow()
+    public async Task AWadIsReadAsItIsNow()
     {
         using ServiceProvider services = CoreServices.Create();
         var workspace = services.GetRequiredService<IWadWorkspace>();
@@ -30,13 +30,13 @@ public sealed class OpenWadsTests
         Wad2 wad = CreateWad();
         WadSession session = workspace.Open(WadArea.Destination, wad);
 
-        OpenWad before = wads.Get(WadPlace.Destination)!;
+        OpenWad before = (await wads.ReadAsync(WadPlace.Destination))!;
 
         wad.FileName = "Objects.wad2";
         wad.Statics.Clear();
         WadDocumentState.Of(session).NotifyChanged();
 
-        OpenWad after = wads.Get(WadPlace.Destination)!;
+        OpenWad after = (await wads.ReadAsync(WadPlace.Destination))!;
 
         Assert.IsNull(before.FileName);
         Assert.AreEqual("TR4", before.Engine, "A wad for an engine that builds on TR4 has the slots of TR4.");
@@ -44,15 +44,36 @@ public sealed class OpenWadsTests
         CollectionAssert.AreEqual(
             new[]
             {
-                new WadObject { Slot = new WadSlot(WadObjectKind.Moveable, 0), Name = TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0), MeshCount = 2, PolygonCount = 3, Lighting = WadLighting.Dynamic, AnimationCount = 1 },
-                new WadObject { Slot = new WadSlot(WadObjectKind.Static, 5), Name = TrCatalog.GetStaticName(TRVersion.Game.TR4, 5), MeshCount = 1, Lighting = WadLighting.Dynamic },
+                new WadObject { Slot = new WadSlot(WadObjectKind.Moveable, 0), Name = TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0), MeshCount = 2, PolygonCount = 3, Lighting = WadLighting.Normals, AnimationCount = 1 },
+                new WadObject { Slot = new WadSlot(WadObjectKind.Static, 5), Name = TrCatalog.GetStaticName(TRVersion.Game.TR4, 5), MeshCount = 1, Lighting = WadLighting.Normals },
                 new WadObject { Slot = new WadSlot(WadObjectKind.SpriteSequence, 463), Name = TrCatalog.GetSpriteSequenceName(TRVersion.Game.TR4, 463), SpriteCount = 1 }
             },
             before.Objects.ToArray());
         Assert.AreEqual("Objects.wad2", after.FileName);
         Assert.IsTrue(after.HasUnsavedChanges);
         Assert.AreEqual(2, after.Objects.Count);
-        Assert.IsNull(wads.Get(WadPlace.Source));
+        Assert.IsNull(await wads.ReadAsync(WadPlace.Source));
+        Assert.AreEqual((true, false, "Objects.wad2"), (wads.IsOpen(WadPlace.Destination), wads.IsOpen(WadPlace.Source), wads.GetFileName(WadPlace.Destination)));
+        Assert.ThrowsException<ArgumentException>(() => wads.IsOpen(new WadPlace("shelf")));
+        Assert.AreEqual(after.Revision, wads.GetRevision(WadPlace.Destination));
+        Assert.IsTrue(after.Revision > before.Revision, "Who read the wad before the change can tell.");
+    }
+
+    [TestMethod]
+    public async Task AModelIsReadAsItIsNow()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        using OpenWads wads = Create(services, dispatcher: null);
+        Wad2 wad = CreateWad();
+        services.GetRequiredService<IWadWorkspace>().Open(WadArea.Destination, wad);
+
+        Task<WadModel?> read = wads.ReadModelAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Moveable, 0));
+        wad.Moveables.Values[0].Bones.Clear();
+        WadModel model = (await read)!;
+
+        Assert.AreEqual((TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0), 2, 3), (model.Name, model.Parts.Count, model.Parts.Sum(static part => part.Mesh.Faces.Count)));
+        Assert.IsNull(await wads.ReadModelAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Moveable, 1)));
+        Assert.IsNull(await wads.ReadModelAsync(WadPlace.Source, new WadSlot(WadObjectKind.Moveable, 0)));
     }
 
     [TestMethod]
@@ -69,12 +90,12 @@ public sealed class OpenWadsTests
         WadDocumentState.Of(session).MarkSaved();
         Assert.AreEqual(0, heard.Count);
         dispatcher.RunPosted();
-        AssertHeard("Opened Destination, Opened Source");
+        AssertHeard("Opened source, Opened destination");
 
         WadDocumentState.Of(session).NotifyChanged();
         WadDocumentState.Of(session).NotifyChanged();
         dispatcher.RunPosted();
-        AssertHeard("Changed Destination");
+        AssertHeard("Changed destination");
 
         WadDocumentState.Of(session).MarkSaved();
         dispatcher.RunPosted();
@@ -83,7 +104,7 @@ public sealed class OpenWadsTests
         WadDocumentState.Of(session).NotifySaved();
         workspace.Close(WadArea.Source);
         dispatcher.RunPosted();
-        AssertHeard("Saved Destination, Closed Source");
+        AssertHeard("Closed source, Saved destination");
 
         void AssertHeard(string expected)
         {
@@ -101,15 +122,20 @@ public sealed class OpenWadsTests
         using OpenWads wads = Create(services, dispatcher);
 
         wads.Opened += static _ => throw new InvalidOperationException("No disk.");
-        wads.Opened += _ => WadDocumentState.Of(workspace.Destination!).NotifyChanged();
+        wads.Opened += _ =>
+        {
+            WadDocumentState.Of(workspace.Destination!).NotifyChanged();
+
+            return Task.CompletedTask;
+        };
         List<string> heard = Listen(wads);
 
         workspace.Open(WadArea.Destination, new Wad2());
         dispatcher.RunPosted();
-        Assert.AreEqual("Opened Destination", string.Join(", ", heard));
+        Assert.AreEqual("Opened destination", string.Join(", ", heard));
 
         dispatcher.RunPosted();
-        Assert.AreEqual("Opened Destination, Changed Destination", string.Join(", ", heard));
+        Assert.AreEqual("Opened destination, Changed destination", string.Join(", ", heard));
     }
 
     private static OpenWads Create(IServiceProvider services, IUiDispatcher? dispatcher)
@@ -119,7 +145,7 @@ public sealed class OpenWadsTests
     {
         var wad = new Wad2 { GameVersion = TRVersion.Game.TRNG };
         var moveable = new WadMoveable(WadMoveableId.Lara);
-        var mesh = new WadMesh();
+        var mesh = new WadMesh { VertexPositions = [System.Numerics.Vector3.Zero] };
         var sequence = new WadSpriteSequence(new WadSpriteSequenceId(463));
 
         mesh.Polys.AddRange([new WadPolygon(), new WadPolygon(), new WadPolygon()]);
@@ -139,12 +165,20 @@ public sealed class OpenWadsTests
     {
         List<string> heard = [];
 
-        wads.Opened += place => heard.Add("Opened " + place);
-        wads.Closed += place => heard.Add("Closed " + place);
-        wads.Changed += place => heard.Add("Changed " + place);
-        wads.Saved += place => heard.Add("Saved " + place);
+        wads.Opened += notice => Hear("Opened", notice);
+        wads.Closed += notice => Hear("Closed", notice);
+        wads.Changed += notice => Hear("Changed", notice);
+        wads.Saved += notice => Hear("Saved", notice);
 
         return heard;
+
+        Task Hear(string what, WadNotice notice)
+        {
+            heard.Add($"{what} {notice.Place.Id}");
+            Assert.AreEqual(wads.GetRevision(notice.Place), notice.Revision);
+
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class NoMessages : IExtensionMessages

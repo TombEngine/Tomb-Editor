@@ -10,6 +10,8 @@ using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Composition;
 using TombEditor.Documents;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
 using TombEditor.Features.Dialogs.ReplaceObject;
 using TombEditor.Features.DockableViews;
 using TombEditor.Navigation;
@@ -38,6 +40,7 @@ namespace TombEditor.Features.ContextMenus;
 /// <param name="camera">The requests to the 3D view.</param>
 /// <param name="windows">Opens tool windows.</param>
 /// <param name="actions">Runs interactive commands and opens the window of an object.</param>
+/// <param name="extensions">Adds the commands of the extensions, or <see langword="null"/> without them.</param>
 internal sealed class MaterialObjectWpfContextMenu(
     ICurrent<ISelectionService> selection,
     ICurrent<ILevelDocument> document,
@@ -52,7 +55,8 @@ internal sealed class MaterialObjectWpfContextMenu(
     ICurrent<RoomNavigation> navigation,
     ICameraRequests camera,
     ToolWindows windows,
-    IPanelActions actions)
+    IPanelActions actions,
+    ExtensionMenuItems? extensions = null)
 {
     public ContextMenu Show(IWindowOwner owner,
                             ObjectInstance targetObject,
@@ -232,6 +236,9 @@ internal sealed class MaterialObjectWpfContextMenu(
         // Trim a trailing separator if the conditional branches left one.
         while (menu.Items.Count > 0 && menu.Items[menu.Items.Count - 1] is Separator)
             menu.Items.RemoveAt(menu.Items.Count - 1);
+
+        if (targetObject.Room is { } room)
+            extensions?.AddTo(menu, LevelMenus.Object, selection.Value.GetSingleObjects().Contains(targetObject) ? null : new ClickedPart(room, targetObject));
 
         Open(menu, target);
         return menu;

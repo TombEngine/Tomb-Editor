@@ -4,6 +4,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using TombLib;
 using TombLib.Extensions;
@@ -33,37 +34,27 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
     public IReadOnlyList<string> ExportPresets { get; } = GetNames(IOSettingsPresets.GeometryExportSettingsPresets);
 
     /// <inheritdoc />
-    public async Task<IWadMesh> ReadAsync(string file, string? preset = null)
+    public async Task<IWadMesh> ReadAsync(string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default)
     {
         CheckFile(file, BaseGeometryImporter.FileExtensions);
 
         // Faces without a texture are kept, as in the import window.
-        IOGeometrySettings settings = GetSettings(IOSettingsPresets.GeometryImportSettingsPresets, preset) with { ImportWadMesh = true, ProcessUntexturedGeometry = true };
-        TextureArea placeholder = default;
-        int pageSize = 0;
+        IOGeometrySettings settings = GetSettings(IOSettingsPresets.GeometryImportSettingsPresets, options?.Preset) with { ImportWadMesh = true, ProcessUntexturedGeometry = true };
+        (TextureArea placeholder, int pageSize) = await dispatcher.RunOnUiThreadAsync(PrepareImport, cancellationToken);
 
-        dispatcher.RunOnUiThread(() =>
-        {
-            Wad2 wad = content.RequireWad(WadArea.Destination);
-
-            placeholder = wad.MeshTexInfosUnique.FirstOrDefault();
-            pageSize = GetPageSize(wad);
-        });
-
-        WadMesh? mesh = await Task.Run(() => WadMeshImporter.ImportMerged(file, settings, placeholder, pageSize));
+        // The library that reads the file cannot stop, so only the caller goes on.
+        WadMesh? mesh = await Task.Run(() => WadMeshImporter.ImportMerged(file, settings, placeholder, pageSize), cancellationToken).WaitAsync(cancellationToken);
 
         return mesh is null or { Polys.Count: 0 } ? throw new InvalidOperationException($"No mesh could be read from \"{file}\".") : new ReadMesh(mesh, pageSize);
     }
 
     /// <inheritdoc />
-    public async Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, string? preset = null)
+    public async Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default)
     {
-        IOGeometrySettings settings = GetSettings(IOSettingsPresets.GeometryExportSettingsPresets, preset) with { Export = true };
-        Func<ExportedModel>? export = null;
+        IOGeometrySettings settings = GetSettings(IOSettingsPresets.GeometryExportSettingsPresets, options?.Preset) with { Export = true };
+        Func<ExportedModel> export = await dispatcher.RunOnUiThreadAsync(() => PrepareExport(WadPlaces.GetArea(place), slot, file, settings), cancellationToken);
 
-        dispatcher.RunOnUiThread(() => export = PrepareExport(WadPlaces.GetArea(place), slot, file, settings));
-
-        return export is null ? throw new OperationCanceledException("WadTool has ended.") : await Task.Run(export);
+        return await Task.Run(export, cancellationToken);
     }
 
     /// <summary>
@@ -73,6 +64,13 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
     /// <returns>The width and height.</returns>
     internal static int GetPageSize(Wad2 wad)
         => EngineSpec.OfOrUnknown(wad.GameVersion).Wads.UvMappedPageSize;
+
+    private (TextureArea Placeholder, int PageSize) PrepareImport()
+    {
+        Wad2 wad = content.RequireWad(WadArea.Destination);
+
+        return (wad.MeshTexInfosUnique.FirstOrDefault(), GetPageSize(wad));
+    }
 
     private Func<ExportedModel> PrepareExport(WadArea area, WadSlot slot, string file, IOGeometrySettings settings)
     {
@@ -87,7 +85,7 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
                 {
                     ModelExportOutcome outcome = write();
 
-                    return new ExportedModel(outcome.AnimationCount, outcome.SkippedNote ?? string.Empty);
+                    return new ExportedModel(outcome.AnimationCount) { Note = outcome.SkippedNote };
                 };
 
             case WadStatic wadStatic:

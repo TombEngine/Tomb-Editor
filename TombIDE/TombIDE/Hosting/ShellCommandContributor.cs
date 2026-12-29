@@ -73,11 +73,20 @@ public sealed class ShellCommandContributor : ICommandContributor, IKeyBindingCo
 	private bool AreKeysAvailable(string commandId)
 		=> _pageKeys?.IsKeyAvailable(commandId) != false && _studioFocus?.IsKeyAvailable(commandId) != false;
 
-	// The user knows why nothing was done, so a key says no more about it. An extension learns it from how the run ended, and the inner exception tells it that the user cancelled.
+	// The user knows why nothing was done, so a key says no more about it. An extension learns it from how the run ended, and the inner exception tells it that the user cancelled or that the work failed.
 	private async Task RunAsync(ShellCommand command)
 	{
-		if (await command.RunAsync() is { } stop)
-			throw new CommandUnavailableException(stop.Reason ?? _text["TombIDE.Shell.Commands.Unavailable"], stop.IsCanceled ? new OperationCanceledException() : null);
+		if (await command.RunAsync() is not { } stop)
+			return;
+
+		throw new CommandUnavailableException(
+			stop.Reason ?? _text["TombIDE.Shell.Commands.Unavailable"],
+			stop switch
+			{
+				{ IsCanceled: true } => new OperationCanceledException(),
+				{ HasFailed: true } => new ReportedFailureException(),
+				_ => null
+			});
 	}
 
 	private CommandDescriptor CreateCommand(ShellCommandCatalog catalog, ShellCommand command)

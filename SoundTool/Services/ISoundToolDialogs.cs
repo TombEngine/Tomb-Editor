@@ -10,7 +10,10 @@ public interface ISoundToolDialogs
     string? SaveFile(string title, string filter, string? initialPath = null);
     string? SelectFolder(string title, string? initialPath = null);
     string? Prompt(string title, string label, string value = "");
-    void ShowOptions();
+    bool ShowOptions();
     void ShowAbout();
-    void Close();
+
+    /// <summary>Closes the main window, which asks about unsaved changes.</summary>
+    /// <returns><see langword="false"/> when the user kept it open.</returns>
+    bool Close();
 }
