@@ -33,13 +33,15 @@ public abstract class PortalLight
     /// Gives the light of each vertex of the faces of a room before it is matched, or <see langword="null"/> for <see cref="RoomFaces.Colors"/>. It is asked again for each room that meets
     /// another one, and has to give the same light until that is called old.
     /// </param>
-    public static PortalLight For(Level level, Func<Room, IReadOnlyList<Vector3>>? colorsOf = null)
+    /// <param name="addedColorsOf">Gives the light of each corner of the added faces of a room in the same way, or <see langword="null"/> for <see cref="AddedRoomFaces.Colors"/>.</param>
+    public static PortalLight For(Level level, Func<Room, IReadOnlyList<Vector3>>? colorsOf = null, Func<Room, IReadOnlyList<Vector3>>? addedColorsOf = null)
     {
         colorsOf ??= static room => room.Drawn.Colors;
+        addedColorsOf ??= static room => room.Added?.Colors ?? [];
 
         return CompilerChoice.UsesTombEngineCompiler(level.Settings)
-            ? new CompilerPortalLight<TombEngineVertex, Vector3>(level, new TombEnginePortalLightRules(), colorsOf)
-            : new CompilerPortalLight<tr_room_vertex, uint>(level, new ClassicPortalLightRules(level.Settings), colorsOf);
+            ? new CompilerPortalLight<TombEngineVertex, Vector3>(level, new TombEnginePortalLightRules(), colorsOf, addedColorsOf)
+            : new CompilerPortalLight<tr_room_vertex, uint>(level, new ClassicPortalLightRules(level.Settings), colorsOf, addedColorsOf);
     }
 
     /// <summary>Tells whether the light still belongs to a level: whether the level has the settings that decide the colors as they were when the light was made.</summary>
@@ -55,8 +57,8 @@ public abstract class PortalLight
     public abstract IReadOnlyList<Vector3> GetColors(Room room);
 
     /// <summary>
-    /// Gets the light of each corner of the added faces of a room, as <see cref="AddedRoomFaces.Colors"/> holds it, with what the colors of the compiler at the portals change in it. It is that
-    /// list itself when the compiler matches nothing in the room.
+    /// Gets the light of each corner of the added faces of a room, in the order of <see cref="AddedRoomFaces.Colors"/>, with what the colors of the compiler at the portals change in it. It is the
+    /// list with the light before that itself when the compiler matches nothing in the room.
     /// </summary>
     /// <param name="room">A room of the level that has added faces (<see cref="Room.Added"/>), with its geometry built and lit.</param>
     public abstract IReadOnlyList<Vector3> GetAddedColors(Room room);

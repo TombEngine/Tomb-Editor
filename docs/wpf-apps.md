@@ -76,7 +76,7 @@ selected half; all others, also the smooth raise and the raise of an extra split
 `SurfaceChange.Heights` and the other one with `Step`.
 `IOpenLevel.ReadDrawnAsync` gives the faces of a room from `room.Drawn`, so with diagonal steps, folds and portals as the 3D view shows them, and with the light of `PortalLight`, which matches the rooms at their portals as
 the compiled level does. Outside the lighting mode the rooms are not lit after a change, so `ILevelLighting.GetLight` calculates the light of an outdated room
-for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`.
+for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`. Added faces (below) are among the faces, and the ones that they cover are not.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
 the types of the extensions in the background.
 `ILevelBuilds.BuildAsync` runs the command `BuildLevel` like the user, so its questions, its checks and the rule that nothing runs beside it are the same. `LevelBuildDialogs` follows every build with a `LevelBuildLog`, which
@@ -123,7 +123,7 @@ builds them without the extension too. `Room.Added` has them as they are drawn n
 - **Bent quads** are two triangles, cut from the first to the third corner, in the view and in every engine.
 - **Limits.** A group has 4096 corners and 4096 faces at most. The files of the classic engines count 65,535 vertices, quads and triangles for a room, and much smaller numbers are already too many for the original games, which the build says. A group that no longer fits, or has a
   corner at a place that the file has no number for, is left out as a whole with a warning, and the faces of the sector that it covers are written instead, so there is no hole. Stay within half a sector around the room: what is farther away can vanish while the
-  room is not in view. `AddedFacesCheck` names such rooms.
+  room is not in view. `AddedFacesCheck` names such sectors in the list of the problems of the level.
 - **Animated textures.** The frames play on the parts of a divided face, but they are dear in the classic engines: every different part is an animation of its own. A floor in 256 parts with an animation of 3 frames takes 6 texture pages and 1,536 texture infos in TR4. A texture that
   scrolls or plays a video stands still on a part, because the engines move only a whole picture; `AddedFacesCheck` names these too.
 - **Export.** Rooms that are exported as a 3D model have the added faces, without the faces that they cover.

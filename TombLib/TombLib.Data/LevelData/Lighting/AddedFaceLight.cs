@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.LevelData.AddedFaces;
@@ -21,12 +22,14 @@ internal sealed class AddedFaceLight
 
     private readonly Room _room;
     private readonly LightInstance[] _lights;
+    private readonly IReadOnlyList<Vector3> _plainColors;
     private readonly bool _highQuality;
     private readonly float[]?[] _shares;
 
-    private AddedFaceLight(Room room, bool highQuality)
+    private AddedFaceLight(Room room, IReadOnlyList<Vector3> plainColors, bool highQuality)
     {
         _room = room;
+        _plainColors = plainColors;
         _lights = VertexLighting.GetBakedLights(room);
         _highQuality = highQuality;
         _shares = new float[_room.Plain.Positions.Count][];
@@ -37,8 +40,17 @@ internal sealed class AddedFaceLight
     /// <param name="faces">The added faces.</param>
     /// <param name="highQuality">Whether the shadows have the quality of the lights, and not the one of the fast preview.</param>
     public static void Relight(Room room, AddedRoomFaces faces, bool highQuality)
+        => faces.SetColors(Calculate(room, faces, room.Plain.Colors, highQuality));
+
+    /// <summary>Gets the light of the added faces of a room, without changing them.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="faces">The added faces.</param>
+    /// <param name="plainColors">The light of the plain faces, one for each vertex.</param>
+    /// <param name="highQuality">Whether the shadows have the quality of the lights, and not the one of the fast preview.</param>
+    /// <returns>The colors, one for each corner.</returns>
+    public static Vector3[] Calculate(Room room, AddedRoomFaces faces, IReadOnlyList<Vector3> plainColors, bool highQuality)
     {
-        var light = new AddedFaceLight(room, highQuality);
+        var light = new AddedFaceLight(room, plainColors, highQuality);
         var colors = new Vector3[faces.Corners.Count];
 
         if (colors.Length < MinSharedCorners)
@@ -51,7 +63,7 @@ internal sealed class AddedFaceLight
             Parallel.For(0, faces.Faces.Count, Light);
         }
 
-        faces.SetColors(colors);
+        return colors;
 
         void Light(int number)
         {
@@ -65,7 +77,7 @@ internal sealed class AddedFaceLight
     private Vector3 CalculateColor(in AddedRoomCorner corner)
     {
         if (corner.IsOnBorder)
-            return corner.Place.Mix(_room.Plain.Colors);
+            return corner.Place.Mix(_plainColors);
 
         Vector3 color = _room.Properties.AmbientLight * VertexLighting.NormalBrightness;
 

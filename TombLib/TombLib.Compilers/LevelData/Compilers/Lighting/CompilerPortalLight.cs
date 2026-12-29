@@ -21,6 +21,7 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
     private readonly Level _level;
     private readonly PortalLightRules<TVertex, TColor> _rules;
     private readonly Func<Room, IReadOnlyList<Vector3>> _colorsOf;
+    private readonly Func<Room, IReadOnlyList<Vector3>> _addedColorsOf;
     private readonly bool _isMatched;
 
     private readonly Dictionary<Room, RoomCorners> _corners = new(ReferenceEqualityComparer.Instance);
@@ -29,11 +30,13 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
     // The place of each room in the level file, or null when the rooms can have other places now.
     private Dictionary<Room, int>? _places;
 
-    public CompilerPortalLight(Level level, PortalLightRules<TVertex, TColor> rules, Func<Room, IReadOnlyList<Vector3>> colorsOf) : base(level.Settings)
+    public CompilerPortalLight(Level level, PortalLightRules<TVertex, TColor> rules, Func<Room, IReadOnlyList<Vector3>> colorsOf, Func<Room, IReadOnlyList<Vector3>> addedColorsOf)
+        : base(level.Settings)
     {
         _level = level;
         _rules = rules;
         _colorsOf = colorsOf;
+        _addedColorsOf = addedColorsOf;
         _isMatched = !level.Settings.FastMode;
     }
 
@@ -64,20 +67,23 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
         if (added is null)
             return [];
 
+        IReadOnlyList<Vector3> colors = _addedColorsOf(room);
+
         if (!_isMatched)
-            return added.Colors;
+            return colors;
 
         MatchedColor[] matched = GetMatched(room).Colors;
 
         if (matched.Length == 0)
-            return added.Colors;
+            return colors;
 
-        return GetAddedColors(room, added, matched.ToDictionary(static color => color.Vertex, static color => color.Light));
+        return GetAddedColors(room, added, colors, matched.ToDictionary(static color => color.Vertex, static color => color.Light));
     }
 
-    private Vector3[] GetAddedColors(Room room, AddedRoomFaces added, Dictionary<int, Vector3> matched)
+    private Vector3[] GetAddedColors(Room room, AddedRoomFaces added, IReadOnlyList<Vector3> colors, Dictionary<int, Vector3> matched)
     {
-        Vector3[] result = [.. added.Colors];
+        Vector3[] result = [.. colors];
+        IReadOnlyList<Vector3> plainColors = _colorsOf(room);
 
         // Corners inside of their faces that are one vertex in the level file have one light: that of the last face that gives it another one. On an edge, each place has a vertex of its own.
         var vertices = new Dictionary<TVertex, int>(_rules.Geometry.Comparer);
@@ -93,8 +99,8 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
             for (int number = face.FirstCorner; number < face.FirstCorner + face.CornerCount; number++)
             {
                 AddedRoomCorner corner = added.Corners[number];
-                TVertex compiled = _rules.Geometry.CreateVertex(room, corner.Position, added.Colors[number], 0);
-                Vector3? light = GetFollowerLight(room, corner, compiled, matched);
+                TVertex compiled = _rules.Geometry.CreateVertex(room, corner.Position, colors[number], 0);
+                Vector3? light = GetFollowerLight(room, corner, compiled, plainColors, matched);
 
                 if (corner.IsOnBorder)
                 {
@@ -151,7 +157,7 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
         => SetState(room, MatchState.OldLight);
 
     // The rule of PortalShadeMatcher for the corners of added faces. A corner whose face has no matched vertex keeps its light.
-    private Vector3? GetFollowerLight(Room room, in AddedRoomCorner corner, TVertex compiled, Dictionary<int, Vector3> matched)
+    private Vector3? GetFollowerLight(Room room, in AddedRoomCorner corner, TVertex compiled, IReadOnlyList<Vector3> plainColors, Dictionary<int, Vector3> matched)
     {
         bool isMatched = false;
         var light = new FollowerLight();
@@ -163,7 +169,7 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
                 continue;
 
             int vertex = corner.Place.FirstVertex + i;
-            Vector3 before = LightOf(_rules.Geometry.CreateVertex(room, faces.Positions[vertex], faces.Colors[vertex], 0));
+            Vector3 before = LightOf(_rules.Geometry.CreateVertex(room, faces.Positions[vertex], plainColors[vertex], 0));
 
             if (matched.TryGetValue(vertex, out Vector3 after))
                 isMatched = true;

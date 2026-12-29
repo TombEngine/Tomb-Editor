@@ -247,6 +247,38 @@ public class PortalLightTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void RoomsThatWaitForTheirLight_HaveTheLightThatTheyGetLater(TRVersion.Game version)
+    {
+        Level level = FourRooms(version);
+        Room room = RoomNamed(level, "South west");
+
+        for (int seed = 0; seed < 4; seed++)
+            new RandomAddedFaces(seed).Fill(room.Sectors[4, 2 + (seed % 2)], []);
+
+        room.Rebuild(relight: false);
+        Light(level);
+
+        foreach (Room other in level.ExistingRooms)
+        {
+            other.Properties.AmbientLight *= new Vector3(0.5f, 0.9f, 1.2f);
+            other.InvalidateLighting();
+        }
+
+        var waiting = PortalLight.For(level, static other => other.RoomLight.GetWaitingColors(other, false), static other => other.RoomLight.GetWaitingAddedColors(other, other.Added!, false));
+        Vector3[] colors = [.. waiting.GetColors(room)];
+        Vector3[] added = [.. waiting.GetAddedColors(room)];
+
+        foreach (Room other in level.ExistingRooms)
+            other.RebuildLighting(false);
+
+        CollectionAssert.AreEqual(PortalLight.For(level).GetColors(room).ToArray(), colors);
+        CollectionAssert.AreEqual(PortalLight.For(level).GetAddedColors(room).ToArray(), added);
+        CollectionAssert.AreNotEqual(room.Added!.Colors.ToArray(), added);
+    }
+
+    [TestMethod]
     public void GeometryThatWasBuiltAnewUnannounced_IsReadAgain()
     {
         Level level = FourRooms(TRVersion.Game.TR4);

@@ -4,9 +4,11 @@ using System.Numerics;
 using TombEditor.Extensions;
 using TombEditor.Lighting;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -30,13 +32,15 @@ public sealed class DrawnRoomReader(LevelIds ids)
             return null;
 
         RoomFaces drawn = room.Drawn;
-        IReadOnlyList<Vector3> light = PortalLight.For(level, lighting.GetLight).GetColors(room);
+        var lights = PortalLight.For(level, lighting.GetLight, lighting.GetAddedLight);
+        IReadOnlyList<Vector3> light = lights.GetColors(room);
         var textures = new LevelTextures(level.Settings);
         var faces = new List<DrawnFace>(drawn.SortedFaces.Count);
 
         foreach (RoomFace face in drawn.SortedFaces)
         {
-            if (!face.Id.TryGetSector(out SectorFaceIdentity place) || SectorFaces.GetName(drawn, face, place.Face) is not { } name)
+            // The view draws added faces instead of a covered one.
+            if (room.Added?.Covers(face.Id) == true || !face.Id.TryGetSector(out SectorFaceIdentity place) || SectorFaces.GetName(drawn, face, place.Face) is not { } name)
                 continue;
 
             var corners = new DrawnCorner[face.VertexCount];
@@ -55,7 +59,34 @@ public sealed class DrawnRoomReader(LevelIds ids)
             });
         }
 
+        if (room.Added is { } added)
+        {
+            IReadOnlyList<Vector3> addedLight = lights.GetAddedColors(room);
+
+            faces.AddRange(added.Faces.Select(face => Create(room, added, face, addedLight, textures)).OfType<DrawnFace>());
+        }
+
         return new DrawnRoom(id, revision, faces);
+    }
+
+    // A face that is added to a surface with a fold lies on one of its two triangles, as its texture does.
+    private DrawnFace? Create(Room room, AddedRoomFaces added, in AddedRoomFace face, IReadOnlyList<Vector3> light, LevelTextures textures)
+    {
+        if (!room.Drawn.TryGet(face.Plain, out RoomFace plain) || !face.Plain.TryGetSector(out SectorFaceIdentity place) || SectorFaces.GetName(room.Drawn, plain, place.Face) is not { } name)
+            return null;
+
+        TextureArea texture = added.TextureOf(face);
+        int first = face.FirstCorner;
+        int[] triangles = face.CornerCount == 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2];
+
+        return new DrawnFace(place.Position.X, place.Position.Y, name, [.. triangles.Select(CreateCorner)])
+        {
+            Texture = textures.Create(texture),
+            Portal = face.Group.CoversFace && GetPortal(room, place, name) is { } portal ? ids.GetId(portal) : null
+        };
+
+        DrawnCorner CreateCorner(int number)
+            => new(added.Corners[first + number].Position + room.WorldPos, texture.GetTexCoord(number), light[first + number]);
     }
 
     private static PortalInstance? GetPortal(Room room, SectorFaceIdentity place, LevelFace face) => face switch
