@@ -126,14 +126,14 @@ public partial class PlayabilityAnalysisTests
     }
 
     [TestMethod]
-    public void ATriggerFarBelowAPillarCountsAsJumpedOver_AlsoWhereTheFallWouldKillHer()
+    public void ATriggerFarBelowAPillarCountsAsJumpedOver_AlsoWhereTheFallWouldHurtHer()
     {
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);
         RoomBuilder hall = builder.AddRoom("Hall", 10, 10);
         var level = Doorway.Around(builder, hall);
         level.Place("LARA", hall, 2, 2);
 
-        // Only the sector where she starts stays up. The trigger is four sectors away along both sides, which is the longest way that she gets only with a deep fall.
+        // Only the sector where she starts stays up. The trigger is four sectors away along both sides, so far that she gets there only with a deep fall.
         foreach (RectangleInt2 low in new[] { new RectangleInt2(3, 1, 8, 8), new RectangleInt2(1, 1, 2, 1), new RectangleInt2(1, 2, 1, 8), new RectangleInt2(2, 3, 2, 8) })
         {
             hall.Floor(low, -12 * Level.FullClickHeight);
