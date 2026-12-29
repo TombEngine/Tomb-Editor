@@ -37,8 +37,9 @@ internal static class WadEditsAccess
     /// <param name="scope">The services.</param>
     /// <param name="extension">The name of the extension.</param>
     /// <param name="notices">The notices, or <see langword="null"/> for new ones.</param>
+    /// <param name="runs">What knows the run that an edit comes from, or <see langword="null"/> for new ones.</param>
     /// <returns>The edits.</returns>
-    public static WadEdits CreateEdits(this ToolScope scope, string extension, ExtensionNotices? notices = null)
+    public static WadEdits CreateEdits(this ToolScope scope, string extension, ExtensionNotices? notices = null, ExtensionRuns? runs = null)
     {
         notices ??= scope.CreateNotices();
 
@@ -46,7 +47,7 @@ internal static class WadEditsAccess
             scope.Services,
             ExtensionServiceAccess.Describe(extension),
             notices,
-            new ExtensionRuns(),
+            runs ?? new ExtensionRuns(),
             new LocalizationService(AppLocalization.CreateEnglish()),
             ActivatorUtilities.CreateInstance<OpenWads>(scope.Services, notices));
     }
