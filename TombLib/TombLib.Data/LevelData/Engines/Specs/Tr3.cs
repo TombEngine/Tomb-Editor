@@ -55,6 +55,7 @@ internal static class Tr3
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
+            HasDiagonalXEqualsZAtHighX = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
@@ -159,6 +160,8 @@ internal static class Tr3
         {
             HasMoveableOcb = false,
             HasAiObjects = false,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1024,
             SlotsWithHolsterForHead = [3, 6, 7, 8, 9],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr3,
@@ -251,6 +254,14 @@ internal static class Tr3
             UsesMonkeySwings = true,
             UsesJumps = false,
             HasSlopeBoxes = false,
+            HasWaterZones = false,
+            PicksZoneByKind = false,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true,
+            BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 512,
+            RoomLookupHeightOfSwimmers = 0,
+            Movements = EnemyMovementTables.OfTr3
         }
     };
 }

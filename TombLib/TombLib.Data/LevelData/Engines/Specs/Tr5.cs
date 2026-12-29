@@ -55,6 +55,7 @@ internal static class Tr5
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
+            HasDiagonalXEqualsZAtHighX = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
@@ -158,6 +159,8 @@ internal static class Tr5
         {
             HasMoveableOcb = true,
             HasAiObjects = true,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1023,
             SlotsWithHolsterForHead = [3, 4, 5],
             TeethSpikesSlot = 117,
             SleepingMoveables = SleepingSlots.OfTr5,
@@ -251,6 +254,14 @@ internal static class Tr5
             UsesMonkeySwings = true,
             UsesJumps = true,
             HasSlopeBoxes = false,
+            HasWaterZones = false,
+            PicksZoneByKind = true,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true,
+            BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 32,
+            RoomLookupHeightOfSwimmers = 32,
+            Movements = EnemyMovementTables.OfTr5
         }
     };
 }

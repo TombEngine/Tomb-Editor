@@ -406,6 +406,8 @@ namespace TombEditor.Features.Dialogs.Options
                     Color("Opt_ColorIllegalSlope", ThemeSettings.IllegalSlope),
                     Color("Opt_ColorSeamCrack", ThemeSettings.SeamCrack),
                     Color("Opt_ColorSlideDirection", ThemeSettings.SlideDirection),
+                    Color("Opt_ColorEnemyReach", ThemeSettings.EnemyReach),
+                    Color("Opt_ColorEnemyReachBox", ThemeSettings.EnemyReachBox),
                     Color("Opt_Color2DRoomsAbove", ThemeSettings.RoomsAbove2D),
                     Color("Opt_Color2DRoomsBelow", ThemeSettings.RoomsBelow2D),
                     Color("Opt_Color2DRoomsMoved", ThemeSettings.RoomsMoved2D))));
