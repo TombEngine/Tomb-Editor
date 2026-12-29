@@ -44,6 +44,7 @@ internal sealed class Panel3DSettings
     public required float GizmoScaleCubeSize { get; init; }
     public required float GizmoLineThickness { get; init; }
     public required bool GizmoArrowsFollowObject { get; init; }
+    public required bool GizmoHasFixedSize { get; init; }
     public required ColorScheme Colors { get; init; }
 
     /// <summary>
@@ -84,6 +85,7 @@ internal sealed class Panel3DSettings
         GizmoScaleCubeSize = settings.Get(GizmoSettings.ScaleCubeSize),
         GizmoLineThickness = settings.Get(GizmoSettings.LineThickness),
         GizmoArrowsFollowObject = settings.Get(GizmoSettings.ArrowsFollowObject),
+        GizmoHasFixedSize = settings.Get(GizmoSettings.HasFixedSize),
         Colors = ViewColorScheme.Read(settings)
     };
 }

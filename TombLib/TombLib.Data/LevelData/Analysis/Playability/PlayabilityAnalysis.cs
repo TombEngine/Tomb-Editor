@@ -77,14 +77,14 @@ public sealed class PlayabilityAnalysis
     }
 
     /// <summary>Plays a level through from Lara's start.</summary>
-    /// <param name="level">The level, which the check reads and does not change. Its movement setting decides the moves.</param>
+    /// <param name="level">The level, which the check reads and does not change. Its reachability limits decide the moves.</param>
     /// <param name="maxPlaces">The number of places the check reaches at most.</param>
     /// <returns>The report.</returns>
     public static PlayabilityReport Run(Level level, int maxPlaces = DefaultMaxPlaces)
         => Run(level, PlayabilityAssumptions.None, maxPlaces);
 
     /// <summary>Plays a level through from Lara's start, with what the caller vouches for.</summary>
-    /// <param name="level">The level, which the check reads and does not change. Its movement setting decides the moves.</param>
+    /// <param name="level">The level, which the check reads and does not change. Its reachability limits decide the moves.</param>
     /// <param name="assumptions">The ways, the open doors and the flip maps that the check takes for granted.</param>
     /// <param name="maxPlaces">The number of places the check reaches at most.</param>
     /// <returns>The report.</returns>

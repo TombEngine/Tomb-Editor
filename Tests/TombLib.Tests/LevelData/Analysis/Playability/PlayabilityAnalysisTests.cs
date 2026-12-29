@@ -14,7 +14,7 @@ namespace TombLib.Tests.LevelData.Analysis.Playability;
 
 /// <summary>
 /// A level played through from Lara's start: a door shuts its doorway until a trigger opens it, a switch or a key trigger opens it only once Lara reaches it (and holds the key), and
-/// the check says what stays shut and why, in steps, with the movement setting of the level.
+/// the check says what stays shut and why, in steps, with the reachability limits of the level.
 /// </summary>
 /// <remarks>
 /// The levels are two Tomb Engine rooms side by side on X: West (8 by 5 sectors) and East (8 by 5, overlapping West by two columns), joined by a doorway one sector wide at row 2. A

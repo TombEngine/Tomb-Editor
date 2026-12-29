@@ -22,7 +22,7 @@ public static class PlayabilityText
     private const int MaxNamedTriggers = 3;
 
     private static readonly FindingFormat s_limits = new("Playability.Limits",
-        "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the movement setting of the level; monkey swings, ropes, poles, pushable blocks and other moveables are not followed.");
+        "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the reachability limits of the level; monkey swings, ropes, poles, pushable blocks and other moveables are not followed.");
 
     private static readonly FindingFormat s_noStart = new("Playability.NoStart", "Nothing is reached: the level has no Lara, or she stands in a wall.");
     private static readonly FindingFormat s_placeLara = new("Playability.PlaceLara", "Place Lara (moveable 0) on an open sector where the level starts.");

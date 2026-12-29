@@ -16,7 +16,7 @@ public sealed class SessionServiceAccessTests
     // The services that hold or change the state of an open level.
     private static readonly HashSet<string> s_sessionServices = new(StringComparer.Ordinal)
     {
-        "ILevelDocument", "ISelectionService", "IPickService", "ILevelLighting", "ILevelStatistics", "RoomNavigation", "EditorUndoManager", "LevelFileWatcher"
+        "ILevelDocument", "ISelectionService", "IPickService", "ILevelLighting", "ILevelFogReading", "ILevelStatistics", "RoomNavigation", "EditorUndoManager", "LevelFileWatcher"
     };
 
     // The level itself and what gives it: the session, its host, a handle on a service of the open level, and a provider of the services.

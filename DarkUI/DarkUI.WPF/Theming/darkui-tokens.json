@@ -693,7 +693,7 @@
         "TombEditor/Features/Map2D/Map2DThemeColors.cs",
         "TombEditor/Features/Panel3D/ObjectBrush/ObjectBrushToolboxView.xaml",
         "TombEditor/Features/Panel3D/ToolPalette/ToolboxView.xaml",
-        "TombEditor/Features/Toolbar/EditorToolbarView.xaml.cs",
+        "TombEditor/Features/Toolbar/ToolbarDropDown.cs",
         "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml",
         "TombIDE/TombIDE.ScriptingStudio/Icons/StudioIconDrawings.cs",
         "TombIDE/TombIDE.ScriptingStudio/Shortcuts/ShortcutTableView.xaml",

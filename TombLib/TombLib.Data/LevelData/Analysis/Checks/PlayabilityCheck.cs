@@ -18,7 +18,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// that she does not get are listed by the playability query of the editor, not here.
 /// </para>
 /// <para>
-/// Lara's moves follow the movement setting of the level and leave monkey swings, ropes, poles, pushable blocks and flip maps out, so a finding can be wrong where the way depends on
+/// Lara's moves follow the reachability limits of the level and leave monkey swings, ropes, poles, pushable blocks and flip maps out, so a finding can be wrong where the way depends on
 /// them. Without a placed Lara the check finds nothing; <see cref="LaraCheck"/> reports that. A door, hole or item that no loaded wad has is the finding of
 /// <see cref="MissingObjectCheck"/>.
 /// </para>

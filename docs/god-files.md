@@ -44,7 +44,7 @@ of its type but `AddWad`, `RemoveWads`, `ReloadWads` and `ReloadSounds`, plus `D
 `DeleteMissingObjects`, `DeleteAllObjects`, `DeleteAllTriggers`, `DeleteAllLights` and `SearchAndReplaceObjects` of the
 type Edit), LevelSetup (those four wad entries, by name), Texturing (every entry of its type but the three portal
 opacity toggles), LevelFiles (every entry of the type File but `BuildLevel`, `BuildAndPlay`, `BuildAndPlayPreview` and
-`CheckLevel`), LevelBuild (those four, by name), Clipboard (`Cut`, `Copy` and `Paste`), Volumes (`EditVolumeEventSets` and
+`CheckLevel`), LevelBuild (those four, by name), Clipboard (`Cut`, `Copy`, `Paste` and `PasteTextures`), Volumes (`EditVolumeEventSets` and
 `EditGlobalEventSets`), Navigation (`Search` and `WidenHalfSelection`), View (every entry of its type and
 `ToggleFlyMode`), Shell (every entry of the types Windows and Settings, and `QuitEditor`, `SamplePaletteFromTextures`,
 `ResetPalette`, the four `InPlaceSearch*` and `ShowCommandPalette` of the type General), Modes (every entry of the type

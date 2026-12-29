@@ -179,6 +179,7 @@ NewRoomRight | Global | -
 NewRoomUp | Global | Control+Shift+U
 OpenLevel | Global | Control+O
 Paste | Global | Control+V
+PasteTextures | Global | -
 PopOut2DMap | Global | -
 PopOut3DView | Global | -
 PreviewCamera | Global | F8
@@ -282,7 +283,9 @@ SharpRandomFloorDown | Global | Control+Alt+F
 SharpRandomFloorUp | Global | Control+Alt+E
 ShowCommandPalette | Global | Control+Shift+P
 ShowContentBrowser | Global | -
+ShowDistanceFog | Global | -
 ShowFlybyTimeline | Global | -
+ShowFogBulbs | Global | -
 ShowImportedGeometryBrowser | Global | -
 ShowItemBrowser | Global | -
 ShowItemProperties | Global | -

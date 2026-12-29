@@ -94,6 +94,7 @@
             "Cut": "Cut",
             "Copy": "Copy",
             "Paste": "Paste",
+            "PasteTextures": "Paste textures only",
             "StampObject": "Stamp object",
             "Delete": "Delete",
             "SelectAll": "Select all",
@@ -113,7 +114,9 @@
             "ToggleFlyMode": "Toggle fly mode",
             "DrawWhiteTextureLightingOnly": "Draw untextured in lighting mode",
             "ShowRealTintForObjects": "Show real tint for objects",
-            "ShowRoomLightsOnObjects": "Show room lights on objects"
+            "ShowRoomLightsOnObjects": "Show room lights on objects",
+            "ShowFogBulbs": "Show fog bulbs",
+            "ShowDistanceFog": "Show distance fog"
         },
 
         "RoomsMenu": {
@@ -1114,7 +1117,7 @@
         "TabSoundSamplePaths": "Sound Sample Paths",
         "TabTrx": "TRX",
         "TabMisc": "Misc",
-        "TabGameplay": "Gameplay",
+        "TabReachability": "Reachability limits",
         "TabPathPlaceholders": "Path Placeholders",
         "GameVersionLabel": "Game version to target:",
         "CompiledLevelFileLabel": "Target folder and filename for level file:",
@@ -1269,7 +1272,7 @@
         "SamplesPromptMainSfx": "Sound sample paths are not available for this game version.\nIf you want to recompile MAIN.SFX file, use SoundTool.",
         "SamplesPromptNew": "Locations from which sound samples will be loaded.\nEach required sample will be searched in folders in top to bottom order. If not found, sound is not played.",
         "PixelsLabel": "pixels",
-        "PlayerMovementGroup": "Player movement",
+        "PlayerMovementGroup": "Limits of Lara",
         "PlayerMovementPrompt": "These values do not change how Lara moves in the game. \"Check level\" in the File menu uses them to find places, doors and items that she cannot reach. They are saved with the level.\n\nHeights are in world units (256 per click, 1024 per sector); jump gaps count the empty sectors between the take-off edge and the far edge.",
         "StepHeightLabel": "Step height:",
         "ClimbHeightLabel": "Climb height:",
@@ -1433,6 +1436,7 @@
         "Opt_Rendering3D_NavigationSpeedMouseWheelZoom": "Mouse wheel zoom speed:",
         "Opt_Rendering3D_NavigationSpeedKeyZoom": "Keyboard zoom speed:",
         "Opt_Rendering3D_NavigationSpeedKeyRotate": "Keyboard rotation speed:",
+        "Opt_Gizmo_HasFixedSize": "Classic gizmo with a fixed size in the level",
         "Opt_Gizmo_LineThickness": "Line thickness:",
         "Opt_Gizmo_ScaleCubeSize": "Scaling cube size:",
         "Opt_Gizmo_CenterCubeSize": "Centering cube size:",
@@ -1536,6 +1540,12 @@
         "CounterFailed": "The step was removed from the undo history because it cannot be played back: {0}",
         "CheckFailed": "The step was removed from the undo history because it could not be checked against the level: {0}",
         "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
+    },
+    "Viewport": {
+        "FogNoScript": "Fog: the script of the game was not found or cannot be read. This is the default of the engine.",
+        "FogNoLevel": "Fog: the script of the game does not have this level. This is the default of the engine.",
+        "FogNotPlain": "Fog: the script of the game works out the fog of this level while the game runs. This is the default of the engine.",
+        "FogNoBulbs": "Fog: the script of the game turns Volumetric FX off for this level, so there are no fog bulbs."
     },
     "ExtensionTools": {
         "NotOnMap": "Switch from the 2D map to a mode with the 3D view first.",
@@ -1654,6 +1664,15 @@
         "TextureOutside": "A corner of the texture is outside of the picture, which is {0} by {1} pixels large.",
         "TextureEmpty": "The part of the texture has no area."
     },
+    "PasteTextures": {
+        "NotInMap": "Textures cannot be pasted in the 2D map. Go to another view and select sectors.",
+        "NoSectors": "Clipboard contains no sector data. Copy sectors first.",
+        "NoSelection": "Select sectors to paste textures.",
+        "NotDrawn": "Textured faces left out because the room does not draw them: {0}.",
+        "WithoutTexture": "Textured faces left out because the level does not have their textures: {0}.",
+        "NothingChanged": "No textures were changed. The copied sectors have none, or the faces have them already."
+    },
+
     "CommandPalette": {
         "Name": "Commands",
         "Search": "Search commands",
@@ -1938,7 +1957,7 @@
         "Playability": {
             "Name": "Playability",
             "Description": "Looks for what keeps Lara from playing the level to its end: doors and holes whose switch, trigger, key or puzzle item she does not reach, and keys, puzzle items, secrets and rooms that she does not get to. Monkey swings, ropes, poles, pushable blocks and flip maps are not followed.",
-            "Limits": "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the movement setting of the level; monkey swings, ropes, poles, pushable blocks and other moveables are not followed.",
+            "Limits": "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the reachability limits of the level; monkey swings, ropes, poles, pushable blocks and other moveables are not followed.",
             "NoStart": "Nothing is reached: the level has no Lara, or she stands in a wall.",
             "PlaceLara": "Place Lara (moveable 0) on an open sector where the level starts.",
             "Stopped": "Not judged: the check stopped at its limit of places before it followed the whole level, so it cannot tell whether Lara gets here.",
