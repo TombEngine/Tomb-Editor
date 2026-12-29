@@ -1,8 +1,8 @@
 #nullable enable
 
-using System;
 using System.Linq;
 using TombEditor.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.LevelData;
 
 namespace TombEditor.ExtensionHosting;
@@ -12,16 +12,6 @@ namespace TombEditor.ExtensionHosting;
 /// </summary>
 public static class AnimatedTextureValues
 {
-    private static readonly (AnimatedTextureKind Kind, AnimatedTextureAnimationType Type)[] s_kinds =
-    [
-        (AnimatedTextureKind.Frames, AnimatedTextureAnimationType.Frames),
-        (AnimatedTextureKind.ChosenFrames, AnimatedTextureAnimationType.PFrames),
-        (AnimatedTextureKind.Rotate, AnimatedTextureAnimationType.UVRotate),
-        (AnimatedTextureKind.RiverRotate, AnimatedTextureAnimationType.RiverRotate),
-        (AnimatedTextureKind.HalfRotate, AnimatedTextureAnimationType.HalfRotate),
-        (AnimatedTextureKind.Video, AnimatedTextureAnimationType.Video)
-    ];
-
     /// <summary>Reads an animated texture.</summary>
     /// <param name="set">The set of the level.</param>
     /// <param name="settings">The settings of the level.</param>
@@ -29,7 +19,7 @@ public static class AnimatedTextureValues
     public static AnimatedTexture Read(AnimatedTextureSet set, LevelSettings settings) => new([.. set.Frames.Select(frame => Read(frame, settings))])
     {
         Name = set.Name ?? string.Empty,
-        Kind = Array.Find(s_kinds, entry => entry.Type == set.AnimationType).Kind,
+        Kind = AnimatedTextureKinds.GetKind(set.AnimationType),
         FramesPerSecond = set.Fps,
         Rotation = set.UvRotate,
         Direction = set.TenUvRotateDirection,
@@ -42,12 +32,6 @@ public static class AnimatedTextureValues
     /// <returns><see langword="true"/> when nothing differs.</returns>
     public static bool AreSame(AnimatedTexture first, AnimatedTexture second)
         => first with { Frames = [] } == second with { Frames = [] } && first.Frames.SequenceEqual(second.Frames);
-
-    /// <summary>Gets the kind as a level has it.</summary>
-    /// <param name="kind">The kind that an extension names.</param>
-    /// <returns>The kind, or <see langword="null"/> when there is no such one.</returns>
-    public static AnimatedTextureAnimationType? FindType(AnimatedTextureKind kind)
-        => s_kinds.Any(entry => entry.Kind == kind) ? Array.Find(s_kinds, entry => entry.Kind == kind).Type : null;
 
     /// <summary>Gets the corners of a frame.</summary>
     /// <param name="frame">The frame that an extension gives.</param>

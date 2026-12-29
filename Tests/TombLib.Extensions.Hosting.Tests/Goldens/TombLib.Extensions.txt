@@ -1,5 +1,13 @@
 TombLib.Extensions 1.0.0
 
+public enum TombLib.Extensions.AnimatedTextureKind : int
+    Frames = 0
+    ChosenFrames = 1
+    Rotate = 2
+    RiverRotate = 3
+    HalfRotate = 4
+    Video = 5
+
 public readonly struct TombLib.Extensions.BoneWeight : IEquatable<BoneWeight>
     public BoneWeight()
     public BoneWeight(int Bone, float Strength)

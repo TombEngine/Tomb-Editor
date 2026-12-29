@@ -61,14 +61,6 @@ public sealed record TombEditor.Extensions.AnimatedTexture
     public string Name { get; init; }
     public int Rotation { get; init; }
 
-public enum TombEditor.Extensions.AnimatedTextureKind : int
-    Frames = 0
-    ChosenFrames = 1
-    Rotate = 2
-    RiverRotate = 3
-    HalfRotate = 4
-    Video = 5
-
 public sealed record TombEditor.Extensions.BuiltLevel
     public BuiltLevel(string FileName, bool IsPreview)
     public string FileName { get; init; }
