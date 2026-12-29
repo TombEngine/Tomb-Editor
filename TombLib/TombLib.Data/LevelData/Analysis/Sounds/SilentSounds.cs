@@ -17,10 +17,10 @@ public static class SilentSounds
     private const int MaxNamedSounds = 10;
 
     private static readonly FindingFormat s_unknown = new("Sounds.Unknown", "{0} selected sounds are left out of the level, because no loaded sound catalog has them: {1}.");
-    private static readonly FindingFormat s_unknownOne = new("Sounds.UnknownOne", "The selected sound {0} is left out of the level, because no loaded sound catalog has it.");
+    private static readonly FindingFormat s_unknownOne = new("Sounds.UnknownOne", "The selected sound {0} is left out of the level, because no loaded sound catalog has it.") { Kind = "Sounds.Unknown" };
     private static readonly FindingFormat s_checkCatalogs = new("Sounds.CheckCatalogs", "Check the sound catalogs in the level settings.");
     private static readonly FindingFormat s_missing = new("Sounds.MissingSamples", "{0} of the {1} selected sounds are left out of the level, because none of their samples were found: {2}.");
-    private static readonly FindingFormat s_missingOne = new("Sounds.MissingSamplesOne", "1 of the {0} selected sounds is left out of the level, because none of its samples were found: {1}.");
+    private static readonly FindingFormat s_missingOne = new("Sounds.MissingSamplesOne", "1 of the {0} selected sounds is left out of the level, because none of its samples were found: {1}.") { Kind = "Sounds.MissingSamples" };
     private static readonly FindingFormat s_checkFolders = new("Sounds.CheckFolders", "Check the sound sample folders in the level settings.");
 
     /// <summary>Finds the selected sounds of a level that are silent.</summary>

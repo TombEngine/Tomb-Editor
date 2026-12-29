@@ -144,14 +144,14 @@ internal partial class StatusBarViewModel : ObservableObject
     private void ShowProblems()
     {
         ILevelProblemList problems = _problems.Value;
-        IReadOnlyList<LevelFinding> findings = problems.Findings ?? [];
+        LevelFinding[] findings = [.. (problems.Findings ?? []).Where(finding => problems.FindIgnored(finding) is null)];
 
         HasCheckedLevel = problems.Findings is not null;
         AreProblemsOutdated = problems.IsOutdated;
         ErrorCount = findings.Count(static finding => finding.Severity == LevelFindingSeverity.Error);
         WarningCount = findings.Count(static finding => finding.Severity == LevelFindingSeverity.Warning);
         ProblemsTooltip = HasCheckedLevel && _localizationService is not null
-            ? _localizationService.Format(problems.IsOutdated ? "ProblemsOutdatedTooltip" : "ProblemsTooltip", ErrorCount, WarningCount, findings.Count - ErrorCount - WarningCount)
+            ? _localizationService.Format(problems.IsOutdated ? "ProblemsOutdatedTooltip" : "ProblemsTooltip", ErrorCount, WarningCount, findings.Length - ErrorCount - WarningCount)
             : null;
     }
 

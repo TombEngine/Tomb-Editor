@@ -35,6 +35,7 @@ public static class RoomCopy
 
         // Copy properties
         result.Properties = room.Properties.Clone();
+        result.IgnoredFindings = room.IgnoredFindings;
 
         // Copy sectors
         result.Sectors = new Sector[room.NumXSectors, room.NumZSectors];

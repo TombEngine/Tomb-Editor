@@ -20,9 +20,9 @@ public sealed class WholeClicksCheck : ILevelCheck
 {
     private static readonly SectorEdge[] s_corners = [SectorEdge.XnZp, SectorEdge.XpZp, SectorEdge.XpZn, SectorEdge.XnZn];
 
-    private static readonly FindingFormat s_room = new("WholeClicks.Room", "The room stands at the height {0}, which is not a whole number of clicks ({1} units).");
+    private static readonly FindingFormat s_room = new("WholeClicks.Room", "The room stands at the height {0}, which is not a whole number of clicks ({1} units).") { Kind = "WholeClicks.Sector" };
     private static readonly FindingFormat s_sector = new("WholeClicks.Sector", "Sector ({1}, {2}) is not at a whole number of clicks ({0} units): {3}.");
-    private static readonly FindingFormat s_sectors = new("WholeClicks.Sectors", "The floor or the ceiling of {1} sectors is not at a whole number of clicks ({0} units).");
+    private static readonly FindingFormat s_sectors = new("WholeClicks.Sectors", "The floor or the ceiling of {1} sectors is not at a whole number of clicks ({0} units).") { Kind = "WholeClicks.Sector" };
     private static readonly FindingFormat s_effect = new("WholeClicks.Effect", "It is drawn there, but Lara collides with it at whole clicks, so she sinks in or floats.");
     private static readonly FindingFormat s_move = new("WholeClicks.Move", "Move the heights to whole clicks, unless the offset is meant for looks, such as deep snow.");
 
@@ -85,7 +85,7 @@ public sealed class WholeClicksCheck : ILevelCheck
         sentences.Add(s_effect);
 
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, surfaces.Count > 0 ? surfaces[0].Sector : null,
-            FindingText.List(sentences, separator: " "), s_move) { Places = places };
+            FindingText.List(sentences, separator: " "), s_move) { Id = s_sector.Kind, Places = places };
     }
 
     private static bool IsWhole(Room room, int x, int z, bool floor, int grain)
