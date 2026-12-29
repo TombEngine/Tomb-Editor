@@ -1,5 +1,7 @@
 #nullable enable
 
+using System.Collections.Generic;
+
 namespace TombLib.LevelData.Analysis.Checks;
 
 /// <summary>One problem that a level check found.</summary>
@@ -9,4 +11,11 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <param name="Sector">The sector of the problem in <paramref name="Room"/> (X and Z in sectors from the corner of the room), or <see langword="null"/> when it concerns the whole room or the level.</param>
 /// <param name="Message">What is wrong, in plain words.</param>
 /// <param name="Suggestion">How to fix it, in plain words, or <see langword="null"/> when there is nothing to suggest.</param>
-public sealed record LevelFinding(string Check, LevelFindingSeverity Severity, Room? Room, VectorInt2? Sector, string Message, string? Suggestion);
+public sealed record LevelFinding(string Check, LevelFindingSeverity Severity, Room? Room, VectorInt2? Sector, FindingText Message, FindingText? Suggestion)
+{
+    /// <summary>Gets the object, the trigger or the portal of the problem, the first one of several, or <see langword="null"/> when the problem is none of an object.</summary>
+    public ObjectInstance? Object { get; init; }
+
+    /// <summary>Gets the places of a problem that is at several of them in its room, in the order in which a list shows them, or an empty list. <see cref="Sector"/> is that of the first one.</summary>
+    public IReadOnlyList<LevelFindingPlace> Places { get; init; } = [];
+}

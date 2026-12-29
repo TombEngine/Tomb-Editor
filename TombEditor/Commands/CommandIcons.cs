@@ -27,6 +27,7 @@ internal static class CommandIcons
         ["BuildAndPlay"] = "Actions/play",
         ["BuildAndPlayPreview"] = "Actions/play_fast",
         ["BuildLevel"] = "Actions/compile",
+        ["CheckLevel"] = "General/Warning",
 
         // Edit
         ["Undo"] = "General/undo",

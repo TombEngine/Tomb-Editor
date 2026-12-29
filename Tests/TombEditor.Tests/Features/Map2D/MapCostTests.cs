@@ -2,6 +2,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using TestSupport;
 using TombEditor.Documents;
@@ -16,7 +17,8 @@ namespace TombEditor.Tests.Features.Map2D;
 
 /// <summary>
 /// What the 2D map takes for one move of the pointer: the bytes of the handlers and the bytes of the picture, and how often the map is drawn. The pointer moves hundreds of times a second, so a move
-/// may take no more than these ceilings. The bytes of the picture vary with what the tests before left in the caches of WPF.
+/// may take no more than these ceilings. After each layout WPF tells every element that listens to it, also those in the main windows that the tests before never closed. The program has one main
+/// window, so what that takes is measured on its own and is not counted for the map.
 /// </summary>
 [TestClass]
 [DoNotParallelize]
@@ -25,15 +27,14 @@ public sealed class MapCostTests
     private const int Moves = 60;
     private const int Rounds = 6;
 
-    // The bytes of a picture depend on what ran in the process before, between 203000 and 252000, so their ceiling has room for that.
     private static readonly Dictionary<string, (long Handlers, long Picture, int Pictures)> s_ceilings = new()
     {
-        ["hover"] = (5920, 300000, 60),
-        ["pan"] = (5950, 300000, 60),
-        ["zoom"] = (5950, 300000, 60),
-        ["drag of a room"] = (62550, 300000, 60),
-        ["drag of an area"] = (6150, 300000, 60),
-        ["drag of a room in the depth bar"] = (37900, 300000, 60)
+        ["hover"] = (5920, 225000, 60),
+        ["pan"] = (5950, 225000, 60),
+        ["zoom"] = (5950, 225000, 60),
+        ["drag of a room"] = (62550, 225000, 60),
+        ["drag of an area"] = (6150, 225000, 60),
+        ["drag of a room in the depth bar"] = (37900, 225000, 60)
     };
 
     [TestMethod]
@@ -49,6 +50,8 @@ public sealed class MapCostTests
         workspace.Get<RoomNavigation>().SelectRoom(room);
         workspace.Modes.SwitchMode(EditorMode.Map2D);
 
+        long layout = MeasureLayout();
+
         using CountingMap map = workspace.Attached(new CountingMap());
 
         workspace.Document.AnnounceGameVersionChange();
@@ -58,7 +61,7 @@ public sealed class MapCostTests
         map.ViewScale = 6.0f;
         map.ViewPosition = new Vector2(45.0f, 45.0f);
 
-        var measured = new MeasuredMap(map, workspace);
+        var measured = new MeasuredMap(map, workspace, layout);
         Point free = map.ToVisualCoord(new Vector2(36.5f, 50.5f));
         Point onRoom = map.ToVisualCoord(new Vector2(46.5f, 47.5f));
 
@@ -80,6 +83,8 @@ public sealed class MapCostTests
             measured.Measure("drag of a room in the depth bar", false, inBar, inBar - new System.Windows.Vector(0.0, 30.0), changes: () => room.Position)
         ];
 
+        Console.WriteLine($"COST layout: {layout} bytes");
+
         foreach (Cost cost in costs)
             Console.WriteLine($"COST {cost.Name}: {cost.Handlers} bytes, picture {cost.Picture} bytes, {cost.Pictures} pictures of {Moves} moves");
 
@@ -92,6 +97,26 @@ public sealed class MapCostTests
             Assert.AreEqual(pictures, cost.Pictures, $"{cost.Name}: how often the map is drawn.");
         }
     });
+
+    // The bytes of a layout in which only an empty element is drawn again.
+    private static long MeasureLayout()
+    {
+        var element = new Border();
+        using var shown = new ShownView(element, width: 100.0, height: 100.0);
+        long least = long.MaxValue;
+
+        for (int round = 0; round < Rounds * Moves; round++)
+        {
+            element.InvalidateVisual();
+
+            long begin = GC.GetAllocatedBytesForCurrentThread();
+
+            element.UpdateLayout();
+            least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - begin);
+        }
+
+        return least;
+    }
 
     private sealed record Cost(string Name, long Handlers, long Picture, int Pictures);
 
@@ -106,7 +131,7 @@ public sealed class MapCostTests
         }
     }
 
-    private sealed class MeasuredMap(CountingMap map, Workspace workspace)
+    private sealed class MeasuredMap(CountingMap map, Workspace workspace, long layout)
     {
         // The moves of a gesture go back and forth between two points. The first rounds also pay for what the runtime compiles.
         public Cost Measure(string name, bool? right, Point first, Point second, bool control = false, Func<object>? changes = null)
@@ -181,7 +206,7 @@ public sealed class MapCostTests
                 SetCursorPos(previous.X, previous.Y);
             }
 
-            return new Cost(name, handlers / Moves, picture / Moves, pictures);
+            return new Cost(name, handlers / Moves, picture / Moves - layout, pictures);
         }
 
         private static void HoldControl(bool isDown)

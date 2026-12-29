@@ -26,7 +26,8 @@ public partial class DialogSkippedCommandTests
     public static IEnumerable<object[]> ServiceCommands
         => Names(SkipCategory.DialogService);
 
-    [GeneratedRegex(@"^Service of type (?<type>\S+) is not registered\.$")]
+    // The service locator and the container say it in different words.
+    [GeneratedRegex(@"^(Service of type (?<type>\S+) is not registered\.|Unable to resolve service for type '(?<type>[^']+)' while attempting to activate .+)$")]
     private static partial Regex MissingService();
 
     [TestMethod]

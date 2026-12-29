@@ -8,14 +8,17 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Media;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Problems;
+using TombIDE.ScriptingStudio.Features.Results;
 using TombIDE.ScriptingStudio.Icons;
 using TombIDE.ScriptingStudio.StatusBar;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Building;
 using TombLib.Workbench.Commands;
+using TombLib.WPF;
 
 namespace TombIDE.ScriptingStudio.Tests.Features;
 
@@ -346,4 +349,73 @@ public class ProblemsFilterTests
 
 		await WpfTestHost.WaitUntilAsync(() => CollectionViewSource.GetDefaultView(view.Grid.ItemsSource)?.Groups is null or { Count: 0 }, "the groups are gone");
 	});
+
+	[TestMethod]
+	public void ADoubleClick_OpensTheRowUnderIt_AndNothingOnTheHeaderOfAGroupOrBesideTheRows() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		ProblemsViewModel viewModel = await FillAsync(studio);
+		var view = new ProblemsView(viewModel);
+		var window = new Window { Content = view, Width = 900, Height = 600, Left = -10000, Top = -10000, ShowInTaskbar = false, ShowActivated = false };
+
+		try
+		{
+			window.Show();
+			WpfTestHost.Flush();
+			viewModel.SelectedRow = viewModel.Rows[0];
+
+			Assert.AreSame(viewModel.OpenCommand, RowDoubleClick.GetCommand(view.Grid));
+
+			List<object?> opened = [];
+
+			RowDoubleClick.SetCommand(view.Grid, new CommunityToolkit.Mvvm.Input.RelayCommand<object?>(opened.Add));
+
+			foreach (bool isGrouped in new[] { false, true })
+			{
+				viewModel.GroupByFile = isGrouped;
+				WpfTestHost.Flush();
+				view.UpdateLayout();
+
+				ResultGroupHeader[] headers = [.. Descendants<ResultGroupHeader>(view.Grid)];
+				DataGridRow row = Descendants<DataGridRow>(view.Grid).Last();
+
+				Assert.AreEqual(isGrouped, headers.Length > 0);
+				opened.Clear();
+
+				foreach (ResultGroupHeader header in headers)
+					DoubleClick(view.Grid, Descendants<TextBlock>(header).First());
+
+				DoubleClick(view.Grid, Descendants<ScrollViewer>(view.Grid).First());
+				DoubleClick(view.Grid, Descendants<System.Windows.Controls.Primitives.DataGridColumnHeader>(view.Grid).First());
+				Assert.AreEqual(0, opened.Count);
+
+				DoubleClick(view.Grid, Descendants<TextBlock>(row).First());
+				Assert.AreSame(row.Item, opened.Single());
+			}
+		}
+		finally
+		{
+			window.Content = null;
+			window.Close();
+		}
+	});
+
+	private static void DoubleClick(DataGrid grid, DependencyObject under)
+		=> grid.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Control.MouseDoubleClickEvent, Source = under });
+
+	private static IEnumerable<T> Descendants<T>(DependencyObject root)
+		where T : DependencyObject
+	{
+		for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+		{
+			DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+			if (child is T match)
+				yield return match;
+
+			foreach (T inner in Descendants<T>(child))
+				yield return inner;
+		}
+	}
 }
