@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace SoundTool.Sfx;
@@ -52,11 +53,11 @@ internal static class MainSfxFile
         var samples = WadSample.CompileSamples([.. sounds], settings, true, out _);
         string[] missing = [.. included.SelectMany(static sound => sound.Samples).Where((_, index) => samples[index] == WadSample.NullSample).Select(static sample => sample.FileName).Distinct(StringComparer.OrdinalIgnoreCase)];
 
-        using (var stream = File.Create(path))
+        SafeFileWriter.Write(path, stream =>
         {
             foreach (var sample in samples.Values)
                 stream.Write(sample.Data, 0, sample.Data.Length);
-        }
+        });
 
         return new MainSfxBuild(included.Count, samples.Count, missing);
     }

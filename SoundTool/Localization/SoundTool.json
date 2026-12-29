@@ -22,6 +22,9 @@
   "ChangeId": {
     "Title": "Change sound info ID", "Label": "New ID of sound info #{0} ({1}):", "Invalid": "Insert a valid non-negative sound ID.", "Taken": "The ID {0} is already assigned to the sound info {1}. Change the ID of that sound info or delete it first."
   },
+  "SoundFiles": {
+    "Declined": "The user did not want it.", "NoName": "The catalog has no file yet. Save it under a name first.", "NoSounds": "The catalog has no sounds.", "NoSampleFolder": "The folder of the samples does not exist."
+  },
   "SoundEdits": {
     "CatalogChanged": "The catalog has changed since it was read.", "OtherCatalog": "The catalog that these changes belong to is not open any more.",
     "NotOwnStep": "The newest undo step was not made by this extension.", "Failed": "The change failed: {0}", "NoChange": "There is no such change.",

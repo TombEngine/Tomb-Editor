@@ -323,8 +323,8 @@ WadTool:
 
 SoundTool:
  * Added undo and redo.
- * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read the open catalog, find its sample
-   files, change its sounds as one undo step, and add commands to the context menu of the sounds.
+ * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read, open and save the
+   catalog, find its sample files, load the reference project, build and unpack MAIN.SFX, change the sounds as one undo step, select them, and add commands to their context menu.
  * Added changing the ID of a sound from the menus.
  * Fixed unreadable text catalogs not being reported.
  * Fixed unpacking replacing sample files when the MAIN.SFX does not belong to the catalog.

@@ -38,6 +38,11 @@ public static class SoundToolExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenCatalog>()));
         services.TryAddSingleton<ISoundSelection, SoundSelection>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ISoundSelection>()));
+        services.TryAddSingleton<SoundFileRuns>();
+        services.TryAddSingleton<ICatalogFiles, CatalogFiles>();
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ICatalogFiles>()));
+        services.TryAddSingleton<IMainSfxFiles, MainSfxFiles>();
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IMainSfxFiles>()));
         services.TryAddSingleton<ISampleFiles, SampleFiles>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ISampleFiles>()));
         services.TryAddSingleton<SoundEditCheck>();
