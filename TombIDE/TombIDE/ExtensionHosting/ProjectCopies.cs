@@ -55,13 +55,22 @@ internal static class ProjectCopies
 	/// <param name="project">The project.</param>
 	/// <returns>The levels, in the order of the list.</returns>
 	public static IReadOnlyList<ProjectLevel> CopyLevels(Project project)
-		=> [.. project.ListLevels().Select(static level => new ProjectLevel
-		{
-			Name = level.Name,
-			Folder = level.Directory,
-			FileName = FindFile(level),
-			IsMissing = !Directory.Exists(level.Directory)
-		})];
+		=> [.. project.ListLevels().Select(Copy)];
+
+	/// <summary>
+	/// Copies a level and looks for its file.
+	/// </summary>
+	/// <param name="level">The level.</param>
+	/// <returns>The copy.</returns>
+	public static ProjectLevel Copy(Core.Projects.ProjectLevel level) => new()
+	{
+		Name = level.Name,
+		Folder = level.Directory,
+		FileName = FindFile(level),
+		ChosenFile = level.StartupFile,
+		IsMissing = !Directory.Exists(level.Directory),
+		IsOutside = level.IsExternal
+	};
 
 	private static string? FindFile(Core.Projects.ProjectLevel level)
 	{
