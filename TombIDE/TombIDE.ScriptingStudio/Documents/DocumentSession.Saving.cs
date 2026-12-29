@@ -381,8 +381,8 @@ internal sealed partial class DocumentSession
 			static () => true,
 			async token =>
 			{
-				// The user can type while the discard waits to be asked again.
-				if (onlyText is not null && (await PublishPendingEditsAsync(documentUri, token).ConfigureAwait(true)).Snapshot is { } typed && typed.Content != onlyText)
+				// The user can type while the discard waits to be asked again, and an editor that holds typing back gives no snapshot.
+				if (onlyText is not null && (await PublishPendingEditsAsync(documentUri, token).ConfigureAwait(true)).Snapshot?.Content != onlyText)
 					return RetryAnswer.Failed;
 
 				if (!Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot))

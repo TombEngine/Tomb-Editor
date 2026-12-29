@@ -620,6 +620,27 @@ public class StudioScriptEditTests
 	});
 
 	[TestMethod]
+	public void ADiscardOfOneTextOnly_KeepsTypingThatTheEditorHoldsBack() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync();
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		DocumentUri uri = UriOf(studio, "Script.txt");
+
+		Assert.IsTrue(Documents(studio).Store.TryGetSnapshot(uri, out DocumentSnapshot? before));
+
+		// The user types in the word that an edit changes at the same moment.
+		open.Editor.Document.Insert(Script.IndexOf("Caves", StringComparison.Ordinal), "My ");
+		Assert.IsTrue(Documents(studio).Store.Replace(new DocumentReplaceRequest(before.Identity, Script.Replace("Caves", "Temple", StringComparison.Ordinal), before.FileFormat)).Applied);
+		await WpfTestHost.WaitUntilAsync(() => open.DocumentView.HasConflict, "the editor holds the typing back");
+
+		Assert.IsFalse(await Documents(studio).DiscardAsync(uri, CancellationToken.None, onlyText: Script));
+		Assert.AreEqual(Script.Replace("Caves", "My Caves", StringComparison.Ordinal), open.Editor.Text);
+	});
+
+	[TestMethod]
 	public void ACloseWhileAnEditIsTakenBack_AsksNothing() => WpfTestHost.RunAsync(async () =>
 	{
 		var disk = new WatchedFiles();
