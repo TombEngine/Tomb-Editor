@@ -7,12 +7,50 @@ namespace TombEditor.Tests.ExtensionHosting;
 /// </summary>
 internal sealed class WaitingDispatcher : IUiDispatcher
 {
-    private readonly List<Action> _waiting = [];
+    private readonly object _lock = new();
+
+    // Background work adds to it.
+    private List<Action> _waiting = [];
 
     public void Run()
     {
-        _waiting.ForEach(static action => action());
-        _waiting.Clear();
+        List<Action> actions;
+
+        lock (_lock)
+            (actions, _waiting) = (_waiting, []);
+
+        actions.ForEach(static action => action());
+    }
+
+    /// <summary>Waits until something is there to run, and runs it.</summary>
+    /// <returns>A task that ends then.</returns>
+    public async Task RunNextAsync()
+    {
+        while (!HasWork())
+            await Task.Delay(5);
+
+        Run();
+    }
+
+    /// <summary>Runs what comes until a task has ended.</summary>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="task">The task.</param>
+    /// <returns>Its result.</returns>
+    public async Task<T> RunUntilDoneAsync<T>(Task<T> task)
+    {
+        while (!task.IsCompleted)
+        {
+            Run();
+            await Task.Delay(5);
+        }
+
+        return await task;
+    }
+
+    private bool HasWork()
+    {
+        lock (_lock)
+            return _waiting.Count > 0;
     }
 
     public bool CheckAccess()
@@ -22,13 +60,16 @@ internal sealed class WaitingDispatcher : IUiDispatcher
     {
         var result = new TaskCompletionSource<T>();
 
-        _waiting.Add(() =>
+        lock (_lock)
         {
-            if (cancellationToken.IsCancellationRequested)
-                result.SetCanceled(cancellationToken);
-            else
-                result.SetResult(callback());
-        });
+            _waiting.Add(() =>
+            {
+                if (cancellationToken.IsCancellationRequested)
+                    result.SetCanceled(cancellationToken);
+                else
+                    result.SetResult(callback());
+            });
+        }
 
         return result.Task;
     }

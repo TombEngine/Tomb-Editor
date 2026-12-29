@@ -1,7 +1,10 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using System.Numerics;
 using TestSupport;
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombLib;
 using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
@@ -23,9 +26,14 @@ public sealed class TextureEditsTests
     {
         _folder = Directory.CreateTempSubdirectory("textureedits").FullName;
 
-        ImageC.CreateNew(512, 128).SaveToFile(PathOf("a.png"));
+        ImageC magenta = ImageC.CreateNew(512, 128);
+
+        magenta.SetPixel(0, 0, 255, 0, 255);
+        magenta.SaveToFile(PathOf("a.png"));
+        magenta.SaveToFile(PathOf("b.png"));
         ImageC.CreateNew(512, 128).SaveToFile(PathOf("bumps.png"));
         ImageC.CreateNew(64, 64).SaveToFile(PathOf("small.png"));
+        Directory.CreateDirectory(PathOf("Other"));
     }
 
     [TestCleanup]
@@ -145,6 +153,103 @@ public sealed class TextureEditsTests
         Assert.AreEqual(before, rig.Save());
         rig.Workspace.Undo.Redo();
         Assert.AreEqual(added, rig.Save());
+    }
+
+    [TestMethod]
+    public void AFileOfTheSameEditGetsItsSettings()
+    {
+        using LevelEditRig rig = CreateRig(TRVersion.Game.TombEngine);
+        string before = rig.Save();
+        LevelEditOutcome outcome = rig.Apply(
+            new AddLevelFile(LevelFileKind.Texture, PathOf("b.png")),
+            new ChangeTexture(PathOf("b.png"), new TextureSettings { IsMagentaTransparent = false, SplitsWidePages = true }));
+        LevelTexture added = rig.Level.Settings.Textures[1];
+
+        Assert.AreEqual((OutcomeKind.Done, false, true), (outcome.Kind, added.ReplaceMagentaWithTransparency, added.Convert512PixelsToDoubleRows), outcome.Reason);
+        Assert.AreEqual(new VectorInt2(256, 256), added.Image.Size);
+        rig.Workspace.Undo.Undo();
+        Assert.AreEqual(before, rig.Save());
+
+        // The picture with the bumps is as large as the one of the texture.
+        outcome = rig.Apply(new AddLevelFile(LevelFileKind.Texture, PathOf("b.png")), new ChangeTexture(PathOf("b.png"), new TextureSettings { BumpFile = PathOf("bumps.png") }));
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(PathOf("bumps.png"), rig.Level.Settings.MakeAbsolute(rig.Level.Settings.Textures[1].BumpPath));
+        rig.Workspace.Undo.Undo();
+
+        // A file that takes the place of one that goes in the same edit is another one.
+        rig.Level.Settings.Textures[0].SetReplaceMagentaWithTransparency(rig.Level.Settings, false);
+        outcome = rig.Apply(new RemoveLevelFile(LevelFileKind.Texture, PathOf("a.png")), new AddLevelFile(LevelFileKind.Texture, PathOf("a.png")), new ChangeTexture(PathOf("a.png"), new TextureSettings { IsMagentaTransparent = true, SplitsWidePages = true }));
+        added = rig.Level.Settings.Textures.Single();
+        Assert.AreEqual((OutcomeKind.Done, true, true), (outcome.Kind, added.ReplaceMagentaWithTransparency, added.Convert512PixelsToDoubleRows), outcome.Reason);
+    }
+
+    [TestMethod]
+    public async Task AChangeWhileTheEditReads_Stays()
+    {
+        // The edit, what the user does while a picture is read, and the settings of the texture in the end.
+        await ChangeAsync(new TextureSettings { IsMagentaTransparent = false }, static (rig, folder) => LevelFileMove.Apply(rig.Level.Settings, Path.Combine(folder, "Other", "level.prj2")), splitsWidePages: false, isMagentaTransparent: false);
+        await ChangeAsync(new TextureSettings { SplitsWidePages = true }, static (rig, _) => Set(rig, static (settings, texture) => texture.SetReplaceMagentaWithTransparency(settings, false)), splitsWidePages: true, isMagentaTransparent: false);
+        await ChangeAsync(new TextureSettings { IsMagentaTransparent = false }, static (rig, _) => Set(rig, static (settings, texture) => texture.SetConvert512PixelsToDoubleRows(settings, true)), splitsWidePages: true, isMagentaTransparent: false);
+
+        // The edit names what the texture has at first, and has to give it back.
+        await ChangeAsync(new TextureSettings { IsMagentaTransparent = true, BumpFile = PathOf("bumps.png") }, static (rig, _) => Set(rig, static (settings, texture) => texture.SetReplaceMagentaWithTransparency(settings, false)), splitsWidePages: false, isMagentaTransparent: true);
+
+        // Another file for the texture has the settings of the texture.
+        await ApplyAsync(new ReplaceLevelFile(LevelFileKind.Texture, PathOf("a.png"), PathOf("b.png")), static (rig, _) => Set(rig, static (settings, texture) => texture.SetReplaceMagentaWithTransparency(settings, false)), "b.png", splitsWidePages: false, isMagentaTransparent: false);
+
+        Task ChangeAsync(TextureSettings settings, Action<LevelEditRig, string> work, bool splitsWidePages, bool isMagentaTransparent)
+            => ApplyAsync(new ChangeTexture(PathOf("a.png"), settings), work, "a.png", splitsWidePages, isMagentaTransparent);
+
+        async Task ApplyAsync(LevelChange change, Action<LevelEditRig, string> work, string file, bool splitsWidePages, bool isMagentaTransparent)
+        {
+            using LevelEditRig rig = CreateRig(TRVersion.Game.TombEngine);
+            var thread = new WaitingDispatcher();
+            var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
+            Task<LevelEditOutcome> changing = edits.ApplyAsync(new LevelEdit("Change", [change]));
+
+            await thread.RunNextAsync();
+            work(rig, _folder);
+
+            LevelEditOutcome outcome = await thread.RunUntilDoneAsync(changing);
+            LevelSettings settings = rig.Level.Settings;
+            LevelTexture texture = settings.Textures[0];
+
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+            Assert.AreEqual((PathOf(file), splitsWidePages, isMagentaTransparent), (settings.MakeAbsolute(texture.Path), texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency), change.ToString());
+
+            // The picture is the one that the settings make of the file.
+            var expected = new LevelTexture(settings, texture.Path, splitsWidePages, isMagentaTransparent);
+
+            Assert.AreEqual(expected.Image.Size, texture.Image.Size);
+            Assert.AreEqual(expected.Image.GetPixel(0, 0), texture.Image.GetPixel(0, 0));
+        }
+
+        static void Set(LevelEditRig rig, Action<LevelSettings, LevelTexture> change)
+        {
+            LevelSettings next = rig.Level.Settings.Clone();
+
+            change(next, next.Textures[0]);
+            rig.Workspace.Undo.UpdateLevelSettingsWithUndo(next);
+        }
+    }
+
+    [TestMethod]
+    public void ATextureThatIsAnotherFileInTheNewGameFolder_IsRefused()
+    {
+        using LevelEditRig rig = CreateRig(TRVersion.Game.TombEngine);
+        LevelSettings settings = rig.Level.Settings;
+
+        File.Copy(PathOf("a.png"), Path.Combine(PathOf("Other"), "a.png"));
+        settings.GameDirectory = "$(LevelDirectory)";
+        settings.Textures[0].SetPath(settings, "$(GameDirectory)/a.png");
+
+        string before = rig.Save();
+        LevelChange move = new ChangeSetup(new LevelSetup { GameDirectory = new("$(LevelDirectory)/Other") });
+        LevelEditOutcome outcome = rig.Apply(move, new ChangeTexture(Path.Combine(PathOf("Other"), "a.png"), new TextureSettings { IsMagentaTransparent = false }));
+
+        Assert.AreEqual((RefusalKind.NotPossible, 1), (outcome.Refusal, outcome.RefusedChange));
+        StringAssert.Contains(outcome.Reason, "another file");
+        Assert.AreEqual(before, rig.Save());
     }
 
     [TestMethod]

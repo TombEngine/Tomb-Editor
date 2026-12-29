@@ -22,17 +22,24 @@ internal sealed class LevelFileLoads
     private readonly List<Request> _requests = [];
     private readonly Dictionary<int, LoadedFile> _files = [];
 
+    // The textures as the changes before the one that is looked at leave them.
+    private readonly List<Page> _pages;
+
     private LevelFileLoads(Level level)
     {
         _level = level;
         _settings = level.Settings.Clone();
+        _pages = [.. _settings.Textures.Select(static texture => new Page(texture.Path, texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency))];
     }
 
-    /// <summary>Finds the files that an edit brings along. Call it on the UI thread.</summary>
+    /// <summary>
+    /// Finds the files that an edit brings along. Call it on the UI thread, and again after the files were read: the user works on meanwhile, and what an edit does not name has to be as the level has it then.
+    /// </summary>
     /// <param name="edit">The edit.</param>
     /// <param name="level">The level.</param>
-    /// <returns>What to load, or <see langword="null"/> when there is nothing.</returns>
-    public static LevelFileLoads? Find(LevelEdit edit, Level level)
+    /// <param name="read">What was read for the edit already, or <see langword="null"/>.</param>
+    /// <returns>What to load, <paramref name="read"/> when this is still what the edit needs, or <see langword="null"/> when there is nothing.</returns>
+    public static LevelFileLoads? Find(LevelEdit edit, Level level, LevelFileLoads? read = null)
     {
         if (!edit.Changes.Any(static change => change is AddLevelFile or ReplaceLevelFile or ChangeTexture))
             return null;
@@ -43,21 +50,40 @@ internal sealed class LevelFileLoads
         {
             switch (change)
             {
-                case AddLevelFile added:
-                    loads.Add(index, added.Kind, added.Path, null);
+                case AddLevelFile { Kind: LevelFileKind.Texture } added when loads.GetStoredPath(added.Path) is { } stored:
+                    var page = new Page(stored, SplitsWidePages: false, IsMagentaTransparent: true);
+
+                    loads.Add(index, LevelFileKind.Texture, page);
+                    loads._pages.Add(page);
                     break;
 
-                case ReplaceLevelFile replaced:
-                    loads.Add(index, replaced.Kind, replaced.Path, loads.FindTexture(replaced.FileName));
+                case ReplaceLevelFile { Kind: LevelFileKind.Texture } replaced when loads.FindPage(replaced.FileName) is int place && loads.GetStoredPath(replaced.Path) is { } stored:
+                    loads._pages[place] = loads._pages[place] with { Path = stored };
+                    loads.Add(index, LevelFileKind.Texture, loads._pages[place]);
                     break;
 
-                case ChangeTexture changed when loads.FindTexture(changed.FileName) is { } texture:
-                    loads.Add(index, changed.Settings, texture);
+                case RemoveLevelFile { Kind: LevelFileKind.Texture } removed when loads.FindPage(removed.FileName) is int place:
+                    loads._pages.RemoveAt(place);
+                    break;
+
+                case AddLevelFile { Kind: LevelFileKind.Wad or LevelFileKind.SoundCatalog } added when loads.GetStoredPath(added.Path) is { } stored:
+                    loads.Add(index, added.Kind, new Page(stored, false, false));
+                    break;
+
+                case ReplaceLevelFile { Kind: LevelFileKind.Wad or LevelFileKind.SoundCatalog } replaced when loads.GetStoredPath(replaced.Path) is { } stored:
+                    loads.Add(index, replaced.Kind, new Page(stored, false, false));
+                    break;
+
+                case ChangeTexture changed when loads.FindPage(changed.FileName) is int place:
+                    loads._pages[place] = loads.Add(index, changed.Settings, loads._pages[place]);
                     break;
             }
         }
 
-        return loads._requests.Count > 0 ? loads : null;
+        if (loads._requests.Count == 0)
+            return null;
+
+        return read is not null && read._requests.SequenceEqual(loads._requests) ? read : loads;
     }
 
     /// <summary>Gets the path as the level stores it, relative to its folder when it can be.</summary>
@@ -82,7 +108,7 @@ internal sealed class LevelFileLoads
     public void Load()
     {
         foreach (Request request in _requests)
-            _files[request.Change] = Load(request) with { BumpMap = request.BumpFile is { } bumpFile ? LoadPicture(_settings.MakeAbsolute(bumpFile)) : null };
+            _files[request.Change] = Load(request) with { BumpMap = request.FullBumpFile is { } bumpFile ? LoadPicture(bumpFile) : null };
     }
 
     /// <summary>Gets the file that a change brings along.</summary>
@@ -91,47 +117,47 @@ internal sealed class LevelFileLoads
     public LoadedFile? Get(int change)
         => _files.GetValueOrDefault(change);
 
-    private LevelTexture? FindTexture(string fileName)
-        => _settings.Textures.Find(texture => LevelTextures.IsFile(_settings, texture.Path, fileName));
+    private string? GetStoredPath(string path)
+        => GetStoredPath(_settings, path);
+
+    private int? FindPage(string fileName)
+        => _pages.FindIndex(page => LevelTextures.IsFile(_settings, page.Path, fileName)) is >= 0 and int index ? index : null;
 
     // The picture is read again only when it changes with the settings.
-    private void Add(int change, TextureSettings settings, LevelTexture texture)
+    private Page Add(int change, TextureSettings settings, Page page)
     {
-        bool splitsWidePages = settings.SplitsWidePages ?? texture.Convert512PixelsToDoubleRows;
-        bool isMagentaTransparent = settings.IsMagentaTransparent ?? texture.ReplaceMagentaWithTransparency;
-        string? bumpFile = settings.BumpFile is { Length: > 0 } file ? GetStoredPath(_settings, file) : null;
+        Page next = page with { SplitsWidePages = settings.SplitsWidePages ?? page.SplitsWidePages, IsMagentaTransparent = settings.IsMagentaTransparent ?? page.IsMagentaTransparent };
+        string? bumpFile = settings.BumpFile is { Length: > 0 } file ? GetStoredPath(file) : null;
 
-        if ((splitsWidePages, isMagentaTransparent) != (texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency))
-            _requests.Add(new Request(change, LevelFileKind.Texture, texture.Path, splitsWidePages, isMagentaTransparent) { BumpFile = bumpFile });
-        else if (bumpFile is not null)
-            _requests.Add(new Request(change, null, texture.Path, splitsWidePages, isMagentaTransparent) { BumpFile = bumpFile });
+        if (next != page || bumpFile is not null)
+            Add(change, next != page ? LevelFileKind.Texture : null, next, bumpFile);
+
+        return next;
     }
 
-    private void Add(int change, LevelFileKind kind, string path, LevelTexture? replaced)
-    {
-        if (kind is LevelFileKind.Texture or LevelFileKind.Wad or LevelFileKind.SoundCatalog && GetStoredPath(_settings, path) is { } stored)
-            _requests.Add(new Request(change, kind, stored, replaced?.Convert512PixelsToDoubleRows ?? false, replaced?.ReplaceMagentaWithTransparency ?? true));
-    }
+    private void Add(int change, LevelFileKind? kind, Page page, string? bumpFile = null)
+        => _requests.Add(new Request(change, kind, page, _settings.MakeAbsolute(page.Path), bumpFile is null ? null : _settings.MakeAbsolute(bumpFile)));
 
     private LoadedFile Load(Request request)
     {
-        string fullPath = _settings.MakeAbsolute(request.Path);
+        // Only textures without a file have no path, and no change can name these.
+        string path = request.Page.Path!;
 
         switch (request.Kind)
         {
             case LevelFileKind.Wad:
-                ReferencedWadLoader.LoadResult wad = ReferencedWadLoader.Load(_settings, [request.Path], new ProgressReporterSimple());
+                ReferencedWadLoader.LoadResult wad = ReferencedWadLoader.Load(_settings, [path], new ProgressReporterSimple());
 
-                return new LoadedFile(wad.Wads[0], fullPath, wad.SoundCatalogs.FirstOrDefault());
+                return new LoadedFile(wad.Wads[0], request.FullPath, wad.SoundCatalogs.FirstOrDefault());
 
             case LevelFileKind.SoundCatalog:
-                return new LoadedFile(new ReferencedSoundCatalog(_settings, request.Path), fullPath, null);
+                return new LoadedFile(new ReferencedSoundCatalog(_settings, path), request.FullPath, null);
 
             case LevelFileKind.Texture:
-                return new LoadedFile(new LevelTexture(_settings, request.Path, request.SplitsWidePages, request.IsMagentaTransparent), fullPath, null);
+                return new LoadedFile(new LevelTexture(_settings, path, request.Page.SplitsWidePages, request.Page.IsMagentaTransparent), request.FullPath, null);
 
             default:
-                return new LoadedFile(null, fullPath, null);
+                return new LoadedFile(null, request.FullPath, null);
         }
     }
 
@@ -139,18 +165,19 @@ internal sealed class LevelFileLoads
     {
         try
         {
-            return new LoadedPicture(ImageC.FromFile(path).Size, null);
+            return new LoadedPicture(path, ImageC.FromFile(path).Size, null);
         }
         catch (Exception exception)
         {
-            return new LoadedPicture(VectorInt2.Zero, exception.Message);
+            return new LoadedPicture(path, VectorInt2.Zero, exception.Message);
         }
     }
 
-    private sealed record Request(int Change, LevelFileKind? Kind, string Path, bool SplitsWidePages, bool IsMagentaTransparent)
-    {
-        public string? BumpFile { get; init; }
-    }
+    // A file as the level has it: the path that is stored, and how a texture shows its picture.
+    private sealed record Page(string? Path, bool SplitsWidePages, bool IsMagentaTransparent);
+
+    // Without a kind, only the picture with the bumps is read.
+    private sealed record Request(int Change, LevelFileKind? Kind, Page Page, string FullPath, string? FullBumpFile);
 }
 
 /// <summary>A file that was read for an edit.</summary>
@@ -164,6 +191,7 @@ internal sealed record LoadedFile(IReloadableResource? Resource, string FullPath
 }
 
 /// <summary>A picture that was read for its size.</summary>
+/// <param name="FullPath">The full path that was read.</param>
 /// <param name="Size">The size in pixels.</param>
 /// <param name="Problem">Why it could not be read, or <see langword="null"/>.</param>
-internal sealed record LoadedPicture(VectorInt2 Size, string? Problem);
+internal sealed record LoadedPicture(string FullPath, VectorInt2 Size, string? Problem);

@@ -74,7 +74,8 @@ the level hold the text as it is. A ghost block has a sector and a shape and not
 The settings of the level are a `LevelSetup`. `LevelSetupValues` shows only what the engine uses, by the same questions to `EngineSpec` as the level settings window, and an edit writes a `ChangeSetup` into one copy of the settings
 (`LevelEditPlan.Settings`), which the level gets last. So the other changes of the edit are checked with the settings before it. The movement of Lara goes through `MovementProfile.FindProblems`.
 The files of a level (`AddLevelFile`, `ReplaceLevelFile`, `MoveLevelFile`, `RemoveLevelFile`) are changed in the same copy, in the order of the edit, with what the level settings window does: the sound catalog beside a wad
-comes along, and the wads can switch the engine. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. Reading all files again is
+comes along, and the wads can switch the engine. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. The user works on meanwhile, so the second visit looks again for what the edit needs, and the files are read
+again when the level has another path or other settings of a texture by then. Reading all files again is
 no edit; the commands `ReloadTextures`, `ReloadWads` and `ReloadSounds` do it.
 `ChangeTexture` and `ChangeAnimatedTextures` work in the copy too (`TextureEditCheck`). A copy of a texture shares its squares with the original, so `DetachTileMaps` comes before the first change; a frame of an animated texture names
 the texture object of the level and not the one of the copy, because the level keeps its own.
