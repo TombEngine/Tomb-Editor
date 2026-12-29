@@ -49,7 +49,7 @@ namespace TombLib.Graphics
         }
     }
 
-    public abstract class BaseGizmo
+    public abstract partial class BaseGizmo
     {
         private const float _scaleSpeed = 0.0004f;
 
@@ -319,11 +319,14 @@ namespace TombLib.Graphics
             var upsideSize = Orientation == GizmoOrientation.UpsideDown ? -sizes.Size : sizes.Size;
             var scaleShift = upsideSize  / 2.0f;
 
-            // The handles of a box come first, because the shaft of an arrow goes through three of them.
             var box = GetBox(sizes);
 
-            if (box is { } near && TryPickBoxHandle(ray, near, isFar: false, out var nearHandle))
-                return nearHandle;
+            if (sizes.View is not null)
+                return PickOnScreen(ray, sizes, upsideSize, box);
+
+            // The handles of a box come first, because the shaft of an arrow goes through three of them.
+            if (box is { } sides && TryPickBoxHandle(ray, sides, out var handle))
+                return handle;
 
             // Check for translation
             var arrowAxes = ArrowAxes;
@@ -352,10 +355,6 @@ namespace TombLib.Graphics
                     return cubeZ;
             }
 
-            // Those on the far sides are drawn below the other handles.
-            if (box is { } far && TryPickBoxHandle(ray, far, isFar: true, out var farHandle))
-                return farHandle;
-
             if (SupportRotationZ && TryPickRing(ray, GizmoMode.RotateZ, RotateMatrixZ, sizes, out var z))
                 return z;
 
@@ -381,14 +380,14 @@ namespace TombLib.Graphics
         }
 
         // The nearest one, as the handles can cover each other.
-        private bool TryPickBoxHandle(Ray ray, in GizmoBox box, bool isFar, [NotNullWhen(true)] out PickingResultGizmo? hit)
+        private bool TryPickBoxHandle(Ray ray, in GizmoBox box, [NotNullWhen(true)] out PickingResultGizmo? hit)
         {
             hit = null;
             float nearest = float.PositiveInfinity;
 
             for (int side = 0; side < GizmoBox.HandleCount; side++)
             {
-                if (box.IsFar(side) != isFar || !TryHitBox(ray, box.Axes, box.GetHandleShift(side), box.GetPickedSize(side), out var position))
+                if (!TryHitBox(ray, box.Axes, box.GetHandleShift(side), box.GetPickedSize(side), out var position))
                     continue;
 
                 float distance = Vector3.Distance(ray.Position, position);

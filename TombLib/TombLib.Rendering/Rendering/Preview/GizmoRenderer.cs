@@ -505,12 +505,12 @@ public sealed partial class GizmoRenderer : IDisposable
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void Push(Vector3 p, uint color, Span<GizmoVertex> v, ref int n)
     {
-        int i = n;
-        if ((uint)i >= (uint)v.Length) return; // overflow guard -- Render() resizes on next pass
+        // What does not fit is counted all the same, so that Render() makes the buffer larger.
+        int i = n++;
+        if ((uint)i >= (uint)v.Length) return;
         ref var vert = ref System.Runtime.CompilerServices.Unsafe.Add(
             ref System.Runtime.InteropServices.MemoryMarshal.GetReference(v), i);
         vert.Position = p;
         vert.Color    = color;
-        n = i + 1;
     }
 }
