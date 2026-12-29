@@ -176,6 +176,10 @@ public interface TombLib.Extensions.IExtensionRegistration
     void Add(ExtensionOption option)
     void Share<T>(T service) where T : class
 
+public interface TombLib.Extensions.IExtensionStatusBar
+    void Hide()
+    void Show(StatusItem item)
+
 public interface TombLib.Extensions.IExtensionTexts
     string Format(string key, params object[] values)
     string this[string key] { get; }
@@ -275,6 +279,20 @@ public enum TombLib.Extensions.RefusalKind : int
     NothingOpen = 3
     Declined = 4
     Failed = 5
+
+public sealed record TombLib.Extensions.StatusItem
+    public StatusItem(string Text)
+    public ExtensionCommand? Command { get; init; }
+    public string? Icon { get; init; }
+    public int Order { get; init; }
+    public StatusItemState State { get; init; }
+    public string Text { get; init; }
+    public string? ToolTip { get; init; }
+
+public enum TombLib.Extensions.StatusItemState : int
+    Normal = 0
+    Warning = 1
+    Error = 2
 
 public sealed record TombLib.Extensions.SwitchOption : ExtensionOption<bool>
     public SwitchOption(string Name, string Title, bool Default = false)

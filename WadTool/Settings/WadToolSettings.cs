@@ -255,6 +255,9 @@ public sealed record WadToolSettings
     /// <summary>Gets the ids of the extensions that the user turned on. It has no counterpart in <see cref="Configuration"/>.</summary>
     public IReadOnlyList<string> ExtensionsTurnedOn { get; init; } = [];
 
+    /// <summary>Gets the ids of the extensions whose item in the status bar the user has hidden. It has no counterpart in <see cref="Configuration"/>.</summary>
+    public IReadOnlyList<string> ExtensionsHiddenInStatusBar { get; init; } = [];
+
     /// <summary>Gets the options of the extensions that differ from their defaults, as texts under the id of the extension and the name of the option. It has no counterpart in <see cref="Configuration"/>.</summary>
     public IReadOnlyDictionary<string, string> ExtensionOptions { get; init; } = FrozenDictionary<string, string>.Empty;
 }

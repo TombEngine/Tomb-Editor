@@ -444,15 +444,16 @@ public class SoundToolExtensionTests
         {
             string file = Path.Combine(folder, "SoundToolSettings.json");
 
-            File.WriteAllText(file, """{ "version": 2, "extensionsTurnedOn": null, "extensionOptions": null }""");
+            File.WriteAllText(file, """{ "version": 2, "extensionsTurnedOn": null, "extensionsHiddenInStatusBar": null, "extensionOptions": null }""");
 
             SoundToolSettingsStore store = Open();
-            Assert.AreEqual(0, store.Current.ExtensionsTurnedOn.Count + store.Current.ExtensionOptions.Count);
+            Assert.AreEqual(0, store.Current.ExtensionsTurnedOn.Count + store.Current.ExtensionsHiddenInStatusBar.Count + store.Current.ExtensionOptions.Count);
 
-            store.Update(static current => current with { ExtensionsTurnedOn = ["a.b"], ExtensionOptions = new Dictionary<string, string> { ["a.b/Loud"] = "True" } });
+            store.Update(static current => current with { ExtensionsTurnedOn = ["a.b"], ExtensionsHiddenInStatusBar = ["c.d"], ExtensionOptions = new Dictionary<string, string> { ["a.b/Loud"] = "True" } });
 
             SoundToolSettings read = Open().Current;
             Assert.AreEqual("a.b", string.Join(", ", read.ExtensionsTurnedOn));
+            Assert.AreEqual("c.d", string.Join(", ", read.ExtensionsHiddenInStatusBar));
             Assert.AreEqual("True", read.ExtensionOptions["a.b/Loud"]);
 
             SoundToolSettingsStore Open()

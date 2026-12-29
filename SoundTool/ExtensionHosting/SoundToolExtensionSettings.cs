@@ -22,17 +22,35 @@ public sealed class SoundToolExtensionSettings : IExtensionSettings
     public SoundToolExtensionSettings(ISoundToolSettingsStore settings)
     {
         _settings = settings;
-        settings.Changed += (_, _) => OptionsChanged?.Invoke();
+        settings.Changed += (_, _) =>
+        {
+            OptionsChanged?.Invoke();
+            HiddenStatusItemsChanged?.Invoke();
+        };
     }
 
     /// <inheritdoc />
     public event Action? OptionsChanged;
 
     /// <inheritdoc />
+    public event Action? HiddenStatusItemsChanged;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> TurnedOn => _settings.Current.ExtensionsTurnedOn;
 
     /// <inheritdoc />
+    public IReadOnlyList<string> HiddenStatusItems => _settings.Current.ExtensionsHiddenInStatusBar;
+
+    /// <inheritdoc />
     public IReadOnlyDictionary<string, string> Options => _settings.Current.ExtensionOptions;
+
+    /// <inheritdoc />
+    public Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
+    {
+        _settings.Update(current => current with { ExtensionsHiddenInStatusBar = ids });
+
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
