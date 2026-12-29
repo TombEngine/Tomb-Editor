@@ -16,6 +16,7 @@ using TombLib.Extensions.GameData;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.AgentBridge;
 using TombLib.Workbench.Threading;
 
 namespace SoundTool.ExtensionHosting;
@@ -44,8 +45,11 @@ public sealed class MainSfxFiles(MainViewModel viewModel, IOpenCatalog catalog, 
 
         return RunAsync(Build, expectedRevision, cancellationToken);
 
-        MainSfxOutcome Build(IReadOnlyList<WadSoundInfo> sounds)
+        MainSfxOutcome Build(IReadOnlyList<WadSoundInfo> sounds, string? catalogFile)
         {
+            if (AgentFilePaths.AreSameFile(file, catalogFile))
+                return Refuse(RefusalKind.NotPossible, text["~SoundTool.SoundFiles.IsCatalog"]);
+
             // Without the folder all samples would be silent.
             if (!Directory.Exists(sampleFolder))
                 return Refuse(RefusalKind.NotPossible, text["~SoundTool.SoundFiles.NoSampleFolder"]);
@@ -64,7 +68,7 @@ public sealed class MainSfxFiles(MainViewModel viewModel, IOpenCatalog catalog, 
 
         return RunAsync(Unpack, expectedRevision, cancellationToken);
 
-        MainSfxOutcome Unpack(IReadOnlyList<WadSoundInfo> sounds)
+        MainSfxOutcome Unpack(IReadOnlyList<WadSoundInfo> sounds, string? catalogFile)
         {
             MainSfxExtraction unpacked = MainSfxFile.Extract(sounds, file, sampleFolder);
 
@@ -75,9 +79,11 @@ public sealed class MainSfxFiles(MainViewModel viewModel, IOpenCatalog catalog, 
     private static MainSfxOutcome Refuse(RefusalKind kind, string reason)
         => new(OutcomeKind.Refused) { Refusal = kind, Reason = reason };
 
-    private async Task<MainSfxOutcome> RunAsync(Func<IReadOnlyList<WadSoundInfo>, MainSfxOutcome> work, long? expectedRevision, CancellationToken cancellationToken)
+    // The work gets the sounds of the catalog and its file.
+    private async Task<MainSfxOutcome> RunAsync(Func<IReadOnlyList<WadSoundInfo>, string?, MainSfxOutcome> work, long? expectedRevision, CancellationToken cancellationToken)
     {
-        (IReadOnlyList<WadSoundInfo> sounds, long revision) = await dispatcher.RunOnUiThreadAsync(() => (viewModel.CreateArchive().SoundInfos, catalog.Revision), cancellationToken).ConfigureAwait(false);
+        (IReadOnlyList<WadSoundInfo> sounds, string? catalogFile, long revision) = await dispatcher
+            .RunOnUiThreadAsync(() => (viewModel.CreateArchive().SoundInfos, viewModel.CurrentArchive, catalog.Revision), cancellationToken).ConfigureAwait(false);
 
         if (expectedRevision is { } expected && expected != revision)
             return Refuse(RefusalKind.Changed, text["~SoundTool.SoundEdits.CatalogChanged"]);
@@ -85,14 +91,14 @@ public sealed class MainSfxFiles(MainViewModel viewModel, IOpenCatalog catalog, 
         if (sounds.Count == 0)
             return Refuse(RefusalKind.NotPossible, text["~SoundTool.SoundFiles.NoSounds"]);
 
-        return await Task.Run(() => Run(work, sounds), cancellationToken).ConfigureAwait(false);
+        return await Task.Run(() => Run(() => work(sounds, catalogFile)), cancellationToken).ConfigureAwait(false);
     }
 
-    private static MainSfxOutcome Run(Func<IReadOnlyList<WadSoundInfo>, MainSfxOutcome> work, IReadOnlyList<WadSoundInfo> sounds)
+    private static MainSfxOutcome Run(Func<MainSfxOutcome> work)
     {
         try
         {
-            return work(sounds);
+            return work();
         }
         catch (Exception exception)
         {

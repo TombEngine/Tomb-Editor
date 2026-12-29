@@ -34,12 +34,12 @@ public interface IMainSfxFiles
     /// <summary>
     /// Builds a MAIN.SFX file.
     /// </summary>
-    /// <param name="file">The full path of the file, which is replaced when it exists.</param>
+    /// <param name="file">The full path of the file, which is replaced when it exists. It cannot be the file of the open catalog.</param>
     /// <param name="engine">The name of the engine (<see cref="EngineInfo.Name"/>): <c>TR2</c> or <c>TR3</c>. The samples are converted to its format.</param>
     /// <param name="sampleFolder">The full path of the folder that has the samples, also in folders inside it. The reference project does not matter here.</param>
     /// <param name="expectedRevision">The revision that the catalog must have (<see cref="IOpenCatalog.Revision"/>), or <see langword="null"/>.</param>
     /// <param name="cancellationToken">Cancels a call that has not begun yet.</param>
-    /// <returns>What became of it. <see cref="RefusalKind.NotPossible"/> means that the catalog has no sounds or that there is no such folder, and <see cref="RefusalKind.Failed"/> that the file could not be written.</returns>
+    /// <returns>What became of it. <see cref="RefusalKind.NotPossible"/> means that the catalog has no sounds, that there is no such folder or that <paramref name="file"/> leads to the file of the catalog, and <see cref="RefusalKind.Failed"/> that the file could not be written.</returns>
     /// <exception cref="ArgumentException">A path is not a full path, or the engine has no such file.</exception>
     /// <exception cref="OperationCanceledException">The call was canceled, or SoundTool has ended.</exception>
     Task<MainSfxOutcome> BuildAsync(string file, string engine, string sampleFolder, long? expectedRevision = null, CancellationToken cancellationToken = default);

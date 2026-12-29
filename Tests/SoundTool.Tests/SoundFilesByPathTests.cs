@@ -201,6 +201,27 @@ public class SoundFilesByPathTests
                 => (outcome.Refusal, outcome.Reason);
         });
 
+    [TestMethod]
+    [Timeout(60000)]
+    public void MainSfxDoesNotReplaceTheFileOfTheCatalog()
+        => Run(static (host, folder) =>
+        {
+            string file = Path.Combine(folder, "sounds.xml");
+
+            host.ViewModel.CreateSound(1).Indexed = true;
+            Assert.AreEqual(OutcomeKind.Done, Wait(host.Provider.GetRequiredService<ICatalogFiles>().SaveAsync(file)).Kind);
+
+            byte[] saved = File.ReadAllBytes(file);
+
+            foreach (string spelling in new[] { file, Path.Combine(folder, "none", "..", "SOUNDS.xml") })
+            {
+                MainSfxOutcome outcome = Wait(host.Provider.GetRequiredService<IMainSfxFiles>().BuildAsync(spelling, "TR3", folder));
+
+                Assert.AreEqual((OutcomeKind.Refused, RefusalKind.NotPossible, "This is the file of the open catalog."), (outcome.Kind, outcome.Refusal, outcome.Reason));
+                CollectionAssert.AreEqual(saved, File.ReadAllBytes(file));
+            }
+        });
+
     private static void Run(Action<SoundToolTestHost, string> body)
         => StaUiThread.Run(() =>
         {
