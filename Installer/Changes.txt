@@ -110,6 +110,7 @@ Tomb Editor - new features:
  * Added ghost blocks with a diagonal step or a diagonal wall of their own, made with the diagonal buttons or the context menu while a ghost block is selected. The Floor and Ceiling buttons remove them.
  * Added a "Level Problems" panel and a "Check level" command (File menu), which look for mistakes in the level: no Lara, bad portals and triggers, missing objects and more.
    A double click goes to the place, and the status bar shows how many errors and warnings there are.
+   The context menu ignores a message in the level or in one room, with a note that says why. The level keeps both, and "Show ignored" lists them.
  * Added level checks for objects that no trigger starts, faces with the plain texture of a new face, triggers with a wrong first target,
    sounds that are missing in the level, objects in only one version of a flip room, misplaced rooms, portals and objects, volumes in a game that has none, and very thin steps.
  * Added a warning in the status bar and a level check for diagonal steps that the engine of the level cannot hold as they are drawn.

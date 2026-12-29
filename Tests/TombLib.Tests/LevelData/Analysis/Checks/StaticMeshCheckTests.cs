@@ -52,6 +52,29 @@ public class StaticMeshCheckTests
     }
 
     [TestMethod]
+    public void TheFindingOfAStaticNamesEveryRoomWhereItIsOne()
+    {
+        WadStatic hill = Static(Hill, new BoundingBox(new Vector3(39936, 500, 0), new Vector3(99328, 0, 100)));
+        LevelBuilder builder = Level(out RoomBuilder room, hill, Body(1, "wardrobe", new Vector3(-250, 0, -200), new Vector3(250, 850, 200)));
+        RoomBuilder second = builder.AddRoom("Second", 8, 8, new VectorInt3(20, 0, 0));
+        RoomBuilder third = builder.AddRoom("Third", 8, 8, new VectorInt3(40, 0, 0));
+
+        foreach (RoomBuilder place in new[] { room, second, second, third })
+            Place(place, Hill, 2, 3);
+
+        // In the second room it is too small to matter.
+        Place(room, 1, 3, 3);
+        Place(third, 1, 3, 3);
+        second.Add(new StaticInstance { WadObjectId = new WadStaticId(1), Position = new Vector3(3584, 0, 3584), Scale = 0.1f });
+
+        LevelFinding[] findings = [.. new StaticMeshCheck().Run(builder.Build())];
+
+        Assert.AreEqual(2, findings.Length);
+        CollectionAssert.AreEqual(new[] { room.Room, second.Room, third.Room }, findings[0].Rooms.ToArray());
+        CollectionAssert.AreEqual(new[] { room.Room, third.Room }, findings[1].Rooms.ToArray());
+    }
+
+    [TestMethod]
     public void GrassSmallThingsAndWhatSheCannotReachStayQuiet()
     {
         WadStatic crate = Body(1, "crate", new Vector3(-150, 0, -150), new Vector3(150, 300, 150));

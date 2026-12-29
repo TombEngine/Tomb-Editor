@@ -236,6 +236,14 @@ A problem at several places of its room (`LevelFinding.Places`) is one row that 
 problems. The panel orders the rows itself, since the grid would tear the places from their problem.
 A check that fails is a warning in the list and takes nothing from the others.
 
+A message of the checks can be ignored in the level or in one room, with an optional note that says why (the menu of a row). It is known by
+the kind of its text (`LevelFinding.Id`, `FindingFormat.Kind`): the texts for one place and for several, or for another engine, are one kind.
+A problem in several rooms (`LevelFinding.OtherRooms`) is ignored by its rooms when all of them ignore it, so it comes back when it reaches another room.
+A kind never changes once it is released; `Goldens/FindingIds.txt` holds them all, except `CheckFailed.<check>`, which every check can have. The level file
+keeps the ids and the notes with the settings of the level and with each room (`LevelSettings.IgnoredFindings`, `Room.IgnoredFindings`),
+also those that this version does not know. The checks find ignored problems as before; the panel and the status bar leave them out, and
+"Show ignored" lists them greyed. Ignoring is an undo step, and it does not make the list older, since no check looks at it.
+
 The rows selected in the object list are the selection of the editor (`ISelectionService.SelectObjects`): several rows are the same group
 that Ctrl+click makes in the 3D view, so every command acts on all of them, and a group picked in the 3D view selects its rows. Ghost blocks
 cannot be in a group; they are selected beside it (`ISelectionService.Objects`), and the delete takes them while a move or a copy leaves

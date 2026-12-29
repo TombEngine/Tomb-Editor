@@ -213,6 +213,8 @@ public class LevelChecksTests
         StringAssert.Contains(findings[0].Message.ToString(), "group of 30 rooms");
         StringAssert.Contains(findings[0].Message.ToString(), "'Cutscene 0'");
         StringAssert.Contains(findings[1].Message.ToString(), "to this room");
+        CollectionAssert.AreEqual(cutscene.Select(static room => room.Room).ToArray(), findings[0].Rooms.ToArray());
+        CollectionAssert.AreEqual(new[] { store.Room }, findings[1].Rooms.ToArray());
     }
 
     [TestMethod]

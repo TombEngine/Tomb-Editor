@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Threading;
 using TombLib.WPF.Dialogs;
 
-namespace WadTool.Tests.Infrastructure;
+namespace TestSupport;
 
 /// <summary>Answers the next dialog of a view model that opens on the UI thread of the tests. The dialog blocks the code that opens it, so the answer is prepared before that code runs.</summary>
 /// <typeparam name="TViewModel">The view model of the dialog.</typeparam>
