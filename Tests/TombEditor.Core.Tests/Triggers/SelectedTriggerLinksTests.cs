@@ -49,13 +49,13 @@ public sealed class SelectedTriggerLinksTests
     }
 
     [TestMethod]
-    public void WithoutASelectedObject_EveryTriggerOnTheSelectedSectorsHasItsLinksOnce()
+    public void EveryTriggerOnTheSelectedSectorsHasItsLinksOnce()
     {
         Level level = Level.CreateSimpleLevel();
         MoveableInstance door = Place(level.Rooms[0], 4608.0f);
         MoveableInstance lamp = Place(level.Rooms[0], 6656.0f);
         TriggerInstance wide = Trigger(level.Rooms[0], new RectangleInt2(1, 1, 3, 3), door);
-        TriggerInstance second = Trigger(level.Rooms[0], new RectangleInt2(2, 2, 2, 2), lamp);
+        Trigger(level.Rooms[0], new RectangleInt2(2, 2, 2, 2), lamp);
 
         using var rig = new DocumentsRig(level);
 
@@ -79,12 +79,64 @@ public sealed class SelectedTriggerLinksTests
 
         Select(rig, new RectangleInt2(0, 0, 40, 40));
         Assert.AreEqual(2, Find(rig).Count, "The selection is larger than the room.");
+    }
 
-        // The selected object goes before the sectors.
-        rig.Selection.SelectObject(second);
+    [TestMethod]
+    public void WhatWasSelectedLastDecides()
+    {
+        Level level = Level.CreateSimpleLevel();
+        Room room = level.Rooms[0];
+        MoveableInstance door = Place(room, 4608.0f);
+        MoveableInstance lamp = Place(room, 6656.0f);
+        MoveableInstance other = Place(room, 8704.0f);
+        TriggerInstance ofDoor = Trigger(room, new RectangleInt2(1, 1, 1, 1), door);
+        TriggerInstance ofLamp = Trigger(room, new RectangleInt2(5, 5, 5, 5), lamp);
+        var sectorOfDoor = new RectangleInt2(1, 1, 1, 1);
+
+        using var rig = new DocumentsRig(level);
+
+        foreach (ObjectInstance selected in new ObjectInstance[] { lamp, ofLamp })
+        {
+            // The object after the sectors, and the same sectors again while the object stays selected.
+            Select(rig, sectorOfDoor);
+            rig.Selection.SelectObject(selected);
+            Assert.AreEqual(lamp.WorldPosition, Find(rig).Single().To, $"{selected}");
+
+            Select(rig, sectorOfDoor);
+            Assert.AreSame(selected, rig.Selection.Object);
+            Assert.AreEqual(door.WorldPosition, Find(rig).Single().To, $"{selected}");
+
+            // The same object again, and then its end.
+            rig.Selection.SelectObject(selected);
+            Assert.AreEqual(lamp.WorldPosition, Find(rig).Single().To, $"{selected}");
+
+            rig.Selection.SelectObject(null);
+            Assert.AreEqual(door.WorldPosition, Find(rig).Single().To, $"{selected}");
+
+            rig.Selection.SelectObject(selected);
+            rig.Selection.Forget(selected);
+            Assert.AreEqual(door.WorldPosition, Find(rig).Single().To, $"{selected}");
+
+            // Without sectors the object is what is left.
+            rig.Selection.SelectObject(selected);
+            Select(rig, sectorOfDoor);
+            rig.Selection.ClearSectors();
+            Assert.AreEqual(lamp.WorldPosition, Find(rig).Single().To, $"{selected}");
+        }
+
+        // A trigger after an object, with older sectors.
+        Select(rig, sectorOfDoor);
+        rig.Selection.SelectObject(other);
+        Assert.AreEqual(0, Find(rig).Count, "The object has no trigger.");
+        rig.Selection.SelectObject(ofLamp);
         Assert.AreEqual(lamp.WorldPosition, Find(rig).Single().To);
-        rig.Selection.SelectObject(Place(level.Rooms[0], 8704.0f));
-        Assert.AreEqual(0, Find(rig).Count);
+
+        // A trigger whose own sectors are selected first stays a selected trigger.
+        Trigger(room, new RectangleInt2(1, 1, 1, 1), lamp);
+        Select(rig, sectorOfDoor);
+        Assert.AreEqual(2, Find(rig).Count);
+        rig.Selection.SelectObject(ofDoor);
+        Assert.AreEqual(door.WorldPosition, Find(rig).Single().To);
     }
 
     [TestMethod]

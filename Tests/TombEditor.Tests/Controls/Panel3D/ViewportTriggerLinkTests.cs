@@ -41,6 +41,16 @@ public sealed class ViewportTriggerLinkTests
         TriggerLink link = GetLinks(panel).Single();
         Assert.AreSame(GetLinks(panel), GetLinks(panel), "Nothing is searched while nothing changes.");
 
+        // The sectors were selected last, then the same object again: the view hears of both, though the sectors and the object are the same as before.
+        workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(3, 3, 3, 3) });
+        Assert.AreEqual(0, GetLinks(panel).Count, "No trigger lies on the sector.");
+        workspace.Selection.SelectObject(door);
+        Assert.AreEqual(1, GetLinks(panel).Count);
+        workspace.Selection.SelectSectors(workspace.Selection.Sectors);
+        Assert.AreEqual(0, GetLinks(panel).Count);
+        workspace.Selection.ClearSectors();
+        Assert.AreEqual(1, GetLinks(panel).Count);
+
         workspace.Get<ObjectTransforms>().MoveBy(door, new Vector3(1024.0f, 0.0f, 0.0f));
         Assert.AreEqual(link.To + new Vector3(1024.0f, 0.0f, 0.0f), GetLinks(panel).Single().To);
 
