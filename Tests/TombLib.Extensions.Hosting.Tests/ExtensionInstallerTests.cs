@@ -197,6 +197,109 @@ public sealed class ExtensionInstallerTests
     }
 
     [TestMethod]
+    public void AFailedInstallation_LeavesTheVersionThatWaits()
+    {
+        using var rig = new ExtensionRig();
+        string folder = rig.Extensions.Add("Backup", ExtensionFolder.OneCommand);
+        var installer = rig.Get<ExtensionInstaller>();
+
+        using (new FileStream(Path.Combine(folder, "Backup.dll"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            Assert.IsFalse(Install(rig, Pack(rig, "Backup", "2.0")));
+
+            // Nothing can be read from a package that was closed.
+            ExtensionPackage package = installer.Open(Pack(rig, "Backup", "3.0"));
+
+            package.Dispose();
+            Assert.ThrowsException<ObjectDisposedException>(() => installer.Install(package, []));
+        }
+
+        rig.Host.Find();
+        Assert.AreEqual(("1.2", "2.0"), (rig.Host.Found.Single().Manifest!.Version, rig.Host.Found.Single().NextVersion));
+
+        installer.ApplyChanges();
+        rig.Host.Find();
+        Assert.AreEqual("2.0", rig.Host.Found.Single().Manifest!.Version);
+        AssertNothingWaits(rig);
+    }
+
+    [TestMethod]
+    public void AnExtensionThatCannotTakeItsPlace_WaitsForTheNextStart()
+    {
+        using var rig = new ExtensionRig();
+        string place = Path.Combine(rig.Extensions.Path, "test.Backup");
+        var installer = rig.Get<ExtensionInstaller>();
+
+        using (ExtensionPackage package = installer.Open(Pack(rig, "Backup")))
+            Assert.IsFalse(installer.Install(package, TakePlace()));
+
+        File.Delete(place);
+        installer.ApplyChanges();
+        rig.Host.Find();
+        Assert.AreEqual((place, null), (rig.Host.Found.Single().Folder, rig.Host.Found.Single().Problem));
+        AssertNothingWaits(rig);
+
+        // The installer asks for the running extensions after it has looked at the place, and before the extension goes there.
+        IEnumerable<RunningExtension> TakePlace()
+        {
+            File.WriteAllText(place, "Something else.");
+
+            yield break;
+        }
+    }
+
+    [TestMethod]
+    public void TheNoteThatTurnsANewExtensionOff_IsThereBeforeTheExtensionWaits()
+    {
+        using var rig = new ExtensionRig();
+        string updates = Directory.CreateDirectory(Path.Combine(rig.Extensions.Path, ".changes", "update")).FullName;
+
+        // It cannot wait, because something else is in the way.
+        File.WriteAllText(Path.Combine(updates, "test.Backup"), string.Empty);
+        Assert.ThrowsException<IOException>(() => Install(rig, Pack(rig, "Backup")));
+
+        CollectionAssert.AreEqual(new[] { "test.Backup" }, rig.Get<ExtensionInstaller>().TakeNew().ToArray());
+    }
+
+    [TestMethod]
+    [DataRow("\"TestProgram\": \"Backup.dll\", \"TombEditor\": \"Backup.dll\", \"Wadtool\": \"Backup.dll\"")]
+    [DataRow("\"TestProgram\": \"Backup.dll\", \"TombEditor\": \"Backup.dll\", \"WadTool\": \"bin/Backup.dll\"")]
+    public async Task AnExtensionThatRunsHere_IsReplaced_AlsoWhenItsDescriptionIsWrongForAnotherProgram(string programs)
+    {
+        using var rig = new ExtensionRig();
+        string folder = rig.Extensions.Add("Backup", ExtensionFolder.OneCommand);
+
+        File.WriteAllText(Path.Combine(folder, "extension.json"), $$"""{ "id": "test.Backup", "name": "Backup", "version": "1.2", "author": "Someone", "programs": { {{programs}} } }""");
+        await rig.StartAsync("test.Backup");
+        Assert.AreEqual(1, rig.Host.Running.Count);
+
+        // Another program knows it too, although it has nothing for that one.
+        using (ExtensionPackage package = rig.Get<ExtensionInstaller>().Open(Pack(rig, "Backup", "2.0")))
+            Assert.AreEqual("1.2", new ExtensionInstaller(rig.Environment with { ProgramId = "SoundTool" }).FindInstalled(package)?.Version);
+
+        Assert.IsFalse(Install(rig, Pack(rig, "Backup", "2.0")));
+        rig.Host.Find();
+        Assert.AreEqual((folder, null, "2.0"), (rig.Host.Found.Single().Folder, rig.Host.Found.Single().Problem, rig.Host.Found.Single().NextVersion));
+    }
+
+    [TestMethod]
+    public void AnExtensionWithAFileThatIsReadOnly_CanBeRemoved()
+    {
+        using var rig = new ExtensionRig();
+        string folder = rig.Extensions.Add("Backup", ExtensionFolder.OneCommand);
+        string file = Path.Combine(folder, "notes.txt");
+
+        File.WriteAllText(file, string.Empty);
+        File.SetAttributes(file, FileAttributes.ReadOnly);
+        rig.Host.Find();
+        rig.Get<ExtensionInstaller>().Remove(rig.Host.Found.Single(), withData: false);
+        rig.Get<ExtensionInstaller>().ApplyChanges();
+
+        Assert.IsFalse(Directory.Exists(folder));
+        AssertNothingWaits(rig);
+    }
+
+    [TestMethod]
     public void AnInstallationThatWasCutOff_GoesOnWithTheNextStart()
     {
         using var rig = new ExtensionRig();

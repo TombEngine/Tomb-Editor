@@ -64,7 +64,7 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
     /// </summary>
     /// <param name="package">The package.</param>
     /// <param name="running">The extensions that run in this program.</param>
-    /// <returns><see langword="true"/> when it is there now, and <see langword="false"/> when the next start replaces the older version, which is in use.</returns>
+    /// <returns><see langword="true"/> when it is there now, and <see langword="false"/> when the next start puts it there, because files are in use.</returns>
     /// <exception cref="InvalidDataException">Its place is taken; the message tells the user why.</exception>
     /// <exception cref="IOException">The files cannot be written. Nothing has changed then.</exception>
     /// <exception cref="UnauthorizedAccessException">The files cannot be written. Nothing has changed then.</exception>
@@ -76,28 +76,35 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
         using FileStream turn = TakeTurn();
         (string folder, ExtensionManifest? installed) = FindPlace(package.Manifest);
         string unpacked = Path.Combine(_changes, UnpackedPrefix + Guid.NewGuid().ToString("N"));
-        string update = Path.Combine(Updates, Path.GetFileName(folder));
+        string update = GetUpdate(folder);
 
         try
         {
             package.Unpack(unpacked);
-            Delete(update);
-            Directory.Move(unpacked, update);
 
+            // Before the extension waits, because the program can end here at any point, and the next start installs what waits.
             if (installed is null)
                 TellNew(package);
 
+            if (!TryReplace(unpacked, update))
+                throw new IOException("The version that waits for the next start is in use.");
+
             // It is wanted again.
             File.Delete(GetRemoval(folder));
-
-            return !running.Any(extension => IsSame(extension.Folder, folder)) && TryReplace(update, folder);
         }
         catch
         {
+            // What waited before still waits.
             TryDelete(unpacked);
-            TryDelete(update);
             throw;
         }
+
+        bool isThere = false;
+
+        // From here on it waits, also when this fails: with the old version moved away it can be the only one.
+        Try(() => isThere = !running.Any(extension => IsSame(extension.Folder, folder)) && TryReplace(update, folder), update);
+
+        return isThere;
     }
 
     /// <summary>
@@ -252,11 +259,11 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
 
         try
         {
-            Directory.Move(source, target);
+            RunWithRetries(() => Directory.Move(source, target));
         }
         catch when (old is not null)
         {
-            Directory.Move(old, target);
+            RunWithRetries(() => Directory.Move(old, target));
             throw;
         }
 
@@ -277,30 +284,46 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
 
         try
         {
-            // Another program or a virus scanner can look into a file for a moment.
-            for (int attempt = 1; ; attempt++)
+            RunWithRetries(() =>
             {
-                try
+                foreach (FileInfo file in new DirectoryInfo(folder).EnumerateFiles("*", SearchOption.AllDirectories))
                 {
-                    foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
-                        new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose();
+                    // Windows neither opens such a file for writing nor deletes it.
+                    if (file.IsReadOnly)
+                        file.IsReadOnly = false;
 
-                    Directory.Move(folder, place);
-                    old = place;
+                    file.Open(FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose();
+                }
 
-                    return true;
-                }
-                catch (IOException) when (attempt < Attempts)
-                {
-                    Thread.Sleep(100);
-                }
-            }
+                Directory.Move(folder, place);
+            });
+            old = place;
+
+            return true;
         }
         catch (Exception exception) when (IsOfDisk(exception))
         {
             logger?.LogInformation("The extension in {Folder} is in use and is changed with a later start: {Reason}", Path.GetFileName(folder), exception.Message);
 
             return false;
+        }
+    }
+
+    // Another program or a virus scanner can look into a file for a moment, also into one that was just unpacked.
+    private static void RunWithRetries(Action action)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                action();
+
+                return;
+            }
+            catch (IOException) when (attempt < Attempts)
+            {
+                Thread.Sleep(100);
+            }
         }
     }
 
@@ -360,14 +383,9 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
 
         try
         {
-            if (!File.Exists(file))
-                return null;
-
-            using FileStream stream = File.OpenRead(file);
-
-            return ExtensionManifestReader.ReadAll(stream, environment.ProgramId).Values.First();
+            return File.Exists(file) ? ExtensionManifestReader.ReadForAny(file, environment.ProgramId) : null;
         }
-        catch (Exception exception) when (exception is InvalidDataException || IsOfDisk(exception))
+        catch (Exception exception) when (IsOfDisk(exception))
         {
             return null;
         }

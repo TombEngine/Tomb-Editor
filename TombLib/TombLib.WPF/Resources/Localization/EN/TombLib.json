@@ -344,7 +344,7 @@
         "InstallFailed": "The extension was not installed: {0}",
         "InstalledNew": "{0} {1} was installed. It stays turned off until you turn it on.",
         "InstalledUpdate": "{0} {1} was installed in place of the older version.",
-        "InstalledLater": "The installed version of {0} is in use. Version {1} replaces it at the next start.",
+        "InstalledLater": "Files of {0} are in use. Version {1} is installed at the next start.",
         "InstalledElsewhere": "{0} was installed. It has nothing for {1}; you can turn it on in the options of: {2}.",
         "Remove": "Remove...",
         "RemoveTitle": "Remove extension",

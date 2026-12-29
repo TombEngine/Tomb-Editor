@@ -87,6 +87,32 @@ public static class ExtensionManifestReader
     }
 
     /// <summary>
+    /// Reads the description file of an extension that is in the folder already. Each program reads it for itself, so a mistake that concerns one of them does not keep the extension from running in another.
+    /// </summary>
+    /// <param name="file">The full path of the file.</param>
+    /// <param name="ownProgramId">The name of the program that runs, in the file.</param>
+    /// <returns>What the file says to the first program that can use it, or <see langword="null"/> when none can.</returns>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">The file cannot be read.</exception>
+    internal static ExtensionManifest? ReadForAny(string file, string ownProgramId)
+    {
+        foreach (string program in s_programs.Prepend(ownProgramId))
+        {
+            try
+            {
+                if (Read(file, program) is { } manifest)
+                    return manifest;
+            }
+            catch (InvalidDataException)
+            {
+                // The page of the extensions in that program says what is wrong.
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// Gets the name of a program as the user knows it.
     /// </summary>
     /// <param name="programId">The name of the program in the file.</param>
