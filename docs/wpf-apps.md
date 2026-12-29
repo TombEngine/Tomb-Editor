@@ -47,7 +47,7 @@ that exposes its commands to an agent. `AddAgentToolController` registers what t
 live in that control and nowhere else.
 
 **Extensions.** Tomb Editor, WadTool, SoundTool and TombIDE start the extensions of the user before the main window is made (`ExtensionStartup`). `TombLib.Extensions` is what every extension builds
-against, `<Program>.Extensions` has what only one program gives, `TombLib.Extensions.Hosting` finds and runs them, and `TombLib.Workbench.Wpf.Hosting/Extensions` has the menu, the page and
+against, `TombLib.Extensions.Wpf` has the panels and windows of extensions, `<Program>.Extensions` has what only one program gives, `TombLib.Extensions.Hosting` finds and runs them, and `TombLib.Workbench.Wpf.Hosting/Extensions` has the menu, the page and
 the dialogs. A program adds its `ExtensionEnvironment`, its settings and its messages in one call of its composition (`AddSoundToolExtensions` is the shortest one). In SoundTool an
 extension reads the open catalog with what is not saved yet, hears of its changes, changes its sounds as one undo step (`SoundEdits`), and has commands in the menu of the list; the edits go through
 `MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In WadTool the changes of an edit are worked out beside the wad (`WadEditPlan`) and go into it as one step of `WadHistory`
@@ -118,7 +118,16 @@ extension can change its item as often as it likes. `ExtensionStatusBar.Attach` 
 settings of the program (`IExtensionSettings.HiddenStatusItems`). A bar that takes items has a `StatusBarPanel` with an `ExtensionStatusItemsView` in it. The panel gives each part its place and its room: the text in the
 middle gives way first unless it tells of a failure, then the items, which go behind their "..." button (`OverflowRow`), and the texts at the left last. `StatusBarArrangement` decides that without WPF. A text that gets shorter keeps
 its room for a moment and as long as a mouse button is down (`HeldWidth`), so that nothing moves with every number. In TombIDE only the bar of the shell has items, not the one of the studio.
-The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
+An extension can have panels and windows of its own (`TombLib.Extensions.Wpf`, the only library for extensions with types of WPF, and experimental), such as a panel with notes and to-dos of the open level that stays beside the work, or a
+window that shows a preview while the user sets up a generator. A panel is named while the extension registers (`IExtensionPanels.Add`), and `ExtensionPanels` gives it a command, so it has an item in a menu and can have a key.
+In Tomb Editor `ExtensionDock` docks it like the panels of the editor and the item is in the Window menu; in WadTool and SoundTool `ToolWindowPanels` shows it in a window beside the main window, with the item in the Extensions menu. TombIDE has only the windows.
+The layout of Tomb Editor names a panel only once it was shown. When its extension does not run, the panel is hidden and keeps its place, and its id in the layout ends with `#waiting` if it was shown, so it comes back with the extension; the panel of an extension that is not installed any more goes.
+The windows open through `DialogHost`. A dialog of an extension takes turns with the questions, and what the extension asks while it is open comes over it.
+The content is made with the code of the extension inside an `ExtensionContent`, when it is seen for the first time. What it throws while it is made, laid out or drawn stays there: a text with a button to try again takes its place. An exception in a click, a timer or after an `await`
+arrives at the handler of the program for unhandled exceptions, which asks `ExtensionFaults` first. `FaultOrigin` looks for the code nearest to where the exception was thrown: an extension is named and the program goes on, and a fault of the program is asked about as always, also when an extension had called it.
+After three faults in ten seconds the contents of the extension are taken out. An exception with only WPF on its stack is nobody's, so it is asked about too.
+While the focus is inside a content, `TombEditorKeyGate` leaves the keys without Ctrl and Alt, and those that select, copy and delete, to it. `ProgramResources` has the keys of the colors and distances that extensions can rely on; each of them must keep its key and its type in every theme.
+The public types of the six libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
 change means for the extensions that exist; the project file of `TombLib.Extensions` says which version it raises.
 
 **Data of extensions in a file.** An extension of Tomb Editor can keep data in the `.prj2` (`IOwnLevelData`, `ChangeOwnData`) and one of WadTool in the `.wad2` (`IOwnWadData`, `SetOwnData`), both as
