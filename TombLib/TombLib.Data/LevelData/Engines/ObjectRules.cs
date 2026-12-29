@@ -37,6 +37,9 @@ public sealed record ObjectRules
     /// <summary>Gets the moveables that do nothing until something sets them off, as the sources of the engine tell.</summary>
     public required SleepingMoveables SleepingMoveables { get; init; }
 
+    /// <summary>Gets the moveables that send out fire or smoke, and its sprites.</summary>
+    public required EmitterRules Emitters { get; init; }
+
     /// <summary>Gets a value indicating whether a static mesh has an OCB, which holds its flags (collision, glass, shatter) and its scale.</summary>
     public required bool HasStaticOcb { get; init; }
 
