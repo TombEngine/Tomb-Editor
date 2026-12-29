@@ -130,7 +130,7 @@ namespace WadTool.Features.Dialogs.Options
                 ThemePicker.SelectDefault();
 
             if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.Extensions))
-                Extensions?.Options.Show(new WadToolSettings().ExtensionOptions);
+                Extensions?.Options.ShowDefaults();
         }
 
         private async Task WriteAsync()

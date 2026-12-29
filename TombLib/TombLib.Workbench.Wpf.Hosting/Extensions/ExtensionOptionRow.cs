@@ -11,6 +11,7 @@ namespace TombLib.Workbench.Wpf.Extensions;
 public abstract class ExtensionOptionRow(ExtensionOption option) : ObservableObject
 {
     private SwitchOptionRow? _switch;
+    private object? _stored;
 
     /// <summary>Gets the option.</summary>
     public ExtensionOption Option => option;
@@ -29,6 +30,37 @@ public abstract class ExtensionOptionRow(ExtensionOption option) : ObservableObj
 
     /// <summary>Gets or sets the value that the row shows, in the type of the option.</summary>
     public abstract object Value { get; set; }
+
+    /// <summary>Gets a value indicating whether the row shows another value than the stored one.</summary>
+    public bool IsChanged => !Value.Equals(_stored);
+
+    /// <summary>
+    /// Shows the stored value, unless the user has changed the one that the row shows.
+    /// </summary>
+    /// <param name="value">The value.</param>
+    public void ShowStored(object value)
+    {
+        if (IsChanged)
+        {
+            _stored = value;
+        }
+        else
+        {
+            Value = value;
+            KeepAsStored();
+        }
+    }
+
+    /// <summary>Shows the default, which is a change of the user also when the row has shown it before: the settings can hold another value by now.</summary>
+    public void ShowDefault()
+    {
+        Value = ExtensionOptionValues.GetDefault(option);
+        _stored = null;
+    }
+
+    /// <summary>Takes the value that the row shows for the stored one. A row can write the same value in another way.</summary>
+    protected void KeepAsStored()
+        => _stored = Value;
 
     /// <summary>
     /// Makes the row of an option.
@@ -49,6 +81,7 @@ public abstract class ExtensionOptionRow(ExtensionOption option) : ObservableObj
         };
 
         row.Value = ExtensionOptionValues.GetDefault(option);
+        row.KeepAsStored();
 
         return row;
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using TombEditor.Settings;
 using TombLib.Extensions.Hosting;
@@ -36,4 +37,13 @@ public sealed class EditorExtensionSettings : IExtensionSettings
     /// <inheritdoc />
     public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
         => _settings.SetAsync(ExtensionSettings.TurnedOn, ids);
+
+    /// <inheritdoc />
+    public async Task ChangeOptionsAsync(Func<IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>> change)
+    {
+        SettingsWriteResult result = await _settings.SetAsync(ExtensionSettings.Options, change(Options));
+
+        if (!result.Succeeded)
+            throw new IOException(result.Reason);
+    }
 }

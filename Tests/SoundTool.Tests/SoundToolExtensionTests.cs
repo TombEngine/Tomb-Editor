@@ -399,6 +399,22 @@ public class SoundToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void OptionsThatAnExtensionSets_AreInTheSettingsAtOnce()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            IExtensionSettings settings = host.Provider.GetRequiredService<IExtensionSettings>();
+            int told = 0;
+            settings.OptionsChanged += () => told++;
+
+            settings.ChangeOptionsAsync(static stored => new Dictionary<string, string>(stored) { ["test.Hello/Loud"] = "True" }).GetAwaiter().GetResult();
+
+            Assert.AreEqual((1, "True"), (told, host.Settings.Current.ExtensionOptions["test.Hello/Loud"]));
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void AnExtensionThatFailsToStartIsTurnedOffAndNamed_AndTheSwitchStartsNone()
         => StaUiThread.Run(static () =>
         {

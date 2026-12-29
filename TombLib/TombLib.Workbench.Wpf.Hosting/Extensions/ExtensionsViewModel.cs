@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -22,8 +23,12 @@ namespace TombLib.Workbench.Wpf.Extensions;
 public sealed partial class ExtensionsViewModel : ObservableObject
 {
     private readonly ExtensionHost _host;
+    private readonly IExtensionSettings _settings;
+    private readonly IUiDispatcher? _dispatcher;
     private readonly ILocalizationService _text;
     private readonly ExtensionLinkTexts _linkTexts;
+
+    private bool _isFollowing;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
@@ -34,10 +39,14 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// </summary>
     /// <param name="host">The extensions of the program.</param>
     /// <param name="program">Names the program in the texts of the page.</param>
+    /// <param name="settings">Keeps the options of the extensions, which an extension can change while the page is shown.</param>
+    /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to show such a change at once.</param>
     /// <param name="text">An instance of the language service for the page alone, because the page sets its keys, or <see langword="null"/> for a new one.</param>
-    public ExtensionsViewModel(ExtensionHost host, ExtensionProgram program, ILocalizationService? text = null)
+    public ExtensionsViewModel(ExtensionHost host, ExtensionProgram program, IExtensionSettings settings, IUiDispatcher? dispatcher = null, ILocalizationService? text = null)
     {
         _host = host;
+        _settings = settings;
+        _dispatcher = dispatcher;
         _text = (text ?? new LocalizationService()).WithKeysFor(this);
         _linkTexts = new ExtensionLinkTexts(_text, program.Name);
 
@@ -69,6 +78,24 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <summary>Gets a value indicating whether other extensions would start than those that run, so the program has to start again.</summary>
     public bool NeedsRestart
         => Items.Any(item => item.WillStart != _host.Running.Any(running => running.Manifest.Id == item.Id));
+
+    /// <summary>Shows the options as they are now, and follows the extensions that change them until <see cref="EndFollow"/>. It is called when the page comes into view.</summary>
+    public void BeginFollow()
+    {
+        if (!_isFollowing)
+            _settings.OptionsChanged += HandleOptionsChanged;
+
+        _isFollowing = true;
+        Options.Show(_settings.Options);
+        Options.LoadEntries();
+    }
+
+    /// <summary>Follows the extensions no longer. It is called when the page goes out of view.</summary>
+    public void EndFollow()
+    {
+        _settings.OptionsChanged -= HandleOptionsChanged;
+        _isFollowing = false;
+    }
 
     /// <summary>
     /// Gets what a search in the options finds the page by: its label, the extensions and the titles of their options.
@@ -109,6 +136,21 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     {
         if (_host.LogFile is { } file)
             Open(file, "OpenLogFailed");
+    }
+
+    // The settings can tell it in the middle of a write and on any thread.
+    private void HandleOptionsChanged()
+    {
+        if (_dispatcher is null)
+            ShowOptions();
+        else
+            _dispatcher.Post(ShowOptions);
+
+        void ShowOptions()
+        {
+            if (_isFollowing)
+                Options.Show(_settings.Options);
+        }
     }
 
     private void Open(string path, string failure, Action? prepare = null)

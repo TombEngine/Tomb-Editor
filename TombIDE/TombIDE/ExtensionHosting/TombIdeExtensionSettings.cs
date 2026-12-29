@@ -2,8 +2,10 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Settings;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Wpf.Extensions;
 
@@ -18,6 +20,9 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private static readonly IReadOnlyDictionary<string, string> s_noOptions = new Dictionary<string, string>();
+
+	// One change after the other, so the settings that are kept are always the newest.
+	private readonly SemaphoreSlim _turn = new(1, 1);
 
 	private volatile IdeSettings? _current;
 
@@ -39,12 +44,19 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 	{
 		try
 		{
-			_current = await settings.UpdateAsync(current => current with { ExtensionsTurnedOn = ids }).ConfigureAwait(false);
+			await UpdateAsync(current => current with { ExtensionsTurnedOn = ids }).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "The choice of the extensions could not be saved.");
 		}
+	}
+
+	/// <inheritdoc/>
+	public async Task ChangeOptionsAsync(Func<IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>> change)
+	{
+		await UpdateAsync(current => current with { ExtensionOptions = change(current.ExtensionOptions ?? s_noOptions) }).ConfigureAwait(false);
+		OptionsChanged?.Invoke();
 	}
 
 	/// <summary>
@@ -59,9 +71,28 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 		// The page belongs to the UI thread and the change runs on another one, so the page is read before.
 		IdeSettings stored = await settings.LoadAsync().ConfigureAwait(true);
 		IReadOnlyList<string> turnedOn = page.GetTurnedOn(stored.ExtensionsTurnedOn ?? []);
-		IReadOnlyDictionary<string, string> options = page.Options.Collect(stored.ExtensionOptions ?? s_noOptions);
+		IReadOnlyList<(string, ExtensionOption, object)> options = page.Options.GetChanges();
 
-		_current = await settings.UpdateAsync(current => current with { ExtensionsTurnedOn = turnedOn, ExtensionOptions = options }).ConfigureAwait(false);
+		await UpdateAsync(current => current with
+		{
+			ExtensionsTurnedOn = turnedOn,
+			ExtensionOptions = ExtensionOptionValues.Write(current.ExtensionOptions ?? s_noOptions, options)
+		}).ConfigureAwait(false);
+
 		OptionsChanged?.Invoke();
+	}
+
+	private async Task UpdateAsync(Func<IdeSettings, IdeSettings> change)
+	{
+		await _turn.WaitAsync().ConfigureAwait(false);
+
+		try
+		{
+			_current = await settings.UpdateAsync(change).ConfigureAwait(false);
+		}
+		finally
+		{
+			_turn.Release();
+		}
 	}
 }

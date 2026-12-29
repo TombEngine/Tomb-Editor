@@ -539,6 +539,60 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AnOpenPageFollowsAnExtensionThatSetsItsOptions_AndKeepsWhatTheUserHasNotApplied()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                public sealed class Entry(IExtensionOptions options) : IExtension
+                {
+                    private static readonly TextOption s_folder = new("folder", "Folder");
+                    private static readonly TextOption s_name = new("name", "Name");
+
+                    public void Register(IExtensionRegistration registration)
+                    {
+                        registration.Add(s_folder);
+                        registration.Add(s_name);
+                        registration.Add(new ExtensionCommand("Set", "Set", _ => Task.Run(() => options.SetAsync([OptionValue.Create(s_folder, "Of the extension"), OptionValue.Create(s_name, "Of the extension")]))));
+                    }
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            string id = folder.AddForBothEditors("Remembers", SuiteUserData.WadTool, Code);
+            using WadToolTestHost host = Create(folder, id);
+            using var themes = ThemingTestHost.Create();
+            ExtensionsViewModel page = ActivatorUtilities.CreateInstance<ExtensionsViewModel>(host.Provider);
+            var options = new OptionsWindowViewModel(host.Session, localizationService: new LocalizationService(), themes: themes, extensions: page);
+            ExtensionOptionRow[] rows = [.. page.Options.Groups.Single().Rows];
+
+            page.BeginFollow();
+            rows[1].Value = "Of the user";
+            Run();
+            Assert.AreEqual(("Of the extension", "Of the user"), (rows[0].Value, rows[1].Value));
+
+            options.ApplyCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+            Assert.AreEqual(("Of the extension", "Of the user"), (host.Session.Store.Current.ExtensionOptions[id + "/folder"], host.Session.Store.Current.ExtensionOptions[id + "/name"]));
+
+            Run();
+            Assert.AreEqual("Of the extension", rows[1].Value, "The user has applied the page, so nothing of it is open.");
+
+            page.EndFollow();
+            options.OnClosed();
+
+            void Run()
+            {
+                Task run = host.Host.RunAsync(new CommandRunRequest("extension.test.remembers.set"));
+
+                do
+                    Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Background);
+                while (!run.IsCompleted);
+
+                Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Background);
+            }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void EachExtensionIsASectionOfThePage_WithItsSwitchInTheHeadingAndItsOptionsInside()
         => StaUiThread.Run(static () =>
         {

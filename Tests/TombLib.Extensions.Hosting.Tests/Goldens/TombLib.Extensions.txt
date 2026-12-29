@@ -175,6 +175,8 @@ public interface TombLib.Extensions.IExtensionMessages
 public interface TombLib.Extensions.IExtensionOptions
     event Func<OptionsNotice, Task> Changed
     T Get<T>(ExtensionOption<T> option)
+    Task<OptionsOutcome> SetAsync(IReadOnlyList<OptionValue> values)
+    Task<OptionsOutcome> SetAsync<T>(ExtensionOption<T> option, T value)
 
 public interface TombLib.Extensions.IExtensionRegistration
     void Add(ExtensionCommand command)
@@ -246,9 +248,18 @@ public sealed record TombLib.Extensions.OptionSection
     public bool IsFolded { get; init; }
     public string Title { get; init; }
 
+public sealed class TombLib.Extensions.OptionValue
+    public static OptionValue Create<T>(ExtensionOption<T> option, T value)
+    public ExtensionOption Option { get; }
+    public object Value { get; }
+
 public sealed record TombLib.Extensions.OptionsNotice
     public OptionsNotice(IReadOnlyList<string> Names)
+    public bool IsOwn { get; init; }
     public IReadOnlyList<string> Names { get; init; }
+
+public sealed record TombLib.Extensions.OptionsOutcome : Outcome
+    public OptionsOutcome(OutcomeKind Kind)
 
 public abstract record TombLib.Extensions.Outcome
     protected Outcome(OutcomeKind Kind)

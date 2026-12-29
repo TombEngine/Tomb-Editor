@@ -14,6 +14,7 @@ public partial class ExtensionsView : UserControl
     {
         InitializeComponent();
 
-        Loaded += (_, _) => (DataContext as ExtensionsViewModel)?.Options.LoadEntries();
+        Loaded += (_, _) => (DataContext as ExtensionsViewModel)?.BeginFollow();
+        Unloaded += (_, _) => (DataContext as ExtensionsViewModel)?.EndFollow();
     }
 }

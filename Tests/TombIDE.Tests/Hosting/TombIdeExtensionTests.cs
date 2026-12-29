@@ -294,6 +294,23 @@ public class TombIdeExtensionTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void OptionsThatExtensionsSetAtTheSameTime_AreAllSaved_AndNoneWhenTheFileIsInUse() => WpfTestHost.Run(() =>
+	{
+		using var folder = new ExtensionFolder();
+		using var ide = new Ide(folder);
+		IExtensionSettings settings = ide.Get<IExtensionSettings>();
+
+		WpfTestHost.Await(Task.WhenAll(Enumerable.Range(0, 20).Select(number => settings.ChangeOptionsAsync(stored => new Dictionary<string, string>(stored) { ["test.Hello/" + number] = "True" }))));
+		Assert.AreEqual(20, ide.Saved.ExtensionOptions!.Count);
+		Assert.AreEqual(20, settings.Options.Count);
+
+		ide.Store.Refuses = true;
+		Assert.ThrowsException<IOException>(() => WpfTestHost.Await(settings.ChangeOptionsAsync(static _ => new Dictionary<string, string>())));
+		Assert.AreEqual(20, settings.Options.Count);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void TheKeysAreInTheShortcutTable_AndAKeyOfTheShellIsNotTaken() => WpfTestHost.Run(() =>
 	{
 		using var folder = new ExtensionFolder();

@@ -24,4 +24,13 @@ public interface IExtensionSettings
     /// <param name="ids">The ids.</param>
     /// <returns>A task that ends when they are stored.</returns>
     Task SetTurnedOnAsync(IReadOnlyList<string> ids);
+
+    /// <summary>
+    /// Changes <see cref="Options"/>. It is called on the UI thread.
+    /// </summary>
+    /// <param name="change">Makes the new values from the ones that are stored now. It can run more than once and on any thread.</param>
+    /// <returns>A task that ends when <see cref="Options"/> has the new values.</returns>
+    /// <exception cref="System.IO.IOException">The settings cannot be written now. The values are as before.</exception>
+    /// <exception cref="UnauthorizedAccessException">The settings cannot be written. The values are as before.</exception>
+    Task ChangeOptionsAsync(Func<IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>> change);
 }

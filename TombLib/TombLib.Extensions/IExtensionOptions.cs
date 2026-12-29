@@ -5,9 +5,13 @@ using System.Threading.Tasks;
 namespace TombLib.Extensions;
 
 /// <summary>
-/// Reads the options of the extension, and tells when the user has changed one.
+/// Reads and sets the options of the extension, and tells when one has changed.
 /// Only the program implements it, and a later version can add members.
 /// </summary>
+/// <remarks>
+/// Each program keeps its own values. An extension that wants one of them to be the same in several programs keeps it in a file of its own in <see cref="IExtensionFiles.DataFolder"/>, which is the same folder in every
+/// program: it writes the file when <see cref="Changed"/> comes and <see cref="OptionsNotice.IsOwn"/> is not set, watches it with a <see cref="System.IO.FileSystemWatcher"/>, and sets the option when the file changes.
+/// </remarks>
 /// <example>
 /// A backup that runs in an interval which the user can change at any time:
 /// <code>
@@ -27,7 +31,7 @@ namespace TombLib.Extensions;
 public interface IExtensionOptions
 {
     /// <summary>
-    /// Raised on the UI thread after the user has changed options of this extension, once for all that changed together. <see cref="Get{T}"/> gives the new values then. The options of other extensions do
+    /// Raised on the UI thread after options of this extension have changed, by the user or by the extension itself (<see cref="OptionsNotice.IsOwn"/>), once for all that changed together. <see cref="Get{T}"/> gives the new values then. The options of other extensions do
     /// not raise it.
     /// </summary>
     event Func<OptionsNotice, Task> Changed;
@@ -39,10 +43,41 @@ public interface IExtensionOptions
     /// <param name="option">The option, which the extension has registered.</param>
     /// <returns>The value of the user, or the default.</returns>
     T Get<T>(ExtensionOption<T> option);
+
+    /// <summary>
+    /// Sets the value of an option. The program saves it as if the user had set it.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="option">The option, which the extension has registered.</param>
+    /// <param name="value">The value.</param>
+    /// <returns><see cref="OutcomeKind.Done"/>, <see cref="OutcomeKind.Unchanged"/> when the option has the value already, or <see cref="OutcomeKind.Refused"/> when the settings cannot be saved.</returns>
+    /// <exception cref="ArgumentException">The option cannot have the value.</exception>
+    Task<OptionsOutcome> SetAsync<T>(ExtensionOption<T> option, T value);
+
+    /// <summary>
+    /// Sets the values of several options together, so <see cref="Changed"/> comes once. It can be called on any thread.
+    /// </summary>
+    /// <param name="values">The options with their values.</param>
+    /// <returns><see cref="OutcomeKind.Done"/>, <see cref="OutcomeKind.Unchanged"/> when the options have the values already, or <see cref="OutcomeKind.Refused"/> when the settings cannot be saved. Then none is set.</returns>
+    /// <remarks>
+    /// The page of the options shows the new values when it is open. A value that the user has changed there and not applied stays, and counts when the user applies it.
+    /// </remarks>
+    /// <exception cref="ArgumentException">An option cannot have its value. None is set.</exception>
+    Task<OptionsOutcome> SetAsync(IReadOnlyList<OptionValue> values);
 }
 
 /// <summary>
-/// Tells that the user has changed options.
+/// Tells that options have changed.
 /// </summary>
 /// <param name="Names">The names of the options that changed (<see cref="ExtensionOption.Name"/>).</param>
-public sealed record OptionsNotice(IReadOnlyList<string> Names);
+public sealed record OptionsNotice(IReadOnlyList<string> Names)
+{
+    /// <summary>Gets a value indicating whether the extension has set all of them itself (<see cref="IExtensionOptions.SetAsync(IReadOnlyList{OptionValue})"/>).</summary>
+    public bool IsOwn { get; init; }
+}
+
+/// <summary>
+/// What became of options that an extension has set.
+/// </summary>
+/// <param name="Kind">How it ended.</param>
+public sealed record OptionsOutcome(OutcomeKind Kind) : Outcome(Kind);

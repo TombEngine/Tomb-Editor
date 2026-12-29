@@ -96,7 +96,7 @@ public partial class OptionsViewModel : DialogViewModel
 
         if (SelectedPageIndex == ExtensionsPageIndex)
         {
-            Extensions?.Options.Show(defaults.ExtensionOptions);
+            Extensions?.Options.ShowDefaults();
 
             return;
         }

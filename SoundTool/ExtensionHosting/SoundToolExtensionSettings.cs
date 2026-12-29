@@ -41,4 +41,13 @@ public sealed class SoundToolExtensionSettings : IExtensionSettings
 
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    /// <remarks>Values that cannot be written count until the program ends, as every setting of it.</remarks>
+    public Task ChangeOptionsAsync(Func<IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>> change)
+    {
+        _settings.Update(current => current with { ExtensionOptions = change(current.ExtensionOptions) });
+
+        return Task.CompletedTask;
+    }
 }

@@ -87,11 +87,11 @@ namespace TombEditor.Features.Dialogs.Options
             FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
 
             BuildSchema();
-            ReadSettingsIntoItems(_settings.GetValue);
+            ReadSettings();
             SelectedTab = Tabs.FirstOrDefault();
 
             // Keeps the displayed values in sync when the settings change from outside (Apply, other windows).
-            messages.For(this).On<SettingsAppliedMessage>(static (window, _) => window.ReadSettingsIntoItems(window._settings.GetValue));
+            messages.For(this).On<SettingsAppliedMessage>(static (window, _) => window.ReadSettings());
         }
 
         /// <summary>Stops listening for configuration changes made elsewhere while the dialog is open, and shows the stored theme again when the window closes without a commit.</summary>
@@ -155,6 +155,9 @@ namespace TombEditor.Features.Dialogs.Options
             if (SelectedTab.AllItems.Any(i => i.Kind == OptionKind.ThemePicker))
                 ThemePicker.SelectDefault();
 
+            if (SelectedTab.AllItems.Any(static item => item.Kind == OptionKind.Extensions))
+                Extensions.Options.ShowDefaults();
+
             ReadSettingsIntoItems(static descriptor => descriptor.DefaultValue, SelectedTab);
         }
 
@@ -183,12 +186,15 @@ namespace TombEditor.Features.Dialogs.Options
             return ColorText.TryParse(value as string, out Vector4 color) || ColorText.TryParse(setting.DefaultValue as string, out color) ? color : Vector4.Zero;
         }
 
+        private void ReadSettings()
+        {
+            ReadSettingsIntoItems(_settings.GetValue);
+            Extensions.Options.Show(_settings.Get(ExtensionSettings.Options));
+        }
+
         private void ReadSettingsIntoItems(Func<SettingDescriptor, object?> read, OptionTab? onlyTab = null)
         {
             var items = (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems));
-
-            if (items.Any(static item => item.Kind == OptionKind.Extensions) && read(ExtensionSettings.Options) is IReadOnlyDictionary<string, string> extensionOptions)
-                Extensions.Options.Show(extensionOptions);
 
             foreach (var item in items)
             {

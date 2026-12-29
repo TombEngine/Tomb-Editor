@@ -92,6 +92,9 @@ file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the me
 `IExtensionLog` writes to the log of the program. The column of the logger holds `Extension <id>`, which `ExtensionLogs` sets, so an extension cannot write in the name of another part. A failure that the program notices
 (the start, a notice, a command) goes through `ExtensionLog.Fail` and has the same stamp; the page of the extensions then shows a button to the log beside the extension. More than 200 entries in 10 seconds are left out, and the log
 says how many.
+An extension sets its own options with `IExtensionOptions.SetAsync`, and the program saves them in its settings (`IExtensionSettings.ChangeOptionsAsync`). An open page of the options follows (`ExtensionsViewModel.BeginFollow`): each row knows
+the stored value, so only what the user has changed there stays, and OK and Apply write only that. An option that several programs have in common is the matter of the extension, which has one data folder for all programs: the
+remarks of `IExtensionOptions` say how, and `ExtensionOptionSetTests` does it with two programs.
 `ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so
 a program with this call shuts down in `ExtensionStartup` and not by its `ShutdownMode`. Extensions start with the context of the UI thread in all programs, so an `await` in them goes on there. Whoever calls a method of an extension that returns a task on the UI thread does so with `CallWithNormalPriority`; otherwise its awaits come back with the priority of the caller, and the wait at the end does not let them through.
 The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a

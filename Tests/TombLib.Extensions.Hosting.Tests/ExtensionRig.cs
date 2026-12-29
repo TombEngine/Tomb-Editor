@@ -11,9 +11,9 @@ internal sealed class ExtensionRig : IDisposable
 {
     private readonly ServiceProvider _program;
 
-    public ExtensionRig(string? language = "en")
+    public ExtensionRig(string? language = "en", string? dataFolder = null)
     {
-        Environment = new(ExtensionFolder.Program, "Test Program", Extensions.Path, Path.Combine(Extensions.Path, "Data"), () => language);
+        Environment = new(ExtensionFolder.Program, "Test Program", Extensions.Path, dataFolder ?? Path.Combine(Extensions.Path, "Data"), () => language);
 
         _program = new ServiceCollection()
             .AddSingleton(Environment)
@@ -92,6 +92,19 @@ internal sealed class ExtensionRig : IDisposable
         public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
         {
             TurnedOn = ids;
+
+            return Task.CompletedTask;
+        }
+
+        /// <summary>Gets or sets what keeps the options from being written.</summary>
+        public Exception? Failure { get; set; }
+
+        public Task ChangeOptionsAsync(Func<IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>> change)
+        {
+            if (Failure is not null)
+                return Task.FromException(Failure);
+
+            Options = change(Options);
 
             return Task.CompletedTask;
         }
