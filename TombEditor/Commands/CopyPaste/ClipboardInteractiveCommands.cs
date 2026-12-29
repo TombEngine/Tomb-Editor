@@ -103,6 +103,8 @@ internal sealed class ClipboardInteractiveCommands(
                     }
                     else if (obj is ISpatial)
                         modes.SetAction(new EditorActionPlace(false, (_, _) => level.MakeObject(data)));
+                    else if (obj is null)
+                        LevelClipboard.TellNoObject(notifications);
                     else
                     {
                         notifications.NotifyOrClear("Clipboard level data is invalid. Nothing was pasted.", PopupType.Warning);

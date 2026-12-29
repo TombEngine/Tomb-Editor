@@ -235,8 +235,41 @@ public sealed class GizmoRendererTests
         Assert.AreEqual(0.0f, gizmo.Roll, 0.0001f);
     }
 
+    [TestMethod]
+    [DataRow(60.0f, false, DisplayName = "On the side")]
+    [DataRow(128.0f, true, DisplayName = "Past the tip of the arrow, with a line to the side")]
+    public void TheHandleOfASideIsDrawnWhereItIsPicked_AndLightsUp(float side, bool isOffTheSide)
+    {
+        using var device = CreateDevice();
+        using var renderer = new GizmoRenderer(device);
+        using var surface = new OffscreenSurface(device, 401, 401, antialias: false);
+        var gizmo = new AxisGizmo { Box = new Vector3(side * 2.0f) };
+        var projection = Matrix4x4.CreateScale(0.005f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
+
+        // The side that looks along -X, where there is no arrow.
+        int handle = (int)MathF.Round(gizmo.GetPublicState().Box!.Value.GetHandle(1).X);
+
+        uint Pixel(int x, int y)
+        {
+            var pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, gizmo.GetPublicState(), projection));
+            return BitConverter.ToUInt32(pixels, ((200 - y) * 401 + 200 + x) * 4);
+        }
+
+        Assert.AreEqual(isOffTheSide, handle != -side);
+        Assert.AreEqual(0xFFFF0000u, Pixel(handle, 3));
+        Assert.AreEqual(isOffTheSide ? 0xFFFF0000u : 0u, Pixel(handle + 8, 0), "The line goes from the side to the handle.");
+        Assert.AreEqual(0u, Pixel(handle - 8, 0));
+
+        var hit = gizmo.DoPicking(new Ray(new Vector3(handle, 3, -200), Vector3.UnitZ));
+        Assert.IsNotNull(hit);
+        gizmo.GizmoUpdateHoverEffect(hit);
+        Assert.AreEqual(0xFFFF9999u, Pixel(handle, 3));
+        AssertNoValidationErrors(device);
+    }
+
     private sealed class AxisGizmo : BaseGizmo
     {
+        public Vector3? Box { get; init; }
         public Vector3 Location { get; private set; }
         public bool Vertical { get; init; }
         public GizmoOrientation Direction { get; init; }
@@ -247,6 +280,7 @@ public sealed class GizmoRendererTests
 
         protected override Vector3 Position => Location;
         protected override Vector3 Scale => new(WidthFactor, 1, 1);
+        protected override Vector3? BoxSize => Box;
         protected override float RotationX => Tilt;
         protected override float RotationY => 0.0f;
         protected override float RotationZ => Roll;

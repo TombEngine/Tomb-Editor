@@ -23,7 +23,7 @@
         ColumnDefinitions="Auto,*,*,*">
         <Label Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Content="{tombLib:Localize Translation}" />
         <Label Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Content="{tombLib:Localize Rotation}" />
-        <Label Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Content="{tombLib:Localize Scale}" />
+        <Label Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Content="{Binding ScaleLabel}" />
         <DockPanel Grid.Row="0" Grid.Column="1">
             <TextBlock Margin="0,0,4,0" VerticalAlignment="Center" DockPanel.Dock="Left" FontWeight="Bold" Text="X" />
             <controls:NumericUpDown
@@ -92,11 +92,11 @@
             <controls:NumericUpDown
             DecimalPlaces="2"
             FormatString="F2"
-            Increment="0.1"
+            Increment="{Binding ScaleIncrement}"
             IsEnabled="{Binding IsScaleEnabled}"
-            LargeIncrement="1"
-            Maximum="2147483647"
-            Minimum="0"
+            LargeIncrement="{Binding ScaleLargeIncrement}"
+            Maximum="{Binding ScaleMaximum}"
+            Minimum="{Binding ScaleMinimum}"
             Value="{Binding ScaleX, Mode=TwoWay}" />
         </DockPanel>
         <DockPanel Grid.Row="2" Grid.Column="2">
@@ -104,16 +104,24 @@
             <controls:NumericUpDown
             DecimalPlaces="2"
             FormatString="F2"
-            IsEnabled="False"
-            Value="{Binding ScaleY, Mode=OneWay}" />
+            Increment="{Binding ScaleIncrement}"
+            IsEnabled="{Binding HasSize}"
+            LargeIncrement="{Binding ScaleLargeIncrement}"
+            Maximum="{Binding ScaleMaximum}"
+            Minimum="{Binding ScaleMinimum}"
+            Value="{Binding ScaleY, Mode=TwoWay}" />
         </DockPanel>
         <DockPanel Grid.Row="2" Grid.Column="3">
             <TextBlock Margin="0,0,4,0" VerticalAlignment="Center" DockPanel.Dock="Left" FontWeight="Bold" Text="Z" />
             <controls:NumericUpDown
             DecimalPlaces="2"
             FormatString="F2"
-            IsEnabled="False"
-            Value="{Binding ScaleZ, Mode=OneWay}" />
+            Increment="{Binding ScaleIncrement}"
+            IsEnabled="{Binding HasSize}"
+            LargeIncrement="{Binding ScaleLargeIncrement}"
+            Maximum="{Binding ScaleMaximum}"
+            Minimum="{Binding ScaleMinimum}"
+            Value="{Binding ScaleZ, Mode=TwoWay}" />
         </DockPanel>
 
         <spaced:SpacedStackPanel

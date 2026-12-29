@@ -88,6 +88,7 @@ public sealed class LevelViewportTests
         WithViewport((rig, panel, _) =>
         {
             Workspace workspace = rig.Workspace;
+            workspace.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
             workspace.Settings.SetAsync(ViewportSettings.UseSpritesForServiceObjects, useSprites).Wait();
             var room = workspace.Room;
             var volume = new BoxVolumeInstance { Position = room.GetLocalCenter() };
@@ -115,6 +116,12 @@ public sealed class LevelViewportTests
             SampleCamera(panel);
             ClickCenter(panel);
             Assert.IsNull(workspace.Selection.Object);
+
+            // The game has no volumes, so this one can only be deleted.
+            workspace.Level.Settings.GameVersion = TRVersion.Game.TR4;
+            SampleCamera(panel);
+            ClickCenter(panel);
+            Assert.AreSame(volume, workspace.Selection.Object);
         });
     }
 
