@@ -86,6 +86,10 @@ Tomb Editor - new features:
  * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
  * Added a toolbar button that points the arrows of the gizmo along the selected object as it is turned, instead of along the grid.
  * Added a line beside the gizmo that tells how far a drag has moved, turned or scaled the object.
+ * Changed the resizing of box volumes: each side has its own handle and follows the mouse, while the opposite side stays. Hold Alt to move both sides.
+ * Added the size of box volumes to the "Transform edit" window.
+ * Changed the sides of box volumes in the 3D view to slightly different shades, so their shape is easier to see.
+ * Volumes can no longer be pasted into levels whose game has none. The icons of volumes that such a level already has are always shown, so they can be deleted.
  * Added the time of a camera above it while it is dragged on the Flyby Timeline.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
  * Added TRNG Community Edition as a game version.
@@ -94,6 +98,8 @@ Tomb Editor - new features:
  * Added "Check for updates" to the Help menu.
 
 Tomb Editor - changes and improvements:
+ * Improved building and opening large levels: building is much faster, opening is faster, and the built level is the same.
+ * Improved memory use: a closed level leaves the memory soon after another one is opened.
  * Improved lighting of large rooms: it is faster, and an edit only calculates the lights that it can reach.
  * Improved the node editor: copy and paste between volume and global events, Ctrl+mouse wheel zoom, and nodes stay on the canvas.
  * Improved the toolbar: the button for fly mode stays pressed while fly mode is on.

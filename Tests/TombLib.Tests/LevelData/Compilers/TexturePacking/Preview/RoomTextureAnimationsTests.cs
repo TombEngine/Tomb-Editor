@@ -3,6 +3,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.TexturePacking.Preview;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
@@ -35,6 +36,28 @@ public sealed class RoomTextureAnimationsTests
     [DataRow(TRVersion.Game.TombEngine, AnimatedTextureAnimationType.UVRotate)]
     public void EveryFaceShowsTheFrameThatItIsPaintedWithFirst(TRVersion.Game version, AnimatedTextureAnimationType type)
     {
+        AssertEveryFaceShowsItsFrameFirst(version, type, static level => GetFrame(level, 1));
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TRNG)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void EveryFaceShowsThePartThatItIsPaintedWithFirst(TRVersion.Game version)
+    {
+        AssertEveryFaceShowsItsFrameFirst(version, AnimatedTextureAnimationType.Frames, static level =>
+        {
+            TextureArea frame = GetFrame(level, 1);
+            var part = new Rectangle2(FrameSize + 8.0f, 16.0f, FrameSize + 40.0f, 32.0f);
+
+            return frame with { TexCoord0 = part.TopLeft, TexCoord1 = part.TopRight, TexCoord2 = part.BottomRight, TexCoord3 = part.BottomLeft, ParentArea = frame.GetRect() };
+        });
+    }
+
+    // Paints all faces of a room with a texture of the second frame at every turn, mirrored too.
+    private static void AssertEveryFaceShowsItsFrameFirst(TRVersion.Game version, AnimatedTextureAnimationType type, Func<Level, TextureArea> getTexture)
+    {
         bool scrolls = type != AnimatedTextureAnimationType.Frames;
 
         for (int turn = 0; turn < 4; turn++)
@@ -43,7 +66,7 @@ public sealed class RoomTextureAnimationsTests
             {
                 Level level = CreateLevel(version, type);
                 Room room = level.Rooms[0];
-                int painted = Paint(room, GetFrame(level, 1), turn, mirrored);
+                int painted = Paint(room, getTexture(level), turn, mirrored);
                 IReadOnlyList<AnimatedRoomFace> faces = new RoomTextureAnimations(level.Settings).Find(room);
 
                 Assert.AreEqual(painted, faces.Count, $"Turn {turn}, mirrored {mirrored}: all faces are animated.");
@@ -86,10 +109,13 @@ public sealed class RoomTextureAnimationsTests
         Room room = level.Rooms[0];
         var area = new RectangleInt2(1, 1, 2, 2);
 
+        // As the texture map gives it, from the lower left corner on.
+        TextureArea whole = TextureAreas.FromRectangle(level.Settings.Textures[0], GetFrame(level, 0).GetRect(), 0, false, BlendMode.Normal, false);
+
         for (int x = area.X0; x <= area.X1; x++)
         {
             for (int z = area.Y0; z <= area.Y1; z++)
-                room.Sectors[x, z].SetFaceTexture(SectorFace.Floor, TextureSpan.ForSector(GetFrame(level, 0), area, new VectorInt2(x, z)));
+                room.Sectors[x, z].SetFaceTexture(SectorFace.Floor, TextureSpan.ForSector(whole, area, new VectorInt2(x, z)));
         }
 
         room.BuildGeometry();
@@ -100,11 +126,66 @@ public sealed class RoomTextureAnimationsTests
 
         foreach (AnimatedRoomFace face in faces)
         {
-            Vector2 still = room.Drawn.TextureCoordinates[face.FirstVertex];
-            Vector2 last = face.Animation.Frames[2].GetTexCoord(face.Corners[0]);
+            for (int i = 0; i < face.Corners.Count; i++)
+            {
+                Vector2 still = room.Drawn.TextureCoordinates[face.FirstVertex + i];
+                Vector2 last = face.Animation.Frames[2].GetTexCoord(face.Corners[i]);
 
-            Assert.IsTrue(Vector2.Distance(still + new Vector2(2 * FrameSize, 0.0f), last) < 0.01f, $"{last} is not two frames behind {still}.");
+                Assert.IsTrue(Vector2.Distance(still + new Vector2(2 * FrameSize, 0.0f), last) < 0.01f, $"{last} is not two frames behind {still}.");
+            }
         }
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AWallThatBecameATriangleKeepsItsAnimation(TRVersion.Game version)
+    {
+        Level level = CreateLevel(version, AnimatedTextureAnimationType.Frames);
+        Room room = level.Rooms[0];
+
+        // The fourth corner lies outside of the other three, in another cell of the index.
+        TextureArea frame = GetFrame(level, 0);
+        frame.TexCoord0 = new(100.0f, 0.0f);
+        frame.TexCoord1 = new(160.0f, 0.0f);
+        frame.TexCoord2 = new(160.0f, FrameSize);
+        frame.TexCoord3 = new(80.0f, FrameSize);
+
+        level.Settings.AnimatedTextureSets[0].Frames =
+        [
+            .. Enumerable.Range(0, FrameCount).Select(number =>
+            {
+                Vector2 down = new(0.0f, number * FrameSize);
+
+                return new AnimatedTextureFrame
+                {
+                    Texture = frame.Texture,
+                    TexCoord0 = frame.TexCoord0 + down,
+                    TexCoord1 = frame.TexCoord1 + down,
+                    TexCoord2 = frame.TexCoord2 + down,
+                    TexCoord3 = frame.TexCoord3 + down
+                };
+            })
+        ];
+
+        Sector sector = room.Sectors[4, 4];
+        sector.Floor.SetHeight(1024);
+        room.BuildGeometry();
+
+        foreach (RoomFace face in room.Drawn.Faces)
+        {
+            if (face.Id.TryGetSector(out SectorFaceIdentity wall) && wall.Position == new VectorInt2(4, 4) && wall.Face.IsWall())
+                sector.SetFaceTexture(wall.Face, frame);
+        }
+
+        // The sector keeps all four corners of the texture.
+        sector.Floor.XnZp = 0;
+        room.BuildGeometry();
+
+        IReadOnlyList<AnimatedRoomFace> faces = new RoomTextureAnimations(level.Settings).Find(room);
+
+        Assert.AreEqual(2, faces.Count(static face => face.Corners.Count == 3), "Two walls are triangles.");
+        Assert.AreEqual(4, faces.Count);
     }
 
     [TestMethod]

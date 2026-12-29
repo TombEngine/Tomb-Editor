@@ -199,6 +199,22 @@ engines it affects and what changes in an existing level when it is compiled aga
   parts come after all other sequences, and the compiler warns when there are more. Every other level compiles to the same bytes; no golden
   changes.
 
+## A turned part of an animated frame keeps its turn
+
+- Issue: none (found by reading the code).
+- Engines: all (TR1 to TR5, TRNG, the TRX targets and TombEngine).
+- Cause: a face shares a texture info with faces that show the same area turned, and its vertices are turned to make up
+  for it (`FaceCorners`). For a part of an animated frame, `TextureAnimations.FindPart` looked for the texture info with
+  the corners already in their canonical order, from the top left one on, and not with those of the face. The match then
+  said that nothing is turned, so the first vertex of the face always got the first corner of the texture info. A face
+  whose texture starts at another corner showed the part turned. That is the usual case, because the texture map starts
+  a selection at the lower left corner. The 3D view asks the same code, so "Animate textures" showed the same fault.
+- Fix: the part is still cut in the canonical order, but the lookup takes the corners of the face, as for whole frames.
+- What changes in existing levels: only the order of the vertices of such faces (in TombEngine also what is computed
+  from it, such as the tangents). The texture infos, the sequences and the pages are the same, because turned faces
+  shared them before too. Two goldens change, `Animations.packing` and `ManyFaces.packing`, and only in the turn of the
+  faces that show a part of a frame turned or mirrored.
+
 ## A picture at the edge of its image that is spread over several faces is not black
 
 - Issue: none (seen in a TRNG level with animated textures).

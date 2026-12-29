@@ -560,6 +560,8 @@ namespace TombLib.LevelData.Compilers
 
         private void PrepareSoundsData()
         {
+            _progressReporter.ReportInfo("Preparing sounds");
+
             SoundRules soundRules = _level.Settings.Engine.Sounds;
 
             // Step 1: create the real list of sounds and indices to compile

@@ -562,6 +562,8 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private void PrepareSoundsData()
         {
+            ReportProgress(95, "Preparing sounds");
+
             // Step 1: create the real list of sounds and indices to compile
 
             _finalSoundInfosList = SoundSelection.Of(_level.Settings, _progressReporter).SoundInfos;
