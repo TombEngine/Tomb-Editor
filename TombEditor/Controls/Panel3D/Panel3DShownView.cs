@@ -65,7 +65,7 @@ internal partial class Panel3D : IShownView
             visibility.Collect(_document.Value.Level, selected, ShowAllRooms, ShowPortals, View.DrawRoomsMaxDepth, position - camera.Target);
 
         var frame = new SceneFrame(camera, order.Size, viewProjection, order.Mode ?? _modes.Mode) { IsPicture = true, HasHelpers = order.WithHelpers, ShownRooms = visibility.ShownRooms };
-        RenderScene scene = CreateScene(frame, labels: null, heightLine: null, animationTime: null);
+        RenderScene scene = BuildScene(frame, labels: null, heightLine: null, animationTime: null);
 
         return LevelPictureRenderer.Draw(SharedGraphicsDevice, scene, [.. visibility.CullAndSort(viewProjection, position)], ClearColor, _settings.Get(ViewportSettings.SafeMode), Antialias);
     }

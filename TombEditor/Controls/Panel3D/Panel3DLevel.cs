@@ -39,7 +39,7 @@ internal partial class Panel3D
 
         TimeSpan? animationTime = AnimateTextures ? _textureAnimation.Time : null;
 
-        _levelRenderer.RenderFrame(commands, CreateScene(new(Camera, _displayedSize, _viewProjection, _modes.Mode), BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms);
+        _levelRenderer.RenderFrame(commands, CreateScene(BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms);
         _textureAnimation.Schedule(_levelRenderer.NextAnimationChange);
 
         if (_levelRenderer.HasUnfinishedLight)
@@ -69,8 +69,12 @@ internal partial class Panel3D
     // A volume in a level whose game has none is always there to be selected and deleted, because the command that shows volumes is off for such a level.
     private bool DrawsVolumes => ShowVolumes || !_document.Value.Level.Settings.Engine.Objects.HasVolumes;
 
+    // The scene of the last camera.
+    private RenderScene CreateScene(IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
+        => BuildScene(new(Camera, _displayedSize, _viewProjection, _modes.Mode), labels, heightLine, animationTime);
+
     // The scene of a camera as the settings of the view show it. A picture has no labels, and nothing that follows the pointer.
-    private RenderScene CreateScene(in SceneFrame frame, IReadOnlyList<TextLabel>? labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
+    private RenderScene BuildScene(in SceneFrame frame, IReadOnlyList<TextLabel>? labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
     {
         var view = View;
         ISelectionService selection = _selection.Value;
