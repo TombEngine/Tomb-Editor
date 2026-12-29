@@ -152,6 +152,11 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	public Task LastPass => _lastPass;
 
 	/// <summary>
+	/// Gets or sets how a pass waits before it looks at changed files again; a test passes a function that counts the waits.
+	/// </summary>
+	internal Func<TimeSpan, CancellationToken, Task> Wait { get; set; } = Task.Delay;
+
+	/// <summary>
 	/// Gets the number of questions that wait for the main window to come back to the foreground, for the tests: a test that expects no question while
 	/// the window is away waits for the pass to reach this wait first.
 	/// </summary>
@@ -331,15 +336,12 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 				}
 			}
 
-			// The paths are queued for the documents (a deleted file has no text to read again), and every path is told to the parts that read project files.
-			if (queued.Count > 0)
-				_reloads.QueueFileChanges(new FileChangeBatch(queued));
-
 			// The passes run one after the other, so a chain of renames (A to B, then B to C) finds its tab where the last pass left it.
-			_lastPass = RunPassAsync(_lastPass, renames);
+			_lastPass = RunPassAsync(_lastPass, renames, queued);
 
 			string[] paths = [.. relevant.Select(static change => change.FilePath), .. renames.Select(static pair => pair.Old)];
 
+			// Every path is told to the parts that read project files.
 			_dispatcher.Post(() => NotifyListeners(paths));
 		}
 
@@ -367,7 +369,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		}
 	}
 
-	private async Task RunPassAsync(Task previous, IReadOnlyList<(string Old, string New)> renames)
+	private async Task RunPassAsync(Task previous, IReadOnlyList<(string Old, string New)> renames, IReadOnlyList<FileChange> changes)
 	{
 		await previous.ConfigureAwait(false);
 
@@ -379,6 +381,14 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 				Task<bool> follow = await _dispatcher.InvokeAsync(() => _documents.FollowRenameAsync(oldPath, newPath, _lifetime.Token)).ConfigureAwait(false);
 
 				_ = await follow.ConfigureAwait(false);
+			}
+
+			if (changes.Count > 0)
+			{
+				await WaitForOwnWritesAsync(changes, _lifetime.Token).ConfigureAwait(false);
+
+				// A deleted file has no text to read again, and the queue leaves it out.
+				_reloads.QueueFileChanges(new FileChangeBatch(changes));
 			}
 
 			await _reloads.ProcessQueuedFilesAsync(_lifetime.Token).ConfigureAwait(false);
@@ -397,16 +407,27 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	// file is only looked at first, and nothing is held for one that is as the studio knows it. The watcher tells again of whatever another program writes after the look.
 	private async Task<DocumentReloadResult> ReloadChangedAsync(string path, Func<string, CancellationToken, Task<DocumentReloadResult>> reloadAsync, CancellationToken cancellationToken)
 	{
-		if (await FindUnchangedAsync(path, cancellationToken).ConfigureAwait(false) is { } unchanged)
-			return unchanged;
-
-		// The studio can be writing the file at this moment, and the document knows the new state of it only after that.
-		await Task.Delay(StoreRetries.Delay, cancellationToken).ConfigureAwait(false);
-
 		// An edit that fails is taken back in the texts that it left. One that is read again in the middle of that would be written over, with what another program had put into the file.
 		await _editing.WaitAsync(cancellationToken).ConfigureAwait(false);
 
 		return await FindUnchangedAsync(path, cancellationToken).ConfigureAwait(false) ?? await reloadAsync(path, cancellationToken).ConfigureAwait(false);
+	}
+
+	// The studio can be writing a file at this moment, and the document knows the new state of it only after that. One wait is enough for all files of a pass, because each is looked at again
+	// after it.
+	private async Task WaitForOwnWritesAsync(IReadOnlyList<FileChange> changes, CancellationToken cancellationToken)
+	{
+		HashSet<string> open = _documents.Store.GetSnapshots().Select(static snapshot => snapshot.DocumentUri.LocalPath).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+		foreach (FileChange change in changes.Where(change => change.Kind != FileChangeKind.Deleted && open.Contains(change.FilePath)))
+		{
+			if (await FindUnchangedAsync(change.FilePath, cancellationToken).ConfigureAwait(false) is not null)
+				continue;
+
+			await Wait(StoreRetries.Delay, cancellationToken).ConfigureAwait(false);
+
+			return;
+		}
 	}
 
 	// The answer of a reload that has nothing to read, or null when the file is another one than the document knows, or cannot be looked at.
