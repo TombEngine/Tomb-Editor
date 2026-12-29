@@ -569,14 +569,18 @@ public sealed class WadToolShell : IDisposable
     /// Converts the destination wad to the newer engine format, saves it to a file and opens it, after the user decided what happens to the unsaved changes of the older one. What the conversion loses is not
     /// asked, and a save that fails is not shown: the caller tells both.
     /// </summary>
-    /// <param name="path">The file, which is replaced when it exists.</param>
+    /// <param name="path">The file, which is replaced when it exists, unless it is the one of the older wad.</param>
     /// <returns>How it ended.</returns>
     /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
     public CommandEnd ConvertToTombEngine(string path)
     {
         _ = RequireDestination();
 
-        return Convert() is { } converted ? Write(converted, path) : CommandEnd.Cancelled;
+        if (Convert() is not { } converted)
+            return CommandEnd.Cancelled;
+
+        // The user can have saved the older wad to this file just now.
+        return WadFileService.IsOwnFile(_workspace.Destination!.Wad, path) ? CommandEnd.NotPossible("The older wad has this file.") : Write(converted, path);
     }
 
     // Makes the converted wad, or null when the user keeps the older one. It takes the place of the older one, whose changes would be gone with it. A wad of an older format has no file to save to, which is no

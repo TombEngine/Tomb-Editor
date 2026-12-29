@@ -75,13 +75,13 @@ public interface IWadFiles
     /// <summary>
     /// Converts the destination wad to one for TombEngine, saves that and opens it instead. The file of the older wad stays as it is.
     /// </summary>
-    /// <param name="file">The full path of a wad2 to save it as, which is replaced when it exists.</param>
+    /// <param name="file">The full path of a wad2 to save it as, which is replaced when it exists. It cannot be the file of the older wad.</param>
     /// <param name="acceptsLosses">Whether to convert the wad also when the new one cannot hold all of it.</param>
     /// <param name="expectedRevision">The revision that the wad must have, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">Cancels a call that has not begun yet.</param>
     /// <returns>
-    /// What became of it, with <see cref="WadFileOutcome.Losses"/>. <see cref="RefusalKind.NotPossible"/> means that something would be lost and that was not accepted, or that the wad is one for TombEngine
-    /// already, and <see cref="RefusalKind.Declined"/> that the user kept the wad with its unsaved changes.
+    /// What became of it, with <see cref="WadFileOutcome.Losses"/>. <see cref="RefusalKind.NotPossible"/> means that something would be lost and that was not accepted, that the wad is one for TombEngine
+    /// already, or that <paramref name="file"/> leads to the file of the older wad, and <see cref="RefusalKind.Declined"/> that the user kept the wad with its unsaved changes.
     /// </returns>
     /// <exception cref="ArgumentException">The path is not a full path that ends with <c>.wad2</c>.</exception>
     /// <exception cref="OperationCanceledException">The call was canceled, or WadTool has ended.</exception>

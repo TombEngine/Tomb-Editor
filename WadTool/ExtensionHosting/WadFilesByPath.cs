@@ -10,6 +10,7 @@ using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.Workbench.Commands;
 using WadTool.Documents;
 using WadTool.Extensions;
 using WadTool.Features.Main;
@@ -107,6 +108,9 @@ public sealed class WadFilesByPath(WadToolShell shell, IWadWorkspace workspace, 
         if (EngineSpec.OfOrUnknown(wad.GameVersion).Wads.HasTombEngineSlots)
             return files.Refuse(RefusalKind.NotPossible, "ExtensionFileIsTombEngine");
 
+        if (IsOfOlderWad())
+            return files.Refuse(RefusalKind.NotPossible, "ExtensionFileOfOlderWad");
+
         WadConversionLosses found = WadEngineConversion.FindLosses(wad);
 
         ConversionLosses? losses = found.IsEmpty ? null : new ConversionLosses
@@ -117,9 +121,18 @@ public sealed class WadFilesByPath(WadToolShell shell, IWadWorkspace workspace, 
             Notes = found.Notes
         };
 
-        WadFileOutcome outcome = losses is not null && !acceptsLosses ? files.Refuse(RefusalKind.NotPossible, "ExtensionFileLosses") : files.GetOutcome(shell.ConvertToTombEngine(file));
+        if (losses is not null && !acceptsLosses)
+            return files.Refuse(RefusalKind.NotPossible, "ExtensionFileLosses") with { Losses = losses };
+
+        CommandEnd end = shell.ConvertToTombEngine(file);
+
+        // Asked about unsaved changes, the user can have saved the older wad to this file.
+        WadFileOutcome outcome = !end.IsDone && IsOfOlderWad() ? files.Refuse(RefusalKind.NotPossible, "ExtensionFileOfOlderWad") : files.GetOutcome(end);
 
         return outcome with { Losses = losses };
+
+        bool IsOfOlderWad()
+            => workspace.Destination is { Wad: { } current } && WadFileService.IsOwnFile(current, file);
     }
 
     private WadFileOutcome Close(WadArea area, long? expectedRevision, ExtensionRun? run)

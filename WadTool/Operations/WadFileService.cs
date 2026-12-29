@@ -57,12 +57,19 @@ public sealed class WadFileService
     public void CreateUntitled(TRVersion.Game gameVersion)
         => Replace(WadArea.Destination, new Wad2 { GameVersion = gameVersion });
 
+    /// <summary>Tells whether a path leads to the file of a wad.</summary>
+    /// <param name="wad">The wad.</param>
+    /// <param name="path">The path.</param>
+    /// <returns><see langword="false"/> also for a wad that has no file.</returns>
+    internal static bool IsOwnFile(Wad2 wad, string path)
+        => AgentFilePaths.AreSameFile(path, OwnFile(wad));
+
     /// <summary>Tells whether a save would replace what something else wrote to the file of a wad since the wad was opened from it or saved to it.</summary>
     /// <param name="wad">The wad.</param>
     /// <param name="path">The file that the save would write.</param>
     /// <returns><see langword="true"/> when the file is the one of the wad and has changed; <see langword="false"/> for another file, and for a file that is gone.</returns>
     internal static bool IsOwnFileChanged(Wad2 wad, string path)
-        => AgentFilePaths.AreSameFile(path, OwnFile(wad)) && DiskFileStamp.IsChanged(path, wad.KnownFile);
+        => IsOwnFile(wad, path) && DiskFileStamp.IsChanged(path, wad.KnownFile);
 
     /// <summary>
     /// Writes a wad to a wad2 file: the save of Save, Save As and the conversion of the window, after the path is known. A wad that had no file is read back from

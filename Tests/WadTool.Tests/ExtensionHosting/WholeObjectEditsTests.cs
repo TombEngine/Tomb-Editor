@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -213,6 +214,60 @@ public sealed class WholeObjectEditsTests
         Assert.AreEqual((OutcomeKind.Refused, RefusalKind.Failed), (outcome.Kind, outcome.Refusal), outcome.Reason);
         Assert.AreSame(older, scope.Wads.Destination);
         Assert.AreEqual(RefusalKind.Changed, (await files.ConvertToTombEngineAsync(Path.Combine(_folder, "Newer.wad2"), true, revision + 1)).Refusal);
+    }
+
+    [TestMethod]
+    [DataRow("Old.wad2")]
+    [DataRow("OLD.WAD2")]
+    [DataRow("Other/../Old.wad2")]
+    public async Task AConversionOntoTheFileOfTheOlderWad_IsRefusedWithoutAQuestion(string spelling)
+    {
+        await AssertNotReplaced(Path.Combine(_folder, "Old.wad2"), Path.Combine(_folder, spelling));
+    }
+
+    [TestMethod]
+    public async Task AConversionThroughALinkToTheFolderOfTheOlderWad_IsRefused()
+    {
+        string folder = Directory.CreateDirectory(Path.Combine(_folder, "Wads")).FullName;
+
+        FolderLink.Create(Path.Combine(_folder, "Link"), folder);
+        await AssertNotReplaced(Path.Combine(folder, "Old.wad2"), Path.Combine(_folder, "Link", "Old.wad2"));
+    }
+
+    [TestMethod]
+    public async Task AConversionOntoTheFileToWhichTheUserHasJustSavedTheOlderWad_IsRefused()
+    {
+        string file = Path.Combine(_folder, "New.wad2");
+        var dialogs = new TestWadToolDialogs { SaveAnswer = MessageBoxOutcome.Yes, SavePath = file };
+        using var scope = new ToolScope(dialogs: dialogs) { Wads = { Destination = WadFixture.Create() } };
+
+        _ = scope.CreateEdits("Builder").Apply("Tidy", new DeleteObject(s_static));
+
+        WadFileOutcome outcome = await CreateFiles(scope).ConvertToTombEngineAsync(file, acceptsLosses: true);
+
+        Assert.AreEqual((OutcomeKind.Refused, RefusalKind.NotPossible), (outcome.Kind, outcome.Refusal), outcome.Reason);
+        Assert.AreEqual((TRVersion.Game.TR4, file), (scope.Wads.Destination.GameVersion, scope.Wads.Destination.FileName));
+        Assert.AreEqual(TRVersion.Game.TR4, WadBytes.Load(File.ReadAllBytes(file)).GameVersion);
+    }
+
+    private static async Task AssertNotReplaced(string file, string target)
+    {
+        // The dialogs of this scope fail when one of them is shown.
+        using ToolScope scope = Open();
+        IWadFiles files = CreateFiles(scope);
+
+        Assert.AreEqual(OutcomeKind.Done, (await files.SaveAsync(file)).Kind);
+        _ = scope.CreateEdits("Builder").Apply("Tidy", new DeleteObject(s_static));
+
+        Wad2 older = scope.Wads.Destination;
+        byte[] before = File.ReadAllBytes(file);
+        WadFileOutcome outcome = await files.ConvertToTombEngineAsync(target, acceptsLosses: true);
+
+        Assert.AreEqual(new WadFileOutcome(OutcomeKind.Refused) { Refusal = RefusalKind.NotPossible, Reason = "This is the file of the older wad, which stays as it is. Give the new wad another name." }, outcome);
+        Assert.AreSame(older, scope.Wads.Destination);
+        Assert.IsTrue(WadDocumentState.Of(scope.Workspace.Destination!).HasUnsavedChanges);
+        Assert.AreEqual(1, WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count);
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(file));
     }
 
     private static ToolScope Open()

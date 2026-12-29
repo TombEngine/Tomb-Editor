@@ -98,6 +98,7 @@
   "ExtensionFileIsTombEngine": "The wad is one for TombEngine already.",
   "ExtensionFileLosses": "A wad for TombEngine cannot hold all of this wad.",
   "ExtensionFileNoName": "The wad has no file yet. Save it under a name first.",
+  "ExtensionFileOfOlderWad": "This is the file of the older wad, which stays as it is. Give the new wad another name.",
   "ValuePath": "File",
   "BarrierEditObject": "Edit object",
   "BarrierEditSkeleton": "Edit skeleton",
