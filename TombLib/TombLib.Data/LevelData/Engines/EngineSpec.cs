@@ -38,6 +38,9 @@ public sealed record EngineSpec
     /// <summary>Gets what the lights do.</summary>
     public required LightRules Lights { get; init; }
 
+    /// <summary>Gets what the fog looks like.</summary>
+    public required FogRules Fog { get; init; }
+
     /// <summary>Gets what the cameras, the flyby cameras and the sinks can have.</summary>
     public required CameraRules Cameras { get; init; }
 

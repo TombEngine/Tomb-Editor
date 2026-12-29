@@ -2,6 +2,7 @@ using System.Numerics;
 using TestSupport;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Lighting;
 using TombLib;
 using TombLib.Extensions;
 using TombLib.LevelData;
@@ -120,17 +121,29 @@ public sealed class DrawnRoomReaderTests
 
         CollectionAssert.AreEquivalent(room.Drawn.Colors.ToArray(), light);
         Assert.IsTrue(light.Distinct().Count() > 5);
-        Assert.IsNull(new DrawnRoomReader(new LevelIds()).Read(level, new RoomId(-1), 0));
+        Assert.IsNull(new DrawnRoomReader(new LevelIds()).Read(level, new RoomId(-1), 0, new HeldLight()));
     }
 
     private static DrawnRoom Read(Level level, Room room, LevelIds? ids = null)
     {
         ids ??= new LevelIds();
 
-        DrawnRoom drawn = new DrawnRoomReader(ids).Read(level, ids.GetId(room), 12) ?? throw new AssertFailedException();
+        DrawnRoom drawn = new DrawnRoomReader(ids).Read(level, ids.GetId(room), 12, new HeldLight()) ?? throw new AssertFailedException();
 
         Assert.AreEqual((ids.GetId(room), 12L), (drawn.Room, drawn.Revision));
         return drawn;
+    }
+
+    /// <summary>The light that the rooms hold.</summary>
+    private sealed class HeldLight : ILevelLighting
+    {
+        public IReadOnlyList<Vector3> GetLight(Room room) => room.Drawn.Colors;
+
+        public void UpdateRoom(Room room) => throw new NotSupportedException();
+
+        public void UpdateRooms(IEnumerable<Room> rooms) => throw new NotSupportedException();
+
+        public void FollowPreviewQuality() => throw new NotSupportedException();
     }
 
     private static void AddShapes(Room room)

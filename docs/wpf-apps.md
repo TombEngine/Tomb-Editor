@@ -71,17 +71,19 @@ editor. A value that the type of the object or the engine does not have is `null
 the level hold the text as it is. A ghost block has a sector and a shape and nothing else, so it goes its own way through the edit (`GhostBlockEditCheck`, `GhostBlockEditSteps`).
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
-A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. The commands of the editor change only the selected half. An edit shapes the main half with
+A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. Of the commands of the editor, a raise or a lowering of the floor or the ceiling and the texturing change only the
+selected half; all others, also the smooth raise and the raise of an extra split, change the whole sector. An edit shapes the main half with
 `SurfaceChange.Heights` and the other one with `Step`.
 `IOpenLevel.ReadDrawnAsync` gives the faces of a room from `room.Drawn`, so with diagonal steps, folds and portals as the 3D view shows them, and with the light of `PortalLight`, which matches the rooms at their portals as
-the compiled level does.
+the compiled level does. Outside the lighting mode the rooms are not lit after a change, so `ILevelLighting.GetLight` calculates the light of an outdated room
+for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
 the types of the extensions in the background.
 `ILevelBuilds.BuildAsync` runs the command `BuildLevel` like the user, so its questions, its checks and the rule that nothing runs beside it are the same. `LevelBuildDialogs` follows every build with a `LevelBuildLog`, which
 hands the lines of the window on and keeps them for the `LevelBuildOutcome`; the window of a build that an extension asked for closes by itself. `Ended` comes when the window is closed and the level can be changed again.
 `ILevelTextures` reads parts of the texture pictures and changes their files. A loaded `ImageC` of a texture is never written to, so the pixels are copied in the background. A change is the only place where an extension
 writes a file of the user that is not its own, so `LevelTexturePixels` asks the user first, each time, with the name of the extension and of the file. `TextureFilePatch` makes the new content before the question and reads it back like the level, so a format
-that cannot hold the pixels is refused. The file is no part of the level, so there is no undo step.
+that cannot hold the pixels is refused. A file whose other pixels would change is refused too (`TextureFileFormat`). The file is no part of the level, so there is no undo step.
 `ITriggerCatalog` tells what the values of a trigger can be. It reads the same `TriggerOffers` that the edits are checked with, which are the lists of the trigger window, so what it offers can be given to a trigger.
 `ILevelView` moves the camera of the 3D view and searches in it. The view attaches itself to `LevelView` as `IShownView`, as it does to `CameraRequests` for the rest of the editor. `ViewCamera` has the angles of
 a flyby camera that looks the same way, not those of the orbit camera. A search goes through the picking of the pointer, so it finds what the user could click; only a ray also finds what is behind the

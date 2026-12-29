@@ -24,7 +24,8 @@ public interface ILevelSelection
     IReadOnlyList<SectorArea> Sectors { get; }
 
     /// <summary>
-    /// Gets the sectors of which only one half of the floor or of the ceiling is selected, or none. The commands of the editor for the sectors, such as those that raise a floor, change only this half.
+    /// Gets the sectors of which only one half of the floor or of the ceiling is selected, or none. The commands of the editor that raise or lower the floor or the ceiling, or put a texture
+    /// on them, change only this half. All others change the whole sector, such as those that flatten, smooth, raise smoothly or move an extra split, and those for walls and flags.
     /// </summary>
     IReadOnlyList<HalfSector> Halves { get; }
 

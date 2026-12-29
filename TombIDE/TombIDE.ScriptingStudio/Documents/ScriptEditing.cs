@@ -39,6 +39,9 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 	/// <inheritdoc/>
 	public StudioStage Stage => StudioStage.Load;
 
+	/// <summary>Gets a value indicating whether an edit is being made or taken back. Only a part of it can be on the disk then, also in the moments in which no document is unsaved.</summary>
+	public bool IsRunning { get; private set; }
+
 	/// <summary>
 	/// Makes an edit.
 	/// </summary>
@@ -51,6 +54,8 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		await _gate.WaitAsync(cancellationToken).ConfigureAwait(true);
 
 		var planner = new ScriptEditPlanner(documents, files, edit);
+
+		IsRunning = true;
 
 		try
 		{
@@ -200,6 +205,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		foreach (string path in planner.OpenedFiles)
 			await LetGoAsync(path).ConfigureAwait(true);
 
+		IsRunning = false;
 		_ = _gate.Release();
 	}
 

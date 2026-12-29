@@ -19,6 +19,7 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
 {
     private readonly Level _level;
     private readonly PortalLightRules<TVertex, TColor> _rules;
+    private readonly Func<Room, IReadOnlyList<Vector3>> _colorsOf;
     private readonly bool _isMatched;
 
     private readonly Dictionary<Room, RoomCorners> _corners = new(ReferenceEqualityComparer.Instance);
@@ -27,26 +28,27 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
     // The place of each room in the level file, or null when the rooms can have other places now.
     private Dictionary<Room, int>? _places;
 
-    public CompilerPortalLight(Level level, PortalLightRules<TVertex, TColor> rules) : base(level.Settings)
+    public CompilerPortalLight(Level level, PortalLightRules<TVertex, TColor> rules, Func<Room, IReadOnlyList<Vector3>> colorsOf) : base(level.Settings)
     {
         _level = level;
         _rules = rules;
+        _colorsOf = colorsOf;
         _isMatched = !level.Settings.FastMode;
     }
 
     public override IReadOnlyList<Vector3> GetColors(Room room)
     {
-        RoomFaces faces = room.Drawn;
+        IReadOnlyList<Vector3> colors = _colorsOf(room);
 
         if (!_isMatched)
-            return faces.Colors;
+            return colors;
 
         MatchedColor[] matched = GetMatched(room).Colors;
 
         if (matched.Length == 0)
-            return faces.Colors;
+            return colors;
 
-        Vector3[] result = [.. faces.ColorSpan];
+        Vector3[] result = [.. colors];
 
         foreach ((int vertex, Vector3 light) in matched)
             result[vertex] = light;
@@ -246,11 +248,12 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
             numberOfVertex.Add(vertices[own][i], i);
 
         var colors = new List<MatchedColor>(meeting.Vertices.Length);
+        IReadOnlyList<Vector3> light = _colorsOf(room);
         RoomFaces faces = room.Drawn;
 
         foreach (int vertex in meeting.Vertices)
         {
-            TVertex compiled = _rules.Geometry.CreateVertex(room, faces.Positions[vertex], faces.Colors[vertex], 0);
+            TVertex compiled = _rules.Geometry.CreateVertex(room, faces.Positions[vertex], light[vertex], 0);
 
             if (numberOfVertex.TryGetValue(compiled, out int number) && rooms[own].OnPortal[number] && matcher.TryGetColor(rooms[own], number, out TColor color))
                 colors.Add(new MatchedColor(vertex, _rules.Colors.ToLight(color)));
@@ -262,7 +265,7 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
     private List<TVertex> VerticesOf(MeetingRoom meeting)
     {
         var vertices = new List<TVertex>(meeting.CornersThere.Length);
-        var merger = new RoomVertexMerger<TVertex>(meeting.Room, vertices, _rules.Geometry);
+        var merger = new RoomVertexMerger<TVertex>(meeting.Room, vertices, _rules.Geometry, _colorsOf(meeting.Room));
 
         foreach ((int vertex, int corner) in meeting.CornersThere)
             merger.GetOrAdd(vertex, corner);

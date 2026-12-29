@@ -6,6 +6,7 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.LevelData;
+using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.ObjectProperties;
 using TombLib.Wad;
 
@@ -44,9 +45,9 @@ public sealed class LevelReader(LevelIds ids)
     public static SectorArea GetArea(RectangleInt2 area)
         => new(area.X0, area.Y0, area.Width + 1, area.Height + 1);
 
-    // As the two compilers number them.
+    // As the two compilers number them. The one that keeps the order has no use for the option.
     private static IEnumerable<Room> FindCompiledRooms(Level level)
-        => level.IsTombEngine ? level.ExistingRooms : level.GetRearrangedRooms().Where(static room => room is not null);
+        => level.Settings.Engine.Options.IsUsed(LevelOption.RearrangeVerticalRooms) ? level.GetRearrangedRooms().Where(static room => room is not null) : level.ExistingRooms;
 
     private static IEnumerable<LevelFile> ReadFiles(LevelSettings settings)
     {

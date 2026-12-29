@@ -158,6 +158,23 @@ public class ProjectBuildsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void ABuildThatNoExtensionHearsOf_DoesNotHoldUpTheEndOfTheProgram() => WpfTestHost.Run(() =>
+	{
+		ProjectBuilds builds = CreateBuilds();
+		ProjectSessionViewModel session = Open();
+
+		builds.ScriptBuildEnded += static _ => Task.CompletedTask;
+		_ = _parts.Messenger.Send(new BuildStateChangedMessage(session.Session, true));
+
+		Task<bool> end = _parts.Shell.CloseAllToEndAsync();
+
+		WpfTestHost.WaitUntil(() => _parts.Shell.IsEnding, "the close of the project");
+		WpfTestHost.Flush();
+		Assert.IsTrue(end.IsCompletedSuccessfully);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void ABuildIsToldApartFromTheWorkThatItComesFrom() => WpfTestHost.Run(() =>
 	{
 		ProjectBuilds builds = CreateBuilds();

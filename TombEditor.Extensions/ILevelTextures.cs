@@ -48,7 +48,8 @@ public interface ILevelTextures
     /// </summary>
     /// <remarks>
     /// The user is asked for each change, so change all of a page at once. It is no undo step, like every work on a file outside of the level; <see cref="TextureChange.Before"/> is what can be put back.
-    /// PNG and BMP files can be changed. The file is written anew, so what it holds beside the pixels is lost, such as a palette or a comment.
+    /// PNG and BMP files can be changed. The file is written anew, so what it holds beside the pixels is lost, such as a palette, a color profile or a comment. A file whose other pixels would not stay as they
+    /// are is refused with <see cref="RefusalKind.NotPossible"/>, such as one with 16 bits for each color.
     /// </remarks>
     /// <param name="change">The change.</param>
     /// <param name="cancellationToken">Cancels the change as long as the user has not agreed. After that the file is written whole.</param>

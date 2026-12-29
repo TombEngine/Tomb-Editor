@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
@@ -87,6 +88,17 @@ internal static class Tr4
             MaxRoomLight = 2.0f,
             ObjectColorDepth = LightColorDepth.Bits15,
             HasFogBulbColor = false
+        },
+
+        Fog = new()
+        {
+            BulbFormula = FogBulbFormula.FadesAroundLineOfSight,
+            MaxVisibleBulbs = 5,
+            BulbReach = 20.0f,
+            DistanceFormula = DistanceFogFormula.FadesByDepth,
+            DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
+            HasBulbsOrDistanceColor = true,
+            Script = FogScript.Tr4Script
         },
 
         Cameras = new()

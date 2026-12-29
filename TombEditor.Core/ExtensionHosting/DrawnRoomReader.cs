@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Extensions;
+using TombEditor.Lighting;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.SectorEnums;
@@ -21,14 +22,15 @@ public sealed class DrawnRoomReader(LevelIds ids)
     /// <param name="level">The level.</param>
     /// <param name="id">The room.</param>
     /// <param name="revision">The revision of the level.</param>
+    /// <param name="lighting">Gives the light of the rooms, also of those that are not lit yet.</param>
     /// <returns>The copy, or <see langword="null"/> when the level does not have the room.</returns>
-    public DrawnRoom? Read(Level level, RoomId id, long revision)
+    public DrawnRoom? Read(Level level, RoomId id, long revision, ILevelLighting lighting)
     {
         if (level.ExistingRooms.FirstOrDefault(candidate => ids.GetId(candidate) == id) is not { } room)
             return null;
 
         RoomFaces drawn = room.Drawn;
-        IReadOnlyList<Vector3> light = PortalLight.For(level).GetColors(room);
+        IReadOnlyList<Vector3> light = PortalLight.For(level, lighting.GetLight).GetColors(room);
         var textures = new LevelTextures(level.Settings);
         var faces = new List<DrawnFace>(drawn.SortedFaces.Count);
 

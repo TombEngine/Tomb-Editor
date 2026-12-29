@@ -1379,7 +1379,8 @@
 			"UnknownHolder": "another program",
 			"NotFoundInFolder": "The folder has no project file that can be told from the others ({0} found).",
 			"Failed": "The project {0} could not be opened.",
-			"Busy": "The project {0} is being renamed. Open it again when the rename is done."
+			"Busy": "The project {0} is being renamed. Open it again when the rename is done.",
+			"Ending": "TombIDE is being closed, so no project can be opened now."
 		},
 		"Close": {
 			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}",

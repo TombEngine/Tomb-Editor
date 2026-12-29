@@ -64,6 +64,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
     private readonly record struct Marker(Vector3 Center, ServiceObjectTexture Icon, uint Tint, PositionBasedObjectInstance? Instance, float Distance, float Depth, int Order, bool HasShadow, bool Selected);
     private readonly List<Marker> _markers = new();
     private readonly Frustum _solidFrustum = new();
+    private float _selectedVolumeIconSize;
 
     [StructLayout(LayoutKind.Sequential, Pack = 1)]
     private struct LineVertex
@@ -191,24 +192,32 @@ internal sealed class ServiceObjectRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
     }
 
-    /// <summary>Draw the selected icons after the gizmo and before labels in the same frame.</summary>
+    /// <summary>Draws the selected icons in the same frame: the small ones of volumes below the gizmo, the others after it and before the labels.</summary>
     public readonly struct SelectionOverlay
     {
         private readonly ServiceObjectRenderer? _owner;
         private readonly int _first;
+        private readonly int _smallCount;
         private readonly int _count;
 
-        internal SelectionOverlay(ServiceObjectRenderer owner, int first, int count)
+        internal SelectionOverlay(ServiceObjectRenderer owner, int first, int smallCount, int count)
         {
             _owner = owner;
             _first = first;
+            _smallCount = smallCount;
             _count = count;
         }
 
+        public void DrawBelowGizmo(ICommandList commands)
+            => Draw(commands, _first, _smallCount);
+
         public void Draw(ICommandList commands)
+            => Draw(commands, _first + _smallCount, _count - _smallCount);
+
+        private void Draw(ICommandList commands, int first, int count)
         {
-            if (_owner is not null && _count > 0)
-                _owner.DrawIcons(commands, _owner._selectedIconPipeline, _first, _count);
+            if (_owner is not null && count > 0)
+                _owner.DrawIcons(commands, _owner._selectedIconPipeline, first, count);
         }
     }
 
@@ -218,7 +227,8 @@ internal sealed class ServiceObjectRenderer : IDisposable
                         bool showMoveables, bool showStatics, bool showImportedGeometry,
                         bool showLightMeshes, bool useSprites,
                         bool showVolumes, Vector4 volumeColor, bool showOtherObjects = true,
-                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480, int selectedFlybySequence = -1, TextureAtlas? atlas = null)
+                        SpriteRenderer? gameSprites = null, ReadOnlySpan<GhostBlockInstance> ghosts = default, Vector4 ghostColor = default, int viewportHeight = 480, int selectedFlybySequence = -1, TextureAtlas? atlas = null,
+                        float selectedVolumeIconSize = 0.0f)
     {
         if (visibleRooms.IsEmpty)
             return default;
@@ -234,13 +244,21 @@ internal sealed class ServiceObjectRenderer : IDisposable
                           showVolumes, volumeColor, showOtherObjects, ghosts, ghostColor, selectedFlybySequence, atlas, out var selectedMarker);
         int spriteN = 0;
         int selectedVertices = 0;
+        int smallVertices = 0;
+        _selectedVolumeIconSize = selectedVolumeIconSize;
 
         if (useSprites)
         {
             SortIcons();
 
             for (int i = _markers.Count - 1; i >= 0 && _markers[i].Selected; i--)
-                selectedVertices += _markers[i].HasShadow ? 12 : 6;
+            {
+                int vertices = _markers[i].HasShadow ? 12 : 6;
+                selectedVertices += vertices;
+
+                if (IsSmall(_markers[i]))
+                    smallVertices += vertices;
+            }
 
             int required = (_markers.Count + shadows) * 6;
 
@@ -347,15 +365,23 @@ internal sealed class ServiceObjectRenderer : IDisposable
         if (spriteN > selectedVertices)
             DrawDepthIcons(cl, spriteN - selectedVertices, gameSprites);
 
-        return new SelectionOverlay(this, spriteN - selectedVertices, selectedVertices);
+        return new SelectionOverlay(this, spriteN - selectedVertices, smallVertices, selectedVertices);
     }
 
+    private bool IsSmall(in Marker marker) => _selectedVolumeIconSize > 0.0f && marker is { Selected: true, Instance: VolumeInstance };
+
+    // The small icons come before those that are drawn after the gizmo.
     private void SortIcons()
     {
-        static int Compare(in Marker a, in Marker b)
+        int Compare(in Marker a, in Marker b)
         {
             if (a.Selected != b.Selected)
                 return a.Selected ? 1 : -1;
+
+            bool isSmall = IsSmall(a);
+
+            if (isSmall != IsSmall(b))
+                return isSmall ? -1 : 1;
 
             int depth = b.Depth.CompareTo(a.Depth);
             return depth != 0 ? depth : a.Order.CompareTo(b.Order);
@@ -368,7 +394,7 @@ internal sealed class ServiceObjectRenderer : IDisposable
         {
             if (Compare(markers[i - 1], markers[i]) > 0)
             {
-                _markers.Sort(static (a, b) => Compare(a, b));
+                _markers.Sort((a, b) => Compare(a, b));
                 return;
             }
         }
@@ -441,6 +467,21 @@ internal sealed class ServiceObjectRenderer : IDisposable
 
     private static float IconDistanceStep(int viewportHeight) => 4096.0f * Math.Max(1, viewportHeight) / 480.0f;
 
+    /// <summary>
+    /// Gets the distance from which an icon has the size that it is drawn with. That is the distance of the icon itself, but the one of a selected volume is never larger than a size on the
+    /// screen, because the handles of the gizmo are there.
+    /// </summary>
+    /// <param name="instance">The object of the icon.</param>
+    /// <param name="isSelected">Whether the object is selected.</param>
+    /// <param name="distance">The distance of the icon.</param>
+    /// <param name="viewportHeight">The height of the view in pixels.</param>
+    /// <param name="selectedVolumeIconSize">The size in pixels of the icon of a selected volume, or 0 when it is as large as the others.</param>
+    /// <returns>The distance.</returns>
+    internal static float GetIconDistance(PositionBasedObjectInstance? instance, bool isSelected, float distance, int viewportHeight, float selectedVolumeIconSize)
+        => isSelected && selectedVolumeIconSize > 0.0f && instance is VolumeInstance
+            ? Math.Max(distance, ServiceIconAtlas.DisplaySize * viewportHeight / selectedVolumeIconSize)
+            : distance;
+
     internal static bool HasIconCoverage(PositionBasedObjectInstance instance, Level level, Vector2 uv, float distance, int viewportHeight)
     {
         if (!TryGetServiceIcon(instance, level, null, true, true, true, out var icon, out _))
@@ -457,8 +498,9 @@ internal sealed class ServiceObjectRenderer : IDisposable
         {
             float distance = marker.Distance;
             float fade = MathF.Min(1.0f, distance / 256.0f);
-            var region = ServiceIconAtlas.Shared.GetRegion(marker.Icon, distance / step);
-            float extent = projection.MarkerHalfExtent(marker.Center, distance);
+            float iconDistance = GetIconDistance(marker.Instance, marker.Selected, distance, viewportHeight, _selectedVolumeIconSize);
+            var region = ServiceIconAtlas.Shared.GetRegion(marker.Icon, iconDistance / step);
+            float extent = projection.MarkerHalfExtent(marker.Center, iconDistance);
 
             if (marker.HasShadow)
             {

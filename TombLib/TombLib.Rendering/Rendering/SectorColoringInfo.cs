@@ -86,7 +86,7 @@ namespace TombLib.Rendering
         {
             ColorSelection        = new Vector4(255, 0, 0, 255) / 255.0f,
             ColorIllegalSlope     = new Vector4(255, 132, 0, 255) / 255.0f,
-            ColorSeamCrack        = new Vector4(0, 220, 255, 255) / 255.0f,
+            ColorSeamCrack        = new Vector4(255, 132, 0, 255) / 255.0f,
             ColorSlideDirection   = new Vector4(160, 64, 190, 255) / 255.0f,
             Color3DBackground     = new Vector4(165, 165, 165, 255) / 255.0f,
             Color2DBackground     = new Vector4(255, 255, 255, 255) / 255.0f,
@@ -148,7 +148,7 @@ namespace TombLib.Rendering
         {
             ColorSelection         = new Vector4(255, 120, 120, 255) / 255.0f,
             ColorIllegalSlope      = new Vector4(255, 171, 79, 255) / 255.0f,
-            ColorSeamCrack         = new Vector4(150, 230, 255, 255) / 255.0f,
+            ColorSeamCrack         = new Vector4(255, 171, 79, 255) / 255.0f,
             ColorSlideDirection    = new Vector4(206, 158, 222, 255) / 255.0f,
             Color3DBackground      = new Vector4(120, 120, 120, 255) / 255.0f,
             Color2DBackground      = new Vector4(172, 172, 172, 255) / 255.0f,
@@ -179,7 +179,7 @@ namespace TombLib.Rendering
         {
             ColorSelection         = new Vector4(102, 38, 38, 255) / 255.0f,
             ColorIllegalSlope      = new Vector4(122, 86, 18, 255) / 255.0f,
-            ColorSeamCrack         = new Vector4(20, 110, 130, 255) / 255.0f,
+            ColorSeamCrack         = new Vector4(214, 136, 34, 255) / 255.0f,
             ColorSlideDirection    = new Vector4(88, 35, 105, 255) / 255.0f,
             Color3DBackground      = new Vector4(72, 72, 72, 255) / 255.0f,
             Color2DBackground      = new Vector4(82, 82, 82, 255) / 255.0f,

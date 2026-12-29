@@ -37,8 +37,8 @@ public sealed class LegacyConfigurationReaderTests
     public void EveryElementOfTheFixture_IsASettingOrOneThatIsLeftOutOnPurpose()
     {
         XDocument document = XDocument.Load(SettingsFolder.Fixture("AllChanged.xml"));
-        string[] leftOut = ["UI_Hotkeys", "ColorDialog_Position", "GeometryIO_LastUsedAnimationPresetName"];
-        string[] structured = ["UI_ColorTheme", "UI_ColorScheme", "UI_ToolbarButtons", "UI_LastGeometryTool", "UI_LastTexturingTool", "UI_LastObjectPlacementTool", "Window_Layout", "Window_CustomLayouts"];
+        string[] leftOut = ["UI_Hotkeys", "UI_ToolbarButtons", "ColorDialog_Position", "GeometryIO_LastUsedAnimationPresetName"];
+        string[] structured = ["UI_ColorTheme", "UI_ColorScheme", "UI_LastGeometryTool", "UI_LastTexturingTool", "UI_LastObjectPlacementTool", "Window_Layout", "Window_CustomLayouts"];
 
         foreach (XElement element in document.Root!.Elements())
         {
@@ -50,7 +50,7 @@ public sealed class LegacyConfigurationReaderTests
     }
 
     [TestMethod]
-    public void AFileOfTheOldDefaults_ReadsAsTheDefaults_ButForTheSlowerFlightAndTheToolbar_TheSeparatorOfOneSpaceIncluded()
+    public void AFileOfTheOldDefaults_ReadsAsTheDefaults_ButForTheSlowerFlight_AndTheCrackColor_TheSeparatorOfOneSpaceIncluded()
     {
         string file = SettingsFolder.Fixture("Defaults.xml");
         LegacyConfigurationContent content = LegacyConfigurationReader.ReadFile(file) ?? throw new AssertFailedException("The file is read.");
@@ -67,9 +67,8 @@ public sealed class LegacyConfigurationReaderTests
         // The default separator is one space, which the serializer writes as an element of white space; the earlier versions read it back as the space.
         SettingDescriptor[] changed = [.. content.Values.Where(static value => !SettingValueComparer.AreEqual(value.Descriptor.DefaultValue, value.Value)).Select(static value => value.Descriptor)];
 
-        CollectionAssert.AreEquivalent(new SettingDescriptor[] { ViewportSettings.FlyModeMoveSpeed, UiStateSettings.ToolbarButtons }, changed, "Changed: " + string.Join(", ", changed.Select(static descriptor => descriptor.Id)));
+        CollectionAssert.AreEquivalent(new SettingDescriptor[] { ViewportSettings.FlyModeMoveSpeed, ThemeSettings.SeamCrack }, changed, "Changed: " + string.Join(", ", changed.Select(static descriptor => descriptor.Id)));
         Assert.AreEqual(5, read[ViewportSettings.FlyModeMoveSpeed], "The default is faster now, and an old file keeps the speed that it holds.");
-        CollectionAssert.DoesNotContain(((IEnumerable<string>)read[UiStateSettings.ToolbarButtons]!).ToArray(), "AnimateTextures", "An old file keeps its own buttons.");
         Assert.AreEqual(" ", read[GeneralSettings.AutoSaveNameSeparator]);
     }
 

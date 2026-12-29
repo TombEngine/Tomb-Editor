@@ -5,6 +5,8 @@ using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Lighting;
+using TombEditor.Modes;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -222,7 +224,9 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1X)]
     [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TRNG)]
     [DataRow(TRVersion.Game.TombEngine)]
     public void TheRooms_AreInTheOrderOfTheBuild(TRVersion.Game version)
     {
@@ -243,7 +247,7 @@ public sealed class OpenLevelTests
         upper.Position = lower.Position + new VectorInt3(0, lower.GetHighestCorner(), 0);
         lower.AddObject(level, new PortalInstance(new RectangleInt2(1, 1, 1, 1), PortalDirection.Ceiling, upper));
 
-        AssertOrder(version is TRVersion.Game.TR4 ? [lower, upper, .. level.ExistingRooms.Except([lower, upper])] : level.ExistingRooms);
+        AssertOrder(version is not TRVersion.Game.TombEngine ? [lower, upper, .. level.ExistingRooms.Except([lower, upper])] : level.ExistingRooms);
 
         void AssertOrder(IEnumerable<Room> rooms)
             => CollectionAssert.AreEqual(rooms.Select(ids.GetId).ToArray(), new LevelReader(ids).Read(level, false, 0).CompiledRooms.ToArray());
@@ -329,6 +333,54 @@ public sealed class OpenLevelTests
         Assert.AreEqual(0, rig.Selection.Halves.Count);
     }
 
+    // Rooms whose light waits are read as the lighting mode shows them, and go on waiting.
+    [TestMethod]
+    public void OutsideTheLightingMode_ADrawnRoomHasTheLightOfThatMode()
+    {
+        using var rig = new Rig();
+        Room beside = rig.Level.Rooms[1] = new Room(rig.Level, 20, 20, new Vector3(0.1f, 0.2f, 0.3f), "Beside") { Position = rig.Hall.Position + new VectorInt3(18, 0, 0) };
+        var relit = new List<Room>();
+        var texture = new BlankTexture(rig.Level.Settings);
+        var tile = new TextureArea { Texture = texture, TexCoord0 = new Vector2(0, 64), TexCoord1 = Vector2.Zero, TexCoord2 = new Vector2(64, 0), TexCoord3 = new Vector2(64) };
+
+        rig.Level.Settings.Textures.Add(texture);
+        rig.Hall.AddObject(rig.Level, new PortalInstance(new RectangleInt2(19, 3, 19, 6), PortalDirection.WallPositiveX, beside));
+
+        // The compiled level has light only where a face has a texture.
+        foreach (Room room in rig.Level.ExistingRooms)
+        {
+            foreach (Sector sector in room.Sectors)
+                sector.SetFaceTexture(SectorFace.Floor, tile);
+
+            room.Rebuild(relight: true);
+        }
+
+        Vector3[][] before = ReadAll();
+
+        rig.Hall.AddObject(rig.Level, new LightInstance(LightType.Point) { Position = new Vector3(18 * 1024, 1024, 5 * 1024), Intensity = 1, InnerRange = 1, OuterRange = 8 });
+        rig.Lighting.UpdateRoom(rig.Hall);
+        rig.Messenger.Register<List<Room>, RoomsRelitMessage>(relit, static (rooms, message) => rooms.AddRange(message.Rooms));
+
+        Vector3[] held = [.. rig.Hall.Drawn.Colors];
+        Vector3[][] read = ReadAll();
+
+        Assert.IsFalse(before[0].SequenceEqual(read[0]));
+        Assert.IsFalse(before[1].SequenceEqual(read[1]), "The room beyond the portal has the light of the first one there.");
+        CollectionAssert.AreEqual(held, rig.Hall.Drawn.Colors.ToArray());
+        Assert.AreEqual((true, 0), (rig.Hall.PendingRelight, relit.Count));
+
+        rig.Modes.SwitchMode(EditorMode.Lighting);
+
+        Vector3[][] shown = ReadAll();
+
+        Assert.AreEqual((false, 1), (rig.Hall.PendingRelight, relit.Count));
+        CollectionAssert.AreEqual(shown[0], read[0]);
+        CollectionAssert.AreEqual(shown[1], read[1]);
+
+        Vector3[][] ReadAll()
+            => [.. rig.Extension.Read()!.Rooms.Select(room => rig.Extension.ReadDrawnAsync(room.Id).Result!.Faces.SelectMany(static face => face.Corners).Select(static corner => corner.Light).ToArray())];
+    }
+
     [TestMethod]
     public void WithoutALevel_ThereIsNothingToRead()
     {
@@ -364,7 +416,8 @@ public sealed class OpenLevelTests
 
             var ids = new LevelIds();
             var notices = new ExtensionNotices(new SilentMessages());
-            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), new DrawnRoomReader(ids), Messenger, notices);
+            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), new DrawnRoomReader(ids),
+                _services.GetRequiredService<ICurrent<ILevelLighting>>(), Messenger, notices);
             _extension.Opened += _ => Hear("Opened");
             _extension.Changed += _ => Hear("Changed");
             _extension.Saved += _ => Hear("Saved");
@@ -391,6 +444,10 @@ public sealed class OpenLevelTests
 
         public ISelectionService Selected => _services.GetRequiredService<ICurrent<ISelectionService>>().Value;
 
+        public ILevelLighting Lighting => _services.GetRequiredService<ICurrent<ILevelLighting>>().Value;
+
+        public IModeService Modes => _services.GetRequiredService<IModeService>();
+
         public IOpenLevel Extension => _extension;
 
         public ILevelSelection Selection => _selection;
@@ -403,6 +460,16 @@ public sealed class OpenLevelTests
             _extension.Dispose();
             _services.Dispose();
             _settings.Dispose();
+        }
+    }
+
+    private sealed class BlankTexture : LevelTexture
+    {
+        public BlankTexture(LevelSettings settings)
+            : base(settings, "Blank.png")
+        {
+            Image = ImageC.CreateNew(64, 64);
+            LoadException = null;
         }
     }
 

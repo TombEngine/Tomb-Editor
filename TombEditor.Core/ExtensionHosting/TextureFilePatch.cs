@@ -23,7 +23,7 @@ public enum TextureFileProblem
     /// <summary>The user or the system has protected the file.</summary>
     ReadOnly,
 
-    /// <summary>Files of this format are not written, or not without a loss.</summary>
+    /// <summary>Files of this format are not written, or not without a loss (<see cref="TextureFileFormat"/>).</summary>
     Format,
 
     /// <summary>The level would not show the new pixels as they should be, such as a half transparent one of a BMP file.</summary>
@@ -93,8 +93,12 @@ public sealed class TextureFilePatch
         if (!HaveSamePixels(Show(old, texture), shown))
             return TextureFileProblem.OtherFile;
 
-        // A picture of the program is a value around an array that is shared, so both get arrays of their own.
         ImageC image = ImageC.FromStream(new MemoryStream(old));
+
+        if (!TextureFileFormat.KeepsPixels(old, image))
+            return TextureFileProblem.Format;
+
+        // A picture of the program is a value around an array that is shared, so the new one gets an array of its own.
         ImageC wanted = ImageC.FromByteArray((byte[])shown.ToByteArray().Clone(), shown.Width, shown.Height);
         bool isSplit = texture.Convert512PixelsToDoubleRows && image.Width == 2 * NarrowWidth;
         int count = 0;

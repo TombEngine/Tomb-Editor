@@ -27,7 +27,7 @@ internal sealed class ObjectRenderer : IDisposable
     private readonly PipelineHandle[] _materials = new PipelineHandle[6];
 
     // By MaterialIndex, and then the faces that add the light above 1.0 to a lit object: with one side and with two.
-    private readonly List<ObjectVertex>[] _vertices = [[], [], [], [], [], []];
+    private readonly List<ObjectVertex>[] _vertices = [[], [], [], [], [], [], [], []];
     private readonly List<ObjectVertex> _combined = [];
     private readonly List<(GpuMesh Mesh, int InstanceOffset, int InstanceCount)> _groups = [];
     private (GpuMesh Mesh, int InstanceOffset)? _opaqueSelection;
@@ -74,7 +74,7 @@ internal sealed class ObjectRenderer : IDisposable
     }
     private const int InstanceStride = 96;
 
-    // The first of the materials that add light above 1.0.
+    // The first of the materials that add light above 1.0, one for each of the materials before it.
     private const int BrightMaterial = 4;
 
     // The far plane of the projection of the 3D view, in world units.
@@ -329,12 +329,15 @@ internal sealed class ObjectRenderer : IDisposable
     /// <param name="scene">The scene.</param>
     /// <param name="atlas">The textures of the level.</param>
     /// <param name="finishesLight">Whether the light of all objects is made in this frame, for a picture that is drawn once.</param>
-    public void Render(ICommandList cl, ReadOnlySpan<Room> visibleRooms, in RenderScene scene, TextureAtlas atlas, bool finishesLight = false)
+    /// <param name="bindFogFaces">Binds what the shader reads for the faces of a kind, in a scene with fog.</param>
+    public void Render(ICommandList cl, ReadOnlySpan<Room> visibleRooms, in RenderScene scene, TextureAtlas atlas, bool finishesLight = false,
+        Action<ICommandList, FogFaceKind>? bindFogFaces = null)
     {
         _atlas = atlas;
         var level = scene.Level;
         var highlighted = scene.HideObjectSelection ? null : scene.Highlighted;
-        var selTint = scene.SelectionTint with { W = 1.0f };
+        // Object.hlsl draws a tint with this alpha without fog.
+        var selTint = scene.SelectionTint with { W = 2.0f };
         var opaque = scene.HideTransparentFaces ? scene.Highlighted?.SingleSelection : null;
         bool allowAlphaTest = level.Settings.Engine.Objects.HasAlphaTestOfImportedGeometry && scene.HideTransparentFaces && !scene.DisablePickingForImportedGeometry;
 
@@ -525,19 +528,32 @@ internal sealed class ObjectRenderer : IDisposable
                     continue;
 
                 cl.SetPipeline(MaterialPipeline(material, false, false));
+                bindFogFaces?.Invoke(cl, GetFogFaceKind(material, false, false));
                 DrawInstances(cl, selection.Mesh, material, selection.InstanceOffset, 1);
             }
         }
 
         int regularCount = scene.DisablePickingForImportedGeometry ? firstImported : _groups.Count;
-        DrawGroups(cl, 0, regularCount, scene.HideTransparentFaces, forceAdditive: false);
+        DrawGroups(cl, 0, regularCount, scene.HideTransparentFaces, forceAdditive: false, bindFogFaces);
 
         // Locked imports blend over all WAD materials, including when transparent faces are shown as opaque.
         if (regularCount < _groups.Count)
-            DrawGroups(cl, regularCount, _groups.Count, transparency: true, forceAdditive: true);
+            DrawGroups(cl, regularCount, _groups.Count, transparency: true, forceAdditive: true, bindFogFaces);
+
+        bindFogFaces?.Invoke(cl, FogFaceKind.Normal);
     }
 
-    private void DrawGroups(ICommandList cl, int start, int end, bool transparency, bool forceAdditive)
+    private static FogFaceKind GetFogFaceKind(int material, bool transparency, bool forceAdditive)
+    {
+        int additive = MaterialIndex(doubleSided: false, additive: true);
+
+        if (material >= BrightMaterial)
+            return transparency && material - BrightMaterial >= additive ? FogFaceKind.AdditiveLight : FogFaceKind.Light;
+
+        return transparency && (forceAdditive || material >= additive) ? FogFaceKind.Additive : FogFaceKind.Normal;
+    }
+
+    private void DrawGroups(ICommandList cl, int start, int end, bool transparency, bool forceAdditive, Action<ICommandList, FogFaceKind>? bindFogFaces)
     {
         for (int material = 0; material < _vertices.Length; material++)
         {
@@ -553,6 +569,7 @@ internal sealed class ObjectRenderer : IDisposable
                 if (!bound)
                 {
                     cl.SetPipeline(MaterialPipeline(material, transparency, forceAdditive));
+                    bindFogFaces?.Invoke(cl, GetFogFaceKind(material, transparency, forceAdditive));
                     bound = true;
                 }
 
@@ -852,7 +869,7 @@ internal sealed class ObjectRenderer : IDisposable
         Add(_vertices[material], light);
 
         if (added is { } bright)
-            Add(_vertices[BrightMaterial + (material & 1)], bright.Light);
+            Add(_vertices[BrightMaterial + material], bright.Light);
 
         void Add(List<ObjectVertex> vertices, in BrightRoomLight.TriangleLight colors)
         {

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Documents;
 using TombEditor.Extensions;
+using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Threading;
@@ -21,6 +22,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     private readonly LevelReader _reader;
     private readonly SectorReader _sectors;
     private readonly DrawnRoomReader _drawn;
+    private readonly ICurrent<ILevelLighting> _lighting;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
     private readonly ExtensionNotices _notices;
@@ -36,17 +38,19 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     /// <param name="reader">Copies the level.</param>
     /// <param name="sectors">Copies the sectors of its rooms.</param>
     /// <param name="drawn">Copies the faces that its rooms draw.</param>
+    /// <param name="lighting">Gives the light of those faces.</param>
     /// <param name="messenger">The messenger of the program.</param>
     /// <param name="notices">Calls the extensions.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-    public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, SectorReader sectors, DrawnRoomReader drawn, IMessenger messenger,
-        ExtensionNotices notices, IUiDispatcher? dispatcher = null)
+    public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, SectorReader sectors, DrawnRoomReader drawn,
+        ICurrent<ILevelLighting> lighting, IMessenger messenger, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
     {
         _sessions = sessions;
         _document = document;
         _reader = reader;
         _sectors = sectors;
         _drawn = drawn;
+        _lighting = lighting;
         _messenger = messenger;
         _dispatcher = dispatcher;
         _notices = notices;
@@ -90,7 +94,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
 
     /// <inheritdoc />
     public Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default)
-        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _drawn.Read(session.Level, room, Revision) : null, cancellationToken);
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _drawn.Read(session.Level, room, Revision, _lighting.Value) : null, cancellationToken);
 
     /// <summary>
     /// Stops listening.

@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Numerics;
 using System.Linq;
 using TombLib.LevelData.LevelOptions;
 using TombLib.LevelData.Lighting.Objects;
@@ -79,6 +80,18 @@ internal static class Tr1
             MaxRoomLight = 1.5f,
             ObjectColorDepth = LightColorDepth.Gray,
             HasFogBulbColor = false
+        },
+
+        Fog = new()
+        {
+            BulbFormula = FogBulbFormula.None,
+            MaxVisibleBulbs = 0,
+            BulbReach = null,
+            // The numbers of TRX for the classic picture. The source of the old game is not known.
+            DistanceFormula = DistanceFogFormula.FadesByDepth,
+            DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
+            HasBulbsOrDistanceColor = false,
+            Script = FogScript.None
         },
 
         Cameras = new()
