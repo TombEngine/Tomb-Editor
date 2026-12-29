@@ -660,6 +660,9 @@ internal sealed class SwitchablePluginService(IPluginService inner) : IPluginSer
 {
 	public IPluginService Inner { get; set; } = inner;
 
+	/// <summary>What a list of a project that can be renamed fails with.</summary>
+	public Exception? ListFailure { get; set; }
+
 	/// <summary>How many times the plugins of a project were listed.</summary>
 	public int ListCalls { get; private set; }
 
@@ -674,7 +677,7 @@ internal sealed class SwitchablePluginService(IPluginService inner) : IPluginSer
 	{
 		ListCalls++;
 
-		return Inner.ListAsync(currentProject, cancellationToken);
+		return ListFailure is { } failure ? Task.FromException<IReadOnlyList<PluginInfo>>(failure) : Inner.ListAsync(currentProject, cancellationToken);
 	}
 
 	public Task<PluginMigrationResult> InitializeAsync(Project project, CancellationToken cancellationToken = default)

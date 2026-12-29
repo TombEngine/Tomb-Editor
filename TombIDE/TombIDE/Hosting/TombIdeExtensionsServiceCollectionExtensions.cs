@@ -59,6 +59,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<IProjectLevels, ProjectLevels>();
 		services.AddSingleton<PublishSteps>();
 		services.AddSingleton<IProjectPublishing, ProjectPublishing>();
+		services.AddSingleton<IProjectPlugins, ProjectPluginLists>();
 		services.AddSingleton<OpenStudios>();
 		services.AddSingleton<IProjectScripts, ProjectScripts>();
 		services.AddSingleton<IProjectBuilds, ProjectBuilds>();
@@ -68,6 +69,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectGame>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectLevels>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectPublishing>()));
+		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectPlugins>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectScripts>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectBuilds>()));
 		services.AddSingleton(static provider => ExtensionService.CreateForEach<IScriptEdits>(extension => ActivatorUtilities.CreateInstance<ScriptEdits>(provider, extension)));
