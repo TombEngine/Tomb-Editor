@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TestSupport;
+using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
@@ -112,6 +113,31 @@ public sealed class WholeObjectEditsTests
         Assert.AreEqual(OutcomeKind.Unchanged, edits.Apply("Map", mapping).Kind);
         Assert.AreEqual(OutcomeKind.Unchanged, edits.Apply("Pack", new PackTextures([])).Kind);
         Assert.AreEqual(1, WadHistory.Of(scope.Workspace.Destination!).History.UndoDescriptions.Count);
+    }
+
+    // The files of other programs, and meshes that an extension makes, name the whole picture up to its far edge.
+    [TestMethod]
+    public void FacesThatNameTheWholePicture_BecomeTiles()
+    {
+        using ToolScope scope = Open();
+        IWadEdits edits = scope.CreateEdits("Builder");
+        WadMesh mesh = scope.Wads.Destination.Statics[s_staticId].Mesh;
+
+        for (int i = 0; i < mesh.Polys.Count; i++)
+        {
+            WadPolygon polygon = mesh.Polys[i];
+
+            polygon.Texture.ParentArea = new Rectangle2(Vector2.Zero, polygon.Texture.Texture.Image.Size);
+            mesh.Polys[i] = polygon;
+        }
+
+        string before = WadTextDump.Dump(scope.Wads.Destination);
+
+        Assert.AreEqual(OutcomeKind.Unchanged, edits.Apply("Pages", new SetTextureMapping(s_static, TextureMapping.Pages)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, edits.Apply("Tiles", new SetTextureMapping(s_static, TextureMapping.Tiles)).Kind);
+        Assert.IsTrue(mesh.Polys.All(static polygon => polygon.Texture.ParentArea == Rectangle2.Zero));
+        UndoRedo.AssertExact(scope, before);
+        Assert.AreEqual(OutcomeKind.Unchanged, edits.Apply("Tiles", new SetTextureMapping(s_static, TextureMapping.Tiles)).Kind);
     }
 
     [TestMethod]
