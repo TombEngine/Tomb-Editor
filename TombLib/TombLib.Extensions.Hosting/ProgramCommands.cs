@@ -71,18 +71,27 @@ public sealed class ProgramCommands(
             }
         }
 
+        var work = CommandWork.Follow();
         CommandRunResult result = await _runner.Value.RunAsync(new CommandRunRequest(id, arguments), cancellationToken);
 
         if (result.Exception is ProgramBusyException busy)
             return CreateOutcome(CommandOutcomeKind.Unavailable, busy.Message);
 
-        // A command that the user cancelled in its own dialog says so with this cause. The runner itself knows only a cancel of the whole run.
-        if (result is { Outcome: CommandRunOutcome.Unavailable, Exception: OperationCanceledException })
-            return CreateOutcome(CommandOutcomeKind.Cancelled, result.Message);
+        if (result.Outcome is CommandRunOutcome.Unavailable)
+            return CreateOutcome(GetKind(result.Exception), result.Message);
 
-        // So does one that failed and told the user about it.
-        if (result is { Outcome: CommandRunOutcome.Unavailable, Exception: ReportedFailureException })
-            return CreateOutcome(CommandOutcomeKind.Failed, result.Message);
+        // The user goes on while a file is written, but the extension wants the file.
+        if (result.Outcome is CommandRunOutcome.Completed)
+        {
+            try
+            {
+                await work.WaitAsync();
+            }
+            catch (CommandUnavailableException end)
+            {
+                return CreateOutcome(GetKind(end.InnerException), end.Message);
+            }
+        }
 
         if (result.Outcome is CommandRunOutcome.Failed)
             logger?.LogWarning(result.Exception, "The command {Command}, which an extension ran, failed.", id);
@@ -108,6 +117,14 @@ public sealed class ProgramCommands(
 
     private CommandHost GetHost()
         => program.IsReady ? getHost() : throw new InvalidOperationException($"The commands can be used when {nameof(IProgram)}.{nameof(IProgram.Ready)} was raised.");
+
+    // A command that the user cancelled in its own dialog, or that failed and told the user about it, says so with this cause. The runner itself knows only a cancel of the whole run.
+    private static CommandOutcomeKind GetKind(Exception? cause) => cause switch
+    {
+        OperationCanceledException => CommandOutcomeKind.Cancelled,
+        ReportedFailureException => CommandOutcomeKind.Failed,
+        _ => CommandOutcomeKind.Unavailable
+    };
 
     private static CommandOutcomeKind GetKind(CommandRunOutcome outcome) => outcome switch
     {

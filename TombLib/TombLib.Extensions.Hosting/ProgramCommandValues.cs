@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -43,10 +44,10 @@ public sealed record ProgramCommandValues(string CommandId, Func<IReadOnlyList<E
         return JsonSerializer.SerializeToElement(arguments);
     }
 
-    // A window would keep the user from such a value: a file has to be named, and a number without digits after the point is whole.
+    // A window would keep the user from such a value: a file is named with its whole path, because the folder of the program can be any one, and a number without digits after the point is whole.
     private static bool CanBe(ExtensionOption option, object value) => option switch
     {
-        FileOption => value is string { Length: > 0 },
+        FileOption => value is string path && Path.IsPathFullyQualified(path),
         NumberOption { Decimals: 0 } => value is double number && double.IsInteger(number),
         _ => true
     };

@@ -3,6 +3,7 @@
 using Microsoft.Win32;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using TombEditor.LevelResources;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -11,6 +12,7 @@ using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -27,14 +29,14 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
 {
     /// <summary>Asks for a file and for the settings of its format, and exports the selected rooms on a thread of its own.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    /// <returns><see langword="false"/> when it did nothing.</returns>
-    public bool ExportSelected(IWindowOwner? owner)
+    /// <returns>How it ended; the file is written after that (<see cref="CommandEnd.InBackground"/>).</returns>
+    public CommandEnd ExportSelected(IWindowOwner? owner)
         => Export(selection.Rooms, owner);
 
-    private bool Export(IEnumerable<Room> rooms, IWindowOwner? owner)
+    private CommandEnd Export(IEnumerable<Room> rooms, IWindowOwner? owner)
     {
         if (AskForExportFile(owner) is not { } fileName)
-            return false;
+            return CommandEnd.Cancelled;
 
         var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryExportSettingsPresets, new() { Export = true, ExportRoom = true });
 
@@ -42,7 +44,7 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
         DialogHost.Show(viewModel, owner);
 
         if (viewModel.DialogResult != true)
-            return false;
+            return CommandEnd.Cancelled;
 
         _ = settings.SetAsync(UiStateSettings.GeometryExportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
 
@@ -52,15 +54,27 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
             texture => texture is LevelTexture levelTexture ? session.Level.Settings.MakeAbsolute(levelTexture.Path) : string.Empty);
 
         // The level can be closed while the thread writes, so the thread works with what this class has already and asks the session for nothing.
-        new Thread(() => files.Export(rooms, exporter, fileName)).Start();
+        return WriteInBackground(rooms, exporter, fileName);
+    }
 
-        return true;
+    /// <summary>Writes rooms to a file on a thread of its own, which tells the user how it went.</summary>
+    /// <param name="rooms">The rooms.</param>
+    /// <param name="exporter">The exporter of the format of the file.</param>
+    /// <param name="fileName">The full path of the file.</param>
+    /// <returns>The end of the command that asked for the file.</returns>
+    internal CommandEnd WriteInBackground(IEnumerable<Room> rooms, BaseGeometryExporter exporter, string fileName)
+    {
+        // A thread of the pool would end with the editor, in the middle of the file.
+        var written = new TaskCompletionSource<CommandEnd>(TaskCreationOptions.RunContinuationsAsynchronously);
+        new Thread(() => written.SetResult(files.Export(rooms, exporter, fileName))).Start();
+
+        return CommandEnd.InBackground(written.Task);
     }
 
     /// <summary>Asks for a file and imports the rooms that it holds.</summary>
     /// <param name="owner">The window that owns the dialog.</param>
-    /// <returns><see langword="false"/> when it did nothing.</returns>
-    public bool Import(IWindowOwner? owner)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Import(IWindowOwner? owner)
     {
         var dialog = new OpenFileDialog
         {
@@ -69,12 +83,7 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
             FileName = selection.Room?.Name ?? string.Empty
         };
 
-        if (dialog.ShowDialog(owner) != true)
-            return false;
-
-        files.Import(dialog.FileName);
-
-        return true;
+        return dialog.ShowDialog(owner) == true ? files.Import(dialog.FileName) : CommandEnd.Cancelled;
     }
 
     // Asks until the path has only characters that the exporters can write.

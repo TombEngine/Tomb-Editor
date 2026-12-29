@@ -1,10 +1,13 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Nickelony.Toolkit.Commands;
 using System;
 using System.IO;
 using System.Threading.Tasks;
 using TestSupport;
 using TombLib.GeometryIO;
+using TombLib.Workbench.Commands;
 using WadTool.Operations;
+using WadTool.Services;
 using WadTool.Tests.Characterization;
 
 namespace WadTool.Tests;
@@ -45,6 +48,21 @@ public class WadActionsMeshExportTests
         {
             Directory.Delete(folder, true);
         }
+    }
+
+    [TestMethod]
+    public void TheExportOfAModel_EndsAsItsFileDoes()
+    {
+        var context = new QueuedSynchronizationContext();
+
+        using var scope = new ToolScope(context);
+
+        Assert.IsTrue(ModelFilePrompts.ExportInBackground(static () => new ModelExportOutcome("a.gltf", 0, null), scope.Notifications).Result.IsDone);
+
+        CommandEnd failed = ModelFilePrompts.ExportInBackground(static () => throw new IOException("The disk is full."), scope.Notifications).Result;
+
+        Assert.IsInstanceOfType(Assert.ThrowsException<CommandUnavailableException>(failed.EndRun).InnerException, typeof(ReportedFailureException));
+        Assert.AreEqual("The disk is full.", failed.Reason);
     }
 
     [TestMethod]

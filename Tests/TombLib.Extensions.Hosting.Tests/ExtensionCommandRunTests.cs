@@ -182,8 +182,51 @@ public sealed class ExtensionCommandRunTests
 
         Assert.AreEqual(
             new CommandOutcome(CommandOutcomeKind.InvalidValues) { Reason = "The value \"path\" cannot be \"\"." }, await program.Commands.RunAsync("file.open", new Dictionary<string, object>()));
+
+        foreach (string path in new[] { "a.txt", Path.Combine("folder", "a.txt"), "." })
+            Assert.AreEqual(CommandOutcomeKind.InvalidValues, (await OpenAsync(path)).Kind, path);
+
         Assert.AreEqual(0, opened);
-        Assert.AreEqual(CommandOutcomeKind.Done, (await program.Commands.RunAsync("file.open", new Dictionary<string, object> { ["path"] = "a.txt" })).Kind);
+        Assert.AreEqual(CommandOutcomeKind.Done, (await OpenAsync(Path.Combine(Path.GetTempPath(), "a.txt"))).Kind);
+
+        Task<CommandOutcome> OpenAsync(string path)
+            => program.Commands.RunAsync("file.open", new Dictionary<string, object> { ["path"] = path });
+    }
+
+    [TestMethod]
+    public async Task WhatACommandWritesInTheBackground_IsWaitedForByTheExtensionAlone()
+    {
+        using var program = new Program(null);
+        TaskCompletionSource<CommandEnd> work = new();
+
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.export", CommandKind.Action, (_, _) =>
+        {
+            CommandEnd.InBackground(work.Task).EndRun();
+
+            return Task.CompletedTask;
+        }).WithTitle("Export").WithCategory("File")]);
+
+        // The command of the user is over, and the program does all else meanwhile.
+        Assert.AreEqual(CommandRunOutcome.Completed, (await program.Host.RunAsync(new CommandRunRequest("file.export"))).Outcome);
+
+        Task<CommandOutcome> written = program.Commands.RunAsync("file.export");
+        Task<CommandOutcome> second = program.Commands.RunAsync("file.export");
+
+        Assert.AreEqual(CommandRunOutcome.Completed, (await program.Host.RunAsync(new CommandRunRequest("file.export"))).Outcome);
+        await Task.Delay(50);
+        Assert.IsFalse(written.IsCompleted || second.IsCompleted);
+
+        work.SetResult(CommandEnd.Done);
+        Assert.AreEqual(CommandOutcomeKind.Done, (await written).Kind);
+        Assert.AreEqual(CommandOutcomeKind.Done, (await second).Kind);
+
+        work = new();
+        work.SetResult(CommandEnd.Failed("The disk is full."));
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Failed) { Reason = "The disk is full." }, await program.Commands.RunAsync("file.export"));
+
+        work = new();
+        work.SetResult(CommandEnd.Cancelled);
+        Assert.AreEqual(CommandOutcomeKind.Cancelled, (await program.Commands.RunAsync("file.export")).Kind);
     }
 
     [TestMethod]

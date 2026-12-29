@@ -1,5 +1,7 @@
 using Nickelony.Toolkit.Commands;
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace TombLib.Workbench.Commands;
 
@@ -10,6 +12,7 @@ namespace TombLib.Workbench.Commands;
 public sealed class CommandEnd
 {
     private readonly Exception? _cause;
+    private Task<CommandEnd>? _work;
 
     private CommandEnd(string? reason, Exception? cause)
     {
@@ -22,6 +25,13 @@ public sealed class CommandEnd
 
     /// <summary>Gets the end of a command that the user cancelled in one of its windows.</summary>
     public static CommandEnd Cancelled { get; } = new("The user cancelled the command.", new OperationCanceledException());
+
+    /// <summary>
+    /// Gets the end of a command that has asked the user everything and goes on with its work while the user goes on too, such as an export that writes its file.
+    /// </summary>
+    /// <param name="work">The work, which tells the user how it went and ends as the command would. It never faults.</param>
+    /// <remarks>The run of the command ends at once, so nothing waits for it, except for a caller that asks (<see cref="CommandWork"/>).</remarks>
+    public static CommandEnd InBackground(Task<CommandEnd> work) => new(null, null) { _work = work };
 
     /// <summary>Gets why the command did not do its work, or <see langword="null"/> when it did.</summary>
     public string? Reason { get; }
@@ -55,6 +65,47 @@ public sealed class CommandEnd
     {
         if (Reason is not null)
             throw new CommandUnavailableException(Reason, _cause);
+
+        if (_work is not null)
+            CommandWork.Leave(_work);
+    }
+}
+
+/// <summary>
+/// Gets the work that a command leaves behind when its run ends (<see cref="CommandEnd.InBackground"/>), for a caller that has to know how that ends, such as an extension.
+/// </summary>
+public sealed class CommandWork
+{
+    // It goes with the call to the command, also to another thread, so two runs at the same time do not mix.
+    private static readonly AsyncLocal<CommandWork?> s_current = new();
+
+    private volatile Task<CommandEnd>? _work;
+
+    private CommandWork()
+    { }
+
+    /// <summary>
+    /// Follows the run that the calling async method starts next.
+    /// </summary>
+    /// <returns>What gets the work.</returns>
+    public static CommandWork Follow()
+        => s_current.Value = new CommandWork();
+
+    /// <summary>
+    /// Waits for the work that the run has left behind, and ends as it does.
+    /// </summary>
+    /// <returns>A task that has ended when there is none.</returns>
+    /// <exception cref="CommandUnavailableException">The work was not done, as in <see cref="CommandEnd.EndRun"/>.</exception>
+    public async Task WaitAsync()
+    {
+        if (_work is not null)
+            (await _work.ConfigureAwait(false)).EndRun();
+    }
+
+    internal static void Leave(Task<CommandEnd> work)
+    {
+        if (s_current.Value is { } followed)
+            followed._work = work;
     }
 }
 

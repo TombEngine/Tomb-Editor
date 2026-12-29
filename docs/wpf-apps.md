@@ -55,7 +55,8 @@ when all of them are possible. In TombIDE it reads the open projects and their l
 what it is in the middle of, such as an open dialog or a build. A start that ends before the main window, such as a batch build or one that hands its file to the running program, starts no
 extension.
 An extension that runs a command of the program gets a `CommandOutcome` that says what became of it. So the body of a command must say when the user cancelled, when it could not do its work and when it failed:
-it returns a `CommandEnd`, and `EndRun` ends the run with it. That is silent, because the command has told the user already. In Tomb Editor a body of the command table can also return `false`, and
+it returns a `CommandEnd`, and `EndRun` ends the run with it. That is silent, because the command has told the user already. Work that goes on after the run, such as an export that writes its file, belongs into
+`CommandEnd.InBackground`: the user goes on at once, and an extension waits for the end of the work (`CommandWork`). In Tomb Editor a body of the command table can also return `false`, and
 `InteractiveCommandRunner` then takes the message that the body gave the user (`INotificationService.Refuse`, or one of the type Error) as the reason.
 A command that can run without asking the user takes values from an extension: the program registers them with `AddProgramCommandValues`, and they arrive as the arguments of the command.
 Edits outside of a command are one undo step when the extension makes them in `RunGroupAsync` of the edit service. The group is an `ExtensionRun` like that of a command, so an edit joins the newest step as

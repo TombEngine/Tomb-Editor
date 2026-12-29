@@ -11,6 +11,7 @@ using TombLib.Utils;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Commands.Shell;
 
@@ -83,6 +84,6 @@ internal sealed class SettingsInteractiveCommands(LevelSession session, INotific
             return;
         }
 
-        _ = KeyboardDialogLauncher.ShowAsync(notifications, args.Window, keys.Result, extensionCommands.All, messages, localization);
+        args.End = CommandEnd.InBackground(KeyboardDialogLauncher.ShowAsync(notifications, args.Window, keys.Result, extensionCommands.All, messages, localization));
     }
 }
