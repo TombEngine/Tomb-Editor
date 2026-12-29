@@ -127,7 +127,7 @@ public sealed class EditorExtensionTests
 
             reporter.ReportProgress(50.0f, "Rooms");
             reporter.ReportWarn("No sky.");
-            builds.End(log, LevelBuildEnd.Done);
+            builds.End(log, BuildEnd.Done);
 
             return log.IsRequested;
         };
@@ -145,18 +145,18 @@ public sealed class EditorExtensionTests
         }));
 
         Assert.AreEqual("BuildLevel", program.Ran.Single());
-        Assert.AreEqual((LevelBuildEnd.Done, true, 1), (own.End, own.HasWarnings, lines), "A listener that fails hears no more, and the build goes on.");
+        Assert.AreEqual((BuildEnd.Done, true, 1), (own.End, own.HasWarnings, lines), "A listener that fails hears no more, and the build goes on.");
         CollectionAssert.AreEqual(new LevelBuildMessage[] { new("Rooms", MessageKind.Information) { Share = 0.5 }, new("No sky.", MessageKind.Warning) }, own.Messages.ToArray());
         Assert.IsFalse(program.Work("Level.ten"), "The next build is the one of the user.");
         Assert.AreEqual(2, heard.Count);
 
         program.Work = null;
-        Assert.AreEqual((LevelBuildEnd.Refused, "Busy."), await EndAsync());
+        Assert.AreEqual((BuildEnd.Refused, "Busy."), await EndAsync());
 
         // What the user starts later is not taken for the build that was refused.
         Assert.IsFalse(builds.Begin("Level.ten", isPreview: false).IsRequested);
 
-        async Task<(LevelBuildEnd, string?)> EndAsync()
+        async Task<(BuildEnd, string?)> EndAsync()
         {
             LevelBuildOutcome outcome = await builds.For("Own").BuildAsync();
 

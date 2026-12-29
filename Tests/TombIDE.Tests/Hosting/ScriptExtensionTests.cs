@@ -51,8 +51,8 @@ public class ScriptExtensionTests
 				scripts.OpenFilesChanged += _ => Hear("tabs");
 				scripts.ActiveChanged += _ => Hear("active");
 				problems.Changed += _ => Hear("problems");
-				builds.LevelsBuilt += notice => Hear("levels " + Tell(notice.Outcome));
-				builds.ScriptBuilt += notice => Hear("script " + notice.Outcome.Kind + " " + notice.IsAfterSave);
+				builds.LevelBuildEnded += notice => Hear("levels " + Tell(notice.Outcome));
+				builds.ScriptBuildEnded += notice => Hear("script " + notice.Outcome.End + " " + notice.IsAfterSave);
 
 				// A list of what is still to do, which stands in the Problems list and can be opened from there.
 				Add("Points", async _ =>
@@ -126,7 +126,7 @@ public class ScriptExtensionTests
 				{
 					ScriptBuildOutcome outcome = await builds.BuildScriptAsync(Project);
 
-					return $"{outcome.Kind} {outcome.Refusal} {outcome.Reason}";
+					return $"{outcome.End} {outcome.Refusal} {outcome.Reason}";
 				});
 
 				Add("Heard", _ =>
@@ -162,7 +162,7 @@ public class ScriptExtensionTests
 				=> $"{outcome.Kind} {outcome.Refusal} {outcome.RefusedChange} {outcome.Reason}".Trim();
 
 			private static string Tell(LevelBuildOutcome outcome)
-				=> $"{outcome.Kind} {outcome.Reason}{string.Join(", ", outcome.Levels.Select(level => $"{Path.GetFileName(level.Folder)} {level.IsSuccess} {level.Warnings.Count}"))}";
+				=> $"{outcome.End} {string.Join(", ", outcome.Levels.Select(level => $"{Path.GetFileName(level.Folder)} {level.End} {level.Warnings.Count}"))} {outcome.Reason}".Trim();
 		}
 		""";
 
@@ -344,12 +344,12 @@ public class ScriptExtensionTests
 	{
 		ProjectSessionViewModel session = Open(EngineIds.Ten);
 
-		Assert.AreEqual("Done Moss Garden True 0", Ask("Levels"));
+		Assert.AreEqual("Done Moss Garden Done 0", Ask("Levels"));
 		Assert.AreEqual("Moss Garden.prj2", string.Join(", ", _builder.Requests.Single().Prj2Files.Select(Path.GetFileName)));
-		_ = Hear("levels Done Moss Garden True 0");
+		_ = Hear("levels Done Moss Garden Done 0");
 
 		_ = _builder.FailingFiles.Add("Moss Garden.prj2");
-		Assert.AreEqual("Done Moss Garden False 0", Ask("Levels"));
+		StringAssert.StartsWith(Ask("Levels"), "Failed Moss Garden Failed 0 Not every level was built.");
 
 		StringAssert.StartsWith(Ask("Script"), "Refused NotPossible ", "A Lua script has nothing to build.");
 		StringAssert.Contains(Ask("Script"), session.Name);

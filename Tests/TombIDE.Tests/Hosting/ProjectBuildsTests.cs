@@ -59,7 +59,7 @@ public class ProjectBuildsTests
 
 		LevelBuildOutcome outcome = WpfTestHost.Await(build);
 
-		Assert.AreEqual((OutcomeKind.Refused, 0), (outcome.Kind, _parts.Builder.Requests.Count));
+		Assert.AreEqual((BuildEnd.Refused, 0), (outcome.End, _parts.Builder.Requests.Count));
 		Assert.IsTrue(outcome.Refusal is RefusalKind.NothingOpen or RefusalKind.Busy, outcome.ToString());
 	});
 
@@ -77,7 +77,28 @@ public class ProjectBuildsTests
 			Assert.AreEqual(RefusalKind.Busy, WpfTestHost.Await(build).Refusal);
 
 		Assert.AreEqual(0, _parts.Builder.Requests.Count);
-		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(builds.BuildLevelsAsync(new ProjectId(session.Session.Id))).Kind);
+		Assert.AreEqual(BuildEnd.Done, WpfTestHost.Await(builds.BuildLevelsAsync(new ProjectId(session.Session.Id))).End);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void ABuildThatTheExtensionEndsIsCancelled_AlsoBeforeItBegan() => WpfTestHost.Run(() =>
+	{
+		ProjectBuilds builds = CreateBuilds();
+		var project = new ProjectId(Open().Session.Id);
+		using var cancellation = new CancellationTokenSource();
+
+		_parts.Builder.Gate = new TaskCompletionSource();
+
+		Task<LevelBuildOutcome> build = builds.BuildLevelsAsync(project, cancellationToken: cancellation.Token);
+
+		WpfTestHost.WaitUntil(() => _parts.Builder.Requests.Count > 0, "the build");
+		cancellation.Cancel();
+
+		Assert.AreEqual((BuildEnd.Cancelled, null, null), (WpfTestHost.Await(build).End, build.Result.Reason, build.Result.Refusal));
+		Assert.AreEqual(BuildEnd.Cancelled, WpfTestHost.Await(builds.BuildLevelsAsync(project, cancellationToken: cancellation.Token)).End);
+		Assert.AreEqual(BuildEnd.Cancelled, WpfTestHost.Await(builds.BuildScriptAsync(project, cancellation.Token)).End);
+		Assert.AreEqual(1, _parts.Builder.Requests.Count);
 	});
 
 	[TestMethod]
@@ -89,7 +110,7 @@ public class ProjectBuildsTests
 		var step = new AsyncLocal<string?>();
 		List<string?> told = [];
 
-		builds.LevelsBuilt += _ =>
+		builds.LevelBuildEnded += _ =>
 		{
 			told.Add(step.Value);
 

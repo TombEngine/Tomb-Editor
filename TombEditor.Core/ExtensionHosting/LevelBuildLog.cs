@@ -39,7 +39,7 @@ public sealed class LevelBuildLog(string fileName, bool isPreview, LevelBuildReq
     /// <param name="end">How the build ended.</param>
     /// <param name="reason">Why it failed, or <see langword="null"/>.</param>
     /// <returns>What became of the build.</returns>
-    internal LevelBuildOutcome Complete(LevelBuildEnd end, string? reason)
+    internal LevelBuildOutcome Complete(BuildEnd end, string? reason)
     {
         lock (_messages)
         {

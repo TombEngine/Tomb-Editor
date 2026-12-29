@@ -57,22 +57,38 @@ internal sealed class ProjectBuilds : IProjectBuilds
 	}
 
 	/// <inheritdoc/>
-	public event Func<LevelsBuiltNotice, Task>? LevelsBuilt;
+	public event Func<LevelBuildNotice, Task>? LevelBuildEnded;
 
 	/// <inheritdoc/>
-	public event Func<ScriptBuiltNotice, Task>? ScriptBuilt;
+	public event Func<ScriptBuildNotice, Task>? ScriptBuildEnded;
 
 	/// <inheritdoc/>
-	public Task<LevelBuildOutcome> BuildLevelsAsync(ProjectId project, IReadOnlyList<string>? folders = null, CancellationToken cancellationToken = default)
+	public async Task<LevelBuildOutcome> BuildLevelsAsync(ProjectId project, IReadOnlyList<string>? folders = null, CancellationToken cancellationToken = default)
 	{
 		string[]? chosen = folders is null ? null : [.. folders];
 
-		return _dispatcher.RunAsync(() => BuildLevelsOnUiThreadAsync(project, chosen, cancellationToken), cancellationToken);
+		try
+		{
+			return await _dispatcher.RunAsync(() => BuildLevelsOnUiThreadAsync(project, chosen, cancellationToken), cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			return new LevelBuildOutcome(BuildEnd.Cancelled);
+		}
 	}
 
 	/// <inheritdoc/>
-	public Task<Extensions.ScriptBuildOutcome> BuildScriptAsync(ProjectId project, CancellationToken cancellationToken = default)
-		=> _dispatcher.RunAsync(() => BuildScriptOnUiThreadAsync(project, cancellationToken), cancellationToken);
+	public async Task<Extensions.ScriptBuildOutcome> BuildScriptAsync(ProjectId project, CancellationToken cancellationToken = default)
+	{
+		try
+		{
+			return await _dispatcher.RunAsync(() => BuildScriptOnUiThreadAsync(project, cancellationToken), cancellationToken).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+		{
+			return new Extensions.ScriptBuildOutcome(BuildEnd.Cancelled);
+		}
+	}
 
 	private async Task<LevelBuildOutcome> BuildLevelsOnUiThreadAsync(ProjectId project, string[]? folders, CancellationToken cancellationToken)
 	{
@@ -104,8 +120,6 @@ internal sealed class ProjectBuilds : IProjectBuilds
 
 		BuildResult result = await page.Build.BuildLevelsAsync(folders ?? all, cancellationToken).ConfigureAwait(true);
 
-		cancellationToken.ThrowIfCancellationRequested();
-
 		return result.Outcome == BuildOutcome.NothingToBuild
 			? RefuseLevels(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoLevels", session.Name))
 			: Copy(session.Session.Project.ListLevels(), result);
@@ -132,25 +146,23 @@ internal sealed class ProjectBuilds : IProjectBuilds
 
 		ScriptBuildReport report = await studio.BuildScriptAsync(cancellationToken).ConfigureAwait(true);
 
-		cancellationToken.ThrowIfCancellationRequested();
-
 		return report.Outcome switch
 		{
 			StudioBuildOutcome.NoBuilder => RefuseScript(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoScriptBuild", session.Name)),
-			StudioBuildOutcome.NotRun => RefuseScript(RefusalKind.Declined, _text["TombIDE.Shell.Extensions.ScriptBuildNotRun"]),
+			StudioBuildOutcome.NotRun => new Extensions.ScriptBuildOutcome(BuildEnd.Cancelled),
 			_ => Copy(report)
 		};
 	}
 
 	private void Attach(ProjectId project, IStudioAccess studio)
-		=> studio.ScriptBuilt += (_, e) => TellLater(() => _notices.Raise(ScriptBuilt, new ScriptBuiltNotice(project, Copy(e.Report)) { IsAfterSave = e.IsAfterSave }));
+		=> studio.ScriptBuilt += (_, e) => TellLater(() => _notices.Raise(ScriptBuildEnded, new ScriptBuildNotice(project, Copy(e.Report)) { IsAfterSave = e.IsAfterSave }));
 
 	private void Tell(LevelsBuiltMessage message)
 	{
 		var project = new ProjectId(message.Session.Id);
 		LevelBuildOutcome outcome = Copy(message.Request.Levels, message.Result);
 
-		TellLater(() => _notices.Raise(LevelsBuilt, new LevelsBuiltNotice(project, outcome)));
+		TellLater(() => _notices.Raise(LevelBuildEnded, new LevelBuildNotice(project, outcome)));
 	}
 
 	// TombIDE is still in the middle of its own work when it tells of a build.
@@ -164,30 +176,40 @@ internal sealed class ProjectBuilds : IProjectBuilds
 
 	private LevelBuildOutcome Copy(IReadOnlyList<ProjectLevel> levels, BuildResult result)
 	{
-		BuiltLevel[] built = [.. result.Levels.Where(static level => level.Status is LevelBuildStatus.Succeeded or LevelBuildStatus.Failed).Select(level => new BuiltLevel(FindFolder(levels, level.Prj2Path), level.Status == LevelBuildStatus.Succeeded)
+		ProjectLevelBuild[] built = [.. result.Levels.Where(static level => level.Status is LevelBuildStatus.Succeeded or LevelBuildStatus.Failed).Select(level => new ProjectLevelBuild(FindFolder(levels, level.Prj2Path), level.Status == LevelBuildStatus.Succeeded ? BuildEnd.Done : BuildEnd.Failed)
 		{
-			OutputFile = level.OutputPath,
-			Error = level.Status == LevelBuildStatus.Failed ? level.Message ?? level.Reason : null,
+			FileName = level.OutputPath,
+			Reason = level.Status == LevelBuildStatus.Failed ? level.Message ?? level.Reason : null,
 			Warnings = level.Warnings
 		})];
 
 		return result.Outcome switch
 		{
-			BuildOutcome.Succeeded or BuildOutcome.LevelsFailed => new LevelBuildOutcome(OutcomeKind.Done) { Levels = built },
-			BuildOutcome.Canceled => RefuseLevels(RefusalKind.Declined, _text["TombIDE.Shell.Extensions.BuildCanceled"]) with { Levels = built },
-			_ => RefuseLevels(RefusalKind.Failed, result.Message is { Length: > 0 } message ? message : _text["TombIDE.Shell.Extensions.BuildNotRun"]) with { Levels = built }
+			BuildOutcome.Succeeded => new LevelBuildOutcome(BuildEnd.Done) { Levels = built },
+			BuildOutcome.LevelsFailed => new LevelBuildOutcome(BuildEnd.Failed) { Reason = _text["TombIDE.Shell.LevelManager.Build.NotBuilt"], Levels = built },
+			BuildOutcome.Canceled => new LevelBuildOutcome(BuildEnd.Cancelled) { Levels = built },
+			_ => new LevelBuildOutcome(BuildEnd.Failed) { Reason = result.Message is { Length: > 0 } message ? message : _text["TombIDE.Shell.Extensions.BuildNotRun"], Levels = built }
 		};
 	}
 
 	private static string FindFolder(IReadOnlyList<ProjectLevel> levels, string file)
 		=> levels.FirstOrDefault(level => string.Equals(level.Directory, Path.GetDirectoryName(file), StringComparison.OrdinalIgnoreCase))?.Directory ?? Path.GetDirectoryName(file) ?? file;
 
-	private static Extensions.ScriptBuildOutcome Copy(ScriptBuildReport report)
-		=> new(OutcomeKind.Done) { IsSuccess = report.Outcome == StudioBuildOutcome.Succeeded, Problems = [.. report.Problems.Select(ScriptCopies.Copy)], Duration = report.Duration };
+	private Extensions.ScriptBuildOutcome Copy(ScriptBuildReport report)
+	{
+		bool isSuccess = report.Outcome == StudioBuildOutcome.Succeeded;
+
+		return new Extensions.ScriptBuildOutcome(isSuccess ? BuildEnd.Done : BuildEnd.Failed)
+		{
+			Reason = isSuccess ? null : _text["TombIDE.Shell.Extensions.ScriptBuildFailed"],
+			Problems = [.. report.Problems.Select(ScriptCopies.Copy)],
+			Duration = report.Duration
+		};
+	}
 
 	private static LevelBuildOutcome RefuseLevels(RefusalKind kind, string reason)
-		=> new(OutcomeKind.Refused) { Refusal = kind, Reason = reason };
+		=> new(BuildEnd.Refused) { Refusal = kind, Reason = reason };
 
 	private static Extensions.ScriptBuildOutcome RefuseScript(RefusalKind kind, string reason)
-		=> new(OutcomeKind.Refused) { Refusal = kind, Reason = reason };
+		=> new(BuildEnd.Refused) { Refusal = kind, Reason = reason };
 }

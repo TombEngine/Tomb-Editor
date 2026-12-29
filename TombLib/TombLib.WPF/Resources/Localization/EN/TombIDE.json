@@ -2039,10 +2039,9 @@
 			"NoScriptEditor": "The script editor of {0} does not run.",
 			"NoLevels": "{0} has no level that can be built.",
 			"NoSuchLevel": "The folder {0} is not one of a level of the project.",
-			"BuildCanceled": "The build was canceled.",
 			"BuildNotRun": "The build did not run to its end.",
 			"NoScriptBuild": "The script of {0} is not compiled, because its engine reads the script files directly.",
-			"ScriptBuildNotRun": "The script was not built, because the build was canceled or a newer one took over.",
+			"ScriptBuildFailed": "The script was not built without errors. The Problems list tells why.",
 			"ProblemSource": "{0} (extension)",
 			"Edit": {
 				"NoScript": "{0} is not a script file of the project.",

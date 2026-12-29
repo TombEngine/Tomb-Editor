@@ -9,6 +9,7 @@ using TombEditor.Features.Dialogs.Operation;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombEditor.Statistics;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers;
@@ -77,15 +78,15 @@ internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager 
         switch (operation.State)
         {
             case OperationState.Succeeded:
-                builds.End(log, LevelBuildEnd.Done);
+                builds.End(log, BuildEnd.Done);
                 break;
 
             case OperationState.Failed:
-                builds.End(log, LevelBuildEnd.Failed, end.Reason);
+                builds.End(log, BuildEnd.Failed, end.Reason);
                 break;
 
             default:
-                builds.End(log, LevelBuildEnd.Cancelled);
+                builds.End(log, BuildEnd.Cancelled);
                 break;
         }
 

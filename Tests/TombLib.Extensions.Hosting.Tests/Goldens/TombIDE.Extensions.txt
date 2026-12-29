@@ -5,14 +5,6 @@ public sealed record TombIDE.Extensions.ActiveScript
     public ScriptFile File { get; init; }
     public TextRange? Selection { get; init; }
 
-public sealed record TombIDE.Extensions.BuiltLevel
-    public BuiltLevel(string Folder, bool IsSuccess)
-    public string? Error { get; init; }
-    public string Folder { get; init; }
-    public bool IsSuccess { get; init; }
-    public string? OutputFile { get; init; }
-    public IReadOnlyList<string> Warnings { get; init; }
-
 public sealed record TombIDE.Extensions.CreateScript : ScriptChange
     public CreateScript(string FileName, string Text)
     public string Text { get; init; }
@@ -51,8 +43,8 @@ public interface TombIDE.Extensions.IOwnProjectData
 public interface TombIDE.Extensions.IProjectBuilds
     Task<LevelBuildOutcome> BuildLevelsAsync(ProjectId project, IReadOnlyList<string>? folders = null, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptBuildOutcome> BuildScriptAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
-    event Func<LevelsBuiltNotice, Task> LevelsBuilt
-    event Func<ScriptBuiltNotice, Task> ScriptBuilt
+    event Func<LevelBuildNotice, Task> LevelBuildEnded
+    event Func<ScriptBuildNotice, Task> ScriptBuildEnded
 
 public interface TombIDE.Extensions.IProjectGame
     Task<IReadOnlyList<string>?> GetLogFilesAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
@@ -78,14 +70,20 @@ public interface TombIDE.Extensions.IScriptProblems
     Task<ScriptProblems?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     bool Set(ProjectId project, IReadOnlyList<ScriptProblem> problems)
 
-public sealed record TombIDE.Extensions.LevelBuildOutcome : Outcome
-    public LevelBuildOutcome(OutcomeKind Kind)
-    public IReadOnlyList<BuiltLevel> Levels { get; init; }
-
-public sealed record TombIDE.Extensions.LevelsBuiltNotice
-    public LevelsBuiltNotice(ProjectId Project, LevelBuildOutcome Outcome)
+public sealed record TombIDE.Extensions.LevelBuildNotice
+    public LevelBuildNotice(ProjectId Project, LevelBuildOutcome Outcome)
     public LevelBuildOutcome Outcome { get; init; }
     public ProjectId Project { get; init; }
+
+public sealed record TombIDE.Extensions.LevelBuildOutcome : ProjectBuildOutcome
+    public LevelBuildOutcome(BuildEnd End)
+    public IReadOnlyList<ProjectLevelBuild> Levels { get; init; }
+
+public abstract record TombIDE.Extensions.ProjectBuildOutcome
+    protected ProjectBuildOutcome(BuildEnd End)
+    public BuildEnd End { get; init; }
+    public string? Reason { get; init; }
+    public RefusalKind? Refusal { get; init; }
 
 public readonly struct TombIDE.Extensions.ProjectId : IEquatable<ProjectId>
     public ProjectId()
@@ -98,6 +96,14 @@ public sealed record TombIDE.Extensions.ProjectLevel
     public required string Folder { get; init; }
     public bool IsMissing { get; init; }
     public required string Name { get; init; }
+
+public sealed record TombIDE.Extensions.ProjectLevelBuild
+    public ProjectLevelBuild(string Folder, BuildEnd End)
+    public BuildEnd End { get; init; }
+    public string? FileName { get; init; }
+    public string Folder { get; init; }
+    public string? Reason { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; }
 
 public sealed record TombIDE.Extensions.ProjectNotice
     public ProjectNotice(GameProject Project)
@@ -117,17 +123,16 @@ public sealed record TombIDE.Extensions.ReplaceText : ScriptChange
     public TextRange Range { get; init; }
     public string Text { get; init; }
 
-public sealed record TombIDE.Extensions.ScriptBuildOutcome : Outcome
-    public ScriptBuildOutcome(OutcomeKind Kind)
-    public TimeSpan Duration { get; init; }
-    public bool IsSuccess { get; init; }
-    public IReadOnlyList<ScriptProblem> Problems { get; init; }
-
-public sealed record TombIDE.Extensions.ScriptBuiltNotice
-    public ScriptBuiltNotice(ProjectId Project, ScriptBuildOutcome Outcome)
+public sealed record TombIDE.Extensions.ScriptBuildNotice
+    public ScriptBuildNotice(ProjectId Project, ScriptBuildOutcome Outcome)
     public bool IsAfterSave { get; init; }
     public ScriptBuildOutcome Outcome { get; init; }
     public ProjectId Project { get; init; }
+
+public sealed record TombIDE.Extensions.ScriptBuildOutcome : ProjectBuildOutcome
+    public ScriptBuildOutcome(BuildEnd End)
+    public TimeSpan Duration { get; init; }
+    public IReadOnlyList<ScriptProblem> Problems { get; init; }
 
 public abstract record TombIDE.Extensions.ScriptChange
     public string FileName { get; init; }
