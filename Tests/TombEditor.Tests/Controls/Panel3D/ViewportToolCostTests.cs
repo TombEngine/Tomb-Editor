@@ -27,7 +27,8 @@ public sealed class ViewportToolCostTests
         ("hover of a tool", "Plain", false, 150),
         ("hover of a brush", "Brush", false, 300),
         ("stroke of a tool", "Plain", true, 2200),
-        ("stroke of a tool for all sets", "Everything", true, 2200)
+        ("stroke of a tool for all sets", "Everything", true, 2200),
+        ("stroke that keeps the press", "Pull", true, 500)
     ];
 
     [TestMethod]
@@ -40,7 +41,7 @@ public sealed class ViewportToolCostTests
         LevelTool[] tools =
         [
             Tool("Plain", ReadAsync), Tool("Everything", ReadAsync) with { Targets = ToolTargets.Sectors | ToolTargets.AddedFaces },
-            Tool("Brush", ReadAsync) with { Shape = new FloorBrush(500.0f) }
+            Tool("Brush", ReadAsync) with { Shape = new FloorBrush(500.0f) }, Tool("Pull", ReadAsync) with { KeepsPress = true }
         ];
 
         WithTools(tools, view =>

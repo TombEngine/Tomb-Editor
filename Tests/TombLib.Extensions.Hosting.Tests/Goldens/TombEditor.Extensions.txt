@@ -664,6 +664,7 @@ public sealed record TombEditor.Extensions.LevelSurface
     public bool AllRooms { get; init; }
     public string Description { get; init; }
     public string? Icon { get; init; }
+    public bool KeepsPress { get; init; }
     public string Name { get; init; }
     public ToolShape? Shape { get; init; }
     public ToolTargets Targets { get; init; }

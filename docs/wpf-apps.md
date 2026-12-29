@@ -89,7 +89,7 @@ that cannot hold the pixels is refused. A file whose other pixels would change i
 a flyby camera that looks the same way, not those of the orbit camera. A search goes through the picking of the pointer, so it finds what the user could click; only a ray also finds what is behind the
 camera or in a room that is not shown. `FindAll` takes many rays in one visit to the UI thread.
 A point that a tool or a search gets (`ToolPoint`) says where on the face it is, which way the surface looks, what texture it shows there, and which keys are held. `PointedFace` finds that out for the one face that was hit
-(`FaceSpot`), and only for a stroke or a search: the shape that hangs at the pointer needs just the sector.
+(`FaceSpot`), and only for a stroke or a search: the shape that hangs at the pointer needs just the sector. A stroke of a tool with `LevelTool.KeepsPress` looks nothing up after the press; it gets the ray of the pointer.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
 `ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so

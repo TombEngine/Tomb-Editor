@@ -74,6 +74,12 @@ public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task>
     public bool AllRooms { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether a stroke keeps what was pressed: all its points name the same place, and only <see cref="ToolPoint.Ray"/> and <see cref="ToolPoint.HeldKeys"/> follow the mouse, also where nothing
+    /// is under it. For a tool that pulls something, such as a height or a lamp along its wall. Otherwise each point is what is under the mouse, which can be what the tool itself has just moved there.
+    /// </summary>
+    public bool KeepsPress { get; init; }
+
+    /// <summary>
     /// Gets the shape that the tool begins with, or <see langword="null"/> for a tool that works at one place and draws nothing. The shapes lie on sectors, so <see cref="Targets"/> of a tool with one is
     /// <see cref="ToolTargets.Sectors"/> alone, and a tool with a <see cref="SectorPatch"/> works only in the selected room. <see cref="ILevelTools.SetShape"/> changes it.
     /// </summary>

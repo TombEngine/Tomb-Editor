@@ -34,6 +34,7 @@ internal sealed class SectorPatchGesture(
     Room room) : ExtensionToolGesture(strokes, tool, patch, press with { Area = GetArea(GetBlock(patch, GetSector(press), GetSector(press)), room) }, point, isChosen)
 {
     private readonly VectorInt2 _press = GetSector(press);
+    private readonly bool _keepsPress = tool.Tool.KeepsPress;
 
     /// <summary>Gets the sectors of a patch, which can reach out of the room.</summary>
     /// <param name="patch">The size of the patch.</param>
@@ -78,7 +79,7 @@ internal sealed class SectorPatchGesture(
 
         SectorSelection block = GetBlock(patch, _press, GetSector(next));
 
-        if (selection.Value.HighlightedSectors == block)
+        if (!_keepsPress && selection.Value.HighlightedSectors == block)
             return null;
 
         selection.Value.HighlightSectors(block);

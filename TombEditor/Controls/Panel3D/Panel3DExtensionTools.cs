@@ -69,6 +69,9 @@ internal partial class Panel3D
         {
             Ray way = GetRay(next.X, next.Y);
 
+            if (tool.Tool.KeepsPress)
+                return point with { Ray = new ViewRay(way.Position, way.Direction), HeldKeys = GetHeldKeys() };
+
             return PickTargets(tool.Tool.Targets, way, allRooms) is { } pointed ? CreateToolPoint(tool, shape, way, pointed) : null;
         }
 

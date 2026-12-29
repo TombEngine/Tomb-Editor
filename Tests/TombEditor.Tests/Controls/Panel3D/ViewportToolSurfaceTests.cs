@@ -216,6 +216,102 @@ public sealed class ViewportToolSurfaceTests
         });
     }
 
+    // The mouse goes over other sectors, over what the tool made, beside the rooms, and the tool still holds what was pressed.
+    [TestMethod]
+    [Timeout(Patience)]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AToolThatKeepsThePress_GetsOnlyTheRay(bool hasPatch)
+    {
+        List<ToolPoint> points = [];
+
+        WithTools([Tool("Pull", stroke => AddAsync(stroke, points)) with { KeepsPress = true, Shape = hasPatch ? new SectorPatch(2, 2) : null }], view =>
+        {
+            Room selected = view.Room;
+            nint[] places = [At(view.Panel, selected, 3, 2), At(view.Panel, selected, 8, 8), 0, At(view.Panel, selected, 2, 2) + 1];
+
+            view.Choose("Pull");
+            view.Press(2, 2);
+            view.Keys.Hold(shift: true);
+
+            foreach (nint place in places)
+            {
+                Send(view.Panel, MouseMove, 1, place);
+
+                // What moves under the mouse is not what was pressed.
+                view.Room.Sectors[2, 2].Floor.SetHeight(view.Room.Sectors[2, 2].Floor.Max + 256);
+                view.Room.BuildGeometry();
+            }
+
+            Assert.AreEqual(hasPatch ? new SectorSelection { Start = new VectorInt2(2, 2), End = new VectorInt2(3, 3) } : SectorSelection.None, view.Highlight);
+            Send(view.Panel, LeftUp, 0, places[^1]);
+            view.Keys.Hold();
+            view.WaitForWork();
+
+            Assert.AreSame(selected, view.Room);
+            Assert.AreEqual(places.Length + 1, points.Count);
+            Assert.AreEqual(hasPatch ? new SectorArea(2, 2, 2, 2) : null, points[0].Area);
+            Assert.IsNotNull(points[0].Place);
+
+            for (int i = 0; i < places.Length; i++)
+            {
+                Ray ray = view.Panel.GetRay((int)(places[i] & 0xFFFF), (int)(places[i] >> 16));
+
+                Assert.AreEqual(points[0] with { Ray = new ViewRay(ray.Position, ray.Direction), HeldKeys = HeldKeys.Shift }, points[i + 1]);
+            }
+
+            Vector3 way = points[0].Position - points[0].Ray.Position;
+
+            Assert.AreEqual(1.0f, Vector3.Dot(Vector3.Normalize(way), points[0].Ray.Direction), 0.0001f, "The ray of the press goes through the place.");
+        });
+    }
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void AToolThatKeepsThePress_IsUndoneAndCancelledLikeOthers()
+    {
+        List<ToolPoint> points = [];
+        TestView? shown = null;
+
+        LevelTool tool = Tool("Pull", async stroke =>
+        {
+            await foreach (ToolPoint point in stroke.ReadAllAsync())
+            {
+                points.Add(point);
+                await shown!.AddMemoAsync(point.PositionInRoom);
+            }
+        }) with { KeepsPress = true };
+
+        WithTools([tool], view =>
+        {
+            shown = view;
+            view.Choose("Pull");
+
+            string before = view.Save();
+
+            view.Press(2, 2);
+            view.Move(5, 5);
+            view.WaitUntil(() => view.Room.Objects.Count == 2, "The changes of the press and of the move.");
+            view.Workspace.Undo.Undo();
+            Assert.AreEqual(2, view.Room.Objects.Count, "Nothing is undone in the middle of the stroke.");
+            view.Rig.Host.RunAsync(new CommandRunRequest("CancelAnyAction")).GetAwaiter().GetResult();
+            Assert.AreEqual(before, view.Save());
+            view.Move(6, 6);
+            view.Release(6, 6);
+            view.WaitForWork();
+            Assert.AreEqual(2, points.Count, "Nothing comes after Escape.");
+
+            view.Press(2, 2);
+            Send(view.Panel, MouseMove, 1, 0);
+            view.WaitUntil(() => view.Room.Objects.Count == 2, "The changes of the second stroke.");
+            Send(view.Panel, LeftUp, 0, 0);
+            view.WaitForWork();
+            Assert.AreEqual(1, view.Room.Objects.Select(static instance => instance.Position).Distinct().Count(), "Both at the pressed place.");
+            view.Workspace.Undo.Undo();
+            Assert.AreEqual(before, view.Save());
+        });
+    }
+
     private static async Task AddAsync(ToolStroke stroke, List<ToolPoint> points)
     {
         await foreach (ToolPoint point in stroke.ReadAllAsync())
