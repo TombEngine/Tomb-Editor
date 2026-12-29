@@ -19,6 +19,16 @@ generator belongs in the copy and in the stamp too.
 compares it with a plain copy of the engine search on every golden level, for every kind of limits in the tables. A way that only leads through a sector with the box flag is an answer of its own, because the
 engines block such sectors (item 8 of the classic engines, item 8 of TombEngine).
 
+"Draw enemy reach" in Tomb Editor shows the answer of `FindAll` in the 3D view. `EnemyReachService`
+(`TombEditor.Core/Pathfinding/`, one for each open level) remembers the last selected enemy and makes an
+`EnemyReachPicture`: after a change of the level it waits until nothing is dragged and nothing has changed for 0.3 s, takes
+the snapshot and builds in the background; another change ends that build. `EnemyReachFloorBuilder` turns the boxes into
+triangles sector by sector, on the floor as it is drawn, because a box can cover sectors of several rooms and boxes can
+overlap. `EnemyReachRenderer` draws them, and `EnemyReachText` says in words what is shown. The view never guesses: an enemy
+that is not in `EnemyRules.Movements`, that has no limits there, that stands in no box, or a level that reaches the box
+limit shows a text and no floor. The text also names what the view cannot know: movement that varies, links that are
+missing because of the overlap limit, and ways of flying enemies through flooded rooms.
+
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in
 existing levels, so it is a deliberate change of its own. The golden tests in

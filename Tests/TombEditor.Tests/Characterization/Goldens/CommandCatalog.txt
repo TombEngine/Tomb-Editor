@@ -1,4 +1,4 @@
-commands: 350
+commands: 351
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -61,6 +61,7 @@ DisableHiddenRoomPicking | View | Disable hidden room picking | -
 DrawAllRooms | View | Draw all rooms | -
 DrawBoundingBoxes | View | Draw bounding boxes | -
 DrawCardinalDirections | View | Draw cardinal directions | -
+DrawEnemyReach | View | Draw enemy reach | -
 DrawExtraBlendingModes | View | Draw extra blending modes | -
 DrawFlyModeCrosshair | View | Draw crosshair in fly mode | -
 DrawGhostBlocks | View | Draw ghost blocks | -
@@ -408,6 +409,7 @@ View > Toggle fly mode [ToggleFlyMode]
 View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
 View > Animate textures [AnimateTextures]
+View > Draw enemy reach [DrawEnemyReach]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
 Rooms > New room > New room up [NewRoomUp]
 Rooms > New room > New room down [NewRoomDown]
@@ -559,6 +561,7 @@ DrawRoomLightsOnObjects | ShowRoomLightsOnObjects | Toggle | flag viewport.showR
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
+DrawEnemyReach | DrawEnemyReach | Toggle | flag viewport.showEnemyReach
 AnimateTextures | AnimateTextures | Toggle | flag viewport.animateTextures
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
@@ -591,7 +594,7 @@ TextureWalls | TextureWalls | Button | -
 EditLevelSettings | EditLevelSettings | Button | -
 Search | Search | Button | -
 SearchAndReplaceObjects | SearchAndReplaceObjects | Button | -
-default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode GizmoFollowsObject | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSeamCracks DrawSlideDirections AnimateTextures DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
+default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode GizmoFollowsObject | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSeamCracks DrawSlideDirections DrawEnemyReach AnimateTextures DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
 
 # commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
 Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform

@@ -86,6 +86,8 @@ Tomb Editor - new features:
  * Added a line beside the gizmo that tells how far a drag has moved, turned or scaled the object.
  * Added the time of a camera above it while it is dragged on the Flyby Timeline.
  * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
+ * Added "Draw enemy reach" to the View menu and the toolbar: select an enemy, and the floor that it can get to is marked in the 3D view. A text tells how the enemy moves
+   and whether it can get to the selected sector or object. It is off at first.
  * Added TRNG Community Edition as a game version.
  * Added a Gameplay page to the level settings with player movement values and jump heights. They are reference numbers and do not change the game.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.

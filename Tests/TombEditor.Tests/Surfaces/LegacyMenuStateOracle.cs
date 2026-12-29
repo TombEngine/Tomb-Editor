@@ -119,6 +119,7 @@ internal sealed class LegacyMenuStateOracle : IDisposable
 
         // The switch of the animated textures came after the old program. It shows its setting, as the two above do.
         SetChecked("AnimateTextures", _workspace.Settings.Get(ViewportSettings.AnimateTextures));
+        SetChecked("DrawEnemyReach", _workspace.Settings.Get(ViewportSettings.ShowEnemyReach));
         SetChecked("ShowRoomLightsOnObjects", _workspace.Settings.Get(ViewportSettings.ShowRoomLightsOnObjects));
     }
 
