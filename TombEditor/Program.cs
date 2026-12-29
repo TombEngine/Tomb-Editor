@@ -17,7 +17,6 @@ using System.Windows.Threading;
 using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
-using TombEditor.ExtensionHosting;
 using TombEditor.Features.Dialogs;
 using TombEditor.LevelFiles;
 using TombEditor.Settings;
@@ -155,8 +154,7 @@ public static class Program
 
                 if (batchFile is not null && batchReport is not null)
                 {
-                    // The game needs the node scripts of the extensions, and no code of theirs runs for that.
-                    provider.GetRequiredService<ExtensionNodeCatalogs>().AddTurnedOn();
+                    start.AddNodeCatalogs(extensionsRun: false);
 
                     // An update waits until the build ends.
                     _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
@@ -164,7 +162,7 @@ public static class Program
                 }
                 else
                 {
-                    RunEditor(application, provider, settings, args, startFile, log, messages, lostKeys);
+                    RunEditor(application, provider, start, settings, args, startFile, log, messages, lostKeys);
                     FlushSettings(settingsHost);
                 }
             }
@@ -342,13 +340,13 @@ public static class Program
         }
     }
 
-    private static void RunEditor(Application application, IServiceProvider services, ISettings settings, string[] args, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
+    private static void RunEditor(Application application, IServiceProvider services, EditorStart start, ISettings settings, string[] args, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
     {
         try
         {
             var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(services);
             extensions.Start(args);
-            services.GetRequiredService<ExtensionNodeCatalogs>().AddRunning();
+            start.AddNodeCatalogs(extensionsRun: true);
 
             var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
             using var openLevel = new OpenLevelMark();
