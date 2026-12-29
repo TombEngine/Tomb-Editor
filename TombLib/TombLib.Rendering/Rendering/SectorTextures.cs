@@ -75,8 +75,11 @@ namespace TombLib.Rendering
         public bool DrawSlideDirections = true;
         public bool HideHiddenRooms = true;
 
-        // The T-junctions of the rooms, checked again only when the geometry of a room or of a room beyond its portals changes.
-        private readonly SeamCache _seamCracks = new SeamCache();
+        // How much of the seam crack color a face takes: enough to be seen beside the others, and the color that the face has says still what it is.
+        private const float SeamCrackTint = 0.35f;
+
+        /// <summary>Gets the T-junctions of the rooms, checked again only when the geometry of a room or of a room beyond its portals changes.</summary>
+        public SeamCache SeamCracks { get; } = new SeamCache();
 
         public static readonly HashSet<SectorColoringType> IgnoredHighlights = new HashSet<SectorColoringType>
         {
@@ -189,9 +192,9 @@ namespace TombLib.Rendering
                     break;
             }
 
-            // Draw seam cracks: the faces next to a T-junction take their own color, with no icon
-            if (DrawSeamCracks && _seamCracks.FacesOf(room).Contains(new SectorFaceIdentity(x, z, face)))
-                Color = ColoringInfo.SectorColorScheme.ColorSeamCrack;
+            // Draw seam cracks: a tint for the face whose edge a T-junction splits. The renderer draws the edge itself.
+            if (DrawSeamCracks && SeamCracks.FacesOf(room).Contains(new SectorFaceIdentity(x, z, face)))
+                Color = Vector4.Lerp(Color, ColoringInfo.SectorColorScheme.ColorSeamCrack, SeamCrackTint);
 
             // Draw slopes
             if (DrawSlideDirections && face.IsFloor())
