@@ -118,6 +118,32 @@ public sealed class LevelEditsTests
     }
 
     [TestMethod]
+    public void AScaleAndATilt_AreNoChangeAsLongAsTheyStay()
+    {
+        using var rig = new LevelEditRig(TRVersion.Game.TombEngine);
+        ObjectId tree = rig.IdOf(rig.Tree);
+        ObjectId wolf = rig.IdOf(rig.Wolf);
+
+        rig.Tree.Scale = 2.0f;
+        rig.Wolf.RotationX = 10.0f;
+        rig.Wolf.Roll = 20.0f;
+
+        // The trial that the rig makes before each says the same.
+        AssertKind(OutcomeKind.Unchanged, new ChangeObject(tree) { RotationY = rig.Tree.RotationY });
+        AssertKind(OutcomeKind.Unchanged, new ChangeObject(wolf) { RotationY = rig.Wolf.RotationY, Ocb = rig.Wolf.Ocb });
+        AssertKind(OutcomeKind.Unchanged, new ChangeObject(tree) { Scale = 2.0f });
+        AssertKind(OutcomeKind.Unchanged, new ChangeObject(wolf) { RotationX = 10.0f, Roll = 20.0f });
+        Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+
+        AssertKind(OutcomeKind.Done, new ChangeObject(tree) { Scale = 3.0f });
+        AssertKind(OutcomeKind.Done, new ChangeObject(wolf) { RotationX = 11.0f });
+        AssertKind(OutcomeKind.Done, new ChangeObject(wolf) { Roll = 21.0f });
+
+        void AssertKind(OutcomeKind kind, LevelChange change)
+            => Assert.AreEqual(kind, rig.Apply(change).Kind, change.ToString());
+    }
+
+    [TestMethod]
     public void AFailureOnTheWay_TakesAllOfItBack()
     {
         using var rig = new LevelEditRig();

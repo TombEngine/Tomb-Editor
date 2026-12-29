@@ -36,13 +36,11 @@ internal sealed class LevelEditPreview(LevelSession session)
         if (change.Position is { } position && position != instance.WorldPosition && position - instance.Room.WorldPos != instance.Position)
             return true;
 
-        // They depend on the engine of the level, so the copy, which is in no room, does not show them. Both objects keep every value.
-        if (instance is StaticInstance && change.Values.Scale is not null || instance is MoveableInstance && (change.Values.RotationX ?? change.Values.Roll) is not null)
-            return true;
-
-        // An object can keep another value than the given one, such as an angle within one turn, so a copy of it takes the values.
+        // An object can keep another value than the given one, such as an angle within one turn, so a copy of it takes the values. Some, such as the scale, show only in a room, whose level has the
+        // engine. The copy knows the room, and the room does not know the copy.
         var copy = (PositionBasedObjectInstance)instance.Clone();
 
+        copy.AddToRoom(session.Level, instance.Room);
         ObjectValues.Write(change.Values, copy, session.Level.Settings);
 
         return change.Values.LuaName is not null || !ObjectValues.AreSame(instance, copy);
