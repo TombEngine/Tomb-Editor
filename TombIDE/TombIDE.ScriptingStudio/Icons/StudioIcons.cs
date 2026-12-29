@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows.Media;
 using TombLib.Icons;
+using TombLib.WPF.Controls.Problems;
 
 namespace TombIDE.ScriptingStudio.Icons;
 
@@ -12,7 +13,7 @@ namespace TombIDE.ScriptingStudio.Icons;
 /// <remarks>
 /// An image is built once for a palette: the cache is dropped when <see cref="ThemeManager"/> changes the palette, and the controls that
 /// show an icon (<see cref="StudioIconImage"/>) ask again. Call every member on the UI thread. The three severities are the icons of <c>TombLib.Icons</c> that
-/// the whole program shares (<c>General/severity-error</c>), which read their colors from the palette too.
+/// the whole program shares (<see cref="SeverityIcon.GetPath"/>), which read their colors from the palette too.
 /// </remarks>
 internal static class StudioIcons
 {
@@ -54,9 +55,9 @@ internal static class StudioIcons
 	private static string? GetSharedId(StudioIcon icon)
 		=> icon switch
 		{
-			StudioIcon.Error => "General/severity-error",
-			StudioIcon.Warning => "General/severity-warning",
-			StudioIcon.Information => "General/severity-info",
+			StudioIcon.Error => SeverityIcon.GetPath(ProblemSeverity.Error),
+			StudioIcon.Warning => SeverityIcon.GetPath(ProblemSeverity.Warning),
+			StudioIcon.Information => SeverityIcon.GetPath(ProblemSeverity.Information),
 			_ => null
 		};
 

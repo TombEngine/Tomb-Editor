@@ -34,8 +34,8 @@ public sealed class CameraRequests(IMessenger messenger) : ICameraRequests
     }
 
     /// <inheritdoc/>
-    public void MoveCameraToSector(VectorInt2 sector)
-        => _view.Current?.MoveCameraToSector(sector);
+    public void MoveCameraToSector(VectorInt2 sector, float? height = null)
+        => _view.Current?.MoveCameraToSector(sector, height);
 
     /// <inheritdoc/>
     public void ToggleFlyMode(bool flying)

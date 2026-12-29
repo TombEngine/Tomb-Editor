@@ -74,6 +74,7 @@ public sealed partial class CheckListOptionRow(CheckListOption option) : Extensi
     public void LoadEntries()
     {
         object value = Value;
+        bool isChanged = IsChanged;
 
         // The code of an extension can throw anything, and the other options have to be shown all the same.
         try
@@ -89,6 +90,9 @@ public sealed partial class CheckListOptionRow(CheckListOption option) : Extensi
 
         Value = value;
         ShowMatches();
+
+        if (!isChanged)
+            KeepAsStored();
     }
 
     partial void OnSearchTextChanged(string value)

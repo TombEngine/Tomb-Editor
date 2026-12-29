@@ -151,6 +151,7 @@ internal partial class MainWindow : Window, IShellCommands
 
         InitializeComponent();
         _commands.FillExtensionsMenu(extensionsMenu);
+        _commands.ShowExtensionStatusItems(statusBarView.Bar, statusBarView.ExtensionItems);
 
         // The bars and the map hear a message before the panels, which are attached later.
         panels.Attach(statusBarView);
@@ -158,7 +159,7 @@ internal partial class MainWindow : Window, IShellCommands
         panels.Attach(panel2DMap);
         panels.Attach(toolbarView);
 
-        statusBarView.ShowStepHints(_localizationService);
+        statusBarView.Translate(_localizationService);
 
         // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.
         DockPanel.SetDock(paletteBox, Dock.Right);
@@ -503,6 +504,7 @@ internal partial class MainWindow : Window, IShellCommands
         triggerListView?.Cleanup();
         objectListView?.Cleanup();
         itemPropertiesView?.Cleanup();
+        levelProblemsView?.Cleanup();
         importedGeometryBrowserView?.Cleanup();
         itemBrowserView?.Cleanup();
         texturePanelView?.Cleanup();
@@ -558,32 +560,47 @@ internal partial class MainWindow : Window, IShellCommands
 
             ScheduleFloatingWindowRescue();
         }
-        else if (contentId == "itemProperties")
+        else
         {
-            // Layouts saved by builds that predate this panel do not contain the anchorable
-            // (OnLayoutSerializationCallback re-attaches by ContentId, so the XAML-declared one
-            // is dropped on layout load). Recreate it where the default layout has it: as a tab next to the textures.
-            var itemProperties = new LayoutAnchorable
-            {
-                ContentId = "itemProperties",
-                CanClose = false,
-                Title = "Item Properties",
-                IconSource = TombLib.Icons.IconSources.LoadLive("General/edit"),
-                Content = itemPropertiesView,
-            };
-
-            if (FindAnchorable("texturePanel")?.Parent is LayoutAnchorablePane texturePane)
-            {
-                texturePane.Children.Add(itemProperties);
-                itemProperties.IsSelected = true;
-            }
-            else
-            {
-                itemProperties.AddToLayout(dockManager, AnchorableShowStrategy.Right | AnchorableShowStrategy.Most);
-            }
-
-            ScheduleFloatingWindowRescue();
+            AddPanelOfNewerBuild(contentId);
         }
+    }
+
+    // Layouts saved by builds that predate a panel do not contain its anchorable (OnLayoutSerializationCallback re-attaches by ContentId, so the XAML-declared one is dropped on layout load). Adds it
+    // where the default layout has it: as a tab next to another panel.
+    private LayoutAnchorable AddPanelOfNewerBuild(string contentId)
+    {
+        (string title, string icon, FrameworkElement view, string neighbor, AnchorableShowStrategy side) = contentId switch
+        {
+            "itemProperties" => ("Item Properties", "General/edit", itemPropertiesView, "texturePanel", AnchorableShowStrategy.Right),
+            "levelProblems" => ("Level Problems", "General/Warning", (FrameworkElement)levelProblemsView, "contentBrowser", AnchorableShowStrategy.Bottom),
+            _ => default
+        };
+
+        if (view is null)
+            return null;
+
+        var anchorable = new LayoutAnchorable
+        {
+            ContentId = contentId,
+            CanClose = false,
+            Title = title,
+            IconSource = TombLib.Icons.IconSources.LoadLive(icon),
+            Content = view,
+        };
+
+        if (FindAnchorable(neighbor)?.Parent is LayoutAnchorablePane pane)
+        {
+            pane.Children.Add(anchorable);
+            anchorable.IsSelected = true;
+        }
+        else
+        {
+            anchorable.AddToLayout(dockManager, side | AnchorableShowStrategy.Most);
+        }
+
+        ScheduleFloatingWindowRescue();
+        return anchorable;
     }
 
     /// <summary>
@@ -712,10 +729,11 @@ internal partial class MainWindow : Window, IShellCommands
             "ImportedGeometryBrowser" => ("importedGeometryBrowser", importedGeometryBrowserView.FocusSearch),
             "TexturePanel" => ("texturePanel", texturePanelView.FocusSearch),
             "ContentBrowser" => ("contentBrowser", contentBrowserView.FocusSearch),
+            "LevelProblems" => ("levelProblems", levelProblemsView.FocusList),
             _ => (null, null)
         };
 
-        if (contentId is null || focusSearch is null || FindAnchorable(contentId) is not { } anchorable)
+        if (contentId is null || focusSearch is null || (FindAnchorable(contentId) ?? AddPanelOfNewerBuild(contentId)) is not { } anchorable)
             return;
 
         if (anchorable.IsHidden)
@@ -876,6 +894,7 @@ internal partial class MainWindow : Window, IShellCommands
             "lighting" => lightingView,
             "palette" => paletteView,
             "itemProperties" => itemPropertiesView,
+            "levelProblems" => levelProblemsView,
             "flybyTimeline" => flybyTimelineView,
             "mainView" => editorAreaHost,
             _ => null

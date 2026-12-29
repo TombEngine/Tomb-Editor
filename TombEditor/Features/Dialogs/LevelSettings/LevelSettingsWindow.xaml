@@ -752,8 +752,8 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!--  Gameplay  -->
-            <TabItem Header="{tombLib:Localize TabGameplay}" HorizontalContentAlignment="Stretch">
+            <!--  Reachability limits  -->
+            <TabItem Header="{tombLib:Localize TabReachability}" HorizontalContentAlignment="Stretch">
                 <ScrollViewer Margin="6" VerticalScrollBarVisibility="Auto">
                     <spaced:SpacedStackPanel Spacing="{StaticResource Metric_MediumThicknessWidth}">
                         <GroupBox DataContext="{Binding PlayerMovement}" Header="{tombLib:Localize PlayerMovementGroup}">

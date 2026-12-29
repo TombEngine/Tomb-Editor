@@ -90,8 +90,34 @@ a flyby camera that looks the same way, not those of the orbit camera. A search 
 camera or in a room that is not shown.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
+`IExtensionLog` writes to the log of the program. The column of the logger holds `Extension <id>`, which `ExtensionLogs` sets, so an extension cannot write in the name of another part. A failure that the program notices
+(the start, a notice, a command) goes through `ExtensionLog.Fail` and has the same stamp; the page of the extensions then shows a button to the log beside the extension. More than 200 entries in 10 seconds are left out, and the log
+says how many; the failures that the program notices are counted apart. The text of an exception is a part of the entry, indented and cut like the rest.
+An extension sets its own options with `IExtensionOptions.SetAsync`, and the program saves them in its settings (`IExtensionSettings.ChangeOptionsAsync`). An open page of the options follows (`ExtensionsViewModel.BeginFollow`): each row knows
+the stored value, so only what the user has changed there stays, and OK and Apply write only that. An option that several programs have in common is the matter of the extension, which has one data folder for all programs: the
+remarks of `IExtensionOptions` say how, and `ExtensionOptionSetTests` does it with two programs.
+A `ButtonOption` is a button among the options: it has no value, so nothing that reads or stores values sees it. `ExtensionButtons` runs it with the values that the page shows, and `ButtonOptionRow` shows the answer beside it.
+The work goes on when the options are closed. Each opening makes a new page, so `ExtensionButtons` keeps the work that goes on: the new page joins it once its window is modal (`JoinRunningButtons`), shows that it goes on, can cancel it and gets its answer, and a second press begins nothing.
+`IExtensionQuestions` asks the user. `ExtensionQuestions` lets the questions of all extensions take turns and takes them back when the program ends; `QuestionWindows` shows them with `IMessageBoxService`, the list of `DialogHost` and the dialogs
+of Windows. While a window of the program is modal a question is refused as `Busy`, so an extension never blocks what the program is in the middle of. What a `ButtonOption` asks while it runs is the exception: its run (`ExtensionRun.Owner`) names the window that it stands in, and the question opens over that one, or over the main window once that one is closed. When the user opens the options again meanwhile, the question opens over them from the moment their page of extensions is shown; before that it is refused as `Busy`.
+`IProgram` tells what the program is: its version (that of the solution), the version of the library, the language and whether the theme is dark. `ProgramTheme` follows `AppThemeService`, and the extensions hear only of a change between
+light and dark.
+An extension can come as one file with the ending `.tombext`: a zip archive with the content of its folder, `extension.json` at the top. It has an ending of its own because a zip archive can be anything, and because Windows would unpack it on a
+double click instead. `ExtensionPackageReader` unpacks everything once in the memory and refuses it before anything is written: paths out of the folder, names that Windows does not allow, too many files or too many bytes, damaged content, a missing
+description file or DLL, and a wrong version of the library. `ExtensionInstaller` then puts the folder into place as a whole. All programs share the folder of the extensions, so what is in use waits in `.changes` for the next start of any program, and so
+does each removal. A new extension leaves a note for each of its programs, by which `ExtensionHost` turns it off there whatever the settings still say. The note is written before the extension waits, and what waits stays when the last step fails, so an installation that ends in the middle leaves the older version or the newer one. An author makes the file with `Compress-Archive` or the `ZipDirectory` task of MSBuild.
+`ExtensionStartMarks` guards against an extension that ends the process while it starts, which no `catch` sees. While the extensions start, the program holds a file in `.starts` open that names the one that starts now, and empties it afterwards and while one of the command line starts. A file
+with an id that nobody holds is of a program that ended there: the extension is blocked in that program until the user tries it again on the page or another version is installed.
+For authors, `--extension <folder>` starts the extension of that folder in this run alone, for example from the output folder of its project under a debugger. The switch can stand there several times. The extension takes the place of an installed
+one with the same id, is always on, and neither its switch nor its options are stored: its options begin as they are stored and then live in the memory (`RunSettings`). With `--no-extensions` beside it, it is the only one. Its data folder is the one of its id, as always. Tomb Editor and
+SoundTool open a window of their own for it, as WadTool always does. TombIDE cannot, because two of them never share a configuration folder: when one runs, it says so and ends with exit code 1, and `--config-dir` names another folder.
 `ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so
 a program with this call shuts down in `ExtensionStartup` and not by its `ShutdownMode`. Extensions start with the context of the UI thread in all programs, so an `await` in them goes on there. Whoever calls a method of an extension that returns a task on the UI thread does so with `CallWithNormalPriority`; otherwise its awaits come back with the priority of the caller, and the wait at the end does not let them through.
+An extension shows an item in the status bar with `IExtensionStatusBar`. `ExtensionStatusItems` keeps the newest one of each extension and tells the bar at most once at a time, after the input of the user, so an
+extension can change its item as often as it likes. `ExtensionStatusBar.Attach` brings the items into the bar of a main window, with the menu of the right click that hides them; what is hidden is in the
+settings of the program (`IExtensionSettings.HiddenStatusItems`). A bar that takes items has a `StatusBarPanel` with an `ExtensionStatusItemsView` in it. The panel gives each part its place and its room: the text in the
+middle gives way first unless it tells of a failure, then the items, which go behind their "..." button (`OverflowRow`), and the texts at the left last. `StatusBarArrangement` decides that without WPF. A text that gets shorter keeps
+its room for a moment and as long as a mouse button is down (`HeldWidth`), so that nothing moves with every number. In TombIDE only the bar of the shell has items, not the one of the studio.
 The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
 change means for the extensions that exist; the project file of `TombLib.Extensions` says which version it raises.
 
@@ -201,6 +227,22 @@ fit wraps (`SpacedWrapPanel`), or is a `ToolBar`, which has an overflow menu.
 Behaviors to keep: the flyby timeline is a dockable panel (it was a fixed control in WinForms); the tool palette only
 floats over the 3D view (WinForms could also dock it, which nobody used by default); the item properties are a tab next to the textures, as
 in WinForms; hiding and showing a panel from the Window menu restores a usable size.
+
+The panel of the level problems is a tab beside the content browser and the palette. "Check level" runs the registered level checks
+(`ILevelCheck`) once, in a progress window that also keeps the user from changing the level meanwhile, since the checks read it on
+another thread. The list stays until the next check or another level (`ILevelProblemList`, one per level session); after a change
+of the level it says that it is older. While all checks are shown, each lists only its first rows, because the seams can be hundreds.
+A problem at several places of its room (`LevelFinding.Places`) is one row that expands to a row for each place; the numbers count the
+problems. The panel orders the rows itself, since the grid would tear the places from their problem.
+A check that fails is a warning in the list and takes nothing from the others.
+
+A message of the checks can be ignored in the level or in one room, with an optional note that says why (the menu of a row). It is known by
+the kind of its text (`LevelFinding.Id`, `FindingFormat.Kind`): the texts for one place and for several, or for another engine, are one kind.
+A problem in several rooms (`LevelFinding.OtherRooms`) is ignored by its rooms when all of them ignore it, so it comes back when it reaches another room.
+A kind never changes once it is released; `Goldens/FindingIds.txt` holds them all, except `CheckFailed.<check>`, which every check can have. The level file
+keeps the ids and the notes with the settings of the level and with each room (`LevelSettings.IgnoredFindings`, `Room.IgnoredFindings`),
+also those that this version does not know. The checks find ignored problems as before; the panel and the status bar leave them out, and
+"Show ignored" lists them greyed. Ignoring is an undo step, and it does not make the list older, since no check looks at it.
 
 The rows selected in the object list are the selection of the editor (`ISelectionService.SelectObjects`): several rows are the same group
 that Ctrl+click makes in the 3D view, so every command acts on all of them, and a group picked in the 3D view selects its rows. Ghost blocks

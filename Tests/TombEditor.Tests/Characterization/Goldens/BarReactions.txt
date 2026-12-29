@@ -120,6 +120,8 @@ timeline: 1 of 1 with 2
 
 == a saved copy is written
 status.AutosaveText
+status.AutosaveShortText
+status.AutosaveTooltip
 event AutosaveEvent
 status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False
 statistics: Rooms: 0  Objects: 0 / 0  Statics: 0 / 0  Triggers: 0 / 0  Lights: 0 / 0  Cameras: 0 / 0  Flybys: 0 / 0  Room vertices / faces: 0 / 0  Last level output: compile level /  / True False True 3
@@ -128,6 +130,8 @@ timeline: 1 of 1 with 2
 == a saved copy cannot be written
 status.AutosaveText
 status.AutosaveFailed
+status.AutosaveShortText
+status.AutosaveTooltip
 message Warning Autosave failed. Error: The disk is full. Restart Tomb Editor and continue from last valid version.
 event AutosaveEvent
 status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / True
@@ -136,6 +140,7 @@ timeline: 1 of 1 with 2
 
 == the level gets a file name
 status.AutosaveText
+status.AutosaveTooltip
 status.AutosaveFailed
 event LevelFileNameChangedEvent
 status: Selected room: Name = Great hall | Size = 8 x 8 | Pos = (1, 0, 0) | Floor = 0 | Ceiling = 12 / Area: (2, 1) → (4, 3) | y = [0, 12] / Size: 3 x 3 /  / False

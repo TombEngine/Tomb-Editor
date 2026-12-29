@@ -320,6 +320,9 @@ public class StartPageTests
 		string folder = Path.GetDirectoryName(file)!;
 		string moved = _parts.Workspace.PathOf("Moved Away");
 
+		// The page reads the project in the background since it is on the list, and Windows does not move a folder with an open file.
+		await Page.SettledAsync();
+
 		Directory.Move(folder, moved);
 
 		await Page.RefreshAsync();

@@ -30,6 +30,9 @@ public abstract class PathfindingRules
     /// <summary>Converts a height in world units to the height unit of the engine.</summary>
     internal abstract int Height(int worldUnits);
 
+    /// <summary>Converts a height in the height unit of the engine, such as <see cref="PathfindingBox.Height"/>, to world units.</summary>
+    internal abstract int WorldUnits(int height);
+
     /// <summary>Gets the floor height of a sector from the sum of its four corners, in the height unit of the engine.</summary>
     internal abstract int Average(int sumOfCorners);
 

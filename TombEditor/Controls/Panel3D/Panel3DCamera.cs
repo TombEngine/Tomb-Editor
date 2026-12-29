@@ -47,17 +47,16 @@ namespace TombEditor.Controls.Panel3D
         }
 
         /// <summary>
-        /// Points the camera at the middle of a sector of the selected room, at the height of the middle of the room, with the animation of camera relocations when the user turned
-        /// it on.
+        /// Points the camera at the middle of a sector of the selected room, with the animation of camera relocations when the user turned it on.
         /// </summary>
         /// <param name="sector">The sector, in the coordinates of the selected room.</param>
-        public void MoveCameraToSector(VectorInt2 sector)
+        /// <param name="height">The height to look at, relative to the room, or <see langword="null"/> for the middle of the room.</param>
+        public void MoveCameraToSector(VectorInt2 sector, float? height = null)
         {
             if (_selection.Value.Room is not { } room)
                 return;
 
-            Vector3 center = room.GetLocalCenter();
-            var nextPos = new Vector3(sector.X * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, center.Y, sector.Y * Level.SectorSizeUnit + Level.HalfSectorSizeUnit) + room.WorldPos;
+            var nextPos = new Vector3(sector.X * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, height ?? room.GetLocalCenter().Y, sector.Y * Level.SectorSizeUnit + Level.HalfSectorSizeUnit) + room.WorldPos;
 
             MoveCameraTo(nextPos);
         }

@@ -2,6 +2,7 @@ using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.Compilers.Pathfinding;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorCollision;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -182,7 +183,7 @@ public class GhostBlockDiagonalCollisionTests
 
         var reporter = new CollectingProgressReporter();
         var compiler = new LevelCompilerClassicTR(room.Level, "level.out", reporter);
-        var (floorShape, ceilingShape) = RoomSectorShape.Read(room, position, SectorShapeRules.Classic);
+        var (floorShape, ceilingShape) = RoomSectorShape.Read(room, position, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
         TRVersion.Game[] passes = game.Native() == game ? [game] : [game.Native(), game];
         string text = string.Join(" & ", passes.Select(pass => Words(floorShape, ceilingShape.Max, isCeiling: false, pass) + " | " + Words(ceilingShape, floorShape.Min, isCeiling: true, pass)));
         warnings = reporter.Warnings;

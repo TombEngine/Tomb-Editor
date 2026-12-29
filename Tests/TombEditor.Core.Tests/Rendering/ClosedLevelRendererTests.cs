@@ -1,9 +1,12 @@
 using System.Runtime.CompilerServices;
 using TestSupport;
+using TombEditor.Pathfinding;
 using TombEditor.Rendering;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Compilers.Pathfinding.Preview;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.Wad;
@@ -21,6 +24,8 @@ public sealed class ClosedLevelRendererTests
     [DataRow(true, DisplayName = "A shape was selected")]
     public void TheRendererLetsGoOfTheLevelThatWasClosed(bool selectsShape)
     {
+        CatalogSetup.EnsureLoaded();
+
         var device = new RecordingDevice();
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
         WeakReference closed = DrawLevel(device, renderer, selectsShape);
@@ -51,10 +56,21 @@ public sealed class ClosedLevelRendererTests
         var camera = new ArcBallCamera(room.WorldPos + room.GetLocalCenter(), 0.0f, 0.0f, -1.57f, 1.57f, 4096.0f, 10.0f, 100000.0f, 1.0f);
 
         var scene = new RenderScene(level, camera, new System.Drawing.Size(64, 64), camera.GetViewProjectionMatrix(64.0f, 64.0f), room, SectorRegion.FromRectangles(selected), default, default,
-            new SectorColoringInfo(new ColorScheme()), false, false, false, false, true, true, true, true, true, false, true, EditorMode.FaceEdit, 10.0f, showVolumes: true);
+            new SectorColoringInfo(new ColorScheme()), false, false, false, false, true, true, true, true, true, false, true, EditorMode.FaceEdit, 10.0f, showVolumes: true, enemyReach: CreateReach(room));
 
         renderer.RenderFrame(device, scene, [room]);
 
         return new WeakReference(level);
+    }
+
+    private static EnemyReachPicture CreateReach(Room room)
+    {
+        PathfindingPreview preview = PathfindingPreview.Build(room.Level);
+        var walker = new EnemyLimits { Habitat = EnemyHabitat.Land, Zone = EnemyZone.Basic, StepUp = Level.FullClickHeight, Drop = Level.FullClickHeight };
+        EnemyReachArea area = EnemyReach.FindAll(preview, walker, flipped: false, new EnemyPlace(room, 1, 1));
+        EnemyReachFloor floor = EnemyReachFloorBuilder.Build(preview, area, flipped: false);
+
+        Assert.IsTrue(floor.SectorCount > 0);
+        return new EnemyReachPicture { State = EnemyReachState.Shown, Preview = preview, Area = area, Floor = floor };
     }
 }

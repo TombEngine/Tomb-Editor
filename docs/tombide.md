@@ -88,7 +88,7 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Sidebar.** One tile for each mode of the project in front: Levels, Script, VS Code (only for an engine whose scripts open in a code editor, from
   engine data), Plugins (only for an engine with plugins) and Game; then user shortcuts to the suite's programs (Tomb Editor, WadTool, SoundTool and others,
   reorderable, kept in `IdeSettings.json`), and FLEP for an engine that has it.
-- **Status bar.** The message, the agents that are connected, the number of open projects, and the engine and its installed version, which opens the engine
+- **Status bar.** The message, the agents that are connected, the items of the extensions, the number of open projects, and the engine and its installed version, which opens the engine
   update page. The bridge of the shell and the bridge of every running studio add their status to one list (`AgentStatusList`), which the bar shows with the
   indicator that every tool uses; a studio takes its status out when its project closes. The status bar of the studio does not show agents.
 - **Pages.** A mode page or sub-page is a `ShellPageViewModel` with an `ISessionPageFactory`; sub-pages have the heading with Back and a breadcrumb.
@@ -102,7 +102,7 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   they see the ones of `ShellCommandCatalog`. `IOpenProjects` gives them the open projects with their levels, tells what changes, and opens and closes projects as the user does (`ProjectOpening`): the user is
   asked about unsaved work and can keep the project open, and what cannot be done is a reason for the extension and never a box. `IProjectGame` starts the game of a project, stops one that TombIDE started (`GameRuns` knows them), and
   finds its logs. `IOpenProjects` also renames a project with the checks of the Rename Project dialog (`ProjectRenaming`), and reads the state of its engine and the list of the start page; an extension updates no engine.
-  The next points are about the levels, the archive, the plugins, the scripts, the builds and the project file. `--no-extensions` starts without them; a relaunch does not hand the switch on.
+  The next points are about the levels, the archive, the plugins, the scripts, the builds and the project file. `--no-extensions` starts without them, and `--extension <folder>` starts one from that folder for this run; a relaunch does not hand the switches on.
 - **Levels for extensions.** `IProjectLevels` creates, imports, renames, moves and deletes levels, chooses their startup file, and reads, adds and removes their entries in the scripts. It takes the steps of the Level Manager
   (`LevelSteps`, `LevelScriptSteps`), which the page has too. What cannot be done is refused before anything is written: a name that is taken, a project file that is read-only, a build or another change that runs, or a level that
   Tomb Editor has open when its folder would be renamed or deleted (`OpenLevelFiles`). The folder that moves is searched with everything below it, and one that cannot be read is a reason to refuse. The user is asked before each

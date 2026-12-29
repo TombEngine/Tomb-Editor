@@ -1463,6 +1463,9 @@
 			"Extensions": "Extensions",
 			"ShowExtensions": "Extensions..."
 		},
+		"Instance": {
+			"ExtensionNotStarted": "TombIDE is already running, so the extension of the command line was not started. Close TombIDE first, or name another configuration folder with {0}."
+		},
 		"ConfigFolder": {
 			"IsLegacy": "The folder {0} is the configuration folder of the old TombIDE, which writes its own files there. Choose another folder for --config-dir or TOMBIDE_CONFIG_DIR."
 		},
