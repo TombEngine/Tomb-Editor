@@ -100,7 +100,7 @@ Tomb Editor - new features:
  * Added the time of a camera above it while it is dragged on the Flyby Timeline.
  * Added "Draw seam cracks", which marks the edges where faces do not meet and light or gaps can show, with a dot at the height to split them.
  * Added TRNG Community Edition as a game version.
- * Added a "Reachability limits" page to the level settings: how high Lara climbs, how far she jumps and so on. "Check level" uses these values to find what Lara cannot reach. They do not change the game.
+ * Added a "Reachability limits" page to the level settings: how high Lara climbs, how far she jumps, swings from a rope and so on. "Check level" uses these values to find doors, keys, secrets and rooms that Lara cannot reach. They do not change the game.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.
  * Added "Check for updates" to the Help menu.
 

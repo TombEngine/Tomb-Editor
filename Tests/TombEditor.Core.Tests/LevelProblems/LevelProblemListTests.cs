@@ -43,11 +43,12 @@ public sealed class LevelProblemListTests
     }
 
     [TestMethod]
-    public void TheChecksOfTheEditorAreAllButTheOneThatCanCallAGoodLevelImpossible()
+    public void TheChecksOfTheEditorAreAllOfThem_TheOneOfTheWayThroughTheLevelIncluded()
     {
         using var rig = new Rig();
 
-        CollectionAssert.AreEqual(LevelChecks.All.Where(static check => check.Id != PlayabilityCheck.CheckId).ToArray(), rig.Problems.Checks.ToArray());
+        CollectionAssert.AreEqual(LevelChecks.All.ToArray(), rig.Problems.Checks.ToArray());
+        CollectionAssert.Contains(rig.Problems.Checks.Select(static check => check.Id).ToArray(), PlayabilityCheck.CheckId);
     }
 
     [TestMethod]
