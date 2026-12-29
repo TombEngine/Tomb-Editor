@@ -21,7 +21,7 @@ phases and a design that the owner approves first.
 | 9 | Rebuilding only a part of the room geometry | large | not worth it now |
 | 10 | Hide and show objects, one by one or as a named group | small, then medium | open, with two questions |
 | 11 | Lights in the 3D view as the engine shows them | medium | planned |
-| 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is built, the rest is only noted |
+| 12 | The gizmo: two axes at once | medium | only noted |
 | 13 | Slide directions and illegal slopes as each engine has them | small to medium | the directions are built, the illegal slopes are open |
 
 ## 2. Export of animations and models
@@ -233,11 +233,9 @@ once more on top, which adds the rest.
 
 ## 12. The gizmo
 
-The switch between the axes of the world and those of the object is built. **Only noted, because both change how it feels for everybody:**
+The switch between the axes of the world and those of the object is built, and so is the same size on the screen from any distance. **Only noted, because it changes how the
+gizmo feels for everybody:**
 
-- **The same size on the screen from any distance.** Today it has a fixed size in the level and shrinks with the distance, so it is hard to grab from
-  far away. Small to medium: `Size` in `BaseGizmo` and its users, the tolerance of the picking, and the settings for its size, which are
-  in units of the level.
 - **Moving along two axes at once**, with a small square between two arrows, for example to drag an object over the floor. Medium: new modes in
   `BaseGizmo`, drawing, picking and the snapping for two axes.
 

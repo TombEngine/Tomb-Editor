@@ -84,8 +84,10 @@ Tomb Editor - new features:
  * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
  * Added the menu "Draw effects" to the toolbar, beside "Draw objects". It holds the animated textures, the extra blending modes, the transparency, the bilinear filter, the tint and the room lights of objects, and the fog. Both menus stay open while you tick their entries. The single buttons are still there under "Customize...".
  * Added a toolbar button that points the arrows of the gizmo along the selected object as it is turned, instead of along the grid.
+ * Changed the gizmo of the 3D view: it has the same size on the screen from every distance, its lines are slimmer, and while a handle is dragged the others are hidden. "Classic gizmo with a fixed size in the level" in the options brings the old one back.
  * Added a line beside the gizmo that tells how far a drag has moved, turned or scaled the object.
- * Changed the resizing of box volumes: each side has its own handle and follows the mouse, while the opposite side stays. Hold Alt to move both sides.
+ * Changed the resizing of box volumes: each side has its own handle, a flat square, and follows the mouse, while the opposite side stays. Hold Alt to move both sides.
+ * Volumes can be selected by a click on their outline too, not only on their icon. The outline lights up under the mouse pointer. The icon of a selected volume is smaller, so it does not cover the gizmo.
  * Added the size of box volumes to the "Transform edit" window.
  * Changed the sides of box volumes in the 3D view to slightly different shades, so their shape is easier to see.
  * Volumes can no longer be pasted into levels whose game has none. The icons of volumes that such a level already has are always shown, so they can be deleted.
@@ -277,6 +279,7 @@ WadTool:
  * Added undo for hiding a mesh and for replacing a texture in all meshes. Undo steps of the mesh editor stay when you select another mesh.
  * Changed the animation editor, whose panels can now be docked and arranged.
  * Added a question before unsaved changes are lost in the static, sprite and skeleton editors.
+ * Added a warning when the collision boxes of animations no longer fit after a mesh was replaced or imported.
  * Changed Save to ask before it replaces a wad that something else has changed.
  * Changed "Convert wad to TombEngine" to name the objects, animated textures and notes that would be lost, and to ask before it converts.
  * Changed copying a single object that TombEngine does not have into a TEN wad, which now asks for a slot instead of taking that of another object.
@@ -289,6 +292,7 @@ WadTool:
  * Fixed wrong bending of imported skins where more than four bones hold a vertex.
  * Fixed the skeleton editor losing the light type of a bone after editing its mesh, and writing skin meshes into Lara.
  * Fixed the skeleton editor losing all edits after OK on the "unbalanced mesh tree" warning.
+ * Fixed skinned meshes following the wrong bones after a bone was added, moved or deleted in the skeleton editor.
  * Fixed "Automatic fit" for skin meshes with more than 256 vertices.
  * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
  * Fixed scrolling grid of the animation editor moving too far in some animations.

@@ -73,6 +73,12 @@ internal partial class Panel3D
         ISelectionService selection = _selection.Value;
         EditorMode mode = _modes.Mode;
 
+        // The camera, the selection or the tool can be other ones than at the last move of the pointer.
+        if (_isPointedVolumeOld)
+            _pointedVolume = FindPointedVolume();
+
+        _isPointedVolumeOld = false;
+
         return new RenderScene(
             level: _document.Value.Level,
             camera: Camera,
@@ -128,7 +134,10 @@ internal partial class Panel3D
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
             crosshairScale: ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
             animationTime: animationTime,
-            fog: CreateFog(selection.Room!));
+            fog: CreateFog(selection.Room!),
+            selectedVolumeIconSize: SelectedVolumeIconSize * RenderingDpi.GetScale(this),
+            pointedVolume: _pointedVolume,
+            pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this));
     }
 
     // The fog shows the light of the game, so only the lighting mode has it. The distance needs a camera that stands where the one of the game can.

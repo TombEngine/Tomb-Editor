@@ -1429,6 +1429,7 @@
         "Opt_Rendering3D_NavigationSpeedMouseWheelZoom": "Mouse wheel zoom speed:",
         "Opt_Rendering3D_NavigationSpeedKeyZoom": "Keyboard zoom speed:",
         "Opt_Rendering3D_NavigationSpeedKeyRotate": "Keyboard rotation speed:",
+        "Opt_Gizmo_HasFixedSize": "Classic gizmo with a fixed size in the level",
         "Opt_Gizmo_LineThickness": "Line thickness:",
         "Opt_Gizmo_ScaleCubeSize": "Scaling cube size:",
         "Opt_Gizmo_CenterCubeSize": "Centering cube size:",

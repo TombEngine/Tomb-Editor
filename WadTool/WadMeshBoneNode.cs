@@ -33,10 +33,10 @@ namespace WadTool
             Bone.Mesh = mesh;
         }
 
-        /// <summary>Gives the bone the meshes back that it had before.</summary>
+        /// <summary>Gives the bone both of its meshes.</summary>
         /// <param name="mesh">The mesh of the bone.</param>
-        /// <param name="skinMesh">The mesh of the skin that stood in for it, or <see langword="null"/>.</param>
-        public void RestoreMesh(WadMesh mesh, WadMesh? skinMesh)
+        /// <param name="skinMesh">The mesh of the skin that stands in for it, or <see langword="null"/>.</param>
+        public void SetMeshes(WadMesh mesh, WadMesh? skinMesh)
         {
             Bone.Mesh = mesh;
             SkinMesh = skinMesh;

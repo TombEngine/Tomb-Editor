@@ -492,7 +492,7 @@ public sealed class LevelRenderer : IDisposable
                                  scene.ShowMoveables, scene.ShowStatics, scene.ShowImportedGeometry,
                                  scene.ShowLightMeshes, scene.UseServiceSprites,
                                  scene.ShowVolumeMarkers, scene.VolumeColor, scene.ShowServiceObjects, gameSprites,
-                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor, scene.ViewportSize.Height, scene.FlybyPathSequence, _atlas);
+                                 scene.ShowGhostMarkers ? ghosts : default, scene.GhostBlockColor, scene.ViewportSize.Height, scene.FlybyPathSequence, _atlas, scene.SelectedVolumeIconSize);
 
             gameSprites?.DrawThrough(cl, 0.0f);
 
@@ -519,6 +519,8 @@ public sealed class LevelRenderer : IDisposable
                 foreach (var (mesh, firstInstance) in _drawnRooms)
                     DrawRoom(cl, mesh, mesh.SolidEnd, mesh.VertexCount, firstInstance);
             }
+
+            selectedIcons.DrawBelowGizmo(cl);
 
             // The gizmo starts its own depth layer above the scene.
             if (_gizmo != null && scene.GizmoState.HasValue)

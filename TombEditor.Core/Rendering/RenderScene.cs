@@ -107,6 +107,12 @@ public readonly struct RenderScene
     public readonly (WadMoveable Moveable, Matrix4x4 Transform)? ScaleFigure;
     // The scale of the cross over the middle of the view; 0 draws none.
     public readonly float CrosshairScale;
+    // The size in pixels of the icon of a selected volume, which is drawn below the gizmo; 0 leaves it as large as the others and above the gizmo.
+    public readonly float SelectedVolumeIconSize;
+    // The volume under the pointer, whose outline lights up.
+    public readonly VolumeInstance? PointedVolume;
+    // How many pixels the lines of that outline are thick.
+    public readonly float PointedVolumeLineWidth;
     // The time that the animated textures have been running; null shows every face as it is painted.
     public readonly TimeSpan? AnimationTime;
     // The fog of the game over the textures; null shows none.
@@ -168,7 +174,10 @@ public readonly struct RenderScene
         float crosshairScale = 0.0f,
         TimeSpan? animationTime = null,
         bool showRoomLightsOnObjects = false,
-        SceneFog? fog = null)
+        SceneFog? fog = null,
+        float selectedVolumeIconSize = 0.0f,
+        VolumeInstance? pointedVolume = null,
+        float pointedVolumeLineWidth = 2.0f)
     {
         Level                         = level;
         Camera                        = camera;
@@ -220,6 +229,9 @@ public readonly struct RenderScene
         CrosshairScale                = crosshairScale;
         AnimationTime                 = animationTime;
         Fog                           = fog;
+        SelectedVolumeIconSize        = selectedVolumeIconSize;
+        PointedVolume                 = pointedVolume;
+        PointedVolumeLineWidth        = pointedVolumeLineWidth;
         ShowRealTintForObjects = showRealTintForObjects;
         ShowRoomLightsOnObjects = showRoomLightsOnObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;
