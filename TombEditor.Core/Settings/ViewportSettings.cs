@@ -217,7 +217,7 @@ public static class ViewportSettings
 
     public static SettingDescriptor<bool> ShowTriggerLinks { get; } = Flag(
         "viewport.showTriggerLinks", DisplayGroup, true,
-        "Draw trigger links", "Draws lines from the selected trigger to what it acts on, or to the selected object from its triggers.");
+        "Draw trigger links", "Draws lines from the selected trigger, or the triggers on the selected sectors, to what they act on, or to the selected object from its triggers.");
 
     public static SettingDescriptor<bool> ShowCardinalDirections { get; } = Flag(
         "viewport.showCardinalDirections", DisplayGroup, false,

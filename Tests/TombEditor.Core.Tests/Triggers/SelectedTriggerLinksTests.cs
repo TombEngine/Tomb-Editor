@@ -47,4 +47,114 @@ public sealed class SelectedTriggerLinksTests
         links.Forget();
         Assert.AreEqual(0, links.Get(rig.Document, rig.Selection).Count);
     }
+
+    [TestMethod]
+    public void WithoutASelectedObject_EveryTriggerOnTheSelectedSectorsHasItsLinksOnce()
+    {
+        Level level = Level.CreateSimpleLevel();
+        MoveableInstance door = Place(level.Rooms[0], 4608.0f);
+        MoveableInstance lamp = Place(level.Rooms[0], 6656.0f);
+        TriggerInstance wide = Trigger(level.Rooms[0], new RectangleInt2(1, 1, 3, 3), door);
+        TriggerInstance second = Trigger(level.Rooms[0], new RectangleInt2(2, 2, 2, 2), lamp);
+
+        using var rig = new DocumentsRig(level);
+
+        Assert.AreEqual(0, Find(rig).Count, "Nothing is selected.");
+
+        // The line starts where it does for the selected trigger, also when only a corner of the trigger is selected.
+        rig.Selection.SelectObject(wide);
+        TriggerLink ofWide = Find(rig).Single();
+        rig.Selection.SelectObject(null);
+        Select(rig, new RectangleInt2(3, 3, 5, 5));
+        Assert.AreEqual(ofWide, Find(rig).Single());
+
+        Select(rig, new RectangleInt2(1, 1, 1, 3));
+        Assert.AreEqual(ofWide, Find(rig).Single(), "One trigger on three of the sectors.");
+
+        Select(rig, new RectangleInt2(2, 2, 2, 2));
+        CollectionAssert.AreEquivalent(new[] { door.WorldPosition, lamp.WorldPosition }, Find(rig).Select(static link => link.To).ToArray());
+
+        Select(rig, new RectangleInt2(5, 5, 6, 6));
+        Assert.AreEqual(0, Find(rig).Count, "No trigger.");
+
+        Select(rig, new RectangleInt2(0, 0, 40, 40));
+        Assert.AreEqual(2, Find(rig).Count, "The selection is larger than the room.");
+
+        // The selected object goes before the sectors.
+        rig.Selection.SelectObject(second);
+        Assert.AreEqual(lamp.WorldPosition, Find(rig).Single().To);
+        rig.Selection.SelectObject(Place(level.Rooms[0], 8704.0f));
+        Assert.AreEqual(0, Find(rig).Count);
+    }
+
+    [TestMethod]
+    public void TheLinksOfTheSectorsFollowATriggerThatIsMovedOrDeleted()
+    {
+        Level level = Level.CreateSimpleLevel();
+        Room room = level.Rooms[0];
+        MoveableInstance door = Place(room, 4608.0f);
+        TriggerInstance trigger = Trigger(room, new RectangleInt2(1, 1, 1, 1), door);
+
+        using var rig = new DocumentsRig(level);
+        var links = new SelectedTriggerLinks();
+
+        Select(rig, new RectangleInt2(1, 1, 2, 2));
+        IReadOnlyList<TriggerLink> found = links.Get(rig.Document, rig.Selection);
+        Assert.AreEqual(1536.0f, found.Single().From.X);
+        Assert.AreSame(found, links.Get(rig.Document, rig.Selection), "Nothing is searched while nothing changes.");
+
+        room.RemoveObject(level, trigger);
+        Trigger(room, new RectangleInt2(2, 2, 2, 2), door);
+        rig.Document.MarkChanged();
+        Assert.AreEqual(2560.0f, links.Get(rig.Document, rig.Selection).Single().From.X);
+
+        room.RemoveObject(level, room.Triggers.Single());
+        rig.Document.MarkChanged();
+        Assert.AreEqual(0, links.Get(rig.Document, rig.Selection).Count);
+    }
+
+    [TestMethod]
+    public void OnlyTheTriggersOfTheSelectedVersionOfAFlippedRoomCount()
+    {
+        Level level = Level.CreateSimpleLevel();
+        Room room = level.Rooms[0];
+        Room flipped = level.Rooms[1] = new Room(level, 20, 20, Vector3.One, "Flipped") { WorldPos = room.WorldPos };
+        (room.AlternateRoom, flipped.AlternateBaseRoom, room.AlternateGroup, flipped.AlternateGroup) = (flipped, room, 1, 1);
+
+        MoveableInstance door = Place(room, 4608.0f);
+        MoveableInstance lamp = Place(flipped, 6656.0f);
+        Trigger(room, new RectangleInt2(1, 1, 1, 1), door);
+        Trigger(flipped, new RectangleInt2(1, 1, 1, 1), lamp);
+
+        using var rig = new DocumentsRig(level);
+
+        foreach ((Room shown, MoveableInstance target) in new[] { (room, door), (flipped, lamp) })
+        {
+            rig.Selection.SelectRooms([shown]);
+            Assert.AreEqual(0, Find(rig).Count, "Another room has no selected sectors.");
+
+            Select(rig, new RectangleInt2(1, 1, 1, 1));
+            Assert.AreEqual(target.WorldPosition, Find(rig).Single().To);
+        }
+    }
+
+    private static IReadOnlyList<TriggerLink> Find(DocumentsRig rig)
+        => new SelectedTriggerLinks().Get(rig.Document, rig.Selection);
+
+    private static void Select(DocumentsRig rig, RectangleInt2 sectors)
+        => rig.Selection.SelectSectors(new SectorSelection { Region = sectors });
+
+    private static MoveableInstance Place(Room room, float x)
+    {
+        var instance = new MoveableInstance { Position = new Vector3(x, 0.0f, 4608.0f) };
+        room.AddObject(room.Level, instance);
+        return instance;
+    }
+
+    private static TriggerInstance Trigger(Room room, RectangleInt2 area, ITriggerParameter target)
+    {
+        var trigger = new TriggerInstance(area) { Target = target };
+        room.AddObject(room.Level, trigger);
+        return trigger;
+    }
 }

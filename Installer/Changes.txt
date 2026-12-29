@@ -97,7 +97,7 @@ Tomb Editor - new features:
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Count wall pieces as rows" to the right-click menu of the Grid Paint tool: 2x2 then covers two sectors by two pieces of a wall, instead of the whole height of the wall.
  * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
- * Added lines in the 3D view that show what a trigger does: from a selected trigger to its objects, and from its triggers to a selected object. "Draw trigger links" in the View menu and the toolbar turns them off.
+ * Added lines in the 3D view that show what a trigger does: from a selected trigger to its objects, and from its triggers to a selected object. With sectors selected and no object, all triggers on them show their lines. "Draw trigger links" in the View menu and the toolbar turns them off.
  * Added the menu "Draw effects" to the toolbar, beside "Draw objects". It holds the animated textures, the extra blending modes, the transparency, the bilinear filter, the tint and the room lights of objects, and the fog. Both menus stay open while you tick their entries. The single buttons are still there under "Customize...".
  * Added a toolbar button that points the arrows of the gizmo along the selected object as it is turned, instead of along the grid.
  * Changed the gizmo of the 3D view: it has the same size on the screen from every distance, its lines are slimmer, and while a handle is dragged the others are hidden. "Classic gizmo with a fixed size in the level" in the options brings the old one back.

@@ -29,6 +29,11 @@ public sealed class ViewportTriggerLinkTests
 
         Assert.AreEqual(0, GetLinks(panel).Count, "Nothing is selected.");
 
+        workspace.Selection.SelectSectors(new SectorSelection { Region = trigger.Area });
+        Assert.AreEqual(1, GetLinks(panel).Count, "The trigger lies on the selected sector.");
+        workspace.Selection.ClearSectors();
+        Assert.AreEqual(0, GetLinks(panel).Count);
+
         workspace.Selection.SelectObject(trigger);
         Assert.AreEqual(1, GetLinks(panel).Count);
 

@@ -42,7 +42,7 @@ internal partial class Panel3D
             // The selection.
             .On<RoomSelectionChangedMessage>(static (view, message) => view.OnRoomSelectionChanged(message.IsOtherRoom))
             .On<ObjectSelectionChangedMessage>(static (view, message) => view.OnObjectSelectionChanged(message.Previous))
-            .On<SectorSelectionChangedMessage>(static (view, _) => view.RedrawLevel())
+            .On<SectorSelectionChangedMessage>(static (view, _) => view.OnSectorSelectionChanged())
             .On<SectorHighlightChangedMessage>(static (view, _) => view.RedrawLevel())
 
             // The mode, the settings and the view.
@@ -209,6 +209,12 @@ internal partial class Panel3D
                 ChangeToolOfGesture();
         }
 
+        RedrawLevel();
+    }
+
+    private void OnSectorSelectionChanged()
+    {
+        _triggerLinks.Forget();
         RedrawLevel();
     }
 
