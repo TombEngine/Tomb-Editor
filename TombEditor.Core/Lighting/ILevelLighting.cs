@@ -19,6 +19,10 @@ public interface ILevelLighting
     /// <param name="rooms">The rooms.</param>
     void UpdateRooms(IEnumerable<Room> rooms);
 
+    /// <summary>Lights those of the rooms at once whose lighting is outdated, in every mode, for a reader of their light. The level does not count as changed.</summary>
+    /// <param name="rooms">The rooms.</param>
+    void LightPending(IEnumerable<Room> rooms);
+
     /// <summary>
     /// Follows the quality of the light preview of the settings: when it differs from the quality that the rooms were last lit at, every room of the level is updated as by
     /// <see cref="UpdateRooms"/>. The quality of the session starts as the one of the settings when the session started.

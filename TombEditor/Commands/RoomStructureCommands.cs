@@ -11,6 +11,7 @@ using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 using TombLib.WPF;
 
 namespace TombEditor.Commands;
@@ -70,40 +71,59 @@ internal sealed class RoomStructureCommands(
     /// <summary>Turns or mirrors the selected rooms and selects the new ones, after a question when portals lead to other rooms.</summary>
     /// <param name="transformation">The turn or the mirror.</param>
     /// <param name="owner">The window that asks.</param>
-    /// <returns><see langword="false"/> when it did nothing.</returns>
-    public bool Transform(RectTransformation transformation, IWindowOwner? owner)
-        => transforms.Transform(selection.Rooms, transformation, portals => UserDialogs.Show(
+    /// <param name="removePortals">The answer of an extension, or <see langword="null"/> to ask the user.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Transform(RectTransformation transformation, IWindowOwner? owner, bool? removePortals = null)
+    {
+        bool isDone = transforms.Transform(selection.Rooms, transformation, portals => removePortals ?? UserDialogs.Show(
             owner,
             "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside?  Portals to remove: " + string.Join("\n", portals),
             "Outside portals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes) is not null;
 
+        return removePortals is null || isDone ? CommandEnd.FromWindow(isDone) : CommandEnd.NotPossible("The rooms have portals to other rooms.");
+    }
+
     /// <summary>Merges the selected rooms side by side (<see cref="Merge"/>).</summary>
     /// <param name="owner">The window that asks.</param>
-    /// <returns><see langword="false"/> when it did nothing.</returns>
-    public bool MergeSelected(IWindowOwner? owner)
-        => Merge(selection.Rooms, owner);
+    /// <param name="values">The answers of an extension, or <see langword="null"/> to ask the user.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd MergeSelected(IWindowOwner? owner, InteractiveCommandValues? values = null)
+        => Merge(selection.Rooms, owner, values);
 
     /// <summary>Merges rooms side by side, after a question when they overlap and another when the merged room is bigger than the engine allows.</summary>
     /// <param name="rooms">The rooms.</param>
     /// <param name="owner">The window that asks.</param>
-    /// <returns><see langword="false"/> when it did nothing.</returns>
-    public bool Merge(IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
+    /// <param name="values">The answers of an extension, or <see langword="null"/> to ask the user.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Merge(IReadOnlyCollection<Room> rooms, IWindowOwner? owner, InteractiveCommandValues? values = null)
     {
         Room? merged = null;
+        string? refusal = null;
 
-        CommandRefusedException.ReportOn(notifications, () => merged = merging.Merge(
+        CommandEnd end = CommandRefusedException.Run(notifications, () => merged = merging.Merge(
             rooms,
-            priority => UserDialogs.Show(
+            priority => values?.Overlap is { } goesOn ? Answer(goesOn, "The rooms overlap: " + string.Join(", ", priority.Select(static room => room.Name)) + ".") : UserDialogs.Show(
                 owner,
                 "The selected rooms overlap horizontally. To resolve the conflict manually, put down walls on the overlapped sectors. " +
                     "You can continue anyway, the rooms are then taken in this priority: " + string.Join(", ", priority.Select(static room => room.Name)),
                 "Rooms are overlapping", MessageBoxButtons.OKCancel, MessageBoxIcon.Information) == MessageBoxOutcome.OK,
-            (size, limit) => UserDialogs.Show(
+            (size, limit) => values?.Oversize is { } goesOn ? Answer(goesOn, $"The merged room would have {size.X} by {size.Y} sectors, and the engine allows {limit} by {limit}.") : UserDialogs.Show(
                 owner,
                 $"After merging all rooms, the new room will have size {size.X} by {size.Y}. It is bigger than {limit} by {limit} which is maximum size for the engine. " +
                     "You can continue anyway, but in game there will be issues with rendering. Are you sure?",
                 "Room too big", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes));
 
-        return merged is not null;
+        if (!end.IsDone || merged is not null)
+            return end;
+
+        return refusal is null ? CommandEnd.Cancelled : CommandEnd.NotPossible(refusal);
+
+        bool Answer(bool goesOn, string reason)
+        {
+            if (!goesOn)
+                refusal = reason;
+
+            return goesOn;
+        }
     }
 }

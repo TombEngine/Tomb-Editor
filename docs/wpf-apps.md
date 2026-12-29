@@ -59,6 +59,8 @@ it returns a `CommandEnd`, and `EndRun` ends the run with it. That is silent, be
 `CommandEnd.InBackground`: the user goes on at once, and an extension waits for the end of the work (`CommandWork`). In Tomb Editor a body of the command table can also return `false`, and
 `InteractiveCommandRunner` then takes the message that the body gave the user (`INotificationService.Refuse`, or one of the type Error) as the reason.
 A command that can run without asking the user takes values from an extension: the program registers them with `AddProgramCommandValues`, and they arrive as the arguments of the command.
+In Tomb Editor `CommandValues` describes them and `InteractiveCommandValues` carries them: what a key, an arrow of the selection or a question of a window decides for the user (the step height, the corners,
+the split, the answers before a merge) is a value there, whose default is what the user has set. An answer that is `null` means that nobody gave one, and the command asks. With the answer no it ends as not possible and says why.
 Edits outside of a command are one undo step when the extension makes them in `RunGroupAsync` of the edit service. The group is an `ExtensionRun` like that of a command, so an edit joins the newest step as
 long as nothing came between: nothing holds the history or the user up while the work waits, and what the user does meanwhile stays a step of its own and splits the group. The group belongs to the file that
 was open when it began. Every step has the id of its extension as its author (`null` for the user); steps of two authors never merge, and what an extension changes in the run of another one belongs to the step of that run. `UndoOwnAsync` undoes the newest step only when the asking extension
@@ -80,6 +82,8 @@ Event sets are read apart from the level (`ILevelEventSets`), because their node
 `EventSetsSnapshot.With` makes the state that the level gets. `EventSetOrder` puts the sets in the order of the list, as the window does. An event that stays the same is not checked again.
 An extension brings functions for nodes in its folder `NodeCatalogs` (`ExtensionNodeCatalogs`). They join `ScriptingUtils.NodeFunctions` before a level is open, and `GetNodeScripts` gives the compiler their files, whose copies begin with the id of
 the extension. A batch build takes them too, without starting the extension. A function that no catalog has is named when a level is opened and built, and its nodes stay as they are.
+The light of the rooms is worked out late: outside of the lighting mode a change only marks it as outdated. `IOpenLevel.LightRoomsAsync` lights such rooms (`ILevelLighting.LightPending`), a few in each visit to the UI thread. It
+changes no level, so it is no edit.
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
 A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. The commands of the editor change only the selected half. An edit shapes the main half with

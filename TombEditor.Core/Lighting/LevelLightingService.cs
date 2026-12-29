@@ -45,7 +45,7 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
         _messenger.RegisterInSession<LevelLightingService, ModeChangedMessage>(this, session, static (lighting, message) =>
         {
             if (message.Current == EditorMode.Lighting)
-                lighting.RelightPending();
+                lighting.LightPending(lighting._session.Level.ExistingRooms);
         });
     }
 
@@ -84,6 +84,13 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     }
 
     /// <inheritdoc/>
+    public void LightPending(IEnumerable<Room> rooms)
+    {
+        if (!_isDisposed)
+            Light([.. rooms.Distinct().Where(static room => room.PendingRelight)]);
+    }
+
+    /// <inheritdoc/>
     public void FollowPreviewQuality()
     {
         if (_isDisposed)
@@ -106,9 +113,6 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
         _isDisposed = true;
         _messenger.UnregisterAll(this);
     }
-
-    private void RelightPending()
-        => Light([.. _session.Level.ExistingRooms.Where(static room => room.PendingRelight)]);
 
     private void Light(IReadOnlyList<Room> rooms)
     {

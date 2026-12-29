@@ -63,7 +63,8 @@ Tomb Editor - new features:
  * Added extensions: programs of other authors that add commands to Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu, in the command palette
    and in the list of keyboard shortcuts. They can be put into the toolbar and into the menus of the right mouse button for objects, sectors, rooms and the 3D view.
    Extensions can have options of their own and can work with each other.
-   They can run the commands of the program, some with values, such as the level to open, and learn whether a command did its work.
+   They can run the commands of the program, some with values, such as the level to open, the step height and the corners of a raise or the answers before rooms are merged,
+   and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
    They can select sectors, and one half of a split floor or ceiling alone.
    They can read and change the settings of the level, such as its paths, its engine and how it is built.
@@ -71,7 +72,8 @@ Tomb Editor - new features:
    They can read and change the animated textures, the texture sounds and the bump maps.
    They can read and change event sets with their nodes, and bring node catalogs of their own. A message names the functions of nodes that no catalog has.
    They can tell the number of a room in the compiled level, and give a new room a number of their choice.
-   They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them.
+   They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them,
+   with their light, which they can bring up to date.
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
    They can build the level, follow the log of a build and learn how it ended.
