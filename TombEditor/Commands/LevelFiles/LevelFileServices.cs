@@ -14,6 +14,7 @@ using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Undo;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -130,7 +131,7 @@ public sealed class LevelFileServices(
         if (missingExtensions?.Describe(path, level.ExtensionParts.Parts.Select(static part => (part.Id, part.Name))) is { } missing)
             warnings.Add(missing);
 
-        if (ScriptingUtils.FindMissingNodeFunctions(level.Settings.AllEventSets) is { Count: > 0 } functions)
+        if (MissingNodeFunctions.Find(level.Settings.AllEventSets) is { Count: > 0 } functions)
             warnings.Add("No node catalog has these functions, which nodes of the level use: " + string.Join(", ", functions) + ".\nThe nodes are kept as they are. An extension that is not installed or not turned on may have the functions.");
 
         return warnings;

@@ -137,26 +137,6 @@ namespace TombLib.Utils
                 NodeFunctions.RemoveAll(function => function.Signature == name);
         }
 
-        /// <summary>Finds the functions of nodes that no catalog has. The game stops with an error where a script calls them.</summary>
-        /// <param name="sets">The event sets.</param>
-        /// <returns>The names, each once.</returns>
-        public static List<string> FindMissingNodeFunctions(IEnumerable<EventSet> sets)
-        {
-            HashSet<string> known = NodeFunctions.Select(static function => function.Signature).ToHashSet();
-
-            // Without any catalog, each function would be missing, and there is another warning for that.
-            if (known.Count == 0)
-                return new List<string>();
-
-            return sets.SelectMany(static set => set.Events.Values)
-                .Where(static script => script.Mode == EventSetMode.NodeEditor)
-                .SelectMany(static script => TriggerNode.LinearizeNodes(script.Nodes))
-                .Select(static node => node.Function)
-                .Where(function => !string.IsNullOrEmpty(function) && !known.Contains(function))
-                .Distinct()
-                .ToList();
-        }
-
         private static bool IsLuaFile(string path)
             => path.EndsWith(".lua");
 

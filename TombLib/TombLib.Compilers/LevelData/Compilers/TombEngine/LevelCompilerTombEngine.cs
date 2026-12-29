@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;
@@ -389,7 +390,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private void CopyNodeScripts()
         {
-            var missingFunctions = ScriptingUtils.FindMissingNodeFunctions(_level.Settings.AllEventSets);
+            var missingFunctions = MissingNodeFunctions.Find(_level.Settings.AllEventSets);
 
             if (missingFunctions.Count > 0)
                 _progressReporter.ReportWarn("No node catalog has these functions, which nodes of the level use: " + string.Join(", ", missingFunctions) + ". They will fail in the game. An extension that is not installed or not turned on may have them.");
