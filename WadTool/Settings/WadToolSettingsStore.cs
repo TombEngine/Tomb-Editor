@@ -112,7 +112,8 @@ public sealed class WadToolSettingsStore : JsonRecordStore<WadToolSettings>, IWa
             RecentFiles = settings.RecentFiles ?? [],
             ExtensionsTurnedOn = settings.ExtensionsTurnedOn ?? [],
             ExtensionsHiddenInStatusBar = settings.ExtensionsHiddenInStatusBar ?? [],
-            ExtensionOptions = settings.ExtensionOptions ?? s_defaults.ExtensionOptions
+            ExtensionOptions = settings.ExtensionOptions ?? s_defaults.ExtensionOptions,
+            ExtensionWindows = settings.ExtensionWindows ?? s_defaults.ExtensionWindows
         };
 
     // A speed is not negative; a value that is not a number is the default.
