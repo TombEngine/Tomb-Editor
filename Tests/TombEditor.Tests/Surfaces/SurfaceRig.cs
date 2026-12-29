@@ -40,7 +40,7 @@ internal sealed class SurfaceRig : IDisposable
 
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "te-surface-rig-" + Guid.NewGuid().ToString("N"));
 
-    private SurfaceRig(FixtureKind kind, Action<IServiceCollection>? configure)
+    private SurfaceRig(FixtureKind kind, Action<IServiceCollection>? configure, Action<IServiceProvider>? start)
     {
         // The posted callbacks of the editor wait for the pump, as they do on the UI thread of the program: a callback that runs at once would let the statistics bar rebuild inside its own rebuild.
         s_context = Context = new QueuedSynchronizationContext();
@@ -63,6 +63,7 @@ internal sealed class SurfaceRig : IDisposable
 
         Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         ServiceLocator.Configure(Provider);
+        start?.Invoke(Provider);
 
         // The window and the 3D view share the services of the container with the test, as in the program.
         Workspace = new Workspace(Provider, level, Context);
@@ -128,8 +129,9 @@ internal sealed class SurfaceRig : IDisposable
     /// <summary>Creates the rig.</summary>
     /// <param name="kind">The game version of the fixture level.</param>
     /// <param name="configure">Adds the services that a test needs besides, or <see langword="null"/>.</param>
-    public static SurfaceRig Create(FixtureKind kind = FixtureKind.TombEngine, Action<IServiceCollection>? configure = null)
-        => new(kind, configure);
+    /// <param name="start">Does what the program does before it makes its window, or <see langword="null"/>.</param>
+    public static SurfaceRig Create(FixtureKind kind = FixtureKind.TombEngine, Action<IServiceCollection>? configure = null, Action<IServiceProvider>? start = null)
+        => new(kind, configure, start);
 
     /// <summary>Runs what the dispatcher has queued, so the notices of the relay reach the items.</summary>
     public static void Pump()
