@@ -8,10 +8,14 @@
 	xmlns:extensions="clr-namespace:TombLib.Workbench.Wpf.Extensions;assembly=TombLib.Workbench.Wpf.Hosting"
 	xmlns:local="clr-namespace:TombEditor.Features.StatusBar"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+	xmlns:problems="clr-namespace:TombLib.WPF.Controls.Problems;assembly=TombLib.WPF"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	d:DataContext="{d:DesignInstance Type=local:StatusBarViewModel}"
 	mc:Ignorable="d">
 
 	<UserControl.Resources>
+		<BooleanToVisibilityConverter x:Key="BoolToVis" />
+
 		<Style x:Key="StatusText" TargetType="TextBlock">
 			<Setter Property="FontSize" Value="{StaticResource Metric_CaptionFontSize}" />
 			<Setter Property="VerticalAlignment" Value="Center" />
@@ -39,9 +43,23 @@
 				</DataTrigger>
 			</Style.Triggers>
 		</Style>
+
+		<!--  As low as the texts, so that the bar keeps its height when the button appears. The numbers of a check that is older than the level are muted.  -->
+		<Style
+			x:Key="ProblemsButton"
+			BasedOn="{StaticResource StatusBarButton}"
+			TargetType="Button">
+			<Setter Property="BorderThickness" Value="0" />
+			<Setter Property="Padding" Value="6,0" />
+			<Style.Triggers>
+				<DataTrigger Binding="{Binding AreProblemsOutdated}" Value="True">
+					<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+				</DataTrigger>
+			</Style.Triggers>
+		</Style>
 	</UserControl.Resources>
 
-	<!--  The DarkUI StatusBar draws the band: Brush_StatusBar_Background, the top rule and Brush_StatusBar_Text for the texts.  -->
+	<!--  The band, the rule at its top and the color of the texts come from the DarkUI style of the status bar.  -->
 	<StatusBar x:Name="Bar" Padding="6,2">
 		<StatusBar.ItemsPanel>
 			<ItemsPanelTemplate>
@@ -91,6 +109,25 @@
 					</Style.Triggers>
 				</Style>
 			</StatusBarItem.Style>
+		</StatusBarItem>
+		<StatusBarItem
+			Margin="16,0,0,0"
+			Padding="0"
+			bars:StatusBarPanel.Place="Right"
+			Visibility="{Binding HasCheckedLevel, Converter={StaticResource BoolToVis}}">
+			<Button
+				AutomationProperties.Name="{Binding ProblemsTooltip}"
+				Command="{Binding OpenProblemsCommand}"
+				Style="{StaticResource ProblemsButton}"
+				ToolTip="{Binding ProblemsTooltip}">
+				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+					<spaced:SpacedStackPanel.Resources>
+						<Style BasedOn="{StaticResource StatusText}" TargetType="TextBlock" />
+					</spaced:SpacedStackPanel.Resources>
+					<problems:SeverityCount Count="{Binding ErrorCount}" Severity="Error" />
+					<problems:SeverityCount Count="{Binding WarningCount}" Severity="Warning" />
+				</spaced:SpacedStackPanel>
+			</Button>
 		</StatusBarItem>
 		<extensions:ExtensionStatusItemsView x:Name="ExtensionItems" Margin="12,0,0,0" />
 	</StatusBar>

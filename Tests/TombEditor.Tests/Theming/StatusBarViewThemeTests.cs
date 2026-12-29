@@ -39,12 +39,12 @@ public class StatusBarViewThemeTests
                 var band = ((SolidColorBrush)Application.Current.FindResource("Brush_StatusBar_Background")).Color;
                 var text = ((SolidColorBrush)Application.Current.FindResource("Brush_StatusBar_Text")).Color;
 
-                view.Measure(new Size(400, 40));
-                view.Arrange(new Rect(0, 0, 400, view.DesiredSize.Height));
+                view.Measure(new Size(1200, 40));
+                view.Arrange(new Rect(0, 0, 1200, view.DesiredSize.Height));
                 view.UpdateLayout();
 
-                // The right end of the band holds no text, below the top rule.
-                Assert.AreEqual(band, PixelAt(view, 390, (int)view.DesiredSize.Height - 3), theme + " band");
+                // The right end of so wide a band holds no text, below the top rule.
+                Assert.AreEqual(band, PixelAt(view, 1190, (int)view.DesiredSize.Height - 3), theme + " band");
 
                 var texts = Descendants<TextBlock>(view).ToList();
 
@@ -73,7 +73,7 @@ public class StatusBarViewThemeTests
 
     private static Color PixelAt(FrameworkElement element, int x, int y)
     {
-        var bitmap = new RenderTargetBitmap(400, (int)Math.Ceiling(element.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        var bitmap = new RenderTargetBitmap(1200, (int)Math.Ceiling(element.ActualHeight), 96, 96, PixelFormats.Pbgra32);
 
         bitmap.Render(element);
 

@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombLib.LevelData.Analysis.Seams;
@@ -13,76 +12,57 @@ internal static class SeamText
     // The most neighbouring sectors that a fix names; the rest are counted.
     private const int MaxNamedSectors = 4;
 
+    private static readonly FindingFormat s_found = new("Seams.Found", "The {0} of sector ({1}, {2}) is one piece from {3} to {4} clicks, but at its {5} another face ends at {6}. The light can jump there, and a thin crack can show.");
+    private static readonly FindingFormat s_foundAcrossPortal = new("Seams.FoundAcrossPortal", "The {0} of sector ({1}, {2}) is one piece from {3} to {4} clicks, but at its {5} a face of the room behind the portal ends at {6}. The light can jump there, and a thin crack can show.");
+    private static readonly FindingFormat s_moveStep = new("Seams.MoveStep", "Move the diagonal step of sector ({0}, {1}) at its {2} to {3}, or bring the corners of {4} there to {5} or {6} clicks.");
+    private static readonly FindingFormat s_addFloorSplit = new("Seams.AddFloorSubdivision", "Add a floor subdivision to sector ({0}, {1}) with its {2} at {3}, or bring the corners of {4} there to {5} or {6} clicks.");
+    private static readonly FindingFormat s_addCeilingSplit = new("Seams.AddCeilingSubdivision", "Add a ceiling subdivision to sector ({0}, {1}) with its {2} at {3}, or bring the corners of {4} there to {5} or {6} clicks.");
+    private static readonly FindingFormat s_moveSurface = new("Seams.MoveSurface", "Move the floor or the ceiling of sector ({0}, {1}) at its {2} to {3}, or bring the corners of {4} there to {5} or {6} clicks.");
+    private static readonly FindingFormat s_oneClick = new("Seams.OneClick", "1 click");
+    private static readonly FindingFormat s_clicks = new("Seams.Clicks", "{0} clicks");
+    private static readonly FindingFormat s_sector = new("Seams.Sector", "sector ({0}, {1})");
+    private static readonly FindingFormat s_sectorOfRoom = new("Seams.SectorOfRoom", "sector ({0}, {1}) of the room '{2}'");
+
     /// <summary>Writes what is wrong.</summary>
     /// <param name="finding">The finding.</param>
     /// <returns>The message.</returns>
-    public static string Message(SeamFinding finding)
+    public static FindingText Message(SeamFinding finding)
     {
-        string across = finding.IsAcrossPortal ? " (a room beyond a portal meets it there)" : string.Empty;
-
-        return $"The {FaceName(finding.Face)} face of sector ({finding.Sector.X}, {finding.Sector.Y}) in room {finding.Room.Name} runs in one piece from "
-            + $"{ClickText.Format(finding.Bottom)} to {Clicks([finding.Top])} at its {CornerName(finding.Corner)} corner, where other faces have a corner at "
-            + $"{Clicks(finding.Heights)}{across}. With vertex lighting the light jumps along that edge, and the edge can show a crack.";
+        return (finding.IsAcrossPortal ? s_foundAcrossPortal : s_found).With(PlaceTexts.Face(finding.Face), finding.Sector.X, finding.Sector.Y,
+            ClickText.Format(finding.Bottom), ClickText.Format(finding.Top), PlaceTexts.Corner(finding.Corner), Heights(finding));
     }
 
     /// <summary>Writes how to fix it.</summary>
     /// <param name="finding">The finding.</param>
     /// <returns>The suggested fix.</returns>
-    public static string Fix(SeamFinding finding)
+    public static FindingText Fix(SeamFinding finding)
     {
-        string sector = $"sector ({finding.Sector.X}, {finding.Sector.Y})";
-        string heights = Clicks(finding.Heights);
-        string corner = $"{CornerName(finding.Corner)} corner";
-
-        string subdivide = finding.Face switch
+        FindingFormat format = finding.Face switch
         {
-            _ when finding.Face.IsReverseDiagonal() =>
-                $"Move an end of the diagonal step of the {(finding.Face.IsFloorWall() ? "floor" : "ceiling")} of {sector} at its {corner} to {heights}, so this wall ends there",
-            _ when finding.Face.IsFloorWall() =>
-                $"Add a floor subdivision (a free floor split, floor2 to floor9) to {sector} with its {corner} at {heights}, so this wall gets a corner there",
-            _ when finding.Face.IsCeilingWall() =>
-                $"Add a ceiling subdivision (a free ceiling split, ceiling2 to ceiling9) to {sector} with its {corner} at {heights}, so this wall gets a corner there",
-            _ => $"Move the floor (qa) or the ceiling (ws) of {sector} at its {corner} to {heights}, so this wall is split there"
+            _ when finding.Face.IsReverseDiagonal() => s_moveStep,
+            _ when finding.Face.IsFloorWall() => s_addFloorSplit,
+            _ when finding.Face.IsCeilingWall() => s_addCeilingSplit,
+            _ => s_moveSurface
         };
 
-        return $"{subdivide}; or match the neighbouring heights: change the corners of {NeighbourSectors(finding)} at {heights} to "
-            + $"{ClickText.Format(finding.Bottom)} or {Clicks([finding.Top])}, so they meet the ends of this edge.";
+        return format.With(finding.Sector.X, finding.Sector.Y, PlaceTexts.Corner(finding.Corner), Heights(finding), NeighbourSectors(finding), ClickText.Format(finding.Bottom), ClickText.Format(finding.Top));
     }
 
-    /// <summary>Writes a face id, for example <c>wall_PositiveX_QA</c>.</summary>
-    /// <param name="face">The face.</param>
-    /// <returns>The name.</returns>
-    public static string FaceName(SectorFace face)
-        => Camel(face.ToString());
-
-    // Writes a corner, for example xnZp.
-    private static string CornerName(SectorEdge corner)
-        => Camel(corner.ToString());
-
-    // Lowers the first letter of an enum name.
-    private static string Camel(string name)
-        => char.ToLowerInvariant(name[0]) + name[1..];
-
-    // Writes heights as a list in clicks with the unit after the last one, for example "1 click" or "1, 2 and 3 clicks".
-    private static string Clicks(IReadOnlyList<int> heights)
+    private static FindingText Heights(SeamFinding finding)
     {
-        string[] clicks = [.. heights.Select(ClickText.Format)];
-        string list = clicks.Length == 1 ? clicks[0] : string.Join(", ", clicks[..^1]) + " and " + clicks[^1];
+        if (finding.Heights is [Level.FullClickHeight])
+            return s_oneClick;
 
-        return list + (clicks is ["1" or "-1"] ? " click" : " clicks");
+        return s_clicks.With(FindingText.List(finding.Heights.Select(ClickText.Format)));
     }
 
-    private static string NeighbourSectors(SeamFinding finding)
+    private static FindingText NeighbourSectors(SeamFinding finding)
     {
-        string[] sectors = [.. finding.Meeting
-            .Select(face => face.Room == finding.Room
-                ? $"sector ({face.Sector.X}, {face.Sector.Y})"
-                : $"sector ({face.Sector.X}, {face.Sector.Y}) of room {face.Room.Name}")
-            .Distinct()];
-
-        if (sectors.Length <= MaxNamedSectors)
-            return string.Join(", ", sectors);
-
-        return string.Join(", ", sectors.Take(MaxNamedSectors)) + $" and {sectors.Length - MaxNamedSectors} more";
+        return FindingText.List(
+            finding.Meeting
+                .Select(static face => (face.Room, face.Sector))
+                .Distinct()
+                .Select(face => face.Room == finding.Room ? s_sector.With(face.Sector.X, face.Sector.Y) : s_sectorOfRoom.With(face.Sector.X, face.Sector.Y, face.Room.Name)),
+            MaxNamedSectors);
     }
 }

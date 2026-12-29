@@ -14,7 +14,8 @@ namespace TombLib.LevelData.SectorCollision;
 /// a detached step half that rises by a different height at the two ends) is approximated; on a diagonal wall the walkable half is written exactly
 /// instead.
 /// </summary>
-internal sealed class ClassicSectorShapeRules : SectorShapeRules
+/// <param name="hasTriangles">Whether the engine reads the triangles. One without them has a single slope for the whole surface, which is always the walkable half beside a diagonal wall.</param>
+internal sealed class ClassicSectorShapeRules(bool hasTriangles) : SectorShapeRules
 {
     internal override SectorSurface ToEngineUnits(SectorSurface surface)
         => surface.WorldToClicks();
@@ -27,13 +28,13 @@ internal sealed class ClassicSectorShapeRules : SectorShapeRules
         // Offsets on one surface only: the other one is written as without the ghost block.
         bool offset = ghost.Min != 0 || ghost.Max != 0;
 
-        if (riseAtXn == riseAtXp && !(wall && (ownHeights || offset)))
-            return WithStep(heights, surface.DiagonalSplit, riseAtXn, StepHalfApproximation.None);
-
         // On a diagonal wall the main half is the wall: it is raised out of reach whatever its shape, so the corner values can describe the walkable step
-        // half alone. This holds for every game: TR1 and TR2 write one quad for the whole surface, which is then the walkable half.
-        if (wall)
+        // half alone. TR1 and TR2 write one quad for the whole surface, which is then the walkable half.
+        if (wall && (!hasTriangles || riseAtXn != riseAtXp || ownHeights || offset))
             return WalkableHalf(surface, ghost);
+
+        if (riseAtXn == riseAtXp)
+            return WithStep(heights, surface.DiagonalSplit, riseAtXn, StepHalfApproximation.None);
 
         // A flat step half keeps the step that the compiler has always taken, at one end of the diagonal.
         if (!ownHeights)

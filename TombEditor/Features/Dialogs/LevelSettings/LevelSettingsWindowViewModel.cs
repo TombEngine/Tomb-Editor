@@ -568,7 +568,7 @@ namespace TombEditor.Features.Dialogs.LevelSettings
         public CustomResourceViewModel Sky { get; }
         public CustomResourceViewModel Tr5Sprites { get; }
 
-        // Gameplay tab.
+        // Reachability limits tab.
 
         public PlayerMovementViewModel PlayerMovement { get; }
 

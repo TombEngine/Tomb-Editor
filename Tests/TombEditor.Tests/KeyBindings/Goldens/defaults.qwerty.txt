@@ -37,6 +37,7 @@ BuildAndPlayPreview | Global | -
 BuildLevel | Global | Shift+F5
 CancelAnyAction | Global | Escape
 ChangeTextureSelectionTileSize | Global | -
+CheckLevel | Global | -
 ClearAllTexturesInLevel | Global | -
 ClearAllTexturesInRoom | Global | -
 ConvertCeilingToQuads | Global | -
@@ -288,6 +289,7 @@ ShowFogBulbs | Global | -
 ShowImportedGeometryBrowser | Global | -
 ShowItemBrowser | Global | -
 ShowItemProperties | Global | -
+ShowLevelProblems | Global | -
 ShowLighting | Global | -
 ShowObjectList | Global | -
 ShowPalette | Global | -

@@ -26,7 +26,7 @@ public class TornFloorCornersTests
         LevelFinding finding = new PortalCheck().Run(builder.Build()).Single();
 
         Assert.AreEqual((west, new VectorInt2(4, 2), LevelFindingSeverity.Warning), (finding.Room, finding.Sector, finding.Severity));
-        StringAssert.Contains(finding.Message, expected);
+        StringAssert.Contains(finding.Message.ToString(), expected);
         Assert.AreEqual(0, east.Sectors[1, 2].Floor.Max);
     }
 

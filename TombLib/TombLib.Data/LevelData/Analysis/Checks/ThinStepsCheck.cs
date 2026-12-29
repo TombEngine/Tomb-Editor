@@ -19,17 +19,24 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class ThinStepsCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_found = new("ThinSteps.Found", "Two floors miss each other by less than a quarter of a click at one corner, so a thin strip of wall texture shows. The higher floor is that of {0}.");
+    private static readonly FindingFormat s_level = new("ThinSteps.MakeLevel", "Give the corners of the two floors the same height there.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "thinSteps";
 
+    private const int MaxListed = 3;
     private const float LowestStep = Level.FullClickHeight / 4.0f;
 
     /// <inheritdoc />
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Thin steps: two floors that meet at one corner of their edge and miss each other by less than a quarter of a click (64 units) at the other, so a thin strip of wall texture shows between them. One finding per room.";
+    public FindingText Name { get; } = new FindingFormat("ThinSteps.Name", "Thin steps");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("ThinSteps.Description",
+        "Looks for two floors that meet at one corner of their edge and miss each other by a few units at the other, so a thin strip of wall texture shows.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -43,22 +50,23 @@ public sealed class ThinStepsCheck : ILevelCheck
 
     private static LevelFinding? Check(Room room)
     {
-        VectorInt2[] sectors = [.. FindThinSteps(room).Distinct()];
+        SectorFaceIdentity[] steps = [.. FindThinSteps(room)];
 
-        if (sectors.Length == 0)
+        if (steps.Length == 0)
             return null;
 
-        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0],
-            $"Two floors miss each other by less than a quarter of a click at one corner, so a thin strip of wall texture shows. The higher floor is that of {PlacedObjects.Sectors(sectors)}.",
-            "Give the corners of the two floors the same height there.");
+        IReadOnlyList<LevelFindingPlace> places = LevelFindingPlace.OfSectors(steps.Select(static step => (step.Position, PlaceTexts.Face(step.Face))));
+        VectorInt2[] sectors = places.Count == 0 ? [steps[0].Position] : [.. places.Select(static place => place.Sector)];
+
+        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0], s_found.With(PlaceTexts.Sectors(sectors, MaxListed)), s_level) { Places = places };
     }
 
-    private static IEnumerable<VectorInt2> FindThinSteps(Room room)
+    private static IEnumerable<SectorFaceIdentity> FindThinSteps(Room room)
     {
         foreach (RoomFace step in room.Plain.SortedFaces)
         {
             if (step.Id.TryGetSector(out SectorFaceIdentity face) && IsThinStep(room, face, step))
-                yield return face.Position;
+                yield return face;
         }
     }
 
