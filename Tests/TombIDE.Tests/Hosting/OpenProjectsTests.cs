@@ -452,7 +452,7 @@ public class OpenProjectsTests
 		Assert.AreEqual(Environment.CurrentManagedThreadId, thread);
 	});
 
-	private sealed class RecordedMessages : IExtensionMessages
+	internal sealed class RecordedMessages : IExtensionMessages
 	{
 		public List<string> Shown { get; } = [];
 

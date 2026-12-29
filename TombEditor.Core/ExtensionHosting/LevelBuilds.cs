@@ -118,14 +118,14 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
     /// <param name="log">The build.</param>
     /// <param name="end">How it ended.</param>
     /// <param name="reason">Why it failed, or <see langword="null"/>.</param>
-    public void End(LevelBuildLog log, LevelBuildEnd end, string? reason = null)
+    public void End(LevelBuildLog log, BuildEnd end, string? reason = null)
     {
         LevelBuildOutcome outcome = log.Complete(end, reason);
 
         if (dispatcher is null)
             notices.Raise(Ended, outcome);
         else
-            dispatcher.Post(() => notices.Raise(Ended, outcome));
+            dispatcher.PostNotice(() => notices.Raise(Ended, outcome));
     }
 
     // It is the command of the user, so it asks the same and runs beside no other one.
@@ -135,12 +135,12 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
         var request = new LevelBuildRequest(progress, cancellationToken);
 
         if (cancellationToken.IsCancellationRequested)
-            return new LevelBuildOutcome(LevelBuildEnd.Cancelled);
+            return new LevelBuildOutcome(BuildEnd.Cancelled);
 
         Task<CommandOutcome> run = await dispatcher.RunOnUiThreadAsync(() => RunAsync(commands, request), CancellationToken.None).ConfigureAwait(false);
         CommandOutcome outcome = await run.ConfigureAwait(false);
 
-        return request.Outcome ?? new LevelBuildOutcome(outcome.Kind is CommandOutcomeKind.Failed ? LevelBuildEnd.Failed : LevelBuildEnd.Refused) { Reason = outcome.Reason };
+        return request.Outcome ?? new LevelBuildOutcome(outcome.Kind is CommandOutcomeKind.Failed ? BuildEnd.Failed : BuildEnd.Refused) { Reason = outcome.Reason };
     }
 
     private async Task<CommandOutcome> RunAsync(IProgramCommands commands, LevelBuildRequest request)

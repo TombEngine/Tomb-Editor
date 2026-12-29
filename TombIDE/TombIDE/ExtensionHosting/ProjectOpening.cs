@@ -104,18 +104,25 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 	/// <param name="session">The project.</param>
 	/// <returns>The reason to wait, or <see langword="null"/> when nothing runs.</returns>
 	public string? GetWorkReason(ProjectSessionViewModel session)
+		=> GetOperationReason(session) ?? (session.GetWork() == SessionWorkKind.LevelBuild ? text.Format("TombIDE.Shell.Extensions.Building", session.Name) : null);
+
+	/// <summary>
+	/// Tells what a project is in the middle of, beside a build of its levels, which can go on while the user works in the project.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <returns>The reason to wait, or <see langword="null"/> when nothing or only a build runs.</returns>
+	public string? GetOperationReason(ProjectSessionViewModel session)
 	{
 		if (session.IsClosing || _closing.Contains(new ProjectId(session.Session.Id)))
 			return text.Format("TombIDE.Shell.Extensions.Closing", session.Name);
 
-		return session.GetWork() switch
-		{
-			SessionWorkKind.Operation => text.Format("TombIDE.Shell.Busy.Message", session.Name, session.BusyTitle),
-			SessionWorkKind.LevelBuild => text.Format("TombIDE.Shell.Extensions.Building", session.Name),
-			_ => null
-		};
+		return session.GetWork() == SessionWorkKind.Operation ? text.Format("TombIDE.Shell.Busy.Message", session.Name, session.BusyTitle) : null;
 	}
 
-	private string? GetWindowReason()
+	/// <summary>
+	/// Tells whether a window over the main window has to be closed first.
+	/// </summary>
+	/// <returns>The reason to wait, or <see langword="null"/> when there is none.</returns>
+	public string? GetWindowReason()
 		=> ComponentDispatcher.IsThreadModal ? text["TombIDE.Shell.Extensions.WindowOpen"] : null;
 }
