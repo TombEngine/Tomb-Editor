@@ -2046,6 +2046,7 @@
 			"ProjectFileReadOnly": "The project file {0} is read-only.",
 			"ProjectFileFailed": "The project file {0} cannot be written: {1}",
 			"OpenInEditor": "Tomb Editor has {0} open. Close the level there and try again.",
+			"FolderUnreadable": "The folder {0} cannot be read, so it is unknown whether Tomb Editor has a level of it open: {1}",
 			"GameRuns": "The game of {0} is running. End it and try again.",
 			"NotRenamed": "The project {0} was not renamed.",
 			"FolderMoved": "The folder {0} already has its new name. Close the project and open it from there.",

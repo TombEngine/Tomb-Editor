@@ -27,6 +27,9 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 	// The user is asked about one project once, whoever wants to close it.
 	private readonly HashSet<ProjectId> _closing = [];
 
+	/// <summary>Gets what lists the level files of a folder, with or without the folders below it.</summary>
+	internal Func<string, bool, CancellationToken, IEnumerable<string>> ListLevelFiles { get; init; } = Prj2Files.EnumerateAll;
+
 	/// <summary>
 	/// Opens a project, or brings it to the front when it is open.
 	/// </summary>
@@ -196,13 +199,44 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 	/// <summary>
 	/// Tells whether Tomb Editor has a level of some folders open. It would go on with a level whose folder is gone, and its next save would make the old folder again.
 	/// </summary>
-	/// <param name="folders">The folders of the levels.</param>
-	/// <returns>The reason to wait, or <see langword="null"/> when there is none.</returns>
-	public async Task<ProjectRefusal?> FindEditorRefusalAsync(IReadOnlyList<string> folders)
+	/// <param name="folders">The folders of levels, whose own files are looked at. They come first, because an open level is most likely there.</param>
+	/// <param name="tree">A folder that is looked at with all the folders below it, or <see langword="null"/>. Links in it are not followed.</param>
+	/// <param name="cancellationToken">Cancels the search.</param>
+	/// <returns>The reason to wait, or to leave the folders alone because one of them cannot be read; <see langword="null"/> when there is none.</returns>
+	public Task<ProjectRefusal?> FindEditorRefusalAsync(IReadOnlyList<string> folders, string? tree, CancellationToken cancellationToken)
 	{
-		string? open = await Task.Run(() => folders.SelectMany(Prj2Files.ListAll).FirstOrDefault(IsOpenInEditor)).ConfigureAwait(true);
+		// The folders can be on a slow drive.
+		return Task.Run(Find, cancellationToken);
 
-		return open is null ? null : new ProjectRefusal(RefusalKind.Busy, text.Format("TombIDE.Shell.Extensions.OpenInEditor", Path.GetFileName(open)));
+		ProjectRefusal? Find()
+		{
+			foreach (string folder in folders)
+			{
+				if (FindIn(folder, includeSubfolders: false) is { } refusal)
+					return refusal;
+			}
+
+			return tree is null ? null : FindIn(tree, includeSubfolders: true);
+		}
+
+		ProjectRefusal? FindIn(string folder, bool includeSubfolders)
+		{
+			if (!Directory.Exists(folder))
+				return null;
+
+			try
+			{
+				string? open = ListLevelFiles(folder, includeSubfolders, cancellationToken).FirstOrDefault(IsOpenInEditor);
+
+				return open is null ? null : new ProjectRefusal(RefusalKind.Busy, text.Format("TombIDE.Shell.Extensions.OpenInEditor", Path.GetFileName(open)));
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				s_logger.Warn(exception, "It is unknown whether Tomb Editor has a level of {0} open.", folder);
+
+				return new ProjectRefusal(RefusalKind.Failed, text.Format("TombIDE.Shell.Extensions.FolderUnreadable", folder, exception.Message));
+			}
+		}
 	}
 
 	private static bool IsOpenInEditor(string file)

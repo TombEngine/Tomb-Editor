@@ -76,7 +76,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 			"TombIDE.Shell.LevelManager.Delete.Title",
 			session => WithLevelAsync(session, folder, level => DeleteAsync(session, level, asked is { RecyclesFolder: true }, cancellationToken)),
 			cancellationToken,
-			session => WithLevelAsync(session, folder, level => AskToDeleteAsync(session, level, asked = LevelRemovalPlan.For(session.Session.Project, level))));
+			session => WithLevelAsync(session, folder, level => AskToDeleteAsync(session, level, asked = LevelRemovalPlan.For(session.Session.Project, level), cancellationToken)));
 	}
 
 	/// <inheritdoc/>
@@ -208,7 +208,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 		bool changesInPlace = level is { StaysInPlace: true, ChangesFilesInPlace: true };
 
-		if (changesInPlace && Path.GetDirectoryName(level.FileName) is { } folder && await opening.FindEditorRefusalAsync([folder]).ConfigureAwait(true) is { } open)
+		if (changesInPlace && Path.GetDirectoryName(level.FileName) is { } folder && await opening.FindEditorRefusalAsync([folder], tree: null, cancellationToken).ConfigureAwait(true) is { } open)
 			return Refuse(open);
 
 		LevelScriptSection section = LevelScriptSection.For(session.Session.Project.Engine);
@@ -245,7 +245,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		bool renamesFolder = !rename.KeepsFolder && choices.CanRenameFolder;
 		bool lacksEntry = !rename.KeepsScriptEntry && (choices.ShowScriptError || choices.ShowLanguageError);
 
-		if (renamesFolder && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
+		if (renamesFolder && await opening.FindEditorRefusalAsync([], level.Directory, cancellationToken).ConfigureAwait(true) is { } open)
 			return Refuse(open, level);
 
 		var request = new LevelRenameRequest(rename.Name, renamesFolder, !rename.KeepsScriptEntry && choices.CanRenameScript);
@@ -299,9 +299,9 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		}, level).ConfigureAwait(true);
 	}
 
-	private async Task<LevelOutcome> AskToDeleteAsync(ProjectSessionViewModel session, ProjectLevel level, LevelRemovalPlan plan)
+	private async Task<LevelOutcome> AskToDeleteAsync(ProjectSessionViewModel session, ProjectLevel level, LevelRemovalPlan plan, CancellationToken cancellationToken)
 	{
-		if (plan.RecyclesFolder && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
+		if (plan.RecyclesFolder && await opening.FindEditorRefusalAsync([], level.Directory, cancellationToken).ConfigureAwait(true) is { } open)
 			return Refuse(open, level);
 
 		if ((opening.FindChangeRefusal(session) ?? opening.BringToFront(session)) is { } refusal)
@@ -318,7 +318,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		bool recycles = mayRecycle && plan.RecyclesFolder;
 
 		// The user can have opened the level while the question was there.
-		if (recycles && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
+		if (recycles && await opening.FindEditorRefusalAsync([], level.Directory, cancellationToken).ConfigureAwait(true) is { } open)
 			return Refuse(open, level);
 
 		Extensions.ProjectLevel before = await Task.Run(() => ProjectCopies.Copy(level), CancellationToken.None).ConfigureAwait(true);

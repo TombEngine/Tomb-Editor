@@ -36,12 +36,12 @@ public class ProjectLevelsTests
 	public void Delete()
 		=> _parts.Dispose();
 
-	private ProjectLevels CreateLevels(ILevelList? list = null, ILevelRenamer? renamer = null)
+	private ProjectLevels CreateLevels(ILevelList? list = null, ILevelRenamer? renamer = null, ProjectOpening? opening = null)
 	{
 		LevelManagerServices services = _parts.LevelServices;
 
 		return new ProjectLevels(
-			new ProjectOpening(_parts.Shell, _parts.Text),
+			opening ?? new ProjectOpening(_parts.Shell, _parts.Text),
 			new LevelSteps(services.Creator, services.Importer, list ?? services.Levels, renamer ?? services.Renamer),
 			_parts.Prompts,
 			_parts.Text,
@@ -333,6 +333,24 @@ public class ProjectLevelsTests
 			Assert.AreEqual(0, _parts.Prompts.Confirmations.Count);
 			Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(levels.RenameAsync(id, folder, new LevelRename("Fern") { KeepsFolder = true })).Kind, "The name alone does not touch the file.");
 		}
+
+		// A file in a folder of the level goes with it.
+		string older = Path.Combine(folder, "Older", "Older.prj2");
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(older)!);
+		File.Copy(file, older);
+
+		using (new Mutex(false, OpenLevelFiles.GetMarkName(older)))
+		{
+			Check("OpenInEditor", RefusalKind.Busy, levels.DeleteAsync(id, folder));
+			Check("OpenInEditor", RefusalKind.Busy, levels.RenameAsync(id, folder, new LevelRename("Moss")));
+		}
+
+		// Nobody knows what is open in a folder that cannot be read.
+		var opening = new ProjectOpening(_parts.Shell, _parts.Text) { ListLevelFiles = static (_, _, _) => throw new UnauthorizedAccessException("No luck.") };
+
+		Check("FolderUnreadable", RefusalKind.Failed, CreateLevels(opening: opening).DeleteAsync(id, folder));
+		Assert.AreEqual(0, _parts.Prompts.Confirmations.Count);
 
 		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(levels.DeleteAsync(id, folder)).Kind);
 	});

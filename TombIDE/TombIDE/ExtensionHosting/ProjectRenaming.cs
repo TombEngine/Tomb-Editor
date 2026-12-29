@@ -40,7 +40,7 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 		if (found is not { } session)
 			return refusal!.On(new ProjectOutcome(OutcomeKind.Refused));
 
-		refusal ??= opening.FindWriteRefusal(session) ?? await FindRefusalAsync(session, rename).ConfigureAwait(true) ?? opening.FindChangeRefusal(session);
+		refusal ??= opening.FindWriteRefusal(session) ?? await FindRefusalAsync(session, rename, cancellationToken).ConfigureAwait(true) ?? opening.FindChangeRefusal(session);
 
 		if (refusal is not null)
 			return Refuse(refusal, session);
@@ -88,7 +88,7 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 	}
 
 	// The user is not asked about unsaved text for a rename that cannot be done. The rules are those of the dialog.
-	private async Task<ProjectRefusal?> FindRefusalAsync(ProjectSessionViewModel session, ProjectRename rename)
+	private async Task<ProjectRefusal?> FindRefusalAsync(ProjectSessionViewModel session, ProjectRename rename, CancellationToken cancellationToken)
 	{
 		string name = rename.Name.Trim();
 
@@ -118,7 +118,8 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 		if (await Task.Run(() => probe.FindRunning(project.Root).Count > 0).ConfigureAwait(true))
 			return new ProjectRefusal(RefusalKind.Busy, text.Format("TombIDE.Shell.Extensions.GameRuns", session.Name));
 
-		return await opening.FindEditorRefusalAsync([.. project.ListLevels().Select(static level => level.Directory).Where(level => FolderPaths.IsSameOrInside(level, project.Root))]).ConfigureAwait(true);
+		// A level outside of the project counts too: Tomb Editor would go on with the paths into the old folder that it read from the file.
+		return await opening.FindEditorRefusalAsync([.. project.ListLevels().Select(static level => level.Directory)], project.Root, cancellationToken).ConfigureAwait(true);
 	}
 
 	private static ProjectRefusal Forbid(string reason)

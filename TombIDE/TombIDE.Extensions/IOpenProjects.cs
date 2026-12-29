@@ -81,7 +81,7 @@ public interface IOpenProjects
 	/// <returns>The outcome, with the project as it is now; it is refused with <see cref="RefusalKind.Declined"/> when the user was asked about unsaved work and did not agree.</returns>
 	/// <remarks>
 	/// It is refused while the levels are being built. When the folder is renamed, the script editor starts again, so TombIDE asks the user first when something is not saved; and it is refused while the game runs
-	/// or Tomb Editor has a level of the folder open.
+	/// or Tomb Editor has a level of the project open, also one outside of the project folder.
 	/// </remarks>
 	Task<ProjectOutcome> RenameAsync(ProjectId project, ProjectRename rename, CancellationToken cancellationToken = default);
 

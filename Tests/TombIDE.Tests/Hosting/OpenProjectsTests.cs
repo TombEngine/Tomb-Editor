@@ -522,8 +522,18 @@ public class OpenProjectsTests
 		Check("GameRuns", RefusalKind.Busy, projects.RenameAsync(id, folder));
 		_parts.Probe.Running.Clear();
 
-		using (new Mutex(false, OpenLevelFiles.GetMarkName(WpfTestHost.Await(projects.GetLevelsAsync(id))![0].FileName!)))
-			Check("OpenInEditor", RefusalKind.Busy, projects.RenameAsync(id, folder));
+		IReadOnlyList<ProjectLevel> levels = WpfTestHost.Await(projects.GetLevelsAsync(id))!;
+		string unlisted = Path.Combine(session.Root, "Drafts", "Draft.prj2");
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(unlisted)!);
+		File.Copy(levels[0].FileName!, unlisted);
+		Assert.IsTrue(levels[2].IsOutside);
+
+		foreach (string open in new[] { levels[0].FileName!, levels[2].FileName!, unlisted })
+		{
+			using (new Mutex(false, OpenLevelFiles.GetMarkName(open)))
+				Check("OpenInEditor", RefusalKind.Busy, projects.RenameAsync(id, folder));
+		}
 
 		using (session.BeginOperation("Publish"))
 			Check("Busy.Message", RefusalKind.Busy, projects.RenameAsync(id, new ProjectRename("Second")));
