@@ -253,6 +253,88 @@ public class LevelListViewModelTests
 	}
 
 	[TestMethod]
+	public async Task TwoLevelsInOneFolderAreTwoRows_AndADeleteTakesTheOneThatIsSelected()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+		LevelRowViewModel moss = list.Items[0];
+
+		list.SelectedRow = moss;
+
+		await AddToTheFolderOfTheFirstAsync(session, "Pepper");
+		await list.ReloadAsync();
+		await list.ReloadAsync();
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault", "Pepper" }, Names(list));
+		Assert.AreSame(moss, list.Items[0]);
+		Assert.AreSame(moss, list.SelectedRow);
+
+		LevelRowViewModel pepper = list.Items[3];
+
+		list.SelectedRow = pepper;
+
+		await list.MoveUpCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Pepper", "Harbor Vault" }, FileOrder(session));
+		Assert.AreSame(pepper, list.SelectedRow);
+
+		await list.DeleteCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, Names(list));
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, FileOrder(session));
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Delete.Shared(Pepper|Moss Garden)" }, _parts.Prompts.Confirmations);
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+		Assert.AreEqual(0, _parts.Prompts.Errors.Count);
+	}
+
+	[TestMethod]
+	public async Task ARowOfALevelThatLeftTheListDoesNotDeleteTheOtherLevelOfItsFolder()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+
+		await AddToTheFolderOfTheFirstAsync(session, "Pepper");
+		await list.ReloadAsync();
+
+		list.SelectedRow = list.Items[3];
+
+		// The level leaves the list while the question is there.
+		_parts.Prompts.WhenAsked = () => session.Session.UpdateDocumentAsync(static document => document with { Levels = [.. document.Levels.Take(3)] }).GetAwaiter().GetResult();
+
+		await list.DeleteCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, FileOrder(session));
+		Assert.AreEqual(1, _parts.Prompts.Errors.Count);
+		StringAssert.Contains(_parts.Prompts.Errors[0], "NotListed");
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+	}
+
+	[TestMethod]
+	public async Task ALevelThatGotAnotherNameKeepsItsRow_AlsoBesideAnotherLevelOfItsFolder()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+
+		await AddToTheFolderOfTheFirstAsync(session, "Pepper");
+		await list.ReloadAsync();
+
+		LevelRowViewModel moss = list.Items[0];
+		LevelRowViewModel pepper = list.Items[3];
+
+		list.SelectedRow = moss;
+		_ = await session.Session.UpdateDocumentAsync(static document => document with { Levels = [document.Levels[3], document.Levels[1], document.Levels[2], document.Levels[0] with { Name = "Fern Garden" }] });
+		await list.ReloadAsync();
+
+		CollectionAssert.AreEqual(new[] { "Pepper", "Salt Cellar", "Harbor Vault", "Fern Garden" }, Names(list));
+		Assert.AreSame(pepper, list.Items[0]);
+		Assert.AreSame(moss, list.Items[3]);
+		Assert.AreSame(moss, list.SelectedRow);
+	}
+
+	private static async Task AddToTheFolderOfTheFirstAsync(ProjectSessionViewModel session, string name)
+		=> _ = await session.Session.UpdateDocumentAsync(document => document with { Levels = [.. document.Levels, new LevelEntry(name, document.Levels[0].Folder, null)] });
+
+	[TestMethod]
 	public async Task ADeclinedDeleteChangesNothing()
 	{
 		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();

@@ -56,7 +56,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	private string _searchText = string.Empty;
 	private int _loads;
 	private Project? _knownProject;
-	private string? _selectRequested;
+	private ProjectLevel? _selectRequested;
 	private bool _scanRequested;
 	private bool _reportRequested;
 	private IReadOnlyList<Prj2Repair> _repairs = [];
@@ -137,6 +137,20 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 
 	/// <summary>Gets every level of the list, in order, whether the search shows it or not.</summary>
 	public IReadOnlyList<LevelRowViewModel> AllRows => _all;
+
+	/// <summary>
+	/// Finds the row of a level. Two levels can be in one folder, so a row is known by the folder and the name together.
+	/// </summary>
+	/// <param name="level">The level.</param>
+	/// <returns>The row, or <see langword="null"/> when the list does not show the level.</returns>
+	public LevelRowViewModel? FindRow(ProjectLevel level)
+		=> _all.FirstOrDefault(row => IsSame(row.Level, level));
+
+	private static bool IsSame(ProjectLevel one, ProjectLevel other)
+		=> IsSameFolder(one, other) && one.Name == other.Name;
+
+	private static bool IsSameFolder(ProjectLevel one, ProjectLevel other)
+		=> string.Equals(one.Directory, other.Directory, StringComparison.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// Gets or sets a value indicating whether a build runs. Create a New Level and Import an Existing Level are disabled while it does; the page sets it from the build output.
@@ -311,10 +325,10 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	/// Reads the list of the project again. A level that is still there keeps its row, and the selected level stays selected.
 	/// </summary>
 	/// <param name="scan">Whether the levels folder is scanned first for levels that the project does not list (the start-up scan and Refresh List).</param>
-	/// <param name="select">The folder of the level to select, or <see langword="null"/> to keep the selection.</param>
+	/// <param name="select">The level to select, or <see langword="null"/> to keep the selection.</param>
 	/// <param name="reportScan">Whether a scan that finds nothing says so in the status bar.</param>
 	/// <returns>A task that ends when the rows are up to date. The newest call wins: an older one that finishes later changes nothing.</returns>
-	public async Task ReloadAsync(bool scan = false, string? select = null, bool reportScan = false)
+	public async Task ReloadAsync(bool scan = false, ProjectLevel? select = null, bool reportScan = false)
 		=> await ReloadAsync(scan, select, reportScan, from: null);
 
 	/// <summary>
@@ -322,15 +336,15 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	/// which can come a moment later).
 	/// </summary>
 	/// <param name="known">The project that the change gave back.</param>
-	/// <param name="select">The folder of the level to select, or <see langword="null"/> to keep the selection.</param>
+	/// <param name="select">The level to select, or <see langword="null"/> to keep the selection.</param>
 	/// <returns>A task that ends when the rows are up to date.</returns>
-	public Task ReloadFromAsync(Project known, string? select = null)
+	public Task ReloadFromAsync(Project known, ProjectLevel? select = null)
 		=> ReloadAsync(scan: false, select, reportScan: false, from: known);
 
-	private Task ReloadAsync(bool scan, string? select, bool reportScan, Project? from)
+	private Task ReloadAsync(bool scan, ProjectLevel? select, bool reportScan, Project? from)
 		=> Reloaded = ReadAsync(scan, select, reportScan, from);
 
-	private async Task ReadAsync(bool scan, string? select, bool reportScan, Project? from)
+	private async Task ReadAsync(bool scan, ProjectLevel? select, bool reportScan, Project? from)
 	{
 		int load = Interlocked.Increment(ref _loads);
 
@@ -377,8 +391,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		if (load != Volatile.Read(ref _loads))
 			return;
 
-		string? select = _selectRequested;
-		string? keep = select ?? _selected?.Level.Directory;
+		ProjectLevel? select = _selectRequested;
 		bool scan = _scanRequested;
 		bool report = _reportRequested;
 
@@ -398,10 +411,13 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		if (load != Volatile.Read(ref _loads))
 			return;
 
+		// A level that got another name keeps its row, so the selection goes by the row.
+		LevelRowViewModel? selected = _selected;
+
 		Reconcile(rows);
 
 		_isLoaded = true;
-		SelectedRow = keep is null ? null : _all.FirstOrDefault(row => string.Equals(row.Level.Directory, keep, StringComparison.OrdinalIgnoreCase));
+		SelectedRow = select is not null ? FindRow(select) : selected is not null && _all.Contains(selected) ? selected : null;
 
 		OnPropertyChanged(nameof(IsEmpty));
 		OnPropertyChanged(nameof(HasLevels));
@@ -433,14 +449,14 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		int target = Math.Clamp(insertionIndex > from ? insertionIndex - 1 : insertionIndex, 0, _all.Count - 1);
 
 		if (target != from)
-			await ChangeAsync(() => _services.Levels.MoveAsync(CurrentProject, row.Level, target), row.Level.Directory);
+			await ChangeAsync(() => _services.Levels.MoveAsync(CurrentProject, row.Level, target), row.Level);
 	}
 
 	private bool CanMove(int offset)
 		=> CanReorder && _selected is not null && _all.IndexOf(_selected) is var index && index >= 0 && index + offset >= 0 && index + offset < _all.Count;
 
 	private Task MoveSelectedAsync(int offset)
-		=> _selected is { } row && CanMove(offset) ? ChangeAsync(() => _services.Levels.MoveByAsync(CurrentProject, row.Level, offset), row.Level.Directory) : Task.CompletedTask;
+		=> _selected is { } row && CanMove(offset) ? ChangeAsync(() => _services.Levels.MoveByAsync(CurrentProject, row.Level, offset), row.Level) : Task.CompletedTask;
 
 	private Task RenameSelectedAsync()
 		=> _selected is { IsBuilding: false } row && RenameLevelAsync is { } rename ? rename(row) : Task.CompletedTask;
@@ -449,7 +465,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		=> _selected is { IsBuilding: false } row && RebuildLevelAsync is { } rebuild ? rebuild(row) : Task.CompletedTask;
 
 	// A change of the list is written one at a time: the buttons wait, so that a second Alt+Up does not start before the first has its turn.
-	private async Task ChangeAsync(Func<Task<Project>> change, string? select)
+	private async Task ChangeAsync(Func<Task<Project>> change, ProjectLevel? select)
 	{
 		if (RefuseWhileBusy())
 			return;
@@ -526,26 +542,40 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	// new order by moves, so that a list box keeps the container of a row that only changed its place.
 	private void Reconcile(LevelRowViewModel[] fresh)
 	{
-		var current = _all.ToDictionary(static row => row.Level.Directory, StringComparer.OrdinalIgnoreCase);
-		var wanted = new List<LevelRowViewModel>(fresh.Length);
+		List<LevelRowViewModel> left = [.. _all];
+		var wanted = new LevelRowViewModel?[fresh.Length];
 
-		foreach (LevelRowViewModel row in fresh)
+		// A level that got another name is still in its folder. It comes after the levels that kept theirs, because two levels can be in one folder.
+		foreach (Func<ProjectLevel, ProjectLevel, bool> isSame in new Func<ProjectLevel, ProjectLevel, bool>[] { IsSame, IsSameFolder })
 		{
-			if (current.TryGetValue(row.Level.Directory, out LevelRowViewModel? existing))
+			for (int index = 0; index < fresh.Length; index++)
 			{
-				if (existing.Level != row.Level || existing.FileText != row.FileText || existing.Health != row.Health)
-					existing.Update(row.Level, row.FileText, row.Health);
+				if (wanted[index] is not null || left.Find(row => isSame(row.Level, fresh[index].Level)) is not { } existing)
+					continue;
 
-				wanted.Add(existing);
+				_ = left.Remove(existing);
+				wanted[index] = existing;
+			}
+		}
+
+		_all.Clear();
+
+		for (int index = 0; index < fresh.Length; index++)
+		{
+			LevelRowViewModel row = fresh[index];
+
+			if (wanted[index] is not { } existing)
+			{
+				_all.Add(row);
 
 				continue;
 			}
 
-			wanted.Add(row);
-		}
+			if (existing.Level != row.Level || existing.FileText != row.FileText || existing.Health != row.Health)
+				existing.Update(row.Level, row.FileText, row.Health);
 
-		_all.Clear();
-		_all.AddRange(wanted);
+			_all.Add(existing);
+		}
 
 		Apply();
 	}
@@ -705,20 +735,22 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		if (_selected is not { IsBuilding: false } row || RefuseWhileBusy())
 			return;
 
-		LevelRemovalPlan plan = LevelRemovalPlan.For(CurrentProject(), row.Level);
+		// The level that the question names is the one that goes, whatever the row shows by then.
+		ProjectLevel level = row.Level;
+		LevelRemovalPlan plan = LevelRemovalPlan.For(CurrentProject(), level);
 
-		if (!await LevelQuestions.ConfirmDeleteAsync(_services.Prompts, _text, row.Name, plan))
+		if (!await LevelQuestions.ConfirmDeleteAsync(_services.Prompts, _text, level.Name, plan))
 			return;
 
 		int index = _all.IndexOf(row);
-		string? next = _all.Count > 1 ? _all[index + 1 < _all.Count ? index + 1 : index - 1].Level.Directory : null;
+		ProjectLevel? next = index >= 0 && _all.Count > 1 ? _all[index + 1 < _all.Count ? index + 1 : index - 1].Level : null;
 
 		await ChangeAsync(
 			async () =>
 			{
-				LevelRemovalResult removed = await _services.Levels.RemoveAsync(CurrentProject, row.Level, plan.RecyclesFolder);
+				LevelRemovalResult removed = await _services.Levels.RemoveAsync(CurrentProject, level, plan.RecyclesFolder);
 
-				_services.Status.Report(_text.Format("TombIDE.Shell.LevelManager.Delete.Status", row.Name));
+				_services.Status.Report(_text.Format("TombIDE.Shell.LevelManager.Delete.Status", level.Name));
 
 				return removed.Project;
 			},

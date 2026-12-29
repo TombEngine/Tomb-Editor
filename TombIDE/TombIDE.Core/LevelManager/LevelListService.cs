@@ -121,7 +121,10 @@ public sealed class LevelListService : ILevelList
 			currentProject,
 			current =>
 			{
-				int position = RequireIndex(current, project, level);
+				// A level that got another name while its folder went away has lost its files too.
+				int position = recycled && LevelRecords.IndexOfFolder(current, project.Root, Path.GetFullPath(level.Directory), level.Name) < 0
+					? RequireIndex(current, project, level, name: null)
+					: RequireIndex(current, project, level, level.Name);
 
 				return current with { Levels = [.. current.Levels.Where((_, other) => other != position)] };
 			},
@@ -165,8 +168,11 @@ public sealed class LevelListService : ILevelList
 	}
 
 	private static int RequireIndex(ProjectDocument document, Project project, ProjectLevel level)
+		=> RequireIndex(document, project, level, level.Name);
+
+	private static int RequireIndex(ProjectDocument document, Project project, ProjectLevel level, string? name)
 	{
-		int index = LevelRecords.IndexOfFolder(document, project.Root, Path.GetFullPath(level.Directory), level.Name);
+		int index = LevelRecords.IndexOfFolder(document, project.Root, Path.GetFullPath(level.Directory), name);
 
 		return index >= 0 ? index : throw new LevelOperationException(LevelProblem.NotListed, level.Directory, "The project does not list the level in " + level.Directory + ".");
 	}

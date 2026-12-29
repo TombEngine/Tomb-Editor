@@ -148,7 +148,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 	private static LevelInfo DescribeIn(Project project, ProjectLevel level)
 	{
 		IReadOnlyList<ProjectLevel> levels = project.ListLevels();
-		int index = levels.ToList().FindIndex(candidate => FolderPaths.IsSame(candidate.Directory, level.Directory));
+		int index = project.IndexOf(level);
 
 		return Describe(index >= 0 ? levels[index] : level, index);
 	}

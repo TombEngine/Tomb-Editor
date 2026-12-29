@@ -303,7 +303,7 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	public Task<BuildResult> BuildLevelAsync(LevelRowViewModel row)
 	{
 		Project project = _session.Session.Project;
-		ProjectLevel level = project.ListLevels().FirstOrDefault(other => string.Equals(other.Directory, row.Level.Directory, StringComparison.OrdinalIgnoreCase)) ?? row.Level;
+		ProjectLevel level = project.IndexOf(row.Level) is >= 0 and int index ? project.ListLevels()[index] : row.Level;
 		BuildRequest? request = BuildRequest.ForLevel(level);
 
 		if (request is null)
@@ -361,12 +361,12 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 
 	private Task<BuildResult> BuildListed(BuildRequest request, string title, CancellationToken cancellationToken)
 	{
-		LevelRowViewModel[] rows = [.. request.Levels.Select(level => _list.AllRows.FirstOrDefault(row => string.Equals(row.Level.Directory, level.Directory, StringComparison.OrdinalIgnoreCase))).OfType<LevelRowViewModel>()];
+		LevelRowViewModel[] rows = [.. request.Levels.Select(_list.FindRow).OfType<LevelRowViewModel>()];
 
 		// A level that the list does not show any more (it was removed meanwhile) has no row to report to; the build leaves it out.
 		if (rows.Length != request.Levels.Count)
 		{
-			BuildRequest narrowed = new([.. request.Levels.Zip(request.Prj2Files).Where(pair => rows.Any(row => string.Equals(row.Level.Directory, pair.First.Directory, StringComparison.OrdinalIgnoreCase))).Select(static pair => pair.Second)]) { Levels = [.. rows.Select(static row => row.Level)] };
+			BuildRequest narrowed = new([.. request.Levels.Zip(request.Prj2Files).Where(pair => _list.FindRow(pair.First) is not null).Select(static pair => pair.Second)]) { Levels = [.. rows.Select(static row => row.Level)] };
 
 			if (narrowed.Prj2Files.Count == 0)
 			{

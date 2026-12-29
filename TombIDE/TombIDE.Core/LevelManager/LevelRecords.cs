@@ -67,26 +67,22 @@ internal static class LevelRecords
 		=> IndexOfFolder(document, projectRoot, StoredPath.Resolve(storedFolder, projectRoot)) >= 0;
 
 	/// <summary>
-	/// Finds the position of a level folder in the list of a document, or <c>-1</c>.
+	/// Finds the position of a level in the list of a document, or <c>-1</c>. Two levels can be in one folder, so a level is known by its folder and its name together: another level of the folder is
+	/// never taken for one that left the list.
 	/// </summary>
+	/// <param name="document">The document.</param>
+	/// <param name="projectRoot">The project folder.</param>
+	/// <param name="folder">The folder of the level.</param>
+	/// <param name="name">The name of the level, or <see langword="null"/> for the first level of the folder.</param>
 	public static int IndexOfFolder(ProjectDocument document, string projectRoot, string folder, string? name = null)
 	{
-		int found = -1;
-
 		for (int index = 0; index < document.Levels.Count; index++)
 		{
-			if (!string.Equals(StoredPath.Resolve(document.Levels[index].Folder, projectRoot), folder, StringComparison.OrdinalIgnoreCase))
-				continue;
-
-			if (name is null || document.Levels[index].Name == name)
+			if (string.Equals(StoredPath.Resolve(document.Levels[index].Folder, projectRoot), folder, StringComparison.OrdinalIgnoreCase) && (name is null || document.Levels[index].Name == name))
 				return index;
-
-			// The entry can have got another name meanwhile.
-			if (found < 0)
-				found = index;
 		}
 
-		return found;
+		return -1;
 	}
 
 	/// <summary>

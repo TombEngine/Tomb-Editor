@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using TombIDE.Core.Build;
+using TombIDE.Core.Projects;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
@@ -60,6 +61,37 @@ public class LevelBuildTests
 		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Summary.SucceededOne(TombIDE.Shell.LevelManager.Build.Strip.Level(Moss Garden)|1)", _parts.StatusBar.Message);
 		Assert.AreEqual(1, page.Build.Problems.Count, "The warning of the level is a problem.");
 		Assert.IsTrue(page.Build.Problems[0].IsWarning);
+	}
+
+	[TestMethod]
+	public async Task OfTwoLevelsInOneFolderEachIsBuiltFromItsOwnFileAndMarksItsOwnRow()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		string folder = Row(page, "Moss Garden").Level.Directory;
+
+		File.Copy(Path.Combine(folder, "Moss Garden.prj2"), Path.Combine(folder, "Pepper.prj2"));
+		_ = await session.Session.UpdateDocumentAsync(static document => document with
+		{
+			Levels = [document.Levels[0] with { StartupFile = "Moss Garden.prj2" }, .. document.Levels.Skip(1), new LevelEntry("Pepper", document.Levels[0].Folder, "Pepper.prj2")]
+		});
+		await page.List.ReloadAsync();
+
+		_ = await page.Build.BuildLevelAsync(Row(page, "Pepper"));
+
+		Assert.AreEqual(Path.Combine(folder, "Pepper.prj2"), _parts.Builder.Requests[^1].Prj2Files.Single());
+		Assert.AreEqual(LevelBuildState.Succeeded, Row(page, "Pepper").BuildState);
+		Assert.AreEqual(LevelBuildState.None, Row(page, "Moss Garden").BuildState);
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		Task<BuildResult> both = page.Build.BuildLevelsAsync([folder]);
+
+		Assert.AreEqual((LevelBuildState.Running, LevelBuildState.Queued), (Row(page, "Moss Garden").BuildState, Row(page, "Pepper").BuildState));
+		_parts.Builder.Gate.SetResult();
+		_ = await both;
+
+		CollectionAssert.AreEqual(new[] { Path.Combine(folder, "Moss Garden.prj2"), Path.Combine(folder, "Pepper.prj2") }, _parts.Builder.Requests[^1].Prj2Files.ToArray());
+		Assert.AreEqual((LevelBuildState.Succeeded, LevelBuildState.Succeeded), (Row(page, "Moss Garden").BuildState, Row(page, "Pepper").BuildState));
 	}
 
 	[TestMethod]

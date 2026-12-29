@@ -260,6 +260,25 @@ public class ProjectLevelsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void TheOtherLevelOfAFolderIsNotTakenForTheOneThatTheQuestionNamed() => WpfTestHost.Run(() =>
+	{
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string folder = FolderOf(session, "Moss Garden");
+
+		_ = WpfTestHost.Await(session.Session.UpdateDocumentAsync(static document => document with { Levels = [.. document.Levels, new LevelEntry("Pepper", "Levels/Moss Garden", null)] }));
+
+		// The named level leaves the list before the answer, so the other one has the folder alone.
+		_parts.Prompts.WhenAsked = () => WpfTestHost.Await(session.Session.UpdateDocumentAsync(static document => document with { Levels = [.. document.Levels.Skip(1)] }));
+
+		Check("NotListed", RefusalKind.NotPossible, CreateLevels().DeleteAsync(id, folder));
+		StringAssert.Contains(_parts.Prompts.Confirmations.Single(), "Moss Garden");
+		Assert.IsTrue(Directory.Exists(folder));
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+		Assert.AreEqual("Salt Cellar, Harbor Vault, Pepper", Names(session));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void AFolderThatComesBackDuringTheQuestionAboutTheListStays() => WpfTestHost.Run(() =>
 	{
 		ProjectId id = Open("First", out ProjectSessionViewModel session);

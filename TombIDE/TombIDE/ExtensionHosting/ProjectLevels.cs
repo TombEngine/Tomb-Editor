@@ -69,15 +69,18 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 	/// <inheritdoc/>
 	public Task<LevelOutcome> DeleteAsync(ProjectId project, string folder, CancellationToken cancellationToken = default)
 	{
-		// A folder that comes back while the question is there stays: the user agreed to what the question said.
+		// The user agreed to what the question said: a folder that comes back meanwhile stays, and another level in the folder is not taken for the one that the question named.
+		ProjectLevel? named = null;
 		LevelRemovalPlan? asked = null;
 
 		return ChangeAsync(
 			project,
 			"TombIDE.Shell.LevelManager.Delete.Title",
-			session => WithLevelAsync(session, folder, level => DeleteAsync(session, level, asked is { RecyclesFolder: true }, cancellationToken)),
+			session => named is { } level && session.Session.Project.IndexOf(level) >= 0
+				? DeleteAsync(session, level, asked is { RecyclesFolder: true }, cancellationToken)
+				: Task.FromResult(Refuse(RefusalKind.NotPossible, text[LevelErrorText.Key(LevelProblem.NotListed)])),
 			cancellationToken,
-			session => WithLevelAsync(session, folder, level => AskToDeleteAsync(session, level, asked = LevelRemovalPlan.For(session.Session.Project, level), cancellationToken)));
+			session => WithLevelAsync(session, folder, level => AskToDeleteAsync(session, named = level, asked = LevelRemovalPlan.For(session.Session.Project, level), cancellationToken)));
 	}
 
 	/// <inheritdoc/>
@@ -278,7 +281,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		if (index < 0 || index >= all.Count)
 			return Refuse(new ProjectRefusal(RefusalKind.NotPossible, text.Format(Texts + "NoSuchPosition", session.Name, index)), level);
 
-		if (FolderPaths.IsSame(all[index].Directory, level.Directory))
+		if (session.Session.Project.IndexOf(level) == index)
 			return new LevelOutcome(OutcomeKind.Unchanged) { Level = ProjectCopies.Copy(level) };
 
 		return await TryAsync(static () => null, async () =>
