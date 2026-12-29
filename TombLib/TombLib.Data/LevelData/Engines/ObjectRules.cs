@@ -26,6 +26,18 @@ public sealed record ObjectRules
     public required bool HasAiObjects { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether a tilted bridge slopes in the direction that it is turned to, whatever the angle. Otherwise it slopes along X or Z: one that is turned by exactly 0, 90 or 180
+    /// degrees is high at the greater X, the lower Z or the lower X, and by any other angle at the greater Z.
+    /// </summary>
+    public required bool HasBridgesOfAnyAngle { get; init; }
+
+    /// <summary>
+    /// Gets where a tilted bridge that is high at the greater X or Z reaches the height of its object, in units on that axis of the sector. TR4 and TR5 count from the last unit of the sector, 1023
+    /// (<c>GetOffset</c>, <c>game/objects.cpp</c>), so in the middle of the sector their bridge goes down 127 units for a tilt of one click and not 128, and what is put there at 128 falls through.
+    /// </summary>
+    public required int BridgeEdge { get; init; }
+
+    /// <summary>
     /// Gets the moveables whose joint 14 moves the holster on the back of Lara instead of her head: some of her weapon animations. The compiler leaves this joint out when it moves the joints of an
     /// animation to those of her skin. Nothing in a wad tells it, so the slots are named here.
     /// </summary>

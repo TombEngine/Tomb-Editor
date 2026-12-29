@@ -69,6 +69,7 @@ internal static class UnknownEngine
             SampleFolder = null
         },
 
-        Enemies = Tr1.Spec.Enemies
+        // Nothing is known about the enemies of an engine that is not known.
+        Enemies = Tr1.Spec.Enemies with { Movements = EnemyMovementTables.None }
     };
 }

@@ -90,6 +90,12 @@ public partial class EngineRulesGoldenTests
         table.Ask("properties of the moveable in slot 99, asked of a placed one", static game => NamesOf(ItemLuaProperties.Definitions(MoveableOf(ClassicPistols), SettingsOf(game))));
         table.Ask("properties of the moveable in slot 99, asked of the one in the wad", static game => NamesOf(LuaPropertyCatalog.GetDefinitions(ObjectKind.Moveable, ClassicPistols, game)));
         table.Ask("is there a static mesh with properties", static game => LuaPropertyCatalog.GetCatalog(game).Keys.Any(static key => key.Kind == ObjectKind.Static));
+
+        table.Section("Enemies");
+        table.Ask("units over the feet where the room of an enemy is looked up", static game => EngineSpec.Of(game).Enemies.RoomLookupHeight);
+        table.Ask("units over the feet where the room of a swimmer is looked up", static game => EngineSpec.Of(game).Enemies.RoomLookupHeightOfSwimmers);
+        table.Ask("does a tilted bridge slope to whatever angle it has", static game => EngineSpec.Of(game).Objects.HasBridgesOfAnyAngle);
+        table.Ask("units across the sector where a tilted bridge is highest", static game => EngineSpec.Of(game).Objects.BridgeEdge);
     }
 
     private static void AskAboutSavedLevels(EngineTable table)

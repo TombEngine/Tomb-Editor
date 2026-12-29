@@ -62,6 +62,7 @@ internal static class TombEngine
             // FloorInfo::IsSurfaceDiagonalStep in Game/collision/floordata.cpp. Only the floor is asked: by the collision of Lara (Game/collision/collide_room.cpp) and by the traps that look for
             // their next sector (IsNextSectorValid in Game/misc.cpp).
             MissesStepsThatCrossInTheMiddle = true,
+            HasDiagonalXEqualsZAtHighX = true,
 
             SlideRule = Sector.SlopeCalculationMode.TombEngine,
             HasSlidesInQuicksand = false,
@@ -157,6 +158,8 @@ internal static class TombEngine
         {
             HasMoveableOcb = true,
             HasAiObjects = true,
+            HasBridgesOfAnyAngle = true,
+            BridgeEdge = 1024,
             SlotsWithHolsterForHead = [],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTombEngine,
@@ -250,6 +253,14 @@ internal static class TombEngine
             UsesMonkeySwings = true,
             UsesJumps = true,
             HasSlopeBoxes = true,
+            HasWaterZones = true,
+            PicksZoneByKind = true,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true,
+            BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 1,
+            RoomLookupHeightOfSwimmers = 1,
+            Movements = EnemyMovementTables.OfTombEngine
         }
     };
 }

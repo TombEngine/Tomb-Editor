@@ -50,6 +50,8 @@ internal sealed class GLPipelineRes
     public BlendingFactor    BlendSrcRgb, BlendDstRgb, BlendSrcA, BlendDstA;
     public BlendEquationModeEXT BlendOpRgb, BlendOpA;
     public bool              ScissorEnable;
+    public int               DepthBias;
+    public float             SlopeScaledDepthBias;
     public System.Collections.Generic.Dictionary<int, int> SamplerLocations = new(); // textureSlot -> uniform location
 }
 

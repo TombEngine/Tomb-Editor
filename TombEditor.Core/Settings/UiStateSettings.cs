@@ -42,7 +42,7 @@ public static class UiStateSettings
         "CenterCamera", "ToggleFlyMode", "GizmoFollowsObject", "|",
         "DrawPortals", "DrawAllRooms", "DrawHorizon",
         "DrawRoomNames", "DrawCardinalDirections",
-        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawEffects", "DrawObjects", "|",
+        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "DrawEnemyReach", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawEffects", "DrawObjects", "|",
         "FlipMap", "|",
         "Copy", "Paste", "Stamp", "|",
         "OpacityNone", "OpacitySolidFaces", "OpacityTraversableFaces", "Mirror", "|",
