@@ -218,7 +218,8 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 
 	// Another operation, such as a read of the file that another program changed, can hold the document for a moment.
 	private async Task<bool> SaveBackAsync(DocumentUri uri, string text)
-		=> await StoreRetries.RunAsync(
+	{
+		RetryResult result = await StoreRetries.RunAsync(
 			static () => true,
 			async token => (await documents.SaveAsync(uri, DocumentSaveOrigin.Program, token, text).ConfigureAwait(true)).Outcome switch
 			{
@@ -227,7 +228,14 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 				_ => RetryAnswer.Failed
 			},
 			Task.Delay,
-			CancellationToken.None).ConfigureAwait(true) == RetryResult.Done;
+			CancellationToken.None).ConfigureAwait(true);
+
+		// What another program wrote meanwhile stays, and the user is not asked about a file that no tab shows.
+		if (result == RetryResult.Abandoned && documents.Coordinator.GetAttachedViews(uri).Count == 0)
+			_ = await documents.DiscardAsync(uri, CancellationToken.None, text).ConfigureAwait(true);
+
+		return result == RetryResult.Done;
+	}
 
 	// The step could not be taken back as a whole, so each text goes back by itself, and only the files that are in the way stay as they are.
 	private async Task SetTextsBackAsync(string title, ScriptEditPlan plan, string[] filesBefore)

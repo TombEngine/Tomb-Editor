@@ -608,6 +608,34 @@ public class StudioScriptEditTests
 		Assert.AreEqual(Script, open.Editor.Text);
 		Assert.AreEqual(Script, ReadFile(studio, "Script.txt"));
 		Assert.IsFalse(File.Exists(PathOf(studio, "New.txt")));
+		CollectionAssert.AreEqual(new[] { "Script.txt" }, Kept(studio), "The user is not asked about a file that no tab shows.");
+	});
+
+	[TestMethod]
+	public void AFileThatAnotherProgramChangesDuringAnEdit_IsReadAfterIt() => WpfTestHost.RunAsync(async () =>
+	{
+		const string Other = "; another program\r\n";
+
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		ScriptEditorView strings = await OpenAsync(studio, "English.txt");
+
+		_ = await FailAsync(studio, reader, async () =>
+		{
+			await File.WriteAllTextAsync(PathOf(studio, "English.txt"), Other);
+
+			// The watcher tells of it long before.
+			await Task.Delay(TimeSpan.FromSeconds(1));
+			Assert.AreEqual(ChangedStrings, strings.Editor.Text, "The edit is taken back in the text that it left.");
+		});
+
+		Assert.AreEqual(Other, ReadFile(studio, "English.txt"));
+		Assert.AreEqual(Script, open.Editor.Text);
 	});
 
 	[TestMethod]

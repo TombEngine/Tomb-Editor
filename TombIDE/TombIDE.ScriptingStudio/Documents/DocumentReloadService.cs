@@ -45,6 +45,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	private static readonly FileWatchSpecification[] s_everything = [new FileWatchSpecification("*", IncludeSubdirectories: true)];
 
 	private readonly DocumentSession _documents;
+	private readonly ScriptEditing _editing;
 	private readonly IScriptingStudioProjectSource _source;
 	private readonly ProjectScope _scope;
 	private readonly IReadOnlyList<IProjectFilesListener> _listeners;
@@ -72,6 +73,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	/// Initializes a new instance of the <see cref="DocumentReloadService"/> class.
 	/// </summary>
 	/// <param name="documents">The documents whose files are followed.</param>
+	/// <param name="editing">The edits of script files, which a reload waits for.</param>
 	/// <param name="source">The project, which names the script folder.</param>
 	/// <param name="scope">The project scope, which tells whether the main window is in the foreground.</param>
 	/// <param name="listeners">The parts of the studio that read project files and are told what changed.</param>
@@ -82,6 +84,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	/// <param name="loggers">The logger factory.</param>
 	public DocumentReloadService(
 		DocumentSession documents,
+		ScriptEditing editing,
 		IScriptingStudioProjectSource source,
 		ProjectScope scope,
 		IEnumerable<IProjectFilesListener> listeners,
@@ -92,6 +95,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		ILoggerFactory loggers)
 	{
 		_documents = documents;
+		_editing = editing;
 		_source = source;
 		_scope = scope;
 		_listeners = [.. listeners];
@@ -398,6 +402,9 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 
 		// The studio can be writing the file at this moment, and the document knows the new state of it only after that.
 		await Task.Delay(StoreRetries.Delay, cancellationToken).ConfigureAwait(false);
+
+		// An edit that fails is taken back in the texts that it left. One that is read again in the middle of that would be written over, with what another program had put into the file.
+		await _editing.WaitAsync(cancellationToken).ConfigureAwait(false);
 
 		return await FindUnchangedAsync(path, cancellationToken).ConfigureAwait(false) ?? await reloadAsync(path, cancellationToken).ConfigureAwait(false);
 	}
