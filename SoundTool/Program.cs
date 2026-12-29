@@ -20,6 +20,7 @@ using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -124,7 +125,7 @@ internal static class Program
             {
                 window.ContentRendered -= Initialize;
                 provider.GetRequiredService<AppThemeService>().StartWatching();
-                _ = SoundToolKeys.StartAsync(provider, window);
+                _ = WindowKeys.StartAsync(provider, window);
                 extensions.ShowFailures();
                 viewModel.Initialize(archive, referenceLevel);
             }
