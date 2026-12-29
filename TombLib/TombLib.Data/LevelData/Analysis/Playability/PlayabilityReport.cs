@@ -130,7 +130,7 @@ public sealed record ItemShortage(QuestItem Item, int Holes, int Count, Moveable
 /// <param name="Lara">The Lara whose start the check plays from, or <see langword="null"/> when the level has none.</param>
 /// <param name="Start">The place where she starts, or <see langword="null"/> without Lara or when she stands in a wall.</param>
 /// <param name="Profile">The movement limits that the moves were judged by: those of the level, for its game version.</param>
-/// <param name="Places">Every place of the level: the sectors of the rooms that Lara can stand or swim in, by room and then by sector.</param>
+/// <param name="Places">Every place of the level: the sectors of the rooms that Lara can stand or swim in, by room and then by sector, and after them those on bridges and trapdoors.</param>
 /// <param name="Reached">The places Lara reaches, each with its step.</param>
 /// <param name="Rooms">The rooms that have places, in the order of the level.</param>
 /// <param name="Items">The pickups, keys and puzzle items of the rooms that are no flip rooms.</param>

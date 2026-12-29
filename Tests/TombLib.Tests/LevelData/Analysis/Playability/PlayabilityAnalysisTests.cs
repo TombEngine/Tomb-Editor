@@ -695,6 +695,106 @@ public class PlayabilityAnalysisTests
         Assert.IsTrue(linked.Reached.ContainsKey(link.To));
     }
 
+    [TestMethod]
+    [DataRow("BRIDGE_FLAT", 0.0f, true)]
+    [DataRow("CRUMBLING_FLOOR", 0.0f, true)]
+    [DataRow("TRAPDOOR1", 0.0f, true)]
+    [DataRow("BRIDGE_TILT1", 0.0f, true)]
+    [DataRow("SMALLMEDI_ITEM", 0.0f, false)]
+    [DataRow("BRIDGE_FLAT", -4096.0f, false)]
+    public void AnObjectThatIsAFloorCarriesLaraOverAPit(string name, float height, bool crosses)
+    {
+        // The only sector to the doorway is a pit that Lara does not jump over, for the walls beside it and the low ceiling above it.
+        Doorway level = Pit();
+        MoveableInstance floor = level.Item(name, level.West, 4, 2);
+        floor.Position = floor.Position with { Y = height };
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(crosses, RoomOf(report, level.East).Reached > 0);
+        Assert.AreEqual(0, report.Doors.Count, "A trapdoor is no door of the report.");
+    }
+
+    [TestMethod]
+    [DataRow(90.0f, 6, true)]
+    [DataRow(270.0f, 3, true)]
+    [DataRow(270.0f, 6, false)]
+    [DataRow(0.0f, 3, false)]
+    public void ADrawbridgeLiesOverTheTwoSectorsBeforeItOnceItsTriggerRuns(float rotation, int x, bool crosses)
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TR2);
+        level.West.Ceiling(new RectangleInt2(1, 1, 6, 3), 768).Walls(new RectangleInt2(4, 1, 5, 1)).Walls(new RectangleInt2(4, 3, 5, 3)).Floor(new RectangleInt2(4, 2, 5, 2), -8192);
+
+        MoveableInstance bridge = level.Place("Drawbridge", level.West, x, 2, rotation);
+        Assert.AreEqual(0, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached, "It is up until a trigger lets it down.");
+
+        level.TriggerFor(bridge, level.West, 1, 1);
+        Assert.AreEqual(crosses, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached > 0);
+    }
+
+    [TestMethod]
+    [DataRow("TRAPDOOR1", true, 1)]
+    [DataRow("TRAPDOOR1", false, null)]
+    [DataRow("FLOOR_TRAPDOOR1", false, 0)]
+    public void ATrapdoorIsAFloorUntilItOpens_AndThenTheWayDown(string name, bool isTriggered, int? expected)
+    {
+        Doorway level = Doorway.Build();
+        RoomBuilder cellar = level.Builder.AddRoom("Cellar", 3, 3, new VectorInt3(3, -2048, 1), ceiling: 2048);
+        level.West.Portal(new RectangleInt2(4, 2, 4, 2), PortalDirection.Floor, cellar.Room);
+        level.Builder.Build();
+
+        MoveableInstance trapdoor = level.Item(name, level.West, 4, 2);
+
+        if (isTriggered)
+            level.TriggerFor(trapdoor, level.West, 2, 2);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(expected, report.Reached.TryGetValue(new RoomCell(cellar.Room, 1, 1), out int at) ? at : null);
+        Assert.IsTrue(report.Reached.Keys.Any(static place => place.Deck is not null), "She walks over it as well.");
+    }
+
+    [TestMethod]
+    public void WhatLiesOnABridgeIsReachedThere_AndATriggerUnderItFiresFromAbove()
+    {
+        Doorway level = Pit();
+        MoveableInstance bridge = level.Item("BRIDGE_FLAT", level.West, 4, 2);
+        MoveableInstance above = level.Item("SMALLMEDI_ITEM", level.West, 4, 2);
+        MoveableInstance below = level.Item("SMALLMEDI_ITEM", level.West, 4, 2);
+        below.Position = below.Position with { Y = -8192.0f };
+        level.West.Add(new TriggerInstance(new RectangleInt2(4, 2, 4, 2)) { TargetType = TriggerTargetType.Secret, Target = new TriggerParameterUshort(1), Timer = new TriggerParameterUshort(0) });
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(0, report.Items.Single(reach => reach.Item == above).ReachedAt);
+        Assert.IsNull(report.Items.Single(reach => reach.Item == below).ReachedAt);
+        Assert.AreEqual(0, report.Secrets.Single().FiredAt);
+        Assert.IsNotNull(bridge.Room);
+    }
+
+    [TestMethod]
+    public void ABridgeLiesOverTheSectorsUnderItsBox()
+    {
+        Doorway level = Pit(length: 2);
+        MoveableInstance bridge = level.Item("BRIDGE_FLAT", level.West, 4, 2);
+        Assert.AreEqual(0, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached);
+
+        // Two sectors long on Z, turned to lie along X: from the middle of its sector toward +X.
+        WadMoveable moveable = level.Level.Settings.WadTryGetMoveable(bridge.WadObjectId);
+        moveable.Animations.Add(new WadAnimation { KeyFrames = { new WadKeyFrame { BoundingBox = new BoundingBox(new Vector3(-512.0f, -64.0f, -512.0f), new Vector3(512.0f, 0.0f, 1536.0f)) } } });
+        bridge.RotationY = 90.0f;
+
+        Assert.IsTrue(RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached > 0);
+    }
+
+    // The two rooms, with a deep pit across the west one from sector 4 on, between walls and under a ceiling so low that Lara does not jump over it and only crawls on a bridge.
+    private static Doorway Pit(int length = 1)
+    {
+        Doorway level = Doorway.Build();
+        level.West.Ceiling(new RectangleInt2(4, 1, 3 + length, 3), 512).Walls(new RectangleInt2(4, 1, 3 + length, 1)).Walls(new RectangleInt2(4, 3, 3 + length, 3)).Floor(new RectangleInt2(4, 2, 3 + length, 2), -8192);
+        return level;
+    }
+
     // The action that activates an object with a timer.
     private static TriggerInstance NgAction(RoomBuilder room, int x, int z, MoveableInstance target)
     {

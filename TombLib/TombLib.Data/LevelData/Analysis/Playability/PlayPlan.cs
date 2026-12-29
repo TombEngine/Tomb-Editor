@@ -1,0 +1,284 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.SectorEnums;
+
+namespace TombLib.LevelData.Analysis.Playability;
+
+/// <summary>
+/// The level with one set of flip maps on, and how far Lara gets in it: the open space with its bridges and trapdoors, the doorways that the doors shut, and the places that she reaches.
+/// </summary>
+internal sealed class PlayPlan
+{
+    // An item lies on the highest floor of its sector that is not more than this above it.
+    private const float ItemTolerance = Level.FullClickHeight;
+
+    private readonly MovementRules _rules;
+    private readonly RouteFinder _finder;
+    private readonly int _maxPlaces;
+    private readonly ILookup<RoomCell, RoomCell> _links;
+
+    private readonly Queue<RoomCell> _queue = new();
+    private readonly Queue<RoomCell> _takeOffs = new();
+    private readonly Dictionary<RoomCell, int> _reached = [];
+    private readonly Dictionary<RoomCell, int> _columns = [];
+    private readonly Dictionary<VectorInt2, int> _unreachedAt;
+    private readonly Dictionary<RoomSector, PlayDoor> _shut = [];
+
+    // How far from a door a step can start that the door stops, in sectors.
+    private readonly int _farthestStep;
+
+    /// <summary>Initializes a new instance of the <see cref="PlayPlan"/> class, in which Lara has not reached anything yet.</summary>
+    /// <param name="space">The space of the level with the flip maps of the plan, and with its bridges and trapdoors.</param>
+    /// <param name="profile">The movement limits.</param>
+    /// <param name="links">The ways that the caller vouches for.</param>
+    /// <param name="maxPlaces">The number of places she reaches at most.</param>
+    public PlayPlan(LevelSpace space, MovementProfile profile, IReadOnlyList<PlayLink> links, int maxPlaces)
+    {
+        Space = space;
+        _rules = new MovementRules(space, profile);
+        _finder = new RouteFinder(_rules);
+        _maxPlaces = maxPlaces;
+        _links = links.ToLookup(link => space.Settle(link.From), link => space.Settle(link.To));
+        Places = [.. AllPlaces()];
+        _unreachedAt = Places.GroupBy(static place => place.WorldSector).ToDictionary(static places => places.Key, static places => places.Count());
+        _farthestStep = (int)MathF.Ceiling(_rules.Jumps.Longest) + 1;
+    }
+
+    /// <summary>Gets the open space of the plan.</summary>
+    public LevelSpace Space { get; }
+
+    /// <summary>Gets every place where Lara can stand or swim, by room and then by sector, those on bridges and trapdoors last.</summary>
+    public IReadOnlyList<RoomCell> Places { get; }
+
+    /// <summary>Gets the places that Lara reaches, each with its step.</summary>
+    public IReadOnlyDictionary<RoomCell, int> Reached
+        => _reached;
+
+    /// <summary>Gets whether the limit of places stopped the search.</summary>
+    public bool IsExhausted { get; private set; }
+
+    /// <summary>Gets whether there are places to go on from.</summary>
+    public bool HasMore
+        => _queue.Count > 0;
+
+    /// <summary>Lets a door shut sectors of the plan, as long as it is not open.</summary>
+    /// <param name="door">The door.</param>
+    public void Shut(PlayDoor door)
+    {
+        foreach (RoomSector sector in DoorBlock.SectorsOf(door.Door, Space))
+            _shut.TryAdd(sector, door);
+    }
+
+    /// <summary>Counts a place as reached, to go on from there.</summary>
+    /// <param name="place">The place.</param>
+    /// <param name="step">The step.</param>
+    /// <returns>Whether the search may go on; <see langword="false"/> at its limit of places.</returns>
+    public bool Reach(RoomCell place, int step)
+    {
+        if (!_reached.TryAdd(place, step))
+            return !IsExhausted;
+
+        _queue.Enqueue(place);
+        _columns.TryAdd(ColumnOf(place), step);
+        _unreachedAt[place.WorldSector] = _unreachedAt.GetValueOrDefault(place.WorldSector) - 1;
+        IsExhausted = _reached.Count >= _maxPlaces;
+
+        return !IsExhausted;
+    }
+
+    /// <summary>Tells whether Lara reached a place by a step.</summary>
+    /// <param name="place">The place.</param>
+    /// <param name="step">The step.</param>
+    /// <returns><see langword="true"/> when she did.</returns>
+    public bool IsReached(RoomCell place, int step = int.MaxValue)
+        => _reached.TryGetValue(place, out int at) && at <= step;
+
+    /// <summary>Tells whether Lara stood over a sector by a step: on its floor, or on a bridge or a trapdoor over it.</summary>
+    /// <param name="column">The place on the floor of the sector.</param>
+    /// <param name="step">The step.</param>
+    /// <returns><see langword="true"/> when she did.</returns>
+    public bool IsOver(RoomCell column, int step = int.MaxValue)
+        => _columns.TryGetValue(column, out int at) && at <= step;
+
+    /// <summary>
+    /// Reaches every place that Lara gets to without opening a door. She jumps last, and only toward the sectors with a place that she does not get to on foot, so that few of the jumps have to be judged.
+    /// </summary>
+    /// <param name="step">The step.</param>
+    public void Flood(int step)
+    {
+        while (!IsExhausted)
+        {
+            while (_queue.TryDequeue(out RoomCell place))
+            {
+                if (!Take(place, _finder.MovesFrom(place), step))
+                    return;
+
+                foreach (RoomCell next in _links[place])
+                {
+                    if (!Reach(next, step))
+                        return;
+                }
+
+                _takeOffs.Enqueue(place);
+            }
+
+            if (!_takeOffs.TryDequeue(out RoomCell takeOff))
+                return;
+
+            Take(takeOff, _finder.JumpsFrom(takeOff, sector => _unreachedAt.GetValueOrDefault(sector) > 0), step);
+        }
+    }
+
+    /// <summary>Goes on from the places around a door or a trapdoor that opened.</summary>
+    /// <param name="door">The door.</param>
+    public void Revisit(PlayDoor door)
+    {
+        if (door.Door.Room is not { } room)
+            return;
+
+        VectorInt2 sector = room.SectorPos + door.Door.SectorPosition;
+
+        // The door shuts the sector beside it, and a trapdoor or a drawbridge can lie over two.
+        int farthest = _farthestStep + 2;
+
+        foreach (RoomCell place in _reached.Keys)
+        {
+            VectorInt2 offset = place.WorldSector - sector;
+
+            if (Math.Abs(offset.X) <= farthest && Math.Abs(offset.Y) <= farthest)
+                _queue.Enqueue(place);
+        }
+    }
+
+    /// <summary>Gets the place on the floor of a sector that has triggers.</summary>
+    /// <param name="sector">The sector.</param>
+    /// <returns>The place, or <see langword="null"/> when the sector is a wall, or Lara falls through it.</returns>
+    public RoomCell? TriggerPlaceOf(RoomSector sector)
+    {
+        if (sector.Room.Sectors[sector.X, sector.Z] is not { WallPortal: null, IsFullWall: false })
+            return null;
+
+        var cell = new RoomCell(sector.Room, sector.X, sector.Z);
+
+        return Space.Settle(cell) == cell ? cell : null;
+    }
+
+    /// <summary>Gets the place of an object: where Lara stands or swims at its sector, on the bridge that it lies on; none in a wall.</summary>
+    /// <param name="instance">The object.</param>
+    /// <returns>The place, or <see langword="null"/>.</returns>
+    public RoomCell? PlaceOf(PositionBasedObjectInstance instance)
+    {
+        if (instance.Room is not { } room)
+            return null;
+
+        VectorInt2 sector = instance.SectorPosition;
+
+        if (Space.CellOf(Space.VersionOf(room), sector.X, sector.Y) is not { } cell)
+            return null;
+
+        float height = room.WorldPos.Y + instance.Position.Y + ItemTolerance;
+        IReadOnlyList<RoomCell> supports = Space.SupportsOf(cell);
+        RoomCell[] below = [.. supports.Where(place => place.FloorAt(0.5f, 0.5f) <= height)];
+
+        return below.Length == 0 ? supports[0] : below.MaxBy(static place => place.FloorAt(0.5f, 0.5f));
+    }
+
+    private RoomCell ColumnOf(RoomCell place)
+        => place.Deck is null ? place : Space.Settle(place with { Deck = null });
+
+    // Reaches the places that the steps from a place lead to. Answers whether the search may go on.
+    private bool Take(RoomCell place, IEnumerable<RouteStep> steps, int step)
+    {
+        foreach (RouteStep routeStep in steps)
+        {
+            if (routeStep.Move.To is not { } next || _reached.ContainsKey(next) || IsShut(place, routeStep, next))
+                continue;
+
+            if (!Reach(next, step))
+                return false;
+        }
+
+        return true;
+    }
+
+    // Whether a step of Lara runs into a shut door: the sector she moves into is shut, or for a move across the side of her sector every way to the place crosses a shut sector, or for a jump a sector along
+    // its line is shut.
+    private bool IsShut(RoomCell place, RouteStep routeStep, RoomCell next)
+    {
+        if (_shut.Count == 0)
+            return false;
+
+        if (IsShut(next.Room, next.X, next.Z))
+            return true;
+
+        if (routeStep.Jump is { } jump)
+            return IsShutAlong(place, jump.Path);
+
+        Direction direction = routeStep.Move.Direction;
+
+        if (direction == Direction.None)
+            return false;
+
+        VectorInt2 offset = LevelSpace.OffsetOf(direction);
+        RoomCell column = ColumnOf(next);
+        bool isShut = false;
+
+        foreach (RoomCell cell in Space.Stack(place))
+        {
+            if (Space.Step(cell, direction) is not { } ahead || Space.Settle(ahead) != column)
+                continue;
+
+            if (!IsShut(cell.Room, cell.X + offset.X, cell.Z + offset.Y))
+                return false;
+
+            isShut = true;
+        }
+
+        return isShut;
+    }
+
+    private bool IsShutAlong(RoomCell place, IReadOnlyList<Direction> path)
+    {
+        RoomCell current = place;
+
+        foreach (Direction direction in path)
+        {
+            VectorInt2 along = LevelSpace.OffsetOf(direction);
+
+            if (IsShut(current.Room, current.X + along.X, current.Z + along.Y))
+                return true;
+
+            if (Space.Step(current, direction) is not { } ahead)
+                return false;
+
+            current = ahead;
+        }
+
+        return false;
+    }
+
+    private bool IsShut(Room room, int x, int z)
+        => _shut.TryGetValue(new RoomSector(room, x, z), out PlayDoor? door) && door.OpenedAt is null;
+
+    private IEnumerable<RoomCell> AllPlaces()
+    {
+        foreach (Room room in Space.Rooms)
+        {
+            for (int x = 0; x < room.NumXSectors; x++)
+            {
+                for (int z = 0; z < room.NumZSectors; z++)
+                {
+                    if (TriggerPlaceOf(new RoomSector(room, x, z)) is { } place)
+                        yield return place;
+                }
+            }
+        }
+
+        foreach (RoomCell deck in Space.Decks)
+            yield return deck;
+    }
+}
