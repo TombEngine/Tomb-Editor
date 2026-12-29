@@ -28,6 +28,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 
 	private readonly ProjectSessionViewModel _session;
 	private readonly LevelManagerServices _services;
+	private readonly PublishSteps _steps;
 	private readonly ObservableCollection<PublishPlanLine> _lines = [];
 
 	private PublishPlan? _plan;
@@ -52,6 +53,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 	{
 		_session = session;
 		_services = services;
+		_steps = new PublishSteps(services.Publisher, services.Status, services.Text);
 		_archivePath = PublishArchivePath.Suggest(services.Publisher, session.Session.Project);
 
 		Title = services.Text["TombIDE.Shell.Publish.Title"];
@@ -235,23 +237,9 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 	{
 		string path = _archivePath.Trim();
 
-		ArchiveError = ValidatePath(path);
+		ArchiveError = _steps.Describe(PublishArchivePath.Check(path));
 
 		NotifyCommands();
-	}
-
-	private string ValidatePath(string path)
-	{
-		PublishPathCheck check = PublishArchivePath.Check(path);
-
-		return check.Problem switch
-		{
-			PublishPathProblem.None => string.Empty,
-			PublishPathProblem.Empty => _services.Text["TombIDE.Shell.Publish.Error.PathEmpty"],
-			PublishPathProblem.NotZip => _services.Text["TombIDE.Shell.Publish.Error.NotZip"],
-			PublishPathProblem.FolderMissing => _services.Text.Format("TombIDE.Shell.Publish.Error.FolderMissing", check.Folder ?? string.Empty),
-			_ => _services.Text["TombIDE.Shell.Publish.Error.PathInvalid"]
-		};
 	}
 
 	private async Task BrowseAsync()
@@ -294,27 +282,20 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 		string output = Path.GetFullPath(_archivePath.Trim());
 
 		// The archive that is there is replaced only when the new one is whole, but the user is asked first, as the Save dialog of the legacy page did.
-		if (File.Exists(output) && !await _services.Prompts.ConfirmAsync(
-			_services.Text["TombIDE.Shell.Publish.Replace.Title"],
-			_services.Text.Format("TombIDE.Shell.Publish.Replace.Message", Path.GetFileName(output)),
-			_services.Text["TombIDE.Shell.Publish.Replace.Confirm"],
-			_services.Text["TombIDE.Shell.Publish.Replace.Cancel"]))
-		{
+		if (File.Exists(output) && !await _steps.ConfirmReplaceAsync(_services.Prompts, output))
 			return;
-		}
 
 		CancellationToken token = BeginOperation();
 
 		SummaryText = string.Empty;
 		ProgressText = _services.Text["TombIDE.Shell.Publish.Progress.Start"];
 
-		_services.Status.Report(_services.Text.Format("TombIDE.Shell.Publish.Status.Writing", Path.GetFileName(output)));
 		_services.Status.ReportProgress(0.0, null);
 
 		try
 		{
-			PublishResult result = await _services.Publisher.PublishAsync(
-				() => _session.Session.Project,
+			PublishResult result = await _steps.PublishAsync(
+				_session,
 				new PublishRequest(output, _readmeText),
 				new DispatchedProgress<PublishProgress>(_services.Dispatcher, ReportProgress),
 				token);
@@ -324,31 +305,15 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 
 			OnPropertyChanged(nameof(CreatedPath));
 
-			_services.Status.Report(_services.Text.Format("TombIDE.Shell.Publish.Status.Created", Path.GetFileName(result.ArchivePath)));
-
 			State = PublishPageState.Done;
 		}
 		catch (OperationCanceledException)
 		{
-			_services.Status.Report(_services.Text["TombIDE.Shell.Publish.Status.Canceled"]);
-
 			ShowSummary(_services.Text["TombIDE.Shell.Publish.Status.Canceled"], "Misc/tick");
 		}
-		catch (PublishException exception)
+		catch (Exception exception) when (exception is PublishException or IOException or UnauthorizedAccessException)
 		{
-			s_logger.Warn(exception, "The archive {0} could not be made.", output);
-
-			_services.Status.ReportFailure(_services.Text["TombIDE.Shell.Publish.Status.Failed"]);
-
-			ShowSummary(Describe(exception), "General/severity-error", isError: true);
-		}
-		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-		{
-			s_logger.Warn(exception, "The archive {0} could not be made.", output);
-
-			_services.Status.ReportFailure(_services.Text["TombIDE.Shell.Publish.Status.Failed"]);
-
-			ShowSummary(_services.Text.Format("TombIDE.Shell.Publish.Error.Write", Path.GetFileName(output), exception.Message), "General/severity-error", isError: true);
+			ShowSummary(_steps.Describe(exception, output), "General/severity-error", isError: true);
 		}
 		finally
 		{
@@ -369,13 +334,6 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 
 		_services.Status.ReportProgress(progress.Fraction, null);
 	}
-
-	private string Describe(PublishException exception) => exception.Problem switch
-	{
-		PublishProblem.NothingToPublish => _services.Text["TombIDE.Shell.Publish.Error.NothingToPublish"],
-		PublishProblem.OutputFolderMissing => _services.Text.Format("TombIDE.Shell.Publish.Error.FolderMissing", exception.Detail ?? string.Empty),
-		_ => _services.Text.Format("TombIDE.Shell.Publish.Error.Write", Path.GetFileName(exception.Detail ?? string.Empty), exception.InnerException?.Message ?? exception.Message)
-	};
 
 	private void ShowInExplorer()
 	{
