@@ -34,15 +34,6 @@ precedence for the files they cover.
     `scripting-studio.md`, `tombide.md`, `tomblib.md`, and `wpf-apps.md`). Read
     the file for an area before changing it.
 
-## Repository Workflow
-
-Follow `.github/instructions/codebase-workflow.instructions.md` for the
-Codebase Memory MCP workflow before exploring or editing this repository when
-the MCP tools are available. If they are unavailable in the current
-environment, skip that workflow and use the normal repository search and file
-reading tools. Do not treat an unavailable optional service as a blocker, and
-mention the fallback when it materially limits repository context.
-
 ## Files and Namespaces
 
 - Source and instruction files use Windows CRLF line endings in the working
