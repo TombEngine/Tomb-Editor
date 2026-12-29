@@ -1,3 +1,5 @@
+using System;
+
 namespace TombEditor.Viewport;
 
 /// <summary>
@@ -25,6 +27,9 @@ public interface IViewportService
     /// </summary>
     bool SelectionHidden { get; }
 
+    /// <summary>Gets a value that tells whether the user is dragging something in the 3D view right now, so the level is about to change again. It is not announced.</summary>
+    bool IsGestureRunning { get; }
+
     /// <summary>Records that the camera of the 3D view started or stopped flying.</summary>
     /// <param name="flying"><see langword="true"/> when it flies.</param>
     void SetFlyMode(bool flying);
@@ -36,4 +41,9 @@ public interface IViewportService
     /// <summary>Hides or shows the outline of the selected object in the lighting mode.</summary>
     /// <param name="hidden"><see langword="true"/> to hide it.</param>
     void HideSelection(bool hidden);
+
+    /// <summary>Takes a view whose gestures <see cref="IsGestureRunning"/> tells of, in place of the one before.</summary>
+    /// <param name="isRunning">Tells whether a gesture is running in the view.</param>
+    /// <returns>Lets the view go when it is disposed.</returns>
+    IDisposable WatchGestures(Func<bool> isRunning);
 }

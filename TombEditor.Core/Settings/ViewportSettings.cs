@@ -215,6 +215,10 @@ public static class ViewportSettings
         "viewport.showSlideDirections", DisplayGroup, false,
         "Draw slide directions", "Draws the direction that each slope slides Lara to.");
 
+    public static SettingDescriptor<bool> ShowEnemyReach { get; } = Flag(
+        "viewport.showEnemyReach", DisplayGroup, false,
+        "Draw enemy reach", "Tints the floor that the selected enemy can get to, by the pathfinding boxes of the level.");
+
     public static SettingDescriptor<bool> AnimateTexturesAndEffects { get; } = Flag(
         "viewport.animateTexturesAndEffects", DisplayGroup, false,
         "Animate textures and effects", "Plays the animated textures of the rooms, and lets the flames and the smoke of the emitters move while they are shown.");
@@ -298,8 +302,8 @@ public static class ViewportSettings
         ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowFogBulbs, ShowDistanceFog, ShowFlamesAndSmoke, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
         SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
-        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, AnimateTexturesAndEffects, ShowCardinalDirections,
-        ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
+        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects,
+        ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping
     ];

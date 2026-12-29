@@ -112,6 +112,7 @@ internal static class ToolbarButtonRegistry
         new("DrawIllegalSlopes", "DrawIllegalSlopes", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowIllegalSlopes),
         new("DrawSeamCracks", "DrawSeamCracks", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSeamCracks),
         new("DrawSlideDirections", "DrawSlideDirections", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSlideDirections),
+        new("DrawEnemyReach", "DrawEnemyReach", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowEnemyReach),
         new("AnimateTexturesAndEffects", "AnimateTexturesAndEffects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.AnimateTexturesAndEffects),
         new("DrawFlyModeCrosshair", "DrawFlyModeCrosshair", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowFlyModeCrosshair),
         new("DisableGeometryPicking", "DisableGeometryPicking", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForImportedGeometry),

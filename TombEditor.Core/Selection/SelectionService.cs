@@ -241,7 +241,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
         Volatile.Write(ref _state, previous with { Object = instance, UngroupedObjects = ungrouped, LastKind = lastKind });
 
         if (!isSameSelection)
-            _messenger.Send(new ObjectSelectionChangedMessage(previous.Object, instance));
+            _messenger.SendThroughSession(new ObjectSelectionChangedMessage(previous.Object, instance), _session);
     }
 
     // One object stands for itself, several are one group. A selected group of the same objects is kept with its root and its turn, so selecting the same objects again is no change.
