@@ -175,6 +175,7 @@ namespace TombEditor.Controls.Panel3D
         private readonly LevelMarks _marks;
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
         private readonly DroppedFiles _droppedFiles;
+        private readonly LevelDrops _extensionDrops;
         private readonly IDisposable? _cameraAttachment;
         private readonly IDisposable? _extensionAttachment;
         private Vector3? _currentRoomLastPos;
@@ -274,6 +275,7 @@ namespace TombEditor.Controls.Panel3D
             LevelView levelView,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
             DroppedFiles droppedFiles,
+            LevelDrops extensionDrops,
             SplitHighlightKeys? splitKeys = null)
         {
             // The viewport is a drop target for objects dragged from the browsers and for files.
@@ -298,6 +300,7 @@ namespace TombEditor.Controls.Panel3D
             _marks = marks;
             _createGizmo = createGizmo;
             _droppedFiles = droppedFiles;
+            _extensionDrops = extensionDrops;
             _splitKeys = splitKeys;
 
             _view = new SettingsSnapshot<Panel3DSettings>(settings, Panel3DSettings.Read);

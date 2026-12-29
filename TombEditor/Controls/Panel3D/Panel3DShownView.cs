@@ -35,6 +35,12 @@ internal partial class Panel3D : IShownView
         => MoveCameraTo(target);
 
     ToolPoint? IShownView.FindAt(Vector2 point)
+        => FindPoint(point.X * ClientSize.Width, point.Y * ClientSize.Height);
+
+    private int DropForExtensions(string[] files, System.Drawing.Point location)
+        => _extensionDrops.Drop(files, () => FindPoint(location.X, location.Y));
+
+    private ToolPoint? FindPoint(float x, float y)
     {
         if (!PrepareSearch())
             return null;
@@ -42,7 +48,7 @@ internal partial class Panel3D : IShownView
         // The frame of a camera that was just moved is not drawn yet.
         CollectVisibleRooms();
 
-        Ray ray = GetRay(point.X * ClientSize.Width, point.Y * ClientSize.Height);
+        Ray ray = GetRay(x, y);
 
         return DoPicking(ray, pickAnyRoom: true, onlyLooks: true) is { } picking ? DescribePoint(ray, picking) : null;
     }
