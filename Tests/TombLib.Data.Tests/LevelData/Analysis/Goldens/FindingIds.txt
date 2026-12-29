@@ -1,12 +1,9 @@
-# A released id never changes and is never given to another message. A new message gets a new line.
-BentSurfaces.Bent
+# The first key of a line is the id of the kind, by which a message is ignored; the others are texts of the same kind. A released id never changes and is never given to another kind.
+BentSurfaces.Bent + BentSurfaces.Several + BentSurfaces.SeveralCeilings + BentSurfaces.Step
 BentSurfaces.Description
 BentSurfaces.DiagonalStep
 BentSurfaces.Flatten
 BentSurfaces.Name
-BentSurfaces.Several
-BentSurfaces.SeveralCeilings
-BentSurfaces.Step
 CheckFailed
 DiagonalSteps.CeilingOf
 DiagonalSteps.Crossing
@@ -55,10 +52,9 @@ ObjectReach.Mesh
 ObjectReach.VisibilityBox
 PlacedObjects.Once
 PlacedObjects.Several
-Placement.CameraInWall
+Placement.CameraInWall + Placement.FlybyCameraInWall
 Placement.DeleteOthers
 Placement.Description
-Placement.FlybyCameraInWall
 Placement.LookFromCamera
 Placement.MoveIntoRoom
 Placement.MoveLevel
@@ -91,18 +87,14 @@ Playability.CheckByHand
 Playability.ConditionTrigger
 Playability.ConnectRoom
 Playability.Description
-Playability.DoorAssumed
+Playability.DoorAssumed + Playability.DoorsAssumed
 Playability.DoorCodeBits
 Playability.DoorDeviceMissing
 Playability.DoorItemMissing
 Playability.DoorItemNotReached
-Playability.DoorNoTrigger
-Playability.DoorNoTriggerOrScript
-Playability.DoorOnlyNamed
-Playability.DoorScripted
+Playability.DoorNoTrigger + Playability.DoorNoTriggerOrScript + Playability.DoorOnlyNamed
+Playability.DoorScripted + Playability.DoorsScripted
 Playability.DoorTriggerNotReached
-Playability.DoorsAssumed
-Playability.DoorsScripted
 Playability.DoubtDoors
 Playability.DoubtHole
 Playability.DoubtHoles
@@ -116,8 +108,7 @@ Playability.HeavyAntiTrigger
 Playability.HeavySwitchTrigger
 Playability.HoleItemMissing
 Playability.HoleItemNotReached
-Playability.HoleNoTrigger
-Playability.HoleNoTriggerOrScript
+Playability.HoleNoTrigger + Playability.HoleNoTriggerOrScript
 Playability.HoleNotJudged
 Playability.HoleTriggerNotReached
 Playability.InRoom
@@ -141,8 +132,7 @@ Playability.MoveOutOfWall
 Playability.MoveTrigger
 Playability.Name
 Playability.NameDoor
-Playability.NoFinish
-Playability.NoFinishOrScript
+Playability.NoFinish + Playability.NoFinishOrScript
 Playability.NoItems
 Playability.NoStart
 Playability.OpenDoor
@@ -169,9 +159,8 @@ Playability.TriggerAtSectors
 Playability.TriggerOf
 Playability.TriggerWithTarget
 Playability.Wall
-PoolEdges.CeilingSquare
 PoolEdges.Description
-PoolEdges.FloorSquare
+PoolEdges.FloorSquare + PoolEdges.CeilingSquare
 PoolEdges.Name
 PoolEdges.SameTexture
 PoolEdges.SplitSquare
@@ -179,8 +168,7 @@ PoolEdges.TextureIt
 Portals.Delete
 Portals.Description
 Portals.Disjointed
-Portals.FloorAbove
-Portals.FloorBelow
+Portals.FloorAbove + Portals.FloorBelow
 Portals.Name
 Portals.NotAtWall
 Portals.OneSided
@@ -196,16 +184,12 @@ Reachability.Connect
 Reachability.ConnectGroup
 Reachability.Description
 Reachability.Name
-Reachability.None
-Reachability.NoneGroup
-Reachability.SolidOnly
-Reachability.SolidOnlyGroup
+Reachability.None + Reachability.NoneGroup + Reachability.SolidOnly + Reachability.SolidOnlyGroup
 Seams.AddCeilingSubdivision
 Seams.AddFloorSubdivision
 Seams.Clicks
 Seams.Description
-Seams.Found
-Seams.FoundAcrossPortal
+Seams.Found + Seams.FoundAcrossPortal
 Seams.MoveStep
 Seams.MoveSurface
 Seams.Name
@@ -213,26 +197,20 @@ Seams.OneClick
 Seams.Sector
 Seams.SectorOfRoom
 Sleeping.Description
-Sleeping.Idle
-Sleeping.IdleOrScript
+Sleeping.Idle + Sleeping.IdleOrScript
 Sleeping.Name
 Sleeping.SetOff
-Sleeping.Still
-Sleeping.StillOrScript
+Sleeping.Still + Sleeping.StillOrScript
 Sounds.CheckCatalogs
 Sounds.CheckFolders
 Sounds.Description
 Sounds.MaybeAddSample
-Sounds.MissingSamples
-Sounds.MissingSamplesOne
+Sounds.MissingSamples + Sounds.MissingSamplesOne
 Sounds.Name
-Sounds.NotSelected
-Sounds.NotSelectedOne
+Sounds.NotSelected + Sounds.NotSelectedOne
 Sounds.SelectThem
-Sounds.Unknown
-Sounds.UnknownOne
-Sounds.WithoutSamples
-Sounds.WithoutSamplesOne
+Sounds.Unknown + Sounds.UnknownOne
+Sounds.WithoutSamples + Sounds.WithoutSamplesOne
 Statics.Description
 Statics.GiveBox
 Statics.Name
@@ -245,8 +223,7 @@ ThinSteps.MakeLevel
 ThinSteps.Name
 Triggers.CodeBitsValue
 Triggers.Description
-Triggers.ExtraMisread
-Triggers.ExtraMisreadAndCut
+Triggers.ExtraMisread + Triggers.ExtraMisreadAndCut
 Triggers.ExtraRange
 Triggers.FlipMapRange
 Triggers.FlipMapTooHigh
@@ -275,8 +252,7 @@ Triggers.NoValue
 Triggers.OneShotValue
 Triggers.OrderInScript
 Triggers.OtherType
-Triggers.PickupIgnored
-Triggers.PickupNotNoticed
+Triggers.PickupIgnored + Triggers.PickupNotNoticed
 Triggers.ReplaceIt
 Triggers.Switch
 Triggers.TimerMisread
@@ -287,18 +263,13 @@ Triggers.TypeNotFirst
 Triggers.TypeValue
 Triggers.UseType
 Triggers.WrongTarget
-Untextured.BlankFace
-Untextured.BlankFaces
-Untextured.BlankRoomFaces
+Untextured.BlankFace + Untextured.BlankFaces + Untextured.BlankRoomFaces
 Untextured.DefaultTexture
 Untextured.Description
-Untextured.Face
-Untextured.Faces
+Untextured.Face + Untextured.Faces + Untextured.RoomFaces
 Untextured.LookAtFaces
 Untextured.Name
-Untextured.NotYet
-Untextured.Nothing
-Untextured.RoomFaces
+Untextured.Nothing + Untextured.NotYet
 Untextured.RoomWithCount
 Untextured.TextureFace
 Untextured.TextureRoom
@@ -310,6 +281,4 @@ WholeClicks.Description
 WholeClicks.Effect
 WholeClicks.Move
 WholeClicks.Name
-WholeClicks.Room
-WholeClicks.Sector
-WholeClicks.Sectors
+WholeClicks.Sector + WholeClicks.Room + WholeClicks.Sectors

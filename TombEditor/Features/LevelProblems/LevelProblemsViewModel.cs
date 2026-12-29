@@ -512,7 +512,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     private readonly record struct ExpansionKey(string Check, string? Text, Room? Room, object? Subject)
     {
         public static ExpansionKey Of(LevelFinding finding)
-            => new(finding.Check, finding.Message.Format?.Key, finding.Room, SubjectOf(finding.Object));
+            => new(finding.Check, finding.Id, finding.Room, SubjectOf(finding.Object));
 
         // A room can have the same problem with several kinds of objects and with several portals. An object itself is no key: it is only the first one of its kind, which can be deleted.
         private static object? SubjectOf(ObjectInstance? instance) => instance switch

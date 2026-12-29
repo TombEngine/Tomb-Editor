@@ -31,7 +31,7 @@ public static class PlayabilityText
     private static readonly FindingFormat s_stoppedAfter = new("Playability.StoppedAfter",
         "The check stopped after {0} places, so it did not follow the whole level and did not judge what Lara reaches beyond them.");
     private static readonly FindingFormat s_noFinish = new("Playability.NoFinish", "No trigger finishes the level.");
-    private static readonly FindingFormat s_noFinishOrScript = new("Playability.NoFinishOrScript", "No trigger finishes the level. That is fine when a level script or an event ends it.");
+    private static readonly FindingFormat s_noFinishOrScript = new("Playability.NoFinishOrScript", "No trigger finishes the level. That is fine when a level script or an event ends it.") { Kind = "Playability.NoFinish" };
     private static readonly FindingFormat s_addFinish = new("Playability.AddFinish",
         "When the level is meant to be played to its end, add a trigger with the target type finishLevel where it ends.");
 
@@ -52,12 +52,12 @@ public static class PlayabilityText
     private static readonly FindingFormat s_loadDevice = new("Playability.LoadDevice",
         "Load a wad that has the object that the trigger waits for, or replace that object with one that the wads have.");
     private static readonly FindingFormat s_doorOnlyNamed = new("Playability.DoorOnlyNamed",
-        "The door {0} stays shut: no trigger opens it. It is named by {1}, but a condition only tests it, an anti trigger only shuts it, a dummy does nothing, and a trigger that aims at it only turns the camera to it.");
+        "The door {0} stays shut: no trigger opens it. It is named by {1}, but a condition only tests it, an anti trigger only shuts it, a dummy does nothing, and a trigger that aims at it only turns the camera to it.") { Kind = "Playability.DoorNoTrigger" };
     private static readonly FindingFormat s_openDoor = new("Playability.OpenDoor",
         "Add a trigger that opens the door (a switch, a key trigger or a plain trigger), or remove the door if Lara is never meant to pass it.");
     private static readonly FindingFormat s_doorNoTrigger = new("Playability.DoorNoTrigger", "The door {0} stays shut: no trigger names it.");
     private static readonly FindingFormat s_doorNoTriggerOrScript = new("Playability.DoorNoTriggerOrScript",
-        "The door {0} stays shut: no trigger names it (a volume or a level script may still open it).");
+        "The door {0} stays shut: no trigger names it (a volume or a level script may still open it).") { Kind = "Playability.DoorNoTrigger" };
     private static readonly FindingFormat s_nameDoor = new("Playability.NameDoor",
         "Add a trigger that names the door (a switch, a key trigger or a plain trigger), or remove the door if Lara is never meant to pass it.");
     private static readonly FindingFormat s_doorTriggerNotReached = new("Playability.DoorTriggerNotReached",
@@ -78,15 +78,15 @@ public static class PlayabilityText
     private static readonly FindingFormat s_doorScripted = new("Playability.DoorScripted",
         "The door {0} may be opened by a script (named in {1}); no trigger opens it. The check takes it as open.");
     private static readonly FindingFormat s_doorsScripted = new("Playability.DoorsScripted",
-        "{0} doors that no trigger opens may be opened by a script (named in {1}), so the check takes them as open: {2}.");
+        "{0} doors that no trigger opens may be opened by a script (named in {1}), so the check takes them as open: {2}.") { Kind = "Playability.DoorScripted" };
     private static readonly FindingFormat s_doorAssumed = new("Playability.DoorAssumed",
         "The door {0} may be opened by a TRNG trigger, {1}. The check does not know what the trigger does with a door, so it takes the door as open once Lara sets the trigger off.");
     private static readonly FindingFormat s_doorsAssumed = new("Playability.DoorsAssumed",
-        "{0} doors may be opened by TRNG triggers that name them: {1}. The check does not know what the trigger does with a door, so it takes the door as open once Lara sets the trigger off.");
+        "{0} doors may be opened by TRNG triggers that name them: {1}. The check does not know what the trigger does with a door, so it takes the door as open once Lara sets the trigger off.") { Kind = "Playability.DoorAssumed" };
 
     private static readonly FindingFormat s_holeNoTrigger = new("Playability.HoleNoTrigger", "The hole {0} has no key trigger, so using it does nothing.");
     private static readonly FindingFormat s_holeNoTriggerOrScript = new("Playability.HoleNoTriggerOrScript",
-        "The hole {0} has no key trigger, so using it does nothing unless a volume or a level script reacts to it.");
+        "The hole {0} has no key trigger, so using it does nothing unless a volume or a level script reacts to it.") { Kind = "Playability.HoleNoTrigger" };
     private static readonly FindingFormat s_addKeyTrigger = new("Playability.AddKeyTrigger",
         "Add a key trigger that names the hole on the sector where Lara uses it, with the triggers it should fire (the door it opens) on the same sector.");
     private static readonly FindingFormat s_holeItemMissing = new("Playability.HoleItemMissing", "The hole {0} takes {1}, which the level does not have.");

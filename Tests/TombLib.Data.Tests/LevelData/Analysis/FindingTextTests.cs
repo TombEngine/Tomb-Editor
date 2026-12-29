@@ -84,14 +84,19 @@ public sealed class FindingTextTests
         CollectionAssert.AreEqual(Lines(formats), Lines(texts), "The section LevelChecks of TombEditor.json and the FindingFormat fields have the same keys and texts.");
     }
 
-    // A level keeps the ids of the messages that its builder ignores, so a renamed one would come back in every level.
+    // A level keeps the kinds of the messages that its builder ignores, so a renamed one would come back in every level.
     [TestMethod]
     public void TheIdsOfTheMessagesStayTheSame()
     {
         string folder = Path.Combine(RepositoryLocator.FindRoot(), "Tests", "TombLib.Data.Tests", "LevelData", "Analysis", "Goldens");
-        IEnumerable<string> keys = Formats().Select(static format => format.Key).Distinct().Order(StringComparer.Ordinal);
+        FindingFormat[] formats = [.. Formats().DistinctBy(static format => format.Key)];
+        IEnumerable<string> kinds = formats.GroupBy(static format => format.Kind).OrderBy(static kind => kind.Key, StringComparer.Ordinal)
+            .Select(static kind => string.Join(" + ", kind.Select(static format => format.Key).Where(key => key != kind.Key).Order(StringComparer.Ordinal).Prepend(kind.Key)));
 
-        Golden.Verify(folder, "FindingIds", "# A released id never changes and is never given to another message. A new message gets a new line.\n" + string.Join('\n', keys) + '\n');
+        Assert.IsTrue(formats.All(format => formats.Any(other => other.Key == format.Kind && other.Kind == other.Key)), "The kind of a text is the key of one that has it for its own.");
+        Golden.Verify(folder, "FindingIds",
+            "# The first key of a line is the id of the kind, by which a message is ignored; the others are texts of the same kind. A released id never changes and is never given to another kind.\n"
+            + string.Join('\n', kinds) + '\n');
     }
 
     private static string[] Lines(Dictionary<string, string> texts)

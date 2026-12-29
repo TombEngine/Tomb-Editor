@@ -16,7 +16,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 public sealed class PoolEdgeCheck : ILevelCheck
 {
     private static readonly FindingFormat s_floorSquare = new("PoolEdges.FloorSquare", "The floor of sector ({0}, {1}) is drawn as one square, so the water surface of its triangle at the {2} also covers the solid triangle at the {3}.");
-    private static readonly FindingFormat s_ceilingSquare = new("PoolEdges.CeilingSquare", "The ceiling of sector ({0}, {1}) is drawn as one square, so the water surface of its triangle at the {2} also covers the solid triangle at the {3}.");
+    private static readonly FindingFormat s_ceilingSquare = new("PoolEdges.CeilingSquare", "The ceiling of sector ({0}, {1}) is drawn as one square, so the water surface of its triangle at the {2} also covers the solid triangle at the {3}.") { Kind = "PoolEdges.FloorSquare" };
     private static readonly FindingFormat s_splitSquare = new("PoolEdges.SplitSquare", "Split the {0} of the sector so that the solid triangle stays at the {1}, then texture that triangle with the ground around it.");
     private static readonly FindingFormat s_sameTexture = new("PoolEdges.SameTexture", "In sector ({0}, {1}) the solid triangle of the {2} at the {3} has the same texture as the water surface beside it.");
     private static readonly FindingFormat s_textureIt = new("PoolEdges.TextureIt", "Texture the solid triangle with the ground around it.");

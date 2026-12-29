@@ -16,7 +16,7 @@ public static class TriggerExtra
     private const int EndOfSector = 0x80;
 
     private static readonly FindingFormat s_misread = new("Triggers.ExtraMisread", "The extra value of the trigger '{0}' is {1}, but {2} reads it as {3}: it has room for a number from 0 to {4}.");
-    private static readonly FindingFormat s_misreadAndCut = new("Triggers.ExtraMisreadAndCut", "The extra value of the trigger '{0}' is {1}, but {2} reads it as {3} and leaves out the triggers that follow it in its sector: it has room for a number from 0 to {4}.");
+    private static readonly FindingFormat s_misreadAndCut = new("Triggers.ExtraMisreadAndCut", "The extra value of the trigger '{0}' is {1}, but {2} reads it as {3} and leaves out the triggers that follow it in its sector: it has room for a number from 0 to {4}.") { Kind = "Triggers.ExtraMisread" };
 
     /// <summary>Says what the engine makes of an extra value that has no room.</summary>
     /// <param name="settings">The settings of the level.</param>

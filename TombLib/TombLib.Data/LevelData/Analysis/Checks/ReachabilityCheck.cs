@@ -22,10 +22,10 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class ReachabilityCheck : ILevelCheck
 {
-    private static readonly FindingFormat s_solidOnly = new("Reachability.SolidOnly", "The way to this room from the room '{0}', where Lara starts, is through portals with solid faces only.");
+    private static readonly FindingFormat s_solidOnly = new("Reachability.SolidOnly", "The way to this room from the room '{0}', where Lara starts, is through portals with solid faces only.") { Kind = "Reachability.None" };
     private static readonly FindingFormat s_none = new("Reachability.None", "No chain of portals leads to this room from the room '{0}', where Lara starts.");
-    private static readonly FindingFormat s_solidOnlyGroup = new("Reachability.SolidOnlyGroup", "The way to this group of {1} rooms from the room '{0}', where Lara starts, is through portals with solid faces only. The first of them is '{2}'.");
-    private static readonly FindingFormat s_noneGroup = new("Reachability.NoneGroup", "No chain of portals leads to this group of {1} rooms from the room '{0}', where Lara starts. The first of them is '{2}'.");
+    private static readonly FindingFormat s_solidOnlyGroup = new("Reachability.SolidOnlyGroup", "The way to this group of {1} rooms from the room '{0}', where Lara starts, is through portals with solid faces only. The first of them is '{2}'.") { Kind = "Reachability.None" };
+    private static readonly FindingFormat s_noneGroup = new("Reachability.NoneGroup", "No chain of portals leads to this group of {1} rooms from the room '{0}', where Lara starts. The first of them is '{2}'.") { Kind = "Reachability.None" };
     private static readonly FindingFormat s_connect = new("Reachability.Connect", "Connect the room with a portal, or leave it if Lara is not meant to get there, as a room for flyby cameras or a store of objects.");
     private static readonly FindingFormat s_connectGroup = new("Reachability.ConnectGroup", "Connect one of the rooms with a portal, or leave them if Lara is not meant to get there, as rooms for a cutscene or a store of objects.");
 
