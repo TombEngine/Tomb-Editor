@@ -137,6 +137,15 @@ jobs:
           --logger "trx;LogFileName=TombEditor.Tests.trx"
           --results-directory TestResults
 
+      # The services, sessions, sector edits and settings of Tomb Editor, and the architecture of the project that holds them (no WPF). The tests that draw with
+      # Vulkan report themselves as skipped here, because TOMBEDITOR_VK_VALIDATION is not set; renderer-tests.yml runs them on Linux and macOS.
+      - name: Test TombEditor Core
+        run: >
+          dotnet test "Tests/TombEditor.Core.Tests/TombEditor.Core.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombEditor.Core.Tests.trx"
+          --results-directory TestResults
+
       # Architecture rules of the TombIDE projects, the shared fixtures and the Core tests.
       - name: Test TombIDE Core
         run: >
