@@ -105,6 +105,7 @@ jobs:
               "Tools/ViewRender/ViewRender.csproj",
               "Tools/DarkUiAbRender/DarkUiAbRender.csproj",
               "Tools/DependencyAudit/DependencyAudit.csproj",
+              "Tools/LevelTimes/LevelTimes.csproj",
               "TombLib/TombLib.Icons/Tools/IconPipeline/IconPipeline.csproj"
           )
           foreach ($project in $projects)
@@ -180,6 +181,13 @@ jobs:
           dotnet test "Tests/WadTool.Core.Tests/WadTool.Core.Tests.csproj"
           -c Release -p:Platform=x64 --no-build
           --logger "trx;LogFileName=WadTool.Core.Tests.trx"
+          --results-directory TestResults
+
+      - name: Test TombLib Extensions
+        run: >
+          dotnet test "Tests/TombLib.Extensions.Hosting.Tests/TombLib.Extensions.Hosting.Tests.csproj"
+          -c Release -p:Platform=x64 --no-build
+          --logger "trx;LogFileName=TombLib.Extensions.Hosting.Tests.trx"
           --results-directory TestResults
 
       - name: Test TombLib Scripting

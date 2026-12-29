@@ -11,7 +11,7 @@ directions) give a detached step half its own plane. The smart raise of section 
 `Editor_RaiseConnectedDiagonalHalves` (on by default). It reads the step rule of section 12 per diagonal corner: a raise
 that would take the step half past the main half at either corner moves the whole sector. The solid half of a diagonal
 wall never moves with its floor, and a main half that is connected alone keeps the old refusal. Phases 3 and 4 (the
-compilers) are built: the shared `RoomSectorShape` (TombLib/TombLib.Compilers/LevelData/Compilers/Collision) reads the
+compilers) are built: the shared `RoomSectorShape` (TombLib/TombLib.Data/LevelData/SectorCollision) reads the
 step half at its own heights through `StepHalfShape`, TombEngine writes its plane exactly, the classic rule writes a
 step that is the same at both ends exactly and the rounded average of a twisted one with a warning, TR1 and TR2 warn,
 and both compilers give floor and ceiling portals the step half's plane; the pathfinding generator is unchanged
@@ -69,7 +69,7 @@ written; the edits of `EditorActions.cs` are in `TombEditor.Core/SectorEditing` 
 - Loader: Prj2Loader.cs:850-1017. It returns `false` for an unknown id. `ChunkReader.ReadChunks` (TombLib/TombLib.Data/IO/ChunkReader.cs:62-110) then skips the chunk and marks `UnknownChunksFound`.
 - **New chunks:** `SectorFloorStepHalf = {11}` and `SectorCeilingStepHalf = {12}`.
   - Payload: two LEB128 ints (the step half's heights at the two diagonal corners, lowest-X corner first). LEB128 is signed 64-bit, so the full height range is supported with no offsets.
-  - Written only when the split is set, the halves are detached, and they differ from the apex.
+  - Written only when the split is set, the halves are detached, and they differ from the apex or the step half has a reverse face (section 7).
   - The loader sets the two values and the detached flag, whatever order the chunks come in.
 - Old files have no chunk and load with flat steps, as today. Older editors skip the chunk (and report unknown chunks), so they still open new files and see the old flat step.
 
@@ -90,7 +90,7 @@ Counts below are from grep over TombLib, TombEditor and Tests, excluding `.claud
 | Diagonal wall | RoomExtensionMethods.cs:827-1000 (`startMinY/endMinY` and the `IsAnyWall` variants) | step-half heights per end |
 | Cardinal walls | RoomExtensionMethods.cs 127-166, 323-361, 519-557, 715-753 | replace the "apex at both ends" blocks with an edge-aware accessor (net code removal) |
 | Sector ops | Sector.cs `Transform` (333-536), `FixHeight` (545-593), triangle normals/slopes (596-743) | rotate the values; clamp; per-triangle planes |
-| Editing | SectorHeights.cs, EditorActions.cs:124-380 (arrows), 2788-3090 (set/clear split), ToolHandler.cs:40-130 | route to a half (section 8) |
+| Editing | SectorHeights.cs, EditorActions.cs:124-380 (arrows), 2788-3090 (set/clear split), `SectorHalf.IsOnStepHalf` | route to a half (section 8) |
 | TEN compiler | Compilers/TombEngine/FloorData.cs:378-604; portal planes TombEngine/Rooms.cs:1471-1510 | explicit per-triangle planes |
 | Classic compiler | Compilers/FloorData.cs:815-1121; portal planes Compilers/Rooms.cs:1602-1630 | encode a constant step, warn otherwise |
 | Pathfinding | Compilers/Pathfinding/PathfindingGenerator.cs:405-450 (`GetHeight`, shared by classic and TEN) and 532 (`IsSteep`) | read heights per triangle (unverified how deep) |
@@ -211,6 +211,7 @@ Options for the feature:
 - The wall of the step ends where the halves cross. Beyond that point stands one face that looks the other way, `Wall_Diagonal_QA_Reverse` on the floor and `Wall_Diagonal_WS_Reverse` on the ceiling (`CrossingStepWalls`). The extra splits belong to the wall of the main half and do not cut it.
 - The texture of the reverse face stays in the sector when the halves no longer cross. It is not drawn or saved then.
 - Only a step half with heights of its own (`StepHalfDetached`) has a reverse face. Levels from before can hold a flat step half that a sloped main half passes at one end; it is drawn and compiled as before, with a hole there. The next edit of the sector gives the step half heights of its own, and the hole closes.
+- A level file holds the two heights of a detached step half when they differ from the apex or when the half has a reverse face. Any other detached half is saved as the flat step that it is.
 - An older editor reads the two numbers as faces that it never draws, and leaves their textures out when it saves. It opens a level with detached halves read-only anyway.
 - `SectorRules.HasCrossingDiagonalSteps` tells whether the collision of an engine holds such a step. Only TombEngine does: TR3, TR4, TR5 and TRX have one step for both ends of the diagonal, and TR1 and TR2 write one slope for the whole surface.
 - `SectorRules.MissesStepsThatCrossInTheMiddle` (TombEngine): the engine finds a diagonal step by comparing the two planes of the floor in the middle of the sector (`FloorInfo::IsSurfaceDiagonalStep`), so it can miss one whose halves cross exactly there. It may still see it, because the planes have rounding errors. The heights are right. When it misses the step, Lara is turned by 5 degrees instead of 12 when she runs along it, and an electric cleaner or a squishy block does not turn back in front of it. No ceiling is asked. The status bar, the level check `diagonalSteps`, the notes of the sector commands and both compilers warn.
@@ -260,7 +261,7 @@ What exists today:
 - Arrows: clicking inside the selection cycles edge arrows N->E->S->W->whole face; Ctrl+click cycles corners NW->NE->SE->SW->whole face (Panel3DMouseUp.cs:44-75).
   - `EditSectorGeometry` (EditorActions.cs:124-380) turns the arrow into corners.
   - For split floors and ceilings it currently **skips edge arrows** (345-346) and limits corner arrows (350-361).
-- Mouse drag in 3D picks the half from the clicked face: `ReferenceIsOppositeDiagonalStep` (ToolHandler.cs:41-125) maps Floor or Floor_Triangle2 and the side walls to "step half".
+- Mouse drag in 3D picks the half from the clicked face: `SectorHalf.IsOnStepHalf`, which `GrabbedFace` asks, maps Floor or Floor_Triangle2 and the side walls to "step half".
 - Ghost blocks have per-corner control cubes. They are picked in Panel3DPicking.cs:140-172 (`SelectedCorner`, GhostBlockInstance.cs:13) and moved with the gizmo (Gizmo.cs:155-201).
 
 Proposal (no new keys):

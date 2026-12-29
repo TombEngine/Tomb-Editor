@@ -58,6 +58,7 @@ namespace TombLib.Wad
             WriteStatics(chunkIO, wad, textureTable);
             WriteMetadata(chunkIO, wad);
             WriteAnimatedTextures(chunkIO, wad.AnimatedTextureSets, textureTable);
+            wad.ExtensionParts.Write(chunkIO, Wad2Chunks.ExtensionData);
             chunkIO.WriteChunkEnd();
         }
 

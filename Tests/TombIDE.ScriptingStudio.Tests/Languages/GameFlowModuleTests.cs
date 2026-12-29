@@ -137,7 +137,7 @@ public class GameFlowModuleTests
 
 		// The tool of the agent bridge of the studio, and the build that the agent tool of the project list asks the studio for.
 		_ = await RunAsync(studio, AgentCommandIds.Build);
-		CollectionAssert.AreEqual(new[] { ScriptBuildTrigger.Agent }, triggers);
+		CollectionAssert.AreEqual(new[] { ScriptBuildTrigger.Program }, triggers);
 
 		IScriptingStudioHost host = studio.Provider.GetRequiredService<IScriptingStudioHostFactory>().Create(studio.Services.GetRequiredService<ProjectScope>().Source);
 
@@ -147,7 +147,7 @@ public class GameFlowModuleTests
 			triggers = Record(scope.ServiceProvider);
 
 			_ = await host.BuildScriptAsync();
-			CollectionAssert.AreEqual(new[] { ScriptBuildTrigger.Agent }, triggers);
+			CollectionAssert.AreEqual(new[] { ScriptBuildTrigger.Program }, triggers);
 		}
 		finally
 		{

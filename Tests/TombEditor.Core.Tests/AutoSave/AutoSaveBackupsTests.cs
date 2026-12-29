@@ -1,5 +1,7 @@
 using TombEditor.AutoSave;
+using TombLib.IO;
 using TombLib.LevelData;
+using TombLib.LevelData.IO;
 
 namespace TombEditor.Tests.AutoSave;
 
@@ -92,6 +94,20 @@ public sealed class AutoSaveBackupsTests
         string fileName = AutoSaveBackups.Write(level, folder.Combine("Untitled"), Options(dateFirst: true, cleanup: true, maxCount: 0), s_time);
 
         Assert.IsTrue(File.Exists(fileName));
+    }
+
+    [TestMethod]
+    public void ABackupHasTheDataOfTheExtensions()
+    {
+        using var folder = new TemporaryFolder();
+        Level level = LevelIn(folder.Path, "MyLevel.prj2");
+
+        level.ExtensionParts = ExtensionParts.None.With(new ExtensionPart("sample.notes", "Room Notes", 1, new byte[] { 1, 2 }));
+
+        string fileName = AutoSaveBackups.Write(level, folder.Combine("Untitled"), Options(dateFirst: true, cleanup: false), s_time);
+        Level backup = Prj2Loader.LoadFromPrj2(fileName, null, CancellationToken.None, new Prj2Loader.Settings());
+
+        CollectionAssert.AreEqual(new byte[] { 1, 2 }, backup.ExtensionParts.Find("sample.notes")?.Content.ToArray());
     }
 
     // The level is opened with its damaged file, saved over it and opened again: it counts as whole from then on, and the backups from before the damage are the oldest.

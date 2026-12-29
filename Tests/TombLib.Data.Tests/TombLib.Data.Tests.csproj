@@ -37,6 +37,14 @@
     <Compile Include="..\Shared\Characterization\WadTextDump.cs" Link="Shared\Characterization\WadTextDump.cs" />
   </ItemGroup>
 
+  <!-- The part of the timing tool that works on files of the user. -->
+  <ItemGroup>
+    <Compile Include="..\..\Tools\LevelTimes\GameFolderLock.cs" Link="LevelTimes\GameFolderLock.cs" />
+    <Compile Include="..\..\Tools\LevelTimes\KeptScripts.cs" Link="LevelTimes\KeptScripts.cs" />
+    <Compile Include="..\..\Tools\LevelTimes\ResultFile.cs" Link="LevelTimes\ResultFile.cs" />
+    <Compile Include="..\..\Tools\LevelTimes\ScriptCopies.cs" Link="LevelTimes\ScriptCopies.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Include="..\Shared\FaceTextures.cs" Link="Shared\FaceTextures.cs" />
     <Compile Include="..\Shared\InMemoryWad.cs" Link="Shared\InMemoryWad.cs" />

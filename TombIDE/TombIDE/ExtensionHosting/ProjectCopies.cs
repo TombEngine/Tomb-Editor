@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using TombIDE.Core.LevelManager;
+using TombIDE.Core.Projects;
+using TombIDE.Core.Sessions;
+using TombIDE.Extensions;
+using TombIDE.Presentation.Shell;
+using ProjectLevel = TombIDE.Extensions.ProjectLevel;
+
+namespace TombIDE.ExtensionHosting;
+
+/// <summary>
+/// Makes the copies of the open projects that extensions get.
+/// </summary>
+internal static class ProjectCopies
+{
+	/// <summary>
+	/// Finds an open project. It is called on the UI thread.
+	/// </summary>
+	/// <param name="shell">Holds the open projects.</param>
+	/// <param name="id">The id that the extension has.</param>
+	/// <returns>The project, or <see langword="null"/> when it is not open any more.</returns>
+	public static ProjectSessionViewModel? Find(this ShellViewModel shell, ProjectId id)
+		=> shell.Sessions.FirstOrDefault(session => session.Session.Id == id.Value);
+
+	/// <summary>
+	/// Copies a project.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <returns>The copy.</returns>
+	public static GameProject Copy(ProjectSession session)
+	{
+		Project project = session.Project;
+
+		return new GameProject
+		{
+			Id = new ProjectId(session.Id),
+			FileName = project.FilePath,
+			Name = project.Name,
+			EngineId = project.Engine.Id,
+			Folder = project.Root,
+			EngineFolder = project.EngineRoot,
+			LevelsFolder = project.LevelsDirectory,
+			ScriptFolder = project.ScriptDirectory
+		};
+	}
+
+	/// <summary>
+	/// Copies the levels of a project and looks for their files.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <returns>The levels, in the order of the list.</returns>
+	public static IReadOnlyList<ProjectLevel> CopyLevels(Project project)
+		=> [.. project.ListLevels().Select(static level => new ProjectLevel
+		{
+			Name = level.Name,
+			Folder = level.Directory,
+			FileName = FindFile(level),
+			IsMissing = !Directory.Exists(level.Directory)
+		})];
+
+	private static string? FindFile(Core.Projects.ProjectLevel level)
+	{
+		try
+		{
+			return LevelFiles.ResolveMain(level);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			// The folder is gone, or it cannot be read.
+			return null;
+		}
+	}
+}

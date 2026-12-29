@@ -1,0 +1,164 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using TombEditor.Extensions;
+using TombLib;
+using TombLib.Extensions;
+using TombLib.Extensions.GameData;
+using TombLib.LevelData;
+using TombLib.Wad;
+
+namespace TombEditor.ExtensionHosting;
+
+/// <summary>
+/// Copies what a level holds into the records of the extensions.
+/// </summary>
+/// <param name="ids">Numbers the rooms and the objects.</param>
+public sealed class LevelReader(LevelIds ids)
+{
+    /// <summary>
+    /// Reads a level, on the UI thread.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="hasUnsavedChanges">Whether it has changes that were not saved.</param>
+    /// <param name="revision">The revision of the level.</param>
+    /// <returns>The copy.</returns>
+    public LevelContent Read(Level level, bool hasUnsavedChanges, long revision) => new()
+    {
+        FileName = level.Settings.LevelFilePath is { Length: > 0 } file ? file : null,
+        Engine = EngineCatalog.GetName(level.Settings.GameVersion),
+        HasUnsavedChanges = hasUnsavedChanges,
+        Revision = revision,
+        Rooms = [.. level.Rooms.Index().Where(static room => room.Item is not null).Select(room => ReadRoom(room.Item, room.Index))],
+        Objects = [.. level.ExistingRooms.SelectMany(static room => room.AnyObjects).Select(instance => ReadObject(level.Settings, instance))],
+        Files = [.. ReadFiles(level.Settings)]
+    };
+
+    /// <summary>
+    /// Gets the sectors of a rectangle.
+    /// </summary>
+    /// <param name="area">The rectangle, whose corners both count.</param>
+    /// <returns>The sectors.</returns>
+    public static SectorArea GetArea(RectangleInt2 area)
+        => new(area.X0, area.Y0, area.Width + 1, area.Height + 1);
+
+    private static IEnumerable<LevelFile> ReadFiles(LevelSettings settings)
+    {
+        IEnumerable<LevelFile> textures = settings.Textures.Where(static texture => !string.IsNullOrEmpty(texture.Path))
+            .Select(texture => new LevelFile(LevelFileKind.Texture, settings.MakeAbsolute(texture.Path))
+            {
+                Problem = texture.LoadException?.Message,
+                Width = texture.IsAvailable ? texture.Image.Width : null,
+                Height = texture.IsAvailable ? texture.Image.Height : null
+            });
+
+        (LevelFileKind Kind, string? Path, string? Problem)[] files =
+        [
+            .. settings.Wads.Select(static wad => (LevelFileKind.Wad, wad.Path, wad.LoadException?.Message)),
+            .. settings.SoundCatalogs.Select(static catalog => (LevelFileKind.SoundCatalog, catalog.Path, catalog.LoadException?.Message)),
+            .. settings.ImportedGeometries.Select(static geometry => (LevelFileKind.ImportedGeometry, geometry.Info.Path, geometry.LoadException?.Message)),
+            (LevelFileKind.Font, settings.FontTextureFilePath, null),
+            (LevelFileKind.Sky, settings.SkyTextureFilePath, null),
+            (LevelFileKind.ExtraSprites, settings.Tr5ExtraSpritesFilePath, null)
+        ];
+
+        return textures.Concat(files.Where(static file => !string.IsNullOrEmpty(file.Path)).Select(file => new LevelFile(file.Kind, settings.MakeAbsolute(file.Path)) { Problem = file.Problem }));
+    }
+
+    /// <summary>
+    /// Gets the kind of an object.
+    /// </summary>
+    /// <param name="instance">The object.</param>
+    /// <returns>The kind, <see cref="LevelObjectKind.Other"/> for one that has no name there.</returns>
+    public static LevelObjectKind GetKind(ObjectInstance instance) => instance switch
+    {
+        MoveableInstance => LevelObjectKind.Moveable,
+        StaticInstance => LevelObjectKind.Static,
+        ImportedGeometryInstance => LevelObjectKind.ImportedGeometry,
+        SpriteInstance => LevelObjectKind.Sprite,
+        LightInstance => LevelObjectKind.Light,
+        CameraInstance => LevelObjectKind.Camera,
+        FlybyCameraInstance => LevelObjectKind.FlybyCamera,
+        SinkInstance => LevelObjectKind.Sink,
+        SoundSourceInstance => LevelObjectKind.SoundSource,
+        VolumeInstance => LevelObjectKind.Volume,
+        MemoInstance => LevelObjectKind.Memo,
+        GhostBlockInstance => LevelObjectKind.GhostBlock,
+        TriggerInstance => LevelObjectKind.Trigger,
+        PortalInstance => LevelObjectKind.Portal,
+        _ => LevelObjectKind.Other
+    };
+
+    /// <summary>
+    /// Gets the slot that an object shows.
+    /// </summary>
+    /// <param name="instance">The object.</param>
+    /// <returns>The slot, or <see langword="null"/> for an object without one.</returns>
+    public static WadSlot? GetSlot(ObjectInstance instance) => instance switch
+    {
+        MoveableInstance moveable => WadSlots.GetSlot(moveable.WadObjectId),
+        StaticInstance wadStatic => WadSlots.GetSlot(wadStatic.WadObjectId),
+        SpriteInstance { Sequence: >= 0 } sprite => WadSlots.GetSlot(new WadSpriteSequenceId((uint)sprite.Sequence)),
+        _ => null
+    };
+
+    private static string? GetType(ObjectInstance instance) => instance switch
+    {
+        TriggerInstance trigger => trigger.TriggerType.ToString(),
+        LightInstance light => light.Type.ToString(),
+        VolumeInstance volume => volume.Shape().ToString(),
+        _ => null
+    };
+
+    private LevelRoom ReadRoom(Room room, int number) => new()
+    {
+        Id = ids.GetId(room),
+        Number = number,
+        Name = room.Name,
+        Position = room.WorldPos,
+        Width = room.NumXSectors,
+        Length = room.NumZSectors,
+        Tags = [.. room.Properties.Tags],
+        IsLocked = room.Properties.Locked,
+        Settings = RoomSettingValues.Read(room.Properties, room.Level.Settings.Engine.Rooms),
+        FlipMap = room.Alternated ? room.AlternateGroup : null,
+        FlipRoom = GetRoom(room.AlternateOpposite),
+        IsFlipped = room.IsAlternate
+    };
+
+    private LevelObject ReadObject(LevelSettings settings, ObjectInstance instance)
+    {
+        var trigger = instance as TriggerInstance;
+
+        return new LevelObject
+        {
+            Id = ids.GetId(instance),
+            Kind = GetKind(instance),
+            Room = ids.GetId(instance.Room),
+            Description = instance.ToShortString(),
+            Position = (instance as PositionBasedObjectInstance)?.WorldPosition,
+            Area = instance is SectorBasedObjectInstance sectors ? GetArea(sectors.Area) : null,
+            RotationY = (instance as IRotateableY)?.RotationY,
+            RotationX = (instance as IRotateableYX)?.RotationX,
+            Roll = (instance as IRotateableYXRoll)?.Roll,
+            Scale = (instance as IScaleable)?.Scale,
+            Size = (instance as ISizeable)?.Size,
+            Color = (instance as IColorable)?.Color,
+            Slot = GetSlot(instance),
+            GeometryFile = instance is ImportedGeometryInstance { Model.Info.Path: { Length: > 0 } path } ? settings.MakeAbsolute(path) : null,
+            Ocb = (instance as ItemInstance)?.Ocb,
+            LuaName = instance is IHasLuaName { LuaName: { Length: > 0 } name } ? name : null,
+            ScriptId = (instance as IHasScriptID)?.ScriptId,
+            Type = GetType(instance),
+            Text = (instance as MemoInstance)?.Text,
+            Sound = instance is SoundSourceInstance { SoundId: >= 0 } source ? source.SoundId : null,
+            TargetObject = trigger?.Target is ObjectInstance target ? ids.GetId(target) : null,
+            TargetRoom = GetRoom((instance as PortalInstance)?.AdjoiningRoom ?? trigger?.Target as Room),
+            Trigger = trigger is null ? null : TriggerValues.Read(trigger, settings.Engine.Triggers, ids),
+            Portal = instance is PortalInstance portal ? PortalValues.Read(portal) : null
+        };
+    }
+
+    private RoomId? GetRoom(Room? room)
+        => room is null ? null : ids.GetId(room);
+}

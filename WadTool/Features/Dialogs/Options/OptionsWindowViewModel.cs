@@ -9,6 +9,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using TombLib.Theming.Wpf;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Controls.FileTypes;
 using TombLib.WPF.Controls.Rendering;
@@ -46,6 +47,9 @@ namespace WadTool.Features.Dialogs.Options
         /// <summary>The page of the "File types" tab: the program that opens each file type of the suite, and the action that gives them to this copy at once.</summary>
         public FileTypesViewModel FileTypes { get; }
 
+        /// <summary>The page of the "Extensions" tab, or <see langword="null"/> for none; Apply and OK store its switches and options.</summary>
+        public ExtensionsViewModel? Extensions { get; }
+
         [ObservableProperty] private OptionTab? _selectedTab;
         [ObservableProperty] private string _searchText = string.Empty;
 
@@ -54,7 +58,8 @@ namespace WadTool.Features.Dialogs.Options
             IColorPickerService? colorPickerService = null,
             ILocalizationService? localizationService = null,
             AppThemeService? themes = null,
-            IFileTypesService? fileTypes = null)
+            IFileTypesService? fileTypes = null,
+            ExtensionsViewModel? extensions = null)
         {
             _config = settings.Configuration;
             _settings = settings;
@@ -65,6 +70,9 @@ namespace WadTool.Features.Dialogs.Options
             // WithKeysFor scopes the service it is called on, so the picker gets a service of its own.
             ThemePicker = new ThemePickerViewModel(ServiceLocator.ResolveService(themes), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
             FileTypes = new FileTypesViewModel(fileTypes ?? new SuiteFileTypesService(), ServiceLocator.GetService<ILocalizationService>() ?? new LocalizationService());
+
+            Extensions = extensions;
+            Extensions?.Options.Show(_settings.Store.Current.ExtensionOptions);
 
             BuildSchema();
             ReadConfigIntoItems(_config);
@@ -120,6 +128,9 @@ namespace WadTool.Features.Dialogs.Options
 
             if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.ThemePicker))
                 ThemePicker.SelectDefault();
+
+            if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.Extensions))
+                Extensions?.Options.Show(new WadToolSettings().ExtensionOptions);
         }
 
         private async Task WriteAsync()
@@ -127,6 +138,19 @@ namespace WadTool.Features.Dialogs.Options
             await ThemePicker.CommitAsync();
 
             WriteConfigFromItems();
+            WriteExtensions();
+        }
+
+        private void WriteExtensions()
+        {
+            if (Extensions is null)
+                return;
+
+            _settings.Store.Update(current => current with
+            {
+                ExtensionsTurnedOn = Extensions.GetTurnedOn(current.ExtensionsTurnedOn),
+                ExtensionOptions = Extensions.Options.Collect(current.ExtensionOptions)
+            });
         }
 
         // Reflection get / set.
@@ -137,10 +161,10 @@ namespace WadTool.Features.Dialogs.Options
         private void SetOption(string name, object? value)
             => _config.GetType().GetProperty(name)?.SetValue(_config, value);
 
-        // The picker keeps its own state and stores through the theme service, and the page of the file types acts on the registry of the user when its button is pressed, so the
-        // reflection pass leaves their rows alone.
+        // The picker keeps its own state and stores through the theme service, the page of the file types acts on the registry of the user when its button is pressed, and the page of the
+        // extensions has settings without a counterpart in the configuration, so the reflection pass leaves their rows alone.
         private static bool IsConfigless(OptionItem item)
-            => item.Kind is OptionKind.ThemePicker or OptionKind.FileTypes;
+            => item.Kind is OptionKind.ThemePicker or OptionKind.FileTypes or OptionKind.Extensions;
 
         private IEnumerable<OptionItem> ConfigItems(OptionTab? onlyTab = null)
             => (onlyTab?.AllItems ?? Tabs.SelectMany(t => t.AllItems)).Where(item => !IsConfigless(item));
@@ -326,6 +350,13 @@ namespace WadTool.Features.Dialogs.Options
                 Group(_localizationService["Group_FileTypes"],
                     FileTypesRow(_localizationService["Opt_FileTypes"], FileTypes))));
 
+            if (Extensions is not null)
+            {
+                Tabs.Add(Tab(_localizationService["Tab_Extensions"],
+                    Group(string.Empty,
+                        ExtensionsRow(_localizationService["Opt_Extensions"], Extensions))));
+            }
+
             // Only keep options that actually exist on the configuration so reflection
             // read / write stays correct.
             foreach (var tab in Tabs)
@@ -360,6 +391,10 @@ namespace WadTool.Features.Dialogs.Options
 
         private static OptionItem FileTypesRow(string label, FileTypesViewModel fileTypes)
             => new() { Kind = OptionKind.FileTypes, Label = label, FileTypes = fileTypes };
+
+        // The page does not show the label, but the search reads it.
+        private static OptionItem ExtensionsRow(string label, ExtensionsViewModel extensions)
+            => new() { Kind = OptionKind.Extensions, Label = extensions.GetSearchText(label), Extensions = extensions };
 
         private static OptionItem Color(string label, string cfg)
             => new() { Kind = OptionKind.Color, Label = label, ConfigName = cfg };

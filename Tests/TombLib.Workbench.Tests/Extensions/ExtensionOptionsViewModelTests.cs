@@ -1,0 +1,116 @@
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
+using TombLib.Workbench.Wpf.Extensions;
+
+namespace TombLib.Workbench.Tests.Extensions;
+
+/// <summary>
+/// The options of the extensions on their page: one group for each extension, and the values that the rows show and store.
+/// </summary>
+[TestClass]
+public sealed class ExtensionOptionsViewModelTests
+{
+    [TestMethod]
+    public void EachExtensionWithOptionsHasAGroup_WhoseRowsShowAndStoreTheValues()
+    {
+        var options = new ExtensionOptionsViewModel(
+        [
+            Extension("A"),
+            Extension("B",
+                new SwitchOption("switch", "Switch"),
+                new NumberOption("number", "Number", Default: 5, Minimum: 1, Maximum: 9) { Unit = "seconds" },
+                new TextOption("text", "Text", "Default"),
+                new ChoiceOption("choice", "Choice", "a", [new("a", "First"), new("b", "Second")]))
+        ]);
+
+        ExtensionOptionGroup group = options.Groups.Single();
+        var isOn = (SwitchOptionRow)group.Rows[0];
+        var number = (NumberOptionRow)group.Rows[1];
+        var text = (TextOptionRow)group.Rows[2];
+        var choice = (ChoiceOptionRow)group.Rows[3];
+
+        options.Show(new Dictionary<string, string> { ["Test.B/number"] = "7" });
+
+        Assert.AreEqual("B", group.Extension.Manifest.Name);
+        Assert.AreEqual((false, 7.0, "Default", "First"), (isOn.IsOn, number.Number, text.Text, choice.Selected.Title));
+
+        isOn.IsOn = true;
+        number.Number = 5.0;
+        choice.Selected = choice.Choices[1];
+
+        CollectionAssert.AreEquivalent(
+            new Dictionary<string, string> { ["Test.B/switch"] = "True", ["Test.B/choice"] = "b", ["Test.Other/text"] = "Kept" },
+            options.Collect(new Dictionary<string, string> { ["Test.B/number"] = "7", ["Test.Other/text"] = "Kept" }).ToDictionary());
+
+        options.Show(new Dictionary<string, string>());
+
+        Assert.AreEqual("First", choice.Selected.Title, "Without stored values the rows show the defaults.");
+    }
+
+    [TestMethod]
+    public void AnOptionIsGrayWhileItsSwitchIsOff_OrGrayItself()
+    {
+        var afterSave = new SwitchOption("afterSave", "Export after each save");
+        var compress = new SwitchOption("compress", "Compress the files", Default: true) { EnabledBy = afterSave };
+        var form = new ExtensionOptionForm([afterSave, compress, new NumberOption("level", "Level", 5, 1, 9) { EnabledBy = compress }]);
+        var heard = new List<bool>();
+
+        form.Rows[2].PropertyChanged += (sender, e) =>
+        {
+            if (e.PropertyName == nameof(ExtensionOptionRow.IsEnabled))
+                heard.Add(((ExtensionOptionRow)sender!).IsEnabled);
+        };
+
+        CollectionAssert.AreEqual(new[] { true, false, false }, form.Rows.Select(static row => row.IsEnabled).ToArray());
+
+        ((SwitchOptionRow)form.Rows[0]).IsOn = true;
+        CollectionAssert.AreEqual(new[] { true, true, true }, form.Rows.Select(static row => row.IsEnabled).ToArray());
+
+        ((SwitchOptionRow)form.Rows[1]).IsOn = false;
+        CollectionAssert.AreEqual(new[] { true, false }, heard, "The view hears of the switch of the switch too.");
+        Assert.AreEqual(5.0, form.Rows[2].Value, "A gray option keeps its value.");
+    }
+
+    [TestMethod]
+    public void TheOptionsOfASectionAreTogether_WhereItsFirstOneIs()
+    {
+        var form = new ExtensionOptionForm(
+        [
+            new TextOption("a", "A"),
+            new TextOption("b", "B") { Section = new("Advanced") },
+            new TextOption("c", "C"),
+            new TextOption("d", "D"),
+            new TextOption("e", "E") { Section = new("Advanced") },
+            new TextOption("f", "F") { Section = new("Files") { IsFolded = false } }
+        ]);
+
+        CollectionAssert.AreEqual(
+            new[] { (string.Empty, "A", true), ("Advanced", "BE", false), (string.Empty, "CD", true), ("Files", "F", true) },
+            form.Sections.Select(static section => (section.Title, string.Concat(section.Rows.Select(static row => row.Title)), section.IsOpen)).ToArray());
+    }
+
+    [TestMethod]
+    public void RadioButtonsAndAList_AreTheSameValue()
+    {
+        var choice = new ChoiceOption("existing", "When the file exists", "ask", [new("ask", "Ask"), new("keep", "Keep it"), new("replace", "Replace it")]) { Style = ChoiceStyle.Buttons };
+        var row = (ChoiceButtonsRow)ExtensionOptionRow.Create(choice);
+        var heard = new HashSet<ChoiceButton>();
+
+        foreach (ChoiceButton button in row.Buttons)
+            button.PropertyChanged += (sender, _) => heard.Add((ChoiceButton)sender!);
+
+        row.Value = "replace";
+        CollectionAssert.AreEqual(new[] { false, false, true }, row.Buttons.Select(static button => button.IsSelected).ToArray());
+        CollectionAssert.IsSubsetOf(new[] { row.Buttons[0], row.Buttons[2] }, heard.ToArray());
+
+        // A radio button that loses its mark tells that before the other one gets it.
+        row.Buttons[2].IsSelected = false;
+        Assert.AreEqual("replace", row.Value);
+
+        row.Buttons[1].IsSelected = true;
+        Assert.AreEqual("keep", row.Value);
+    }
+
+    private static RunningExtension Extension(string name, params ExtensionOption[] options)
+        => new(new("Test." + name, name, "1.0", "Someone", string.Empty, name + ".dll"), string.Empty, [], options);
+}

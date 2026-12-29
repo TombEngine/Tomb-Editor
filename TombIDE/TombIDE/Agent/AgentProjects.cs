@@ -1,7 +1,5 @@
-using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.Commands;
 using System;
-using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -10,7 +8,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core;
 using TombIDE.Core.Projects;
-using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 
 namespace TombIDE.Agent;
@@ -74,42 +71,9 @@ internal static class AgentProjects
 	{
 		ProjectSessionViewModel session = Find(shell, project);
 
-		await WhenStartedAsync(session, cancellationToken).ConfigureAwait(true);
+		await session.WhenStartedAsync(cancellationToken).ConfigureAwait(true);
 
 		return session.IsClosing ? throw new CommandUnavailableException($"The project '{session.Name}' closed while it opened.") : session;
-	}
-
-	/// <summary>
-	/// Waits until a session has started: its files are made and its studio runs.
-	/// </summary>
-	/// <param name="session">The session.</param>
-	/// <param name="cancellationToken">A token that cancels the wait.</param>
-	/// <returns>A task that ends when the session is no longer starting.</returns>
-	public static async Task WhenStartedAsync(ProjectSessionViewModel session, CancellationToken cancellationToken)
-	{
-		if (!session.IsStarting)
-			return;
-
-		var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-		void OnPropertyChanged(object? sender, PropertyChangedEventArgs e)
-		{
-			if (e.PropertyName == nameof(ProjectSessionViewModel.IsStarting) && !session.IsStarting)
-				_ = started.TrySetResult();
-		}
-
-		session.PropertyChanged += OnPropertyChanged;
-
-		try
-		{
-			// The start may have ended between the first check and the subscription.
-			if (session.IsStarting)
-				await started.Task.WaitAsync(cancellationToken).ConfigureAwait(true);
-		}
-		finally
-		{
-			session.PropertyChanged -= OnPropertyChanged;
-		}
 	}
 
 	/// <summary>
@@ -120,23 +84,13 @@ internal static class AgentProjects
 	/// <exception cref="CommandUnavailableException">The project is busy.</exception>
 	public static void RequireIdle(ProjectSessionViewModel session, bool allowWhileBuilding = false)
 	{
-		if (!session.CanLeaveCurrentPage)
+		SessionWorkKind work = session.GetWork();
+
+		if (work == SessionWorkKind.Operation)
 			throw new CommandUnavailableException($"The project '{session.Name}' is busy with an operation ('{session.BusyTitle}'). Wait for it to end, then try again.");
 
-		if (!allowWhileBuilding && IsBuilding(session))
+		if (!allowWhileBuilding && work == SessionWorkKind.LevelBuild)
 			throw new CommandUnavailableException($"The levels of '{session.Name}' are being built. Wait for the build to end (levels.build answers when it ends), then try again.");
-	}
-
-	/// <summary>
-	/// Tells whether the levels of a project are being built now.
-	/// </summary>
-	/// <param name="session">The project.</param>
-	/// <returns><see langword="true"/> while a build runs or waits.</returns>
-	public static bool IsBuilding(ProjectSessionViewModel session)
-	{
-		BuildRunningRequest request = session.Messenger.Send(new BuildRunningRequest(session.Session));
-
-		return request.HasReceivedResponse && request.Response;
 	}
 
 	/// <summary>

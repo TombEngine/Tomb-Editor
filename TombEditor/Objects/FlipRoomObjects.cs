@@ -20,7 +20,13 @@ internal static class FlipRoomObjects
     /// <param name="room">The room.</param>
     /// <param name="instance">The object, or a group.</param>
     public static bool Takes(Room room, ObjectInstance instance)
-        => !room.IsAlternate || !(instance is ObjectGroup group ? group.Any(IsMoveable) : IsMoveable(instance));
+        => Takes(room.IsAlternate, instance);
+
+    /// <summary>Gets whether a room that is or becomes a flip room takes an object, or every object of a group.</summary>
+    /// <param name="isFlipRoom">Whether the room is a flip room.</param>
+    /// <param name="instance">The object, or a group.</param>
+    public static bool Takes(bool isFlipRoom, ObjectInstance instance)
+        => !isFlipRoom || !(instance is ObjectGroup group ? group.Any(IsMoveable) : IsMoveable(instance));
 
     /// <summary>Refuses an object that the room does not take.</summary>
     /// <param name="room">The room.</param>

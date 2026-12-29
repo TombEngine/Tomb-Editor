@@ -235,7 +235,8 @@ internal partial class ToolboxViewModel : ObservableObject
         {
             Tool = tool ?? current.Tool,
             TextureUVFixer = uvFixer ?? current.TextureUVFixer,
-            GridSize = current.GridSize
+            GridSize = current.GridSize,
+            ExtensionTool = tool is null ? current.ExtensionTool : null
         };
     }
 
@@ -255,7 +256,7 @@ internal partial class ToolboxViewModel : ObservableObject
     {
         var tool = _modes.Tool;
 
-        IsSelectionChecked = tool.Tool == EditorToolType.Selection;
+        IsSelectionChecked = tool is { Tool: EditorToolType.Selection, ExtensionTool: null };
         IsObjectSelectionChecked = tool.Tool == EditorToolType.ObjectSelection;
         IsObjectDeselectionChecked = tool.Tool == EditorToolType.ObjectDeselection;
         IsBrushChecked = tool.Tool == EditorToolType.Brush;

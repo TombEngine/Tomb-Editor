@@ -14,11 +14,15 @@
   <ItemGroup>
     <ProjectReference Include="..\TombIDE.Core\TombIDE.Core.csproj" />
     <ProjectReference Include="..\TombIDE.Presentation\TombIDE.Presentation.csproj" />
+    <!-- What extensions can use in TombIDE alone; the library with what every program gives them, and what runs them, come with the hosting library. -->
+    <ProjectReference Include="..\TombIDE.Extensions\TombIDE.Extensions.csproj" />
     <!-- The Scripting Studio and its hosting contract: the studio of each session is hosted in the Script mode. -->
     <ProjectReference Include="..\TombIDE.ScriptingStudio\TombIDE.ScriptingStudio.csproj" />
     <ProjectReference Include="..\TombIDE.ScriptingStudio.Hosting\TombIDE.ScriptingStudio.Hosting.csproj" />
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib\TombLib.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Extensions.GameData\TombLib.Extensions.GameData.csproj" />
+    <ProjectReference Include="..\..\TombLib\TombLib.Extensions.Hosting\TombLib.Extensions.Hosting.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Scripting\TombLib.Scripting.csproj" />
     <ProjectReference Include="..\..\TombLib\TombLib.Theming.Wpf\TombLib.Theming.Wpf.csproj" />

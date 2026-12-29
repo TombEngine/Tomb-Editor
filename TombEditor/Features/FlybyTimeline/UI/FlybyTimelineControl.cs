@@ -116,6 +116,17 @@ public partial class FlybyTimelineControl : Control
     public event Action? SelectAllRequested;
     public event Action<int, int>? MarkerReordered;
 
+    /// <summary>
+    /// Gets the time of the dragged camera as the ruler shows it, or <see langword="null"/> while no camera is dragged.
+    /// </summary>
+    /// <remarks>
+    /// This is the time that the camera has, not the one below the pointer: the drag changes the speed of the camera before it, which goes in steps.
+    /// </remarks>
+    internal string? DragTime
+        => _interactionMode == InteractionMode.MarkerDrag && _isDragging && IsMouseCaptured && _dragIndex >= 0 && _dragIndex < _markers.Count
+            ? FlybySequenceHelper.FormatRulerLabel(TimelineToRulerTime(_markers[_dragIndex].TimeSeconds))
+            : null;
+
     static FlybyTimelineControl()
     {
         DefaultStyleKeyProperty.OverrideMetadata(

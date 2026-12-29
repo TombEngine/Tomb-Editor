@@ -242,6 +242,9 @@ internal sealed class ObjectRenderer : IDisposable
         _statics.Clear();
         _moveables.Clear();
         _imported.Clear();
+
+        // The atlas knows its level. The next frame brings its own.
+        _atlas = null;
     }
 
     private static Vector4 ObjectTint(Vector3 color, EngineSpec engine, bool vertexColors, bool imported = false)
@@ -422,7 +425,7 @@ internal sealed class ObjectRenderer : IDisposable
                             if (mv == null) continue;
 
                             var mesh = GetMoveable(mv, level.Settings);
-                            var model = mi.ObjectMatrix;
+                            var model = mi.GameObjectMatrix;
 
                             if (!IsVisible(mesh.Bounds, model))
                                 continue;

@@ -100,8 +100,9 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
 - **The classic and the TombEngine compiler** share only what is truly the same, one piece at a time, with the compiled
   output goldens byte for byte unchanged; each real difference is a named point of a small rules object (as
   `PathfindingRules` is for the pathfinding). How both read the floor and ceiling of a sector (`RoomSectorShape`, with
-  `SectorShapeRules`, and the step half of a diagonal step in `StepHalfShape`) is in `LevelData/Compilers/Collision/`,
-  with no renderer, drawing or logging code; the floor data words and the collision planes each engine writes from it
+  `SectorShapeRules`) is in `LevelData/SectorCollision/` of `TombLib.Data`, where the analysis code can read it too, and
+  the step half of a diagonal step (`StepHalfShape`) is in `LevelData/Compilers/Collision/`, both with no renderer,
+  drawing or logging code; the floor data words and the collision planes each engine writes from it
   stay in its compiler. Which faces of a room's own geometry
   they write and how their corners become merged vertices (`RoomGeometryFaces`, `RoomVertexMerger`, with
   `RoomGeometryRules`) is in `LevelData/Compilers/Geometry/`, under the same rules; the polygons stay in each compiler.
@@ -143,6 +144,11 @@ no Windows-only assembly but NAudio.Flac (FLAC samples).
   `SkiaImageDecoder` in `TombLib`, which adds itself to `ImageDecoders` with a module initializer when code of the
   `TombLib` assembly first runs. The applications use `TombLib` from the start of `Main`; a program or test that uses
   `TombLib.Data` alone, or `TombLib.Data` with `TombLib.Compilers`, reads neither format unless it adds that decoder.
+- **Data of extensions.** `IO/ExtensionParts` reads and writes the one section that extensions have in a level (`TeExtensionData`) and in a wad (`W2ExtensionData`). It is the last chunk of the file and is only written
+  when there is data, never for rooms or objects in the clipboard. It holds one `ExtensionPart` chunk for each extension: the id and the name as UTF-8 with their lengths, the version, the bytes with their length, and the numbers of the
+  rooms and of the objects that the bytes name, each list with its count (-1 is one that is gone; a wad has two empty lists); all numbers are LEB128. The numbers are those that rooms and objects have in the rest of the
+  file, and are the only bytes of a part that a save can change. New values go behind these, and new kinds of chunks beside them: what a version does not know or cannot read is kept and written back as it was, and does not make the file read-only. A file that was
+  cut off in the section opens with all that came before it, marked as damaged.
 - **Image encoding.** `ImageC.SaveToFile` writes the format that the file extension names through `Imaging/ImageEncoders`.
   PNG and 24-bit BMP are written in managed code; `SkiaJpegEncoder` in `TombLib` writes JPEG and adds itself the way the
   decoder does. The names of other image formats, such as GIF, TGA and DDS, are refused with an error; a name of no known

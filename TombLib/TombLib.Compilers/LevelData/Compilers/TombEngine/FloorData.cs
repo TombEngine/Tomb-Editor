@@ -4,6 +4,7 @@ using System.Linq;
 using TombLib.LevelData.Compilers.Collision;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Compilers.Util;
+using TombLib.LevelData.SectorCollision;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.Triggers;
 

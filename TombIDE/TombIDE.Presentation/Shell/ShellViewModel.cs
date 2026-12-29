@@ -51,6 +51,7 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly Localizer _text;
 	private readonly IApplicationHost _host;
 	private readonly IShortcutEditor _shortcuts;
+	private readonly IExtensionsEditor _extensions;
 	private readonly ExternalChangeReview _externalChanges;
 	private readonly ProjectRenameFlow _renameFlow;
 	private readonly ObservableCollection<ProjectSessionViewModel> _sessions = [];
@@ -75,6 +76,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <param name="sidebar">The region of the sidebar.</param>
 	/// <param name="statusBar">The region of the status bar.</param>
 	/// <param name="shortcuts">Opens the table of the keyboard shortcuts.</param>
+	/// <param name="extensions">Opens the dialog of the extensions.</param>
 	/// <param name="externalChanges">Looks for projects that changed on the disk, when the window comes to the front.</param>
 	/// <param name="renameFlow">Renames a project through the Rename Project dialog.</param>
 	/// <param name="startPage">The host of the start pages.</param>
@@ -90,11 +92,13 @@ public sealed class ShellViewModel : ObservableObject
 		SidebarViewModel sidebar,
 		StatusBarViewModel statusBar,
 		IShortcutEditor shortcuts,
+		IExtensionsEditor extensions,
 		ExternalChangeReview externalChanges,
 		ProjectRenameFlow renameFlow,
 		StartPageHostViewModel startPage)
 	{
 		_shortcuts = shortcuts;
+		_extensions = extensions;
 		_externalChanges = externalChanges;
 		_renameFlow = renameFlow;
 
@@ -131,6 +135,7 @@ public sealed class ShellViewModel : ObservableObject
 		OpenProjectFileCommand = new AsyncRelayCommand(OpenProjectFileAsync);
 		NavigateBackCommand = new RelayCommand(GoBack, CanGoBack);
 		ShowShortcutsCommand = new AsyncRelayCommand(ShowShortcutsAsync);
+		ShowExtensionsCommand = new AsyncRelayCommand(() => _extensions.ShowAsync(this));
 		RenameProjectCommand = new AsyncRelayCommand(() => _activeSession is { } active ? RenameProjectAsync(active.ProjectFile) : Task.CompletedTask, () => CanRunProjectActions() && _activeSession is { CanLeaveCurrentPage: true });
 		UpdateEngineCommand = new RelayCommand(() => _ = _activeSession?.NavigateTo(ShellPageIds.UpdateEngine), () => CanRunProjectActions() && _activeSession is { CanLeaveCurrentPage: true } && _activeSession.Session.Project.Engine.Update is not null);
 		NavigateForwardCommand = new RelayCommand(() => _ = _activeSession?.GoForward(), () => _activeSession is { Navigation.CanGoForward: true, CanLeaveCurrentPage: true });
@@ -143,7 +148,7 @@ public sealed class ShellViewModel : ObservableObject
 		startPage.PropertyChanged += (_, _) => OnActiveNavigationChanged(this, EventArgs.Empty);
 
 		foreach (string commandId in ShellPageCommands.Ids)
-			_pageCommands[commandId] = new PageCommandRelay(() => ResolvePageCommand(commandId));
+			_pageCommands[commandId] = new PageCommandRelay(commandId, () => FindPageOf(commandId));
 
 		Commands = new ShellCommandCatalog(this, text);
 	}
@@ -256,6 +261,9 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>Shows the list of keyboard shortcuts, where the user changes them.</summary>
 	public IAsyncRelayCommand ShowShortcutsCommand { get; }
+
+	/// <summary>Shows the extensions of TombIDE, where the user turns them on.</summary>
+	public IAsyncRelayCommand ShowExtensionsCommand { get; }
 
 	/// <summary>Goes back in the navigation history of the project in front. It cannot run without a place to go back to.</summary>
 	public IRelayCommand NavigateBackCommand { get; }
@@ -498,12 +506,26 @@ public sealed class ShellViewModel : ObservableObject
 	/// turn, and the first that cancels keeps the IDE open (the projects that closed before stay closed).
 	/// </summary>
 	/// <returns><see langword="true"/> when no project is open any more and the IDE can exit.</returns>
-	public async Task<bool> CloseAllAsync()
+	public Task<bool> CloseAllAsync()
+		=> CloseAllAsync(isEnd: false);
+
+	/// <summary>
+	/// Does the same as <see cref="CloseAllAsync()"/> for a caller that ends the IDE whenever it succeeds, so <see cref="IsEnding"/> stays set.
+	/// </summary>
+	/// <returns><see langword="true"/> when no project is open any more and the IDE ends.</returns>
+	public Task<bool> CloseAllToEndAsync()
+		=> CloseAllAsync(isEnd: true);
+
+	private async Task<bool> CloseAllAsync(bool isEnd)
 	{
 		ProjectSessionViewModel[] open = [.. _sessions];
 
 		if (open.Length == 0)
+		{
+			IsEnding |= isEnd;
+
 			return true;
+		}
 
 		if (open.Length > 1 || open.Any(static session => session.HasUnsavedWork))
 		{
@@ -524,6 +546,9 @@ public sealed class ShellViewModel : ObservableObject
 					return false;
 			}
 
+			// Set here and not by the caller: what waits for the thread, such as a notice that a project closed, can run before the caller goes on.
+			IsEnding |= isEnd;
+
 			return true;
 		}
 		finally
@@ -539,6 +564,11 @@ public sealed class ShellViewModel : ObservableObject
 	public bool IsClosingAll { get; private set; }
 
 	/// <summary>
+	/// Gets a value indicating whether every project has closed for the IDE to end, which nothing holds up any more: a project that opened now would end without its question.
+	/// </summary>
+	public bool IsEnding { get; private set; }
+
+	/// <summary>
 	/// Restarts the IDE: every project is closed (the review, and the question of every studio), and when they all close the application ends and a new process starts, with the
 	/// project that the user names, or with the start pages.
 	/// </summary>
@@ -546,7 +576,7 @@ public sealed class ShellViewModel : ObservableObject
 	/// <returns><see langword="true"/> when the restart is under way; <see langword="false"/> when the user canceled.</returns>
 	public async Task<bool> RestartAsync(string? projectFile = null)
 	{
-		if (!await CloseAllAsync())
+		if (!await CloseAllToEndAsync())
 			return false;
 
 		_host.RequestRelaunch(projectFile);
@@ -656,6 +686,20 @@ public sealed class ShellViewModel : ObservableObject
 			s_logger.Error(exception, "The start of the session of {0} failed.", session.Name);
 		}
 	}
+
+	/// <summary>
+	/// Tells why a project was not opened, for a caller of <see cref="OpenProjectAsync"/> that shows the reason itself.
+	/// </summary>
+	/// <param name="outcome">How opening ended.</param>
+	/// <param name="projectFile">The path of the project file.</param>
+	/// <returns>The reason, in the language of the program.</returns>
+	public string Describe(ShellOpenOutcome outcome, string projectFile) => outcome switch
+	{
+		{ Status: ShellOpenStatus.InvalidFileType } => _text["TombIDE.Shell.Open.InvalidFileType"],
+		{ Status: ShellOpenStatus.Busy } => _text.Format("TombIDE.Shell.Open.Busy", projectFile),
+		{ Result: { } result } => Describe(result),
+		_ => _text.Format("TombIDE.Shell.Open.Failed", projectFile)
+	};
 
 	private string Describe(SessionOpenResult result) => result.Status switch
 	{
@@ -839,12 +883,8 @@ public sealed class ShellViewModel : ObservableObject
 		=> _pageCommands[commandId];
 
 	// The commands of a page that is in front are the page's own; the commands of the Game page run from anywhere, so they ask the Game page of the project in front, which the session keeps.
-	private ICommand? ResolvePageCommand(string commandId)
-	{
-		ShellPageViewModel? page = GameCommandIds.RunsFromAnyPage(commandId) ? _activeSession?.GetPage(ShellPageIds.Game) : _activeSession?.CurrentPage;
-
-		return (page as IPageCommandSource)?.FindCommand(commandId);
-	}
+	private IPageCommandSource? FindPageOf(string commandId)
+		=> (GameCommandIds.RunsFromAnyPage(commandId) ? _activeSession?.GetPage(ShellPageIds.Game) : _activeSession?.CurrentPage) as IPageCommandSource;
 
 	private void OnActiveNavigationChanged(object? sender, EventArgs e)
 	{

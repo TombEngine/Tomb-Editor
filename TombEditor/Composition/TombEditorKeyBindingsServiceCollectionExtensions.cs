@@ -18,7 +18,7 @@ public static class TombEditorKeyBindingsServiceCollectionExtensions
     /// Registers the key bindings of the commands (<see cref="TombEditorKeyContributor"/>), loaded on demand, the shortcut texts (<see cref="ShortcutTexts"/>) and the keys of the split
     /// highlight (<see cref="SplitHighlightKeys"/>).
     /// </summary>
-    /// <param name="services">The service collection, with the command host slice.</param>
+    /// <param name="services">The service collection, with the command host slice and the host of the extensions.</param>
     /// <param name="overridesFile">The full path of the file of the keys that the user changed.</param>
     /// <returns>The service collection.</returns>
     /// <remarks>
@@ -36,7 +36,8 @@ public static class TombEditorKeyBindingsServiceCollectionExtensions
     {
         services.AddSingleton<SharedKeyBindingOverrideStore>(provider => new TombEditorKeyBindingOverrideStore(overridesFile, provider.GetService<ILoggerFactory>()?.CreateLogger("TombEditor.KeyBindings")));
         services.AddWorkbenchKeyBindings(overridesFile, static provider => provider.GetRequiredService<SharedKeyBindingOverrideStore>());
-        services.AddKeyBindingContributor<TombEditorKeyContributor>();
+        services.AddSingleton<TombEditorKeyContributor>();
+        services.AddSingleton<IKeyBindingContributor>(static provider => provider.GetRequiredService<TombEditorKeyContributor>());
         services.AddSingleton<ShortcutTexts>();
         services.AddSingleton<SplitHighlightKeys>();
         services.AddSingleton<TombEditorKeys>();

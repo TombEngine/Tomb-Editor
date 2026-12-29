@@ -21,7 +21,7 @@ namespace WadTool.Settings;
 /// found by the names <c>Window_&lt;key&gt;_Position</c>, <c>_Size</c> and <c>_Maximized</c> that the shared window helper uses, so a new window needs no line here.
 /// </para>
 /// <para>
-/// <see cref="WadToolSettings.RecentFiles"/> has no counterpart in the configuration: <see cref="FromConfiguration"/> leaves it empty and <see cref="ToConfiguration"/> ignores it.
+/// The properties of <see cref="WadToolSettingsChanges.WithoutConfiguration"/> have no counterpart in the configuration: <see cref="FromConfiguration"/> leaves them empty and <see cref="ToConfiguration"/> ignores them.
 /// </para>
 /// </remarks>
 public static class WadToolSettingsMapper

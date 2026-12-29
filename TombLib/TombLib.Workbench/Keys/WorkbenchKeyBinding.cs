@@ -24,6 +24,12 @@ public sealed record WorkbenchKeyBinding(string CommandId, KeyScope Scope, IRead
     public KeyBindingRemappingPolicy RemappingPolicy { get; init; } = KeyBindingRemappingPolicy.Remappable;
 
     /// <summary>
+    /// Gets the rule that tells whether the keys of the command work now, or <see langword="null"/> when they work whenever the command can run. It is asked at each key; a key that does not work
+    /// goes on to the control with the focus. Menus, buttons and other callers run the command whatever the rule says.
+    /// </summary>
+    public Func<bool>? AreKeysAvailable { get; init; }
+
+    /// <summary>
     /// Creates a declaration with the default chords given as strokes, for the usual one-stroke shortcuts.
     /// </summary>
     /// <param name="commandId">The id of the command.</param>

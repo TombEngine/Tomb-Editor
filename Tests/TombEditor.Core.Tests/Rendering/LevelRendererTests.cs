@@ -569,6 +569,39 @@ public sealed class LevelRendererTests
         AssertNoValidationErrors(device);
     }
 
+    [TestMethod]
+    [DataRow(EditorMode.Geometry)]
+    [DataRow(EditorMode.FaceEdit)]
+    [DataRow(EditorMode.Lighting)]
+    [DataRow(EditorMode.ObjectPlacement)]
+    public void ABrushAndHighlightedSectors_AreShownInEveryMode(EditorMode mode)
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        Room room = level.Rooms[0];
+        Vector3 middle = room.WorldPos + new Vector3(3.5f * Level.SectorSizeUnit, 0, 3.5f * Level.SectorSizeUnit);
+        var colors = new SectorColoringInfo(new ColorScheme { ColorFloor = new Vector4(0.2f, 0.4f, 0.6f, 1) });
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        uint plain = Sample(default, null);
+
+        Assert.AreNotEqual(plain, Sample(default, 400.0f));
+        Assert.AreNotEqual(plain, Sample(new RectangleInt2(3, 3, 3, 3), null));
+        Assert.AreEqual(plain, Sample(new RectangleInt2(1, 1, 2, 2), 10.0f));
+        AssertNoValidationErrors(device);
+
+        uint Sample(RectangleInt2 highlight, float? radius)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, highlight, default, colors, false, false, false, false, false, false, false,
+                false, false, false, false, mode, 1.0f / 1024.0f,
+                brush: radius is { } size ? (1, new Vector4(middle, size), new Vector4(Vector3.One, 0.25f), -1) : null);
+            byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            return BitConverter.ToUInt32(pixels, (32 * 65 + 14) * 4) & 0xFFFFFF;
+        }
+    }
+
     private static (Level Level, ArcBallCamera Camera, Matrix4x4 Projection) CreateRedFloor()
     {
         var level = Level.CreateSimpleLevel();
@@ -766,6 +799,39 @@ public sealed class LevelRendererTests
         Check(0.25f, new Vector4(0.75f, 0, 0.25f, 1), 0xBF0040u);
         Check(1.0f, scheme.ColorBox, 0x0000FFu);
         AssertNoValidationErrors(device);
+    }
+
+    [TestMethod]
+    public void AMarkedSector_HasTheColorOfTheMarkOnItsFloorAndInTheGrid()
+    {
+        var (level, camera, projection) = CreateRedFloor();
+        Room room = level.Rooms[0];
+        room.Sectors[3, 3].Flags = SectorFlags.Box;
+        var scheme = new ColorScheme { ColorBox = new Vector4(0, 0, 1, 1) };
+        var colors = new SectorColoringInfo(scheme);
+
+        using var device = CreateDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        using var surface = new OffscreenSurface(device, 65, 65);
+
+        Check(scheme.ColorBox, 0x0000FFu);
+        colors.FindMark = (markedRoom, x, z) => markedRoom == room && (x, z) == (3, 3) ? new Vector4(0, 1, 0, 1) : null;
+        Check(new Vector4(0, 1, 0, 1), 0x00FF00u);
+        colors.FindMark = null;
+        Check(scheme.ColorBox, 0x0000FFu);
+        AssertNoValidationErrors(device);
+
+        void Check(Vector4 expected, uint rgb)
+        {
+            Assert.AreEqual(expected, colors.GetColors(scheme, room, 3, 3, false)!.Single(static tile => tile.Shape == SectorColoringShape.Rectangle).Color);
+
+            renderer.InvalidateSectorColors();
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(65, 65), projection, room,
+                default, default, default, colors, false, false, false, false, false, false, false,
+                false, false, false, false, EditorMode.Geometry, 1.5f / 1024.0f);
+            byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.RenderFrame(commands, scene, [room]));
+            Assert.AreEqual(rgb, BitConverter.ToUInt32(pixels, (32 * 65 + 12) * 4) & 0xFFFFFF);
+        }
     }
 
     [TestMethod]
@@ -2280,7 +2346,8 @@ public sealed class LevelRendererTests
         }
 
         float behind = Red(false);
-        float expected = 0.6f * 255.0f * 0.55f + behind * 0.45f;
+        // The side that is seen has a shade of its own.
+        float expected = 0.83f * 0.6f * 255.0f * 0.55f + behind * 0.45f;
         Assert.AreEqual(expected, Red(true), 3.0f);
         AssertNoValidationErrors(device);
     }

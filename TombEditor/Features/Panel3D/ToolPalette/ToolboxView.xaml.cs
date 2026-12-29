@@ -1,7 +1,10 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using TombEditor.Features.ContextMenus;
@@ -26,8 +29,18 @@ public partial class ToolboxView : UserControl
     /// <summary>Shows the tools of the mode from now on.</summary>
     /// <param name="viewModel">The view model, which the palette ends.</param>
     /// <param name="gridPaintMenu">The menu of the grid paint tool.</param>
-    internal void Attach(ToolboxViewModel viewModel, GridPaintWpfContextMenu gridPaintMenu)
+    /// <param name="extensionTools">The buttons of the tools that extensions have added, which come after the ones of the editor in every mode.</param>
+    internal void Attach(ToolboxViewModel viewModel, GridPaintWpfContextMenu gridPaintMenu, IReadOnlyList<ButtonBase> extensionTools)
     {
+        if (extensionTools.Count > 0)
+            toolPanel.Children.Add(new Separator { Style = (Style)FindResource("ToolSeparator") });
+
+        foreach (ButtonBase button in extensionTools)
+        {
+            button.Style = (Style)FindResource("ToolToggleButton");
+            toolPanel.Children.Add(button);
+        }
+
         _viewModel = viewModel;
         _gridPaintMenuItems = gridPaintMenu;
         DataContext = viewModel;
@@ -66,7 +79,7 @@ public partial class ToolboxView : UserControl
 
         _gridPaintMenu = _gridPaintMenuItems.Create();
         _gridPaintMenu.PlacementTarget = this;
-        _gridPaintMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+        _gridPaintMenu.Placement = PlacementMode.MousePoint;
         _gridPaintMenu.IsOpen = true;
     }
 }

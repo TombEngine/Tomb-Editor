@@ -1,6 +1,8 @@
+using TombIDE.ExtensionHosting;
 using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Views;
+using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Dialogs;
 
 namespace TombIDE.Hosting;
@@ -19,8 +21,12 @@ public static class ShellDialogs
 	{
 		_ = catalog.Locator.Register<CloseProjectsReviewViewModel, CloseProjectsReviewView>(framed: true);
 		_ = catalog.Locator.Register<ShortcutsDialogViewModel, ShortcutsDialogView>(framed: true);
+		_ = catalog.Locator.Register<ExtensionsDialogViewModel, ExtensionsDialogView>(framed: true);
 		_ = catalog.Locator.Register<ProjectRenameDialogViewModel, RenameDialogView>(framed: true);
 		_ = catalog.Locator.Register<LevelRenameDialogViewModel, RenameDialogView>(framed: true);
 		_ = catalog.Locator.Register<LauncherRenameDialogViewModel, RenameDialogView>(framed: true);
+
+		// The dialogs of the extensions, which every program has, bring their own window.
+		_ = catalog.AddExtensionDialogs();
 	}
 }

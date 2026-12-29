@@ -25,7 +25,7 @@ namespace TombEditor.Controls.Panel3D
             public bool IsFloorHorizontalPlane => Face.IsFloor();
             public bool IsCeilingHorizontalPlane => Face.IsCeiling();
             public bool IsVerticalPlane => !IsFloorHorizontalPlane && !IsCeilingHorizontalPlane;
-            public bool BelongsToFloor => IsFloorHorizontalPlane || Face.IsFloorWall();
+            public bool BelongsToFloor => Face.IsOnFloor();
             public bool BelongsToCeiling => IsCeilingHorizontalPlane || Face.IsCeilingWall();
 
             public PickingResultSector(float distance, float verticalCoord, VectorInt2 pos, Room room, SectorFace face)
@@ -86,10 +86,11 @@ namespace TombEditor.Controls.Panel3D
             return picked;
         }
 
-        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false)
+        // Picking a ghost block also chooses which part of it the gizmo moves. A caller that only looks leaves that as it is, and finds no gizmo.
+        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false)
         {
             // The gizmo has the priority because it always drawn on top
-            PickingResult? result = CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
+            PickingResult? result = !onlyLooks && CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
             if (result != null)
                 return result;
 
@@ -126,7 +127,7 @@ namespace TombEditor.Controls.Panel3D
                         }
 
                         float nearest = result?.Distance ?? float.PositiveInfinity;
-                        if (_wadGeometry.TryPick(moveable, settings, instance.ObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter))
+                        if (_wadGeometry.TryPick(moveable, settings, moveableInstance.GameObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter))
                             result = new PickingResultObject(nearest, instance);
                     }
                     else if (instance is StaticInstance staticInstance)
@@ -167,7 +168,7 @@ namespace TombEditor.Controls.Panel3D
                 if (!skipObjects && ShowGhostBlocks)
                     foreach (var ghost in _levelRenderer is null ? [.. room.GhostBlocks] : _levelRenderer.GetGhostBlocks(room))
                     {
-                        if (selectedObject == ghost && ghost.Editable)
+                        if (!onlyLooks && selectedObject == ghost && ghost.Editable)
                         {
                             if (PickGhostBlockHandle(ghost, ray, result?.Distance ?? float.PositiveInfinity) is { } handleDistance)
                                 result = new PickingResultObject(handleDistance, ghost);
@@ -183,7 +184,9 @@ namespace TombEditor.Controls.Panel3D
                             if (hit && (result is null || distance < result.Distance))
                             {
                                 result = new PickingResultObject(distance, ghost);
-                                ghost.SelectedCorner = null;
+
+                                if (!onlyLooks)
+                                    ghost.SelectedCorner = null;
                             }
                         }
                     }
@@ -227,7 +230,7 @@ namespace TombEditor.Controls.Panel3D
 
         private PickingResult? TryPickServiceObject(PositionBasedObjectInstance instance, Level level, Ray ray, PickingResult? result, in BillboardProjection projection)
         {
-            if (instance is VolumeInstance ? !ShowVolumes : !ShowOtherObjects)
+            if (instance is VolumeInstance ? !DrawsVolumes : !ShowOtherObjects)
                 return result;
 
             float distance;

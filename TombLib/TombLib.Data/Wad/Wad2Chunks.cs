@@ -178,5 +178,6 @@ namespace TombLib.Wad
         /**********/public static readonly ChunkId AnimatedTextureSetExtraInfo = ChunkId.FromString("W2AnimatedTextureSetExtra");
         /**************/public static readonly ChunkId AnimatedTextureFrames = ChunkId.FromString("W2Frames");
         /******************/public static readonly ChunkId AnimatedTextureFrame = ChunkId.FromString("W2Frame");
+        public static readonly ChunkId ExtensionData = ChunkId.FromString("W2ExtensionData"); // Only when an extension keeps something in the wad, see ExtensionParts
     }
 }

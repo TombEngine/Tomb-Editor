@@ -34,7 +34,7 @@ public class KeyboardDialogLauncherTests
 
             string? shown = null;
 
-            Show(rig, dialog => shown = dialog.Rows.Single(static row => row.Command.Name == "Undo").HotkeysText);
+            Show(rig, dialog => shown = dialog.Rows.Single(static row => row.Name == "Undo").HotkeysText);
 
             Assert.AreEqual("F9", shown, "The dialog edits the keys of the file, not the picture from the start.");
         });
@@ -53,7 +53,7 @@ public class KeyboardDialogLauncherTests
 
             // A backup tool holds the file without sharing.
             using (new FileStream(rig.KeyFile, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-                Show(rig, dialog => shown = dialog.Rows.Single(static row => row.Command.Name == "Undo").HotkeysText);
+                Show(rig, dialog => shown = dialog.Rows.Single(static row => row.Name == "Undo").HotkeysText);
 
             Assert.AreEqual("F9", shown, "The customized key is still in force, and the dialog shows it.");
             Assert.AreEqual("F9", rig.Keys.GetDisplayText("Undo"));
@@ -162,7 +162,7 @@ public class KeyboardDialogLauncherTests
             return "text";
         });
 
-        UiPump.Await(KeyboardDialogLauncher.ShowAsync(workspace.Get<INotificationService>(), new Mock<IWindowOwner>().Object, rig.Keys, messages.Object, (dialog, _) => show(dialog), localization.Object));
+        UiPump.Await(KeyboardDialogLauncher.ShowAsync(workspace.Get<INotificationService>(), new Mock<IWindowOwner>().Object, rig.Keys, [], messages.Object, (dialog, _) => show(dialog), localization.Object));
     }
 
     private static void WriteUndoKey(string file, string key)
@@ -170,7 +170,8 @@ public class KeyboardDialogLauncherTests
         File.WriteAllText(file, FileText("Undo", key));
     }
 
-    private static string FileText(string command, string key)
+    // The text of a file in which the user gave one command one key.
+    internal static string FileText(string command, string key)
         => FileText((command, key));
 
     private static string FileText(params (string Command, string Key)[] commands)

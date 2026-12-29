@@ -4,7 +4,9 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using TombLib.LevelData.Compilers.TexturePacking;
+using TombLib.LevelData.Compilers.Util;
 using TombLib.Utils;
 using TombLib.Utils.ImageQuantizer;
 using TombLib.Wad;
@@ -154,7 +156,7 @@ namespace TombLib.LevelData.Compilers
         private static byte[] PackTextureMap32To16Bit(byte[] textureData, LevelSettings settings)
         {
             if (settings.Dither16BitTextures && !settings.FastMode)
-                return PackTextureMap32To16BitDithered(textureData, 256);
+                return TextureDithering.ToHighColor(textureData, 256);
             else
                 return PackTextureMap32To16Bit(textureData);
         }
@@ -217,101 +219,12 @@ namespace TombLib.LevelData.Compilers
             return newTextureData;
         }
 
-        private static byte[] PackTextureMap32To16BitDithered(byte[] textureData, int pageSize)
-        {
-            // Stucki dithering matrix, it produces better result than Floyd-Steinberg
-            // with gradients
-            var ditherMatrix = new byte[,]
-            { { 0, 0, 0, 8, 4 },
-              { 2, 4, 8, 4, 2 },
-              { 1, 2, 4, 2, 1 } };
-
-            var seed = new Random(31459);
-            int pixelCount = textureData.Length / 4;
-            var height = pixelCount / pageSize;
-            byte[] newTextureData = new byte[pixelCount * 2];
-
-            for (int i = 0; i < pixelCount; i++)
-            {
-                int r1 = textureData[i * 4 + 2];
-                int g1 = textureData[i * 4 + 1];
-                int b1 = textureData[i * 4 + 0];
-                int r2 = (byte)(r1 >> 3) << 3;
-                int g2 = (byte)(g1 >> 3) << 3;
-                int b2 = (byte)(b1 >> 3) << 3;
-                int rE = r1 - r2;
-                int bE = g1 - g2;
-                int gE = b1 - b2;
-
-                for (int row = 0; row < 3; row++)
-                {
-                    int offsetY = (i / pageSize) + row;
-
-                    for (int col = 0; col < 5; col++)
-                    {
-                        int coefficient = ditherMatrix[row, col];
-                        int offsetX = (i % pageSize) + (col - 4);
-
-                        if (coefficient != 0 && offsetX >= 0 && offsetX < pageSize && offsetY >= 0 && offsetY < height)
-                        {
-                            // Add some noise to coefficient to reduce banding
-                            float finalCoeff = 42 - (seed.Next(0, 15));
-
-                            int offsetIndex = (offsetY * pageSize + offsetX) * 4;
-                            int newR = (int)((rE * coefficient) / finalCoeff);
-                            int newG = (int)((gE * coefficient) / finalCoeff);
-                            int newB = (int)((bE * coefficient) / finalCoeff);
-
-                            byte a = (byte)MathC.Clamp((textureData[offsetIndex + 3]), 0, 255);
-                            byte r = (byte)MathC.Clamp((textureData[offsetIndex + 2] + newR), 0, 255);
-                            byte g = (byte)MathC.Clamp((textureData[offsetIndex + 1] + newG), 0, 255);
-                            byte b = (byte)MathC.Clamp((textureData[offsetIndex + 0] + newB), 0, 255);
-
-                            if (r < 8 || a == 0) r = 0;
-                            if (g < 8 || a == 0) g = 0;
-                            if (b < 8 || a == 0) b = 0;
-
-                            if (a > 0 && a < 255)
-                            {
-                                // Convert true alpha to brightness with slight noise to prevent banding
-                                a -= (byte)seed.Next(0, MathC.Clamp((255 - a) / 20, 0, a));
-                                r = (byte)(r * (a / 255.0f));
-                                g = (byte)(g * (a / 255.0f));
-                                b = (byte)(b * (a / 255.0f));
-                            }
-
-                            r /= 8;
-                            g /= 8;
-                            b /= 8;
-
-                            ushort tmp = 0;
-
-                            if (r == 255 && g == 255 && b == 255)
-                                tmp = 0xffff;
-                            else
-                            {
-                                tmp |= (ushort)(a == 0 ? 0 : 0x8000);
-                                tmp |= (ushort)(r << 10);
-                                tmp |= (ushort)(g << 5);
-                                tmp |= (ushort)b;
-                            }
-
-                            newTextureData[offsetIndex / 2] = (byte)((tmp & 0x00ff));
-                            newTextureData[offsetIndex / 2 + 1] = (byte)((tmp & 0xff00) >> 8);
-                        }
-                    }
-                }
-            }
-            return newTextureData;
-        }
-
         private static byte[] PackTextureMap32To8Bit(byte[] textureData, out tr_color[] palette) =>
             PackTextureMap32To8Bit(textureData, new List<Color>(), out palette);
-        private static byte[] PackTextureMap32To8Bit(byte[] textureData, List<Color> predefinedColors, out tr_color[] palette)
+        internal static byte[] PackTextureMap32To8Bit(byte[] textureData, List<Color> predefinedColors, out tr_color[] palette)
         {
             int offset = predefinedColors.Count;
             int colorCount = 256 - offset;
-            int pixelCount = textureData.Length / 4;
 
             // Initialize quantizer
             var quantizer = new OctreeQuantizer();
@@ -320,44 +233,60 @@ namespace TombLib.LevelData.Compilers
             // Put palette indices into texture data array
             var result = new byte[textureData.Length / 4];
 
-            // Create temporary bitmap out of texture data
-            using (var bitmap = ImageC.FromByteArray(textureData, 256, textureData.Length / 4 / 256).ToBitmap())
+            // Many pixels have the same color, so each color goes into the tree once, with the number of its pixels. The order of the colors decides the palette; it is the order of their first pixels.
+            ReadOnlySpan<uint> pixels = MemoryMarshal.Cast<byte, uint>(textureData);
+            var numbers = new Dictionary<uint, int>();
+            var colors = new List<(uint Color, int Count)>();
+            var numberOfPixel = new int[pixels.Length];
+
+            for (int i = 0; i < pixels.Length; i++)
             {
-                ((Image)bitmap).AddColorsToQuantizer(quantizer);
+                ref int number = ref CollectionsMarshal.GetValueRefOrAddDefault(numbers, pixels[i], out bool isKnown);
 
-                // Get palette and merge with predefined colors
-                var newPalette = predefinedColors.Concat(quantizer.GetPalette(colorCount)).ToList();
-
-                for (int x = 0; x < 256; x++)
-                    for (int y = 0; y < pixelCount / 256; y++)
-                    {
-                        var current = bitmap.GetPixel(x, y);
-                        int paletteIndex;
-
-                        if (current.A == 0)
-                            paletteIndex = 0;
-                        else
-                            paletteIndex = quantizer.GetPaletteIndex(QuantizationHelper.ConvertAlpha(current)) + offset;
-
-                        result[y * 256 + x] = (byte)paletteIndex;
-                    }
-
-                // Convert system palette to TR palette
-                palette = new tr_color[256];
-                for (int i = 0; i < palette.Length; i++)
+                if (!isKnown)
                 {
-                    if (i < offset)
-                    {
-                        palette[i].Red = newPalette[i].R;
-                        palette[i].Green = newPalette[i].G;
-                        palette[i].Blue = newPalette[i].B;
-                    }
-                    else if (i < newPalette.Count)
-                    {
-                        palette[i].Red = (byte)(newPalette[i].R / 4);
-                        palette[i].Green = (byte)(newPalette[i].G / 4);
-                        palette[i].Blue = (byte)(newPalette[i].B / 4);
-                    }
+                    number = colors.Count;
+                    colors.Add((pixels[i], 0));
+                }
+
+                CollectionsMarshal.AsSpan(colors)[number].Count++;
+                numberOfPixel[i] = number;
+            }
+
+            foreach ((uint color, int count) in colors)
+                quantizer.AddColor(Color.FromArgb((int)color), count);
+
+            // Get palette and merge with predefined colors
+            var newPalette = predefinedColors.Concat(quantizer.GetPalette(colorCount)).ToList();
+
+            byte[] paletteIndices = new byte[colors.Count];
+
+            for (int i = 0; i < paletteIndices.Length; i++)
+            {
+                Color current = Color.FromArgb((int)colors[i].Color);
+
+                if (current.A != 0)
+                    paletteIndices[i] = (byte)(quantizer.GetPaletteIndex(current) + offset);
+            }
+
+            for (int i = 0; i < numberOfPixel.Length; i++)
+                result[i] = paletteIndices[numberOfPixel[i]];
+
+            // Convert system palette to TR palette
+            palette = new tr_color[256];
+            for (int i = 0; i < palette.Length; i++)
+            {
+                if (i < offset)
+                {
+                    palette[i].Red = newPalette[i].R;
+                    palette[i].Green = newPalette[i].G;
+                    palette[i].Blue = newPalette[i].B;
+                }
+                else if (i < newPalette.Count)
+                {
+                    palette[i].Red = (byte)(newPalette[i].R / 4);
+                    palette[i].Green = (byte)(newPalette[i].G / 4);
+                    palette[i].Blue = (byte)(newPalette[i].B / 4);
                 }
             }
 

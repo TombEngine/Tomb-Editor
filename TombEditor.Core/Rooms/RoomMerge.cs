@@ -180,7 +180,10 @@ public sealed class RoomMerge
                     : position => IsSectorOfRoom(position, room, merged, sectors);
 
                 foreach (SectorBasedObjectInstance part in placed.SplitIntoRectangles(covers, room.SectorPos - Kept.SectorPos))
+                {
                     target.AddObjectAndSingularPortal(level, part);
+                    level.ExtensionParts = level.ExtensionParts.Follow(instance, part);
+                }
             }
         }
     }

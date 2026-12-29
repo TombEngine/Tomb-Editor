@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Commands;
+using TombLib.Extensions.Hosting;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.CommandPalette;
@@ -14,7 +15,7 @@ namespace TombEditor.Features.CommandPalette;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The palette lists the commands of the command table (<c>CommandHandler.Commands</c>) and nothing else of the command host (<c>CommandHost</c>). The interactive commands carry the hotkeys, the menu
+/// The palette lists the commands of the command table (<c>CommandHandler.Commands</c>), the commands of the extensions (<see cref="ExtensionCommands"/>) and nothing else of the command host (<c>CommandHost</c>). The interactive commands carry the hotkeys, the menu
 /// rules and the behavior that the user knows. The host also holds the undo and redo of its history (<c>edit.undo</c>, <c>edit.redo</c>), which duplicate an interactive command under another title,
 /// have no shortcut and report a refusal only as a run result, so they stay out. What the host cannot know is how the editor presents an interactive command: the menu
 /// hides the commands that the engine of the level does not use (<see cref="InteractiveCommandStates.IsVisible"/>) and dims the ones that need a selection or a state that is not there
@@ -35,16 +36,19 @@ public sealed class CommandPaletteRows
     private static readonly HashSet<string> s_interactiveIds = [.. CommandHandler.Commands.Select(static command => command.Name)];
 
     private readonly InteractiveCommandStates _states;
+    private readonly ExtensionCommands _extensionCommands;
     private readonly ILocalizationService _text;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CommandPaletteRows"/> class.
     /// </summary>
     /// <param name="states">The rules by which the menu shows a command.</param>
+    /// <param name="extensionCommands">The commands of the extensions, which are listed too.</param>
     /// <param name="text">The language of the user.</param>
-    public CommandPaletteRows(InteractiveCommandStates states, ILocalizationService text)
+    public CommandPaletteRows(InteractiveCommandStates states, ExtensionCommands extensionCommands, ILocalizationService text)
     {
         _states = states;
+        _extensionCommands = extensionCommands;
         _text = text;
     }
 
@@ -55,6 +59,10 @@ public sealed class CommandPaletteRows
     /// <returns>The row with the icon of the command, dimmed when the menu would dim the command; <see langword="null"/> when the palette does not list the command.</returns>
     public QuickPickItem? Refine(QuickPickItem item)
     {
+        // A command of an extension declares its availability, which the palette shows by itself.
+        if (_extensionCommands.Find(item.Key) is { } entry)
+            return item with { IconKey = entry.Command.Icon is null ? NoIconKey : entry.Id };
+
         if (!IsListed(item.Key))
             return null;
 

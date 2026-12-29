@@ -39,7 +39,8 @@ internal sealed class WadToolTestHost : IDisposable
         WadHistoryOptions? history = null,
         bool realDialogs = false,
         TombEngineReferenceWad? referenceWad = null,
-        Action<DialogCatalog>? registerDialogs = null)
+        Action<DialogCatalog>? registerDialogs = null,
+        Action<IServiceCollection>? configure = null)
     {
         Directory.CreateDirectory(_folder);
 
@@ -71,6 +72,7 @@ internal sealed class WadToolTestHost : IDisposable
         if (referenceWad is not null)
             services.AddSingleton(referenceWad);
 
+        configure?.Invoke(services);
         services.AddWadTool(Session, KeyBindingsFile);
 
         // A dependency cycle through the factories of the program throws with its path instead of hanging the test run, as it hangs the start of the program.

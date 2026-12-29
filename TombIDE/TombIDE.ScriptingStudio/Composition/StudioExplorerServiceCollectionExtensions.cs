@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Localization;
@@ -27,6 +28,7 @@ public static class StudioExplorerServiceCollectionExtensions
 
 		services.AddScoped<ExplorerPrompts>();
 		services.AddScoped<ExplorerFileOperations>();
+		services.AddScoped<ScriptFileRules>();
 		services.AddScoped<ExplorerProblemBadges>();
 		services.AddScoped<ExplorerViewModel>();
 		services.AddScoped<IStudioPaneContributor, ExplorerPaneContributor>();

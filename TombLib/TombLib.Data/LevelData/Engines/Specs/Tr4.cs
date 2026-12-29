@@ -64,6 +64,7 @@ internal static class Tr4
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
+            HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
         },
 
@@ -156,6 +157,7 @@ internal static class Tr4
             HasMoveableOcb = true,
             HasAiObjects = true,
             SlotsWithHolsterForHead = [3, 4, 5],
+            TeethSpikesSlot = 132,
             SleepingMoveables = SleepingSlots.OfTr4,
             HasStaticOcb = false,
             HasStaticScale = false,

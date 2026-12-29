@@ -7,6 +7,7 @@
     xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
     xmlns:darkUI="clr-namespace:DarkUI.WPF;assembly=DarkUI.WPF"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:extensions="clr-namespace:TombLib.Workbench.Wpf.Extensions;assembly=TombLib.Workbench.Wpf.Hosting"
     xmlns:fileTypes="clr-namespace:TombLib.WPF.Controls.FileTypes;assembly=TombLib.WPF"
     xmlns:local="clr-namespace:TombEditor.Features.Dialogs.Options"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -185,6 +186,11 @@
             <fileTypes:FileTypesView Margin="0,3" DataContext="{Binding DataContext.FileTypes, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
         </DataTemplate>
 
+        <!--  The page of the extensions; its switches are stored with the other options.  -->
+        <DataTemplate x:Key="ExtensionsTemplate">
+            <extensions:ExtensionsView Margin="0,3" DataContext="{Binding DataContext.Extensions, RelativeSource={RelativeSource AncestorType=dialogs:DialogView}}" />
+        </DataTemplate>
+
         <local:OptionTemplateSelector
             x:Key="OptionSelector"
             BoolRowTemplate="{StaticResource BoolRowTemplate}"
@@ -193,6 +199,7 @@
             ComboWithBoolTemplate="{StaticResource ComboWithBoolTemplate}"
             ColorTemplate="{StaticResource ColorTemplate}"
             ComboTemplate="{StaticResource ComboTemplate}"
+            ExtensionsTemplate="{StaticResource ExtensionsTemplate}"
             FileTypesTemplate="{StaticResource FileTypesTemplate}"
             NumberTemplate="{StaticResource NumberTemplate}"
             PresetTemplate="{StaticResource PresetTemplate}"

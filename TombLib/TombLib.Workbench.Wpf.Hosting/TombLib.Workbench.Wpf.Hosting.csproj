@@ -3,7 +3,8 @@
   <!-- The editor-free part of the WPF half of the workbench: the host commands, the key router, the message box service, the icon factory,
        the approval question, the controller, the options and the status of the agent bridge, and the registration of them (AddWorkbenchWpf). It is what a tool without an editor, such as
        SoundTool, needs, so its closure holds no CodeKit editor, no AvalonEdit and no scripting project. TombLib.Workbench.Wpf builds on it and adds
-       the editor-facing half (options, palette, surfaces, theme bridge). The types keep the namespaces of TombLib.Workbench.Wpf. -->
+       the editor-facing half (options, palette, surfaces, theme bridge). The types keep the namespaces of TombLib.Workbench.Wpf.
+       The menu of the extensions and their page in the options are here too, because every program has them. -->
   <PropertyGroup>
     <UseWPF>true</UseWPF>
     <RootNamespace>TombLib.Workbench.Wpf</RootNamespace>
@@ -33,6 +34,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\DarkUI\DarkUI.WPF\DarkUI.WPF.csproj" />
+    <ProjectReference Include="..\TombLib.Extensions.Hosting\TombLib.Extensions.Hosting.csproj" />
     <ProjectReference Include="..\TombLib.Icons\TombLib.Icons.csproj" />
     <ProjectReference Include="..\TombLib.WPF\TombLib.WPF.csproj" />
     <ProjectReference Include="..\TombLib.Workbench\TombLib.Workbench.csproj" />

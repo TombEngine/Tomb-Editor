@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Linq;
 using TombEditor.Modes;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
@@ -74,6 +75,12 @@ internal sealed class ObjectSelectionCommands(
         if (instance is not ISpatial)
         {
             notifications.NotifyOrClear("No object selected. \nYou have to select position-based object before you can copy it.", PopupType.Info);
+            return;
+        }
+
+        if ((instance is VolumeInstance || (instance is ObjectGroup group && group.Any(static member => member is VolumeInstance))) && !session.Level.Settings.Engine.Objects.HasVolumes)
+        {
+            notifications.NotifyOrClear("Volume is not supported in current game version.", PopupType.Info);
             return;
         }
 

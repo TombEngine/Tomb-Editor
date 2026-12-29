@@ -16,13 +16,15 @@ public partial class ChooseRoomWindow : DialogView
         // The selected row takes the focus, so that the arrow keys go on from it; a list without a selection takes it itself.
         Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
         {
+            ListBoxItem? row = null;
+
             if (roomList.SelectedItem is { } room)
             {
                 roomList.ScrollIntoView(room);
                 roomList.UpdateLayout();
+                row = roomList.ItemContainerGenerator.ContainerFromItem(room) as ListBoxItem;
             }
 
-            var row = roomList.ItemContainerGenerator.ContainerFromIndex(roomList.SelectedIndex) as ListBoxItem;
             _ = row?.Focus() ?? roomList.Focus();
         });
     }

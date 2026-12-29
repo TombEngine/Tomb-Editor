@@ -30,7 +30,7 @@ internal sealed partial class DocumentSession
 	/// <remarks>
 	/// A document that a tab shows keeps its edited text unsaved (the user decides), unless <paramref name="saveOpenCleanDocuments"/> asks for the
 	/// save of the ones that were clean: a document with unsaved text of the user is never written by an automation. A document that no tab shows is
-	/// written to its file by the apply (an <see cref="DocumentSaveOrigin.Automation"/> save), and closed again, so the store keeps no clean
+	/// written to its file by the apply (an <see cref="DocumentSaveOrigin.Program"/> save), and closed again, so the store keeps no clean
 	/// document that nobody sees.
 	/// </remarks>
 	public async Task<DocumentEditResult> ApplyEditAsync(WorkspaceEdit edit, string? description = null, bool saveOpenCleanDocuments = false, CancellationToken cancellationToken = default)
@@ -86,7 +86,7 @@ internal sealed partial class DocumentSession
 
 		foreach (DocumentSnapshot saved in applied.SavedDocuments)
 		{
-			RaiseSaved(saved.DocumentUri, DocumentSaveOrigin.Automation);
+			RaiseSaved(saved.DocumentUri, DocumentSaveOrigin.Program);
 
 			if (applied.OpenedDocuments.Contains(saved.DocumentUri, IdentityPolicy.Comparer) && !await CloseAsync(saved.DocumentUri, CancellationToken.None).ConfigureAwait(true))
 				held.Add(NameOf(saved.DocumentUri));
@@ -99,13 +99,13 @@ internal sealed partial class DocumentSession
 		{
 			foreach (DocumentUri cleanDocument in replacement.ChangedDocumentUris.Where(openClean.Contains))
 			{
-				DocumentSessionSaveResult saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Automation, CancellationToken.None).ConfigureAwait(true);
+				DocumentSessionSaveResult saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Program, CancellationToken.None).ConfigureAwait(true);
 
 				// An editor that was still publishing the change answers "held back": once more after it settled.
 				if (saved.Outcome == DocumentSessionSaveOutcome.HeldBack)
 				{
 					await SettleViewsAsync().ConfigureAwait(true);
-					saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Automation, CancellationToken.None).ConfigureAwait(true);
+					saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Program, CancellationToken.None).ConfigureAwait(true);
 				}
 
 				if (!saved.Succeeded)
@@ -130,7 +130,7 @@ internal sealed partial class DocumentSession
 				continue;
 
 			_ = failedSaves.Remove(uri);
-			RaiseSaved(uri, DocumentSaveOrigin.Automation);
+			RaiseSaved(uri, DocumentSaveOrigin.Program);
 
 			if (applied.OpenedDocuments.Contains(uri, IdentityPolicy.Comparer) && !await CloseAsync(uri, CancellationToken.None).ConfigureAwait(true))
 				held.Add(NameOf(uri));
