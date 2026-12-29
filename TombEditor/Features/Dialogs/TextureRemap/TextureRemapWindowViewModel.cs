@@ -11,16 +11,14 @@ using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Controls;
 using TombEditor.Documents;
-using TombEditor.Modes;
+using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
-using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF;
-using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -33,8 +31,7 @@ internal partial class TextureRemapWindowViewModel : DialogViewModel
     private readonly ISelectionService _selection;
     private readonly ILevelDocument _document;
     private readonly EditorUndoManager _undo;
-    private readonly IModeService _modes;
-    private readonly ISettings _settings;
+    private readonly RoomRebuild _rebuild;
     private readonly ILocalizationService _localizationService;
 
     [ObservableProperty]
@@ -75,8 +72,7 @@ internal partial class TextureRemapWindowViewModel : DialogViewModel
         ISelectionService selection,
         ILevelDocument document,
         EditorUndoManager undo,
-        IModeService modes,
-        ISettings settings,
+        RoomRebuild rebuild,
         TextureMapSource mapSource,
         ILocalizationService? localizationService = null)
     {
@@ -84,8 +80,7 @@ internal partial class TextureRemapWindowViewModel : DialogViewModel
         _selection = selection;
         _document = document;
         _undo = undo;
-        _modes = modes;
-        _settings = settings;
+        _rebuild = rebuild;
         MapSource = mapSource;
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
@@ -228,7 +223,7 @@ internal partial class TextureRemapWindowViewModel : DialogViewModel
             _undo.Push(undoList);
         }
 
-        Parallel.ForEach(relevantRooms, room => room.Rebuild(_modes.ShouldRelight(), _settings.Get(ViewportSettings.HighQualityLightPreview)));
+        Parallel.ForEach(relevantRooms, _rebuild.Rebuild);
 
         foreach (Room room in relevantRooms)
             _document.AnnounceRoomTextureChange(room);
