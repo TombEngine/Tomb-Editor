@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.ComponentModel.Design;
 using System.Linq;
 using System.Numerics;
 using TestSupport;
@@ -12,6 +10,7 @@ using WadTool.Controls;
 using WadTool.Features.Dialogs.SkeletonEditor;
 using WadTool.Tests.Characterization;
 using WadTool.Tests.Infrastructure;
+using static WadTool.Tests.Features.Dialogs.SkeletonEditor.SkeletonEditorRig;
 
 namespace WadTool.Tests.Features.Dialogs.SkeletonEditor;
 
@@ -25,8 +24,6 @@ public sealed class SkeletonEditorWindowViewModelTests
 {
     private const int DummyBones = 2;
 
-    private static readonly WadMoveableId s_id = new(35);
-
     [TestMethod]
     public void AnUnbalancedTreeIsSavedWhenTheUserAgrees()
     {
@@ -39,7 +36,7 @@ public sealed class SkeletonEditorWindowViewModelTests
 
             StringAssert.Contains(answer.Text, "unbalanced");
             Assert.AreEqual(true, editor.DialogResult);
-            Assert.AreEqual(WadLinkOpcode.Pop, host.Wads.Destination!.Moveables[s_id].Bones[1].OpCode, "The edit is in the wad.");
+            Assert.AreEqual(WadLinkOpcode.Pop, host.Wads.Destination!.Moveables[ChainId].Bones[1].OpCode, "The edit is in the wad.");
             Assert.IsTrue(host.Wads.HasUnsavedChanges);
         });
     }
@@ -56,7 +53,7 @@ public sealed class SkeletonEditorWindowViewModelTests
 
             Assert.IsNotNull(answer.Text);
             Assert.IsNull(editor.DialogResult);
-            Assert.AreNotEqual(WadLinkOpcode.Pop, host.Wads.Destination!.Moveables[s_id].Bones[1].OpCode);
+            Assert.AreNotEqual(WadLinkOpcode.Pop, host.Wads.Destination!.Moveables[ChainId].Bones[1].OpCode);
             Assert.IsFalse(host.Wads.HasUnsavedChanges);
         });
     }
@@ -69,7 +66,7 @@ public sealed class SkeletonEditorWindowViewModelTests
     {
         Run((host, editor) =>
         {
-            var before = host.Wads.Destination!.Moveables[s_id].Bones[0].Translation;
+            var before = host.Wads.Destination!.Moveables[ChainId].Bones[0].Translation;
             editor.TranslationX = before.X + 100.0;
 
             using var answer = new MessageBoxAnswer(button);
@@ -77,7 +74,7 @@ public sealed class SkeletonEditorWindowViewModelTests
 
             StringAssert.Contains(answer.Text, "unsaved changes");
             Assert.AreEqual(button switch { "Yes" => true, "No" => false, _ => (bool?)null }, editor.DialogResult);
-            Assert.AreEqual(button == "Yes" ? before.X + 100.0f : before.X, host.Wads.Destination!.Moveables[s_id].Bones[0].Translation.X);
+            Assert.AreEqual(button == "Yes" ? before.X + 100.0f : before.X, host.Wads.Destination!.Moveables[ChainId].Bones[0].Translation.X);
             Assert.AreEqual(button == "Yes", host.Wads.HasUnsavedChanges);
         });
     }
@@ -101,7 +98,7 @@ public sealed class SkeletonEditorWindowViewModelTests
     {
         Run((host, editor, panel) =>
         {
-            var before = host.Wads.Destination!.Moveables[s_id].Bones[0].Mesh;
+            var before = host.Wads.Destination!.Moveables[ChainId].Bones[0].Mesh;
             var node = panel.SelectedNode!;
             bool isDynamic = before.LightingType == WadMeshLightingType.Normals;
             var lightType = isDynamic ? WadMeshLightingType.VertexColors : WadMeshLightingType.Normals;
@@ -119,7 +116,7 @@ public sealed class SkeletonEditorWindowViewModelTests
             Assert.AreSame(node.Bone.Mesh, node.DisplayMesh, "The view shows the edited mesh.");
             editor.SaveCommand.Execute(null);
 
-            var saved = host.Wads.Destination.Moveables[s_id].Bones[0].Mesh;
+            var saved = host.Wads.Destination.Moveables[ChainId].Bones[0].Mesh;
 
             Assert.AreEqual(lightType, saved.LightingType);
             Assert.AreEqual(before.VertexPositions[0] + Vector3.UnitX, saved.VertexPositions[0]);
@@ -285,14 +282,6 @@ public sealed class SkeletonEditorWindowViewModelTests
         editor.History.EndEdit();
     }
 
-    private static void Delete(SkeletonEditorWindowViewModel editor, WadMeshBoneNode bone)
-    {
-        Select(editor, bone);
-
-        using var answer = new MessageBoxAnswer("Yes");
-        editor.DeleteBoneCommand.Execute(null);
-    }
-
     // Moves the selected bone as the gizmo does, between two presses of the button.
     private static void Drag(SkeletonEditorWindowViewModel editor, PanelRenderingSkeleton panel, params Vector3[] moves)
     {
@@ -303,14 +292,6 @@ public sealed class SkeletonEditorWindowViewModelTests
             panel.SelectedNode!.Bone.Translation += move;
             panel.OnBoneOffsetMoved();
         }
-    }
-
-    private static void Select(SkeletonEditorWindowViewModel editor, WadMeshBoneNode bone)
-    {
-        BoneTreeNode Find(IEnumerable<BoneTreeNode> nodes)
-            => nodes.Select(node => node.BoneNode == bone ? node : Find(node.Children)).FirstOrDefault(static node => node is not null)!;
-
-        editor.SelectTreeNode(Find(editor.RootNodes));
     }
 
     private static string Describe(SkeletonEditorWindowViewModel editor, PanelRenderingSkeleton panel)
@@ -368,45 +349,5 @@ public sealed class SkeletonEditorWindowViewModelTests
         editor.SelectTreeNode(editor.RootNodes[0].Children[0]);
         editor.TogglePopCommand.Execute(null);
         Assert.AreEqual(2, editor.RootNodes.Count);
-    }
-
-    // The editor over a chain of bones, with a view that draws nothing: a design time view starts no rendering device.
-    private static void Run(Action<WadToolTestHost, SkeletonEditorWindowViewModel> body)
-        => Run((host, editor, _) => body(host, editor));
-
-    private static void Run(Action<WadToolTestHost, SkeletonEditorWindowViewModel, PanelRenderingSkeleton> body, WadMoveableId? id = null, Action<Wad2>? change = null)
-    {
-        StaUiThread.Run(() =>
-        {
-            using var host = new WadToolTestHost();
-            var wad = WadFixture.Create();
-            wad.Moveables[s_id].Bones.ForEach(static bone => bone.OpCode = WadLinkOpcode.NotUseStack);
-            change?.Invoke(wad);
-            host.Wads.Destination = wad;
-            host.Wads.MarkSaved();
-
-            LicenseContext previous = LicenseManager.CurrentContext;
-            LicenseManager.CurrentContext = new DesigntimeLicenseContext();
-
-            try
-            {
-                using var panel = new PanelRenderingSkeleton();
-                var editor = new SkeletonEditorWindowViewModel(host.OpenEditor(id ?? s_id), host.Session.Configuration, host.Editors);
-                editor.AttachPanel(panel);
-
-                try
-                {
-                    body(host, editor, panel);
-                }
-                finally
-                {
-                    editor.Detach();
-                }
-            }
-            finally
-            {
-                LicenseManager.CurrentContext = previous;
-            }
-        });
     }
 }
