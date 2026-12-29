@@ -109,7 +109,12 @@ internal sealed class LegacyMenuStateOracle : IDisposable
 
     /// <summary>The Edit menu opened: the paste item is read again.</summary>
     public void UpdatePaste()
-        => SetEnabled(_clipboard.CanPaste(_workspace.Modes.Mode == EditorMode.Map2D, includeSectors: true), "Paste");
+    {
+        SetEnabled(_clipboard.CanPaste(_workspace.Modes.Mode == EditorMode.Map2D, includeSectors: true), "Paste");
+
+        // The paste of textures came after the old program. It takes only copied sectors, for which the 2D map has no place.
+        SetEnabled(_workspace.Modes.Mode != EditorMode.Map2D && _clipboard.HoldsSectors(), "PasteTextures");
+    }
 
     /// <summary>The View menu opened: the check marks of its three toggles.</summary>
     public void OpenViewMenu()
@@ -121,6 +126,8 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         SetChecked("AnimateTextures", _workspace.Settings.Get(ViewportSettings.AnimateTextures));
         SetChecked("DrawEnemyReach", _workspace.Settings.Get(ViewportSettings.ShowEnemyReach));
         SetChecked("ShowRoomLightsOnObjects", _workspace.Settings.Get(ViewportSettings.ShowRoomLightsOnObjects));
+        SetChecked("ShowFogBulbs", _workspace.Settings.Get(ViewportSettings.ShowFogBulbs));
+        SetChecked("ShowDistanceFog", _workspace.Settings.Get(ViewportSettings.ShowDistanceFog));
     }
 
     /// <summary>The Window menu opened: the check mark of each panel, read by the function of the test (null for a command that is no panel).</summary>
@@ -170,6 +177,10 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         bool stepHeight = tombEngine || _workspace.Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
         SetVisible(level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, "AddSprite");
+
+        // The switches of the fog came after the old program too.
+        SetEnabled(level.Settings.GameVersion.Native() >= TRVersion.Game.TR4, "ShowFogBulbs");
+        SetEnabled(level.Settings.GameVersion != TRVersion.Game.TR5, "ShowDistanceFog");
         SetVisible(level.IsNG, "MakeQuickItemGroup");
         SetVisible(tombEngine, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
         SetVisible(tombEngine || level.IsTRX, "GenerateObjectNames");

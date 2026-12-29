@@ -47,6 +47,7 @@ internal partial class Panel3D
             .On<SectorHighlightChangedMessage>(static (view, _) => view.RedrawLevel())
 
             // The mode, the settings and the view.
+            .On<LevelFogReadMessage>(static (view, _) => view.RedrawLevel())
             .On<ModeChangedMessage>(static (view, _) => view.OnModeChanged())
             .On<ToolChangedMessage>(static (view, _) => view.OnToolChanged())
             .On<ActionChangedMessage>(static (view, message) => view.OnActionChanged(message.Current))
@@ -92,6 +93,8 @@ internal partial class Panel3D
         _gesture = null;
         _brushCursorPosition = null;
         _brushCursorRoom = null;
+        _pointedVolume = null;
+        _pressedVolume = null;
 
         if (_currentWpfContextMenu is not null)
             WpfContextMenuHelper.Close(_currentWpfContextMenu);

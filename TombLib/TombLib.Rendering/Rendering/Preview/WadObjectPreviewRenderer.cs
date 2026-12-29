@@ -1089,8 +1089,9 @@ public sealed class WadObjectPreviewRenderer : IDisposable
         return true;
     }
 
+    // A preview has no fog, but Sprite.hlsl reads one for each vertex.
     [StructLayout(LayoutKind.Sequential)]
-    private readonly record struct SpriteVertex(Vector2 Position, Vector2 Uv, uint Color, uint Layer);
+    private readonly record struct SpriteVertex(Vector2 Position, Vector2 Uv, uint Color, uint Layer, uint Fog = 0);
 
     private PipelineHandle _spritePipeline;
     private readonly List<BufferHandle> _spriteVertices = [];
@@ -1114,7 +1115,8 @@ public sealed class WadObjectPreviewRenderer : IDisposable
                 new("POSITION", 0, Format.R32G32_Float, 0, 0),
                 new("TEXCOORD", 0, Format.R32G32_Float, 0, 8),
                 new("COLOR", 0, Format.R8G8B8A8_UNorm, 0, 16),
-                new("TEXCOORD", 1, Format.R32_UInt, 0, 20)
+                new("TEXCOORD", 1, Format.R32_UInt, 0, 20),
+                new("TEXCOORD", 2, Format.R8G8B8A8_UNorm, 0, 24)
             ],
             VertexBufferLayouts = [new(stride)],
             Topology = PrimitiveTopology.TriangleList,

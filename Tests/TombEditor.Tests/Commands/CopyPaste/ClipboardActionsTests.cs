@@ -10,10 +10,12 @@ using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Tests.Undo;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
 
 namespace TombEditor.Tests.Commands.CopyPaste;
 
-/// <summary>Cut, Copy and Paste: what each refuses, tells, changes and leaves on the clipboard of the system.</summary>
+/// <summary>Cut, Copy, Paste and Paste textures only: what each refuses, tells, changes and leaves on the clipboard of the system.</summary>
 /// <remarks>The goldens are the files of <c>Commands/CopyPaste/Goldens</c>.</remarks>
 [TestClass]
 [DoNotParallelize]
@@ -96,6 +98,35 @@ public sealed class ClipboardActionsTests
             log.Verify();
         });
 
+    [TestMethod]
+    public void PasteTextures()
+        => StaUiThread.Run(() =>
+        {
+            var log = new ActionLog("Commands/CopyPaste");
+
+            log.Write("an empty clipboard", static s =>
+            {
+                Clipboard.Clear();
+                SelectSectors(s, new RectangleInt2(2, 2, 3, 3));
+            }, static s => Run(s, "PasteTextures"));
+            log.Write("an object", static s =>
+            {
+                Take(s, s.Camera);
+                SelectSectors(s, new RectangleInt2(2, 2, 3, 3));
+            }, static s => Run(s, "PasteTextures"));
+            log.Write("the 2D map", static s =>
+            {
+                TakeTextures(s, Rectangle(new RectangleInt2(6, 6, 6, 6)));
+                s.Workspace.Modes.SwitchMode(EditorMode.Map2D);
+            }, static s => Run(s, "PasteTextures"));
+            log.Write("no selection", static s => TakeTextures(s, SectorSelection.None), static s => Run(s, "PasteTextures"));
+            log.Write("on one sector", static s => TakeTextures(s, Rectangle(new RectangleInt2(6, 6, 6, 6))), static s => Run(s, "PasteTextures"));
+            log.Write("on another shape", static s => TakeTextures(s, Corner()), static s => Run(s, "PasteTextures"));
+            log.Write("on the border", static s => TakeTextures(s, Rectangle(new RectangleInt2(19, 19, 19, 19))), static s => Run(s, "PasteTextures"));
+            log.Write("without textures", static s => TakeSectors(s, Rectangle(new RectangleInt2(6, 6, 6, 6))), static s => Run(s, "PasteTextures"));
+            log.Verify();
+        });
+
     private static void Log(ActionLog log, string command, string title, Action<RoomStructureScenario> select)
         => log.Write($"{command}: {title}", s =>
         {
@@ -124,6 +155,22 @@ public sealed class ClipboardActionsTests
         scenario.Workspace.Selection.SelectObject(instance);
         Run(scenario, "Copy");
         scenario.Workspace.Selection.SelectObject(null);
+    }
+
+    // Copies three sectors by three with an invisible floor.
+    private static void TakeTextures(RoomStructureScenario scenario, SectorSelection target)
+    {
+        var area = new RectangleInt2(1, 1, 3, 3);
+
+        for (int x = area.X0; x <= area.X1; x++)
+        {
+            for (int z = area.Y0; z <= area.Y1; z++)
+                scenario.Room1.Sectors[x, z].SetFaceTexture(SectorFace.Floor, TextureArea.Invisible);
+        }
+
+        SelectSectors(scenario, area);
+        Run(scenario, "Copy");
+        scenario.Workspace.Selection.SelectSectors(target);
     }
 
     // Copies three sectors by three, each of another height, and sets them back.

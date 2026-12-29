@@ -39,6 +39,19 @@ internal static class ClipboardHelper
         }
     }
 
+    /// <summary>Returns whether the clipboard holds sectors. A busy clipboard counts as one without, as for <see cref="CanPaste"/>.</summary>
+    public static bool HoldsSectors()
+    {
+        try
+        {
+            return Contains<SectorsClipboardData>();
+        }
+        catch (ExternalException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Puts data on the clipboard, where it stays when the editor closes.</summary>
     /// <param name="data">The data.</param>
     public static void Copy<T>(T data) where T : class, IClipboardData<T>

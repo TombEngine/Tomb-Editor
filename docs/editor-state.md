@@ -15,7 +15,7 @@ Related: [god-files.md](god-files.md) (how a command runs and where its logic go
 | the notifications (`INotificationService`) | the selection (`ISelectionService`) and its repair (`SelectionRepair`) |
 | the mode, the tool, the action, the highlighted split (`IModeService`) | the other picks (`IPickService`: texture, items, bookmark, palette color, flyby sequence) |
 | the state of the 3D view (`IViewportService`: fly mode, preview, hidden selection, a running drag) | the undo history (`EditorUndoManager`) |
-| the requests to the 3D view (`ICameraRequests`) and to the main window (`IShellCommands`) | the lighting of the rooms (`ILevelLighting`) and the statistics (`ILevelStatistics`) |
+| the requests to the 3D view (`ICameraRequests`) and to the main window (`IShellCommands`) | the lighting of the rooms (`ILevelLighting`), the fog of the script (`ILevelFogReading`) and the statistics (`ILevelStatistics`) |
 | the colors of the sectors (`ISectorColoring`) | the way to rooms and objects (`RoomNavigation`) and the floor that the last selected enemy gets to (`IEnemyReachService`) |
 | the autosave (`LevelAutoSave`) | the watcher of the level files (`LevelFileWatcher`) |
 | the command host, the command groups, the key bindings, the palette | the classes that edit the level (`Rooms/`, `Objects/`, ...) and the services of the commands |

@@ -72,7 +72,7 @@ TR3 in TRX expands 5 bits as `(c<<3)|(c>>2)`, so it is up to about 3% brighter t
 - TR4 does **not** tint its water rooms; it tints dry rooms while the camera is under water (`drawroom.cpp:495`). I found no tint in TR5.
 - Offer it as a switch: a tint also hides the colors a builder is choosing.
 
-**6. Fog and movement are not shown. Proven. Size M, low value.** Distance fog: TR4 12 to 20 sectors, TR3 from 12, TR5 from 12 (default), TRX 22 to 30. Also shimmer, caustics, and TombEngine's ambient occlusion and shadows. Fine to leave out; a fog switch would help most.
+**6. Movement is not shown. Proven. Size M, low value.** Shimmer, caustics, and TombEngine's ambient occlusion and shadows. Fine to leave out. Fog has switches of its own since ([feature-proposals.md](../feature-proposals.md), 6).
 
 **7. Shadow quality after an edit. Proven. Size S, risk low (cost: slower relighting).** Edits relight with 1 ray (`LevelLightingService.cs:99-121`, setting off by default); loading and compiling use the quality of the light. Tried to refute, and it mostly fell: the default quality is Low = 1 ray (`LevelSettings.cs:248`), so it only shows on lights or levels set to Medium or High. Then a shadow edge can jump after an edit and come back on reload.
 

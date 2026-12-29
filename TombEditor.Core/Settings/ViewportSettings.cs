@@ -103,6 +103,14 @@ public static class ViewportSettings
         "viewport.showRoomLightsOnObjects", RenderingGroup, false,
         "Show room lights on objects", "Lights moveables, merged static meshes, and imported geometry that is calculated from the room lights, as the game shows them. It needs the real tint of objects.");
 
+    public static SettingDescriptor<bool> ShowFogBulbs { get; } = Flag(
+        "viewport.showFogBulbs", RenderingGroup, false,
+        "Show fog bulbs", "Draws the fog bulbs in the lighting mode, as the game shows them. In TR4 and TRNG they have the fog color of the script, and are not shown when the script turns Volumetric FX off.");
+
+    public static SettingDescriptor<bool> ShowDistanceFog { get; } = Flag(
+        "viewport.showDistanceFog", RenderingGroup, false,
+        "Show distance fog", "Draws the fog in the distance in the lighting mode, while the camera flies or is previewed. In TR4 and TRNG it is black while the fog bulbs are shown and has the fog color of the script without them, unless the script turns Volumetric FX on or off itself.");
+
     public static SettingDescriptor<bool> ShowLightRadius { get; } = Flag(
         "viewport.showLightRadius", RenderingGroup, true,
         "Show light radius", "Draws the radius of the selected light.");
@@ -287,7 +295,7 @@ public static class ViewportSettings
     [
         Backend, Antialias, HighQualityLightPreview, AllowTexturingInLightingMode, AlwaysShowCurrentRoomBounds, UseRoomEditorDirections, UseSpritesForServiceObjects, ShowFps,
         AnimateGhostBlockUnfolding, FieldOfView, DrawRoomsMaxDepth, LineWidth, ObjectQuality, SafeMode, BilinearFilter, HideTransparentFaces, ShowExtraBlendingModes,
-        ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
+        ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowFogBulbs, ShowDistanceFog, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
         SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
         DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTextures,

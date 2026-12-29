@@ -64,6 +64,7 @@ public sealed class LevelDocumentTests
         rig.Messenger.RegisterInSession<object, RoomListChangedMessage>(service, rig.Host.Current!, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
         rig.Messenger.Register<object, RoomListChangedMessage>(view, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
 
+        rig.Messenger.RegisterInSession<object, LevelFileNameChangedMessage>(service, rig.Host.Current!, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
         rig.Messenger.Register<object, LevelFileNameChangedMessage>(view, (_, _) => threads.Add(Environment.CurrentManagedThreadId));
         rig.Document.AnnounceFileName();
 
@@ -71,11 +72,11 @@ public sealed class LevelDocumentTests
 
         rig.Document.AnnounceRoomListChange();
 
-        CollectionAssert.AreEqual(new[] { uiThread.Id, uiThread.Id, uiThread.Id }, threads);
+        CollectionAssert.AreEqual(new[] { uiThread.Id, uiThread.Id, uiThread.Id, uiThread.Id }, threads);
 
         uiThread.Invoke(rig.Document.AnnounceRoomListChange);
 
-        Assert.AreEqual(5, threads.Count);
+        Assert.AreEqual(6, threads.Count);
     }
 
     [TestMethod]

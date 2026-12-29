@@ -88,7 +88,7 @@ namespace TombLib.Rendering
         {
             ColorSelection        = new Vector4(255, 0, 0, 255) / 255.0f,
             ColorIllegalSlope     = new Vector4(255, 132, 0, 255) / 255.0f,
-            ColorSeamCrack        = new Vector4(0, 220, 255, 255) / 255.0f,
+            ColorSeamCrack        = new Vector4(255, 132, 0, 255) / 255.0f,
             ColorSlideDirection   = new Vector4(160, 64, 190, 255) / 255.0f,
             ColorEnemyReach    = new Vector4(170, 255, 0, 255) / 255.0f,
             ColorEnemyReachBox = new Vector4(255, 150, 0, 255) / 255.0f,
@@ -154,7 +154,7 @@ namespace TombLib.Rendering
         {
             ColorSelection         = new Vector4(255, 120, 120, 255) / 255.0f,
             ColorIllegalSlope      = new Vector4(255, 171, 79, 255) / 255.0f,
-            ColorSeamCrack         = new Vector4(150, 230, 255, 255) / 255.0f,
+            ColorSeamCrack         = new Vector4(255, 171, 79, 255) / 255.0f,
             ColorSlideDirection    = new Vector4(206, 158, 222, 255) / 255.0f,
             ColorEnemyReach     = new Vector4(205, 255, 120, 255) / 255.0f,
             ColorEnemyReachBox  = new Vector4(255, 160, 70, 255) / 255.0f,
@@ -187,7 +187,7 @@ namespace TombLib.Rendering
         {
             ColorSelection         = new Vector4(102, 38, 38, 255) / 255.0f,
             ColorIllegalSlope      = new Vector4(122, 86, 18, 255) / 255.0f,
-            ColorSeamCrack         = new Vector4(20, 110, 130, 255) / 255.0f,
+            ColorSeamCrack         = new Vector4(214, 136, 34, 255) / 255.0f,
             ColorSlideDirection    = new Vector4(88, 35, 105, 255) / 255.0f,
             ColorEnemyReach     = new Vector4(130, 190, 20, 255) / 255.0f,
             ColorEnemyReachBox  = new Vector4(200, 110, 10, 255) / 255.0f,

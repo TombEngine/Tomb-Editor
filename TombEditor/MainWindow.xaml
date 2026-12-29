@@ -76,6 +76,7 @@
                 <MenuItem editor:EditorMenu.Command="Cut" />
                 <MenuItem editor:EditorMenu.Command="Copy" />
                 <MenuItem editor:EditorMenu.Command="Paste" />
+                <MenuItem editor:EditorMenu.Command="PasteTextures" />
                 <MenuItem editor:EditorMenu.Command="StampObject" />
                 <MenuItem editor:EditorMenu.Command="Delete" />
                 <MenuItem editor:EditorMenu.Command="SelectAll" />
@@ -103,6 +104,8 @@
                 <MenuItem editor:EditorMenu.Command="AnimateTextures" />
                 <MenuItem editor:EditorMenu.Command="DrawEnemyReach" />
                 <MenuItem editor:EditorMenu.Command="ShowRoomLightsOnObjects" />
+                <MenuItem editor:EditorMenu.Command="ShowFogBulbs" />
+                <MenuItem editor:EditorMenu.Command="ShowDistanceFog" />
             </MenuItem>
 
             <MenuItem Header="Rooms">
