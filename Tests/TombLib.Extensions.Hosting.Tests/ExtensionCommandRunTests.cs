@@ -140,9 +140,10 @@ public sealed class ExtensionCommandRunTests
         Assert.AreEqual(CommandOutcomeKind.Failed, (await program.Commands.RunAsync("extension.test.a.save")).Kind);
         Assert.AreEqual(CommandOutcomeKind.Cancelled, (await program.Commands.RunAsync("extension.test.a.stop")).Kind);
 
-        (string stamp, _, string text, Exception? exception) = program.Log.Entries.Single();
+        (string stamp, _, string text) = program.Log.Entries.Single();
 
-        Assert.AreEqual(("Extension Test.A", "The command \"Save\" failed.", "No disk."), (stamp, text, exception?.Message));
+        Assert.AreEqual("Extension Test.A", stamp);
+        StringAssert.StartsWith(text, "The command \"Save\" failed.\n    System.IO.IOException: No disk.");
     }
 
     [TestMethod]

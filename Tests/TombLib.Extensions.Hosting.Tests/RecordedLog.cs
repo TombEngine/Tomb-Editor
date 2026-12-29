@@ -7,7 +7,7 @@ namespace TombLib.Extensions.Hosting.Tests;
 /// </summary>
 internal sealed class RecordedLog : ILoggerFactory
 {
-    public List<(string Stamp, LogLevel Level, string Text, Exception? Exception)> Entries { get; } = [];
+    public List<(string Stamp, LogLevel Level, string Text)> Entries { get; } = [];
 
     public ILogger CreateLogger(string categoryName)
         => new Logger(this, categoryName);
@@ -30,7 +30,7 @@ internal sealed class RecordedLog : ILoggerFactory
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
             lock (log.Entries)
-                log.Entries.Add((stamp, logLevel, formatter(state, exception), exception));
+                log.Entries.Add((stamp, logLevel, formatter(state, exception)));
         }
     }
 }

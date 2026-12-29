@@ -33,7 +33,7 @@ public sealed class ExtensionButtonTests
         })), "Nobody has cancelled it, so it is a failure, such as a time that is over.");
 
         CollectionAssert.AreEqual(new[] { "Extension Test.One", "Extension Test.One" }, rig.Log.Entries.Select(static entry => entry.Stamp).ToArray());
-        Assert.AreEqual("The button \"Test\" failed.", rig.Log.Entries[0].Text);
+        StringAssert.StartsWith(rig.Log.Entries[0].Text, "The button \"Test\" failed.\n    System.IO.IOException: No server.");
         Assert.AreEqual(0, rig.Messages.All.Count, "The answer stands beside the button.");
     }
 

@@ -19,17 +19,16 @@ public sealed class ExtensionLogTests
     {
         var file = new RecordedLog();
         var logs = new ExtensionLogs(file);
-        var exception = new IOException("No disk.");
 
         logs.For("Someone.Backup").Info("Copied {0} of {files}.");
         logs.For("Someone.Backup").Warning("Slow.");
-        logs.For("Other").Error("Failed.", exception);
+        logs.For("Other").Error("Failed.", new IOException("No disk."));
 
-        CollectionAssert.AreEqual(new (string, LogLevel, string, Exception?)[]
+        CollectionAssert.AreEqual(new (string, LogLevel, string)[]
         {
-            ("Extension Someone.Backup", LogLevel.Information, "Copied {0} of {files}.", null),
-            ("Extension Someone.Backup", LogLevel.Warning, "Slow.", null),
-            ("Extension Other", LogLevel.Error, "Failed.", exception)
+            ("Extension Someone.Backup", LogLevel.Information, "Copied {0} of {files}."),
+            ("Extension Someone.Backup", LogLevel.Warning, "Slow."),
+            ("Extension Other", LogLevel.Error, "Failed.\n    System.IO.IOException: No disk.")
         }, file.Entries);
     }
 
@@ -57,8 +56,10 @@ public sealed class ExtensionLogTests
         var file = new RecordedLog();
 
         new ExtensionLogs(file).For("A").Info("First\r\n[12:00:00.000  INFO] TombEditor | Second");
+        new ExtensionLogs(file).For("A").Error("Failed.", new IOException("First\r\n[12:00:00.000  INFO] TombEditor | Second"));
 
-        Assert.AreEqual("First\n    [12:00:00.000  INFO] TombEditor | Second", file.Entries.Single().Text);
+        Assert.AreEqual("First\n    [12:00:00.000  INFO] TombEditor | Second", file.Entries[0].Text);
+        Assert.AreEqual("Failed.\n    System.IO.IOException: First\n    [12:00:00.000  INFO] TombEditor | Second", file.Entries[1].Text);
     }
 
     [TestMethod]
@@ -78,18 +79,39 @@ public sealed class ExtensionLogTests
         time.Now += ExtensionLog.Span;
         logs.For("Loud").Info("Later.");
 
-        Assert.AreEqual(("Extension Loud", LogLevel.Warning, "50 entries were left out.", null), file.Entries[^2]);
+        Assert.AreEqual(("Extension Loud", LogLevel.Warning, "50 entries were left out."), file.Entries[^2]);
         Assert.AreEqual("Later.", file.Entries[^1].Text);
     }
 
     [TestMethod]
-    public void AVeryLongTextIsCut()
+    public void AFailureThatTheProgramNotices_IsWrittenAfterAFloodToo()
     {
         var file = new RecordedLog();
+        ExtensionLog log = new ExtensionLogs(file, new Clock()).For("Loud");
 
-        new ExtensionLogs(file).For("A").Info(new string('x', ExtensionLog.MaximumLength + 5));
+        for (int i = 0; i < ExtensionLog.MaximumEntries + 5; i++)
+            log.Info("Again.");
 
-        StringAssert.EndsWith(file.Entries.Single().Text, "x... (5 more characters were left out)");
+        log.Fail("The command failed.");
+        Assert.AreEqual("The command failed.", file.Entries[^1].Text);
+
+        for (int i = 0; i < ExtensionLog.MaximumEntries + 5; i++)
+            log.Fail("It fails without end.");
+
+        Assert.AreEqual(ExtensionLog.MaximumEntries - 1, file.Entries.Count(static entry => entry.Text == "It fails without end."));
+    }
+
+    [TestMethod]
+    public void AVeryLongTextIsCut_AndAVeryLongExceptionToo()
+    {
+        var file = new RecordedLog();
+        var log = new ExtensionLogs(file).For("A");
+
+        log.Info(new string('x', ExtensionLog.MaximumLength + 5));
+        log.Error(string.Empty, new IOException(new string('x', ExtensionLog.MaximumLength)));
+
+        StringAssert.EndsWith(file.Entries[0].Text, "x... (5 more characters were left out)");
+        StringAssert.EndsWith(file.Entries[1].Text, $"x... ({"System.IO.IOException: ".Length} more characters were left out)");
     }
 
     [TestMethod]
@@ -116,15 +138,17 @@ public sealed class ExtensionLogTests
         rig.Get<ExtensionProgram>().AnnounceReady();
         Assert.IsTrue(rig.Host.HasFailed(notice));
 
-        Assert.AreEqual("Extension test.Notice | Information | Registered. | ", Describe("Registered"));
-        Assert.AreEqual("Extension test.Start | Error | The extension Start 1.2 failed while it started. | No start.", Describe("failed while it started"));
-        Assert.AreEqual("Extension test.Notice | Error | The extension Notice failed in a notice (ProgramNotice). | No notice.", Describe("in a notice"));
+        Assert.AreEqual(("Extension test.Notice | Information | Registered.", null), Describe("Registered"));
+        Assert.AreEqual(("Extension test.Start | Error | The extension Start 1.2 failed while it started.", "No start."), Describe("failed while it started"));
+        Assert.AreEqual(("Extension test.Notice | Error | The extension Notice failed in a notice (ProgramNotice).", "No notice."), Describe("in a notice"));
 
-        string Describe(string part)
+        // The entry with its message, and the message of its exception.
+        (string Entry, string? Exception) Describe(string part)
         {
-            (string stamp, LogLevel level, string text, Exception? exception) = rig.Log.Entries.Single(entry => entry.Text.Contains(part, StringComparison.Ordinal));
+            (string stamp, LogLevel level, string text) = rig.Log.Entries.Single(entry => entry.Text.Contains(part, StringComparison.Ordinal));
+            string[] lines = text.Split('\n');
 
-            return $"{stamp} | {level} | {text} | {exception?.Message}";
+            return ($"{stamp} | {level} | {lines[0]}", lines.Length > 1 ? lines[1].Split(": ")[1] : null);
         }
     }
 
