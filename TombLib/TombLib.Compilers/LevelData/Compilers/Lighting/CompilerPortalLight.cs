@@ -293,7 +293,7 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
 
         if (room.Added is { } added)
         {
-            foreach (int vertex in FindEndsOfCoveredFaces(room, added))
+            foreach (int vertex in FindVerticesOfAdded(room, added))
                 Add(vertex, 0);
         }
 
@@ -309,10 +309,13 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
         }
     }
 
-    // The vertices of the covered faces that the compiler gives to the matcher all the same, in its order (AddedVertexMerger).
-    private IEnumerable<int> FindEndsOfCoveredFaces(Room room, AddedRoomFaces added)
+    // The vertices of the faces of the sectors that the compiler gives to the matcher for the added faces, in its order (AddedVertexMerger): first the corners that added faces have at the same
+    // place, also where the face itself is not written, and behind all others the ends of the covered faces that no face has.
+    private IEnumerable<int> FindVerticesOfAdded(Room room, AddedRoomFaces added)
     {
         var known = new HashSet<int>();
+        var plain = new List<int>();
+        var ends = new List<int>();
 
         foreach (WrittenAddedFace face in RoomGeometryFaces.WrittenAdded(room, _level.Settings.Engine.Textures.MaxFaceSpan, _rules.Geometry))
         {
@@ -323,16 +326,24 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
             {
                 AddedRoomCorner corner = face.CornerOf(number);
 
-                if (corner.IsPlain || !added.Covers(corner.Place.Face.Id) || room.Drawn.TextureOf(corner.Place.Face).TextureIsInvisible)
+                if (corner.IsPlain)
+                {
+                    plain.Add(corner.Place.NearestVertex);
+                    continue;
+                }
+
+                if (!added.Covers(corner.Place.Face.Id) || room.Drawn.TextureOf(corner.Place.Face).TextureIsInvisible)
                     continue;
 
                 for (int i = 0; i < 3; i++)
                 {
                     if (known.Add(corner.Place.FirstVertex + i))
-                        yield return corner.Place.FirstVertex + i;
+                        ends.Add(corner.Place.FirstVertex + i);
                 }
             }
         }
+
+        return plain.Concat(ends);
     }
 
     // The place in the level where the compiler writes a vertex of the faces of a room. The matcher joins the vertices of two rooms that have the same one.

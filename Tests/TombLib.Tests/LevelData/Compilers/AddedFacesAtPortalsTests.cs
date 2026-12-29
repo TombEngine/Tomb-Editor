@@ -459,6 +459,79 @@ public sealed class AddedFacesAtPortalsTests
         Assert.IsFalse(added.VerticesOf(0).Contains(new Vector3(5120.0f, 0.0f, 3072.0f)));
     }
 
+    // A face that only has another texture has the corners of the face that it covers. No face of the sectors is left at the portal, or only one that nobody sees.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, false)]
+    [DataRow(TRVersion.Game.TR4, false)]
+    [DataRow(TRVersion.Game.TR5, false)]
+    [DataRow(TRVersion.Game.TombEngine, false)]
+    [DataRow(TRVersion.Game.TR1, true)]
+    [DataRow(TRVersion.Game.TR4, true)]
+    [DataRow(TRVersion.Game.TR5, true)]
+    [DataRow(TRVersion.Game.TombEngine, true)]
+    public void WholeFacesInPlaceOfTheFloor_HaveItsLight(TRVersion.Game version, bool isFloorInvisible)
+    {
+        (LightOfLevel plain, LightOfLevel added) = CompileTwice(() => CreateRooms(version), level =>
+        {
+            for (int x = 1; x < 5; x++)
+            {
+                for (int z = 1; z < 5; z++)
+                {
+                    Sector sector = level.Rooms[0]!.Sectors[x, z];
+                    TextureArea texture = sector.GetFaceTexture(SectorFace.Floor);
+
+                    if (isFloorInvisible)
+                        sector.SetFaceTexture(SectorFace.Floor, TextureArea.Invisible);
+
+                    sector.Looks.AddFaces(WholeFace(SectorFace.Floor, texture, coversFace: !isFloorInvisible));
+                }
+            }
+        });
+
+        AssertPlainFacesAreTheSame(plain, added, "Whole faces");
+
+        Vector3[] lights = [.. added.AddedFacesOf(0).SelectMany(static face => face).Where(static corner => corner.Position is { X: 5120.0f, Y: 0.0f }).Select(static corner => corner.Light).Distinct()];
+
+        Assert.AreEqual(1, lights.Length);
+        Assert.IsTrue(lights[0].X is > 0.26f and < 0.99f, $"{lights[0]}: The light of both rooms.");
+    }
+
+    // Some of the faces are whole and others are divided, so the vertices of a room come from both. Their order decides the light where several rooms meet.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void WholeAndDividedFacesBesideEachOther_AreShownWithTheLightOfTheFile(TRVersion.Game version)
+    {
+        foreach (string name in s_levels)
+        {
+            _ = CompileTwice(() => CompileLevels.Build(name, version), level =>
+            {
+                var random = new Random(name.Length);
+
+                foreach (Sector sector in level.ExistingRooms.SelectMany(static room => room.Sectors.Cast<Sector>()))
+                {
+                    foreach (SectorFace face in Enum.GetValues<SectorFace>())
+                    {
+                        if (AddedFaceTarget.IsValid(face, null) && random.Next(4) is > 0 and int kind)
+                            sector.Looks.AddFaces(kind == 1 ? Grid(Vector3.One, target: face) : WholeFace(face, TextureArea.None, coversFace: true));
+                    }
+                }
+            });
+        }
+    }
+
+    private static AddedFaceGroup WholeFace(SectorFace face, TextureArea texture, bool coversFace)
+    {
+        AddedFacePolygon square = face == SectorFace.Ceiling ? new(0, 1, 2, 3) : new(3, 2, 1, 0);
+
+        return new AddedFaceGroup("test.whole", new AddedFaceTarget(face), [new(0, 0), new(Size, 0), new(Size, Size), new(0, Size)], [square], texture == TextureArea.None ? [] : [texture])
+        {
+            CoversFace = coversFace
+        };
+    }
+
     private static Level CreateRooms(TRVersion.Game version)
     {
         Level level = CompileLevels.Build(static builder =>
@@ -724,8 +797,8 @@ public sealed class AddedFacesAtPortalsTests
 
         public int RoomCount => _rooms.Length;
 
-        /// <summary>Checks that the light that a view of the level shows on the added faces is the one that was compiled.</summary>
-        /// <returns>The number of corners that the light of a portal changes.</returns>
+        /// <summary>Checks that the light that a view of the level shows on the faces is the one that was compiled.</summary>
+        /// <returns>The number of corners of added faces that the light of a portal changes.</returns>
         public int AssertPreview()
         {
             if (_rooms.Length == 0)
@@ -736,6 +809,8 @@ public sealed class AddedFacesAtPortalsTests
 
             for (int room = 0; room < _rooms.Length; room++)
             {
+                AssertPreviewOfPlainFaces(preview, room);
+
                 if (_rooms[room].Added is not { } added)
                     continue;
 
@@ -749,8 +824,7 @@ public sealed class AddedFacesAtPortalsTests
                         Vector3 light = shown[face.Face.FirstCorner + i];
                         Vector3 position = PositionOf(room, face.PositionOf(i));
 
-                        // The view shows the light of a corner that no portal changes as it is, and the file has a limit and sometimes only grays.
-                        Vector3 expected = _settings.GameVersion == TRVersion.Game.TombEngine ? light : ClassicShadeColorRules.For(_settings).ToLight(ClassicShadeColorRules.For(_settings).FromLight(light));
+                        Vector3 expected = InFile(light);
 
                         Assert.IsTrue(written[number].Where(corner => corner.Position == position).Any(corner => IsNear(corner.Light, expected)),
                             $"{_rooms[room].Name}, {face.Face.Plain}, {face.CornerOf(i).Position}: {light} is shown, {string.Join(' ', written[number])} is written.");
@@ -762,12 +836,42 @@ public sealed class AddedFacesAtPortalsTests
             }
 
             return changed;
+        }
 
-            bool IsNear(Vector3 first, Vector3 second)
+        private void AssertPreviewOfPlainFaces(PortalLight preview, int room)
+        {
+            RoomFaces faces = _rooms[room].Plain;
+            IReadOnlyList<Vector3> shown = preview.GetColors(_rooms[room]);
+
+            foreach ((RoomFace face, (Vector3 Position, Vector3 Light)[] corners) in PlainFacesOf(room))
             {
-                Vector3 off = Vector3.Abs(first - second);
-                return float.Max(off.X, float.Max(off.Y, off.Z)) <= Step;
+                for (int number = 0; number < faces.CornerCount(face); number++)
+                {
+                    int vertex = faces.Corner(face, number);
+                    Vector3 position = PositionOf(room, faces.Positions[vertex]);
+
+                    Assert.IsTrue(corners.Where(corner => corner.Position == position).Any(corner => IsNear(corner.Light, InFile(shown[vertex]))),
+                        $"{_rooms[room].Name}, {face.Id}, {faces.Positions[vertex]}: {shown[vertex]} is shown, {string.Join(' ', corners)} is written.");
+                }
             }
+        }
+
+        // The view shows the light of a corner that no portal changes as it is, and the file has a limit and sometimes only grays.
+        private Vector3 InFile(Vector3 light)
+        {
+            if (_settings.GameVersion == TRVersion.Game.TombEngine)
+                return light;
+
+            var rules = ClassicShadeColorRules.For(_settings);
+
+            return rules.ToLight(rules.FromLight(light));
+        }
+
+        private bool IsNear(Vector3 first, Vector3 second)
+        {
+            Vector3 off = Vector3.Abs(first - second);
+
+            return float.Max(off.X, float.Max(off.Y, off.Z)) <= Step;
         }
 
         /// <summary>Gets how much the light of a corner can be off: the classic files have few steps.</summary>

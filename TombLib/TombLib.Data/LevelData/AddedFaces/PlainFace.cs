@@ -324,6 +324,10 @@ internal sealed class PlainFace
 /// <param name="IsOnBorder">Whether the place is on the outer edge of the face of the sector.</param>
 internal readonly record struct PlainPoint(RoomFace Face, int FirstVertex, Vector3 Weights, bool IsOnBorder)
 {
+    /// <summary>Gets the vertex with the largest share.</summary>
+    public int NearestVertex
+        => FirstVertex + (Weights.X >= Weights.Y && Weights.X >= Weights.Z ? 0 : Weights.Y >= Weights.Z ? 1 : 2);
+
     /// <summary>Gets a value of the vertices at the place. A place at a vertex has exactly the value of that vertex.</summary>
     /// <param name="values">The values of all vertices of the room.</param>
     /// <returns>The value.</returns>
