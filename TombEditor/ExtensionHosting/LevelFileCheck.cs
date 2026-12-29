@@ -21,26 +21,32 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
     /// <param name="change">The change.</param>
     /// <param name="file">The file that it brings along, or <see langword="null"/>.</param>
     /// <param name="next">The settings that the level gets.</param>
+    /// <param name="targets">Knows what the changes of the edit are for.</param>
     /// <param name="notices">Gets what the user is told when the edit is made.</param>
     /// <exception cref="LevelEditRefusedException">The change is not possible.</exception>
-    public void Apply(LevelChange change, LoadedFile? file, LevelSettings next, List<EditNotice> notices)
+    public void Apply(LevelChange change, LoadedFile? file, LevelSettings next, EditTargets targets, List<EditNotice> notices)
     {
         switch (change)
         {
             case AddLevelFile { Kind: LevelFileKind.Texture } added:
-                Add(added, (LevelTexture)CheckFile(added.Path, file, next).Resource, next.Textures, next);
+                Add(added, (LevelTexture)CheckFile(added.Path, file, next), next.Textures, next);
                 break;
 
             case AddLevelFile { Kind: LevelFileKind.SoundCatalog } added:
-                Add(added, (ReferencedSoundCatalog)CheckFile(added.Path, file, next).Resource, next.SoundCatalogs, next);
+                Add(added, (ReferencedSoundCatalog)CheckFile(added.Path, file, next), next.SoundCatalogs, next);
                 break;
 
             case AddLevelFile { Kind: LevelFileKind.Wad } added:
-                AddWad(added, CheckFile(added.Path, file, next), next, notices);
+                AddWad(added, (ReferencedWad)CheckFile(added.Path, file, next), file?.CatalogBeside, next, notices);
                 break;
 
             case ReplaceLevelFile { Kind: LevelFileKind.Texture } replaced:
-                Find(replaced.FileName, next.Textures, next).AssignFile((LevelTexture)CheckReplacement(replaced, file, next.Textures, next));
+                LevelTexture texture = Find(replaced.FileName, next.Textures, next);
+
+                if (!targets.Take(texture.UniqueID))
+                    throw refusals.Create("FileTwice", replaced.FileName);
+
+                texture.AssignFile((LevelTexture)CheckReplacement(replaced, file, next.Textures, next));
                 break;
 
             case ReplaceLevelFile { Kind: LevelFileKind.Wad } replaced:
@@ -110,49 +116,47 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
     private T Find<T>(string fileName, List<T> files, LevelSettings settings) where T : class, IReloadableResource
         => files.Find(file => LevelTextures.IsFile(settings, file.GetPath(), fileName)) ?? throw refusals.Create("FileMissing", fileName);
 
-    private LoadedFile CheckFile(string path, LoadedFile? file, LevelSettings settings)
+    private IReloadableResource CheckFile(string path, LoadedFile? file, LevelSettings settings)
     {
-        if (file is null)
+        if (file?.Resource is not { } resource)
             throw refusals.Create("FilePath", path);
 
         // The same edit can give the level another game folder.
         if (LevelFileLoads.GetStoredPath(settings, path) is not { } stored || !LevelTextures.IsFile(settings, stored, file.FullPath))
             throw refusals.Create("FileMoved", path);
 
-        return file.Resource.LoadException is { } problem ? throw refusals.Create("FileUnreadable", file.FullPath, problem.Message) : file;
+        return resource.LoadException is { } problem ? throw refusals.Create("FileUnreadable", file.FullPath, problem.Message) : resource;
     }
 
     private IReloadableResource CheckReplacement<T>(ReplaceLevelFile change, LoadedFile? file, List<T> files, LevelSettings settings) where T : class, IReloadableResource
     {
-        LoadedFile loaded = CheckFile(change.Path, file, settings);
+        IReloadableResource resource = CheckFile(change.Path, file, settings);
+        string path = settings.MakeAbsolute(resource.GetPath());
 
-        if (!string.Equals(loaded.FullPath, change.FileName, StringComparison.OrdinalIgnoreCase))
-            CheckNew(loaded, files, settings);
+        // The same file again is no change. Reading it again is work of a command, which has no undo step.
+        if (!string.Equals(path, change.FileName, StringComparison.OrdinalIgnoreCase))
+            CheckNew(path, files, settings);
 
-        return loaded.Resource;
+        return resource;
     }
 
-    private void CheckNew<T>(LoadedFile file, List<T> files, LevelSettings settings) where T : class, IReloadableResource
+    private void CheckNew<T>(string path, List<T> files, LevelSettings settings) where T : class, IReloadableResource
     {
-        if (files.Exists(other => LevelTextures.IsFile(settings, other.GetPath(), file.FullPath)))
-            throw refusals.Create("FileThere", file.FullPath);
+        if (files.Exists(other => LevelTextures.IsFile(settings, other.GetPath(), path)))
+            throw refusals.Create("FileThere", path);
     }
 
     private void Add<T>(AddLevelFile change, T resource, List<T> files, LevelSettings settings) where T : class, IReloadableResource
     {
-        if (files.Exists(other => LevelTextures.IsFile(settings, other.GetPath(), settings.MakeAbsolute(resource.GetPath()))))
-            throw refusals.Create("FileThere", settings.MakeAbsolute(resource.GetPath()));
-
+        CheckNew(settings.MakeAbsolute(resource.GetPath()), files, settings);
         Insert(resource, files, change.Index ?? GetNamed(files).Count);
     }
 
-    private void AddWad(AddLevelFile change, LoadedFile file, LevelSettings next, List<EditNotice> notices)
+    private void AddWad(AddLevelFile change, ReferencedWad wad, ReferencedSoundCatalog? catalog, LevelSettings next, List<EditNotice> notices)
     {
-        var wad = (ReferencedWad)file.Resource;
-
         Add(change, wad, next.Wads, next);
 
-        if (file.CatalogBeside is { } catalog && !next.SoundCatalogs.Exists(other => LevelTextures.IsFile(next, other.Path, next.MakeAbsolute(catalog.Path))))
+        if (catalog is not null && !next.SoundCatalogs.Exists(other => LevelTextures.IsFile(next, other.Path, next.MakeAbsolute(catalog.Path))))
         {
             next.SoundCatalogs.Add(catalog);
             UsedSounds.AddOfCatalog(next, catalog);

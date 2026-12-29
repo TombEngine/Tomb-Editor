@@ -35,7 +35,8 @@ public sealed class LevelReader(LevelIds ids)
         Rooms = [.. level.Rooms.Index().Where(static room => room.Item is not null).Select(room => ReadRoom(room.Item, room.Index))],
         CompiledRooms = [.. FindCompiledRooms(level).Select(ids.GetId)],
         Objects = [.. level.ExistingRooms.SelectMany(static room => room.AnyObjects).Select(instance => ReadObject(level.Settings, instance))],
-        Files = [.. ReadFiles(level.Settings)]
+        Files = [.. ReadFiles(level.Settings)],
+        AnimatedTextures = [.. level.Settings.AnimatedTextureSets.Select(set => AnimatedTextureValues.Read(set, level.Settings))]
     };
 
     /// <summary>

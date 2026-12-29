@@ -1,10 +1,12 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombEditor.Extensions;
 using TombEditor.LevelResources;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -32,20 +34,30 @@ internal sealed class LevelFileLoads
     /// <returns>What to load, or <see langword="null"/> when there is nothing.</returns>
     public static LevelFileLoads? Find(LevelEdit edit, Level level)
     {
-        if (!edit.Changes.Any(static change => change is AddLevelFile or ReplaceLevelFile))
+        if (!edit.Changes.Any(static change => change is AddLevelFile or ReplaceLevelFile or ChangeTexture))
             return null;
 
         var loads = new LevelFileLoads(level);
 
         foreach ((int index, LevelChange change) in edit.Changes.Index())
         {
-            if (change is AddLevelFile added)
-                loads.Add(index, added.Kind, added.Path, null);
-            else if (change is ReplaceLevelFile replaced)
-                loads.Add(index, replaced.Kind, replaced.Path, loads._settings.Textures.Find(texture => LevelTextures.IsFile(loads._settings, texture.Path, replaced.FileName)));
+            switch (change)
+            {
+                case AddLevelFile added:
+                    loads.Add(index, added.Kind, added.Path, null);
+                    break;
+
+                case ReplaceLevelFile replaced:
+                    loads.Add(index, replaced.Kind, replaced.Path, loads.FindTexture(replaced.FileName));
+                    break;
+
+                case ChangeTexture changed when loads.FindTexture(changed.FileName) is { } texture:
+                    loads.Add(index, changed.Settings, texture);
+                    break;
+            }
         }
 
-        return loads;
+        return loads._requests.Count > 0 ? loads : null;
     }
 
     /// <summary>Gets the path as the level stores it, relative to its folder when it can be.</summary>
@@ -70,7 +82,7 @@ internal sealed class LevelFileLoads
     public void Load()
     {
         foreach (Request request in _requests)
-            _files[request.Change] = Load(request);
+            _files[request.Change] = Load(request) with { BumpMap = request.BumpFile is { } bumpFile ? LoadPicture(_settings.MakeAbsolute(bumpFile)) : null };
     }
 
     /// <summary>Gets the file that a change brings along.</summary>
@@ -78,6 +90,22 @@ internal sealed class LevelFileLoads
     /// <returns>The file, or <see langword="null"/> when the change names no path or a kind that is not read here.</returns>
     public LoadedFile? Get(int change)
         => _files.GetValueOrDefault(change);
+
+    private LevelTexture? FindTexture(string fileName)
+        => _settings.Textures.Find(texture => LevelTextures.IsFile(_settings, texture.Path, fileName));
+
+    // The picture is read again only when it changes with the settings.
+    private void Add(int change, TextureSettings settings, LevelTexture texture)
+    {
+        bool splitsWidePages = settings.SplitsWidePages ?? texture.Convert512PixelsToDoubleRows;
+        bool isMagentaTransparent = settings.IsMagentaTransparent ?? texture.ReplaceMagentaWithTransparency;
+        string? bumpFile = settings.BumpFile is { Length: > 0 } file ? GetStoredPath(_settings, file) : null;
+
+        if ((splitsWidePages, isMagentaTransparent) != (texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency))
+            _requests.Add(new Request(change, LevelFileKind.Texture, texture.Path, splitsWidePages, isMagentaTransparent) { BumpFile = bumpFile });
+        else if (bumpFile is not null)
+            _requests.Add(new Request(change, null, texture.Path, splitsWidePages, isMagentaTransparent) { BumpFile = bumpFile });
+    }
 
     private void Add(int change, LevelFileKind kind, string path, LevelTexture? replaced)
     {
@@ -99,16 +127,43 @@ internal sealed class LevelFileLoads
             case LevelFileKind.SoundCatalog:
                 return new LoadedFile(new ReferencedSoundCatalog(_settings, request.Path), fullPath, null);
 
-            default:
+            case LevelFileKind.Texture:
                 return new LoadedFile(new LevelTexture(_settings, request.Path, request.SplitsWidePages, request.IsMagentaTransparent), fullPath, null);
+
+            default:
+                return new LoadedFile(null, fullPath, null);
         }
     }
 
-    private sealed record Request(int Change, LevelFileKind Kind, string Path, bool SplitsWidePages, bool IsMagentaTransparent);
+    private static LoadedPicture LoadPicture(string path)
+    {
+        try
+        {
+            return new LoadedPicture(ImageC.FromFile(path).Size, null);
+        }
+        catch (Exception exception)
+        {
+            return new LoadedPicture(VectorInt2.Zero, exception.Message);
+        }
+    }
+
+    private sealed record Request(int Change, LevelFileKind? Kind, string Path, bool SplitsWidePages, bool IsMagentaTransparent)
+    {
+        public string? BumpFile { get; init; }
+    }
 }
 
 /// <summary>A file that was read for an edit.</summary>
-/// <param name="Resource">The texture, the wad or the sound catalog, which has the error when the file could not be read.</param>
+/// <param name="Resource">The texture, the wad or the sound catalog, which has the error when the file could not be read, or <see langword="null"/> when only a picture with bumps was read.</param>
 /// <param name="FullPath">The full path that was read.</param>
 /// <param name="CatalogBeside">The sound catalog beside a wad, or <see langword="null"/>.</param>
-internal sealed record LoadedFile(IReloadableResource Resource, string FullPath, ReferencedSoundCatalog? CatalogBeside);
+internal sealed record LoadedFile(IReloadableResource? Resource, string FullPath, ReferencedSoundCatalog? CatalogBeside)
+{
+    /// <summary>Gets the picture with the bumps of a texture, or <see langword="null"/>.</summary>
+    public LoadedPicture? BumpMap { get; init; }
+}
+
+/// <summary>A picture that was read for its size.</summary>
+/// <param name="Size">The size in pixels.</param>
+/// <param name="Problem">Why it could not be read, or <see langword="null"/>.</param>
+internal sealed record LoadedPicture(VectorInt2 Size, string? Problem);
