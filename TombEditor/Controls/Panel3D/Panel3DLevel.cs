@@ -156,7 +156,8 @@ internal partial class Panel3D
             selectedVolumeIconSize: isLive ? SelectedVolumeIconSize * RenderingDpi.GetScale(this) : 0.0f,
             pointedVolume: isLive ? _pointedVolume : null,
             pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
-            displayScale: isLive ? RenderingDpi.GetScale(this) : 1.0f);
+            displayScale: isLive ? RenderingDpi.GetScale(this) : 1.0f,
+            enemyReach: hasHelpers ? _enemyReach.Value.Current : null);
     }
 
     // What a frame of the view, or a picture, is seen through.

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.Messaging;
+using System;
 using System.Threading;
 
 namespace TombEditor.Viewport;
@@ -10,6 +11,7 @@ namespace TombEditor.Viewport;
 public sealed class ViewportService(IMessenger messenger) : IViewportService
 {
     private State _state = new(false, CameraPreviewType.None, false);
+    private readonly RequestTarget<Func<bool>> _gestures = new();
 
     /// <inheritdoc/>
     public bool FlyMode => Volatile.Read(ref _state).FlyMode;
@@ -19,6 +21,9 @@ public sealed class ViewportService(IMessenger messenger) : IViewportService
 
     /// <inheritdoc/>
     public bool SelectionHidden => Volatile.Read(ref _state).SelectionHidden;
+
+    /// <inheritdoc/>
+    public bool IsGestureRunning => _gestures.Current?.Invoke() == true;
 
     /// <inheritdoc/>
     public void SetFlyMode(bool flying)
@@ -55,6 +60,10 @@ public sealed class ViewportService(IMessenger messenger) : IViewportService
         Volatile.Write(ref _state, previous with { SelectionHidden = hidden });
         messenger.Send(new SelectionHiddenChangedMessage(previous.SelectionHidden, hidden));
     }
+
+    /// <inheritdoc/>
+    public IDisposable WatchGestures(Func<bool> isRunning)
+        => _gestures.Attach(isRunning);
 
     private sealed record State(bool FlyMode, CameraPreviewType CameraPreview, bool SelectionHidden);
 }

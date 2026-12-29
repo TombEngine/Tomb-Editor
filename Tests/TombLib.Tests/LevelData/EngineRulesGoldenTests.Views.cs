@@ -1,6 +1,8 @@
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
+using TombLib.LevelData.Compilers.Pathfinding.Preview;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.Wad;
@@ -12,7 +14,14 @@ public partial class EngineRulesGoldenTests
 {
     private static void AskAboutEnemies(EngineTable table)
     {
+        EnemyZone[] zones = Enum.GetValues<EnemyZone>();
+
         table.Section("Ways of the enemies");
+        table.Ask("kinds of enemies that get zones", static game =>
+        {
+            Level level = CompileLevels.Build(static builder => builder.AddRoom(Place, 4, 4), game);
+            return PathfindingPreview.Build(level).Zones;
+        });
         table.Ask("does a monkey swing join boxes, asked by the compiler", static game => PathfindingRules.ForGame(game).SupportsMonkeySwings);
         table.Ask("does a jump join boxes, asked by the compiler", static game => PathfindingRules.ForGame(game).SupportsJumps);
         table.Ask("what a steep floor is in a dry room", static game => PathfindingRules.ForGame(game).OnSteepFloor(underwater: false, waterRoom: false));
@@ -21,6 +30,7 @@ public partial class EngineRulesGoldenTests
         table.Ask("what a steep floor is under water, from a dry room", static game => PathfindingRules.ForGame(game).OnSteepFloor(underwater: true, waterRoom: false));
         table.Ask("most boxes", static game => PathfindingRules.ForGame(game).BoxLimit);
         table.Ask("most overlaps of boxes", static game => PathfindingRules.ForGame(game).OverlapLimit);
+        table.AskEach("how the engine searches: {0}", zones, static (game, zone) => EnemySearches.Of(game, zone));
     }
 
     private static void AskAboutViews(EngineTable table)
