@@ -57,6 +57,7 @@ internal static class Tr2
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
+            HasDiagonalXEqualsZAtHighX = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
@@ -154,6 +155,8 @@ internal static class Tr2
         {
             HasMoveableOcb = false,
             HasAiObjects = false,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1024,
             SlotsWithHolsterForHead = [3, 6, 7, 8],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr2,
@@ -246,6 +249,14 @@ internal static class Tr2
             UsesMonkeySwings = false,
             UsesJumps = false,
             HasSlopeBoxes = true,
+            HasWaterZones = false,
+            PicksZoneByKind = false,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = false,
+            BoxFlagBlocksFromStart = false,
+            RoomLookupHeight = 512,
+            RoomLookupHeightOfSwimmers = 0,
+            Movements = EnemyMovementTables.OfTr2
         }
     };
 }

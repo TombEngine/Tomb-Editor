@@ -66,6 +66,7 @@ internal static class Tr4
             HasUnevenDiagonalSteps = false,
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
+            HasDiagonalXEqualsZAtHighX = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
             HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
@@ -170,6 +171,8 @@ internal static class Tr4
         {
             HasMoveableOcb = true,
             HasAiObjects = true,
+            HasBridgesOfAnyAngle = false,
+            BridgeEdge = 1023,
             SlotsWithHolsterForHead = [3, 4, 5],
             TeethSpikesSlot = 132,
             SleepingMoveables = SleepingSlots.OfTr4,
@@ -265,6 +268,15 @@ internal static class Tr4
             UsesMonkeySwings = true,
             UsesJumps = true,
             HasSlopeBoxes = false,
+            HasWaterZones = false,
+            PicksZoneByKind = true,
+            ReadsHumanZone = true,
+            FlyersSearchEveryBox = true,
+            BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 32,
+            RoomLookupHeightOfSwimmers = 32,
+            Movements = EnemyMovementTables.OfTr4,
+            EnemiesNotKnown = EnemyMovementTables.NotKnownInTr4
         }
     };
 }
