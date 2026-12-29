@@ -204,7 +204,7 @@ public sealed class WadToolShell : IDisposable
                 wad.HasUnknownData ? "Loaded wad2 is of newer version.\nSome data was lost. Don't save this wad2 and use newest version of Wad Tool."
                     : wad.HasDamagedData ? "Parts of this wad2 are damaged and could not be read.\nIf you save it over its file, they are lost for good. Save it under another name and keep the original file."
                     : null,
-                area is WadArea.Destination ? _missingExtensions?.Describe(path, wad.ExtensionParts) : null
+                area is WadArea.Destination ? _missingExtensions?.Describe(path, wad.ExtensionParts.Parts.Select(static part => (part.Id, part.Name))) : null
             ];
 
             // One popup takes the place of another.

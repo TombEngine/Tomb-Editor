@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.Extensions.Hosting;
-using TombLib.IO;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -19,13 +18,6 @@ public sealed class MissingExtensionNotice(ExtensionHost extensions, ILocalizati
     private readonly ILocalizationService _text = text ?? new LocalizationService();
 
     /// <summary>Gets the warning for a file that the user opens to change it. The same file gets it only once in a run of the program, because the user knows it then.</summary>
-    /// <param name="file">The full path of the file.</param>
-    /// <param name="parts">What the extensions keep in it.</param>
-    /// <returns>The warning with the names of the extensions, or <see langword="null"/> when there is nothing to say.</returns>
-    public string? Describe(string file, ExtensionParts parts)
-        => Describe(file, parts.Parts.Select(static part => (part.Id, part.Name)));
-
-    /// <summary>Gets the warning for a file of another kind that the user opens to change it, also only once.</summary>
     /// <param name="file">The full path of the file.</param>
     /// <param name="keepers">The ids and the names of the extensions that keep data in it.</param>
     /// <returns>The warning with the names of the extensions, or <see langword="null"/> when there is nothing to say.</returns>
