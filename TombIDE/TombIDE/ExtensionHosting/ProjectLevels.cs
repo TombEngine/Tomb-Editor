@@ -345,12 +345,17 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 			level).ConfigureAwait(true);
 	}
 
-	private IReadOnlyList<string> DescribeKeptFolder(ProjectLevel level, LevelRemovalPlan plan) => plan.Folder switch
+	private IReadOnlyList<string> DescribeKeptFolder(ProjectLevel level, LevelRemovalPlan plan)
 	{
-		LevelFolderFate.Link => [text.Format(LevelErrorText.Key(LevelProblem.FolderIsLink), level.Directory)],
-		LevelFolderFate.Shared => [text.Format(LevelErrorText.Key(LevelProblem.FolderShared), plan.OtherLevel ?? string.Empty)],
-		_ => []
-	};
+		string? kept = plan.Folder switch
+		{
+			LevelFolderFate.Link => text.Format(LevelErrorText.Key(LevelProblem.FolderIsLink), level.Directory),
+			LevelFolderFate.Shared => text.Format(LevelErrorText.Key(LevelProblem.FolderShared), plan.OtherLevel ?? string.Empty),
+			_ => null
+		};
+
+		return kept is null ? [] : plan.ComesBack ? [kept, text[LevelQuestions.ComesBackKey]] : [kept];
+	}
 
 	private async Task<LevelOutcome> AddScriptEntryAsync(ProjectSessionViewModel session, ProjectLevel level, LevelScriptEntry entry, CancellationToken cancellationToken)
 	{

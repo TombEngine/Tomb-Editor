@@ -246,7 +246,7 @@ public class LevelListViewModelTests
 
 		await list.DeleteCommand.ExecuteAsync(null);
 
-		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Delete.Shared(Moss Garden|Pepper)" }, _parts.Prompts.Confirmations);
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Delete.Shared(Moss Garden|Pepper) TombIDE.Shell.LevelManager.Delete.ComesBack" }, _parts.Prompts.Confirmations);
 		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
 		Assert.IsTrue(File.Exists(Path.Combine(inside, "Pepper.prj2")));
 		CollectionAssert.AreEqual(new[] { "Salt Cellar", "Harbor Vault", "Pepper" }, FileOrder(session));

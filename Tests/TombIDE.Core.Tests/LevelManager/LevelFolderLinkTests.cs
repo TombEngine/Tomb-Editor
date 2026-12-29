@@ -88,13 +88,29 @@ public class LevelFolderLinkTests
 	}
 
 	[TestMethod]
+	public async Task ALevelBehindALinkComesBackWithTheNextScan_AndItsFilesStayAsTheyAre()
+	{
+		ProjectLevel level = Find(_project, "Linked");
+
+		Assert.IsTrue(LevelRemovalPlan.For(_project, level).ComesBack);
+
+		LevelRemovalResult result = await new LevelListService(_recycler).RemoveAsync(_project, level, deleteFiles: false);
+		string[] before = Scenarios.Contents(_elsewhere);
+		LevelScanResult scan = await new LevelFolderScanner().ScanAsync(result.Project);
+
+		Assert.AreEqual("Linked", scan.AddedLevels.Single().Name);
+		Assert.AreEqual(0, scan.Failures.Count, "The file is no level, so an attempt to change it fails.");
+		CollectionAssert.AreEqual(before, Scenarios.Contents(_elsewhere));
+	}
+
+	[TestMethod]
 	public void AFolderThatTheLinkOfAnotherLevelLeadsTo_IsNotOfOneLevelAlone()
 	{
 		Junctions.Delete(PathOf("Linked"));
 		Assert.AreEqual(LevelFolderFate.Recycled, LevelRemovalPlan.For(_project, Find(_project, "Garden")).Folder);
 
 		Assert.IsTrue(Junctions.TryCreate(PathOf("Linked"), PathOf("Garden")));
-		Assert.AreEqual(new LevelRemovalPlan(LevelFolderFate.Shared, "Linked"), LevelRemovalPlan.For(_project, Find(_project, "Garden")));
+		Assert.AreEqual(new LevelRemovalPlan(LevelFolderFate.Shared, "Linked") { ComesBack = true }, LevelRemovalPlan.For(_project, Find(_project, "Garden")));
 	}
 
 	[TestMethod]

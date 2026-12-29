@@ -241,7 +241,10 @@ public class ProjectLevelsTests
 
 		Assert.AreEqual(OutcomeKind.Done, deleted.Kind, deleted.Reason);
 		StringAssert.Contains(_parts.Prompts.Confirmations.Single(), "Delete.Shared");
-		StringAssert.Contains(deleted.Warnings.Single(), "FolderShared");
+		StringAssert.Contains(_parts.Prompts.Confirmations.Single(), "Delete.ComesBack");
+		Assert.AreEqual(2, deleted.Warnings.Count);
+		StringAssert.Contains(deleted.Warnings[0], "FolderShared");
+		StringAssert.Contains(deleted.Warnings[1], "Delete.ComesBack");
 		Assert.IsTrue(Directory.Exists(Path.Combine(folder, "Inside")));
 		Assert.AreEqual("Salt Cellar, Harbor Vault, Pepper", Names(session));
 

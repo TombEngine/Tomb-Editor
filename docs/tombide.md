@@ -106,7 +106,7 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
 - **Levels for extensions.** `IProjectLevels` creates, imports, renames, moves and deletes levels, chooses their startup file, and reads, adds and removes their entries in the scripts. It takes the steps of the Level Manager
   (`LevelSteps`, `LevelScriptSteps`), which the page has too. What cannot be done is refused before anything is written: a name that is taken, a project file that is read-only, a build or another change that runs, or a level that
   Tomb Editor has open when its folder would be renamed or deleted (`OpenLevelFiles`). The folder that moves is searched with everything below it, and one that cannot be read is a reason to refuse. The user is asked before each
-  delete, and the folder goes to the recycle bin when the question said so. A failure half way says what is left. An import leaves the files of a level that stays in its place as they are, unless the extension asks for the change
+  delete, and the folder goes to the recycle bin when the question said so. A level whose folder stays in the levels folder comes back with the next scan, which the question and the outcome say. A failure half way says what is left. An import leaves the files of a level that stays in its place as they are, unless the extension asks for the change
   of their game settings.
 - **Archive for extensions.** `IProjectPublishing` reads what the release archive would have in it, and makes it with the steps of the Publish page (`PublishSteps`). TombIDE asks before a file is replaced, and a file that is there
   stays as it was when the work fails or is canceled. A file that comes while the archive is written stays too, and the work fails.
@@ -150,7 +150,7 @@ the two comes last (`DeferredStudioMount`).
   relocates a custom script or plugins folder, adds the music pack and original audio where the engine has them, applies the quirks, writes the launcher with
   its icon, and writes the `.trproj`. Import (`ProjectImporter`) detects the engine and suggests a levels folder, backs the `.prj2` files up and sets their game
   settings from the engine's level defaults. Opening a project with a missing folder offers browsing and the nearest existing folder.
-- **Level Manager.** The list of levels (reorder, remove to the recycle bin only inside the levels folder and never a link or a folder that another level is in too (`LevelRemovalPlan`), choose the main `.prj2`), the details of a
+- **Level Manager.** The list of levels (reorder, remove to the recycle bin only inside the levels folder and never a link or a folder that another level is in too (`LevelRemovalPlan`; the scan of the levels folder lists such a level again, which the question says), choose the main `.prj2`), the details of a
   level (files, latest file, health, resources of the main `.prj2`), New Level (folder, `.prj2` from a template, project entry; a failed or
   canceled creation is undone), Import Level (copy with progress, or keep in place), Rename Level (the folder, the file and the entry, with the script
   rename for the studio), the build output and log cleaning.

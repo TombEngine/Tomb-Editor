@@ -14,7 +14,8 @@ namespace TombIDE.Core.LevelManager;
 
 /// <summary>
 /// The scan of the levels folder when a project is opened. Every folder in the levels folder that the project does not list yet and that has
-/// a <c>.prj2</c> file of a level (not a backup of the level editor) becomes a level of the project, named after its folder, and the game settings of its files are set to those of the project. Folders
+/// a <c>.prj2</c> file of a level (not a backup of the level editor) becomes a level of the project, named after its folder, and the game settings of its files are set to those of the project. The files behind a
+/// link, and those of a folder with another level in it, keep their settings: such a folder stays when its level leaves the list (<see cref="LevelRemovalPlan"/>), so the level can come back again and again. Folders
 /// that have only backups are skipped. A <c>.prj2</c> file that lies directly in the levels folder is not a level; the scan reports it, so that the user can be warned.
 /// </summary>
 public sealed class LevelFolderScanner : ILevelFolderScanner
@@ -95,7 +96,9 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 		if (Prj2Files.ListLevelFiles(folder).Count == 0)
 			return null;
 
-		if (updateGameSettings)
+		var entry = new LevelEntry(Path.GetFileName(folder), StoredPath.From(folder, project.Root), null);
+
+		if (updateGameSettings && LevelRemovalPlan.For(project, LevelRecords.ToLevel(project, entry)).RecyclesFolder)
 		{
 			foreach (string prj2 in Prj2Files.ListLevelFiles(folder))
 			{
@@ -115,7 +118,7 @@ public sealed class LevelFolderScanner : ILevelFolderScanner
 			}
 		}
 
-		return new LevelEntry(Path.GetFileName(folder), StoredPath.From(folder, project.Root), null);
+		return entry;
 	}
 
 	private sealed record LevelScan(List<LevelEntry> Added, IReadOnlyList<string> StrayFiles, List<Prj2UpdateFailure> Failures, List<Prj2Repair> Repairs);

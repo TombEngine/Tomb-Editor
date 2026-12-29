@@ -267,7 +267,7 @@ public class LevelListTests
 
 		string[] before = Scenarios.Snapshot(fixture.Absolute("Levels"));
 
-		Assert.AreEqual(new LevelRemovalPlan(LevelFolderFate.Shared, "Pepper"), LevelRemovalPlan.For(project, Find(project, "Moss Garden")), message);
+		Assert.AreEqual(new LevelRemovalPlan(LevelFolderFate.Shared, "Pepper") { ComesBack = folderOfTheOther != "Levels/Moss Garden" }, LevelRemovalPlan.For(project, Find(project, "Moss Garden")), message);
 
 		LevelOperationException refused = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.RemoveAsync(project, Find(project, "Moss Garden"), deleteFiles: true));
 

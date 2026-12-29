@@ -17,6 +17,11 @@ public sealed record LevelRemovalPlan(LevelFolderFate Folder, string? OtherLevel
 	public bool RecyclesFolder => Folder == LevelFolderFate.Recycled;
 
 	/// <summary>
+	/// Gets a value indicating whether the level is in the list again after the next look at the levels folder (<see cref="LevelFolderScanner"/>), because its folder stays there and no other level has it.
+	/// </summary>
+	public bool ComesBack { get; init; }
+
+	/// <summary>
 	/// Looks at the folder of a level.
 	/// </summary>
 	/// <param name="project">The project.</param>
@@ -31,9 +36,21 @@ public sealed record LevelRemovalPlan(LevelFolderFate Folder, string? OtherLevel
 			return new LevelRemovalPlan(LevelFolderFate.Missing);
 
 		if (IsLink(level.Directory))
-			return new LevelRemovalPlan(LevelFolderFate.Link);
+			return new LevelRemovalPlan(LevelFolderFate.Link) { ComesBack = IsFoundAgain(project, level) };
 
-		return FindOtherLevel(project, level) is { } other ? new LevelRemovalPlan(LevelFolderFate.Shared, other) : new LevelRemovalPlan(LevelFolderFate.Recycled);
+		return FindOtherLevel(project, level) is { } other
+			? new LevelRemovalPlan(LevelFolderFate.Shared, other) { ComesBack = IsFoundAgain(project, level) }
+			: new LevelRemovalPlan(LevelFolderFate.Recycled);
+	}
+
+	// What the scan of the levels folder makes a level of: a folder right in it that has level files and that no level is listed with.
+	private static bool IsFoundAgain(Project project, ProjectLevel level)
+	{
+		int own = LevelRecords.IndexOfFolder(project.Document, project.Root, level.Directory, level.Name);
+
+		return FolderPaths.IsSame(Path.GetDirectoryName(level.Directory) ?? string.Empty, project.LevelsDirectory)
+			&& !project.ListLevels().Where((_, index) => index != own).Any(other => FolderPaths.IsSame(other.Directory, level.Directory))
+			&& Prj2Files.ListLevelFiles(level.Directory).Count > 0;
 	}
 
 	/// <summary>
