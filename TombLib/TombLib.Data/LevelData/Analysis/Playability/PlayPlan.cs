@@ -34,7 +34,7 @@ internal sealed partial class PlayPlan
     private readonly int _farthestStep;
 
     /// <summary>Initializes a new instance of the <see cref="PlayPlan"/> class, in which Lara has not reached anything yet.</summary>
-    /// <param name="space">The space of the level with the flip maps of the plan, and with its bridges and trapdoors.</param>
+    /// <param name="space">The space of the level with the flip maps that are on, and with its bridges and trapdoors.</param>
     /// <param name="profile">The movement limits.</param>
     /// <param name="links">The ways that the caller vouches for.</param>
     /// <param name="maxPlaces">The number of places she reaches at most.</param>
@@ -53,7 +53,7 @@ internal sealed partial class PlayPlan
             FindSwings();
     }
 
-    /// <summary>Gets or sets the steps that the plans of a level share, or <see langword="null"/> when there is only this one.</summary>
+    /// <summary>Gets or sets the steps that all versions of a level share, or <see langword="null"/> when there is only this one.</summary>
     public StepMemory? Memory { get; set; }
 
     /// <summary>Gets or sets what can take Lara where the check sees no way, or <see langword="null"/> to follow only the ways that it knows.</summary>
@@ -62,7 +62,7 @@ internal sealed partial class PlayPlan
     /// <summary>Gets how far a step of Lara goes at most, in sectors.</summary>
     public int FarthestStep => _farthestStep;
 
-    /// <summary>Gets the open space of the plan.</summary>
+    /// <summary>Gets the open space of the level with its flip maps.</summary>
     public LevelSpace Space { get; }
 
     /// <summary>Gets the flip groups that are on in it.</summary>
@@ -83,7 +83,7 @@ internal sealed partial class PlayPlan
     public bool HasMore
         => _queue.Count > 0 || _perchQueue.Count > 0 || _swingQueue.Count > 0;
 
-    /// <summary>Lets a door shut sectors of the plan, as long as it is not open.</summary>
+    /// <summary>Lets a door shut sectors of the space, as long as it is not open.</summary>
     /// <param name="door">The door.</param>
     public void Shut(PlayDoor door)
     {
@@ -291,7 +291,7 @@ internal sealed partial class PlayPlan
     private bool IsWanted(VectorInt2 sector)
         => _unreachedAt.GetValueOrDefault(sector) > 0;
 
-    // A sector that a caller names in the base room, in the version of the room that the plan has.
+    // A sector that a caller names in the base room, in the version of the room that is there now.
     private RoomCell Here(RoomCell cell)
         => cell with { Room = Space.VersionOf(cell.Room) };
 

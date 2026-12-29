@@ -198,7 +198,7 @@ public sealed class PlayabilityAnalysis
         return plan;
     }
 
-    // Turns the flip maps whose triggers Lara set off by a step: she goes on in the next one from the sector of the trigger, in the plan with the other versions of the rooms. Answers whether that led anywhere new.
+    // Turns the flip maps whose triggers Lara set off by a step: she goes on in the next one from the sector of the trigger, in the level with the other versions of the rooms. Answers whether that led anywhere new.
     private bool Flip(int step)
     {
         bool led = false;

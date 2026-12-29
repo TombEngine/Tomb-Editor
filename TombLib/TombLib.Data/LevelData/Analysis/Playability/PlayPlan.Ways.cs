@@ -43,7 +43,7 @@ internal sealed partial class PlayPlan
     private ILookup<VectorInt2, RoomCell>? _placesAt;
 
     /// <summary>Adds the ropes, the poles and the tight ropes of the level.</summary>
-    /// <param name="moveables">The objects of the plan, with the names of their slots.</param>
+    /// <param name="moveables">The objects of the space, with the names of their slots.</param>
     public void AddWays(IReadOnlyList<(MoveableInstance Moveable, string SlotName)> moveables)
     {
         _perches.AddRange(Perch.Read(Space, moveables, _rules.Profile));
@@ -95,7 +95,7 @@ internal sealed partial class PlayPlan
         {
             VectorInt2 delta = swing.WorldSector - from;
 
-            if (_swung.Contains(swing) || Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) is 0 or > MaxSwingJump || !(JumpReach.GapOf(delta) <= _rules.Jumps.Grab(ceiling - floor)))
+            if (Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) is 0 or > MaxSwingJump || _swung.Contains(swing) || !(JumpReach.GapOf(delta) <= _rules.Jumps.Grab(ceiling - floor)))
                 continue;
 
             if (Look(place, delta, floor + FlightHeight) is { } arrival && Space.Settle(arrival) == swing)

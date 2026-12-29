@@ -30,7 +30,7 @@ internal sealed class StepMemory
     }
 
     /// <summary>Gets the moves without a jump from a place.</summary>
-    /// <param name="finder">The finder of the plan.</param>
+    /// <param name="finder">The finder with the rules of the space that she is in.</param>
     /// <param name="place">The place.</param>
     /// <returns>The moves.</returns>
     public IEnumerable<RouteStep> MovesFrom(RouteFinder finder, RoomCell place)
@@ -45,7 +45,7 @@ internal sealed class StepMemory
     }
 
     /// <summary>Gets the jumps from a place.</summary>
-    /// <param name="finder">The finder of the plan.</param>
+    /// <param name="finder">The finder with the rules of the space that she is in.</param>
     /// <param name="place">The place.</param>
     /// <param name="isWanted">Tells whether a jump to a world sector is of interest. Jumps to others can be among them.</param>
     /// <returns>The jumps.</returns>
