@@ -11,5 +11,6 @@ namespace TombLib.LevelData.Texturing;
 /// <param name="HalfCorner">
 /// For a triangle of a floor or a ceiling, the corner of the sector at its right angle, away from the diagonal; <see langword="null"/> for a whole floor or ceiling and for a wall.
 /// </param>
-/// <param name="Texture">The texture, as the sector keeps it.</param>
-public readonly record struct DrawnFaceTexture(SectorFace Face, FaceShape Shape, SectorEdge? HalfCorner, TextureArea Texture);
+/// <param name="WallTriangle">For a wall that is a triangle, its outline; <see langword="null"/> for every other face.</param>
+/// <param name="Texture">The texture, as the sector keeps it. In the level of a paste it is the <see cref="UnknownTexture"/> when the level does not have it.</param>
+public readonly record struct DrawnFaceTexture(SectorFace Face, FaceShape Shape, SectorEdge? HalfCorner, WallTriangle? WallTriangle, TextureArea Texture);

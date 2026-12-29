@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -16,12 +17,17 @@ namespace TombLib.LevelData.Texturing;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A wall gets the texture of the wall of the same name, whatever the heights are. A floor or a ceiling can be one quad in one sector and two triangles in the other one, or be cut along the other
+/// A wall gets the texture of the wall of the same name, whatever the heights are. Where one of the two is a triangle and the other one is not, or is a triangle of another outline, the texture is
+/// laid over the wall as a fill does it, and the face shows its part of it. A floor or a ceiling can be one quad in one sector and two triangles in the other one, or be cut along the other
 /// diagonal. The texture is then laid over the whole sector, and each face shows its part of it, as after a fill with the texture.
 /// </para>
 /// <para>
 /// The corners of the texture of a floor or a ceiling belong to corners of the sector (<see cref="SectorEdge"/> counts them around the sector): the first corner of a quad lies at the last one of
 /// the sector, and the second corner of a triangle at its right angle.
+/// </para>
+/// <para>
+/// A triangle can show a part at the edge of a picture, so that the rest of a larger face would lie outside. The texture is moved into the picture then, and made smaller if it is too large. It is
+/// not cut off at the edge, which would smear it.
 /// </para>
 /// </remarks>
 public static class FaceTextureCopy
@@ -32,15 +38,15 @@ public static class FaceTextureCopy
     /// <param name="room">The room, with its geometry built.</param>
     /// <param name="x">The sector on X.</param>
     /// <param name="z">The sector on Z.</param>
-    /// <returns>The faces, in the order of their names.</returns>
+    /// <returns>The faces, in the order of their names. A face that kept only the area of a texture that was taken away has none.</returns>
     public static IReadOnlyList<DrawnFaceTexture> Read(Room room, int x, int z)
     {
         var faces = new List<DrawnFaceTexture>();
 
         foreach ((SectorFace face, TextureArea texture) in room.Sectors[x, z].GetFaceTextures().OrderBy(static entry => entry.Key))
         {
-            if (room.Drawn.TryGet(new FaceId(x, z, face), out RoomFace drawn))
-                faces.Add(new DrawnFaceTexture(face, drawn.Shape, GetHalfCorner(room, x, z, drawn, face), texture));
+            if (texture.Texture is not null && room.Drawn.TryGet(new FaceId(x, z, face), out RoomFace drawn))
+                faces.Add(new DrawnFaceTexture(face, drawn.Shape, GetHalfCorner(room, x, z, drawn, face), GetWallTriangle(room, drawn, face), texture));
         }
 
         return faces;
@@ -48,7 +54,7 @@ public static class FaceTextureCopy
 
     /// <summary>Adds to a plan what a sector gets from the faces of another one. Nothing changes yet.</summary>
     /// <param name="plan">The plan of the copy.</param>
-    /// <param name="source">The faces to copy (<see cref="Read"/>). A face whose texture the level does not have has no <see cref="TextureArea.Texture"/>.</param>
+    /// <param name="source">The faces to copy (<see cref="Read"/>). A face whose texture the level does not have has the <see cref="UnknownTexture"/>.</param>
     /// <param name="room">The room of the target, with its geometry built.</param>
     /// <param name="x">The target on X.</param>
     /// <param name="z">The target on Z.</param>
@@ -58,10 +64,10 @@ public static class FaceTextureCopy
         {
             if (!room.Drawn.TryGet(new FaceId(x, z, copied.Face), out RoomFace drawn))
                 plan.NotDrawn++;
-            else if (copied.Texture.Texture is null)
+            else if (copied.Texture.Texture is UnknownTexture)
                 plan.WithoutTexture++;
             else
-                Write(plan, room, new SectorFaceIdentity(x, z, copied.Face), FitWall(copied, room, x, z, drawn.Shape));
+                Write(plan, room, new SectorFaceIdentity(x, z, copied.Face), FitWall(copied, room, x, z, drawn));
         }
 
         PlanSurface(plan, [.. source.Where(static copied => copied.Face.IsFloor())], room, x, z, SectorFace.Floor, SectorFace.Floor_Triangle2);
@@ -113,7 +119,7 @@ public static class FaceTextureCopy
         {
             if (used.Contains(copied.Face))
             {
-                if (copied.Texture.Texture is null)
+                if (copied.Texture.Texture is UnknownTexture)
                     plan.WithoutTexture++;
             }
             else if (!isWhole || !source.Any(other => used.Contains(other.Face) && ShowTheSame(copied, other)))
@@ -129,7 +135,7 @@ public static class FaceTextureCopy
         if (Pick(source, target.Face, halfCorner) is not { } copied)
             return null;
 
-        if (copied.Texture.Texture is not null)
+        if (copied.Texture.Texture is not UnknownTexture)
             Write(plan, room, target, FitSurface(copied, halfCorner));
 
         return copied.Face;
@@ -180,8 +186,6 @@ public static class FaceTextureCopy
                 texture.SetTexCoord((i + 1) % CornerCount, corners[i]);
         }
 
-        texture.ClampToBounds();
-
         // A part without an area would make the face invisible.
         return texture.TextureIsDegenerate ? copied.Texture : texture;
     }
@@ -198,6 +202,8 @@ public static class FaceTextureCopy
             corners[(int)corner] = texture.TexCoord1;
             corners[(int)Turn(corner, 1)] = texture.TexCoord2;
             corners[(int)Turn(corner, 2)] = texture.TexCoord0 + texture.TexCoord2 - texture.TexCoord1;
+
+            MoveIntoPicture(corners, texture.Texture);
         }
         else
         {
@@ -217,14 +223,85 @@ public static class FaceTextureCopy
             && LayOverSector(copied).Zip(LayOverSector(other)).All(static pair => Vector2.Distance(pair.First, pair.Second) < tolerance);
     }
 
-    // The corners of a triangle do not lie where those of a quad do, so the texture of a quad would be turned on it.
-    private static TextureArea FitWall(in DrawnFaceTexture copied, Room room, int x, int z, FaceShape shape)
+    // The corners of a triangle do not lie where those of a quad or of another triangle do, so the texture would be turned or smeared as it is.
+    private static TextureArea FitWall(in DrawnFaceTexture copied, Room room, int x, int z, in RoomFace drawn)
     {
-        bool becomesTriangle = copied.Shape == FaceShape.Quad && shape == FaceShape.Triangle && !copied.Texture.TextureIsInvisible;
+        TextureArea texture = copied.Texture;
 
-        return becomesTriangle && FaceTextureFit.TryFit(room, new VectorInt2(x, z), copied.Face, copied.Texture, uvFixer: true, autocorrectCeiling: false, out TextureArea fitted)
-            && !fitted.TextureIsDegenerate ? fitted : copied.Texture;
+        if (texture.TextureIsInvisible || copied.WallTriangle == GetWallTriangle(room, drawn, copied.Face))
+            return texture;
+
+        TextureArea fitted = texture;
+
+        // A wall that became a triangle later still has the four corners of the texture of the quad.
+        if (texture.TextureIsTriangle && copied.WallTriangle is { HasEdge: true } triangle)
+            fitted = LayOverWall(texture, triangle, room.Drawn, drawn);
+        else if (drawn.Shape == FaceShape.Triangle)
+            _ = FaceTextureFit.TryFit(room, new VectorInt2(x, z), copied.Face, texture, uvFixer: true, autocorrectCeiling: false, out fitted);
+
+        return fitted.TextureIsDegenerate ? texture : fitted;
     }
+
+    // Continues the texture of a triangle over the whole wall and gives each corner of the target the point at its place.
+    private static TextureArea LayOverWall(TextureArea texture, in WallTriangle triangle, RoomFaces faces, in RoomFace target)
+    {
+        Vector2 top = triangle.HasTipOnLeft ? texture.TexCoord1 : texture.TexCoord0;
+        Vector2 tip = triangle.HasTipOnLeft ? texture.TexCoord0 : texture.TexCoord1;
+        Vector2 up = (top - texture.TexCoord2) / (triangle.Top - triangle.Bottom);
+
+        // The points at the lowest height of the wall, at each end of it.
+        Vector2 belowEdge = texture.TexCoord2 - up * triangle.Bottom;
+        Vector2 belowTip = tip - up * triangle.Tip;
+        (Vector2 left, Vector2 right) = triangle.HasTipOnLeft ? (belowTip, belowEdge) : (belowEdge, belowTip);
+
+        float[] heights = WallTriangle.GetHeights(faces, target);
+        var corners = new Vector2[heights.Length];
+        WallTriangle? targetTriangle = target.Shape == FaceShape.Triangle ? WallTriangle.Of(faces, target) : null;
+
+        for (int i = 0; i < corners.Length; i++)
+            corners[i] = (IsOnLeft(i) ? left : right) + up * heights[i];
+
+        MoveIntoPicture(corners, texture.Texture);
+
+        for (int i = 0; i < CornerCount; i++)
+            texture.SetTexCoord(i, corners[Math.Min(i, corners.Length - 1)]);
+
+        return texture;
+
+        // Only the tip of a triangle is at its end of the wall. The first two corners of a quad are on the left.
+        bool IsOnLeft(int corner)
+            => targetTriangle is { } outline ? (outline.HasTipOnLeft ? corner == 0 : corner != 1) : corner < 2;
+    }
+
+    // Moves points that lie outside of a picture into it together, and brings them nearer to each other where the picture is too small.
+    private static void MoveIntoPicture(Span<Vector2> points, Texture? picture)
+    {
+        Vector2 size = picture is { IsAvailable: true } ? new Vector2(picture.Image.Width, picture.Image.Height) : new Vector2(float.PositiveInfinity);
+        Vector2 start = points[0];
+        Vector2 end = points[0];
+
+        foreach (Vector2 point in points)
+        {
+            start = Vector2.Min(start, point);
+            end = Vector2.Max(end, point);
+        }
+
+        if (start.X >= 0.0f && start.Y >= 0.0f && end.X <= size.X && end.Y <= size.Y)
+            return;
+
+        Vector2 extent = Vector2.Min(end - start, size);
+        var scale = new Vector2(GetScale(end.X - start.X, extent.X), GetScale(end.Y - start.Y, extent.Y));
+        Vector2 moved = Vector2.Clamp(start, Vector2.Zero, size - extent);
+
+        foreach (ref Vector2 point in points)
+            point = moved + (point - start) * scale;
+
+        static float GetScale(float before, float after)
+            => before > after ? after / before : 1.0f;
+    }
+
+    private static WallTriangle? GetWallTriangle(Room room, in RoomFace drawn, SectorFace face)
+        => face.IsWall() && drawn.Shape == FaceShape.Triangle ? WallTriangle.Of(room.Drawn, drawn) : null;
 
     // The second corner of a triangle is the one at its right angle.
     private static SectorEdge? GetHalfCorner(Room room, int x, int z, in RoomFace drawn, SectorFace face)

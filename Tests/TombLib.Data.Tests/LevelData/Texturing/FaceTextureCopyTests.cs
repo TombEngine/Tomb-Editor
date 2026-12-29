@@ -173,6 +173,145 @@ public sealed class FaceTextureCopyTests
         Assert.AreEqual(FitTo(target, SectorFace.Wall_PositiveX_QA, Picture(0)), target.Sectors[3, 3].GetFaceTexture(SectorFace.Wall_PositiveX_QA));
     }
 
+    // Each pair of outlines of a wall: whole, sloped, and triangles with the tip at either end and at several heights. The copy shows at each corner what a fill of the target shows there.
+    [TestMethod]
+    public void ATriangularWallOnAnyOther_ShowsWhatAFillShows()
+    {
+        (int First, int Second)[] outlines = [(2, 2), (2, 0), (0, 2), (2, 1), (1, 2), (3, 0)];
+        int refitted = 0;
+
+        foreach (TextureArea picture in new[] { Picture(32), Turned(Picture(32)) })
+        {
+            foreach (SectorFace face in new[] { SectorFace.Wall_PositiveX_QA, SectorFace.Wall_PositiveX_WS })
+            {
+                foreach ((int First, int Second) from in outlines)
+                {
+                    foreach ((int First, int Second) to in outlines)
+                    {
+                        (Room source, Room target) = CreateRooms(room => Shape(room, face, from), room => Shape(room, face, to));
+
+                        if (source.GetFaceShape(s_place.X, s_place.Y, face) != FaceShape.Triangle)
+                            continue;
+
+                        Set(source, face, FitTo(source, face, picture));
+                        CopyAll(source, target);
+                        AssertSameCoordinates(FitTo(target, face, picture), target.Sectors[3, 3].GetFaceTexture(face), target.GetFaceShape(s_place.X, s_place.Y, face), $"{face} {from} on {to}");
+                        refitted++;
+                    }
+                }
+            }
+        }
+
+        Assert.AreEqual(2 * 2 * 3 * outlines.Length, refitted);
+
+        static void Shape(RoomBuilder room, SectorFace face, (int First, int Second) heights)
+        {
+            if (face == SectorFace.Wall_PositiveX_QA)
+                room.FloorCorners(s_place.X, s_place.Y, 0, heights.First * Click, heights.Second * Click, 0);
+            else
+                room.CeilingCorners(s_place.X, s_place.Y, Room.DefaultHeight, Room.DefaultHeight - heights.First * Click, Room.DefaultHeight - heights.Second * Click, Room.DefaultHeight);
+        }
+    }
+
+    // Random rooms have triangles whose tip is above, below and between the ends of the edge, also along diagonals and between splits.
+    [TestMethod]
+    public void ATriangularWallOfARandomRoom_ShowsWhatAFillShows()
+    {
+        var outlines = new List<WallTriangle>();
+        int refitted = 0;
+
+        for (int seed = 0; seed < Seeds; seed++)
+        {
+            (Room source, Room target) = (CreateRandomRoom(seed), CreateRandomRoom(seed + Seeds));
+            TextureArea picture = Picture(32);
+
+            foreach (SectorFaceIdentity face in source.Drawn.SectorFaces().Where(static face => face.Face.IsWall()).ToArray())
+            {
+                Assert.IsTrue(FaceTextureFit.TryFit(source, face.Position, face.Face, picture, uvFixer: true, autocorrectCeiling: true, out TextureArea laid));
+                source.Sectors[face.Position.X, face.Position.Y].SetFaceTexture(face.Face, laid);
+            }
+
+            CopyAll(source, target);
+
+            foreach (RoomFace drawn in source.Drawn.Faces.Where(static face => face.SectorFace().Face.IsWall() && face.Shape == FaceShape.Triangle))
+            {
+                SectorFaceIdentity face = drawn.SectorFace();
+                outlines.Add(WallTriangle.Of(source.Drawn, drawn));
+
+                if (!target.Drawn.TryGet(new FaceId(face), out RoomFace there))
+                    continue;
+
+                Assert.IsTrue(FaceTextureFit.TryFit(target, face.Position, face.Face, picture, uvFixer: true, autocorrectCeiling: true, out TextureArea filled));
+                AssertSameCoordinates(filled, target.Sectors[face.Position.X, face.Position.Y].GetFaceTexture(face.Face), there.Shape, $"Seed {seed}, {face}");
+                refitted++;
+            }
+        }
+
+        Assert.IsTrue(refitted > 50, $"{refitted} walls.");
+        Assert.IsTrue(outlines.TrueForAll(static outline => outline.Top > outline.Bottom || !outline.HasEdge), "The first corner after the tip is above the last one.");
+        Assert.AreEqual(2, outlines.Select(static outline => outline.HasTipOnLeft).Distinct().Count());
+        Assert.IsTrue(outlines.Exists(static outline => outline.Tip > outline.Top) && outlines.Exists(static outline => outline.Tip < outline.Bottom)
+            && outlines.Exists(static outline => outline.Tip > outline.Bottom && outline.Tip < outline.Top));
+    }
+
+    // A triangle at the edge of the picture: the rest of the square would lie outside. The texture moves into the picture with its size, and only one that is larger than the picture is made smaller.
+    [TestMethod]
+    [DataRow(200, 0, 56, true)]
+    [DataRow(0, 0, 200, false)]
+    public void ATriangularWallAtTheEdgeOfThePicture_StaysInItAndIsNotSmeared(int x, int y, int size, bool keepsSize)
+    {
+        (Room source, Room target) = CreateRooms(static room => room.FloorCorners(s_place.X, s_place.Y, 0, 2 * Click, 0, 0), static room => room.Floor(new RectangleInt2(s_place, s_place), 2 * Click));
+        var triangle = new TextureArea { Texture = new SizedTexture(), TexCoord0 = new Vector2(x, y), TexCoord1 = new Vector2(x + size, y), TexCoord2 = new Vector2(x + size, y + size) };
+        triangle.TexCoord3 = triangle.TexCoord2;
+        Set(source, SectorFace.Wall_PositiveX_QA, triangle);
+
+        CopyAll(source, target);
+
+        TextureArea shown = target.Sectors[3, 3].GetFaceTexture(SectorFace.Wall_PositiveX_QA);
+        Assert.AreEqual(FaceShape.Quad, target.GetFaceShape(s_place.X, s_place.Y, SectorFace.Wall_PositiveX_QA));
+        Assert.IsTrue(shown.TexCoords.All(static point => point.X is >= 0.0f and <= SizedTexture.Size && point.Y is >= 0.0f and <= SizedTexture.Size), string.Join(", ", shown.TexCoords));
+        Assert.IsTrue(Vector2.Distance(shown.TexCoord1 - shown.TexCoord0, shown.TexCoord2 - shown.TexCoord3) < Tolerance, "The square is no parallelogram.");
+        Assert.IsFalse(shown.TextureIsDegenerate);
+        Assert.AreEqual(keepsSize, Math.Abs(shown.QuadArea - 2.0f * triangle.TriangleArea) < 1.0f, $"{shown.QuadArea} and {triangle.TriangleArea}");
+    }
+
+    [TestMethod]
+    public void ATriangularWallWithoutAnUprightEdge_KeepsItsTexture()
+    {
+        (Room source, Room target) = CreateRooms(static room => room.FloorCorners(s_place.X, s_place.Y, 0, 2 * Click, 0, 0), static room => room.Floor(new RectangleInt2(s_place, s_place), 2 * Click));
+        TextureArea texture = FitTo(source, SectorFace.Wall_PositiveX_QA, Picture(0));
+        Set(source, SectorFace.Wall_PositiveX_QA, texture);
+
+        var plan = new FaceTexturePlan();
+        FaceTextureCopy.Plan(plan, [FaceTextureCopy.Read(source, s_place.X, s_place.Y).Single() with { WallTriangle = new WallTriangle(true, 0.0f, 0.0f, 1.0f) }], target, s_place.X, s_place.Y);
+
+        Assert.AreEqual(texture, plan.Writes.Single().Texture);
+    }
+
+    // The wall was a square when it got its texture, and one corner was moved later.
+    [TestMethod]
+    public void ATriangularWallWithTheTextureOfASquare_GivesTheSquareAllOfIt()
+    {
+        (Room source, Room target) = CreateRooms(static room => room.FloorCorners(s_place.X, s_place.Y, 0, 2 * Click, 0, 0), static room => room.Floor(new RectangleInt2(s_place, s_place), 2 * Click));
+        Set(source, SectorFace.Wall_PositiveX_QA, Picture(0));
+
+        CopyAll(source, target);
+
+        Assert.AreEqual(Picture(0), target.Sectors[3, 3].GetFaceTexture(SectorFace.Wall_PositiveX_QA));
+    }
+
+    [TestMethod]
+    public void AFaceThatKeptOnlyTheAreaOfItsTexture_CountsAsOneWithoutATexture()
+    {
+        (Room source, Room target) = CreateRooms(static _ => { }, static _ => { });
+        Set(source, SectorFace.Floor, Picture(0) with { Texture = null });
+        Set(target, SectorFace.Floor, Picture(64));
+
+        FaceTexturePlan plan = CopyAll(source, target);
+
+        Assert.AreEqual((0, 0, 0), (plan.NotDrawn, plan.WithoutTexture, plan.Writes.Count));
+    }
+
     // One triangle of a cut square would show a part without an area, which a sector keeps as an invisible face.
     [TestMethod]
     public void ATriangularTextureOnASquareMakesNoFaceInvisible()
@@ -225,9 +364,21 @@ public sealed class FaceTextureCopyTests
 
         DrawnFaceTexture unknown = FaceTextureCopy.Read(source, s_place.X, s_place.Y).Single();
         var plan = new FaceTexturePlan();
-        FaceTextureCopy.Plan(plan, [unknown with { Texture = unknown.Texture with { Texture = null } }], target, s_place.X, s_place.Y);
+        FaceTextureCopy.Plan(plan, [unknown with { Texture = unknown.Texture with { Texture = UnknownTexture.Instance } }], target, s_place.X, s_place.Y);
 
         Assert.AreEqual((0, 1, 0), (plan.NotDrawn, plan.WithoutTexture, plan.Writes.Count));
+    }
+
+    private static void AssertSameCoordinates(TextureArea expected, TextureArea actual, FaceShape shape, string message)
+    {
+        for (int i = 0; i < (shape == FaceShape.Quad ? 4 : 3); i++)
+            Assert.IsTrue(Vector2.Distance(expected.GetTexCoord(i), actual.GetTexCoord(i)) < Tolerance, $"{message}: {string.Join(' ', expected.TexCoords)} and {string.Join(' ', actual.TexCoords)}");
+    }
+
+    private static TextureArea Turned(TextureArea texture)
+    {
+        texture.Rotate(1);
+        return texture;
     }
 
     private static IEnumerable<Action<RoomBuilder>> GetShapes(bool isFloor)
@@ -353,4 +504,12 @@ public sealed class FaceTextureCopyTests
         TexCoord2 = new Vector2(x + 32, 0),
         TexCoord3 = new Vector2(x + 32, 64)
     };
+
+    private sealed class SizedTexture : LevelTexture
+    {
+        public const int Size = 256;
+
+        public SizedTexture()
+            => Image = ImageC.CreateNew(Size, Size);
+    }
 }

@@ -42,6 +42,28 @@ public sealed class TexturePasteTests
         }
     }
 
+    // The Remap texture window leaves the area of a texture that it takes away, and a texture need not come from a file.
+    [TestMethod]
+    public void ACopyTellsAFaceWithoutATextureFromOneWithATextureThatHasNoFile()
+    {
+        using var scenario = new Scenario();
+        Sector source = scenario.Source.Sectors[1, 1];
+        TextureArea area = source.GetFaceTexture(SectorFace.Floor);
+
+        source.SetFaceTexture(SectorFace.Floor, area with { Texture = null });
+        source.SetFaceTexture(SectorFace.Ceiling, area with { Texture = new PathTexture(scenario.Level.Settings, "") });
+
+        SectorsClipboardData copy = scenario.Copy(new RectangleInt2(1, 1, 1, 1));
+        Sector copied = copy.GetSectors(scenario.Level.Settings.Textures)[0, 0];
+        IReadOnlyList<DrawnFaceTexture> drawn = copy.GetDrawnFaces(scenario.Level.Settings.Textures)[0, 0];
+
+        Assert.IsNull(copied.GetFaceTexture(SectorFace.Floor).Texture);
+        Assert.AreNotEqual(TextureArea.None, copied.GetFaceTexture(SectorFace.Floor));
+        Assert.AreSame(UnknownTexture.Instance, copied.GetFaceTexture(SectorFace.Ceiling).Texture);
+        Assert.IsFalse(drawn.Any(static face => face.Face == SectorFace.Floor));
+        Assert.AreSame(UnknownTexture.Instance, drawn.Single(static face => face.Face == SectorFace.Ceiling).Texture.Texture);
+    }
+
     [TestMethod]
     public void TheFlipRoomTakesTheTexturesOfTheWholeRoomInOneStep_AndUndoAndRedoAreExact()
     {

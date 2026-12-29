@@ -18,8 +18,11 @@ namespace TombEditor
         // Stands for a face that is no half of a floor or a ceiling.
         private const byte NoHalf = byte.MaxValue;
 
-        // Stands for a texture without the name of a file by which it could be found again.
-        private static readonly TextureArea s_unknownTexture = new() { TexCoord1 = Vector2.UnitX, TexCoord2 = Vector2.One, TexCoord3 = Vector2.UnitY };
+        // Stands for a texture that has no file by which it could be found again. No file has this name.
+        private const string UnknownFile = "?";
+
+        // A face without a texture that kept the area of one, which stays without the default texture of the level.
+        private static readonly TextureArea s_noTexture = new() { TexCoord1 = Vector2.UnitX, TexCoord2 = Vector2.One, TexCoord3 = Vector2.UnitY };
 
         private readonly byte[] _data;
 
@@ -76,7 +79,7 @@ namespace TombEditor
                             {
                                 writer.Write((byte)texturePair.Key);
 
-                                string fileName = texturePair.Value.Texture?.Image.FileName ?? string.Empty;
+                                string fileName = GetFileName(texturePair.Value);
 
                                 writer.Write(fileName);
                                 writer.Write(texturePair.Value.Texture is TextureInvisible);
@@ -140,8 +143,8 @@ namespace TombEditor
 
         /// <summary>Makes the copied sectors anew.</summary>
         /// <param name="textures">
-        /// The textures of the level that gets the sectors, in which the ones of the faces are looked up by their file. A face whose texture is not among them has an area without a
-        /// <see cref="TextureArea.Texture"/>.
+        /// The textures of the level that gets the sectors, in which the ones of the faces are looked up by their file. A face whose texture is not among them has the
+        /// <see cref="UnknownTexture"/>.
         /// </param>
         /// <returns>The sectors.</returns>
         public Sector[,] GetSectors(IReadOnlyList<LevelTexture> textures)
@@ -190,13 +193,13 @@ namespace TombEditor
 
                                 if (string.IsNullOrEmpty(textureFileName))
                                 {
-                                    b.SetFaceTexture(face, isInvisible ? TextureArea.Invisible : s_unknownTexture);
+                                    b.SetFaceTexture(face, isInvisible ? TextureArea.Invisible : s_noTexture);
                                     continue;
                                 }
 
                                 var texture = new TextureArea
                                 {
-                                    Texture = textures.FirstOrDefault(t => t.Image.FileName == textureFileName),
+                                    Texture = (Texture?)textures.FirstOrDefault(t => t.Image.FileName == textureFileName) ?? UnknownTexture.Instance,
 
                                     TexCoord0 = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
                                     TexCoord1 = new Vector2(reader.ReadSingle(), reader.ReadSingle()),
@@ -225,7 +228,7 @@ namespace TombEditor
         }
 
         /// <summary>Gets the textured faces that the room of the copied sectors drew.</summary>
-        /// <param name="textures">The textures of the level that gets them. A face whose texture is not among them has no <see cref="TextureArea.Texture"/>.</param>
+        /// <param name="textures">The textures of the level that gets them. A face whose texture is not among them has the <see cref="UnknownTexture"/>.</param>
         /// <returns>The faces of each sector.</returns>
         public IReadOnlyList<DrawnFaceTexture>[,] GetDrawnFaces(IReadOnlyList<LevelTexture> textures)
         {
@@ -245,8 +248,9 @@ namespace TombEditor
                         var face = (SectorFace)reader.ReadByte();
                         var shape = (FaceShape)reader.ReadByte();
                         byte halfCorner = reader.ReadByte();
+                        WallTriangle? wall = reader.ReadBoolean() ? new WallTriangle(reader.ReadBoolean(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()) : null;
 
-                        drawn[i] = new DrawnFaceTexture(face, shape, halfCorner == NoHalf ? null : (SectorEdge)halfCorner, sectors[x, z].GetFaceTexture(face));
+                        drawn[i] = new DrawnFaceTexture(face, shape, halfCorner == NoHalf ? null : (SectorEdge)halfCorner, wall, sectors[x, z].GetFaceTexture(face));
                     }
 
                     faces[x, z] = drawn;
@@ -254,6 +258,14 @@ namespace TombEditor
             }
 
             return faces;
+        }
+
+        private static string GetFileName(in TextureArea area)
+        {
+            if (area.TextureIsInvisible)
+                return string.Empty;
+
+            return area.Texture?.Image.FileName is { Length: > 0 } name ? name : UnknownFile;
         }
 
         private static byte[] WriteDrawnFaces(Room room, RectangleInt2 area)
@@ -273,6 +285,15 @@ namespace TombEditor
                         writer.Write((byte)drawn.Face);
                         writer.Write((byte)drawn.Shape);
                         writer.Write((byte?)drawn.HalfCorner ?? NoHalf);
+                        writer.Write(drawn.WallTriangle is not null);
+
+                        if (drawn.WallTriangle is { } wall)
+                        {
+                            writer.Write(wall.HasTipOnLeft);
+                            writer.Write(wall.Top);
+                            writer.Write(wall.Bottom);
+                            writer.Write(wall.Tip);
+                        }
                     }
                 }
             }

@@ -81,8 +81,8 @@ public sealed class SectorLooks
         {
             TextureArea texture = source.GetTexture(face);
 
-            // A face can also have an area of a texture that nobody knows. That is not the same as a face without a texture.
-            if (texture == TextureArea.None || texture.Texture is TextureInvisible || available.Contains(texture.Texture))
+            // A face without a texture can still have an area (TextureAreaRemap), which an undo has to bring back.
+            if (texture.TextureIsInvisible || available.Contains(texture.Texture))
                 SetTexture(face, texture);
         }
     }
