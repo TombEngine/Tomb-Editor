@@ -29,7 +29,7 @@ internal static class TombEngine
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasLightEffect = true,
-            UsesLightEffectKind = true,
+            IsLightEffectForWaterOnly = false,
             HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,

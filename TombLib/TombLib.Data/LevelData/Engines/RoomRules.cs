@@ -27,9 +27,9 @@ public sealed record RoomRules
     public required bool HasFlickerAndSunset { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the engine does something with the kind of the light effect. TR5 uses only the strength, for the light in water rooms.
+    /// Gets a value indicating whether the light effect only swings the light of water rooms, as in TR5. The other engines move or light the vertices of any room with it.
     /// </summary>
-    public required bool UsesLightEffectKind { get; init; }
+    public required bool IsLightEffectForWaterOnly { get; init; }
 
     /// <summary>Gets a value indicating whether the engine makes the vertices of a water room glow by itself. A level then holds no glow for a water room that has the default light effect.</summary>
     public required bool GlowsWaterItself { get; init; }

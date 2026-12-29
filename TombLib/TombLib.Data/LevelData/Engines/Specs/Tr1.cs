@@ -27,7 +27,7 @@ internal static class Tr1
         {
             Types = [RoomType.Normal, RoomType.Water],
             HasLightEffect = false,
-            UsesLightEffectKind = false,
+            IsLightEffectForWaterOnly = false,
             HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = false,

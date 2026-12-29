@@ -399,7 +399,7 @@
         "PortalShadeSharp": "Sharp",
         "Effect": "Effect",
         "EffectTooltip": "Light / transform effect on room vertices",
-        "EffectOnlyStrengthTooltip": "{0} uses only the strength, for the light in water rooms.",
+        "EffectInWaterTooltip": "{0} uses the effect only to swing the light in water rooms. More strength swings it more only with \"None\", \"Move\" and \"Glow & Move\".",
         "EffectNone": "None",
         "EffectDefault": "Default",
         "EffectReflection": "Reflection",
