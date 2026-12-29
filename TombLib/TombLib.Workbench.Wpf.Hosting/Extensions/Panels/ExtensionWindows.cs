@@ -79,7 +79,16 @@ public sealed class ExtensionWindows(
             return Refuse(RefusalKind.Failed, text.Format("~TombLib.Extensions.ContentFailed", extension.Name));
 
         _open.Add(key, created);
-        getDialogs().ShowTool(created, placement: GetPlacement(extension, window));
+
+        try
+        {
+            getDialogs().ShowTool(created, placement: GetPlacement(extension, window));
+        }
+        catch
+        {
+            created.OnClosed();
+            throw;
+        }
 
         return new WindowOutcome(OutcomeKind.Done);
     }

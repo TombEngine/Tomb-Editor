@@ -45,7 +45,17 @@ public sealed class ToolWindowPanels(ExtensionPanels panels, Func<DialogHost> ge
 
         window = new ExtensionWindowViewModel(panel.Panel.Title, panel.Content, _ => HandleClosed(panel, isKept: window?.IsClosedWithOwner == true)) { Size = panel.Panel.Size };
         _open.Add(panel, window);
-        getDialogs().ShowTool(window, _mainWindow, placement: new DialogPlacement(places, panel.Id));
+
+        try
+        {
+            getDialogs().ShowTool(window, _mainWindow, placement: new DialogPlacement(places, panel.Id));
+        }
+        catch
+        {
+            window.OnClosed();
+            throw;
+        }
+
         panel.IsShown = true;
         PanelMemory.Write(settings, panel, isShown: true);
     }
