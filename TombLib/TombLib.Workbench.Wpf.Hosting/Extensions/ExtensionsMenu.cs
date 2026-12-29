@@ -135,7 +135,7 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
             item.IsChecked = descriptor.IsChecked() == true;
 
         // The name says which extension a command is from, because the commands of all extensions share the menu.
-        item.ToolTip = string.Join(Environment.NewLine, new[] { entry.Extension.Manifest.Name, entry.Command.Description, descriptor.GetUnavailableReason() }.Where(static line => !string.IsNullOrEmpty(line)));
+        item.ToolTip = string.Join(Environment.NewLine, new[] { entry.Extension.Manifest.Name, entry.Command.Description, host.Runner.GetUnavailableReason(entry.Id) }.Where(static line => !string.IsNullOrEmpty(line)));
     }
 
     // Submenus of the same title are one submenu, also when two extensions name it.
@@ -156,6 +156,6 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
     }
 
     // A menu takes an underscore for the mark of an access key.
-    private static string EscapeAccessKeys(string title)
+    internal static string EscapeAccessKeys(string title)
         => title.Replace("_", "__");
 }

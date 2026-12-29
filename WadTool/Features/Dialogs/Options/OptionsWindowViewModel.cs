@@ -130,7 +130,7 @@ namespace WadTool.Features.Dialogs.Options
                 ThemePicker.SelectDefault();
 
             if (SelectedTab.AllItems.Any(item => item.Kind == OptionKind.Extensions))
-                Extensions?.Options.Show(new WadToolSettings().ExtensionOptions);
+                Extensions?.Options.ShowDefaults();
         }
 
         private async Task WriteAsync()
@@ -149,6 +149,7 @@ namespace WadTool.Features.Dialogs.Options
             _settings.Store.Update(current => current with
             {
                 ExtensionsTurnedOn = Extensions.GetTurnedOn(current.ExtensionsTurnedOn),
+                ExtensionsHiddenInStatusBar = Extensions.GetHiddenStatusItems(current.ExtensionsHiddenInStatusBar),
                 ExtensionOptions = Extensions.Options.Collect(current.ExtensionOptions)
             });
         }

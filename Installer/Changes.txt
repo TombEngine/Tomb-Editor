@@ -75,7 +75,14 @@ All tools:
 Tomb Editor - new features:
  * Added extensions: programs of other authors that add commands to Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu, in the command palette
    and in the list of keyboard shortcuts. They can be put into the toolbar and into the menus of the right mouse button for objects, sectors, rooms and the 3D view.
-   Extensions can have options of their own and can work with each other.
+   Extensions can have options of their own, which they can also set themselves, and buttons among them, for example to test a connection. They can work with each other.
+   They know the version, the language and the theme of the program, and hear when it changes from light to dark.
+   They can ask the user a question, for a text, for an entry of a list or for a file, in windows with the look of the program.
+   They can show a text in the status bar, such as the time of the last backup. A right click on the bar hides it or shows it again.
+   The page of the extensions installs one from a file with the ending .tombext, replaces it with a newer version and removes it.
+   An extension that ends the program while it starts is left out the next time, and the page says why.
+   Authors can start one from its own folder for a single run with --extension <folder>.
+   They can write to the log of the program, where each of their lines has their name. The page of the extensions leads there when one of them failed.
    They can run the commands of the program, some with values, such as the level to open, the step height and the corners of a raise or the answers before rooms are merged,
    and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
@@ -155,6 +162,7 @@ Tomb Editor - changes and improvements:
  * Improved the object list: several selected rows are selected in the editor, so move, delete and copy work on all of them.
  * Improved the choice of rooms for wall portals to only those whose wall is right behind it.
  * Added an option to turn off the safe rendering mode, which starts after the graphics card runs out of memory.
+ * Changed the autosave text in the status bar: it stands in the middle with the time only, and its tooltip has the file, the folder and the date.
  * Changed batch builds to run without windows, report to the console and return exit codes.
 
 Tomb Editor - fixes:

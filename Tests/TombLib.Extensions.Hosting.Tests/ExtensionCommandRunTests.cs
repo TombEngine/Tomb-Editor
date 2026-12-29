@@ -131,6 +131,22 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task ACommandOfAnExtensionThatFails_IsInTheLogWithItsStamp_AndOneThatIsCancelledIsNot()
+    {
+        using var program = new Program(null,
+            new ExtensionCommand("Save", "Save", static _ => throw new IOException("No disk.")),
+            new ExtensionCommand("Stop", "Stop", static _ => throw new OperationCanceledException()));
+
+        Assert.AreEqual(CommandOutcomeKind.Failed, (await program.Commands.RunAsync("extension.test.a.save")).Kind);
+        Assert.AreEqual(CommandOutcomeKind.Cancelled, (await program.Commands.RunAsync("extension.test.a.stop")).Kind);
+
+        (string stamp, _, string text) = program.Log.Entries.Single();
+
+        Assert.AreEqual("Extension Test.A", stamp);
+        StringAssert.StartsWith(text, "The command \"Save\" failed.\n    System.IO.IOException: No disk.");
+    }
+
+    [TestMethod]
     public async Task ACommandOfTheProgram_RunsWithItsValues()
     {
         var got = new List<Arguments>();
@@ -568,7 +584,7 @@ public sealed class ExtensionCommandRunTests
 
             var extensionCommands = new ExtensionCommands([extension]);
 
-            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs, program: _rig.Get<ExtensionProgram>()));
+            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs, program: _rig.Get<ExtensionProgram>(), logs: _rig.Get<ExtensionLogs>()));
             _rig.Get<ExtensionProgram>().AnnounceReady();
             Commands = new ProgramCommands(
                 _rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, activity: activity, offersCommand: id => OffersCommand(id), values: values);
@@ -577,6 +593,8 @@ public sealed class ExtensionCommandRunTests
         public CommandHost Host { get; } = new();
 
         public ExtensionRuns Runs { get; } = new();
+
+        public RecordedLog Log => _rig.Log;
 
         public IProgramCommands Commands { get; }
 
