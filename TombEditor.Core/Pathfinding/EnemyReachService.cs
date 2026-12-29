@@ -166,8 +166,10 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
     {
         if (instance is PortalInstance or GhostBlockInstance)
             OnLevelChanged();
-        else if (instance is MoveableInstance && (instance == _enemy || instance == _selection.Object))
+        else if (instance is MoveableInstance moveable
+            && (moveable == _enemy || moveable == _selection.Object || Bridges.IsBridge(_session.Level.Settings.GameVersion, moveable)))
         {
+            // A bridge under the enemy decides where the enemy starts, and it is not always the selected object: a new one is announced before it is selected, a deleted one after.
             MarkOutdated();
             WaitForPause();
         }

@@ -24,6 +24,10 @@ public sealed class EnemyReachServiceTests
     private const uint Walker = 95;
     private const uint Unknown = 484;
 
+    // One that climbs, and a flat bridge.
+    private const uint Baddy = 41;
+    private const uint BridgeOfTr4 = 336;
+
     [TestMethod]
     public void NothingIsMadeWhileTheSwitchIsOff()
     {
@@ -468,8 +472,6 @@ public sealed class EnemyReachServiceTests
     [DataRow(0.8f, 16)]
     public void AnEnemyAtADiagonalShoreStartsOnTheSideWhereItStands(float part, int sectors)
     {
-        const uint baddy = 41;
-
         using var rig = new EnemyReachRig();
         var builder = new LevelBuilder(TRVersion.Game.TR4);
         RoomBuilder hall = builder.AddRoom("Hall", 10, 10, new VectorInt3(0, 20 * Level.FullClickHeight, 0));
@@ -477,7 +479,7 @@ public sealed class EnemyReachServiceTests
         pool.Room.Properties.Type = RoomType.Water;
         hall.Portal(new RectangleInt2(3, 3, 6, 6), PortalDirection.Floor, pool.Room);
         hall.FloorCorners(3, 3, 0, 0, 0, Level.FullClickHeight, DiagonalSplit.XnZn);
-        MoveableInstance enemy = hall.Add(EnemyReachRig.Moveable(baddy, 3, 3));
+        MoveableInstance enemy = hall.Add(EnemyReachRig.Moveable(Baddy, 3, 3));
         enemy.Position = new Vector3((3 + part) * Level.SectorSizeUnit, Level.FullClickHeight, (3 + part) * Level.SectorSizeUnit);
 
         rig.Open(builder.Build());
@@ -487,6 +489,80 @@ public sealed class EnemyReachServiceTests
         Assert.AreSame((sectors == 48 ? hall : pool).Room, picture.Floor.Rooms.Single().Room);
         Assert.AreEqual(sectors == 48 ? 1 : 0, picture.Count(hall.Room, [new(1, 1)]).Reached);
     }
+
+    // The messages come as the editor sends them: a new object is announced before it is selected, the selection lets go of a deleted one before the picture hears of it, a group names its members,
+    // and undo and redo ask for no selection.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ABridgeIsFollowedWhetherItIsSelectedOrNot(bool selectsIt)
+    {
+        using var rig = new EnemyReachRig();
+        (Level level, RoomBuilder hall, MoveableInstance enemy) = CreateHallOverPool();
+        MoveableInstance bridge = EnemyReachRig.Moveable(BridgeOfTr4, 4, 4);
+
+        rig.Open(level);
+        Assert.AreEqual("Pool 16", Marked(rig.Show(enemy)));
+
+        hall.Room.AddObject(level, bridge);
+        Change(bridge, ObjectChangeType.Add, "Hall 48");
+
+        if (selectsIt)
+            rig.Selection.SelectObject(bridge);
+
+        hall.Room.RemoveObject(level, bridge);
+        Change(bridge, ObjectChangeType.Remove, "Pool 16");
+
+        hall.Room.AddObject(level, bridge);
+        Change(bridge, ObjectChangeType.Add, "Hall 48");
+
+        MoveableInstance other = hall.Add(EnemyReachRig.Moveable(BridgeOfTr4, 5, 4));
+
+        if (selectsIt)
+            rig.Selection.SelectObjects([bridge, other]);
+
+        bridge.Position += new Vector3(0.0f, 0.0f, 3 * Level.SectorSizeUnit);
+        Change(selectsIt ? rig.Selection.Object! : bridge, ObjectChangeType.Change, "Pool 16");
+
+        void Change(ObjectInstance instance, ObjectChangeType change, string expected)
+        {
+            rig.Document.AnnounceObjectChange(instance, change, hall.Room);
+            Assert.IsTrue(rig.Picture.IsOutdated, change.ToString());
+            Assert.AreEqual(expected, Marked(rig.EndPause()), change.ToString());
+        }
+    }
+
+    [TestMethod]
+    public void AnotherMoveableThatIsNotSelectedAsksForNoPicture()
+    {
+        using var rig = new EnemyReachRig();
+        (Level level, RoomBuilder hall, MoveableInstance enemy) = CreateHallOverPool();
+        MoveableInstance lara = hall.Add(EnemyReachRig.Moveable(Lara, 4, 4));
+
+        rig.Open(level);
+        rig.Show(enemy);
+        rig.Document.AnnounceObjectChange(lara, ObjectChangeType.Change);
+
+        Assert.IsFalse(rig.Picture.IsOutdated);
+        Assert.IsFalse(rig.Pauses.IsWaiting);
+    }
+
+    // An enemy that climbs, in the air over a pool of 4 by 4 sectors in a hall of 8 by 8. The scene lies high up, because the classic generator takes any pool at height zero for a shallow one.
+    private static (Level Level, RoomBuilder Hall, MoveableInstance Enemy) CreateHallOverPool()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 10, 10, new VectorInt3(0, 20 * Level.FullClickHeight, 0));
+        RoomBuilder pool = builder.AddRoom("Pool", 6, 6, new VectorInt3(2, 16 * Level.FullClickHeight, 2), ceiling: 4 * Level.FullClickHeight);
+
+        pool.Room.Properties.Type = RoomType.Water;
+        hall.Portal(new RectangleInt2(3, 3, 6, 6), PortalDirection.Floor, pool.Room);
+
+        MoveableInstance enemy = hall.Add(EnemyReachRig.Moveable(Baddy, 4, 4));
+        return (builder.Build(), hall, enemy);
+    }
+
+    private static string Marked(EnemyReachPicture picture)
+        => string.Join(", ", picture.Floor.Rooms.Select(static room => $"{room.Room.Name} {room.Tiles.Count}"));
 
     // A hall with 8 by 8 sectors of floor and an enemy in a corner.
     private static (Level Level, RoomBuilder Hall, MoveableInstance Enemy) CreateHall()

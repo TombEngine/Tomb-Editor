@@ -4,7 +4,6 @@ using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
-using TombLib.LevelData.Triggers;
 
 namespace TombEditor.Pathfinding;
 
@@ -66,5 +65,5 @@ internal static class EnemyStart
     private static bool HasBridge(SectorPlace place, float lowest, float highest)
         => place.Room.Objects.Concat(place.Room.AlternateBaseRoom?.Objects ?? []).OfType<MoveableInstance>().Any(moveable => moveable.SectorPosition == place.Sector
             && place.Room.WorldPos.Y + moveable.Position.Y >= lowest && place.Room.WorldPos.Y + moveable.Position.Y <= highest
-            && TriggerTypeDefaults.OfMoveable(place.Room.Level.Settings.GameVersion, moveable.WadObjectId.TypeId) == TriggerType.Dummy);
+            && Bridges.IsBridge(place.Room.Level.Settings.GameVersion, moveable));
 }

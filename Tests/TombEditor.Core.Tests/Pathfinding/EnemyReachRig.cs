@@ -30,7 +30,7 @@ internal sealed class EnemyReachRig : IDisposable
         CatalogSetup.EnsureLoaded();
 
         _services = new ServiceCollection().AddSingleton(_settingsHost.Settings).AddSingleton<IUiDispatcher>(Pauses)
-            .AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport()
+            .AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport().AddTombEditorSelectionRepair()
             .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorSettingsAnnouncer().AddTombEditorEnemyReach()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 

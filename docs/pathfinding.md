@@ -22,15 +22,15 @@ engines block such sectors (item 8 of the classic engines, item 8 of TombEngine)
 "Draw enemy reach" in Tomb Editor shows the answer of `FindAll` in the 3D view. `EnemyReachService`
 (`TombEditor.Core/Pathfinding/`, one for each open level) remembers the last selected enemy and makes an
 `EnemyReachPicture`: after a change of the level it waits until nothing is dragged and nothing has changed for 0.3 s, takes
-the snapshot and builds in the background; another change ends that build. The floor turns gray at once when the geometry
-or the enemy changes. After a change of a property, which is mostly a trigger or the name of a room, it only does when the
-stamp differs. The search and the shapes are made on the UI thread, in 20 to 35 ms for the 35 rooms and 0.1 to 0.2 s for the
-250 when the enemy gets to nearly every sector. `EnemyReachFloorBuilder` turns the boxes into
-triangles sector by sector, on the floor as it is drawn, because a box can cover sectors of several rooms and boxes can
-overlap. `EnemyReachRenderer` draws them, and `EnemyReachText` says in words what is shown. The view never guesses: an enemy
-that is not in `EnemyRules.Movements`, that has no limits there, that stands in no box, or a level that reaches the box
-limit shows a text and no floor. The text also names what the view cannot know: movement that varies, links that are
-missing because of the overlap limit, and ways of flying enemies through flooded rooms.
+the snapshot and builds in the background; another change ends that build. The floor turns gray at once when the
+geometry, the enemy or a bridge changes. After a change of a property, which is mostly a trigger or the name of a room,
+it only does when the stamp differs. The search and the shapes are made on the UI thread, in 20 to 35 ms for the 35
+rooms and 0.1 to 0.2 s for the 250 when the enemy gets to nearly every sector. `EnemyReachFloorBuilder` turns the boxes
+into triangles sector by sector, on the floor as it is drawn, because a box can cover sectors of several rooms and boxes
+can overlap. `EnemyReachRenderer` draws them, and `EnemyReachText` says in words what is shown. The view never guesses:
+an enemy that is not in `EnemyRules.Movements`, that has no limits there, that stands in no box, or a level that reaches
+the box limit shows a text and no floor. The text also names what the view cannot know: movement that varies, links that
+are missing because of the overlap limit, and ways of flying enemies through flooded rooms.
 
 The steps that the text names (`EnemySteps`) are those that decide where the enemy gets to on dry land: the smaller one of
 its own limit and the step that joins its zone (both in the tables below). Most enemies from TR2 on drop two clicks in the
