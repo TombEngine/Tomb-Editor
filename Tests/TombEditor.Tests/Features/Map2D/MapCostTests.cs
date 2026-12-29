@@ -136,8 +136,9 @@ public sealed class MapCostTests
         // The moves of a gesture go back and forth between two points. The first rounds also pay for what the runtime compiles.
         public Cost Measure(string name, bool? right, Point first, Point second, bool control = false, Func<object>? changes = null)
         {
-            long handlers = long.MaxValue;
-            long picture = long.MaxValue;
+            // The least of all rounds for each move, so that what happens now and then beside the move, such as a list that grows, is not counted.
+            long[] handlers = [.. Enumerable.Repeat(long.MaxValue, Moves)];
+            long[] picture = [.. handlers];
             int pictures = 0;
             (Vector2 place, float scale) = (map.ViewPosition, map.ViewScale);
 
@@ -160,8 +161,6 @@ public sealed class MapCostTests
                     WindowMouse.Move(map, first);
                     map.UpdateLayout();
 
-                    long bytesOfHandlers = 0;
-                    long bytesOfPicture = 0;
                     int before = map.Pictures;
                     object? start = changes?.Invoke();
 
@@ -174,15 +173,14 @@ public sealed class MapCostTests
                         long middle = GC.GetAllocatedBytesForCurrentThread();
 
                         map.UpdateLayout();
-                        bytesOfPicture += GC.GetAllocatedBytesForCurrentThread() - middle;
-                        bytesOfHandlers += middle - begin;
+                        picture[move] = Math.Min(picture[move], GC.GetAllocatedBytesForCurrentThread() - middle);
+                        handlers[move] = Math.Min(handlers[move], middle - begin);
 
                         if (move == 0 && changes is not null)
                             Assert.AreNotEqual(start, changes(), name + ": the move does something.");
                     }
 
                     pictures = map.Pictures - before;
-                    (handlers, picture) = (Math.Min(handlers, bytesOfHandlers), Math.Min(picture, bytesOfPicture));
 
                     // The right button opens a menu when it is released where it was pressed.
                     if (right is { } released)
@@ -206,7 +204,7 @@ public sealed class MapCostTests
                 SetCursorPos(previous.X, previous.Y);
             }
 
-            return new Cost(name, handlers / Moves, picture / Moves - layout, pictures);
+            return new Cost(name, handlers.Sum() / Moves, picture.Sum() / Moves - layout, pictures);
         }
 
         private static void HoldControl(bool isDown)
