@@ -78,7 +78,7 @@ public sealed class ExtensionHost(
         {
             FoundExtension[] ofRun = [.. _runFolders.Select(folder => ExtensionFinder.FindOne(folder, environment) with { IsForThisRun = true })];
             IEnumerable<FoundExtension> installed = ExtensionFinder.Find(environment)
-                .Where(extension => extension.Manifest is not { } manifest || !ofRun.Any(other => IsSame(other.Manifest?.Id, manifest.Id)))
+                .Where(extension => !ofRun.Any(other => IsSame(other.Folder, extension.Folder) || (extension.Manifest is { } manifest && IsSame(other.Manifest?.Id, manifest.Id))))
                 .Select(extension => installer?.AddChange(extension) ?? extension)
                 .Select(extension => marks?.AddBlock(extension) ?? extension);
 
@@ -135,8 +135,8 @@ public sealed class ExtensionHost(
         return IsTurnedOn(extension) && !extension.IsRemoved ? ExtensionState.TurnedOn : ExtensionState.TurnedOff;
     }
 
-    private static bool IsSame(string? id, string other)
-        => string.Equals(id, other, StringComparison.OrdinalIgnoreCase);
+    private static bool IsSame(string? text, string other)
+        => string.Equals(text, other, StringComparison.OrdinalIgnoreCase);
 
     private async Task TurnOffAsync(IReadOnlyList<string> added)
     {
@@ -167,8 +167,10 @@ public sealed class ExtensionHost(
                 continue;
             }
 
-            // The author of an extension ends the program from the debugger, and starts it again to see why it failed.
-            if (!extension.IsForThisRun)
+            // The author of an extension ends the program from the debugger, and starts it again to see why it failed. That is no fault of the one that started before it.
+            if (extension.IsForThisRun)
+                mark?.Clear();
+            else
                 mark?.Set(extension.Manifest!);
 
             Start(extension, givers);

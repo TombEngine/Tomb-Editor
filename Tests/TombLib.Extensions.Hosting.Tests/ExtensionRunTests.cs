@@ -105,4 +105,19 @@ public sealed class ExtensionRunTests
         Assert.AreEqual("It has nothing for Test Program.", rig.Host.Found[1].Problem);
         Assert.IsNotNull(rig.Host.Found[2].Problem);
     }
+
+    [TestMethod]
+    public void AnInstalledFolderOnTheCommandLine_IsListedOnce_AlsoWhenItsDescriptionIsDamaged()
+    {
+        using var rig = new ExtensionRig();
+        string folder = rig.Extensions.AddDescription("Mine", "{ damaged");
+
+        rig.Host.Use(ExtensionArguments.Parse(["--extension", folder]));
+        rig.Host.Find();
+
+        FoundExtension found = rig.Host.Found.Single();
+
+        Assert.AreEqual((folder, true), (found.Folder, found.IsForThisRun));
+        StringAssert.Contains(found.Problem, "is damaged");
+    }
 }

@@ -156,6 +156,17 @@ public sealed class ExtensionStartMarks(ExtensionEnvironment environment, ILogge
                 _file.Flush();
             });
 
+        /// <summary>Names no extension until the next <see cref="Set"/>, because the one that starts now is not watched.</summary>
+        public void Clear()
+            => Try(() =>
+            {
+                if (_file is null)
+                    return;
+
+                Write(_file, string.Empty);
+                _file.Flush();
+            });
+
         /// <inheritdoc />
         public void Dispose()
         {
