@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -24,6 +25,20 @@ namespace TombEditor.Features.ContextMenus;
 /// </summary>
 internal static class WpfContextMenuHelper
 {
+    // What a click on an item does. The menu takes it away from its items when it closes.
+    private static readonly DependencyProperty ActionProperty
+        = DependencyProperty.RegisterAttached("Action", typeof(Action), typeof(WpfContextMenuHelper));
+
+    // What makes the items that are not of this class let go of what was clicked.
+    private static readonly DependencyProperty ForgetProperty
+        = DependencyProperty.RegisterAttached("Forget", typeof(Action), typeof(WpfContextMenuHelper));
+
+    /// <summary>Sets what the menu calls when it lets go of what was clicked: after it has closed, or when its level is closed.</summary>
+    /// <param name="menu">The menu.</param>
+    /// <param name="forget">Lets go of what was clicked.</param>
+    public static void SetForget(ContextMenu menu, Action forget)
+        => menu.SetValue(ForgetProperty, forget);
+
     /// <summary>
     /// Build a <see cref="MenuItem"/> with the supplied header, optional
     /// icon path (e.g. <c>"General/paste"</c>), click handler,
@@ -46,7 +61,8 @@ internal static class WpfContextMenuHelper
             ApplyIconStyle(image);
             item.Icon = image;
         }
-        item.Click += (_, _) => onClick();
+        item.SetValue(ActionProperty, onClick);
+        item.Click += static (sender, _) => (((MenuItem)sender).GetValue(ActionProperty) as Action)?.Invoke();
         return item;
     }
 
@@ -82,7 +98,36 @@ internal static class WpfContextMenuHelper
         ApplyImplicitStyle(menu);
         menu.PlacementTarget = target;
         menu.Placement = PlacementMode.MousePoint;
+        menu.Closed += OnClosed;
         menu.IsOpen = true;
+    }
+
+    /// <summary>
+    /// Closes a menu whose level is closed. Its items do nothing any more, and they hold nothing of the level.
+    /// </summary>
+    /// <param name="menu">The menu.</param>
+    public static void Close(ContextMenu menu)
+    {
+        menu.IsOpen = false;
+        ForgetActions(menu);
+    }
+
+    // WPF raises the click of an item before it reports the menu as closed.
+    private static void OnClosed(object sender, RoutedEventArgs e)
+    {
+        var menu = (ContextMenu)sender;
+
+        menu.Closed -= OnClosed;
+        ForgetActions(menu);
+    }
+
+    // The actions hold the object or the room that was clicked, and with it the whole level. WPF can hold a menu after it has closed, as the last place of the mouse or of the focus.
+    private static void ForgetActions(ContextMenu menu)
+    {
+        foreach (MenuItem item in menu.Items.OfType<MenuItem>())
+            item.ClearValue(ActionProperty);
+
+        (menu.GetValue(ForgetProperty) as Action)?.Invoke();
     }
 
     private static void ApplyImplicitStyle(FrameworkElement element)

@@ -249,6 +249,51 @@ public class ClipboardDataTests
         Assert.IsFalse(target.Room.Sectors[4, 5].GhostBlock.HasOffsets);
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine, 2, 1)]
+    [DataRow(TRVersion.Game.TR4, 1, 0)]
+    public void VolumesArePastedOnlyWhereTheGameHasThem(TRVersion.Game version, int pastedInGroup, int pastedInRoom)
+    {
+        using Workspace source = Workspace.Create();
+        source.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+
+        var volume = new BoxVolumeInstance { Position = new Vector3(2048.0f, 512.0f, 2048.0f) };
+        source.Room.AddObject(source.Level, volume);
+        FlybyCameraInstance camera = AddFlyby(source.Level, source.Room, 0);
+
+        ObjectClipboardData alone = ThroughBytes(source.Get<LevelClipboard>().Copy(volume));
+        ObjectClipboardData group = ThroughBytes(source.Get<LevelClipboard>().Copy(new ObjectGroup([volume, camera])));
+        RoomClipboardData room = ThroughBytes(new RoomClipboardData(source.Level, [source.Room]));
+
+        using Workspace target = Workspace.Create();
+        target.Level.Settings.GameVersion = version;
+
+        Assert.AreEqual(pastedInRoom, target.Get<LevelClipboard>().MakeObject(alone) is null ? 0 : 1);
+        ObjectInstance? pasted = target.Get<LevelClipboard>().MakeObject(group);
+        Assert.AreEqual(pastedInGroup, pasted is ObjectGroup objects ? objects.Count() : 1);
+
+        target.Get<LevelClipboard>().AddRooms(room, new VectorInt2(20, 0));
+        Assert.AreEqual(pastedInRoom, target.Level.ExistingRooms.Sum(static each => each.Volumes.Count()));
+        Assert.AreEqual(1, target.Level.ExistingRooms.Sum(static each => each.Objects.OfType<FlybyCameraInstance>().Count()));
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine, false, true)]
+    [DataRow(TRVersion.Game.TombEngine, true, true)]
+    [DataRow(TRVersion.Game.TR4, false, false)]
+    [DataRow(TRVersion.Game.TR4, true, false)]
+    public void AVolumeIsStampedOnlyWhereTheGameHasThem(TRVersion.Game version, bool isInGroup, bool isStamped)
+    {
+        using Workspace workspace = Workspace.Create();
+        var volume = new BoxVolumeInstance { Position = new Vector3(2048.0f, 512.0f, 2048.0f) };
+        workspace.Room.AddObject(workspace.Level, volume);
+        workspace.Level.Settings.GameVersion = version;
+
+        workspace.Get<ObjectSelectionCommands>().Stamp(isInGroup ? new ObjectGroup(volume) : volume);
+
+        Assert.AreEqual(isStamped, workspace.Modes.Action is EditorActionPlace);
+    }
+
     private static T ThroughBytes<T>(T data) where T : class, IClipboardData<T>
         => ClipboardHelper.FromBytes<T>(ClipboardHelper.ToBytes(data)) ?? throw new InvalidOperationException("The bytes hold no data.");
 

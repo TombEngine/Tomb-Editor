@@ -53,25 +53,36 @@ namespace TombLib.LevelData.IO
                 Level level = new Level();
                 var newRooms = new Dictionary<long, Room>();
                 var newObjects = new Dictionary<long, ObjectInstance>();
-                chunkIO.ReadChunks((id, chunkSize) =>
-                {
-                    LevelSettings settings = null;
-                    if (LoadLevelSettings(chunkIO, id, filename, ref levelSettingsIds, ref settings, loadSettings, progressReporter))
-                    {
-                        cancelToken.ThrowIfCancellationRequested();
 
-                        level.ApplyNewLevelSettings(settings);
-                        return true;
-                    }
-                    else if (LoadRooms(chunkIO, id, level, levelSettingsIds, newRooms, newObjects, progressReporter, cancelToken))
-                        return true;
-                    else if (id == Prj2Chunks.ExtensionData)
+                try
+                {
+                    chunkIO.ReadChunks((id, chunkSize) =>
                     {
-                        level.ExtensionParts = ExtensionParts.Read(chunkIO, chunkSize, newRooms.GetValueOrDefault, newObjects.GetValueOrDefault);
-                        return true;
-                    }
-                    return false;
-                });
+                        LevelSettings settings = null;
+                        if (LoadLevelSettings(chunkIO, id, filename, ref levelSettingsIds, ref settings, loadSettings, progressReporter, cancelToken))
+                        {
+                            cancelToken.ThrowIfCancellationRequested();
+
+                            level.ApplyNewLevelSettings(settings);
+                            return true;
+                        }
+                        else if (LoadRooms(chunkIO, id, level, levelSettingsIds, newRooms, newObjects, progressReporter, cancelToken))
+                            return true;
+                        else if (id == Prj2Chunks.ExtensionData)
+                        {
+                            level.ExtensionParts = ExtensionParts.Read(chunkIO, chunkSize, newRooms.GetValueOrDefault, newObjects.GetValueOrDefault);
+                            return true;
+                        }
+
+                        return false;
+                    });
+
+                    levelSettingsIds.Resources?.Wait(progressReporter);
+                }
+                finally
+                {
+                    levelSettingsIds.Resources?.Dispose();
+                }
 
                 level.Settings.HasUnknownData = chunkIO.UnknownChunksFound;
                 level.HasDamagedData = chunkIO.DamagedChunksFound;
@@ -105,7 +116,10 @@ namespace TombLib.LevelData.IO
                 chunkIO.ReadChunks((id, chunkSize) =>
                 {
                     if (LoadLevelSettings(chunkIO, id, filename, ref levelSettingsIds, ref loadedObjects.Settings, loadSettings))
+                    {
+                        levelSettingsIds.Resources?.Wait();
                         return true;
+                    }
                     else if (LoadObjects(chunkIO, id, levelSettingsIds,
                         obj => { }, objectMapDictionary, null, roomLinkActions, objectLinkActions))
                         return true;
@@ -152,9 +166,10 @@ namespace TombLib.LevelData.IO
             public Dictionary<long, ImportedGeometry> ImportedGeometries { get; set; } = new Dictionary<long, ImportedGeometry>();
             public Dictionary<long, LevelTexture> LevelTextures { get; set; } = new Dictionary<long, LevelTexture>();
             public Dictionary<long, EventSet> VolumeEventSets { get; set; } = new Dictionary<long, EventSet>();
+            public LevelResourceLoading? Resources { get; set; }
         }
 
-        private static bool LoadLevelSettings(ChunkReader chunkIO, ChunkId idOuter, string thisPath, ref LevelSettingsIds levelSettingsIdsOuter, ref LevelSettings settingsOuter, Settings loadingSettings, IProgressReporter? progressReporter = null)
+        private static bool LoadLevelSettings(ChunkReader chunkIO, ChunkId idOuter, string thisPath, ref LevelSettingsIds levelSettingsIdsOuter, ref LevelSettings settingsOuter, Settings loadingSettings, IProgressReporter? progressReporter = null, CancellationToken cancelToken = default)
         {
             if (idOuter != Prj2Chunks.Settings)
                 return false;
@@ -763,27 +778,26 @@ namespace TombLib.LevelData.IO
                 return true;
             });
 
-            // Load wads
+            // The files are read while the rooms are
+            var resources = new LevelResourceLoading(settings, cancelToken);
+
             progressReporter?.ReportInfo("Loading wads into level");
             if (!loadingSettings.IgnoreWads)
-                Parallel.ForEach(WadsToLoad, wad =>
-                    wad.Key.SetPath(settings, wad.Value));
+                resources.Add(WadsToLoad);
 
-            // Load sound catalogs
             progressReporter?.ReportInfo("Loading sound catalogs into level");
             if (!loadingSettings.IgnoreSoundsCatalogs)
-                Parallel.ForEach(SoundsCatalogsToLoad, catalog =>
-                    catalog.Key.SetPath(settings, catalog.Value));
+                resources.Add(SoundsCatalogsToLoad);
 
-            // Load level textures
             progressReporter?.ReportInfo("Loading textures into level");
             if (!loadingSettings.IgnoreTextures)
-                Parallel.ForEach(levelTexturesToLoad, levelTexture =>
-                    levelTexture.Key.SetPath(settings, levelTexture.Value));
+                resources.Add(levelTexturesToLoad);
 
-            // Load imported geoemtries
             progressReporter?.ReportInfo("Loading imported geometry into level");
-            settings.ImportedGeometryUpdate(importedGeometriesToLoad);
+            resources.Add(importedGeometriesToLoad);
+
+            resources.Start();
+            levelSettingsIds.Resources = resources;
 
             // Apply settings
             levelSettingsIdsOuter = levelSettingsIds;
@@ -1447,7 +1461,12 @@ namespace TombLib.LevelData.IO
                     var instance = new SpriteInstance();
                     instance.Position = chunkIO.Raw.ReadVector3();
                     var absIndex = chunkIO.Raw.ReadUInt16();
-                    objectLinkActions.Add(new KeyValuePair<long, Action<ObjectInstance>>(-1, o => instance.SetSequenceAndFrame(absIndex)));
+                    objectLinkActions.Add(new KeyValuePair<long, Action<ObjectInstance>>(-1, o =>
+                    {
+                        // The number counts the sprites of all wads
+                        levelSettingsIds.Resources?.Wait();
+                        instance.SetSequenceAndFrame(absIndex);
+                    }));
                     addObject(instance);
                     newObjects.TryAdd(objectID, instance);
                 }

@@ -202,6 +202,7 @@ internal sealed class TombEngineRoomMesh
     {
         Matrix4x4 rotation = geometry.RotationMatrix;
         Matrix4x4 transform = rotation * Matrix4x4.CreateScale(geometry.Scale) * Matrix4x4.CreateTranslation(geometry.Position);
+        int pageSize = _settings.Engine.LimitOf(Limit.TexPageSize);
 
         for (int i = 0; i < submesh.Indices.Count; i += 3)
         {
@@ -220,7 +221,7 @@ internal sealed class TombEngineRoomMesh
             if (submesh.Material.Texture is null)
                 throw new InvalidOperationException($"Imported geometry '{geometry.Model.Info.Name}' has a material without a texture.");
 
-            AddImportedFace(geometry, vertices, ImportedGeometryTexture.Of(geometry, mesh, submesh, i, _settings.Engine.LimitOf(Limit.TexPageSize)), isBack);
+            AddImportedFace(geometry, vertices, ImportedGeometryTexture.Of(geometry, mesh, submesh, i, pageSize), isBack);
         }
     }
 

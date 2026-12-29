@@ -18,14 +18,14 @@ internal sealed class TombEngineAtlasBuilder
     // No occlusion, fully rough and not specular.
     private static readonly ColorC s_plainSurface = new(255, 255, 0);
 
-    private readonly LevelSettings _settings;
+    private readonly TombEngineMaterials _materials;
     private readonly IProgressReporter _reporter;
     private readonly int _borderSize;
-    private readonly Dictionary<Texture, TombEngineMaterialMaps> _materials = [];
+    private readonly Dictionary<Texture, TombEngineMaterialMaps> _maps = [];
 
-    private TombEngineAtlasBuilder(LevelSettings settings, IProgressReporter reporter, int borderSize)
+    private TombEngineAtlasBuilder(TombEngineMaterials materials, IProgressReporter reporter, int borderSize)
     {
-        _settings = settings;
+        _materials = materials;
         _reporter = reporter;
         _borderSize = borderSize;
     }
@@ -34,8 +34,9 @@ internal sealed class TombEngineAtlasBuilder
     /// <param name="areas">The areas in the order in which they take their places.</param>
     /// <param name="atlasSize">The width and height of an atlas, in pixels.</param>
     /// <param name="settings">The settings of the level.</param>
+    /// <param name="materials">Gives the maps of the materials.</param>
     /// <param name="reporter">Takes the warnings about the maps of materials.</param>
-    public static List<TombEngineAtlas> BuildAtlases(IReadOnlyList<ParentTextureArea> areas, int atlasSize, LevelSettings settings, IProgressReporter reporter)
+    public static List<TombEngineAtlas> BuildAtlases(IReadOnlyList<ParentTextureArea> areas, int atlasSize, LevelSettings settings, TombEngineMaterials materials, IProgressReporter reporter)
     {
         var size = new VectorInt2(atlasSize, atlasSize);
         var packer = new PagePacker(size);
@@ -47,15 +48,16 @@ internal sealed class TombEngineAtlasBuilder
             (area.Page, area.PositionInPage) = packer.Add(area.Padding.Around(area.Size));
         }
 
-        return new TombEngineAtlasBuilder(settings, reporter, borderSize).Draw(areas, packer.PageCount, size);
+        return new TombEngineAtlasBuilder(materials, reporter, borderSize).Draw(areas, packer.PageCount, size);
     }
 
     /// <summary>Puts the frames of an animation onto an atlas of their own, which starts small and grows until they fit.</summary>
     /// <param name="animation">The animation.</param>
     /// <param name="maxTileSize">The largest side of a frame with its border, in pixels.</param>
     /// <param name="settings">The settings of the level.</param>
+    /// <param name="materials">Gives the maps of the materials.</param>
     /// <param name="reporter">Takes the warnings about the maps of materials.</param>
-    public static TombEngineAtlas BuildAnimationAtlas(TextureAnimation animation, int maxTileSize, LevelSettings settings, IProgressReporter reporter)
+    public static TombEngineAtlas BuildAnimationAtlas(TextureAnimation animation, int maxTileSize, LevelSettings settings, TombEngineMaterials materials, IProgressReporter reporter)
     {
         // The engine scrolls over the whole atlas, so a border would show.
         bool fillsAtlas = animation.Origin.AnimationType == AnimatedTextureAnimationType.UVRotate;
@@ -73,7 +75,7 @@ internal sealed class TombEngineAtlasBuilder
             areas[i].PositionInPage = positions[i];
 
         // In a level without borders, the frames have one pixel of room around them too, but it stays empty.
-        var builder = new TombEngineAtlasBuilder(settings, reporter, fillsAtlas ? 0 : settings.TexturePadding);
+        var builder = new TombEngineAtlasBuilder(materials, reporter, fillsAtlas ? 0 : settings.TexturePadding);
 
         return builder.Draw(areas, 1, size)[0];
     }
@@ -100,10 +102,14 @@ internal sealed class TombEngineAtlasBuilder
 
     private void DrawMaterialMaps(TombEngineAtlas atlas, ParentTextureArea area)
     {
-        if (!_materials.TryGetValue(area.Texture, out TombEngineMaterialMaps? maps))
+        // Equal textures of a group have the maps of the first one. The warnings about its maps come once for each group.
+        if (!_maps.TryGetValue(area.Texture, out TombEngineMaterialMaps? maps))
         {
-            maps = TombEngineMaterialMaps.Load(area.Texture, _settings, _reporter);
-            _materials.Add(area.Texture, maps);
+            maps = _materials.GetMaps(area.Texture);
+            _maps.Add(area.Texture, maps);
+
+            foreach (string warning in maps.Warnings)
+                _reporter.ReportWarn(warning);
         }
 
         if (maps.Normal is { } normal)

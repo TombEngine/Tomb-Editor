@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Commands.CopyPaste;
@@ -115,7 +116,38 @@ public sealed class ExtensionMenuTests
 
             test.Room.RemoveObject(test.Rig.Workspace.Level, clicked);
             Assert.IsFalse(item.Command.CanExecute(null));
+            Close((ContextMenu)item.Parent);
         });
+
+    /// <summary>WPF can hold a menu after it has closed, so the item lets go of the object that was clicked, and with it of the level.</summary>
+    [TestMethod]
+    [Timeout(60000)]
+    public void AMenuThatHasClosed_HoldsNothingOfWhatWasClicked()
+        => Run(LevelMenus.Object, static test =>
+        {
+            (MenuItem item, WeakReference clicked) = ShowMenuOfAnObjectThatIsDeleted(test);
+
+            WpfContextMenuHelper.Close((ContextMenu)item.Parent);
+            SurfaceRig.Pump();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            GC.Collect();
+
+            Assert.IsFalse(clicked.IsAlive);
+            Assert.IsFalse(item.Command.CanExecute(null));
+        });
+
+    // No local of the test may hold the object, so this is a call of its own.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static (MenuItem Item, WeakReference Clicked) ShowMenuOfAnObjectThatIsDeleted(Test test)
+    {
+        MemoInstance clicked = test.AddMemo();
+        MenuItem item = test.CheckItem(test.Menus.OfObject.Show(null!, clicked, null));
+
+        test.Room.RemoveObject(test.Rig.Workspace.Level, clicked);
+
+        return (item, new WeakReference(clicked));
+    }
 
     [TestMethod]
     [Timeout(60000)]
@@ -213,11 +245,11 @@ public sealed class ExtensionMenuTests
             return room;
         }
 
-        /// <summary>Checks the end of a menu that is open, and closes it.</summary>
+        /// <summary>Checks the end of a menu that is open.</summary>
         /// <returns>The item that can be chosen; the one after it cannot, and its tip has the selection as the command sees it at that time.</returns>
         public MenuItem CheckItem(ContextMenu menu)
         {
-            Close(menu);
+            SurfaceRig.Pump();
 
             object[] items = [.. menu.Items.Cast<object>().TakeLast(3)];
 
@@ -234,6 +266,7 @@ public sealed class ExtensionMenuTests
         public void Click(MenuItem item)
         {
             item.Command.Execute(null);
+            Close((ContextMenu)item.Parent);
             SurfaceRig.Pump();
         }
     }

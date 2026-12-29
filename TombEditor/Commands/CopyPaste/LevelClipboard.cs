@@ -4,12 +4,14 @@ using Nickelony.Toolkit.MessageBox;
 using System.Numerics;
 using TombEditor.Documents;
 using TombEditor.Navigation;
+using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Services;
+using TombLib.Utils;
 using TombLib.WPF;
 
 namespace TombEditor.Commands.CopyPaste;
@@ -52,9 +54,14 @@ internal sealed class LevelClipboard(
     /// </summary>
     /// <param name="data">The copy.</param>
     /// <param name="mergeSettings">Whether the level takes over what the object needs; <see langword="false"/> only looks at what the copy holds.</param>
-    /// <returns>The object, which is in no room yet, or <see langword="null"/> when the copy holds none.</returns>
+    /// <returns>The object, which is in no room yet, or <see langword="null"/> when the copy holds none that the game of the level has.</returns>
     public ObjectInstance? MakeObject(ObjectClipboardData data, bool mergeSettings = true)
         => data.MergeGetSingleObject(session.Level, history, picks.FlybySequence ?? 0, mergeSettings);
+
+    /// <summary>Tells the user that <see cref="MakeObject"/> made no object.</summary>
+    /// <param name="notifications">Shows the message.</param>
+    public static void TellNoObject(INotificationService notifications)
+        => notifications.Refuse("The copied object is not supported in current game version.", PopupType.Info);
 
     /// <summary>Adds the rooms of a copy to the level, as one undo step.</summary>
     /// <param name="data">The copy.</param>

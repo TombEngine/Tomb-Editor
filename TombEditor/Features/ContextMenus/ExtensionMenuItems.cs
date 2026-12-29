@@ -25,9 +25,23 @@ internal sealed class ExtensionMenuItems(ExtensionsMenu menu, EditorSurfaceBindi
     /// <param name="clicked">What was clicked when it is not selected, or <see langword="null"/>.</param>
     /// <returns>The menu, or <see langword="null"/> when there is still none.</returns>
     public ContextMenu? AddTo(ContextMenu? items, ContextMenuPlace place, ClickedPart? clicked = null)
-        => clicked is null
-            ? menu.AddTo(items, place, GetCommand)
-            : menu.AddTo(items, place, id => new CommandForPart(GetCommand(id), selection, clicked), read => selection.ReadAs(clicked, read));
+    {
+        if (clicked is null)
+            return menu.AddTo(items, place, GetCommand);
+
+        var click = new Click { Part = clicked };
+
+        items = menu.AddTo(items, place, id => new CommandForPart(GetCommand(id), selection, click), read =>
+        {
+            if (click.Part is { } part)
+                selection.ReadAs(part, read);
+        });
+
+        if (items is not null)
+            WpfContextMenuHelper.SetForget(items, () => click.Part = null);
+
+        return items;
+    }
 
     /// <summary>Opens a menu that has nothing but commands of extensions.</summary>
     /// <param name="place">The place.</param>
@@ -46,7 +60,13 @@ internal sealed class ExtensionMenuItems(ExtensionsMenu menu, EditorSurfaceBindi
     private ICommand GetCommand(string id)
         => surfaces.GetCommand(id, CommandSurface.Menu);
 
-    private sealed class CommandForPart(ICommand command, LevelSelection selection, ClickedPart clicked) : ICommand
+    // What a menu is for, until it closes.
+    private sealed class Click
+    {
+        public ClickedPart? Part { get; set; }
+    }
+
+    private sealed class CommandForPart(ICommand command, LevelSelection selection, Click click) : ICommand
     {
         // The menu is made for one click and reads the state when it opens. A handler that was passed on would stay with the command, which lives as long as the program.
         public event EventHandler? CanExecuteChanged
@@ -59,15 +79,15 @@ internal sealed class ExtensionMenuItems(ExtensionsMenu menu, EditorSurfaceBindi
         {
             bool canExecute = false;
 
-            if (clicked.Exists)
-                selection.ReadAs(clicked, () => canExecute = command.CanExecute(parameter));
+            if (click.Part is { Exists: true } part)
+                selection.ReadAs(part, () => canExecute = command.CanExecute(parameter));
 
             return canExecute;
         }
 
         public void Execute(object? parameter)
         {
-            if (selection.Select(clicked))
+            if (click.Part is { } part && selection.Select(part))
                 command.Execute(parameter);
         }
     }

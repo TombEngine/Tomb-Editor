@@ -86,9 +86,10 @@ public class TexInfoManager
     /// <param name="maxTileSize">The largest side of the area to which overlapping frames may join, in pixels.</param>
     internal static TextureAnimations PrepareRoomAnimations(LevelSettings settings, TexInfoCounter counter, int maxTileSize = DefaultMaxTileSize)
     {
-        var animations = new TextureAnimations(TexInfoLookupRules.Classic, maxTileSize, settings.AnimatedTextureSets, counter)
+        bool findCopies = settings.RemapAnimatedTextures && !settings.FastMode;
+
+        var animations = new TextureAnimations(TexInfoLookupRules.Classic, maxTileSize, settings.AnimatedTextureSets, counter, findCopies)
         {
-            FindCopies = settings.RemapAnimatedTextures && !settings.FastMode,
             ScrollTrianglesAsQuads = settings.Engine.Textures.Plays(AnimatedTextureAnimationType.UVRotate)
         };
 
