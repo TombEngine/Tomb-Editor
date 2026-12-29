@@ -285,8 +285,8 @@ SetDiagonalWall | Sectors | Set or rotate diagonal wall | -
 SetFloor | Sectors | Set floor | -
 SetMonkeyswing | Sectors | Set monkeyswing sector property | -
 SetNotWalkable | Sectors | Set non-walkable floor | -
-SetRoomCold | Rooms | Set room to cold (TRNG only) | -
-SetRoomDamage | Rooms | Set room to damage (TRNG only) | -
+SetRoomCold | Rooms | Set room to cold | -
+SetRoomDamage | Rooms | Set room to damage | -
 SetRoomNoCaustics | Rooms | Disable caustics in water rooms | -
 SetRoomNoLensflare | Rooms | Disable global lensflare | -
 SetRoomNoPathfinding | Rooms | Exclude from pathfinding | -

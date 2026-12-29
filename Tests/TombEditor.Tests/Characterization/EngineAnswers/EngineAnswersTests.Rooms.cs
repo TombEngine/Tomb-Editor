@@ -26,13 +26,16 @@ public partial class EngineAnswersTests
             => table.Ask(question, Of(bench, static bench => bench.Workspace.MakePanel<RoomOptionsViewModel>(), static panel => panel.Cleanup(), read, change));
 
         Ask("room types that the room panel offers", static panel => panel.RoomTypes);
-        Ask("skybox: enabled in the room panel", static panel => panel.SupportsHorizon);
-        Ask("outside: enabled in the room panel", static panel => panel.SupportsFlagOutside);
-        Ask("cold: enabled in the room panel", static panel => panel.SupportsFlagCold);
-        Ask("damage: enabled in the room panel", static panel => panel.SupportsFlagDamage);
-        Ask("no lens flare: enabled in the room panel", static panel => panel.SupportsNoLensflare);
-        Ask("no caustics: enabled in the room panel", static panel => panel.SupportsNoCaustics);
+        Ask("skybox: enabled in the room panel", static panel => panel.CanChangeSkybox);
+        Ask("outside: enabled in the room panel", static panel => panel.CanChangeWind);
+        Ask("cold: enabled in the room panel", static panel => panel.CanChangeCold);
+        Ask("damage: enabled in the room panel", static panel => panel.CanChangeDamage);
+        Ask("no lens flare: enabled in the room panel", static panel => panel.CanChangeNoLensflare);
+        Ask("no caustics: enabled in the room panel", static panel => panel.CanChangeNoCaustics);
         Ask("light effect: enabled in the room panel", static panel => panel.SupportsLightEffect);
+        Ask("light effect: tooltip in the room panel", static panel => panel.EffectTooltip);
+        Ask("room type: tooltip in the room panel", static panel => panel.RoomTypeTooltip);
+        Ask("reverb: tooltip in the room panel", static panel => panel.ReverbTooltip);
         Ask("strength of the light effect: enabled in the room panel", static panel => panel.SupportsLightEffectStrength);
         Ask("names of the light effects in the room panel", static panel => panel.Effects);
         Ask("portal shades that the room panel offers", static panel => panel.PortalShades);

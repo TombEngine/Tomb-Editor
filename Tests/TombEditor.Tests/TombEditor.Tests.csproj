@@ -61,8 +61,4 @@
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
   </ItemGroup>
 
-  <!-- The checks of the command reference of the tool: the committed file is current, and the schemas of the arguments. -->
-  <ItemGroup>
-  </ItemGroup>
-
 </Project>
