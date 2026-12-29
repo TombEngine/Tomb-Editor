@@ -48,8 +48,9 @@ internal static class ExtensionCompatibility
                     .FirstOrDefault(static problem => problem is not null)
                 : $"{fileName} does not use {typeof(IExtension).Assembly.GetName().Name}.";
         }
-        catch (BadImageFormatException)
+        catch (Exception exception) when (exception is BadImageFormatException or OverflowException)
         {
+            // The reader adds up the lengths in the file, and those of a damaged one can be any number.
             return $"{fileName} is damaged or no .NET library.";
         }
     }

@@ -110,7 +110,18 @@ public static class ExtensionPackageReader
         if (files.GroupBy(static item => item.Path, StringComparer.OrdinalIgnoreCase).FirstOrDefault(static group => group.Count() > 1) is { } twice)
             throw new InvalidDataException($"It has the file {twice.Key} twice.");
 
+        HashSet<string> paths = files.Select(static item => item.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        if (files.SelectMany(static item => GetFolders(item.Path)).FirstOrDefault(paths.Contains) is { } both)
+            throw new InvalidDataException($"It has a file and a folder with the name {both}.");
+
         return files;
+    }
+
+    private static IEnumerable<string> GetFolders(string path)
+    {
+        for (string? folder = Path.GetDirectoryName(path); !string.IsNullOrEmpty(folder); folder = Path.GetDirectoryName(folder))
+            yield return folder;
     }
 
     // The rules of Windows, so the same file is allowed or refused on every computer. A path with a drive has a colon, and one from the root has an empty first part.

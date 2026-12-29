@@ -105,6 +105,7 @@ public sealed class ExtensionPackageTests
         AssertRefused(rig, Pack(rig, ("extension.json", Text(Description)), ("Backup.dll", Text("This is no DLL."))), "no .NET library");
         AssertRefused(rig, Pack(rig, ("extension.json", Text(Description.Replace("Someone.Backup", "../Backup"))), ("Backup.dll", library)), "The id");
         AssertRefused(rig, Pack(rig, ("extension.json", Text(Description.Replace("WadTool", "Paint"))), ("Backup.dll", library)), "Paint");
+        AssertRefused(rig, Pack(rig, ("extension.json", Text(Description)), ("Backup.dll", library), ("texts", Text("A file.")), ("Texts/More/en.json", Text("{}"))), "a file and a folder with the name Texts");
     }
 
     [TestMethod]
@@ -122,6 +123,18 @@ public sealed class ExtensionPackageTests
 
         Directory.Delete(folder, recursive: true);
         AssertRefused(rig, Pack(rig, ("extension.json", Text(Description)), ("Backup.dll", content)), "TombLib.Extensions 9.0");
+    }
+
+    [TestMethod]
+    public void ALibraryWithALengthThatCannotBe_IsDamaged()
+    {
+        using var rig = new ExtensionRig();
+        byte[] library = Library(rig);
+
+        // The length of the version text, twelve bytes after the mark of the metadata.
+        library[library.AsSpan().IndexOf("BSJB"u8) + 12] = 255;
+
+        AssertRefused(rig, Pack(rig, ("extension.json", Text(Description)), ("Backup.dll", library)), "is damaged or no .NET library");
     }
 
     [TestMethod]
