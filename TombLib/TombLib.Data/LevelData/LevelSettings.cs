@@ -397,7 +397,8 @@ namespace TombLib.LevelData
 
                     break;
                 case VariableType.GameDirectory:
-                    result = MakeAbsolute(GameDirectory ?? VariableCreate(VariableType.LevelDirectory), VariableType.GameDirectory);
+                    // The script folder is in the game folder, so neither can say where the game folder is.
+                    result = MakeAbsolute(GameDirectory ?? VariableCreate(VariableType.LevelDirectory), VariableType.GameDirectory, VariableType.ScriptDirectory);
                     break;
                 case VariableType.LevelName:
                     if (!string.IsNullOrEmpty(LevelFilePath))
