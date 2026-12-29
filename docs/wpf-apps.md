@@ -91,6 +91,11 @@ camera or in a room that is not shown.
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
 `ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so
 a program with this call shuts down in `ExtensionStartup` and not by its `ShutdownMode`. Extensions start with the context of the UI thread in all programs, so an `await` in them goes on there. Whoever calls a method of an extension that returns a task on the UI thread does so with `CallWithNormalPriority`; otherwise its awaits come back with the priority of the caller, and the wait at the end does not let them through.
+An extension shows an item in the status bar with `IExtensionStatusBar`. `ExtensionStatusItems` keeps the newest one of each extension and tells the bar at most once at a time, after the input of the user, so an
+extension can change its item as often as it likes. `ExtensionStatusBar.Attach` brings the items into the bar of a main window, with the menu of the right click that hides them; what is hidden is in the
+settings of the program (`IExtensionSettings.HiddenStatusItems`). A bar that takes items has a `StatusBarPanel` with an `ExtensionStatusItemsView` in it. The panel gives each part its place and its room: the text in the
+middle gives way first, then the items, which go behind their "..." button (`OverflowRow`), and the texts at the left last. `StatusBarArrangement` decides that without WPF. A text that gets shorter keeps
+its room for a moment and as long as a mouse button is down (`HeldWidth`), so that nothing moves with every number. In TombIDE only the bar of the shell has items, not the one of the studio.
 The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
 change means for the extensions that exist; the project file of `TombLib.Extensions` says which version it raises.
 
