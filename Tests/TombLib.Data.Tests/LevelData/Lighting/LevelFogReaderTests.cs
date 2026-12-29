@@ -234,7 +234,7 @@ public sealed class LevelFogReaderTests
         }
 
         public LevelFog Read(TRVersion.Game version, string level)
-            => LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, Path, Path, System.IO.Path.Combine(Path, level)));
+            => LevelFogReader.Read(new LevelFogQuery(EngineSpec.Of(version).Fog, Path, Path, System.IO.Path.GetFullPath(System.IO.Path.Combine(Path, level))));
 
         public void Dispose()
             => _folder.Delete(true);
