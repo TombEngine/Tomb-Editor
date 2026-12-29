@@ -5,6 +5,7 @@ using SoundTool.Extensions;
 using SoundTool.ViewModels;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -36,13 +37,13 @@ public sealed class SampleFiles : ISampleFiles
         _dispatcher = dispatcher;
 
         // There is one kind of notice, so what it carries counts for nothing.
-        var queue = new NoticeQueue<bool>(dispatcher, _ => notices.Raise(ReferenceChanged, static handler => handler()));
+        var queue = new NoticeQueue<bool>(dispatcher, (_, _) => notices.Raise(ReferenceChanged, new ReferenceNotice(GetProject(viewModel.ReferenceLevel?.Settings))));
 
         viewModel.ReferenceLevelChanged += () => queue.Add(true);
     }
 
     /// <inheritdoc />
-    public event Action? ReferenceChanged;
+    public event Func<ReferenceNotice, Task>? ReferenceChanged;
 
     /// <inheritdoc />
     public async Task<SampleSearch?> FindAsync(IEnumerable<string> names, CancellationToken cancellationToken = default)
@@ -55,15 +56,15 @@ public sealed class SampleFiles : ISampleFiles
         if (asked.Contains(null))
             throw new ArgumentException("A name is null.", nameof(names));
 
-        cancellationToken.ThrowIfCancellationRequested();
-
-        LevelSettings? settings = null;
-
-        _dispatcher.RunOnUiThread(() => settings = _viewModel.ReferenceLevel?.Settings);
+        LevelSettings? settings = await _dispatcher.RunOnUiThreadAsync(() => _viewModel.ReferenceLevel?.Settings, cancellationToken).ConfigureAwait(false);
 
         // Another project has settings of its own, and nothing changes the ones of a project that was read, so they can be used in the background.
         return settings is null ? null : await Task.Run(() => Find(settings, asked, cancellationToken), cancellationToken).ConfigureAwait(false);
     }
+
+    [return: NotNullIfNotNull(nameof(settings))]
+    private static string? GetProject(LevelSettings? settings)
+        => settings is null ? null : Path.GetFullPath(settings.LevelFilePath);
 
     private static SampleSearch Find(LevelSettings settings, string[] names, CancellationToken cancellationToken)
     {
@@ -76,6 +77,6 @@ public sealed class SampleFiles : ISampleFiles
             files.Add(name, WadSounds.TryGetSamplePath(folders, name) is { } file ? Path.GetFullPath(file) : null);
         }
 
-        return new SampleSearch(Path.GetFullPath(settings.LevelFilePath), [.. folders.Select(Path.GetFullPath)], files);
+        return new SampleSearch(GetProject(settings), [.. folders.Select(Path.GetFullPath)], files);
     }
 }

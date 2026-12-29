@@ -1,0 +1,139 @@
+WadTool.Extensions 1.0.0
+
+public sealed record WadTool.Extensions.CopyObjects : WadChange
+    public CopyObjects(WadPlace From, IReadOnlyList<WadCopy> Copies)
+    public IReadOnlyList<WadCopy> Copies { get; init; }
+    public WadPlace From { get; init; }
+    public bool Replace { get; init; }
+    public bool UseShippedLara { get; init; }
+
+public sealed record WadTool.Extensions.DeleteObject : WadChange
+    public DeleteObject(WadSlot Slot)
+    public WadSlot Slot { get; init; }
+
+public sealed record WadTool.Extensions.ExportedModel
+    public ExportedModel(int AnimationCount)
+    public int AnimationCount { get; init; }
+    public string? Note { get; init; }
+
+public interface WadTool.Extensions.IOpenWads
+    event Func<WadNotice, Task> Changed
+    event Func<WadNotice, Task> Closed
+    string? GetFileName(WadPlace place)
+    long GetRevision(WadPlace place)
+    bool IsOpen(WadPlace place)
+    event Func<WadNotice, Task> Opened
+    Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
+    event Func<WadNotice, Task> Saved
+
+public interface WadTool.Extensions.IOwnWadData
+    Task<ExtensionData?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface WadTool.Extensions.IWadEdits
+    Task<WadEditOutcome> ApplyAsync(WadEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadEditOutcome> CheckAsync(WadEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<UndoStep>> ReadUndoStepsAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task RunGroupAsync(string title, Func<Task> work)
+    Task<WadEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface WadTool.Extensions.IWadMesh
+    string Name { get; }
+    int PolygonCount { get; }
+
+public interface WadTool.Extensions.IWadModels
+    Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
+    IReadOnlyList<string> ExportPresets { get; }
+    IReadOnlyList<string> ImportPresets { get; }
+    Task<IWadMesh> ReadAsync(string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface WadTool.Extensions.IWadSelection
+    event Func<WadSelectionNotice, Task> Changed
+    IReadOnlyList<WadSlot> Get(WadPlace place)
+
+public sealed record WadTool.Extensions.ModelFileOptions
+    public ModelFileOptions()
+    public string? Preset { get; init; }
+
+public sealed record WadTool.Extensions.MoveObject : WadChange
+    public MoveObject(WadSlot From, WadSlot To)
+    public WadSlot From { get; init; }
+    public WadSlot To { get; init; }
+
+public sealed record WadTool.Extensions.OpenWad
+    public OpenWad()
+    public required string Engine { get; init; }
+    public required string? FileName { get; init; }
+    public required bool HasUnsavedChanges { get; init; }
+    public required IReadOnlyList<WadObject> Objects { get; init; }
+    public required long Revision { get; init; }
+
+public sealed record WadTool.Extensions.SetLighting : WadChange
+    public SetLighting(WadSlot Slot, WadLighting Lighting)
+    public WadLighting Lighting { get; init; }
+    public WadSlot Slot { get; init; }
+
+public sealed record WadTool.Extensions.SetOwnData : WadChange
+    public SetOwnData(ExtensionData? Data)
+    public ExtensionData? Data { get; init; }
+
+public sealed record WadTool.Extensions.SetStatic : WadChange
+    public SetStatic(WadSlot Slot)
+    public bool KeepBoxes { get; init; }
+    public IWadMesh? Mesh { get; init; }
+    public WadSlot Slot { get; init; }
+
+public abstract record WadTool.Extensions.WadChange
+
+public readonly struct WadTool.Extensions.WadCopy : IEquatable<WadCopy>
+    public WadCopy()
+    public WadCopy(WadSlot From, WadSlot? To = null)
+    public WadSlot From { get; init; }
+    public WadSlot? To { get; init; }
+
+public sealed record WadTool.Extensions.WadEdit
+    public WadEdit(string Title, IReadOnlyList<WadChange> Changes)
+    public IReadOnlyList<WadChange> Changes { get; init; }
+    public long? ExpectedRevision { get; init; }
+    public string Title { get; init; }
+
+public sealed record WadTool.Extensions.WadEditOutcome : EditOutcome
+    public WadEditOutcome(OutcomeKind Kind, long Revision)
+    public IReadOnlyList<WadSlot> Copied { get; init; }
+
+public enum WadTool.Extensions.WadLighting : int
+    Normals = 0
+    VertexColors = 1
+
+public static class WadTool.Extensions.WadMenus
+    public static ContextMenuPlace DestinationMoveable { get; }
+    public static ContextMenuPlace DestinationSpriteSequence { get; }
+    public static ContextMenuPlace DestinationStatic { get; }
+    public static ContextMenuPlace Source { get; }
+
+public sealed record WadTool.Extensions.WadNotice
+    public WadNotice(WadPlace Place, long Revision)
+    public bool IsOwn { get; init; }
+    public WadPlace Place { get; init; }
+    public long Revision { get; init; }
+
+public sealed record WadTool.Extensions.WadObject
+    public WadObject()
+    public int AnimationCount { get; init; }
+    public WadLighting? Lighting { get; init; }
+    public int MeshCount { get; init; }
+    public required string Name { get; init; }
+    public int PolygonCount { get; init; }
+    public required WadSlot Slot { get; init; }
+    public int SpriteCount { get; init; }
+
+public readonly struct WadTool.Extensions.WadPlace : IEquatable<WadPlace>
+    public WadPlace()
+    public WadPlace(string Id)
+    public static WadPlace Destination { get; }
+    public string Id { get; init; }
+    public static WadPlace Source { get; }
+
+public sealed record WadTool.Extensions.WadSelectionNotice
+    public WadSelectionNotice(WadPlace Place)
+    public WadPlace Place { get; init; }

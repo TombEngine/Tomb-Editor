@@ -6,6 +6,8 @@ using System.Windows.Controls;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Documents;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
@@ -22,6 +24,7 @@ namespace TombEditor.Features.ContextMenus;
 /// <param name="objects">Selects objects.</param>
 /// <param name="objectCommands">Renames and moves objects.</param>
 /// <param name="clipboard">The object of the clipboard.</param>
+/// <param name="extensions">Adds the commands of the extensions, or <see langword="null"/> without them.</param>
 internal sealed class SectorWpfContextMenu(
     ICurrent<ISelectionService> selection,
     ICurrent<ILevelDocument> document,
@@ -29,7 +32,8 @@ internal sealed class SectorWpfContextMenu(
     ICurrent<ObjectPlacementCommands> placementCommands,
     ICurrent<ObjectSelectionCommands> objects,
     ICurrent<ObjectInteractiveCommands> objectCommands,
-    ObjectClipboard clipboard)
+    ObjectClipboard clipboard,
+    ExtensionMenuItems? extensions = null)
 {
     public ContextMenu Show(IWindowOwner owner,
                             Room targetRoom, VectorInt2 targetSector,
@@ -91,6 +95,7 @@ internal sealed class SectorWpfContextMenu(
                 () => placement.Value.Place(new SphereVolumeInstance(), targetRoom, targetSector)));
         }
 
+        extensions?.AddTo(menu, LevelMenus.Sectors, new ClickedPart(targetRoom, Sector: targetSector));
         Open(menu, target);
         return menu;
     }

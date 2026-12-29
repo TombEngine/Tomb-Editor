@@ -5,6 +5,7 @@ using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Rooms;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Wad;
@@ -144,7 +145,7 @@ internal sealed class RoomEditRig : IDisposable
 
         (string What, bool IsRight)[] results =
         [
-            ($"applied: {outcome.Kind} {outcome.Reason}", outcome.Kind == LevelEditOutcomeKind.Applied),
+            ($"applied: {outcome.Kind} {outcome.Reason}", outcome.Kind == OutcomeKind.Done),
             ("changed", before != after),
             ("as by hand", savedByHand == saved),
             ("drawn as by hand", worked.Show() == after),

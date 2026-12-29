@@ -64,7 +64,7 @@ public class MainWindowStyleTests
             var sound = host.ViewModel.CreateSound(1, "ONE");
 
             sound.Samples.Add(new SampleViewModel("one.wav"));
-            host.ViewModel.SetReferenceLevel(new Level());
+            host.ViewModel.SetReferenceLevel(new Level { Settings = { LevelFilePath = "Reference.prj2" } });
             Flush();
 
             DoubleClick(list, list);

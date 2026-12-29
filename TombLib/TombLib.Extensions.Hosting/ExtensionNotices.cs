@@ -1,7 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using System.Runtime.Loader;
+using System.Threading.Tasks;
 using TombLib.Workbench.Threading;
 
 namespace TombLib.Extensions.Hosting;
@@ -15,54 +18,113 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="runs">Knows the runs of the commands, to which the handlers do not belong, or <see langword="null"/> when no extension has a command.</param>
 public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher? dispatcher = null, ILogger<ExtensionNotices>? logger = null, ExtensionRuns? runs = null)
 {
+    /// <summary>Gets the id of the extension that changes the open file at this moment (<see cref="ChangeAs"/>), or <see langword="null"/> when it is the user or the program.</summary>
+    public string? Author { get; private set; }
+
     /// <summary>
     /// Tells whether what an extension has registered with a service of the program counts. An extension that failed while it started takes part in nothing, although its handlers are still there.
     /// </summary>
     /// <param name="handler">The method that the extension registered.</param>
     /// <returns><see langword="false"/> when the method belongs to an extension that does not run.</returns>
     public static bool Counts(Delegate handler)
-        => AssemblyLoadContext.GetLoadContext(handler.Method.Module.Assembly) is not ExtensionLoadContext { IsRunning: false };
+        => GetExtension(handler) is not { IsRunning: false };
 
     /// <summary>
-    /// Calls the handlers of an event on the UI thread, and waits for them.
+    /// Changes the open file for an extension, on the UI thread. What the program tells meanwhile is by this extension.
     /// </summary>
-    /// <typeparam name="THandler">The type of the handlers.</typeparam>
+    /// <typeparam name="T">The type of the result.</typeparam>
+    /// <param name="extensionId">The id of the extension.</param>
+    /// <param name="change">Makes the change.</param>
+    /// <returns>The result of the change.</returns>
+    public T ChangeAs<T>(string extensionId, Func<T> change)
+    {
+        string? before = Author;
+
+        Author = extensionId;
+
+        try
+        {
+            return change();
+        }
+        finally
+        {
+            Author = before;
+        }
+    }
+
+    /// <summary>
+    /// Calls the handlers of an event on the UI thread. The program does not wait for what they do after their first <c>await</c>.
+    /// </summary>
+    /// <typeparam name="TNotice">What the handlers are told.</typeparam>
     /// <param name="handlers">The event.</param>
-    /// <param name="call">Calls one handler.</param>
-    public void Raise<THandler>(THandler? handlers, Action<THandler> call)
-        where THandler : Delegate
+    /// <param name="notice">The notice.</param>
+    public void Raise<TNotice>(Func<TNotice, Task>? handlers, TNotice notice)
+        => _ = RaiseAsync(handlers, _ => notice);
+
+    /// <summary>
+    /// Calls the handlers of an event on the UI thread.
+    /// </summary>
+    /// <typeparam name="TNotice">What the handlers are told.</typeparam>
+    /// <param name="handlers">The event.</param>
+    /// <param name="create">Makes the notice for the extension with the id, or for a handler of the program itself, which has <see langword="null"/>.</param>
+    /// <returns>A task that ends with the last handler. It does not fail.</returns>
+    public Task RaiseAsync<TNotice>(Func<TNotice, Task>? handlers, Func<string?, TNotice> create)
     {
         if (handlers is null)
-            return;
+            return Task.CompletedTask;
+
+        Task all = Task.CompletedTask;
 
         dispatcher.RunOnUiThread(() =>
         {
             if (runs is null)
-                CallAll(handlers, call);
+                all = Call();
             else
-                runs.CallOutside(() => CallAll(handlers, call));
+                runs.CallOutside(() => all = Call());
         });
+
+        return all;
+
+        Task Call()
+            => dispatcher.CallWithNormalPriority(() => CallAllAsync(handlers, create));
     }
 
-    private void CallAll<THandler>(THandler handlers, Action<THandler> call)
-        where THandler : Delegate
+    private static ExtensionLoadContext? GetExtension(Delegate handler)
+        => AssemblyLoadContext.GetLoadContext(handler.Method.Module.Assembly) as ExtensionLoadContext;
+
+    private Task CallAllAsync<TNotice>(Func<TNotice, Task> handlers, Func<string?, TNotice> create)
     {
-        foreach (THandler handler in Delegate.EnumerateInvocationList(handlers))
+        var calls = new List<Task>();
+
+        foreach (Func<TNotice, Task> handler in Delegate.EnumerateInvocationList(handlers))
         {
-            if (!Counts(handler))
-                continue;
+            if (Counts(handler))
+                calls.Add(CallAsync(handler, create));
+        }
 
-            try
-            {
-                call(handler);
-            }
-            catch (Exception exception)
-            {
-                string extension = handler.Method.Module.Assembly.GetName().Name!;
+        return Task.WhenAll(calls);
+    }
 
-                logger?.LogError(exception, "The extension {Extension} failed in a notice.", extension);
-                messages.Show($"The extension {extension} failed: {exception.Message}", MessageKind.Error);
-            }
+    private async Task CallAsync<TNotice>(Func<TNotice, Task> handler, Func<string?, TNotice> create)
+    {
+        ExtensionManifest? extension = GetExtension(handler)?.Manifest;
+
+        try
+        {
+            // A handler of an extension can return the task of work that never began, which is null.
+            if (handler(create(extension?.Id)) is { } task)
+                await task;
+        }
+        catch (OperationCanceledException)
+        {
+            // The extension gave up by itself, as a command can.
+        }
+        catch (Exception exception)
+        {
+            string name = extension?.Name ?? handler.Method.Module.Assembly.GetName().Name!;
+
+            logger?.LogError(exception, "The extension {Extension} failed in a notice.", name);
+            messages.Show($"The extension {name} failed: {exception.Message}", MessageKind.Error);
         }
     }
 }

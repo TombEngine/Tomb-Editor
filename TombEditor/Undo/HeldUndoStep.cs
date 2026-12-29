@@ -26,15 +26,20 @@ internal sealed class HeldUndoStep(string title)
     /// <summary>Gets a value indicating whether the step has taken in a change. It stays so when the step ends.</summary>
     public bool HasChanges { get; private set; }
 
+    /// <summary>Gets the id of the extension that made all the changes, or <see langword="null"/> when there is no such one.</summary>
+    public string? Author { get; private set; }
+
     /// <summary>Takes in changes (<see cref="UndoStepJoin"/>).</summary>
     /// <param name="steps">What undoes them, the oldest first.</param>
+    /// <param name="author">The id of the extension that made them, or <see langword="null"/>.</param>
     /// <exception cref="InvalidOperationException">The step has ended.</exception>
-    internal void Add(List<List<UndoRedoInstance>> steps)
+    internal void Add(List<List<UndoRedoInstance>> steps, string? author)
     {
         if (_steps is null)
             throw new InvalidOperationException("The step takes no more changes.");
 
         UndoStepJoin.Append(_steps, steps);
+        Author = !HasChanges || Author == author ? author : null;
         HasChanges |= steps.Count > 0;
     }
 

@@ -117,15 +117,27 @@ internal sealed class SectorChangeSteps(LevelIds ids, ILevelDocument document, E
             document.AnnounceRoomTextureChange(room);
     }
 
-    private static bool SetTexture(Room room, VectorInt2 position, SectorFace face, FaceTexturePlan plan)
+    /// <summary>Finds the texture that a face gets.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="position">The sector.</param>
+    /// <param name="face">The face.</param>
+    /// <param name="plan">The change.</param>
+    /// <returns>The texture, or <see langword="null"/> when the face shows it already.</returns>
+    public static TextureArea? FindNewTexture(Room room, VectorInt2 position, SectorFace face, FaceTexturePlan plan)
     {
-        Sector sector = room.GetSector(position);
         TextureArea texture = plan.Texture;
 
         if (!plan.IsFitted && texture.Texture is not null && !texture.TextureIsInvisible)
             FaceTextureFit.TryFit(room, position, face, texture, uvFixer: true, autocorrectCeiling: true, out texture);
 
-        if (sector.GetFaceTexture(face) == texture || !sector.SetFaceTexture(face, texture))
+        return room.GetSector(position).GetFaceTexture(face) == texture ? null : texture;
+    }
+
+    private static bool SetTexture(Room room, VectorInt2 position, SectorFace face, FaceTexturePlan plan)
+    {
+        Sector sector = room.GetSector(position);
+
+        if (FindNewTexture(room, position, face, plan) is not { } texture || !sector.SetFaceTexture(face, texture))
             return false;
 
         room.Drawn.SetTexture(new FaceId(position.X, position.Y, face), sector.GetFaceTexture(face));

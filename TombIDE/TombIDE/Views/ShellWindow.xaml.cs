@@ -6,6 +6,8 @@ using System;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Interop;
+using TombIDE.ExtensionHosting;
+using TombIDE.Extensions;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Agent;
 using TombLib.Workbench.Commands;
@@ -86,12 +88,16 @@ public partial class ShellWindow : Window
 	public AgentStatusList AgentStatuses { get; }
 
 	/// <summary>
-	/// Puts the commands of the extensions into the menu of the title bar, which stays hidden when there are none.
+	/// Puts the commands of the extensions into the menu of the title bar, which stays hidden when there are none, and into the menu of the script editors.
 	/// </summary>
-	/// <param name="menu">Fills the menu.</param>
+	/// <param name="menu">Fills the menus.</param>
 	/// <param name="host">Runs the commands.</param>
-	public void ShowExtensionCommands(ExtensionsMenu menu, CommandHost host)
-		=> menu.Fill(_titleBar.ExtensionsMenuItem, id => new HostCommand(host, id));
+	/// <param name="studios">Finds the script editors.</param>
+	internal void ShowExtensionCommands(ExtensionsMenu menu, CommandHost host, OpenStudios studios)
+	{
+		menu.Fill(_titleBar.ExtensionsMenuItem, id => new HostCommand(host, id));
+		studios.Follow((_, studio) => studio.EditorMenuOpening += (_, e) => menu.AddToOpening(e.Menu, ScriptMenus.Editor, id => new HostCommand(host, id)));
+	}
 
 	private static async Task NotifyActivatedAsync(ShellViewModel shell)
 	{

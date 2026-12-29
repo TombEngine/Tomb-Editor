@@ -28,7 +28,7 @@ public sealed class ExtensionStarter(ExtensionEnvironment environment, Extension
         ExtensionShare[] shares = [.. givers.Select(static giver => giver.Share).OfType<ExtensionShare>()];
         string folder = Path.GetFullPath(extension.Folder);
         string file = Path.Combine(folder, manifest.AssemblyFile);
-        var context = new ExtensionLoadContext(manifest.Id, file, environment.Libraries, shares.Select(static share => share.Library));
+        var context = new ExtensionLoadContext(manifest, file, environment.Libraries, shares.Select(static share => share.Library));
 
         Assembly assembly = context.LoadFromAssemblyPath(file);
         Assembly? sharedLibrary = manifest.SharedFile is { } sharedFile ? context.LoadFromAssemblyPath(Path.Combine(folder, sharedFile)) : null;

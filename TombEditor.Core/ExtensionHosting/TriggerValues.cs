@@ -67,8 +67,8 @@ public static class TriggerValues
     /// <returns>Its values.</returns>
     public static LevelTrigger Read(TriggerInstance trigger, TriggerRules rules, LevelIds ids) => new()
     {
-        Type = s_types.Where(pair => pair.Type == trigger.TriggerType).Select(static pair => (LevelTriggerType?)pair.Name).FirstOrDefault(),
-        TargetType = s_targetTypes.Where(pair => pair.Type == trigger.TargetType).Select(static pair => (LevelTriggerTargetType?)pair.Name).FirstOrDefault(),
+        Type = GetName(trigger.TriggerType),
+        TargetType = GetName(trigger.TargetType),
         Target = Read(trigger.Target, ids),
         Timer = Read(trigger.Timer, ids),
         Extra = Read(trigger.Extra, ids),
@@ -89,8 +89,23 @@ public static class TriggerValues
     public static TriggerTargetType? FindTargetType(LevelTriggerTargetType name)
         => s_targetTypes.Where(pair => pair.Name == name).Select(static pair => (TriggerTargetType?)pair.Type).FirstOrDefault();
 
-    // A negative number is stored in all 16 bits.
-    private static TriggerValue Read(ITriggerParameter? parameter, LevelIds ids) => parameter switch
+    /// <summary>Gets the name that extensions use for a type.</summary>
+    /// <param name="type">The type.</param>
+    /// <returns>The name, or <see langword="null"/> for a type that has none.</returns>
+    public static LevelTriggerType? GetName(TriggerType type)
+        => s_types.Where(pair => pair.Type == type).Select(static pair => (LevelTriggerType?)pair.Name).FirstOrDefault();
+
+    /// <summary>Gets the name that extensions use for a target type.</summary>
+    /// <param name="type">The target type.</param>
+    /// <returns>The name, or <see langword="null"/> for a target type that has none.</returns>
+    public static LevelTriggerTargetType? GetName(TriggerTargetType type)
+        => s_targetTypes.Where(pair => pair.Type == type).Select(static pair => (LevelTriggerTargetType?)pair.Name).FirstOrDefault();
+
+    /// <summary>Reads one of the values of a trigger.</summary>
+    /// <param name="parameter">The value.</param>
+    /// <param name="ids">Numbers the objects and the rooms.</param>
+    /// <returns>The value for extensions. A negative number is stored in all 16 bits.</returns>
+    public static TriggerValue Read(ITriggerParameter? parameter, LevelIds ids) => parameter switch
     {
         ObjectInstance instance => ids.GetId(instance),
         Room room => ids.GetId(room),

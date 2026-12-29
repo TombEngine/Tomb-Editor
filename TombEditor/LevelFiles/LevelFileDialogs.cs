@@ -21,6 +21,7 @@ using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.LevelFiles;
@@ -60,27 +61,32 @@ internal sealed class LevelFileDialogs(
         return UserDialogs.Show(owner, "Your unsaved changes will be lost. Do you want to save?", caption, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) switch
         {
             MessageBoxOutcome.No => true,
-            MessageBoxOutcome.Yes => Save(owner, false),
+            MessageBoxOutcome.Yes => Save(owner, false).IsDone,
             _ => false
         };
     }
 
     /// <summary>Replaces the level with a new level of the default game version of the settings.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void CreateNew(IWindowOwner? owner)
+    /// <returns>How it ended.</returns>
+    public CommandEnd CreateNew(IWindowOwner? owner)
     {
-        if (AskToSave(owner, "New level"))
-            files.CreateLevel(settings.Get(GeneralSettings.DefaultGameVersion));
+        if (!AskToSave(owner, "New level"))
+            return CommandEnd.Cancelled;
+
+        files.CreateLevel(settings.Get(GeneralSettings.DefaultGameVersion));
+
+        return CommandEnd.Done;
     }
 
     /// <summary>Saves the level. A level that could not be written keeps its file name and its unsaved changes, and the user is told why.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
     /// <param name="askForPath">Whether the user chooses the file; a level without a file asks always.</param>
-    /// <returns>Whether the level was saved.</returns>
-    public bool Save(IWindowOwner? owner, bool askForPath)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Save(IWindowOwner? owner, bool askForPath)
     {
-        if (CommandRefusedException.ReportOn(notifications, files.RequireSavable))
-            return false;
+        if (CommandRefusedException.Run(notifications, files.RequireSavable) is { IsDone: false } refusal)
+            return refusal;
 
         string? path = LevelSettings.LevelFilePath;
 
@@ -96,7 +102,7 @@ internal sealed class LevelFileDialogs(
                     break;
 
                 default:
-                    return false;
+                    return CommandEnd.Cancelled;
             }
         }
 
@@ -104,51 +110,54 @@ internal sealed class LevelFileDialogs(
             path = LevelFileDialog.BrowseFile(owner, null, path, "Save level", LevelSettings.FileFormatsLevel, null, true);
 
         if (string.IsNullOrEmpty(path))
-            return false;
+            return CommandEnd.Cancelled;
 
         try
         {
             files.WriteTo(path);
-            return true;
+            return CommandEnd.Done;
         }
         catch (Exception exception)
         {
             s_logger.Error(exception, "Unable to save to \"" + path + "\".");
-            notifications.NotifyOrClear("There was an error while saving project file.\nException: " + exception.Message, PopupType.Error);
-            return false;
+
+            return Fail("There was an error while saving project file.\nException: " + exception.Message);
         }
     }
 
     /// <summary>Opens a level. The level of the editor stays as it is when the file cannot be read or is for another version of the editor.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
     /// <param name="path">The full path of the file, or <see langword="null"/> to let the user choose it.</param>
-    /// <returns>Whether the level was opened.</returns>
-    public bool Open(IWindowOwner? owner, string? path = null)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Open(IWindowOwner? owner, string? path = null)
     {
         if (!AskToSave(owner, OpenCaption))
-            return false;
+            return CommandEnd.Cancelled;
 
         if (string.IsNullOrEmpty(path))
             path = LevelFileDialog.BrowseFile(owner, null, path, "Open Tomb Editor level", LevelSettings.FileFormatsLevel, null, false);
 
         if (string.IsNullOrEmpty(path) || !AskToOpenTwice(owner, path))
-            return false;
+            return CommandEnd.Cancelled;
 
         try
         {
             Level? level = null;
 
-            if (!Run(owner, OpenCaption, true, true, (progress, cancellation) => level = Prj2Loader.LoadFromPrj2(path, progress, cancellation, new Prj2Loader.Settings())) || level is null)
-                return false;
+            CommandEnd end = Run(owner, OpenCaption, true, true, (progress, cancellation) => level = Prj2Loader.LoadFromPrj2(path, progress, cancellation, new Prj2Loader.Settings()));
+
+            if (!end.IsDone || level is null)
+                return end;
 
             if (LevelFileServices.GetIncompatibility(level) is { } incompatibility)
             {
                 UserDialogs.Show(owner, incompatibility, "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return false;
+
+                return CommandEnd.Failed(incompatibility);
             }
 
             Install(owner, level, path);
-            return true;
+            return CommandEnd.Done;
         }
         catch (Exception exception)
         {
@@ -157,63 +166,72 @@ internal sealed class LevelFileDialogs(
             if (exception is FileNotFoundException)
             {
                 recent.Remove(path);
-                notifications.NotifyOrClear("Project file not found!", PopupType.Warning);
-
                 // The main window shows the recent files.
                 document.Value.AnnounceFileName();
-            }
-            else
-            {
-                notifications.NotifyOrClear("There was an error while opening project file. File may be in use or may be corrupted. \nException: " + exception.Message, PopupType.Error);
+
+                return Fail("Project file not found!", PopupType.Warning);
             }
 
-            return false;
+            return Fail("There was an error while opening project file. File may be in use or may be corrupted. \nException: " + exception.Message);
         }
     }
 
     /// <summary>Imports a level of the original level editor, which becomes a level without a file.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
     /// <param name="path">The full path of the file, or <see langword="null"/> to let the user choose it.</param>
-    public void Import(IWindowOwner? owner, string? path = null)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Import(IWindowOwner? owner, string? path = null)
     {
         if (!AskToSave(owner, OpenCaption))
-            return;
+            return CommandEnd.Cancelled;
 
         if (string.IsNullOrEmpty(path))
             path = LevelFileDialog.BrowseFile(owner, "Select PRJ to import", LevelSettings.FileFormatsLevelPrj, false);
 
         if (string.IsNullOrEmpty(path))
-            return;
+            return CommandEnd.Cancelled;
 
         var options = new ImportPrjWindowViewModel(path, settings.Get(GeneralSettings.RespectFlybyPatchOnPrjImport), settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport));
 
         DialogHost.Show(options, owner);
 
         if (options.DialogResult != true)
-            return;
+            return CommandEnd.Cancelled;
 
         Level? level = null;
 
-        bool isImported = Run(owner, "Import PRJ", false, false, (progress, cancellation) => level = PrjLoader.LoadFromPrj(
+        CommandEnd end = Run(owner, "Import PRJ", false, false, (progress, cancellation) => level = PrjLoader.LoadFromPrj(
             options.PrjPath, options.SoundsPath, options.RespectMousepatchOnFlybyHandling, options.UseHalfPixelCorrection, progress, cancellation));
 
-        if (isImported && level is not null)
+        if (end.IsDone && level is not null)
             files.InstallImported(level);
+
+        return end;
     }
 
     /// <summary>Writes a copy of a level that the user chooses for the Tomb Engine, and opens the copy.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void ConvertToTombEngine(IWindowOwner? owner)
+    /// <returns>How it ended.</returns>
+    public CommandEnd ConvertToTombEngine(IWindowOwner? owner)
     {
         string? path = LevelFileDialog.BrowseFile(owner, "Select project to convert", LevelSettings.FileFormatsLevelPrj.Concat(LevelSettings.FileFormatsLevel), false);
 
         if (string.IsNullOrEmpty(path))
-            return;
+            return CommandEnd.Cancelled;
 
         string? converted = null;
 
-        if (Run(owner, "TombEngine level converter", false, true, (progress, cancellation) => converted = TombEngineConverter.Start(path, progress, cancellation)) && !string.IsNullOrEmpty(converted))
-            Open(owner, converted);
+        CommandEnd end = Run(owner, "TombEngine level converter", false, true, (progress, cancellation) => converted = TombEngineConverter.Start(path, progress, cancellation));
+
+        return end.IsDone && !string.IsNullOrEmpty(converted) ? Open(owner, converted) : end;
+    }
+
+    // Tells the user what went wrong.
+    private CommandEnd Fail(string message, PopupType popup = PopupType.Error)
+    {
+        notifications.NotifyOrClear(message, popup);
+
+        return CommandEnd.Failed(message);
     }
 
     private bool AskToOpenTwice(IWindowOwner? owner, string path)
@@ -236,11 +254,12 @@ internal sealed class LevelFileDialogs(
             UserDialogs.Show(owner, repair, OpenCaption, MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
-    private bool Run(IWindowOwner? owner, string title, bool closesWhenDone, bool hidesProgress, Action<IProgressReporter, CancellationToken> work)
+    private CommandEnd Run(IWindowOwner? owner, string title, bool closesWhenDone, bool hidesProgress, Action<IProgressReporter, CancellationToken> work)
     {
         var operation = new OperationDialogWindowViewModel(title, closesWhenDone, hidesProgress, work);
 
         DialogHost.Show(operation, owner);
-        return operation.DialogResult == true;
+
+        return operation.GetEnd();
     }
 }

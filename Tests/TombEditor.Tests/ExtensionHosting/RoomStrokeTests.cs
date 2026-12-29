@@ -1,4 +1,5 @@
 using TombEditor.Extensions;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using static TombEditor.Tests.ExtensionHosting.RoomEditRig;
 
@@ -27,7 +28,7 @@ public sealed class RoomStrokeTests
         {
             LevelEditOutcome outcome = stroke.Apply(changes);
 
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, $"{changes[0]} {outcome.Reason}");
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, $"{changes[0]} {outcome.Reason}");
         }
 
         string after = Show(rig);
@@ -38,8 +39,8 @@ public sealed class RoomStrokeTests
             stroke.End();
             SectorEditRig.AssertSame(before, Show(rig), "cancelled");
             Assert.IsFalse(rig.Undo.UndoPossible);
-            Assert.AreEqual(LevelEditOutcomeKind.Refused, rig.Apply(new ChangeRoom(made) { Name = "Gone" }).Kind);
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(new ChangePortal(rig.IdOf(rig.Door)) { Opacity = LevelPortalOpacity.TraversableFaces }).Kind, "What came back has its id.");
+            Assert.AreEqual(OutcomeKind.Refused, rig.Apply(new ChangeRoom(made) { Name = "Gone" }).Kind);
+            Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangePortal(rig.IdOf(rig.Door)) { Opacity = LevelPortalOpacity.TraversableFaces }).Kind, "What came back has its id.");
             return;
         }
 

@@ -3,6 +3,7 @@ namespace TombLib.Extensions;
 /// <summary>
 /// Gives the texts of the extension in the language of the program. They are in the folder <c>Texts</c> of the extension, one file for each language, such as <c>en.json</c> and <c>de.json</c>:
 /// <c>{ "open": "Open the folder" }</c>.
+/// Only the program implements it, and a later version can add members.
 /// </summary>
 /// <remarks>A text that the language does not have comes from <c>en.json</c>.</remarks>
 public interface IExtensionTexts

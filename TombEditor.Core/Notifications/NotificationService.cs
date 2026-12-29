@@ -35,6 +35,14 @@ public sealed class NotificationService : INotificationService
     }
 
     /// <inheritdoc/>
+    public void Refuse(string text, PopupType type)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(text);
+
+        Announce(new NotificationPostedMessage(text, type, ShowWhileInactive: false) { IsRefusal = true });
+    }
+
+    /// <inheritdoc/>
     public void Clear()
         => Announce(new NotificationsClearedMessage());
 

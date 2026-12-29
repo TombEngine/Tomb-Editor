@@ -5,6 +5,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// Tells about the engines that levels and wads can be for. It can be used on any thread, and the answers stay the same while the program runs.
+/// Only the program implements it, and a later version can add members.
 /// </summary>
 public interface IEngineCatalog
 {

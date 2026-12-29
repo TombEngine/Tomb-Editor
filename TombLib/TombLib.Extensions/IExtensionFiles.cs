@@ -2,6 +2,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// Tells the extension where its files are.
+/// Only the program implements it, and a later version can add members.
 /// </summary>
 public interface IExtensionFiles
 {
