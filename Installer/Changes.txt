@@ -97,7 +97,7 @@ Tomb Editor - new features:
  * Changed the sides of box volumes in the 3D view to slightly different shades, so their shape is easier to see.
  * Volumes can no longer be pasted into levels whose game has none. The icons of volumes that such a level already has are always shown, so they can be deleted.
  * Added the time of a camera above it while it is dragged on the Flyby Timeline.
- * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
+ * Added "Draw seam cracks", which marks the edges where faces do not meet and light or gaps can show, with a dot at the height to split them.
  * Added TRNG Community Edition as a game version.
  * Added a "Reachability limits" page to the level settings: how high Lara climbs, how far she jumps and so on. "Check level" uses these values to find what Lara cannot reach. They do not change the game.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.
