@@ -1189,8 +1189,9 @@ public sealed class LevelRenderer : IDisposable
                     uv0 = u0; uv1 = u1; uv2 = u2;
                     layer = (uint)ul;
                 }
-                else if (ta.AreTriangleCoordsOutOfBounds(_maxTexCoordSpan) || IsOutsideOfParentArea(ta))
+                else if (ta.AreTriangleCoordsOutOfBounds(_maxTexCoordSpan) || IsOutsideOfParentArea(inAtlas))
                 {
+                    // A part of a face is asked for as the whole face, since the edge of a skewed texture can lie outside where the face does not.
                     (int ol, Vector2 o0) = atlas.GetOutOfBoundsUv(eu0);
                     (_,     Vector2 o1) = atlas.GetOutOfBoundsUv(eu1);
                     (_,     Vector2 o2) = atlas.GetOutOfBoundsUv(eu2);

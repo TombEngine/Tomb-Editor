@@ -186,11 +186,12 @@ public sealed class AddedFacesRenderingTests
             => MemoryMarshal.AsBytes(Write(new RecordingDevice(), level, room, mode).AsSpan()).ToArray();
     }
 
-    // The sides of a block as large as the sector have one line of the texture, which is the edge of it. The corners of a part that a group tool cut out are rounded, so the line can be a little outside and a little slanted.
+    // The sides of a block as large as the sector have one line of the texture, which is the edge of it. The corners of a part that a group tool cut out are rounded, so the line can be a little outside and a little slanted. A skewed texture can reach out by whole pixels.
     [TestMethod]
     [DataRow(0.0f, 0.0f)]
     [DataRow(0.00002f, 0.0f)]
     [DataRow(0.00004f, 0.00002f)]
+    [DataRow(2.0f, 0.0f)]
     public void ASideThatStandsAtTheBorderOfTheSectorShowsTheEdgeOfTheTexture(float rounding, float slant)
     {
         Level level = CreateLevel(TRVersion.Game.TombEngine);
