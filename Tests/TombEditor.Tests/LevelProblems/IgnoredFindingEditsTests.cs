@@ -85,6 +85,45 @@ public sealed class IgnoredFindingEditsTests
     }
 
     [TestMethod]
+    public void AProblemThatReachesAnotherRoom_IsIgnoredAgainWithItsNote()
+    {
+        using Workspace workspace = CreateWorkspace(out Room other);
+        var edits = workspace.Get<IgnoredFindingEdits>();
+        LevelFinding one = Finding("A.One", workspace.Room);
+        LevelFinding both = one with { OtherRooms = [other] };
+
+        edits.Ignore([one], inRoom: true, "on purpose");
+
+        Assert.AreEqual("on purpose", edits.FindNoteInRooms([both]));
+
+        edits.Ignore([both], inRoom: true, string.Empty);
+
+        Assert.AreEqual("on purpose", workspace.Room.IgnoredFindings["A.One"]);
+        Assert.AreEqual(string.Empty, other.IgnoredFindings["A.One"]);
+
+        workspace.Undo.Undo();
+        edits.Ignore([both], inRoom: true, "both on purpose");
+
+        Assert.AreEqual("both on purpose", workspace.Room.IgnoredFindings["A.One"]);
+        Assert.AreEqual("both on purpose", other.IgnoredFindings["A.One"]);
+    }
+
+    [TestMethod]
+    public void ANoteIsWrittenWhereTheRoomsAreStillInTheLevel()
+    {
+        using Workspace workspace = CreateWorkspace(out Room other);
+        var edits = workspace.Get<IgnoredFindingEdits>();
+        LevelFinding both = Finding("A.One", workspace.Room) with { OtherRooms = [other] };
+
+        edits.Ignore([both], inRoom: true, "old");
+        workspace.Level.Rooms[Array.IndexOf(workspace.Level.Rooms, other)] = null;
+        edits.SetNote([both], "new");
+
+        Assert.AreEqual("new", workspace.Room.IgnoredFindings["A.One"]);
+        Assert.AreEqual("old", other.IgnoredFindings["A.One"]);
+    }
+
+    [TestMethod]
     public void AnEditThatChangesNothingLeavesNoStep()
     {
         using Workspace workspace = CreateWorkspace(out _);

@@ -25,22 +25,37 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
     public bool CanIgnore(LevelFinding finding, bool inRoom)
         => finding.Id is not null && problems.FindIgnored(finding) is null && (!inRoom || AreInLevel(finding));
 
+    /// <summary>Finds the note that the rooms of problems have already. A problem that was ignored in its rooms is listed again when it reaches another room.</summary>
+    /// <param name="findings">The problems.</param>
+    /// <returns>The note, or an empty text when there is none or more than one.</returns>
+    public string FindNoteInRooms(IEnumerable<LevelFinding> findings)
+    {
+        string[] notes =
+        [
+            .. findings.Where(finding => CanIgnore(finding, inRoom: true))
+                .SelectMany(static finding => finding.Rooms.Select(room => room.IgnoredFindings.GetValueOrDefault(finding.Id!, string.Empty)))
+                .Where(static note => note.Length > 0).Distinct()
+        ];
+
+        return notes.Length == 1 ? notes[0] : string.Empty;
+    }
+
     /// <summary>Ignores the messages of problems. The ones that cannot be ignored are left out (<see cref="CanIgnore"/>).</summary>
     /// <param name="findings">The problems.</param>
     /// <param name="inRoom">Whether to ignore each in its rooms only, or else in the whole level.</param>
-    /// <param name="note">Why, or an empty text. It is put on one line of at most <see cref="IgnoredFindings.MaxNoteLength"/> characters.</param>
+    /// <param name="note">Why, or an empty text, which leaves a room the note that it has already. It is put on one line of at most <see cref="IgnoredFindings.MaxNoteLength"/> characters.</param>
     public void Ignore(IEnumerable<LevelFinding> findings, bool inRoom, string note)
     {
         string line = Clean(note);
         var draft = new Draft(session.Level);
 
         foreach (LevelFinding finding in findings.Where(finding => CanIgnore(finding, inRoom)))
-            draft.Set(PlacesOf(finding, inRoom), finding.Id!, line);
+            draft.Set(PlacesOf(finding, inRoom), finding.Id!, line, keepsNote: line.Length == 0);
 
         Apply(draft);
     }
 
-    /// <summary>Writes another note for ignored messages, each where it is ignored: in the rooms of the problem or in the level.</summary>
+    /// <summary>Writes another note for ignored messages, each where it is ignored: in the level, or in the rooms of the problem that are still in the level.</summary>
     /// <param name="findings">The problems; one that is not ignored is left out, and so is one that has this note already, also when it is a longer one of a newer version.</param>
     /// <param name="note">Why they are ignored, or an empty text for no note. It is put on one line of at most <see cref="IgnoredFindings.MaxNoteLength"/> characters.</param>
     public void SetNote(IEnumerable<LevelFinding> findings, string note)
@@ -50,8 +65,8 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
 
         foreach (LevelFinding finding in findings)
         {
-            if (problems.FindIgnored(finding) is { } ignored && ignored.Note != note && (!ignored.InRoom || AreInLevel(finding)))
-                draft.Set(PlacesOf(finding, ignored.InRoom), finding.Id!, line);
+            if (problems.FindIgnored(finding) is { } ignored && ignored.Note != note)
+                draft.Set(PlacesOf(finding, ignored.InRoom), finding.Id!, line, keepsNote: false);
         }
 
         Apply(draft);
@@ -81,8 +96,8 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
         => SingleLineText.Fit(note.Trim(), IgnoredFindings.MaxNoteLength);
 
     // The level itself has no room.
-    private static IEnumerable<Room?> PlacesOf(LevelFinding finding, bool inRoom)
-        => inRoom ? finding.Rooms : [null];
+    private IEnumerable<Room?> PlacesOf(LevelFinding finding, bool inRoom)
+        => inRoom ? finding.Rooms.Where(IsInLevel) : [null];
 
     private bool AreInLevel(LevelFinding finding)
         => finding.Room is not null && finding.Rooms.All(IsInLevel);
@@ -110,10 +125,13 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
 
         public bool IsChanged => _rooms.Count > 0 || _level != level.Settings.IgnoredFindings;
 
-        public void Set(IEnumerable<Room?> places, string id, string note)
+        public void Set(IEnumerable<Room?> places, string id, string note, bool keepsNote)
         {
             foreach (Room? room in places)
-                Replace(room, ListOf(room).SetItem(id, note));
+            {
+                if (!keepsNote || !ListOf(room).ContainsKey(id))
+                    Replace(room, ListOf(room).SetItem(id, note));
+            }
         }
 
         public void Remove(Room? room, string id)

@@ -427,7 +427,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     {
         LevelFinding[] findings = GetSelectedFindings();
 
-        if (AskForNote(titleKey, string.Empty) is { } note)
+        if (AskForNote(titleKey, inRoom ? _edits.Value.FindNoteInRooms(findings) : string.Empty) is { } note)
             _edits.Value.Ignore(findings, inRoom, note);
     }
 
