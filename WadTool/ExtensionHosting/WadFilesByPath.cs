@@ -9,6 +9,7 @@ using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using WadTool.Documents;
 using WadTool.Extensions;
 using WadTool.Features.Main;
@@ -103,7 +104,7 @@ public sealed class WadFilesByPath(WadToolShell shell, IWadWorkspace workspace, 
         if (Check(WadArea.Destination, expectedRevision, run) is { } refused)
             return refused;
 
-        if (wad.GameVersion.Native() is TRVersion.Game.TombEngine)
+        if (EngineSpec.OfOrUnknown(wad.GameVersion).Wads.HasTombEngineSlots)
             return files.Refuse(RefusalKind.NotPossible, "ExtensionFileIsTombEngine");
 
         WadConversionLosses found = WadEngineConversion.FindLosses(wad);
