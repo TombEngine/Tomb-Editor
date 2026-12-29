@@ -459,7 +459,8 @@ namespace TombEditor.Features.Dialogs.Options
                     Num("Opt_Gizmo_TranslationConeSize", GizmoSettings.TranslationConeSize, 0, 1000),
                     Num("Opt_Gizmo_CenterCubeSize", GizmoSettings.CenterCubeSize, 0, 1000),
                     Num("Opt_Gizmo_ScaleCubeSize", GizmoSettings.ScaleCubeSize, 0, 1000),
-                    Num("Opt_Gizmo_LineThickness", GizmoSettings.LineThickness, 0, 1000))));
+                    Num("Opt_Gizmo_LineThickness", GizmoSettings.LineThickness, 0, 1000),
+                    Bool("Opt_Gizmo_HasFixedSize", GizmoSettings.HasFixedSize))));
 
             // Item browser
             Tabs.Add(Tab(Loc("Tab_ItemBrowser"),
