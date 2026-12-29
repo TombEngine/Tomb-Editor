@@ -91,10 +91,15 @@ public class LevelListViewModelTests
 		StringAssert.Contains(_parts.Prompts.Information[0], "[2, 3]");
 	}
 
+	// On one thread, as in the program: the write of the scan starts a read of its own, and what one read tells is gone before another one looks.
 	[TestMethod]
-	public async Task ANewLevelWithoutTheGameSettingsOfTheProjectIsToldOnce()
+	public void ANewLevelWithoutTheGameSettingsOfTheProjectIsToldOnce()
+		=> PumpThread.Run(TellNewLevelsAsync);
+
+	private static async Task TellNewLevelsAsync(PumpThread ui)
 	{
-		using var parts = new ShellParts(static self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = new KeepingScanner(self.LevelServices.Scanner) })]);
+		// Says of every new level what the scan says of one behind a link that is set for another game. A link cannot be made everywhere.
+		using var parts = new ShellParts(static self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = new ChangingScanner(self.LevelServices.Scanner, static result => result with { KeptSettings = result.AddedLevels }) })], dispatcher: ui);
 		ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple");
 		var page = (LevelManagerPageViewModel)session.CurrentPage!;
 
@@ -131,18 +136,13 @@ public class LevelListViewModelTests
 		StringAssert.Contains(parts.Prompts.Information[1], "TombIDE.Shell.LevelManager.Scan.SettingsFailed(1|" + Path.Combine("Old Cave", "Main.prj2") + ": The file Main.prj2 is read-only.)");
 	}
 
-	// Says of every new level what the scan says of one behind a link that is set for another game. A link cannot be made everywhere.
-	private sealed class KeepingScanner(ILevelFolderScanner inner) : ILevelFolderScanner
+	private sealed class ChangingScanner(ILevelFolderScanner inner, Func<LevelScanResult, LevelScanResult> change) : ILevelFolderScanner
 	{
 		public Task<LevelScanResult> ScanAsync(Project project, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
 			=> ScanAsync(() => project, updateGameSettings, progress, cancellationToken);
 
 		public async Task<LevelScanResult> ScanAsync(Func<Project> currentProject, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
-		{
-			LevelScanResult result = await inner.ScanAsync(currentProject, updateGameSettings, progress, cancellationToken);
-
-			return result with { KeptSettings = result.AddedLevels };
-		}
+			=> change(await inner.ScanAsync(currentProject, updateGameSettings, progress, cancellationToken));
 	}
 
 	[TestMethod]
