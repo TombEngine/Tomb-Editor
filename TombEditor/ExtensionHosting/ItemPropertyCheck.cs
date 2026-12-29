@@ -40,7 +40,10 @@ internal sealed class ItemPropertyCheck(LevelEditRefusals refusals)
         LuaPropertyDefinition definition = definitions.Find(known => known.InternalName == name) ?? throw refusals.Create("NoLuaProperty", name);
         string written = Normalize(definition, value) ?? throw refusals.Create("LuaPropertyValue", name, value);
 
-        return written == ItemLuaProperties.DefaultOf(definition, defaults) ? null : written;
+        string unset = ItemLuaProperties.DefaultOf(definition, defaults);
+
+        // The catalogs write some defaults in another way than the panel, such as 1.0 or with spaces.
+        return written == unset || written == Normalize(definition, unset) ? null : written;
     }
 
     // The scripts of the level hold the text as it is, so only what the panel could have written gets there.

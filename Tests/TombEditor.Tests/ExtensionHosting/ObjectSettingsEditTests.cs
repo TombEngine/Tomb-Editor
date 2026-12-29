@@ -321,6 +321,29 @@ public sealed class ObjectSettingsEditTests
         Assert.AreEqual(before, rig.Save());
     }
 
+    // The catalogs do not write every default as the panel does.
+    [TestMethod]
+    [DataRow(LuaPropertyType.Color, "TEN.Color(0, 0, 0)", "TEN.Color(9,0,0)")]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3(0.0, 1.50, 0)", "TEN.Vec3(9,0,0)")]
+    [DataRow(LuaPropertyType.Float, "1.0", "9")]
+    [DataRow(LuaPropertyType.Bool, "True", "false")]
+    public void TheDefaultOfALuaProperty_IsNoValueOfItsOwnHoweverItIsWritten(LuaPropertyType type, string unset, string other)
+    {
+        using IDisposable catalog = DoorLuaCatalog.Use(new LuaPropertyDefinition { InternalName = "Value", DisplayName = "Value", Type = type, DefaultValue = unset });
+        using var kinds = new Kinds(TRVersion.Game.TombEngine);
+        LevelEditRig rig = kinds.Rig;
+        rig.Wolf.WadObjectId = new WadMoveableId(DoorSlot);
+
+        Assert.AreEqual(OutcomeKind.Unchanged, Set(unset).Kind);
+        Assert.AreEqual(OutcomeKind.Done, Set(other).Kind);
+        Assert.AreEqual(other, rig.Wolf.LuaProperties.GetValue("Value"));
+        Assert.AreEqual(OutcomeKind.Done, Set(unset).Kind);
+        Assert.IsNull(rig.Wolf.LuaProperties.GetValue("Value"));
+
+        LevelEditOutcome Set(string value)
+            => rig.Apply(kinds.Change(rig.Wolf) with { LuaProperties = new Dictionary<string, string?> { ["Value"] = value } });
+    }
+
     [TestMethod]
     public void AGhostBlock_GoesWithTheRoomsOfTheEdit()
     {
