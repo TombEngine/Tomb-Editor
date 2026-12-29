@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -284,6 +285,9 @@ namespace TombLib.LevelData
         /// (<see cref="LaraRules.StartsWithCrawling"/>). An engine without crawling ignores the choice, and <see cref="MovementProfile.Of"/> gives the limits in force.
         /// </summary>
         public bool? LaraCanCrawl { get; set; }
+
+        /// <summary>Gets or sets the messages of the level checks that are ignored in the whole level, with the note of each (<see cref="Analysis.Checks.IgnoredFindings"/>).</summary>
+        public ImmutableSortedDictionary<string, string> IgnoredFindings { get; set; } = Analysis.Checks.IgnoredFindings.None;
 
         /// <summary>
         /// Gets or sets whether the level file is marked for square floors and ceilings only. It changes nothing in the editor and is kept as the file has it.

@@ -13,6 +13,12 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <param name="Suggestion">How to fix it, in plain words, or <see langword="null"/> when there is nothing to suggest.</param>
 public sealed record LevelFinding(string Check, LevelFindingSeverity Severity, Room? Room, VectorInt2? Sector, FindingText Message, FindingText? Suggestion)
 {
+    /// <summary>
+    /// Gets the id of the message, by which it can be ignored (<see cref="IgnoredFindings"/>), or <see langword="null"/> for a text without a format. It is the same for every place with this message and stays the
+    /// same in every later version.
+    /// </summary>
+    public string? Id => Message.Format?.Key;
+
     /// <summary>Gets the object, the trigger or the portal of the problem, the first one of several, or <see langword="null"/> when the problem is none of an object.</summary>
     public ObjectInstance? Object { get; init; }
 
