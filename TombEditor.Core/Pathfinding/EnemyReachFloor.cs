@@ -17,6 +17,12 @@ public sealed record EnemyReachFloor(IReadOnlyList<EnemyReachRoom> Rooms, ReadOn
 
     /// <summary>Gets the number of sectors.</summary>
     public int SectorCount { get; } = Rooms.Sum(static room => room.Tiles.Count);
+
+    /// <summary>Gets a value indicating whether a part of it is in a room full of water.</summary>
+    public bool HasWater { get; } = Rooms.Any(static room => room.Room.Properties.Type == RoomType.Water);
+
+    /// <summary>Gets a value indicating whether a part of it is in a room without water.</summary>
+    public bool HasDryLand { get; } = Rooms.Any(static room => room.Room.Properties.Type != RoomType.Water);
 }
 
 /// <summary>The sectors of one room that an enemy can get to.</summary>

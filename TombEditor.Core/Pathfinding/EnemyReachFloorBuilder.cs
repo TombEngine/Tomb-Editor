@@ -39,7 +39,7 @@ internal sealed class EnemyReachFloorBuilder
         _flipped = flipped;
 
         // An enemy in the air over an opening is shown on the floor below it.
-        _start = new SectorPlace(area.From.Room, new VectorInt2(area.From.X, area.From.Z)).AtBottom(flipped);
+        _start = new SectorPlace(area.From.Room, new VectorInt2(area.From.X, area.From.Z)).OnFloor(flipped);
     }
 
     /// <summary>Makes the floor. It reads the rooms of the level, so it runs on the thread that changes them.</summary>
@@ -99,7 +99,7 @@ internal sealed class EnemyReachFloorBuilder
         return range;
     }
 
-    // Adds the floor of a sector. A sector that is open to the room below, in one half at least, has none: its box is the one of the floor down there, which is shown in that room.
+    // Adds the floor of a sector. A sector that is open to the room below, in one half at least, has none: enemies stand on the floor down there, which is shown in that room.
     private bool AddSector(Room room, VectorInt2 sector, bool hasBoxFlag)
     {
         var place = new SectorPlace(room, sector);
@@ -183,9 +183,7 @@ internal sealed class EnemyReachFloorBuilder
 
     private bool IsReached(Room room, VectorInt2 sector)
     {
-        SectorPlace place = new SectorPlace(room, sector).BehindWallPortal(_flipped);
-        int box = _preview.BoxAt(place.Room, place.Sector.X, place.Sector.Y);
-
+        int box = new SectorPlace(room, sector).BoxOnFloor(_preview, _flipped);
         return box != PathfindingData.NoBox && _area.Boxes[box] != EnemyBoxAccess.None;
     }
 

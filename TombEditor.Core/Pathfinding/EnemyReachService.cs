@@ -314,9 +314,9 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
         if (preview.BoxLimitReached)
             return picture with { State = EnemyReachState.BoxLimitReached };
 
-        // An enemy that stands in a doorway starts in the room behind it.
+        // An enemy in a doorway starts in the room behind it, and one in the air over an opening on the floor below.
         Room room = PathfindingPreview.RoomIn(_enemy!.Room, picture.IsFlipped);
-        SectorPlace start = new SectorPlace(room, _enemy.SectorPosition).BehindWallPortal(picture.IsFlipped);
+        SectorPlace start = new SectorPlace(room, _enemy.SectorPosition).OnFloor(picture.IsFlipped);
         EnemyReachArea area = EnemyReach.FindAll(preview, picture.Movement!.Limits!, picture.IsFlipped, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
 
         if (area.From.Box == PathfindingData.NoBox)
