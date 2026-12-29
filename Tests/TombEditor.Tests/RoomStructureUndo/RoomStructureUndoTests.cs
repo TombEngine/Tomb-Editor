@@ -3,6 +3,7 @@ using TombEditor.Commands;
 using TombEditor.Commands.Objects;
 using TombEditor.Notifications;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombLib;
 using TombLib.IO;
 using TombLib.LevelData;
@@ -217,6 +218,52 @@ public class RoomStructureUndoTests
 
         ObjectInstance? Find()
             => scenario.Level.ExtensionParts.Find("sample.notes")?.Objects.Single().Find<ObjectInstance>(scenario.Level.ExistingRooms.SelectMany(static room => room.AnyObjects).Contains);
+    }
+
+    [TestMethod]
+    [DataRow(LastSelectionType.Sector)]
+    [DataRow(LastSelectionType.SpatialObject)]
+    [DataRow(LastSelectionType.ObjectAfterSector)]
+    public void UndoRestoresWhatWasSelectedLast(LastSelectionType lastKind)
+    {
+        using var scenario = new RoomStructureScenario();
+        ISelectionService selection = scenario.Workspace.Selection;
+        ObjectInstance instance = lastKind == LastSelectionType.ObjectAfterSector ? scenario.TriggerInRoom1 : scenario.Camera;
+
+        selection.SelectObject(instance);
+        selection.SelectSectors(new SectorSelection { Start = new VectorInt2(4, 4), End = new VectorInt2(12, 12) });
+
+        if (lastKind != LastSelectionType.Sector)
+            selection.SelectObject(instance);
+
+        Assert.AreEqual(lastKind, selection.LastKind);
+        SectorSelection sectors = selection.Sectors;
+
+        Run(() =>
+        {
+            // Something else is selected when the step is undone.
+            selection.SelectObject(scenario.Light);
+            selection.SelectSectors(new SectorSelection { Start = new VectorInt2(1, 1), End = new VectorInt2(2, 2) });
+        });
+
+        // Nothing else is selected.
+        Run(static () => { });
+
+        void Run(Action selectOther)
+        {
+            using (var undo = new RoomStructureUndoInstance(scenario.Workspace.Undo, [scenario.Room1]))
+            {
+                scenario.Room1.Sectors[5, 5].Floor.XnZn += 256;
+                undo.Push();
+            }
+
+            selectOther();
+            scenario.Workspace.Undo.Undo();
+
+            Assert.AreSame(instance, selection.Object);
+            Assert.AreEqual(sectors, selection.Sectors);
+            Assert.AreEqual(lastKind, selection.LastKind);
+        }
     }
 
     [TestMethod]
