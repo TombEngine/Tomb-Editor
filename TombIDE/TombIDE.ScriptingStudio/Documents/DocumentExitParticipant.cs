@@ -1,4 +1,3 @@
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Hosting;
@@ -16,10 +15,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 internal sealed class DocumentExitParticipant(DocumentSession documents, ScriptEditing editing, DocumentCloseConfirmation confirmation) : IStudioCloseParticipant, IStudioUnsavedWorkSource
 {
 	/// <inheritdoc/>
-	/// <remarks>
-	/// A text that an edit is still working on does not count. The stop of the studio waits until the edit is made or taken back.
-	/// </remarks>
-	public bool HasUnsavedWork => documents.GetModifiedDocuments().Any(documentUri => !editing.IsOnlyUnsavedByEdit(documentUri));
+	public bool HasUnsavedWork => documents.GetModifiedDocuments().Count > 0;
 
 	/// <inheritdoc/>
 	public async Task<bool> CanCloseAsync(CancellationToken cancellationToken)

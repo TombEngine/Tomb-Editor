@@ -721,50 +721,27 @@ public class StudioScriptEditTests
 	});
 
 	[TestMethod]
-	public void TheTextOfAnEditThatIsTakenBack_IsNoUnsavedWork_ButTypingIs() => WpfTestHost.RunAsync(async () =>
+	public void AnEditThatIsTakenBack_IsUnsavedWork_BecauseHalfOfItIsOnTheDisk() => WpfTestHost.RunAsync(async () =>
 	{
 		var disk = new WatchedFiles();
 		await using StudioHarness studio = await StartWithAsync(disk);
 		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
 
 		await CloseAllAsync(studio);
+		_ = await OpenAsync(studio, "Script.txt");
 
-		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
 		var source = studio.Services.GetRequiredService<IStudioUnsavedWorkSource>();
 
 		_ = await FailAsync(studio, reader, () =>
 		{
-			Assert.AreNotEqual(0, Documents(studio).GetModifiedDocuments().Count, "The new file could not be written.");
-			Assert.IsFalse(source.HasUnsavedWork);
-
-			open.Editor.Document.Insert(0, "; typed\r\n");
-			Assert.IsTrue(source.HasUnsavedWork);
+			Assert.AreEqual(ChangedStrings, ReadFile(studio, "English.txt"));
+			Assert.IsTrue(source.HasUnsavedWork, "The end of the Windows session would leave half of the edit.");
 
 			return Task.CompletedTask;
 		});
 
-		Assert.IsTrue(source.HasUnsavedWork, "The typing is still not saved.");
-	});
-
-	[TestMethod]
-	public void AFileThatWasUnsavedBeforeAnEdit_IsUnsavedWorkWhileTheEditIsTakenBack() => WpfTestHost.RunAsync(async () =>
-	{
-		var disk = new WatchedFiles();
-		await using StudioHarness studio = await StartWithAsync(disk);
-		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
-
-		await CloseAllAsync(studio);
-
-		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
-
-		open.Editor.Document.Insert(open.Editor.Document.TextLength, "; mine\r\n");
-
-		_ = await FailAsync(studio, reader, () =>
-		{
-			Assert.IsTrue(studio.Services.GetRequiredService<IStudioUnsavedWorkSource>().HasUnsavedWork);
-
-			return Task.CompletedTask;
-		});
+		Assert.AreEqual(Strings, ReadFile(studio, "English.txt"));
+		Assert.IsFalse(source.HasUnsavedWork);
 	});
 
 	[TestMethod]
