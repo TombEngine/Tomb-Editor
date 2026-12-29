@@ -26,6 +26,8 @@ public static class ExtensionManifestReader
     // The names of all programs of the suite, so that each of them can tell a program that it is not from one that does not exist.
     private static readonly string[] s_programs = ["TombEditor", "WadTool", "SoundTool", "TombIDE"];
 
+    private static readonly Dictionary<string, string> s_programNames = new() { ["TombEditor"] = "Tomb Editor" };
+
     private static readonly JsonDocumentOptions s_options = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
 
     /// <summary>
@@ -45,14 +47,60 @@ public static class ExtensionManifestReader
             using FileStream stream = File.OpenRead(file);
             using JsonDocument document = JsonDocument.Parse(stream, s_options);
 
-            return Read(document.RootElement, programId);
+            return Read(document.RootElement, programId, s_programs);
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
-            // A text in another encoding than UTF-8 is an invalid operation, and it is found when the text is read.
-            throw new InvalidDataException($"{FileName} is damaged: {exception.Message}", exception);
+            throw CreateDamaged(exception);
         }
     }
+
+    /// <summary>
+    /// Reads what a description file says to all of its programs.
+    /// </summary>
+    /// <param name="stream">The file.</param>
+    /// <param name="ownProgramId">The name of the program that runs, in the file.</param>
+    /// <returns>What it says, by the names of the programs in the file. There is at least one.</returns>
+    /// <exception cref="InvalidDataException">The file cannot be used; the message tells the user why.</exception>
+    /// <exception cref="IOException">The file cannot be read.</exception>
+    public static IReadOnlyDictionary<string, ExtensionManifest> ReadAll(Stream stream, string ownProgramId)
+    {
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(stream, s_options);
+
+            string[] programs = [.. s_programs.Append(ownProgramId).Distinct()];
+            var manifests = new Dictionary<string, ExtensionManifest>();
+
+            foreach (string program in programs)
+            {
+                if (Read(document.RootElement, program, programs) is { } manifest)
+                    manifests.Add(program, manifest);
+            }
+
+            return manifests;
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+        {
+            throw CreateDamaged(exception);
+        }
+    }
+
+    /// <summary>
+    /// Gets the name of a program as the user knows it.
+    /// </summary>
+    /// <param name="programId">The name of the program in the file.</param>
+    /// <returns>The name.</returns>
+    public static string GetProgramName(string programId)
+        => s_programNames.GetValueOrDefault(programId, programId);
+
+    /// <summary>
+    /// Tells whether a text can be the id of an extension: parts that are each a valid name, with dots between them. So it can also name a file or a folder.
+    /// </summary>
+    /// <param name="id">The text.</param>
+    /// <returns><see langword="true"/> when it can.</returns>
+    public static bool IsValidId(string id)
+        => id.Split('.').All(IsValidName);
 
     /// <summary>
     /// Tells whether a text can name an extension or one of its commands: letters and digits of ASCII, <c>-</c> and <c>_</c>.
@@ -62,14 +110,18 @@ public static class ExtensionManifestReader
     public static bool IsValidName(string name)
         => name.Length > 0 && name.All(static character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
 
-    private static ExtensionManifest? Read(JsonElement root, string programId)
+    // A text in another encoding than UTF-8 is an invalid operation, and it is found when the text is read.
+    private static InvalidDataException CreateDamaged(Exception exception)
+        => new($"{FileName} is damaged: {exception.Message}", exception);
+
+    private static ExtensionManifest? Read(JsonElement root, string programId, IReadOnlyCollection<string> known)
     {
         if (root.ValueKind is not JsonValueKind.Object)
             throw new InvalidDataException($"{FileName} holds no description of an extension.");
 
         string id = Require(root, "id");
 
-        if (!id.Split('.').All(IsValidName))
+        if (!IsValidId(id))
             throw new InvalidDataException($"The id \"{id}\" in {FileName} may hold only letters, digits, \"-\", \"_\" and dots between them.");
 
         if (!root.TryGetProperty("programs", out JsonElement programs) || programs.ValueKind is not JsonValueKind.Object || !programs.EnumerateObject().Any())
@@ -78,8 +130,8 @@ public static class ExtensionManifestReader
         if (!programs.TryGetProperty(programId, out _))
         {
             // The program looks into the folder and finds nothing for it, which the author of the file may not have wanted.
-            return programs.EnumerateObject().FirstOrDefault(static program => !s_programs.Contains(program.Name)) is { Value.ValueKind: not JsonValueKind.Undefined } unknown
-                ? throw new InvalidDataException($"\"programs\" in {FileName} names \"{unknown.Name}\", which is none of {string.Join(", ", s_programs)}.")
+            return programs.EnumerateObject().FirstOrDefault(program => !known.Contains(program.Name)) is { Value.ValueKind: not JsonValueKind.Undefined } unknown
+                ? throw new InvalidDataException($"\"programs\" in {FileName} names \"{unknown.Name}\", which is none of {string.Join(", ", known)}.")
                 : null;
         }
 

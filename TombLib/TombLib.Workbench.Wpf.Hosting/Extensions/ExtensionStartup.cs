@@ -16,7 +16,8 @@ namespace TombLib.Workbench.Wpf.Extensions;
 /// <param name="program">Tells the extensions about the program.</param>
 /// <param name="text">The language service.</param>
 /// <param name="messages">Shows the message.</param>
-public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram program, ILocalizationService text, IMessageService messages)
+/// <param name="installer">Replaces and removes extensions.</param>
+public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram program, ILocalizationService text, IMessageService messages, ExtensionInstaller installer)
 {
     /// <summary>The argument that starts the program without its extensions, for an extension that keeps it from starting. They stay turned on.</summary>
     public const string NoExtensionsSwitch = "--no-extensions";
@@ -25,11 +26,12 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
     private static readonly TimeSpan s_step = TimeSpan.FromMilliseconds(10);
 
     /// <summary>
-    /// Starts the extensions that are turned on. This comes before the main window, which makes the menu and the keys of their commands.
+    /// Replaces and removes the extensions that wait for it, and starts those that are turned on. This comes before the main window, which makes the menu and the keys of their commands.
     /// </summary>
     /// <param name="args">The arguments of the program.</param>
     public void Start(string[] args)
     {
+        installer.ApplyChanges();
         extensions.Find();
 
         if (!args.Contains(NoExtensionsSwitch))

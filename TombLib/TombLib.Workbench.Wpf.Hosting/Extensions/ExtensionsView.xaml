@@ -89,6 +89,10 @@
                                     ToolTip="{tomb:Localize OpenLogToolTip}"
                                     Visibility="{Binding HasLog, Converter={StaticResource BoolToVisConverter}}" />
                                 <controls:InfoBar
+                                    Message="{Binding ChangeNote}"
+                                    Severity="Information"
+                                    Visibility="{Binding HasChange, Converter={StaticResource BoolToVisConverter}}" />
+                                <controls:InfoBar
                                     Message="{Binding UsersNote}"
                                     Severity="Warning"
                                     Visibility="{Binding HasUsersNote, Converter={StaticResource BoolToVisConverter}}" />
@@ -105,6 +109,20 @@
                                     Content="{Binding Options}"
                                     Focusable="False"
                                     IsTabStop="False" />
+                                <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+                                    <Button
+                                        AutomationProperties.HelpText="{Binding Name}"
+                                        Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ExtensionsView}}}"
+                                        CommandParameter="{Binding}"
+                                        Content="{tomb:Localize Remove}"
+                                        Visibility="{Binding CanRemove, Converter={StaticResource BoolToVisConverter}}" />
+                                    <Button
+                                        AutomationProperties.HelpText="{Binding ChangeNote}"
+                                        Command="{Binding DataContext.UndoChangeCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ExtensionsView}}}"
+                                        CommandParameter="{Binding}"
+                                        Content="{tomb:Localize UndoChange}"
+                                        Visibility="{Binding HasChange, Converter={StaticResource BoolToVisConverter}}" />
+                                </spaced:SpacedStackPanel>
                             </spaced:SpacedStackPanel>
                         </Border>
                     </StackPanel>
@@ -113,6 +131,10 @@
         </ItemsControl>
 
         <spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+            <Button
+                Command="{Binding InstallCommand}"
+                Content="{tomb:Localize Install}"
+                ToolTip="{tomb:Localize InstallToolTip}" />
             <Button Command="{Binding OpenFolderCommand}" Content="{tomb:Localize OpenFolder}" />
             <Button Command="{Binding RefreshCommand}" Content="{tomb:Localize Refresh}" />
         </spaced:SpacedStackPanel>
@@ -121,6 +143,11 @@
             Message="{Binding Error}"
             Severity="Warning"
             Visibility="{Binding HasError, Converter={StaticResource BoolToVisConverter}}" />
+
+        <controls:InfoBar
+            Message="{Binding Notice}"
+            Severity="Information"
+            Visibility="{Binding HasNotice, Converter={StaticResource BoolToVisConverter}}" />
 
         <controls:InfoBar
             Message="{Binding RestartNotice}"

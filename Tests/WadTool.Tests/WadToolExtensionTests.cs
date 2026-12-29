@@ -634,11 +634,11 @@ public class WadToolExtensionTests
                 window.Show();
                 Settle();
 
-                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Other Button, Turn on Other CheckBox, Open extensions folder Button, Refresh Button", Describe());
+                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Other Button, Turn on Other CheckBox, Install extension... Button, Open extensions folder Button, Refresh Button", Describe());
 
                 page.Items[0].IsOpen = true;
                 Settle();
-                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Export after each save CheckBox, Ask RadioButton, Keep it RadioButton, Replace it RadioButton, Advanced Button, Other Button", Describe(8), "The folder is gray, and the section is closed.");
+                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Export after each save CheckBox, Ask RadioButton, Keep it RadioButton, Replace it RadioButton, Advanced Button, Remove... Button", Describe(8), "The folder is gray, and the section is closed.");
 
                 page.Options.Groups.Single().Form.Sections.Single(static section => section.HasHeading).IsOpen = true;
                 Settle();

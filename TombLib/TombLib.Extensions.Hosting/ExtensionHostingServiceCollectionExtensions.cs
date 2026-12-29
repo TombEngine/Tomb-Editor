@@ -43,6 +43,7 @@ public static class ExtensionHostingServiceCollectionExtensions
         services.TryAddSingleton<ICommandStates>(static provider => provider.GetRequiredService<CommandStateRequests>());
         services.TryAddSingleton<ExtensionServicesFactory>();
         services.TryAddSingleton<ExtensionStarter>();
+        services.TryAddSingleton<ExtensionInstaller>();
         services.TryAddSingleton<ExtensionHost>();
         services.TryAddSingleton(static provider => new ExtensionCommands(provider.GetRequiredService<ExtensionHost>().Running));
 

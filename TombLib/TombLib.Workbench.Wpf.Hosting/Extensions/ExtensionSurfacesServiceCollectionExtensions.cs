@@ -25,6 +25,8 @@ public static class ExtensionSurfacesServiceCollectionExtensions
     {
         services.TryAddSingleton<ExtensionIcons>();
         services.TryAddSingleton<IProgramTheme, ProgramTheme>();
+        services.TryAddSingleton(static provider => new ExtensionInstallDialogs(
+            new WorkbenchMessageBoxService(new WorkbenchMessageBoxServiceOptions { GetOwner = ExtensionInstallDialogs.FindActiveWindow }), provider.GetService<ILocalizationService>() ?? new LocalizationService()));
         services.TryAddTransient<ExtensionsViewModel>();
 
         // The dialogs of a program make the page when the options open: the extensions know the main window, which has the dialogs.

@@ -21,10 +21,18 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="settings">Holds which extensions are turned on.</param>
 /// <param name="logger">Takes what fails.</param>
 /// <param name="logs">Takes what fails in one extension, or <see langword="null"/>.</param>
-public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionStarter starter, IExtensionSettings settings, ILogger<ExtensionHost>? logger = null, ExtensionLogs? logs = null)
+/// <param name="installer">Knows what the next start changes, or <see langword="null"/>.</param>
+public sealed class ExtensionHost(
+    ExtensionEnvironment environment, ExtensionStarter starter, IExtensionSettings settings, ILogger<ExtensionHost>? logger = null, ExtensionLogs? logs = null, ExtensionInstaller? installer = null)
 {
     private readonly List<RunningExtension> _running = [];
     private readonly List<ExtensionFailure> _failures = [];
+
+    // The extensions that were just installed. The settings can still name them from an earlier time, until they are written.
+    private IReadOnlyList<string> _new = [];
+
+    /// <summary>Gets the name of the program in the description files.</summary>
+    public string ProgramId => environment.ProgramId;
 
     /// <summary>Gets the folder that has one folder for each extension. It need not exist.</summary>
     public string Folder => environment.Folder;
@@ -41,17 +49,22 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
     /// <summary>Gets the extensions that failed in <see cref="StartAsync"/> and are turned off since.</summary>
     public IReadOnlyList<ExtensionFailure> Failures => _failures;
 
+    private IEnumerable<string> TurnedOn => settings.TurnedOn.Except(_new, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Gets which of the found extensions work with each other.</summary>
     public ExtensionLinks Links => new(Found, GetState);
 
     /// <summary>
-    /// Looks for the extensions, without running code of them.
+    /// Looks for the extensions, without running code of them. One that was installed since the last time is turned off, whatever the settings say.
     /// </summary>
     public void Find()
     {
         try
         {
-            Found = ExtensionFinder.Find(environment);
+            Found = [.. ExtensionFinder.Find(environment).Select(extension => installer?.AddChange(extension) ?? extension)];
+
+            if (installer?.TakeNew() is { Count: > 0 } added)
+                _ = TurnOffAsync(added);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -67,7 +80,7 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
     {
         ExtensionLinks links = Links;
 
-        foreach ((FoundExtension extension, IReadOnlyList<FoundExtension> givers) in links.GetGiversFirst().Where(link => IsTurnedOn(link.Extension)))
+        foreach ((FoundExtension extension, IReadOnlyList<FoundExtension> givers) in links.GetGiversFirst().Where(link => IsTurnedOn(link.Extension) && !link.Extension.IsRemoved))
         {
             if (extension.Problem is not null)
             {
@@ -89,7 +102,7 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
 
         HashSet<string> failed = _failures.Select(static failure => failure.Extension.Manifest!.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        return settings.SetTurnedOnAsync([.. settings.TurnedOn.Where(id => !failed.Contains(id))]);
+        return settings.SetTurnedOnAsync([.. TurnedOn.Where(id => !failed.Contains(id))]);
     }
 
     /// <summary>
@@ -98,7 +111,7 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
     /// <param name="extension">The extension.</param>
     /// <returns><see langword="true"/> when it is turned on, also when a problem keeps it from starting.</returns>
     public bool IsTurnedOn(FoundExtension extension)
-        => extension.Manifest is { } manifest && settings.TurnedOn.Contains(manifest.Id, StringComparer.OrdinalIgnoreCase);
+        => extension.Manifest is { } manifest && TurnedOn.Contains(manifest.Id, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
     /// Tells whether an extension has failed in this run of the program, while it started or later.
@@ -118,7 +131,17 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
         if (_failures.Any(failure => failure.Extension.Folder == extension.Folder))
             return ExtensionState.Failed;
 
-        return IsTurnedOn(extension) ? ExtensionState.TurnedOn : ExtensionState.TurnedOff;
+        return IsTurnedOn(extension) && !extension.IsRemoved ? ExtensionState.TurnedOn : ExtensionState.TurnedOff;
+    }
+
+    private async Task TurnOffAsync(IReadOnlyList<string> added)
+    {
+        _new = added;
+
+        if (TurnedOn.Count() < settings.TurnedOn.Count)
+            await settings.SetTurnedOnAsync([.. TurnedOn]).ConfigureAwait(true);
+
+        _new = [];
     }
 
     // The code of an extension can throw anything, and the program has to start all the same.

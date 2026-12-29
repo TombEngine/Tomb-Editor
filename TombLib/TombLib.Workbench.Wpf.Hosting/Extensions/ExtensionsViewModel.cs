@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.WPF.Services;
@@ -27,12 +28,19 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     private readonly IUiDispatcher? _dispatcher;
     private readonly ILocalizationService _text;
     private readonly ExtensionLinkTexts _linkTexts;
+    private readonly ExtensionInstaller _installer;
+    private readonly ExtensionInstallDialogs _installDialogs;
+    private readonly string _programName;
 
     private bool _isFollowing;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string _error = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasNotice))]
+    private string _notice = string.Empty;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtensionsViewModel"/> class.
@@ -41,13 +49,20 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <param name="program">Names the program in the texts of the page.</param>
     /// <param name="settings">Keeps the options of the extensions, which an extension can change while the page is shown.</param>
     /// <param name="buttons">Runs the buttons among the options.</param>
+    /// <param name="installer">Installs and removes extensions.</param>
+    /// <param name="installDialogs">Asks the user before.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to show such a change at once.</param>
     /// <param name="text">An instance of the language service for the page alone, because the page sets its keys, or <see langword="null"/> for a new one.</param>
-    public ExtensionsViewModel(ExtensionHost host, ExtensionProgram program, IExtensionSettings settings, ExtensionButtons buttons, IUiDispatcher? dispatcher = null, ILocalizationService? text = null)
+    public ExtensionsViewModel(
+        ExtensionHost host, ExtensionProgram program, IExtensionSettings settings, ExtensionButtons buttons, ExtensionInstaller installer, ExtensionInstallDialogs installDialogs,
+        IUiDispatcher? dispatcher = null, ILocalizationService? text = null)
     {
         _host = host;
         _settings = settings;
         _dispatcher = dispatcher;
+        _installer = installer;
+        _installDialogs = installDialogs;
+        _programName = program.Name;
         _text = (text ?? new LocalizationService()).WithKeysFor(this);
         _linkTexts = new ExtensionLinkTexts(_text, program.Name);
 
@@ -74,12 +89,15 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <summary>Gets a value indicating whether <see cref="Error"/> has something to say: why the last button of the page did not do its work.</summary>
     public bool HasError => Error.Length > 0;
 
+    /// <summary>Gets a value indicating whether <see cref="Notice"/> has something to say: what the last button of the page did.</summary>
+    public bool HasNotice => Notice.Length > 0;
+
     /// <summary>Gets a value indicating whether there are no extensions.</summary>
     public bool IsEmpty => Items.Count == 0;
 
-    /// <summary>Gets a value indicating whether other extensions would start than those that run, so the program has to start again.</summary>
+    /// <summary>Gets a value indicating whether the next start makes a difference: other extensions would start than those that run, or one is replaced or removed.</summary>
     public bool NeedsRestart
-        => Items.Any(item => item.WillStart != _host.Running.Any(running => running.Manifest.Id == item.Id));
+        => Items.Any(item => item.HasChange || item.WillStart != _host.Running.Any(running => running.Manifest.Id == item.Id));
 
     /// <summary>Shows the options as they are now, and follows the extensions that change them until <see cref="EndFollow"/>. It is called when the page comes into view.</summary>
     public void BeginFollow()
@@ -127,6 +145,55 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         Load();
     }
 
+    /// <summary>Installs an extension from a file that the user picks. The user sees what it holds before anything is written.</summary>
+    [RelayCommand]
+    private async Task InstallAsync()
+    {
+        if (_installDialogs.PickFile() is not { } file)
+            return;
+
+        await ChangeAsync("InstallFailed", async () =>
+        {
+            using ExtensionPackage package = await Task.Run(() => _installer.Open(file));
+
+            if (!await _installDialogs.ConfirmInstallAsync(package, _installer.FindInstalled(package)))
+                return null;
+
+            bool isNew = _installer.FindInstalled(package) is null;
+            bool isThere = await Task.Run(() => _installer.Install(package, _host.Running));
+            string name = ExtensionInstallDialogs.Clean(package.Manifest.Name);
+
+            if (!isThere)
+                return _text.Format("InstalledLater", name, package.Manifest.Version);
+
+            if (!package.Programs.Contains(_host.ProgramId))
+                return _text.Format("InstalledElsewhere", name, _programName, ExtensionInstallDialogs.GetPrograms(package));
+
+            return _text.Format(isNew ? "InstalledNew" : "InstalledUpdate", name, package.Manifest.Version);
+        });
+    }
+
+    /// <summary>Has the next start remove an extension, after a question.</summary>
+    [RelayCommand]
+    private Task RemoveAsync(ExtensionItemViewModel item)
+        => ChangeAsync("RemoveFailed", async () =>
+        {
+            if (await _installDialogs.ConfirmRemoveAsync(item.Extension, _installer.HasData(item.Extension)) is { } withData)
+                _installer.Remove(item.Extension, withData);
+
+            return null;
+        });
+
+    /// <summary>Takes back what waits for the next start.</summary>
+    [RelayCommand]
+    private Task UndoChangeAsync(ExtensionItemViewModel item)
+        => ChangeAsync("RemoveFailed", () =>
+        {
+            _installer.Undo(item.Extension);
+
+            return Task.FromResult<string?>(null);
+        });
+
     /// <summary>Opens the folder of the extensions, which is made when it is not there.</summary>
     [RelayCommand]
     private void OpenFolder()
@@ -138,6 +205,32 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     {
         if (_host.LogFile is { } file)
             Open(file, "OpenLogFailed");
+    }
+
+    // The other switches stay as the user has left them, also those that are not stored yet.
+    private async Task ChangeAsync(string failure, Func<Task<string?>> change)
+    {
+        Error = Notice = string.Empty;
+
+        try
+        {
+            Notice = await change() ?? string.Empty;
+        }
+        catch (Exception exception) when (exception is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            Error = _text.Format(failure, exception.Message);
+        }
+
+        Dictionary<string, bool> switches = Items.ToDictionary(static item => item.Folder, static item => item.IsTurnedOn);
+
+        _host.Find();
+        Load();
+
+        foreach (ExtensionItemViewModel item in Items)
+        {
+            if (switches.TryGetValue(item.Folder, out bool isTurnedOn))
+                item.IsTurnedOn = isTurnedOn;
+        }
     }
 
     // The settings can tell it in the middle of a write and on any thread.
@@ -157,7 +250,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
 
     private void Open(string path, string failure, Action? prepare = null)
     {
-        Error = string.Empty;
+        Error = Notice = string.Empty;
 
         try
         {
@@ -208,7 +301,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
 
     private ExtensionState GetState(FoundExtension extension)
     {
-        if (Items.Any(item => item.Extension == extension && item.IsTurnedOn))
+        if (Items.Any(item => item.Extension == extension && item.IsTurnedOn && !extension.IsRemoved))
             return ExtensionState.TurnedOn;
 
         return _host.GetState(extension) is ExtensionState.Failed ? ExtensionState.Failed : ExtensionState.TurnedOff;

@@ -1,12 +1,15 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Nickelony.Toolkit.MessageBox;
 using System.IO;
+using System.IO.Compression;
 using TombEditor.ExtensionHosting;
 using TombEditor.Settings;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF;
 using TombLib.WPF.Services;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Extensions;
 
@@ -164,6 +167,95 @@ public sealed class ExtensionsViewModelTests
         Assert.IsTrue(item.IsOpen);
     }
 
+    [TestMethod]
+    public async Task InstallShowsWhatTheFileHolds_AndWritesNothingBeforeTheAnswer()
+    {
+        using var rig = new Rig();
+        rig.Add("First", "\"author\": \"Someone\"");
+        ExtensionsViewModel page = rig.CreatePage();
+
+        await page.InstallCommand.ExecuteAsync(null);
+        Assert.AreEqual(0, rig.Boxes.Messages.Count, "The user has picked no file.");
+
+        page.Items.Single().IsTurnedOn = true;
+        rig.PickedFile = rig.Pack("Second", "2.0", "Somebody\\nVersion: 9");
+        rig.Boxes.Answer = "Cancel";
+        await page.InstallCommand.ExecuteAsync(null);
+
+        StringAssert.Contains(rig.Boxes.Messages.Single(), "Second\nVersion: 2.0\nAuthor: Somebody Version: 9\nId: Test.Second\nFor: Tomb Editor, WadTool\n");
+        Assert.AreEqual((1, false, false), (page.Items.Count, page.HasError, page.HasNotice));
+        Assert.IsFalse(Directory.Exists(Path.Combine(rig.Folder, "Test.Second")));
+
+        rig.Boxes.Answer = "Install";
+        await page.InstallCommand.ExecuteAsync(null);
+
+        CollectionAssert.AreEqual(new[] { ("First", true), ("Second", false) }, page.Items.Select(static item => (item.Name, item.IsTurnedOn)).ToArray(), "The switch that is not stored yet stays.");
+        Assert.AreEqual("Second 2.0 was installed. It stays turned off until you turn it on.", page.Notice);
+
+        // The file can be moved again.
+        File.Delete(rig.PickedFile);
+    }
+
+    [TestMethod]
+    public async Task WhatCannotBeInstalled_IsSaidOnThePage()
+    {
+        using var rig = new Rig { PickedFile = Path.GetTempFileName() };
+        ExtensionsViewModel page = rig.CreatePage();
+
+        await page.InstallCommand.ExecuteAsync(null);
+
+        StringAssert.StartsWith(page.Error, "The extension was not installed: ");
+        Assert.AreEqual((0, true), (rig.Boxes.Messages.Count, page.IsEmpty));
+
+        File.Delete(rig.PickedFile);
+        await page.InstallCommand.ExecuteAsync(null);
+        Assert.IsTrue(page.HasError);
+    }
+
+    [TestMethod]
+    public async Task RemoveWaitsForTheNextStart_AndCanBeUndone()
+    {
+        using var rig = new Rig();
+        rig.Add("First", "\"author\": \"Someone\"");
+        Directory.CreateDirectory(Path.Combine(rig.Folder, "Data", "Test.First"));
+        _ = rig.Settings.SetAsync(ExtensionSettings.TurnedOn, ["Test.First"]).Result;
+        ExtensionsViewModel page = rig.CreatePage();
+
+        rig.Boxes.Answer = "Cancel";
+        await page.RemoveCommand.ExecuteAsync(page.Items.Single());
+        Assert.AreEqual((false, true), (page.Items.Single().HasChange, page.Items.Single().CanRemove));
+
+        rig.Boxes.Answer = "Remove and keep files";
+        await page.RemoveCommand.ExecuteAsync(page.Items.Single());
+        ExtensionItemViewModel item = page.Items.Single();
+        Assert.AreEqual(("This extension is removed at the next start.", false, false, false, true), (item.ChangeNote, item.CanRemove, item.CanSwitch, item.WillStart, page.NeedsRestart));
+
+        await page.UndoChangeCommand.ExecuteAsync(item);
+        item = page.Items.Single();
+        Assert.AreEqual((false, true, true), (item.HasChange, item.CanSwitch, item.WillStart), "It is turned on as before.");
+    }
+
+    private sealed class AnsweredBoxes : IMessageBoxService
+    {
+        public List<string> Messages { get; } = [];
+
+        public string Answer { get; set; } = string.Empty;
+
+        public Task<TOutcome> ShowAsync<TOutcome>(string message, string? caption, MessageBoxIcon icon, IReadOnlyList<MessageBoxButton<TOutcome>> buttons, CancellationToken cancellationToken = default)
+            where TOutcome : struct
+        {
+            Messages.Add(message);
+
+            return Task.FromResult(buttons.Single(button => button.Content.ToString() == Answer).Outcome);
+        }
+
+        public Task<MessageBoxOutcome> ShowAsync(string message, string? caption, MessageBoxButtons buttons, MessageBoxIcon icon, MessageBoxDefaultButton defaultButton, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+
+        public Task<MessageBoxPromptResult> PromptAsync(string message, string? caption, MessageBoxPromptOptions? prompt, MessageBoxIcon icon, CancellationToken cancellationToken)
+            => throw new NotSupportedException();
+    }
+
     private sealed class Rig : IDisposable
     {
         private readonly TombEditorSettingsHost _settingsHost = TombEditorSettingsHost.CreateInMemory();
@@ -176,6 +268,7 @@ public sealed class ExtensionsViewModelTests
                 .AddSingleton(Mock.Of<IExtensionMessages>())
                 .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(Settings))
                 .AddExtensionHosting()
+                .AddSingleton(new ExtensionInstallDialogs(Boxes, new LocalizationService(AppLocalization.CreateEnglish()), () => PickedFile))
                 .BuildServiceProvider();
         }
 
@@ -184,6 +277,10 @@ public sealed class ExtensionsViewModelTests
         public string LogFile => Path.Combine(Folder, "Log.txt");
 
         public ExtensionLogs Logs => _program.GetRequiredService<ExtensionLogs>();
+
+        public AnsweredBoxes Boxes { get; } = new();
+
+        public string? PickedFile { get; set; }
 
         public ISettings Settings => _settingsHost.Settings;
 
@@ -194,6 +291,19 @@ public sealed class ExtensionsViewModelTests
 
             File.Copy(typeof(ExtensionHost).Assembly.Location, Path.Combine(folder, name + ".dll"));
             File.WriteAllText(Path.Combine(folder, ExtensionManifestReader.FileName), $$"""{ "id": "Test.{{name}}", "name": "{{name}}", "version": "1.2", "programs": { "TombEditor": "{{name}}.dll" }, {{details}} }""");
+        }
+
+        public string Pack(string name, string version, string author)
+        {
+            string file = Path.Combine(Folder, name + "." + ExtensionPackageReader.FileType);
+
+            using ZipArchive archive = ZipFile.Open(file, ZipArchiveMode.Create);
+            using (var writer = new StreamWriter(archive.CreateEntry(ExtensionManifestReader.FileName).Open()))
+                writer.Write($$"""{ "id": "Test.{{name}}", "name": "{{name}}", "version": "{{version}}", "author": "{{author}}", "programs": { "TombEditor": "{{name}}.dll", "WadTool": "{{name}}.dll" } }""");
+
+            archive.CreateEntryFromFile(typeof(ExtensionHost).Assembly.Location, name + ".dll");
+
+            return file;
         }
 
         public ExtensionsViewModel CreatePage()
