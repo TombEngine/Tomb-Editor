@@ -705,10 +705,9 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		if (_selected is not { IsBuilding: false } row || RefuseWhileBusy())
 			return;
 
-		bool recycle = !row.Level.IsExternal && Directory.Exists(row.Level.Directory);
-		string message = _text.Format(recycle ? "TombIDE.Shell.LevelManager.Delete.Folder" : "TombIDE.Shell.LevelManager.Delete.List", row.Name);
+		bool recycle = LevelSteps.RecyclesFolder(row.Level);
 
-		if (!await _services.Prompts.ConfirmAsync(_text["TombIDE.Shell.LevelManager.Delete.Title"], message, _text[recycle ? "TombIDE.Shell.LevelManager.Delete.Confirm" : "TombIDE.Shell.LevelManager.Delete.ConfirmList"], _text["TombIDE.Shell.LevelManager.Delete.Cancel"]))
+		if (!await LevelQuestions.ConfirmDeleteAsync(_services.Prompts, _text, row.Name, recycle))
 			return;
 
 		int index = _all.IndexOf(row);

@@ -1,6 +1,5 @@
 using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Localization;
-using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -34,8 +33,6 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 	public const string LevelArgument = "The level: its name as levels.list lists it (the case does not count), or the full path of its folder.";
 
 	private const string Category = "Levels";
-
-	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private readonly LevelSteps _steps = new(creator, importer, levels, renamer);
 
@@ -284,8 +281,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		// The options of the Rename Level dialog for the name: what it offers is what can be asked for, and what it switches on is what happens by default. A studio that cannot say
 		// what the scripts hold leaves the level to be renamed without its entries, as the dialog does.
-		LevelScriptResult before = await ReadScriptOrNothingAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
-		LevelRenameChoices choices = LevelRenamePlanner.ForText(project, level, new LevelScriptStatus(before.ScriptEntryDefined, before.StringDefined), arguments.NewName);
+		(LevelRenameChoices choices, LevelScriptStatus before) = await LevelSteps.ReadRenameChoicesAsync(session, level, arguments.NewName, cancellationToken).ConfigureAwait(true);
 
 		if (arguments.RenameFolder is true && level.IsExternal)
 			throw new CommandInvalidArgumentsException($"The folder of the external level '{level.Name}' cannot be renamed. Run the command again with renameFolder false.");
@@ -406,7 +402,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		ProjectLevel level = FindLevel(session.Session.Project, arguments.Level);
 
 		// As Delete Level of the Level Manager: only the folder of an internal level that is there goes to the recycle bin.
-		bool recycle = !level.IsExternal && Directory.Exists(level.Directory);
+		bool recycle = LevelSteps.RecyclesFolder(level);
 		LevelRemovalResult removed;
 
 		try
@@ -441,21 +437,16 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		ProjectLevel level = FindLevel(session.Session.Project, arguments.Level);
 
-		if (session.Studio is null)
-			throw new CommandUnavailableException("The project has no Scripting Studio, which writes the scripts.");
-
-		LevelScriptResult before = await ReadScriptAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
-
-		// A second entry would be a duplicate that the engine reads twice; what is there is changed in the script itself.
-		if (before.ScriptEntryDefined || before.StringDefined)
-			throw new CommandUnavailableException($"The scripts have the entry or the string of '{level.Name}' already (entry: {before.ScriptEntryDefined}, string: {before.StringDefined}). Change them in the script instead.");
-
 		LevelScriptSection section = LevelScriptSection.For(session.Session.Project.Engine);
 		ScriptRegistration registration = section.Register(level.Name, DataFileNameOf(arguments.DataFileName, level.Name), AmbientSoundOf(arguments.AmbientSoundId, section), arguments.Horizon);
+		LevelScriptChange added = await LevelScriptSteps.AddAsync(session, registration, cancellationToken).ConfigureAwait(true);
 
-		await session.ScriptRequests.RegisterLevelAsync(registration, cancellationToken).ConfigureAwait(true);
+		if (added.Kind == LevelScriptChangeKind.NoStudio)
+			throw new CommandUnavailableException("The project has no Scripting Studio, which writes the scripts.");
 
-		s_logger.Info("An agent added the script entry of the level {0} of {1}.", level.Name, session.Name);
+		// What is there is changed in the script itself.
+		if (added.Kind == LevelScriptChangeKind.AlreadyThere)
+			throw new CommandUnavailableException($"The scripts have the entry or the string of '{level.Name}' already (entry: {added.Before.ScriptEntryDefined}, string: {added.Before.StringDefined}). Change them in the script instead.");
 
 		return await ReadScriptOrNothingAsync(session, level.Name, cancellationToken).ConfigureAwait(true);
 	}
@@ -473,26 +464,24 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		string wanted = arguments.Level.Trim();
 		string name = session.Session.Project.ListLevels().FirstOrDefault(level => string.Equals(level.Name, wanted, StringComparison.OrdinalIgnoreCase))?.Name ?? wanted;
 
-		if (session.Studio is null)
-			throw new CommandUnavailableException("The project has no Scripting Studio, which writes the scripts.");
+		switch ((await LevelScriptSteps.RemoveAsync(session, name, cancellationToken).ConfigureAwait(true)).Kind)
+		{
+			case LevelScriptChangeKind.NoStudio:
+				throw new CommandUnavailableException("The project has no Scripting Studio, which writes the scripts.");
 
-		LevelScriptResult before = await ReadScriptAsync(session, name, cancellationToken).ConfigureAwait(true);
+			case LevelScriptChangeKind.NothingThere:
+				throw new CommandUnavailableException($"The scripts have neither an entry nor a string of '{name}'.");
 
-		if (!before.ScriptEntryDefined && !before.StringDefined)
-			throw new CommandUnavailableException($"The scripts have neither an entry nor a string of '{name}'.");
-
-		// The status does not tell whether something was removed: it stays the same when other code of the scripts has the name too.
-		if (!await session.ScriptRequests.RemoveLevelAsync(name, cancellationToken).ConfigureAwait(true))
-			throw new CommandUnavailableException($"Nothing was removed: the entry of '{name}' cannot be told apart from the rest of the scripts, because it has only a string, other code uses it, or several levels have the name. Edit the scripts with the scripting bridge of the project.");
-
-		s_logger.Info("An agent removed the script entry of the level {0} of {1}.", name, session.Name);
+			case LevelScriptChangeKind.NotRemovable:
+				throw new CommandUnavailableException($"Nothing was removed: the entry of '{name}' cannot be told apart from the rest of the scripts, because it has only a string, other code uses it, or several levels have the name. Edit the scripts with the scripting bridge of the project.");
+		}
 
 		// The scripts are changed: a cancellation that comes now does not hide the answer.
 		return await ReadScriptAsync(session, name, CancellationToken.None).ConfigureAwait(true);
 	}
 
 	private static Task<LevelScriptResult> ReadScriptAsync(ProjectSessionViewModel session, string levelName, CancellationToken cancellationToken)
-		=> ReadScriptAsync(session, levelName, session.ScriptRequests.GetLevelStatusAsync, cancellationToken);
+		=> ReadScriptAsync(session, levelName, (name, token) => LevelScriptSteps.ReadAsync(session, name, token), cancellationToken);
 
 	// After a change that is made whatever the scripts say, and before a rename, as the dialog reads them: a studio that fails reads as scripts that hold nothing about the level, so a
 	// change that was made is never answered as a failure.
@@ -515,18 +504,14 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 	// Without a level name there is nothing to derive from; the creator then refuses the empty name itself.
 	private static string DataFileNameOf(string? dataFileName, string? levelName)
 	{
-		string wanted = string.IsNullOrWhiteSpace(dataFileName) ? LevelNames.SuggestDataFileName(LevelNames.ValidateName(levelName) ?? string.Empty) : dataFileName;
+		DataFileNameChoice choice = LevelNames.ChooseDataFileName(dataFileName, levelName);
 
-		if (wanted.Length == 0)
-			return string.Empty;
-
-		string cleaned = LevelNames.ValidateDataFileName(wanted)
-			?? throw new CommandInvalidArgumentsException($"The data file name '{wanted}' has nothing left once the characters that a script cannot hold are removed.");
-
-		if (!LevelNames.IsPlainText(cleaned))
-			throw new CommandInvalidArgumentsException($"The data file name '{cleaned}' has characters that are not plain English text.");
-
-		return cleaned;
+		return choice.Problem switch
+		{
+			LevelProblem.InvalidDataFileName => throw new CommandInvalidArgumentsException($"The data file name '{choice.Name}' has nothing left once the characters that a script cannot hold are removed."),
+			LevelProblem.DataFileNameNotPlainText => throw new CommandInvalidArgumentsException($"The data file name '{choice.Name}' has characters that are not plain English text."),
+			_ => choice.Name
+		};
 	}
 
 	// The page takes only a whole number from 0.

@@ -70,6 +70,21 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 	}
 
 	/// <summary>
+	/// Reads what the Rename Level dialog offers for a new name. A studio that cannot say what the scripts hold leaves the level to be renamed without its entries.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <param name="level">The level, as the project lists it.</param>
+	/// <param name="newName">The new name.</param>
+	/// <param name="cancellationToken">A token that cancels the question to the studio.</param>
+	/// <returns>What can be renamed with the name, and what the scripts hold about the level.</returns>
+	public static async Task<(LevelRenameChoices Choices, LevelScriptStatus Scripts)> ReadRenameChoicesAsync(ProjectSessionViewModel session, ProjectLevel level, string newName, CancellationToken cancellationToken = default)
+	{
+		LevelScriptStatus scripts = await LevelScriptStatusReader.ReadOrNothingAsync(session.ScriptRequests, level.Name, cancellationToken).ConfigureAwait(true);
+
+		return (LevelRenamePlanner.ForText(session.Session.Project, level, scripts, newName), scripts);
+	}
+
+	/// <summary>
 	/// Renames a level, shows it in the list and renames its script entries when the request says so.
 	/// </summary>
 	/// <param name="session">The project.</param>
@@ -134,6 +149,14 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 
 		return change;
 	}
+
+	/// <summary>
+	/// Tells whether the folder of a level goes to the recycle bin when the level is deleted: only the one of a level inside the levels folder that is there.
+	/// </summary>
+	/// <param name="level">The level, as the project lists it.</param>
+	/// <returns><see langword="false"/> when the level only leaves the list.</returns>
+	public static bool RecyclesFolder(ProjectLevel level)
+		=> !level.IsExternal && Directory.Exists(level.Directory);
 
 	/// <summary>
 	/// Takes a level out of the project and out of the list. Its script entries stay.
