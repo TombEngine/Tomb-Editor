@@ -1,3 +1,4 @@
+using System.IO;
 using System.Numerics;
 using TestSupport;
 using TombEditor.Commands.CopyPaste;
@@ -6,6 +7,7 @@ using TombEditor.Extensions;
 using TombEditor.Objects;
 using TombLib;
 using TombLib.Extensions;
+using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -20,15 +22,30 @@ namespace TombEditor.Tests.ExtensionHosting;
 public sealed class LevelPiecesTests
 {
     private static readonly VectorInt2 s_sector = new(4, 5);
-    private readonly string _texture = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".png");
+    private string _folder = string.Empty;
+    private string _texture = string.Empty;
 
     [TestInitialize]
-    public void CreateTexture()
-        => ImageC.CreateNew(64, 64).SaveToFile(_texture);
+    public void CreateFiles()
+    {
+        _folder = Directory.CreateTempSubdirectory("levelpieces").FullName;
+        _texture = PathOf("texture.png");
+        ImageC.CreateNew(64, 64).SaveToFile(_texture);
+
+        // Two levels of other folders, each with files of the same names.
+        foreach ((string folder, int size) in new[] { ("One", 1), ("Two", 5) })
+        {
+            Directory.CreateDirectory(PathOf(folder));
+            ImageC.CreateNew(64 * size, 64).SaveToFile(PathOf(Path.Combine(folder, "floor.png")));
+            ImageC.CreateNew(64, 64).SaveToFile(PathOf(Path.Combine(folder, "stone.png")));
+            File.WriteAllText(PathOf(Path.Combine(folder, "stone.mtl")), "newmtl Stone\nmap_Kd stone.png\n");
+            File.WriteAllText(PathOf(Path.Combine(folder, "stone.obj")), $"mtllib stone.mtl\no Triangle\nusemtl Stone\nv 0 0 0\nv {size} 0 0\nv 0 {size} 0\nvt 0 0\nvt 1 0\nvt 0 1\nf 1/1 2/2 3/3\n");
+        }
+    }
 
     [TestCleanup]
-    public void DeleteTexture()
-        => System.IO.File.Delete(_texture);
+    public void DeleteFiles()
+        => Directory.Delete(_folder, true);
 
     [TestMethod]
     [DataRow(false, DisplayName = "One object")]
@@ -204,6 +221,146 @@ public sealed class LevelPiecesTests
     }
 
     [TestMethod]
+    [DataRow(false, false, DisplayName = "A piece, and the other folder has no such file")]
+    [DataRow(false, true, DisplayName = "A piece, and the other folder has another file of the name")]
+    [DataRow(true, false, DisplayName = "By hand, and the other folder has no such file")]
+    [DataRow(true, true, DisplayName = "By hand, and the other folder has another file of the name")]
+    public void AModel_StaysWithItsObject_InALevelOfAnotherFolder(bool byHand, bool hasOther)
+    {
+        using LevelEditRig source = CreateRig("One");
+        using LevelEditRig target = CreateRig("Two");
+        ImportedGeometryInstance copied = AddModel(source);
+
+        if (hasOther)
+            AddModel(target);
+        else
+            File.Delete(PathOf("Two/stone.obj"));
+
+        string before = target.Save();
+
+        // The second one finds the model that came with the first one.
+        for (int i = 0; i < 2; i++)
+        {
+            if (byHand)
+            {
+                ObjectClipboardData data = source.Workspace.Get<LevelClipboard>().Copy(copied);
+
+                using IDisposable? step = target.Workspace.Undo.BeginObjectStep();
+
+                target.Workspace.Get<ObjectPlacement>().Place(target.Workspace.Get<LevelClipboard>().MakeObject(data)!, target.Attic, s_sector);
+            }
+            else
+            {
+                LevelPiece piece = ThroughFile(Pieces(source).CopyObjectsAsync([source.IdOf(copied)]).Result);
+
+                Assert.AreEqual(0, Pieces(target).FindMissingAsync(piece).Result.Models.Count);
+
+                LevelEditOutcome outcome = target.Apply(new AddPiece(piece, target.IdOf(target.Attic), s_sector.X, s_sector.Y));
+
+                Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+            }
+        }
+
+        ImportedGeometry model = target.Attic.Objects.OfType<ImportedGeometryInstance>().Select(static instance => instance.Model).Distinct().Single();
+
+        Assert.AreEqual(hasOther ? 2 : 1, target.Level.Settings.ImportedGeometries.Count);
+        CollectionAssert.Contains(target.Level.Settings.ImportedGeometries, model);
+        AssertFile(target, model, "One/stone.obj");
+        target.Workspace.Undo.Undo();
+        target.Workspace.Undo.Undo();
+        Assert.AreEqual(before, target.Save());
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "The other folder has no such files")]
+    [DataRow(true, DisplayName = "The other folder has other files of the names")]
+    public void AModelAndATexture_StayWithTheirRoom_InALevelOfAnotherFolder(bool hasOthers)
+    {
+        using LevelEditRig source = CreateRig("One");
+        using LevelEditRig target = CreateRig("Two");
+
+        AddModel(source);
+        AddTexture(source);
+
+        if (hasOthers)
+        {
+            AddModel(target);
+            AddTexture(target);
+        }
+        else
+        {
+            File.Delete(PathOf("Two/stone.obj"));
+            File.Delete(PathOf("Two/floor.png"));
+        }
+
+        string before = target.Save();
+
+        source.Workspace.Selection.SelectRooms([source.Hall]);
+        target.Workspace.Get<LevelClipboard>().AddRooms(source.Workspace.Get<LevelClipboard>().CopyRooms(), new VectorInt2(40, 0));
+
+        Room pasted = target.Level.ExistingRooms.Single(room => room != target.Hall && room != target.Attic);
+        var texture = (LevelTexture)pasted.Sectors[2, 3].GetFaceTexture(SectorFace.Floor).Texture;
+
+        AssertFile(target, pasted.Objects.OfType<ImportedGeometryInstance>().Single().Model, "One/stone.obj");
+        CollectionAssert.Contains(target.Level.Settings.Textures, texture);
+        Assert.AreEqual(PathOf("One/floor.png"), target.Level.Settings.MakeAbsolute(texture.Path));
+        Assert.AreEqual(64, texture.Image.Width);
+        texture.Reload(target.Level.Settings);
+        Assert.IsNull(texture.LoadException);
+        Assert.AreEqual(64, texture.Image.Width);
+        target.Workspace.Undo.Undo();
+        Assert.AreEqual(before, target.Save());
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "A piece")]
+    [DataRow(true, DisplayName = "By hand")]
+    public void AnObjectWhoseModelWasRemoved_ComesWithoutOne(bool byHand)
+    {
+        using LevelEditRig rig = CreateRig("One");
+        ImportedGeometryInstance stone = AddModel(rig);
+
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new RemoveLevelFile(LevelFileKind.ImportedGeometry, PathOf("One/stone.obj"))).Kind);
+        Assert.IsNull(stone.Model);
+
+        if (byHand)
+        {
+            rig.Workspace.Get<ObjectPlacement>().Place(rig.Workspace.Get<LevelClipboard>().Copy(stone), rig.Attic, s_sector);
+        }
+        else
+        {
+            LevelPiece piece = ThroughFile(Pieces(rig).CopyObjectsAsync([rig.IdOf(stone)]).Result);
+            LevelEditOutcome outcome = rig.Apply(new AddPiece(piece, rig.IdOf(rig.Attic), s_sector.X, s_sector.Y));
+
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        }
+
+        Assert.IsNull(rig.Attic.Objects.OfType<ImportedGeometryInstance>().Single().Model);
+    }
+
+    [TestMethod]
+    public void OuterWalls_AreRefusedInsideOfARoom_AndTakenByItsOwn()
+    {
+        using var rig = new LevelEditRig();
+        LevelPiece wall = Pieces(rig).CopySectorsAsync(rig.IdOf(rig.Hall), new SectorArea(0, 2, 1, 3)).Result;
+        LevelPiece wallAndFloor = Pieces(rig).CopySectorsAsync(rig.IdOf(rig.Hall), new SectorArea(0, 2, 2, 3)).Result;
+        RoomId attic = rig.IdOf(rig.Attic);
+        string before = rig.Save();
+        LevelEditOutcome refused = rig.Apply(new AddPiece(wall, attic, 2, 2));
+
+        Assert.AreEqual((OutcomeKind.Refused, RefusalKind.NotPossible), (refused.Kind, refused.Refusal));
+        rig.Workspace.Selection.SelectRooms([rig.Attic]);
+        rig.Workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(2, 2, 2, 2) });
+        Assert.IsFalse(rig.Workspace.Get<SectorClipboard>().Paste(new SectorsClipboardData(rig.Hall, new RectangleInt2(0, 2, 0, 4))));
+        Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+        rig.Workspace.Selection.SelectRooms([rig.Hall]);
+        Assert.AreEqual(before, rig.Save());
+
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new AddPiece(wall, attic, 0, 2)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new AddPiece(wallAndFloor, attic, 2, 2)).Kind);
+    }
+
+    [TestMethod]
     public void PiecesOfAGroup_AreOneUndoStep_ThatTheExtensionTakesBack()
     {
         using var rig = new LevelEditRig();
@@ -221,6 +378,54 @@ public sealed class LevelPiecesTests
         Assert.AreEqual(1, rig.Level.GetAllObjects().OfType<StaticInstance>().Count(static tree => tree.LuaName == "tree"), "A name is given once.");
         Assert.AreEqual(OutcomeKind.Done, rig.Edits.UndoOwnAsync().Result.Kind);
         Assert.AreEqual(before, rig.Save());
+    }
+
+    private string PathOf(string name)
+        => Path.GetFullPath(Path.Combine(_folder, name));
+
+    private LevelEditRig CreateRig(string folder)
+    {
+        var rig = new LevelEditRig(TRVersion.Game.TombEngine);
+
+        rig.Level.Settings.LevelFilePath = PathOf(Path.Combine(folder, "level.prj2"));
+
+        return rig;
+    }
+
+    private static ImportedGeometryInstance AddModel(LevelEditRig rig)
+    {
+        var model = new ImportedGeometry();
+        var instance = new ImportedGeometryInstance { Model = model, Position = new Vector3(1536.0f, 0.0f, 1536.0f) };
+
+        rig.Level.Settings.ImportedGeometryUpdate(model, new ImportedGeometryInfo(Stored("stone.obj"), IOSettingsPresets.GeometryImportSettingsPresets[0].Settings));
+        rig.Level.Settings.ImportedGeometries.Add(model);
+        rig.Hall.AddObject(rig.Level, instance);
+
+        return instance;
+    }
+
+    private static void AddTexture(LevelEditRig rig)
+    {
+        var texture = new LevelTexture(rig.Level.Settings, Stored("floor.png"));
+
+        rig.Level.Settings.Textures.Add(texture);
+        rig.Hall.Sectors[2, 3].SetFaceTexture(SectorFace.Floor, new TextureArea { Texture = texture, TexCoord1 = new Vector2(64.0f, 0.0f), TexCoord2 = new Vector2(64.0f, 64.0f), TexCoord3 = new Vector2(0.0f, 64.0f) });
+        rig.Hall.BuildGeometry();
+    }
+
+    private static string Stored(string name)
+        => LevelSettings.VariableCreate(VariableType.LevelDirectory) + Path.DirectorySeparatorChar + name;
+
+    // Also after the model was read again, as when the level is opened.
+    private void AssertFile(LevelEditRig rig, ImportedGeometry model, string file)
+    {
+        Assert.AreEqual(PathOf(file), rig.Level.Settings.MakeAbsolute(model.Info.Path));
+
+        BoundingBox before = model.LoadedModel!.BoundingBox;
+
+        rig.Level.Settings.ImportedGeometryUpdate(model, model.Info);
+        Assert.IsNull(model.LoadException);
+        Assert.AreEqual(before, model.LoadedModel!.BoundingBox);
     }
 
     private static ILevelPieces Pieces(LevelEditRig rig)

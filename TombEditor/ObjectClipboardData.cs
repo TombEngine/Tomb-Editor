@@ -102,6 +102,8 @@ namespace TombEditor
 
             PastedEventSets.Fit(level.Settings.VolumeEventSets, loadedObjects.Objects.OfType<VolumeInstance>());
 
+            CopiedFilePaths.KeepFiles(loadedObjects.Settings, newLevelSettings);
+
             var unpackedObjects = loadedObjects.Objects.Select(obj =>
             {
                 obj.CopyDependentLevelSettings(

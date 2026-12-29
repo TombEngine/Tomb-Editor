@@ -72,6 +72,9 @@ public sealed class SectorPasteTests
         Sector[,] copied = CreateRaisedSectors(1, 1);
         copied[0, 0].Type = SectorType.BorderWall;
 
+        Assert.IsFalse(SectorPaste.TakesAny(room, new RectangleInt2(3, 3, 3, 3), null, copied));
+        Assert.IsTrue(SectorPaste.TakesAny(room, new RectangleInt2(0, 3, 0, 3), null, copied));
+
         SectorPaste.Apply(level, room, new RectangleInt2(3, 3, 3, 3), null, copied);
         SectorPaste.Apply(level, room, new RectangleInt2(0, 3, 0, 3), null, copied);
 

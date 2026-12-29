@@ -104,7 +104,11 @@ internal sealed class ObjectPlacement(
     // A pasted object brings a geometry of its own; the object shows the one that the level has loaded from the same file, when there is one.
     private static void UseGeometryOfLevel(LevelSettings settings, ImportedGeometryInstance instance)
     {
-        string path = settings.MakeAbsolute(instance.Model.Info.Path);
+        // An object whose model was removed from its level has none.
+        if (instance.Model is not { } model)
+            return;
+
+        string path = settings.MakeAbsolute(model.Info.Path);
 
         if (settings.ImportedGeometries.FirstOrDefault(geometry => settings.MakeAbsolute(geometry.Info.Path) == path) is { } loaded)
             instance.Model = loaded;

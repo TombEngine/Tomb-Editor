@@ -141,6 +141,10 @@ is here; changes that only an agent sees are summed up at the end.
 | behaves differently | "Import rooms" was in the Rooms menu, though it does not place the rooms that the editor exports | It is hidden there, as in the classic editor. The search for commands still finds it |
 | looks different | Flyby markers, volumes, outlines | The latest changes of `wpf_new_renderer`, merged |
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
+| fix | An object with an imported geometry, or a room, that was pasted into a level of another folder lost the model and the textures when the level was opened again. With a file of the same name in the other folder it showed that one | It keeps its own files |
+| fix | An imported geometry whose model was removed from the level could not be copied and pasted | It is pasted without a model |
+| fix | Pasting only outer walls inside of a room did nothing and left an undo step | A message says that no sector lies within the walls, and there is no undo step |
+| fix | A file whose name only ends with the letters of a format, such as `.xlsx` with those of the DirectX format `.x`, was taken for a file of that format when it was dropped on the editor | It is left alone |
 | fix | Pasting a trigger whose target is gone was refused as "clipboard data is invalid" | It is pasted without a target |
 | fix | A new trigger for one selected switch, key hole, puzzle hole or bridge started with the type "Trigger" | It starts with the type that fits the object, as it does for a group |
 | fix (TR1, TR1X) | A new trigger on an empty puzzle hole started with the type "Trigger", because the catalog gave the four holes names that Tomb Engine does not have | It starts as a "Key" trigger |
@@ -183,7 +187,7 @@ is here; changes that only an agent sees are summed up at the end.
 | behaves differently | A pasted volume whose event set has the name of a different one in the level left two sets of that name, and nodes found only the first | The pasted set gets the name of a copy, such as `Door (copy)`. Pasting again uses that set |
 | behaves differently | The statistics bar said "Safe object count is exceeded." for a level above the maximum, in the engines whose safe and highest number are the same | It says "Maximum object count is exceeded." |
 | fix | Pasting or dropping rooms could not be undone, and undo of a pasted object left the imported geometry and event sets that came with it in the level | One undo step takes all of it away, and redo brings it back |
-| fix | "Import rooms" could not be undone | One undo step takes the geometry and its objects away, also when the import failed half-way |
+| fix | "Import rooms" could not be undone | One undo step takes the geometry and its objects away. An import that fails leaves the level as it was |
 | fix | Undo of a new room could not be redone | It can |
 | fix | The room box of Room Options was empty after another level was opened or the selected room was renamed, and the boxes for the room type, reverb, effect and flipmap could lose their text too | They show the selected room and its values |
 | fix | A room that you copied with Ctrl+drag in the 2D map landed short of the mouse, by as much as you had moved before the copy was made | It lands where the mouse is |

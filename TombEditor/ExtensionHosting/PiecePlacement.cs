@@ -6,7 +6,6 @@ using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
 using TombEditor.Extensions;
 using TombEditor.Objects;
-using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.LevelData;
 
@@ -56,7 +55,7 @@ internal sealed class PiecePlacement(LevelClipboard clipboard, ObjectPlacement o
         {
             SectorsClipboardData copied = ClipboardHelper.FromBytes<SectorsClipboardData>(change.Piece.Content) ?? throw refusals.Create("PieceDamaged");
 
-            return SectorPaste.GetArea(room, sector, new VectorInt2(copied.Width, copied.Height)) is null
+            return SectorClipboard.GetArea(room, sector, within: null, copied.GetSectors(room.Level.Settings.Textures)) is null
                 ? throw refusals.Create("PieceOutside")
                 : new PiecePlan(room, sector) { Sectors = copied };
         }

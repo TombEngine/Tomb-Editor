@@ -68,7 +68,8 @@ public interface ILevelPieces
 /// the sequence that the timeline shows, and volumes stay away in a level whose engine has none. What is missing in the level does not stop the piece (<see cref="ILevelPieces.FindMissingAsync"/>).
 /// </para>
 /// <para>
-/// Sectors that would lie on the outer walls at the far ends of the room, or behind them, are left out. When none is left the edit is refused.
+/// Sectors that would lie on the outer walls at the far ends of the room, or behind them, are left out, and so is a copied outer wall where the room has none. When no sector is left
+/// the edit is refused.
 /// </para>
 /// </remarks>
 public sealed record AddPiece(LevelPiece Piece, RoomId Room, int X, int Z) : LevelChange;

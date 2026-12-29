@@ -182,6 +182,8 @@ namespace TombEditor
 
             PastedEventSets.Fit(target.Settings.VolumeEventSets, volumes);
 
+            CopiedFilePaths.KeepFiles(level.Settings, target.Settings);
+
             // The rooms are undone first and redone last, because they use what the settings hold.
             target.MergeFrom(level, true, newSettings => history.UpdateLevelSettingsWithUndo(newSettings));
 
