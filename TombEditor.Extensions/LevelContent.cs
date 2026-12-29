@@ -36,5 +36,8 @@ public sealed record LevelContent
 
     /// <summary>Gets the files that the level uses.</summary>
     public required IReadOnlyList<LevelFile> Files { get; init; }
+
+    /// <summary>Gets the animated textures.</summary>
+    public IReadOnlyList<AnimatedTexture> AnimatedTextures { get; init; } = [];
 }
 

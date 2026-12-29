@@ -24,6 +24,7 @@ public sealed record AddLevelFile(LevelFileKind Kind, string Path) : LevelChange
 
 /// <summary>
 /// Gives a texture, a wad or a sound catalog of the level another file, such as one that was moved. What uses it stays: faces keep the texture, with the same corners. The editor reads the file as with <see cref="AddLevelFile"/>.
+/// The commands <c>ReloadTextures</c>, <c>ReloadWads</c> and <c>ReloadSounds</c> of the editor read all files of a kind again.
 /// </summary>
 /// <param name="Kind">The kind.</param>
 /// <param name="FileName">The full path of the file that the level has, also one that is missing (<see cref="LevelFile.Problem"/>).</param>

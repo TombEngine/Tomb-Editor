@@ -68,6 +68,7 @@ Tomb Editor - new features:
    They can select sectors, and one half of a split floor or ceiling alone.
    They can read and change the settings of the level, such as its paths, its engine and how it is built.
    They can add, replace, move and remove the textures, wads and sound catalogs of the level.
+   They can read and change the animated textures, the texture sounds and the bump maps.
    They can tell the number of a room in the compiled level, and give a new room a number of their choice.
    They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them.
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.

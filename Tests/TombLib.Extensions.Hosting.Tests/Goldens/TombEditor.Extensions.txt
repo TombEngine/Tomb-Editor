@@ -46,6 +46,29 @@ public sealed record TombEditor.Extensions.AddTrigger : LevelChange
     public RoomId Room { get; init; }
     public LevelTrigger Values { get; init; }
 
+public sealed record TombEditor.Extensions.AnimatedFrame
+    public AnimatedFrame(PickedTexture Texture)
+    public int Repeat { get; init; }
+    public PickedTexture Texture { get; init; }
+
+public sealed record TombEditor.Extensions.AnimatedTexture
+    public AnimatedTexture(IReadOnlyList<AnimatedFrame> Frames)
+    public float CyclesPerSecond { get; init; }
+    public float Direction { get; init; }
+    public IReadOnlyList<AnimatedFrame> Frames { get; init; }
+    public float FramesPerSecond { get; init; }
+    public AnimatedTextureKind Kind { get; init; }
+    public string Name { get; init; }
+    public int Rotation { get; init; }
+
+public enum TombEditor.Extensions.AnimatedTextureKind : int
+    Frames = 0
+    ChosenFrames = 1
+    Rotate = 2
+    RiverRotate = 3
+    HalfRotate = 4
+    Video = 5
+
 public sealed record TombEditor.Extensions.BuiltLevel
     public BuiltLevel(string FileName, bool IsPreview)
     public string FileName { get; init; }
@@ -56,6 +79,10 @@ public sealed record TombEditor.Extensions.CameraSettings : ObjectSettings
     public bool? GlidesOut { get; init; }
     public LevelCameraMode? Mode { get; init; }
     public int? MoveTimer { get; init; }
+
+public sealed record TombEditor.Extensions.ChangeAnimatedTextures : LevelChange
+    public ChangeAnimatedTextures(IReadOnlyList<AnimatedTexture> Textures)
+    public IReadOnlyList<AnimatedTexture> Textures { get; init; }
 
 public sealed record TombEditor.Extensions.ChangeObject : ObjectChange
     public ChangeObject(ObjectId Object)
@@ -96,6 +123,11 @@ public sealed record TombEditor.Extensions.ChangeSector : LevelChange
 public sealed record TombEditor.Extensions.ChangeSetup : LevelChange
     public ChangeSetup(LevelSetup Setup)
     public LevelSetup Setup { get; init; }
+
+public sealed record TombEditor.Extensions.ChangeTexture : LevelChange
+    public ChangeTexture(string FileName, TextureSettings Settings)
+    public string FileName { get; init; }
+    public TextureSettings Settings { get; init; }
 
 public sealed record TombEditor.Extensions.ChangeTrigger : LevelChange
     public ChangeTrigger(ObjectId Trigger)
@@ -257,6 +289,7 @@ public interface TombEditor.Extensions.ILevelSelection
 public interface TombEditor.Extensions.ILevelTextures
     Task<TextureOutcome> ChangeAsync(TextureChange change, CancellationToken cancellationToken = default(CancellationToken))
     Task<ExtensionPicture?> ReadAsync(string file, int x, int y, int width, int height, CancellationToken cancellationToken = default(CancellationToken))
+    Task<TextureSettings?> ReadSettingsAsync(string file, CancellationToken cancellationToken = default(CancellationToken))
 
 [Experimental] public interface TombEditor.Extensions.ILevelTools
     ExtensionCommand CreateCommand(LevelTool tool)
@@ -339,6 +372,7 @@ public abstract record TombEditor.Extensions.LevelChange
 
 public sealed record TombEditor.Extensions.LevelContent
     public LevelContent()
+    public IReadOnlyList<AnimatedTexture> AnimatedTextures { get; init; }
     public IReadOnlyList<RoomId> CompiledRooms { get; init; }
     public required string Engine { get; init; }
     public string? FileName { get; init; }
@@ -1019,6 +1053,20 @@ public sealed record TombEditor.Extensions.TextureChange
 
 public sealed record TombEditor.Extensions.TextureOutcome : Outcome
     public TextureOutcome(OutcomeKind Kind)
+
+public sealed record TombEditor.Extensions.TextureSettings
+    public TextureSettings()
+    public string? BumpFile { get; init; }
+    public bool? IsMagentaTransparent { get; init; }
+    public bool? SplitsWidePages { get; init; }
+    public IReadOnlyList<TextureTile>? Tiles { get; init; }
+
+public sealed record TombEditor.Extensions.TextureTile
+    public TextureTile(int X, int Y)
+    public int? Bump { get; init; }
+    public string? Footsteps { get; init; }
+    public int X { get; init; }
+    public int Y { get; init; }
 
 [Experimental] public sealed record TombEditor.Extensions.ToolPoint
     public ToolPoint()

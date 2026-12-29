@@ -44,6 +44,15 @@ public interface ILevelTextures
     Task<ExtensionPicture?> ReadAsync(string file, int x, int y, int width, int height, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads the settings of a texture file, such as the sounds of footsteps on its squares. <see cref="ChangeTexture"/> changes them.
+    /// </summary>
+    /// <param name="file">The full path of the file.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The settings, or <see langword="null"/> when the open level does not use the file.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
+    Task<TextureSettings?> ReadSettingsAsync(string file, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Changes a part of a picture in its file, after the editor has asked the user. The level shows it when the task ends, and <see cref="IOpenLevel.Changed"/> tells it, maybe a second time when the editor sees the new file.
     /// </summary>
     /// <remarks>

@@ -74,6 +74,8 @@ The settings of the level are a `LevelSetup`. `LevelSetupValues` shows only what
 The files of a level (`AddLevelFile`, `ReplaceLevelFile`, `MoveLevelFile`, `RemoveLevelFile`) are changed in the same copy, in the order of the edit, with what the level settings window does: the sound catalog beside a wad
 comes along, and the wads can switch the engine. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. Reading all files again is
 no edit; the commands `ReloadTextures`, `ReloadWads` and `ReloadSounds` do it.
+`ChangeTexture` and `ChangeAnimatedTextures` work in the copy too (`TextureEditCheck`). A copy of a texture shares its squares with the original, so `DetachTileMaps` comes before the first change; a frame of an animated texture names
+the texture object of the level and not the one of the copy, because the level keeps its own.
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
 A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. The commands of the editor change only the selected half. An edit shapes the main half with

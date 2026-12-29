@@ -25,6 +25,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="settings">Checks the settings of rooms.</param>
 /// <param name="setup">Checks the settings of the level.</param>
 /// <param name="files">Checks the changes of the files of the level.</param>
+/// <param name="animations">Checks the changes of animated textures and of the settings of texture files.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
 /// <param name="triggers">Checks the changes of triggers.</param>
 /// <param name="refusals">Says why a change is refused.</param>
@@ -37,6 +38,7 @@ internal sealed class LevelEditCheck(
     RoomSettingsCheck settings,
     LevelSetupCheck setup,
     LevelFileCheck files,
+    TextureEditCheck animations,
     SectorChangeCheck sectors,
     TriggerEditCheck triggers,
     LevelEditRefusals refusals)
@@ -148,7 +150,7 @@ internal sealed class LevelEditCheck(
                 break;
 
             case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData
-                or ChangeSetup or AddLevelFile or ReplaceLevelFile or MoveLevelFile or RemoveLevelFile:
+                or ChangeSetup or AddLevelFile or ReplaceLevelFile or MoveLevelFile or RemoveLevelFile or ChangeTexture or ChangeAnimatedTextures:
                 break;
 
             default:
@@ -169,7 +171,18 @@ internal sealed class LevelEditCheck(
                 break;
 
             case AddLevelFile or ReplaceLevelFile or MoveLevelFile or RemoveLevelFile:
-                files.Apply(change, file, GetNext(), plan.Notices);
+                files.Apply(change, file, GetNext(), targets, plan.Notices);
+                break;
+
+            case ChangeTexture changed:
+                animations.Apply(changed, file, GetNext(), targets);
+                break;
+
+            case ChangeAnimatedTextures animated:
+                if (!targets.Take(typeof(ChangeAnimatedTextures)))
+                    throw refusals.Create("AnimatedTwice");
+
+                animations.Apply(animated.Textures, GetNext());
                 break;
         }
 
