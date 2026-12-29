@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Commands;
@@ -162,11 +163,12 @@ public sealed class WadToolShell : IDisposable
         return choice != MessageBoxOutcome.Yes || SaveWad(wad, ask: false).IsDone;
     }
 
-    /// <summary>Makes a new destination wad of the game version that the user chooses, after the user decided what happens to the unsaved changes of the old one.</summary>
+    /// <summary>Makes a new destination wad, after the user decided what happens to the unsaved changes of the old one.</summary>
+    /// <param name="version">The game version, or <see langword="null"/> to ask the user with the New window.</param>
     /// <returns>How it ended.</returns>
-    public CommandEnd NewWad()
+    public CommandEnd NewWad(TRVersion.Game? version = null)
     {
-        if (!CanDiscardChanges() || _filePrompts.PickNewWadGameVersion() is not { } gameVersion)
+        if (!CanDiscardChanges() || (version ?? _filePrompts.PickNewWadGameVersion()) is not { } gameVersion)
             return CommandEnd.Cancelled;
 
         _files.CreateNew(gameVersion);
@@ -241,6 +243,26 @@ public sealed class WadToolShell : IDisposable
     /// <returns>How it ended.</returns>
     public CommandEnd Save(bool saveAs)
         => SaveWad(_workspace.Destination?.Wad, saveAs);
+
+    /// <summary>Saves the destination wad to a file without asking for one. A save that fails is not shown: the caller tells it.</summary>
+    /// <param name="path">The file, which is replaced when it exists.</param>
+    /// <returns>How it ended.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    public CommandEnd SaveTo(string path)
+        => Write(RequireDestination().Wad, path);
+
+    /// <summary>Closes a wad, so none is open in its role. The user decides first what happens to unsaved changes of the destination.</summary>
+    /// <param name="area">The role.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Close(WadArea area)
+    {
+        if (area is WadArea.Destination && !CanDiscardChanges())
+            return CommandEnd.Cancelled;
+
+        _files.Replace(area, null);
+
+        return CommandEnd.Done;
+    }
 
     /// <summary>Clears the list of the recent wads.</summary>
     public void ClearRecentFiles()
@@ -588,17 +610,27 @@ public sealed class WadToolShell : IDisposable
             outPath = pickedPath;
         }
 
+        var end = Write(wad, outPath);
+
+        if (end is { IsDone: false, Reason: { } reason } && end != CommandEnd.Cancelled)
+            _filePrompts.ShowSaveError(outPath, reason);
+
+        return end;
+    }
+
+    // Writes a wad to a file, after the question about a file that something else has changed.
+    private CommandEnd Write(Wad2 wad, string path)
+    {
         try
         {
-            if (WadFileService.IsOwnFileChanged(wad, outPath) && !_filePrompts.ConfirmReplaceChangedFile(outPath))
+            if (WadFileService.IsOwnFileChanged(wad, path) && !_filePrompts.ConfirmReplaceChangedFile(path))
                 return CommandEnd.Cancelled;
 
-            _files.Write(wad, outPath);
+            _files.Write(wad, path);
         }
         catch (Exception exc)
         {
-            s_logger.Warn(exc, "Unable to save to '" + outPath + "'");
-            _filePrompts.ShowSaveError(outPath, exc.Message);
+            s_logger.Warn(exc, "Unable to save to '" + path + "'");
 
             return CommandEnd.Failed(exc.Message);
         }
