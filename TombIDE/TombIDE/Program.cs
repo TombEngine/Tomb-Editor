@@ -170,7 +170,7 @@ internal static class Program
 
 		ImportLegacySettings(environment, settings);
 
-		IdeSettings startupSettings = IdeSettingsThemeStore.ReadStored(settings);
+		IdeSettings startupSettings = settings.Read();
 		var themeOptions = new AppThemeOptions(new IdeSettingsThemeStore(settings, startupSettings.ColorTheme), GetThemesFolder(environment))
 		{
 			Suite = CreateSuiteTheme(environment),
@@ -283,7 +283,7 @@ internal static class Program
 		var placement = new ShellWindowPlacement();
 
 		// The window opens where it was when it closed, when a screen shows enough of that place; the project in front is remembered from now on (it opens at the next start when the user asked for that).
-		_ = ShellWindowPlacement.Restore(window, Task.Run(() => settingsStore.LoadAsync()).GetAwaiter().GetResult().MainWindow, ScreenList.Read());
+		_ = ShellWindowPlacement.Restore(window, settingsStore.Read().MainWindow, ScreenList.Read());
 		placement.Follow(window);
 
 		using LastProjectTracker lastProject = provider.GetRequiredService<LastProjectTracker>();
