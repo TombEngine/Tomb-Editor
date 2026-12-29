@@ -69,7 +69,7 @@ internal partial class Panel3D
     private bool DrawsVolumes => ShowVolumes || !_document.Value.Level.Settings.Engine.Objects.HasVolumes;
 
     // The scene of the last camera as the settings of the view show it.
-    private RenderScene CreateScene(IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
+    internal RenderScene CreateScene(IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
     {
         var view = View;
         ISelectionService selection = _selection.Value;
