@@ -15,6 +15,9 @@ public readonly record struct EmitterLook(EmitterEffect Effect, Vector3 Offset, 
 {
     private const int TicksPerSecond = 30;
 
+    /// <summary>Gets the speed to the sides with which every particle of a smoke starts, in units per tick, or zero when each one gets its own at random.</summary>
+    public Vector3 Drift { get; init; }
+
     /// <summary>Finds out what a moveable of a level shows.</summary>
     /// <param name="moveable">The moveable, which is in a room.</param>
     /// <returns>What it shows, or <see langword="null"/> when it is no emitter or shows neither fire nor smoke.</returns>
@@ -131,10 +134,24 @@ public readonly record struct EmitterLook(EmitterEffect Effect, Vector3 Offset, 
         {
             EmitterStyle.TombEngine when moveable.Ocb != 0 => new EmitterLook(effect, Vector3.Zero, 1.0f, GetSmokeJet(GetTiltedDirection(moveable), Math.Abs((int)moveable.Ocb) >> 4)),
             EmitterStyle.Tr4 when kind == EmitterKind.Steam => OfSteam(moveable, 320.0f),
-            EmitterStyle.Tr5 when kind == EmitterKind.Steam && moveable.Ocb != 111 => OfSteam(moveable, 256.0f),
-            EmitterStyle.Tr5 when moveable.Ocb == 111 => null,
+            EmitterStyle.Tr5 => OfSmokeOfTr5(effect, moveable),
             _ => new EmitterLook(effect, Vector3.Zero)
         };
+    }
+
+    private static EmitterLook? OfSmokeOfTr5(EmitterEffect effect, MoveableInstance moveable)
+    {
+        const short Drifting = 111;
+
+        if (moveable.Ocb == Drifting)
+            return new EmitterLook(effect, MoveForward(moveable, 512.0f)) { Drift = GetForward(moveable.RotationY) * -16.0f };
+
+        if (effect != EmitterEffect.Steam)
+            return new EmitterLook(effect, Vector3.Zero);
+
+        // The game sets bit 2 for a steam without a pause. A steam that has the bit and a pause never starts.
+        bool neverStarts = (moveable.Ocb & 12) == 12 && moveable.Ocb >> 4 > 0;
+        return neverStarts ? null : OfSteam(moveable, 256.0f);
     }
 
     // Bit 3 of the OCB of a steam emitter blows the steam out of a wall, and the bits above it are the pause.
@@ -143,7 +160,7 @@ public readonly record struct EmitterLook(EmitterEffect Effect, Vector3 Offset, 
         if ((moveable.Ocb & 8) == 0)
             return new EmitterLook(EmitterEffect.Steam, Vector3.Zero);
 
-        // What a negative OCB does is another effect.
+        // With a negative OCB, the steam of Tomb Raider V is another effect, and that of Tomb Raider IV waits more than half an hour for its first burst.
         return moveable.Ocb < 0
             ? null
             : new EmitterLook(EmitterEffect.Steam, MoveForward(moveable, distance), 1.0f, GetSmokeJet(-GetForward(moveable.RotationY), moveable.Ocb >> 4));

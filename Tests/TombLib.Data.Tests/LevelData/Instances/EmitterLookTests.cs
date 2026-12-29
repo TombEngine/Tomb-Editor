@@ -136,6 +136,27 @@ public class EmitterLookTests
     }
 
     [TestMethod]
+    [DataRow(0u, WhiteSmoke)]
+    [DataRow(1u, BlackSmoke)]
+    [DataRow(2u, Steam)]
+    public void OneOcbOfTheFifthGameMovesTheSmokeAwayFromTheWallBehindIt(uint index, EmitterEffect effect)
+    {
+        AssertLook(effect, 1.0f, new Vector3(512.0f, 0.0f, 0.0f), Look(TRVersion.Game.TR5, WhiteSmokeOfTr5 + index, 111, 90.0f));
+        AssertLook(effect, 1.0f, Vector3.Zero, Look(TRVersion.Game.TR5, WhiteSmokeOfTr5 + index, 111, 45.0f));
+        Assert.IsNull(Look(TRVersion.Game.TR5, WhiteSmokeOfTr5 + index, 111)!.Value.Jet);
+    }
+
+    [TestMethod]
+    [DataRow(12, true, DisplayName = "Without a pause, the bit is set anyway")]
+    [DataRow(12 + (3 << 4), false, DisplayName = "The jet never starts, and nothing rises instead")]
+    public void ABitOfTheOcbKeepsTheSteamOfTheFifthGameFromStarting(int ocb, bool shows)
+    {
+        Assert.AreEqual(shows, Look(TRVersion.Game.TR5, WhiteSmokeOfTr5 + 2, ocb)?.Jet?.IsSteady ?? false);
+        Assert.AreEqual(shows, Look(TRVersion.Game.TR5, WhiteSmokeOfTr5 + 2, ocb) is not null);
+        Assert.IsNotNull(Look(TRVersion.Game.TR4, WhiteSmokeOfTr4 + 2, ocb), "Tomb Raider IV has no such bit.");
+    }
+
+    [TestMethod]
     [DataRow(TRVersion.Game.TR3, 336u, true)]
     [DataRow(TRVersion.Game.TR4, WhiteSmokeOfTr4, true)]
     [DataRow(TRVersion.Game.TR4, WhiteSmokeOfTr4 + 2, false)]
