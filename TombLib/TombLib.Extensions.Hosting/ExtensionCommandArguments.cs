@@ -24,13 +24,24 @@ internal sealed record ExtensionCommandArguments(IReadOnlyDictionary<string, str
         foreach ((string name, string text) in texts)
         {
             ExtensionOption option = command.Values.FirstOrDefault(option => option.Name == name)
-                ?? throw new CommandInvalidArgumentsException($"The command has no value \"{name}\".");
+                ?? throw new CommandInvalidArgumentsException(DescribeUnknown(name));
 
             values[name] = ExtensionOptionValues.TryParse(option, text, out object? value)
                 ? value
-                : throw new CommandInvalidArgumentsException($"The value \"{name}\" cannot be \"{text}\".");
+                : throw new CommandInvalidArgumentsException(DescribeWrong(name, text));
         }
 
         return values;
     }
+
+    /// <summary>Says that a command has no value of a name.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The words.</returns>
+    public static string DescribeUnknown(string name) => $"The command has no value \"{name}\".";
+
+    /// <summary>Says that a value cannot be what is given.</summary>
+    /// <param name="name">The name of the value.</param>
+    /// <param name="text">The text of what is given.</param>
+    /// <returns>The words.</returns>
+    public static string DescribeWrong(string name, string text) => $"The value \"{name}\" cannot be \"{text}\".";
 }

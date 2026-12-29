@@ -22,29 +22,36 @@ internal sealed class FlybyCameraEditing(ILevelDocument document, EditorUndoMana
     /// <summary>Shows the dialog. What it changed is one undo step, however many cameras it was.</summary>
     /// <param name="camera">The camera that the dialog shows first.</param>
     /// <param name="owner">The owner of the dialog.</param>
-    public void Edit(FlybyCameraInstance camera, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Edit(FlybyCameraInstance camera, IWindowOwner? owner)
     {
         FlybyCameraWindowViewModel viewModel = windows.Create<FlybyCameraWindowViewModel>(camera);
 
-        Edit(viewModel, () => windows.Show(viewModel, owner));
+        return Edit(viewModel, () => windows.Show(viewModel, owner));
     }
 
     /// <summary>Edits the cameras of a view model.</summary>
     /// <param name="viewModel">The view model.</param>
     /// <param name="show">Shows the dialog and returns when it is closed.</param>
-    public void Edit(FlybyCameraWindowViewModel viewModel, Action show)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Edit(FlybyCameraWindowViewModel viewModel, Action show)
     {
         // An undo instance takes the values of its camera when it is made, and the dialog changes the cameras while it is open.
         var undoInstances = viewModel.Cameras.ToDictionary(camera => camera, camera => new ChangeObjectPropertyUndoInstance(history, camera));
 
         show();
 
-        if (viewModel.DialogResult != true || viewModel.ChangedCameras.Count == 0)
-            return;
+        if (viewModel.DialogResult != true)
+            return false;
+
+        if (viewModel.ChangedCameras.Count == 0)
+            return true;
 
         history.Push(viewModel.ChangedCameras.Select(UndoRedoInstance (camera) => undoInstances[camera]).ToList());
 
         foreach (FlybyCameraInstance camera in viewModel.ChangedCameras)
             document.AnnounceObjectChange(camera, ObjectChangeType.Change);
+
+        return true;
     }
 }

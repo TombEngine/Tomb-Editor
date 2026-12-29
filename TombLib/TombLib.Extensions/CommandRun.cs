@@ -10,7 +10,7 @@ namespace TombLib.Extensions;
 /// </summary>
 public sealed class CommandRun
 {
-    /// <summary>Gets the token that is cancelled when the run should end early. A command that takes long hands it on or looks at it.</summary>
+    /// <summary>Gets the token that is cancelled when the run should end early, also when the program ends. A command that takes long hands it on or looks at it.</summary>
     public CancellationToken CancellationToken { get; init; }
 
     /// <summary>

@@ -25,7 +25,7 @@ internal sealed class RoomClipboard(INotificationService notifications, ICurrent
     public void Paste(IWindowOwner owner, Vector2 position)
     {
         if (ClipboardHelper.Get<RoomClipboardData>() is not { } data)
-            notifications.NotifyOrClear("Clipboard contains no room data.", PopupType.Error);
+            notifications.Refuse("Clipboard contains no room data.", PopupType.Error);
         else
             level.Value.PasteRooms(data, owner, VectorInt2.FromRounded(position - data.DropPosition));
     }

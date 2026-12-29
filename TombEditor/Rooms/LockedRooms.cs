@@ -33,7 +33,7 @@ public sealed class LockedRooms(ILevelDocument document, EditorUndoManager histo
 
         if (settings.Get(InterfaceSettings.OnlyShowSmallMessageWhenRoomIsLocked))
         {
-            notifications.NotifyOrClear("Can't move rooms because some rooms are locked.\n" + locked, PopupType.Info);
+            notifications.Refuse("Can't move rooms because some rooms are locked.\n" + locked, PopupType.Info);
             return true;
         }
 

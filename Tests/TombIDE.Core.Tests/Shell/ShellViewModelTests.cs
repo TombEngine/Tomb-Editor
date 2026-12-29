@@ -245,6 +245,74 @@ public class ShellViewModelTests
 	}
 
 	[TestMethod]
+	public async Task WhileTheIdeEndsNoProjectOpens()
+	{
+		var work = new TaskCompletionSource();
+		ProjectSessionViewModel closed = await OpenAsync("Closed Project");
+
+		_shell.AddEndingWork(() => work.Task);
+
+		Task<bool> end = _shell.CloseAllToEndAsync();
+
+		Assert.AreEqual((true, false), (_shell.IsEnding, end.IsCompleted));
+
+		// The shell tells the reason itself, or leaves it to the caller.
+		ShellOpenOutcome told = await _shell.OpenProjectAsync(closed.ProjectFile);
+		ShellOpenOutcome silent = await _shell.OpenProjectAsync(closed.ProjectFile, reportProblems: false);
+		ShellOpenOutcome moved = await _shell.RelocateProjectAsync(Path.Combine(_workspace.Root, "Gone", "Gone.trproj"), closed.Root);
+
+		Assert.AreEqual((ShellOpenStatus.Ending, ShellOpenStatus.Ending, ShellOpenStatus.Ending), (told.Status, silent.Status, moved.Status));
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.Open.Ending", "TombIDE.Shell.Open.Ending" }, _prompts.Information);
+		Assert.AreEqual("TombIDE.Shell.Open.Ending", _shell.Describe(silent, closed.ProjectFile));
+
+		work.SetResult();
+
+		Assert.IsTrue(await end);
+		Assert.AreEqual((0, 0), (_shell.Sessions.Count, _manager.Sessions.Count));
+	}
+
+	[TestMethod]
+	public async Task AProjectThatIsStillBeingReadWhenTheIdeEndsDoesNotOpen()
+	{
+		Task<bool>? end = null;
+
+		// The project is read, and the shell does not know it yet.
+		_manager.SessionsChanged += (_, e) =>
+		{
+			if (e.Change == SessionsChange.Opened)
+				end = _shell.CloseAllToEndAsync();
+		};
+
+		ShellOpenOutcome late = await _shell.OpenProjectAsync(_parts.CreateProject("Late Project"), reportProblems: false);
+
+		Assert.IsTrue(await end!);
+		Assert.AreEqual((ShellOpenStatus.Ending, 0, 0), (late.Status, _shell.Sessions.Count, _manager.Sessions.Count));
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public async Task AProjectThatOpensWhileTheEndAsksIsAskedToo(bool agrees)
+	{
+		string late = _parts.CreateProject("Late Project");
+
+		_studios.Configure = static studio => studio.HasUnsavedWork = true;
+		_ = await OpenAsync("First Project");
+
+		// Another start of the IDE hands over a project file while the question is on the screen.
+		_studios.Configure = studio => (studio.HasUnsavedWork, studio.AgreesToClose) = (true, agrees);
+		_studios.Studios["First Project"].WhenAsked = () => _ = _shell.OpenProjectAsync(late).GetAwaiter().GetResult();
+
+		Assert.AreEqual(agrees, await _shell.CloseAllToEndAsync());
+		Assert.AreEqual((agrees, agrees ? 0 : 1), (_shell.IsEnding, _shell.Sessions.Count));
+		CollectionAssert.AreEqual(new[] { "First Project", "Late Project" }, _dialogs.Reviews.Select(static review => review.Items.Single().Name).ToArray());
+		Assert.AreEqual((1, agrees ? 1 : 0), (_studios.Studios["Late Project"].CloseRequests, _studios.Studios["Late Project"].Stops));
+
+		if (!agrees)
+			_ = await OpenAsync("Third Project");
+	}
+
+	[TestMethod]
 	public async Task CancelingTheReviewKeepsEveryProjectOpen()
 	{
 		_dialogs.AcceptReview = false;

@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Commands;
 using TombLib.Wad.ModelFiles;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -32,12 +33,16 @@ internal static class ModelFilePrompts
     /// <param name="configuration">The configuration, which remembers the scale that was used last.</param>
     /// <param name="notifications">The notifications of the window, which tell the result.</param>
     /// <param name="owner">The owner of the dialogs.</param>
-    public static void Export(Wad2 wad, WadMoveable moveable, IReadOnlyList<WadAnimation> selected, Configuration configuration, INotificationService notifications, IWindowOwner owner)
+    /// <returns>How it ended; the file is written after that (<see cref="CommandEnd.InBackground"/>).</returns>
+    public static CommandEnd Export(Wad2 wad, WadMoveable moveable, IReadOnlyList<WadAnimation> selected, Configuration configuration, INotificationService notifications, IWindowOwner owner)
     {
         if (moveable.Bones.Count == 0)
         {
-            notifications.Notify("The model has no bones, so there is nothing to export.", PopupType.Error);
-            return;
+            const string message = "The model has no bones, so there is nothing to export.";
+
+            notifications.Notify(message, PopupType.Error);
+
+            return CommandEnd.NotPossible(message);
         }
 
         var viewModel = new ExportModelWindowViewModel(wad, moveable, selected, configuration.GeometryIO_LastUsedGeometryExportPresetName, new LocalizationService());
@@ -45,19 +50,19 @@ internal static class ModelFilePrompts
         DialogHost.Show(viewModel, owner);
 
         if (viewModel.DialogResult != true || AskFile(wad, moveable, viewModel.SelectedFormat, owner) is not { } fileName)
-            return;
+            return CommandEnd.Cancelled;
 
         configuration.GeometryIO_LastUsedGeometryExportPresetName = viewModel.SelectedScale.Name;
 
-        _ = ExportInBackground(WadModelFiles.Prepare(wad, moveable, viewModel.GetAnimations(), fileName, viewModel.SelectedScale.Settings), notifications);
+        return CommandEnd.InBackground(ExportInBackground(WadModelFiles.Prepare(wad, moveable, viewModel.GetAnimations(), fileName, viewModel.SelectedScale.Settings), notifications));
     }
 
     /// <summary>Runs an export on the thread pool, and tells the user its result through the synchronization context of the calling thread.</summary>
     /// <param name="export">The export of <see cref="WadModelFiles.Prepare"/>.</param>
     /// <param name="notifications">The notifications of the window that started the export.</param>
-    /// <returns>The export, which completes after the result is posted and never fails.</returns>
+    /// <returns>The export, which completes after the result is posted and never faults, with how it ended.</returns>
     /// <exception cref="InvalidOperationException">The calling thread has no synchronization context.</exception>
-    public static Task ExportInBackground(Func<ModelExportOutcome> export, INotificationService notifications)
+    public static Task<CommandEnd> ExportInBackground(Func<ModelExportOutcome> export, INotificationService notifications)
     {
         var context = SynchronizationContext.Current
             ?? throw new InvalidOperationException("A model export must start on a thread with a synchronization context, such as the UI thread.");
@@ -68,11 +73,15 @@ internal static class ModelFilePrompts
             {
                 var outcome = export();
                 context.Post(_ => notifications.Notify(Describe(outcome), PopupType.Info), null);
+
+                return CommandEnd.Done;
             }
             catch (Exception exception)
             {
                 s_logger.Error(exception, "Exporting a model to a 3D file failed.");
                 context.Post(_ => notifications.Notify(exception.Message, PopupType.Error), null);
+
+                return CommandEnd.Failed(exception.Message);
             }
         });
     }

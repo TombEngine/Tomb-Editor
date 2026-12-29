@@ -38,6 +38,19 @@ internal static class HostRuns
     }
 
     /// <summary>
+    /// Runs a command by its id and throws when the command throws. A command that cannot do its work, and has told the user so, ends as unavailable.
+    /// </summary>
+    /// <param name="workspace">The workspace that the commands run on.</param>
+    /// <param name="id">The id of the command.</param>
+    public static void RunToEnd(Workspace workspace, string id)
+    {
+        CommandRunResult result = Run(workspace, id);
+
+        if (result.Outcome is not (CommandRunOutcome.Completed or CommandRunOutcome.Unavailable))
+            throw result.Exception ?? new InvalidOperationException(result.Outcome + ": " + result.Message);
+    }
+
+    /// <summary>
     /// Runs a command by its id and throws when the run does not complete, with the exception of the command when there is one (so a case that expects an exception sees it).
     /// </summary>
     /// <param name="workspace">The workspace that the commands run on.</param>

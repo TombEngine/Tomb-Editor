@@ -46,6 +46,10 @@
       "description": "The levels of the project, in order.",
       "type": "array",
       "items": { "$ref": "#/$defs/level" }
+    },
+    "extensionData": {
+      "description": "What extensions keep in the project, one entry for each of them. Left out (or null) when there is none.",
+      "anyOf": [ { "type": "null" }, { "type": "array", "items": { "$ref": "#/$defs/extensionData" } } ]
     }
   },
   "$defs": {
@@ -83,6 +87,31 @@
         "startupFile": {
           "description": "The .prj2 file that the level opens: the name of a file in the level folder, with no folder in it. Left out (or null) for the file that was changed last.",
           "anyOf": [ { "type": "null" }, { "$ref": "#/$defs/fileName" } ]
+        }
+      }
+    },
+    "extensionData": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [ "id", "name", "version", "data" ],
+      "properties": {
+        "id": {
+          "description": "The id of the extension, for which case does not count.",
+          "type": "string"
+        },
+        "name": {
+          "description": "The name of the extension.",
+          "type": "string"
+        },
+        "version": {
+          "description": "The version of the data, which the extension chooses.",
+          "type": "integer",
+          "minimum": -2147483648,
+          "maximum": 2147483647
+        },
+        "data": {
+          "description": "The bytes that the extension keeps, in Base64. Only the extension knows what they mean.",
+          "type": "string"
         }
       }
     }

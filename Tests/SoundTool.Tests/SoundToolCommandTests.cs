@@ -205,7 +205,7 @@ public class SoundToolCommandTests
                 Assert.AreEqual(5, host.ViewModel.Sounds.Single().Id);
                 Assert.AreEqual(catalog, host.Settings.Current.LastCatalogPath);
 
-                Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.FileOpen).Outcome, "The key and the menu run it without arguments.");
+                Assert.AreEqual(CommandRunOutcome.Unavailable, Run(host, SoundToolCommandIds.FileOpen).Outcome, "The key and the menu run it without arguments. The user chose no file, so nothing was opened.");
                 Assert.AreEqual(1, host.Dialogs.OpenRequests, "The user was asked for the file.");
 
                 Run(host, SoundToolCommandIds.FileClearRecent);
@@ -216,6 +216,27 @@ public class SoundToolCommandTests
             {
                 Directory.Delete(folder, recursive: true);
             }
+        });
+    }
+
+    [TestMethod]
+    public void ACommandThatDoesNothingIsNotCompleted()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+
+            host.Dialogs.Prompts.Enqueue("12");
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SoundAdd).Outcome);
+            Assert.AreEqual(CommandRunOutcome.Unavailable, Run(host, SoundToolCommandIds.SoundPaste).Outcome, "The clipboard is empty.");
+            Assert.AreEqual(CommandRunOutcome.Unavailable, Run(host, SoundToolCommandIds.SampleDelete).Outcome, "No sample is selected.");
+
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SoundCopy).Outcome);
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SoundPaste).Outcome);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.AppExit).Outcome);
+            host.Dialogs.ClosesOnRequest = false;
+            Assert.IsInstanceOfType(Run(host, SoundToolCommandIds.AppExit).Exception, typeof(OperationCanceledException), "The user kept the program open.");
         });
     }
 

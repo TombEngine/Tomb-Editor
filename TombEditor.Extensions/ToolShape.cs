@@ -1,8 +1,11 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace TombEditor.Extensions;
 
 /// <summary>
 /// The shape of a tool, which the 3D view draws under the mouse as it does for the tools of the editor. A later version can add some.
 /// </summary>
+[Experimental(ExperimentalTypes.Tools)]
 public abstract record ToolShape
 {
     private protected ToolShape()
@@ -19,6 +22,7 @@ public abstract record ToolShape
 /// </remarks>
 /// <param name="Width">The number of sectors along X.</param>
 /// <param name="Length">The number of sectors along Z.</param>
+[Experimental(ExperimentalTypes.Tools)]
 public sealed record SectorPatch(int Width, int Length) : ToolShape;
 
 /// <summary>
@@ -29,6 +33,7 @@ public sealed record SectorPatch(int Width, int Length) : ToolShape;
 /// can lie outside the room, where an edit is refused.
 /// </remarks>
 /// <param name="Radius">The radius in units, for a square brush half of its side. A sector is 1024 units wide.</param>
+[Experimental(ExperimentalTypes.Tools)]
 public sealed record FloorBrush(float Radius) : ToolShape
 {
     /// <summary>Gets whether the brush is square. Its sides go along X and Z.</summary>

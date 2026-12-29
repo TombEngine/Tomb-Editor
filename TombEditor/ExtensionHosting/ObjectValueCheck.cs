@@ -1,5 +1,7 @@
 #nullable enable
 
+using System;
+using System.Linq;
 using System.Numerics;
 using TombEditor.Extensions;
 using TombEditor.Objects;
@@ -15,7 +17,9 @@ namespace TombEditor.ExtensionHosting;
 /// Checks whether an object can have the values of a change: whether its kind has them in the engine of the level, and whether they are in the limits that the editor keeps by hand.
 /// </summary>
 /// <param name="refusals">Says why a change is refused.</param>
-internal sealed class ObjectValueCheck(LevelEditRefusals refusals)
+/// <param name="own">Checks what only one kind of object has.</param>
+/// <param name="properties">Checks Lua properties.</param>
+internal sealed class ObjectValueCheck(LevelEditRefusals refusals, ObjectSettingsCheck own, ItemPropertyCheck properties)
 {
     private const float MaxTilt = 90.0f;
     private const float MinBoxEdge = 32.0f;
@@ -25,10 +29,14 @@ internal sealed class ObjectValueCheck(LevelEditRefusals refusals)
     /// <param name="change">The values that differ from the ones of the object.</param>
     /// <param name="instance">The object, which need not be in a room.</param>
     /// <param name="settings">The settings of the level.</param>
+    /// <returns>The values to write.</returns>
     /// <exception cref="LevelEditRefusedException">The object cannot have one of the values.</exception>
-    public void Check(ObjectChange change, PositionBasedObjectInstance instance, LevelSettings settings)
+    public ObjectChange Check(ObjectChange change, PositionBasedObjectInstance instance, LevelSettings settings)
     {
         ObjectRules rules = settings.Engine.Objects;
+
+        if (change.Type is { } type)
+            CheckType(type, instance);
 
         CheckAngles(change, instance, rules);
 
@@ -42,7 +50,7 @@ internal sealed class ObjectValueCheck(LevelEditRefusals refusals)
             CheckSlot(slot, instance, settings);
 
         if (change.Color is { } color)
-            CheckColor(color, change.Slot is { } shown ? CreateItem(shown) : instance, settings);
+            CheckColor(color, GetShown(change, instance), settings);
 
         if (change.Ocb is { } ocb)
             CheckOcb(ocb, instance, rules);
@@ -58,6 +66,40 @@ internal sealed class ObjectValueCheck(LevelEditRefusals refusals)
 
         if (change.Sound < 0)
             throw refusals.Create("SoundRange");
+
+        if (change.GeometryFile is { } file)
+            CheckGeometry(file, instance, settings);
+
+        if (change.Settings is { } special)
+            own.Check(special, instance, change, settings);
+
+        if (instance is SpriteInstance sprite)
+            own.CheckFrame(change, sprite, settings);
+
+        return change.LuaProperties is { } given ? change with { LuaProperties = properties.Check(given, GetShown(change, instance) as ItemInstance, settings) } : change;
+    }
+
+    // What the slot decides follows the new one.
+    private static PositionBasedObjectInstance GetShown(ObjectChange change, PositionBasedObjectInstance instance)
+        => change.Slot is { } slot && instance is ItemInstance ? CreateItem(slot) : instance;
+
+    private void CheckType(string type, PositionBasedObjectInstance instance)
+    {
+        if (instance is not LightInstance)
+            throw refusals.Create("TypeFixed");
+
+        // The names alone count, because a parse takes the numbers too.
+        if (!Enum.GetNames<LightType>().Contains(type))
+            throw refusals.Create("TypeUnknown", type);
+    }
+
+    private void CheckGeometry(string file, PositionBasedObjectInstance instance, LevelSettings settings)
+    {
+        if (instance is not ImportedGeometryInstance)
+            throw refusals.Create("NoGeometry");
+
+        if (file.Length > 0 && ObjectValues.FindGeometry(file, settings) is null)
+            throw refusals.Create("GeometryMissing", file);
     }
 
     /// <summary>Checks a place.</summary>
@@ -124,6 +166,12 @@ internal sealed class ObjectValueCheck(LevelEditRefusals refusals)
 
     private void CheckSlot(WadSlot slot, PositionBasedObjectInstance instance, LevelSettings settings)
     {
+        if (instance is SpriteInstance)
+        {
+            CheckSequence(slot, settings);
+            return;
+        }
+
         if (instance is not ItemInstance)
             throw refusals.Create("NoSlot");
 
@@ -131,6 +179,15 @@ internal sealed class ObjectValueCheck(LevelEditRefusals refusals)
             throw refusals.Create("SlotKind");
 
         if (CreateItem(slot).ItemType.ToIWadObject(settings) is null)
+            throw refusals.Create("SlotMissing", slot.Number);
+    }
+
+    private void CheckSequence(WadSlot slot, LevelSettings settings)
+    {
+        if (slot.Kind != WadObjectKind.SpriteSequence)
+            throw refusals.Create("SlotKind");
+
+        if (!settings.WadGetAllSpriteSequences().ContainsKey(new WadSpriteSequenceId(slot.Number)))
             throw refusals.Create("SlotMissing", slot.Number);
     }
 

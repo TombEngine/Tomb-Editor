@@ -54,14 +54,14 @@ public sealed class TriggerEditsTests
         LevelEditOutcome outcome = rig.Apply([.. offered.Select(trigger => new AddTrigger(rig.IdOf(source.Hall), s_sector, Convert(rig, trigger)))]);
 
         Assert.IsTrue(offered.Count > (version == TRVersion.Game.TRNG ? 500 : 5), offered.Count.ToString());
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), (outcome.Kind, outcome.Reason));
+        Assert.AreEqual((OutcomeKind.Done, null), (outcome.Kind, outcome.Reason));
         Assert.AreEqual(string.Join(Environment.NewLine, expected), string.Join(Environment.NewLine, source.Hall.Sectors[3, 3].Triggers.Select(static trigger => $"{trigger} {trigger.Plugin}".Replace($" in '{trigger.Room}'", string.Empty))));
         Assert.IsTrue(source.Hall.Sectors[3, 3].Triggers.All(trigger => NgParameterInfo.TriggerIsValid(source.Level.Settings, trigger)));
 
         LevelObject[] read = [.. rig.Extension.Read()!.Objects.Where(static read => read.Kind == LevelObjectKind.Trigger)];
 
         CollectionAssert.AreEqual(outcome.Added.ToArray(), read.Select(static trigger => trigger.Id).ToArray());
-        Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply([.. read.Select(static trigger => new ChangeTrigger(trigger.Id) { Values = trigger.Trigger, Area = trigger.Area })]).Kind);
+        Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply([.. read.Select(static trigger => new ChangeTrigger(trigger.Id) { Values = trigger.Trigger, Area = trigger.Area })]).Kind);
 
         rig.Workspace.Undo.Undo();
         Assert.AreEqual(0, source.Hall.Triggers.Count());
@@ -86,7 +86,7 @@ public sealed class TriggerEditsTests
                 {
                     var trigger = new TriggerInstance(default) { TargetType = targetType, Target = target, Timer = timer };
                     LevelEditOutcome outcome = rig.Apply(new AddTrigger(rig.IdOf(source.Hall), s_sector, Convert(rig, trigger)));
-                    bool isTaken = outcome.Kind == LevelEditOutcomeKind.Applied;
+                    bool isTaken = outcome.Kind == OutcomeKind.Done;
 
                     // An edit takes less only where the window has no such number or name in its lists.
                     bool isOffered = NgParameterInfo.TriggerIsValid(source.Level.Settings, trigger)
@@ -98,7 +98,7 @@ public sealed class TriggerEditsTests
 
                     if (!isTaken)
                     {
-                        Assert.AreEqual(LevelEditOutcomeKind.Refused, outcome.Kind);
+                        Assert.AreEqual(OutcomeKind.Refused, outcome.Kind);
                         continue;
                     }
 
@@ -123,10 +123,10 @@ public sealed class TriggerEditsTests
         int plugin = NgParameterInfo.GetPluginRange(source.Level.Settings).BuildList(source.Level).Cast<TriggerParameterUshort>().Single(static item => item.Key != 0).Key;
         var values = new LevelTrigger { TargetType = LevelTriggerTargetType.FlipEffect, Target = 2, Timer = rig.IdOf(source.Hall), Extra = 32, Plugin = plugin };
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), End(rig.Apply(new AddTrigger(rig.IdOf(source.Hall), s_sector, values))));
+        Assert.AreEqual((OutcomeKind.Done, null), End(rig.Apply(new AddTrigger(rig.IdOf(source.Hall), s_sector, values))));
         Assert.AreEqual((true, 0), (source.Hall.Triggers.Single().OneShot, source.Hall.Triggers.Single().CodeBits));
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "The level has no such plugin."), End(rig.Apply(new AddTrigger(rig.IdOf(source.Hall), s_sector, values with { Plugin = plugin + 1 }))));
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "The extra value does not fit the types, the target and the timer of the trigger."), End(rig.Apply(new AddTrigger(rig.IdOf(source.Hall), s_sector, values with { Extra = 2 }))));
+        Assert.AreEqual((OutcomeKind.Refused, "The level has no such plugin."), End(rig.Apply(new AddTrigger(rig.IdOf(source.Hall), s_sector, values with { Plugin = plugin + 1 }))));
+        Assert.AreEqual((OutcomeKind.Refused, "The extra value does not fit the types, the target and the timer of the trigger."), End(rig.Apply(new AddTrigger(rig.IdOf(source.Hall), s_sector, values with { Extra = 2 }))));
     }
 
     [TestMethod]
@@ -148,7 +148,7 @@ public sealed class TriggerEditsTests
             new AddObject(LevelObjectKind.Moveable, room, new Vector3(41 * 1024, 0, 1024)) { Slot = new WadSlot(WadObjectKind.Moveable, LevelEditRig.WolfSlot), Id = wolf },
             new AddRoom(new Vector3(40 * 1024, 0, 0), 6, 7, 1024) { Id = room });
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), End(outcome));
+        Assert.AreEqual((OutcomeKind.Done, null), End(outcome));
         CollectionAssert.AreEqual(new[] { trigger, wolf }, outcome.Added.ToArray());
 
         LevelObject added = rig.Base.Extension.Read()!.Objects.Single(read => read.Id == trigger);
@@ -212,7 +212,7 @@ public sealed class TriggerEditsTests
         {
             LevelEditOutcome outcome = rig.Apply(changes);
 
-            if ((outcome.Kind, outcome.Reason, outcome.RefusedChange) != (LevelEditOutcomeKind.Refused, reason, refused))
+            if ((outcome.Kind, outcome.Reason, outcome.RefusedChange) != (OutcomeKind.Refused, reason, refused))
                 failures.Add($"{reason} but: {outcome.Kind} {outcome.Reason} {outcome.RefusedChange}");
         }
 
@@ -236,7 +236,7 @@ public sealed class TriggerEditsTests
             new ChangeTrigger(rig.IdOf(rig.ToWolf)) { Values = new LevelTrigger { Target = fox } },
             new AddObject(LevelObjectKind.Moveable, rig.IdOf(rig.Hall), rig.Base.Wolf.WorldPosition) { Slot = new WadSlot(WadObjectKind.Moveable, LevelEditRig.BearSlot), Id = fox });
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), End(outcome));
+        Assert.AreEqual((OutcomeKind.Done, null), End(outcome));
         CollectionAssert.AreEquivalent(new[] { rig.IdOf(other), rig.IdOf(copy) }, outcome.AlsoDeleted.ToArray());
         Assert.AreEqual(fox, Find(rig, rig.ToWolf).TargetObject);
         AssertUndoAndRedo(rig, before);
@@ -252,7 +252,7 @@ public sealed class TriggerEditsTests
         // The flip room has a copy of the trigger.
         Assert.AreEqual("Triggers of other rooms point at the room or into it, and the edit does not name them.", rig.Apply(changes).Reason);
         outcome = rig.Apply([.. changes, new DeleteTrigger(rig.IdOf(rig.Flipped.Triggers.Single()))]);
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), End(outcome));
+        Assert.AreEqual((OutcomeKind.Done, null), End(outcome));
         Assert.AreSame(rig.Bear, rig.Attic.Triggers.Single().Target);
         Assert.IsFalse(outcome.AlsoDeleted.Contains(rig.IdOf(rig.ToWolf)));
         AssertUndoAndRedo(rig, before);
@@ -273,7 +273,7 @@ public sealed class TriggerEditsTests
             new ChangeTrigger(toBear) { Area = new SectorArea(1, 1, 3, 2), Values = new LevelTrigger { IsOneShot = true } },
             new AddTrigger(loft, new SectorArea(5, 8, 1, 1), new LevelTrigger { Target = rig.IdOf(rig.Bear) }) { Id = added });
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), End(outcome));
+        Assert.AreEqual((OutcomeKind.Done, null), End(outcome));
         CollectionAssert.AreEqual(new[] { (toBear, new SectorArea(1, 1, 3, 2), true), (added, new SectorArea(5, 8, 1, 1), false) },
             rig.Base.Extension.Read()!.Objects.Where(read => read.Room == loft && read.Trigger is not null).Select(static read => (read.Id, read.Area!.Value, read.Trigger!.IsOneShot!.Value)).ToArray());
         AssertUndoAndRedo(rig, before);
@@ -281,7 +281,7 @@ public sealed class TriggerEditsTests
         // A deleted trigger needs no word either, also when the new size took it already.
         before = rig.Show();
         outcome = rig.Apply(new ResizeRoom(loft, new SectorArea(0, 0, 5, 5)) { WithPortals = true }, new DeleteTrigger(toBear), new DeleteTrigger(added));
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null, 0), (outcome.Kind, outcome.Reason, rig.Loft.Triggers.Count()));
+        Assert.AreEqual((OutcomeKind.Done, null, 0), (outcome.Kind, outcome.Reason, rig.Loft.Triggers.Count()));
         Assert.IsFalse(outcome.AlsoDeleted.Contains(toBear) || outcome.AlsoDeleted.Contains(added));
         AssertUndoAndRedo(rig, before);
     }
@@ -321,11 +321,11 @@ public sealed class TriggerEditsTests
         LevelTrigger read = Find(rig, rig.ToWolf).Trigger!;
 
         Assert.AreEqual((LevelTriggerType.Crawl, LevelTriggerTargetType.VolumeEvent, "Gone"), (read.Type, read.TargetType, read.Target!.Text));
-        Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply(new ChangeTrigger(trigger) { Values = read }).Kind);
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), End(rig.Apply(new ChangeTrigger(trigger) { Values = new LevelTrigger { IsOneShot = true } })));
-        Assert.AreEqual((LevelEditOutcomeKind.Refused, "The level has no triggers of the type 'Climb'."), End(rig.Apply(new ChangeTrigger(trigger) { Values = new LevelTrigger { Type = LevelTriggerType.Climb } })));
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), End(rig.Apply(new ChangeTrigger(trigger) { Values = new LevelTrigger { Type = LevelTriggerType.Pad } })));
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, null), End(rig.Apply(new ChangeTrigger(trigger) { Values = new LevelTrigger { TargetType = LevelTriggerTargetType.Object, Target = rig.IdOf(rig.Bear) } })));
+        Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply(new ChangeTrigger(trigger) { Values = read }).Kind);
+        Assert.AreEqual((OutcomeKind.Done, null), End(rig.Apply(new ChangeTrigger(trigger) { Values = new LevelTrigger { IsOneShot = true } })));
+        Assert.AreEqual((OutcomeKind.Refused, "The level has no triggers of the type 'Climb'."), End(rig.Apply(new ChangeTrigger(trigger) { Values = new LevelTrigger { Type = LevelTriggerType.Climb } })));
+        Assert.AreEqual((OutcomeKind.Done, null), End(rig.Apply(new ChangeTrigger(trigger) { Values = new LevelTrigger { Type = LevelTriggerType.Pad } })));
+        Assert.AreEqual((OutcomeKind.Done, null), End(rig.Apply(new ChangeTrigger(trigger) { Values = new LevelTrigger { TargetType = LevelTriggerTargetType.Object, Target = rig.IdOf(rig.Bear) } })));
         Assert.IsTrue(NgParameterInfo.TriggerIsValid(rig.Level.Settings, rig.ToWolf));
     }
 
@@ -391,7 +391,7 @@ public sealed class TriggerEditsTests
         }
 
         void Edit(params LevelChange[] changes)
-            => Assert.AreEqual((LevelEditOutcomeKind.Applied, null), End(rig.Apply(changes)));
+            => Assert.AreEqual((OutcomeKind.Done, null), End(rig.Apply(changes)));
 
         Room Room(RoomId id)
             => rig.Level.ExistingRooms.Single(room => rig.IdOf(room) == id);
@@ -448,7 +448,7 @@ public sealed class TriggerEditsTests
     private static LevelObject Find(RoomEditRig rig, ObjectInstance instance)
         => rig.Base.Extension.Read()!.Objects.Single(read => read.Id == rig.IdOf(instance));
 
-    private static (LevelEditOutcomeKind Kind, string? Reason) End(LevelEditOutcome outcome)
+    private static (OutcomeKind Kind, string? Reason) End(LevelEditOutcome outcome)
         => (outcome.Kind, outcome.Reason);
 
     private static void AssertUndoAndRedo(RoomEditRig rig, string before)

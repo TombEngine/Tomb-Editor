@@ -3,6 +3,7 @@
 using NLog;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Documents;
@@ -17,6 +18,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Rendering;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Commands;
 
@@ -48,7 +50,12 @@ internal sealed class GeometryInteractiveCommands(
     SectorSelectionArguments arguments,
     ObjectTransforms transforms)
 {
+    // Reasons for an extension that runs a command. The user is told nothing, as it always was.
+    private const string NoStepHeight = "The step height of the editor is zero.";
+
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+    private static CommandEnd NothingToRaise => CommandEnd.NotPossible("Nothing is selected that the command raises or lowers.");
 
     /// <summary>
     /// Adds the entries of the type <see cref="CommandType.Geometry"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show.
@@ -60,62 +67,62 @@ internal sealed class GeometryInteractiveCommands(
         InteractiveCommandTable<GeometryInteractiveCommands> table = commands.For<GeometryInteractiveCommands>();
 
         table.Add("AddPortal", "Add portal", CommandType.Geometry, (geometry, args) => geometry.AddPortal(candidates => choosePortalDestination(args, candidates)));
-        table.Add("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, 1, false, false));
+        table.Add("RaiseQA1Click", "Raise selected floor or item (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.QA, args.Values.Clicks ?? 1, false, false));
         table.Add("RaiseQA4Click", "Raise selected floor or item (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, 4, false, false));
-        table.Add("LowerQA1Click", "Lower selected floor or item (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, -1, false, false));
+        table.Add("LowerQA1Click", "Lower selected floor or item (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.QA, -(args.Values.Clicks ?? 1), false, false));
         table.Add("LowerQA4Click", "Lower selected floor or item (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, -4, false, false));
-        table.Add("RaiseWS1Click", "Raise selected ceiling (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, 1, false, false));
+        table.Add("RaiseWS1Click", "Raise selected ceiling (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.WS, args.Values.Clicks ?? 1, false, false));
         table.Add("RaiseWS4Click", "Raise selected ceiling (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, 4, false, false));
-        table.Add("LowerWS1Click", "Lower selected ceiling (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, -1, false, false));
+        table.Add("LowerWS1Click", "Lower selected ceiling (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.WS, -(args.Values.Clicks ?? 1), false, false));
         table.Add("LowerWS4Click", "Lower selected ceiling (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, -4, false, false));
-        table.Add("RaiseED1Click", "Raise selected floor split (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Floor2, 1, false, false));
+        table.Add("RaiseED1Click", "Raise selected floor split (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.Floor2, args.Values.Clicks ?? 1, false, false));
         table.Add("RaiseED4Click", "Raise selected floor split (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Floor2, 4, false, false));
-        table.Add("LowerED1Click", "Lower selected floor split (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Floor2, -1, false, false));
+        table.Add("LowerED1Click", "Lower selected floor split (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.Floor2, -(args.Values.Clicks ?? 1), false, false));
         table.Add("LowerED4Click", "Lower selected floor split (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Floor2, -4, false, false));
-        table.Add("RaiseRF1Click", "Raise selected ceiling split (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Ceiling2, 1, false, false));
+        table.Add("RaiseRF1Click", "Raise selected ceiling split (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.Ceiling2, args.Values.Clicks ?? 1, false, false));
         table.Add("RaiseRF4Click", "Raise selected ceiling split (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Ceiling2, 4, false, false));
-        table.Add("LowerRF1Click", "Lower selected ceiling split (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Ceiling2, -1, false, false));
+        table.Add("LowerRF1Click", "Lower selected ceiling split (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.Ceiling2, -(args.Values.Clicks ?? 1), false, false));
         table.Add("LowerRF4Click", "Lower selected ceiling split (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Ceiling2, -4, false, false));
-        table.Add("RaiseQA1ClickSmooth", "Smoothly raise selected floor (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, 1, true, false));
+        table.Add("RaiseQA1ClickSmooth", "Smoothly raise selected floor (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.QA, args.Values.Clicks ?? 1, true, false));
         table.Add("RaiseQA4ClickSmooth", "Smoothly raise selected floor (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, 4, true, false));
-        table.Add("LowerQA1ClickSmooth", "Smoothly lower selected floor (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, -1, true, false));
+        table.Add("LowerQA1ClickSmooth", "Smoothly lower selected floor (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.QA, -(args.Values.Clicks ?? 1), true, false));
         table.Add("LowerQA4ClickSmooth", "Smoothly lower selected floor (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, -4, true, false));
-        table.Add("RaiseWS1ClickSmooth", "Smoothly raise selected ceiling (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, 1, true, false));
+        table.Add("RaiseWS1ClickSmooth", "Smoothly raise selected ceiling (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.WS, args.Values.Clicks ?? 1, true, false));
         table.Add("RaiseWS4ClickSmooth", "Smoothly raise selected ceiling (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, 4, true, false));
-        table.Add("LowerWS1ClickSmooth", "Smoothly lower selected ceiling (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, -1, true, false));
+        table.Add("LowerWS1ClickSmooth", "Smoothly lower selected ceiling (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.WS, -(args.Values.Clicks ?? 1), true, false));
         table.Add("LowerWS4ClickSmooth", "Smoothly lower selected ceiling (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, -4, true, false));
-        table.Add("RaiseED1ClickSmooth", "Smoothly raise selected floor split (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Floor2, 1, true, false));
+        table.Add("RaiseED1ClickSmooth", "Smoothly raise selected floor split (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.Floor2, args.Values.Clicks ?? 1, true, false));
         table.Add("RaiseED4ClickSmooth", "Smoothly raise selected floor split (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Floor2, 4, true, false));
-        table.Add("LowerED1ClickSmooth", "Smoothly lower selected floor split (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Floor2, -1, true, false));
+        table.Add("LowerED1ClickSmooth", "Smoothly lower selected floor split (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.Floor2, -(args.Values.Clicks ?? 1), true, false));
         table.Add("LowerED4ClickSmooth", "Smoothly lower selected floor split (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Floor2, -4, true, false));
-        table.Add("RaiseRF1ClickSmooth", "Smoothly raise selected ceiling split (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Ceiling2, 1, true, false));
+        table.Add("RaiseRF1ClickSmooth", "Smoothly raise selected ceiling split (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.Ceiling2, args.Values.Clicks ?? 1, true, false));
         table.Add("RaiseRF4ClickSmooth", "Smoothly raise selected ceiling split (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Ceiling2, 4, true, false));
-        table.Add("LowerRF1ClickSmooth", "Smoothly lower selected ceiling split (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Ceiling2, -1, true, false));
+        table.Add("LowerRF1ClickSmooth", "Smoothly lower selected ceiling split (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.Ceiling2, -(args.Values.Clicks ?? 1), true, false));
         table.Add("LowerRF4ClickSmooth", "Smoothly lower selected ceiling split (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.Ceiling2, -4, true, false));
-        table.Add("RaiseYH1Click", "Raise selected floor diagonal step (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, 1, false, true));
+        table.Add("RaiseYH1Click", "Raise selected floor diagonal step (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.QA, args.Values.Clicks ?? 1, false, true));
         table.Add("RaiseYH4Click", "Raise selected floor diagonal step (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, 4, false, true));
-        table.Add("LowerYH1Click", "Lower selected floor diagonal step (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, -1, false, true));
+        table.Add("LowerYH1Click", "Lower selected floor diagonal step (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.QA, -(args.Values.Clicks ?? 1), false, true));
         table.Add("LowerYH4Click", "Lower selected floor diagonal step (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.QA, -4, false, true));
-        table.Add("RaiseUJ1Click", "Raise selected ceiling diagonal step (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, 1, false, true));
+        table.Add("RaiseUJ1Click", "Raise selected ceiling diagonal step (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.WS, args.Values.Clicks ?? 1, false, true));
         table.Add("RaiseUJ4Click", "Raise selected ceiling diagonal step (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, 4, false, true));
-        table.Add("LowerUJ1Click", "Lower selected ceiling diagonal step (1 click)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, -1, false, true));
+        table.Add("LowerUJ1Click", "Lower selected ceiling diagonal step (1 click)", CommandType.Geometry, static (geometry, args) => geometry.Raise(SectorVerticalPart.WS, -(args.Values.Clicks ?? 1), false, true));
         table.Add("LowerUJ4Click", "Lower selected ceiling diagonal step (4 clicks)", CommandType.Geometry, static (geometry, _) => geometry.Raise(SectorVerticalPart.WS, -4, false, true));
-        table.Add("SmoothRandomFloorUp", "Smooth random floor up", CommandType.Geometry, static (geometry, _) => geometry.Randomize(SectorLayer.Floor, VerticalDirection.Up, false));
-        table.Add("SmoothRandomFloorDown", "Smooth random floor down", CommandType.Geometry, static (geometry, _) => geometry.Randomize(SectorLayer.Floor, VerticalDirection.Down, false));
-        table.Add("SmoothRandomCeilingUp", "Smooth random ceiling up", CommandType.Geometry, static (geometry, _) => geometry.Randomize(SectorLayer.Ceiling, VerticalDirection.Up, false));
-        table.Add("SmoothRandomCeilingDown", "Smooth random ceiling down", CommandType.Geometry, static (geometry, _) => geometry.Randomize(SectorLayer.Ceiling, VerticalDirection.Down, false));
-        table.Add("SharpRandomFloorUp", "Sharp random floor up", CommandType.Geometry, static (geometry, _) => geometry.Randomize(SectorLayer.Floor, VerticalDirection.Up, true));
-        table.Add("SharpRandomFloorDown", "Sharp random floor down", CommandType.Geometry, static (geometry, _) => geometry.Randomize(SectorLayer.Floor, VerticalDirection.Down, true));
-        table.Add("SharpRandomCeilingUp", "Sharp random ceiling up", CommandType.Geometry, static (geometry, _) => geometry.Randomize(SectorLayer.Ceiling, VerticalDirection.Up, true));
-        table.Add("SharpRandomCeilingDown", "Sharp random ceiling down", CommandType.Geometry, static (geometry, _) => geometry.Randomize(SectorLayer.Ceiling, VerticalDirection.Down, true));
-        table.Add("RealignFloorToStepHeight", "Re-align floor to step height", CommandType.Geometry, static (geometry, _) => geometry.Realign(SectorLayer.Floor));
-        table.Add("RealignCeilingToStepHeight", "Re-align ceiling to step height", CommandType.Geometry, static (geometry, _) => geometry.Realign(SectorLayer.Ceiling));
-        table.Add("ConvertFloorToQuads", "Convert floor to quads", CommandType.Geometry, static (geometry, _) => geometry.ConvertToQuads(SectorLayer.Floor));
-        table.Add("ConvertCeilingToQuads", "Convert ceiling to quads", CommandType.Geometry, static (geometry, _) => geometry.ConvertToQuads(SectorLayer.Ceiling));
-        table.Add("SmoothFloor", "Smooth floor", CommandType.Geometry, static (geometry, _) => geometry.Smooth(SectorLayer.Floor));
-        table.Add("SmoothCeiling", "Smooth ceiling", CommandType.Geometry, static (geometry, _) => geometry.Smooth(SectorLayer.Ceiling));
-        table.Add("AverageFloor", "Average floor", CommandType.Geometry, static (geometry, _) => geometry.Average(SectorLayer.Floor));
-        table.Add("AverageCeiling", "Average ceiling", CommandType.Geometry, static (geometry, _) => geometry.Average(SectorLayer.Ceiling));
+        table.Add("SmoothRandomFloorUp", "Smooth random floor up", CommandType.Geometry, static (geometry, args) => geometry.Randomize(SectorLayer.Floor, VerticalDirection.Up, false, args.Values.Step));
+        table.Add("SmoothRandomFloorDown", "Smooth random floor down", CommandType.Geometry, static (geometry, args) => geometry.Randomize(SectorLayer.Floor, VerticalDirection.Down, false, args.Values.Step));
+        table.Add("SmoothRandomCeilingUp", "Smooth random ceiling up", CommandType.Geometry, static (geometry, args) => geometry.Randomize(SectorLayer.Ceiling, VerticalDirection.Up, false, args.Values.Step));
+        table.Add("SmoothRandomCeilingDown", "Smooth random ceiling down", CommandType.Geometry, static (geometry, args) => geometry.Randomize(SectorLayer.Ceiling, VerticalDirection.Down, false, args.Values.Step));
+        table.Add("SharpRandomFloorUp", "Sharp random floor up", CommandType.Geometry, static (geometry, args) => geometry.Randomize(SectorLayer.Floor, VerticalDirection.Up, true, args.Values.Step));
+        table.Add("SharpRandomFloorDown", "Sharp random floor down", CommandType.Geometry, static (geometry, args) => geometry.Randomize(SectorLayer.Floor, VerticalDirection.Down, true, args.Values.Step));
+        table.Add("SharpRandomCeilingUp", "Sharp random ceiling up", CommandType.Geometry, static (geometry, args) => geometry.Randomize(SectorLayer.Ceiling, VerticalDirection.Up, true, args.Values.Step));
+        table.Add("SharpRandomCeilingDown", "Sharp random ceiling down", CommandType.Geometry, static (geometry, args) => geometry.Randomize(SectorLayer.Ceiling, VerticalDirection.Down, true, args.Values.Step));
+        table.Add("RealignFloorToStepHeight", "Re-align floor to step height", CommandType.Geometry, static (geometry, args) => geometry.Realign(SectorLayer.Floor, args.Values.Step));
+        table.Add("RealignCeilingToStepHeight", "Re-align ceiling to step height", CommandType.Geometry, static (geometry, args) => geometry.Realign(SectorLayer.Ceiling, args.Values.Step));
+        table.Add("ConvertFloorToQuads", "Convert floor to quads", CommandType.Geometry, static (geometry, args) => geometry.ConvertToQuads(SectorLayer.Floor, args.Values.Step));
+        table.Add("ConvertCeilingToQuads", "Convert ceiling to quads", CommandType.Geometry, static (geometry, args) => geometry.ConvertToQuads(SectorLayer.Ceiling, args.Values.Step));
+        table.Add("SmoothFloor", "Smooth floor", CommandType.Geometry, static (geometry, args) => geometry.Smooth(SectorLayer.Floor, args.Values.Step));
+        table.Add("SmoothCeiling", "Smooth ceiling", CommandType.Geometry, static (geometry, args) => geometry.Smooth(SectorLayer.Ceiling, args.Values.Step));
+        table.Add("AverageFloor", "Average floor", CommandType.Geometry, static (geometry, args) => geometry.Average(SectorLayer.Floor, args.Values.Step));
+        table.Add("AverageCeiling", "Average ceiling", CommandType.Geometry, static (geometry, args) => geometry.Average(SectorLayer.Ceiling, args.Values.Step));
         table.Add("FlipFloorSplit", "Flip floor split in selected area", CommandType.Geometry, static (geometry, _) => geometry.FlipSplit(SectorLayer.Floor));
         table.Add("FlipCeilingSplit", "Flip ceiling split in selected area", CommandType.Geometry, static (geometry, _) => geometry.FlipSplit(SectorLayer.Ceiling));
         table.Add("DetachFloorHalves", "Detach diagonal floor halves in selected area", CommandType.Geometry, static (geometry, _) => geometry.DetachHalves(SectorLayer.Floor));
@@ -136,13 +143,14 @@ internal sealed class GeometryInteractiveCommands(
     /// <param name="clicks">The number of clicks of the step height; negative lowers.</param>
     /// <param name="smooth">Whether to smooth the edges into the sectors around.</param>
     /// <param name="oppositeDiagonal">Whether to raise the opposite corner of a diagonal step. Of the objects only a ghost block with a diagonal of its own has one.</param>
-    public void Raise(SectorVerticalPart part, int clicks, bool smooth, bool oppositeDiagonal)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Raise(SectorVerticalPart part, int clicks, bool smooth, bool oppositeDiagonal)
     {
         int amount = document.IncrementReference * clicks;
 
         // A step height of zero (a hand-edited option) is a change of nothing: the command does nothing, and records no step.
         if (amount == 0)
-            return;
+            return CommandEnd.NotPossible(NoStepHeight);
 
         if (modes.HighlightedSplit != 0)
             part = GetHighlightedPart(part);
@@ -152,46 +160,57 @@ internal sealed class GeometryInteractiveCommands(
             SectorSelection selected = selection.Sectors;
 
             if (!arguments.TryGetRegion(selected, out SectorRegion region) || !TryAddHalves(room, selected, part, smooth, ref region))
-                return;
+                return CommandEnd.Cancelled;
 
-            CommandRefusedException.ReportOn(notifications, () => sectors.Raise(room, region, amount, part, smooth, oppositeDiagonal, selected.Arrow));
+            return CommandRefusedException.Run(notifications, () => sectors.Raise(room, region, amount, part, smooth, oppositeDiagonal, selected.Arrow));
         }
-        else if (selection.LastKind == LastSelectionType.SpatialObject
+
+        if (selection.LastKind == LastSelectionType.SpatialObject
             && (part == SectorVerticalPart.QA || part == SectorVerticalPart.WS)
             && !smooth)
         {
-            MoveSelectedObject(part, amount, oppositeDiagonal);
+            return MoveSelectedObject(part, amount, oppositeDiagonal);
         }
+
+        return NothingToRaise;
     }
 
     /// <summary>Moves the corners of the selected sectors up or down by random steps.</summary>
     /// <param name="layer">The surface.</param>
     /// <param name="direction">Up or down.</param>
     /// <param name="sharp">Whether every corner moves on its own.</param>
-    public void Randomize(SectorLayer layer, VerticalDirection direction, bool sharp)
-    {
-        RunWithStepHeight((selected, stepHeight) => sectors.Randomize(selected.Room, selected.Region, layer, direction, sharp, stepHeight));
-    }
+    /// <param name="step">The step height, or <see langword="null"/> for the one of the editor.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Randomize(SectorLayer layer, VerticalDirection direction, bool sharp, string? step = null)
+        => RunWithStepHeight(step, (selected, stepHeight) => sectors.Randomize(selected.Room, selected.Region, layer, direction, sharp, stepHeight));
 
     /// <summary>Moves the corners of the selected sectors to the nearest step height.</summary>
     /// <param name="layer">The surface.</param>
-    public void Realign(SectorLayer layer)
-        => RunWithStepHeight((selected, stepHeight) => sectors.Realign(selected.Room, selected.Region, layer, stepHeight));
+    /// <param name="step">The step height, or <see langword="null"/> for the one of the editor.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Realign(SectorLayer layer, string? step = null)
+        => RunWithStepHeight(step, (selected, stepHeight) => sectors.Realign(selected.Room, selected.Region, layer, stepHeight));
 
     /// <summary>Converts a surface of the selected sectors to quads.</summary>
     /// <param name="layer">The surface.</param>
-    public void ConvertToQuads(SectorLayer layer)
-        => RunWithStepHeight((selected, stepHeight) => sectors.ConvertToQuads(selected.Room, selected.Region, layer, stepHeight));
+    /// <param name="step">The step height, or <see langword="null"/> for the one of the editor.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd ConvertToQuads(SectorLayer layer, string? step = null)
+        => RunWithStepHeight(step, (selected, stepHeight) => sectors.ConvertToQuads(selected.Room, selected.Region, layer, stepHeight));
 
     /// <summary>Smooths a surface of the selected sectors.</summary>
     /// <param name="layer">The surface.</param>
-    public void Smooth(SectorLayer layer)
-        => RunWithStepHeight((selected, stepHeight) => sectors.Smooth(selected.Room, selected.Region, layer, stepHeight));
+    /// <param name="step">The step height, or <see langword="null"/> for the one of the editor.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Smooth(SectorLayer layer, string? step = null)
+        => RunWithStepHeight(step, (selected, stepHeight) => sectors.Smooth(selected.Room, selected.Region, layer, stepHeight));
 
     /// <summary>Gives the selected sectors the average height of their corners.</summary>
     /// <param name="layer">The surface.</param>
-    public void Average(SectorLayer layer)
-        => RunWithStepHeight((selected, stepHeight) => sectors.Average(selected.Room, selected.Region, layer, stepHeight));
+    /// <param name="step">The step height, or <see langword="null"/> for the one of the editor.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Average(SectorLayer layer, string? step = null)
+        => RunWithStepHeight(step, (selected, stepHeight) => sectors.Average(selected.Room, selected.Region, layer, stepHeight));
 
     /// <summary>Flips the split direction of a surface of the selected sectors.</summary>
     /// <param name="layer">The surface.</param>
@@ -229,35 +248,28 @@ internal sealed class GeometryInteractiveCommands(
 
     /// <summary>Flattens a surface of the selected sectors, or of the room without its border when no sectors are selected.</summary>
     /// <param name="layer">The surface.</param>
-    public void Flatten(SectorLayer layer)
-    {
-        if (GetRoomAndSectors() is not { } selected)
-            return;
-
-        CommandRefusedException.ReportOn(notifications, () => sectors.Flatten(selected.Room, selected.Region, layer));
-    }
+    /// <returns>How it ended.</returns>
+    public CommandEnd Flatten(SectorLayer layer)
+        => GetRoomAndSectors() is { } selected ? CommandRefusedException.Run(notifications, () => sectors.Flatten(selected.Room, selected.Region, layer)) : CommandEnd.Cancelled;
 
     /// <summary>Resets the geometry of the selected sectors, or of the room without its border when no sectors are selected.</summary>
-    public void Reset()
-    {
-        if (GetRoomAndSectors() is not { } selected)
-            return;
-
-        CommandRefusedException.ReportOn(notifications, () => sectors.Reset(selected.Room, selected.Region));
-    }
+    /// <returns>How it ended.</returns>
+    public CommandEnd Reset()
+        => GetRoomAndSectors() is { } selected ? CommandRefusedException.Run(notifications, () => sectors.Reset(selected.Room, selected.Region)) : CommandEnd.Cancelled;
 
     /// <summary>
     /// Adds a portal over the selected sectors. The only step that the core cannot take is the choice of the destination when more than one room can be connected: this command asks then,
     /// and runs the core with the chosen room as the destination, so the refusals and the toasts are the ones of the core.
     /// </summary>
     /// <param name="choosePortalDestination">Asks which of several rooms the portal leads to and returns the room, or <see langword="null"/> when the user cancels; a test gives an answer.</param>
-    internal void AddPortal(Func<IEnumerable<Room>, Room?> choosePortalDestination)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    internal bool AddPortal(Func<IEnumerable<Room>, Room?> choosePortalDestination)
     {
         if (!InteractiveChecks.AreSectorsSelected(selection, notifications) || selection.Room is not { } room)
-            return;
+            return false;
 
         if (!RectangularRegion.TryRequire(notifications, selection.Sectors.Region, "Adding a portal", out RectangleInt2 area))
-            return;
+            return false;
 
         try
         {
@@ -273,32 +285,32 @@ internal sealed class GeometryInteractiveCommands(
                     destination = choosePortalDestination(candidates.Select(candidate => candidate.Item2));
 
                     if (destination is null)
-                        return;
+                        return false;
                 }
             }
 
-            CommandRefusedException.ReportOn(notifications, () => sectors.AddPortal(room, area, destination));
+            return !CommandRefusedException.ReportOn(notifications, () => sectors.AddPortal(room, area, destination));
         }
         catch (Exception exception)
         {
             s_logger.Error(exception, "Unable to create portal");
             notifications.NotifyOrClear("Unable to create portal. \nException: " + exception.Message, PopupType.Error);
+
+            return false;
         }
     }
 
-    // Runs a core on the selection with the step height of the editor.
-    private void RunWithStepHeight(Action<SelectedSectors, int> core)
+    // Runs a core on the selection with a step height, or with the one of the editor.
+    private CommandEnd RunWithStepHeight(string? step, Action<SelectedSectors, int> core)
     {
+        // The message of the reader says why.
         if (arguments.Read() is not { } selected)
-            return;
+            return CommandEnd.Cancelled;
 
         // A step height of zero or less (a hand-edited option) is a change of nothing, as for the raise: the command does nothing.
-        int stepHeight = document.IncrementReference;
+        int stepHeight = step is null ? document.IncrementReference : int.Parse(step, CultureInfo.InvariantCulture);
 
-        if (stepHeight <= 0)
-            return;
-
-        CommandRefusedException.ReportOn(notifications, () => core(selected, stepHeight));
+        return stepHeight <= 0 ? CommandEnd.NotPossible(NoStepHeight) : CommandRefusedException.Run(notifications, () => core(selected, stepHeight));
     }
 
     // The selected room with the selected sectors, or with all but its border when none are selected; nothing when a selection is not valid.
@@ -326,7 +338,7 @@ internal sealed class GeometryInteractiveCommands(
 
         if (halves.Length > SectorSelectionArguments.MaxCells)
         {
-            notifications.NotifyOrClear($"The selection holds {halves.Length} diagonal halves, and a raise takes at most {SectorSelectionArguments.MaxCells}. Widen the halves to whole sectors, or raise them in parts.", PopupType.Info);
+            notifications.Refuse($"The selection holds {halves.Length} diagonal halves, and a raise takes at most {SectorSelectionArguments.MaxCells}. Widen the halves to whole sectors, or raise them in parts.", PopupType.Info);
             return false;
         }
 
@@ -347,13 +359,16 @@ internal sealed class GeometryInteractiveCommands(
         return part;
     }
 
-    private void MoveSelectedObject(SectorVerticalPart part, int amount, bool oppositeDiagonal)
+    private CommandEnd MoveSelectedObject(SectorVerticalPart part, int amount, bool oppositeDiagonal)
     {
         if (selection.Object is PositionBasedObjectInstance instance && part == SectorVerticalPart.QA && !oppositeDiagonal)
         {
             transforms.MoveBy(instance, new Vector3(0, amount, 0));
+
+            return CommandEnd.Done;
         }
-        else if (selection.Object is GhostBlockInstance)
+
+        if (selection.Object is GhostBlockInstance)
         {
             // No group holds ghost blocks, so several of them are selected beside each other.
             bool floor = part == SectorVerticalPart.QA;
@@ -361,7 +376,7 @@ internal sealed class GeometryInteractiveCommands(
                 .Where(ghostBlock => ghostBlock.Editable && (!oppositeDiagonal || ghostBlock.HasActingDiagonal(floor)))];
 
             if (ghostBlocks.Length == 0)
-                return;
+                return NothingToRaise;
 
             history.Push([.. ghostBlocks.Select(ghostBlock => new TransformGhostBlockUndoInstance(history, ghostBlock))]);
 
@@ -370,6 +385,10 @@ internal sealed class GeometryInteractiveCommands(
 
             foreach (Room changed in ghostBlocks.Select(static ghostBlock => ghostBlock.Room).Distinct())
                 document.AnnounceRoomSectorPropertiesChange(changed);
+
+            return CommandEnd.Done;
         }
+
+        return NothingToRaise;
     }
 }

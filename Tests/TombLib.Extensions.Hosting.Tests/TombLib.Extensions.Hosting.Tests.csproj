@@ -5,7 +5,14 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../TombLib/TombLib.Extensions.Hosting/TombLib.Extensions.Hosting.csproj" />
+    <ProjectReference Include="../../TombEditor.Extensions/TombEditor.Extensions.csproj" />
+    <ProjectReference Include="../../WadTool.Extensions/WadTool.Extensions.csproj" />
+    <ProjectReference Include="../../SoundTool.Extensions/SoundTool.Extensions.csproj" />
+    <ProjectReference Include="../../TombIDE/TombIDE.Extensions/TombIDE.Extensions.csproj" />
+    <Compile Include="../Shared/Characterization/Golden.cs" Link="Shared/Golden.cs" />
     <Compile Include="../Shared/ExtensionFolder.cs" Link="Shared/ExtensionFolder.cs" />
+    <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
+    <Compile Include="../WadTool.Core.Tests/Infrastructure/QueueingDispatcher.cs" Link="Shared/QueueingDispatcher.cs" />
   </ItemGroup>
   <!-- The extensions of the tests are compiled while the tests run. -->
   <ItemGroup>

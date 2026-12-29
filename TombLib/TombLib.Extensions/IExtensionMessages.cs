@@ -2,6 +2,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// Tells the user something in passing, as a short message that goes away by itself.
+/// Only the program implements it, and a later version can add members.
 /// </summary>
 public interface IExtensionMessages
 {
@@ -14,7 +15,7 @@ public interface IExtensionMessages
 }
 
 /// <summary>
-/// The kind of a message to the user.
+/// The kind of a message to the user. A later version can add some.
 /// </summary>
 public enum MessageKind
 {

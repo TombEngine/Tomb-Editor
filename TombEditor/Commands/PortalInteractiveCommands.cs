@@ -34,6 +34,6 @@ internal sealed class PortalInteractiveCommands(LevelSession session, ISelection
         if (selection.Object is PortalInstance portal)
             change(portal);
         else
-            notifications.NotifyOrClear("No portal selected.", PopupType.Error);
+            notifications.Refuse("No portal selected.", PopupType.Error);
     }
 }

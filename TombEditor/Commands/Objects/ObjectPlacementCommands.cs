@@ -42,13 +42,14 @@ internal sealed class ObjectPlacementCommands(
     /// </summary>
     /// <param name="usesBookmark">Whether the command is the one for the bookmarked object.</param>
     /// <param name="askForTrigger">Lets the user edit the trigger over the sectors for an object, or for none, and places it.</param>
-    public void AddTrigger(bool usesBookmark, Action<RectangleInt2, ObjectInstance?> askForTrigger)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool AddTrigger(bool usesBookmark, Func<RectangleInt2, ObjectInstance?, bool> askForTrigger)
     {
         if (!InteractiveChecks.AreSectorsSelected(selection, notifications) || !RectangularRegion.TryRequire(notifications, selection.Sectors.Region, "Adding a trigger", out RectangleInt2 area))
-            return;
+            return false;
 
         usesBookmark |= KeyboardState.ModifierKeys.HasFlag(Keys.Shift) || selection.Object is not PositionBasedObjectInstance;
-        askForTrigger(area, usesBookmark ? picks.Bookmark : selection.Object);
+        return askForTrigger(area, usesBookmark ? picks.Bookmark : selection.Object);
     }
 
     /// <summary>Starts the placement mode for a kind of object.</summary>

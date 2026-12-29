@@ -1,4 +1,6 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System.Threading;
+using System.Threading.Tasks;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
@@ -17,12 +19,10 @@ namespace WadTool.ExtensionHosting;
 public sealed class OwnWadData(ExtensionManifest extension, IWadWorkspace workspace, IUiDispatcher? dispatcher = null) : IOwnWadData
 {
     /// <inheritdoc />
-    public ExtensionData? Read(WadPlace place)
+    public Task<ExtensionData?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default)
     {
-        ExtensionData? data = null;
+        WadArea area = WadPlaces.GetArea(place);
 
-        dispatcher.RunOnUiThread(() => data = workspace.Get(WadPlaces.GetArea(place)) is { } session ? OwnData.Get(session.Wad.ExtensionParts, extension) : null);
-
-        return data;
+        return dispatcher.RunOnUiThreadAsync(() => workspace.Get(area) is { } session ? OwnData.Get(session.Wad.ExtensionParts, extension) : null, cancellationToken);
     }
 }

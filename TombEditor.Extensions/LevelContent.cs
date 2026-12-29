@@ -22,6 +22,12 @@ public sealed record LevelContent
     /// <summary>Gets the rooms, in the order of their numbers.</summary>
     public required IReadOnlyList<LevelRoom> Rooms { get; init; }
 
+    /// <summary>
+    /// Gets the rooms in the order in which a build writes them now. The place of a room in this list, counted from 0, is the number that the room has in the compiled level, in the game and in its logs. It differs from
+    /// <see cref="LevelRoom.Number"/> as soon as a number before it is free, or when the build puts the rooms with portals in floors and ceilings first.
+    /// </summary>
+    public IReadOnlyList<RoomId> CompiledRooms { get; init; } = [];
+
     /// <summary>Gets the objects of all rooms, triggers and portals among them.</summary>
     public required IReadOnlyList<LevelObject> Objects { get; init; }
 
