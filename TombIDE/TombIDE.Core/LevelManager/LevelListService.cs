@@ -97,7 +97,7 @@ public sealed class LevelListService : ILevelList
 				throw new LevelOperationException(LevelProblem.FolderShared, other, "The level " + other + " is in the folder " + level.Directory + " too, so the folder is not deleted.");
 
 			case { Folder: LevelFolderFate.Link }:
-				throw new LevelOperationException(LevelProblem.FolderIsLink, level.Directory, "The folder " + level.Directory + " is a link, so it is not deleted.");
+				throw new LevelOperationException(LevelProblem.FolderIsLink, level.Directory, "The folder " + level.Directory + " is a link or is in one, so it is not deleted.");
 		}
 
 		bool recycled = false;

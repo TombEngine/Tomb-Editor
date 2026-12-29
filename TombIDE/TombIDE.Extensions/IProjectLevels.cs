@@ -71,7 +71,7 @@ public interface IProjectLevels
 
 	/// <summary>
 	/// Deletes a level after TombIDE has asked the user, each time and with the same question as in the Level Manager. The folder goes into the recycle bin. A level outside of
-	/// <see cref="GameProject.LevelsFolder"/> only leaves the list, and its files stay. So does one whose folder is a link or has another level of the list in it, which <see cref="LevelOutcome.Warnings"/> says.
+	/// <see cref="GameProject.LevelsFolder"/> only leaves the list, and its files stay. So does one whose folder is a link, is in one, or has another level of the list in it, which <see cref="LevelOutcome.Warnings"/> says.
 	/// Such a level comes back to the list when the user refreshes it or opens the project again, as long as its folder is right in the levels folder.
 	/// What the scripts have about the level stays too.
 	/// </summary>

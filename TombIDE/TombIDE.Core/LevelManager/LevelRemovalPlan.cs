@@ -35,12 +35,29 @@ public sealed record LevelRemovalPlan(LevelFolderFate Folder, string? OtherLevel
 		if (!Directory.Exists(level.Directory))
 			return new LevelRemovalPlan(LevelFolderFate.Missing);
 
-		if (IsLink(level.Directory))
+		if (IsBehindLink(project, level.Directory))
 			return new LevelRemovalPlan(LevelFolderFate.Link) { ComesBack = IsFoundAgain(project, level) };
 
 		return FindOtherLevel(project, level) is { } other
 			? new LevelRemovalPlan(LevelFolderFate.Shared, other) { ComesBack = IsFoundAgain(project, level) }
 			: new LevelRemovalPlan(LevelFolderFate.Recycled);
+	}
+
+	/// <summary>
+	/// Tells whether a folder below the levels folder is a link, or is in one: its files are then in another place. A link on the way to the levels folder does not count, because the user chose that folder.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="folder">The folder, which is there and is below the levels folder.</param>
+	/// <returns><see langword="true"/> when the path goes through a link, or when that cannot be told.</returns>
+	internal static bool IsBehindLink(Project project, string folder)
+	{
+		for (string? current = folder; current is not null && !FolderPaths.IsSame(current, project.LevelsDirectory); current = Path.GetDirectoryName(current))
+		{
+			if (IsLink(current))
+				return true;
+		}
+
+		return false;
 	}
 
 	// What the scan of the levels folder makes a level of: a folder right in it that has level files and that no level is listed with.
@@ -109,7 +126,7 @@ public enum LevelFolderFate
 	/// <summary>The folder is not there.</summary>
 	Missing,
 
-	/// <summary>The folder is a link to another folder (a junction or a symbolic link), so the link and what it leads to stay.</summary>
+	/// <summary>The folder is a link to another folder (a junction or a symbolic link), or is in one, so the link and what it leads to stay.</summary>
 	Link,
 
 	/// <summary>Another level of the project is in the folder too, so it stays.</summary>

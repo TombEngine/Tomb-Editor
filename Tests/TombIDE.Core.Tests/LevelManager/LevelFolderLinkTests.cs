@@ -88,6 +88,59 @@ public class LevelFolderLinkTests
 	}
 
 	[TestMethod]
+	[DataRow("Levels/Linked/Deep")]
+	[DataRow("Levels/linked/Deep/Below")]
+	public async Task AFolderBelowALinkStaysWhenItsLevelIsDeleted(string folder)
+	{
+		if (!OperatingSystem.IsWindows())
+			folder = folder.Replace("linked", "Linked", StringComparison.Ordinal);
+
+		WriteLevel(Path.Combine(_elsewhere, "Deep", "Below"), "Deep");
+		_project = _project.WithDocument(_project.Document with { Levels = [new LevelEntry("Deep", folder, null)] });
+		await new ProjectFileWriter().WriteAsync(_project.FilePath, _project.Document);
+
+		ProjectLevel level = Find(_project, "Deep");
+		var list = new LevelListService(_recycler);
+		string[] before = Scenarios.Contents(_elsewhere);
+
+		Assert.AreEqual(new LevelRemovalPlan(LevelFolderFate.Link), LevelRemovalPlan.For(_project, level));
+		Assert.AreEqual(LevelProblem.FolderIsLink, (await Assert.ThrowsExceptionAsync<LevelOperationException>(() => list.RemoveAsync(_project, level, deleteFiles: true))).Problem);
+
+		LevelRemovalResult result = await list.RemoveAsync(_project, level, deleteFiles: false);
+
+		Assert.AreEqual(0, result.Project.ListLevels().Count);
+		Assert.AreEqual(0, _recycler.Recycled);
+		CollectionAssert.AreEqual(before, Scenarios.Contents(_elsewhere));
+	}
+
+	[TestMethod]
+	public async Task ALinkOnTheWayToTheLevelsFolderIsNoReasonToKeepALevel()
+	{
+		string way = Path.Combine(_parent, "Way");
+
+		Assert.IsTrue(Junctions.TryCreate(way, Path.Combine(_parent, "Project", "Levels")));
+
+		try
+		{
+			// The levels folder that the user chose is a link itself.
+			_project = _project.WithDocument(_project.Document with { LevelsFolder = "../Way", Levels = [new LevelEntry("Garden", "../Way/Garden", null)] });
+			await new ProjectFileWriter().WriteAsync(_project.FilePath, _project.Document);
+
+			ProjectLevel level = Find(_project, "Garden");
+
+			Assert.AreEqual(new LevelRemovalPlan(LevelFolderFate.Recycled), LevelRemovalPlan.For(_project, level));
+
+			_ = await new LevelListService(_recycler).RemoveAsync(_project, level, deleteFiles: true);
+
+			Assert.IsFalse(Directory.Exists(PathOf("Garden")));
+		}
+		finally
+		{
+			Junctions.Delete(way);
+		}
+	}
+
+	[TestMethod]
 	public async Task ALevelBehindALinkComesBackWithTheNextScan_AndItsFilesStayAsTheyAre()
 	{
 		ProjectLevel level = Find(_project, "Linked");

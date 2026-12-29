@@ -88,7 +88,7 @@ public enum LevelProblem
 	/// <summary>Another level of the project is in the folder of the level too; <see cref="LevelOperationException.Detail"/> is its name.</summary>
 	FolderShared,
 
-	/// <summary>The folder of the level is a link to another folder, so it is not deleted.</summary>
+	/// <summary>The folder of the level is a link to another folder, or is in one, so it is not deleted.</summary>
 	FolderIsLink,
 
 	/// <summary>The <c>.prj2</c> file is not in the folder of the level.</summary>
