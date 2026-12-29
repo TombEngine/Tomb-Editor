@@ -73,7 +73,7 @@ public sealed record DoorReach(
     int? OpenedAt,
     PlayProblem Problem,
     QuestItem? Takes,
-    string? ScriptedIn = null,
+    FindingText? ScriptedIn = null,
     bool IsAssumed = false,
     IReadOnlyList<OpenerReach>? Mentions = null);
 

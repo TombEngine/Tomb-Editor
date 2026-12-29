@@ -27,14 +27,14 @@ namespace TombLib.LevelData.Analysis.Checks;
 public sealed class UntexturedCheck : ILevelCheck
 {
     private static readonly FindingFormat s_nothing = new("Untextured.Nothing", "No face of the room has a texture ({0} faces), so the game draws nothing there.");
-    private static readonly FindingFormat s_notYet = new("Untextured.NotYet", "No face of the room is textured yet ({0} faces); {1} of them show the white placeholder {2}.");
+    private static readonly FindingFormat s_notYet = new("Untextured.NotYet", "No face of the room is textured yet ({0} faces); {1} of them show the white placeholder {2}.") { Kind = "Untextured.Nothing" };
     private static readonly FindingFormat s_textureRoom = new("Untextured.TextureRoom", "Texture the floors, the ceilings and the walls of the room.");
     private static readonly FindingFormat s_face = new("Untextured.Face", "The {2} of sector ({0}, {1}) has no texture, so the game draws nothing there.");
-    private static readonly FindingFormat s_faces = new("Untextured.Faces", "{3} faces of sector ({0}, {1}) have no texture, so the game draws nothing there: {2}.");
-    private static readonly FindingFormat s_roomFaces = new("Untextured.RoomFaces", "{0} faces of the room have no texture, so the game draws nothing there.");
+    private static readonly FindingFormat s_faces = new("Untextured.Faces", "{3} faces of sector ({0}, {1}) have no texture, so the game draws nothing there: {2}.") { Kind = "Untextured.Face" };
+    private static readonly FindingFormat s_roomFaces = new("Untextured.RoomFaces", "{0} faces of the room have no texture, so the game draws nothing there.") { Kind = "Untextured.Face" };
     private static readonly FindingFormat s_blankFace = new("Untextured.BlankFace", "The {2} of sector ({0}, {1}) still has the white placeholder {4} that a new face gets.");
-    private static readonly FindingFormat s_blankFaces = new("Untextured.BlankFaces", "{3} faces of sector ({0}, {1}) still have the white placeholder {4} that a new face gets: {2}.");
-    private static readonly FindingFormat s_blankRoomFaces = new("Untextured.BlankRoomFaces", "{0} faces of the room still have the white placeholder {1} that a new face gets.");
+    private static readonly FindingFormat s_blankFaces = new("Untextured.BlankFaces", "{3} faces of sector ({0}, {1}) still have the white placeholder {4} that a new face gets: {2}.") { Kind = "Untextured.BlankFace" };
+    private static readonly FindingFormat s_blankRoomFaces = new("Untextured.BlankRoomFaces", "{0} faces of the room still have the white placeholder {1} that a new face gets.") { Kind = "Untextured.BlankFace" };
     private static readonly FindingFormat s_textureFace = new("Untextured.TextureFace", "Give each face a texture, or make it invisible if nothing should be seen there.");
     private static readonly FindingFormat s_default = new("Untextured.DefaultTexture", "{0} faces have the default texture of the level in rooms that mostly have other textures. A new face gets it by itself, so nobody may have chosen it there: {1}.");
     private static readonly FindingFormat s_roomWithCount = new("Untextured.RoomWithCount", "{0} ({1})");

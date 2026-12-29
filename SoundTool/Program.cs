@@ -15,6 +15,7 @@ using System.IO;
 using System.Text;
 using System.Threading;
 using System.Windows;
+using TombLib.Extensions.Hosting;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
@@ -44,7 +45,8 @@ internal static class Program
         var (archive, referenceLevel) = ParseArguments(args);
         bool ownsMutex = SingleInstanceManagement.TryOwn(mutex, TimeSpan.Zero);
 
-        if (!configuration.Current.AllowMultipleInstances && !ownsMutex)
+        // The program that runs already cannot take an extension in, so one of the command line gets a window of its own.
+        if (!configuration.Current.AllowMultipleInstances && !ownsMutex && ExtensionArguments.Parse(args).Folders.Count == 0)
         {
             bool answered = SingleInstanceManagement.TryHandOver(mutex, () => HandOver(archive), TimeSpan.FromSeconds(10), out ownsMutex);
 

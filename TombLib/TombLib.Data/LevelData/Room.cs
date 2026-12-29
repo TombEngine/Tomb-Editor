@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
@@ -158,6 +159,9 @@ namespace TombLib.LevelData
         public Room AlternateBaseRoom { get; set; }
         public Room AlternateRoom { get; set; }
         public short AlternateGroup { get; set; } = -1;
+
+        /// <summary>Gets or sets the messages of the level checks that are ignored in this room, with the note of each (<see cref="Analysis.Checks.IgnoredFindings"/>).</summary>
+        public ImmutableSortedDictionary<string, string> IgnoredFindings { get; set; } = Analysis.Checks.IgnoredFindings.None;
 
         // Internal data structures
         /// <summary>

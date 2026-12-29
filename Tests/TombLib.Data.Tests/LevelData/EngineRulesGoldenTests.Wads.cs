@@ -148,11 +148,11 @@ public partial class EngineRulesGoldenTests
             room.Add(new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = new Vector3(1.5f * Level.SectorSizeUnit, 0.0f, 2.5f * Level.SectorSizeUnit) });
             return PlayabilityAnalysis.Run(room.Room.Level).Reached.ContainsKey(new RoomCell(room.Room, 7, 2));
         });
-        table.Ask("message when no trigger finishes the level", static game => PlayabilityText.NoFinish(game).Message);
+        table.Ask("message when no trigger finishes the level", static game => PlayabilityText.NoFinish(game).Message.ToString());
         table.Ask("message about a door that no trigger names",
-            static game => PlayabilityText.Of(new DoorReach(MoveableOf(3), PlayRole.Door, false, [], null, PlayProblem.NoTrigger, null), game)?.Message);
+            static game => PlayabilityText.Of(new DoorReach(MoveableOf(3), PlayRole.Door, false, [], null, PlayProblem.NoTrigger, null), game)?.Message.ToString());
         table.Ask("message about a hole that no trigger names",
-            static game => PlayabilityText.Of(new LockReach(MoveableOf(3), PlayRole.KeyHole, null, [], null, PlayProblem.NoTrigger, []), game)?.Message);
+            static game => PlayabilityText.Of(new LockReach(MoveableOf(3), PlayRole.KeyHole, null, [], null, PlayProblem.NoTrigger, []), game)?.Message.ToString());
     }
 
     private static void AskAboutLimits(EngineTable table)

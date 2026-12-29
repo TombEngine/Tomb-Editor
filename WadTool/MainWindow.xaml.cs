@@ -75,6 +75,7 @@ public partial class MainWindow : Window, IWadToolWindow
         HostCommandTitles titles,
         ShortcutTexts shortcuts,
         ExtensionsMenu extensions,
+        ExtensionStatusBar statusItems,
         IPreviewPanelFactory previewFactory)
     {
         _workspace = workspace;
@@ -95,6 +96,7 @@ public partial class MainWindow : Window, IWadToolWindow
         _viewModel = new MainWindowViewModel();
         DataContext = _viewModel;
         extensions.Fill(extensionsMenu, id => commands[id]);
+        statusItems.Attach(statusBar, extensionItems, id => commands[id]);
 
         // Only show debug menu when a debugger is attached.
         debugMenu.Visibility = Debugger.IsAttached ? Visibility.Visible : Visibility.Collapsed;

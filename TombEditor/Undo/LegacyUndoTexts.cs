@@ -21,6 +21,7 @@ public sealed class LegacyUndoTexts
         ["StepRooms"] = "Change rooms",
         ["StepObjects"] = "Change objects",
         ["StepSettings"] = "Change level settings",
+        ["StepIgnored"] = "Change ignored messages",
         ["UndoIgnored"] = "Level state changed. Undo action ignored.",
         ["RedoIgnored"] = "Level state changed. Redo action ignored.",
         ["Blocked"] = "Undo and redo are unavailable right now.",
@@ -87,6 +88,7 @@ public sealed class LegacyUndoTexts
             AddSectorBasedObjectUndoInstance or AddRemoveObjectUndoInstance or TransformObjectUndoInstance or ChangeObjectPropertyUndoInstance
                 or AddRemoveGhostBlockUndoInstance or TransformGhostBlockUndoInstance or ObjectsDeletionUndoInstance or ObjectStateUndoInstance or EditorUndoRedoBatch => "StepObjects",
             LevelSettingsUndoInstance or PaletteUndoInstance or EventSetsUndoInstance or LuaNamesUndoInstance => "StepSettings",
+            IgnoredFindingsUndoInstance => "StepIgnored",
             _ => "StepEdit"
         });
     }

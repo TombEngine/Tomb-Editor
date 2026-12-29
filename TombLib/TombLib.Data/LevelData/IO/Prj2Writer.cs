@@ -414,6 +414,7 @@ namespace TombLib.LevelData.IO
                         }
                 }
                 Prj2MovementProfileChunk.Write(chunkIO, settings.MovementProfile);
+                Prj2IgnoredFindingsChunk.Write(chunkIO, settings.IgnoredFindings);
 
                 // Editors that do not know these two open the level without the right to save it, so a level without a choice stays without them.
                 if (settings.LaraCanCrawl is { } crawls)
@@ -556,6 +557,7 @@ namespace TombLib.LevelData.IO
                                 chunkIO.WriteChunkInt(Prj2Chunks.AlternateRoom, rooms[room.AlternateRoom]);
                                 chunkIO.WriteChunkEnd();
                             }
+                        Prj2IgnoredFindingsChunk.Write(chunkIO, room.IgnoredFindings);
 
                         // Write room objects
                         WriteObjects(chunkIO, room.AnyObjects, rooms, levelSettingIds, objectInstanceLookup, level);
