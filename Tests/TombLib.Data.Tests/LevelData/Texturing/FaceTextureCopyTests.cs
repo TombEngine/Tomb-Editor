@@ -332,17 +332,121 @@ public sealed class FaceTextureCopyTests
             && outlines.Exists(static outline => outline.Tip > outline.Bottom && outline.Tip < outline.Top));
     }
 
+    // Half of a tile on a wall whose tip is anywhere, and a mirrored part of a tile: the square gets the whole tile.
+    [TestMethod]
+    [DataRow(SectorFace.Wall_PositiveX_QA)]
+    [DataRow(SectorFace.Wall_PositiveX_WS)]
+    public void AnyPartOfATileOnATriangularWall_GivesTheSquareTheTile(SectorFace face)
+    {
+        foreach ((int, int) outline in ((int, int)[])[(2, 0), (0, 2)])
+        {
+            foreach (int behind in (int[])[0, 1, 2])
+            {
+                (Room source, Room target) = CreateRooms(room => ShapeWall(room, face, outline, behind), room => ShapeWall(room, face, (2, 2)));
+                Assert.AreEqual(FaceShape.Triangle, source.GetFaceShape(s_place.X, s_place.Y, face));
+
+                foreach (TextureArea tile in GetTiles())
+                {
+                    TextureArea half = tile;
+                    half.TexCoord3 = half.TexCoord2;
+
+                    foreach (TextureArea laid in GetTurnsOfTriangle(half).Concat(GetTurnsOfTriangle(FitTo(source, face, tile))))
+                    {
+                        Set(source, face, laid);
+                        CopyAll(source, target);
+
+                        TextureArea shown = target.Sectors[3, 3].GetFaceTexture(face);
+                        string message = $"{outline} with the tip at {behind}";
+                        AssertInTile(tile, shown, message);
+                        Assert.AreEqual(4, shown.TexCoords.Select(static point => (MathF.Round(point.X, 1), MathF.Round(point.Y, 1))).Distinct().Count(), message);
+                        Assert.AreEqual(Math.Abs(tile.QuadArea), Math.Abs(shown.QuadArea), 0.1f, message);
+                    }
+                }
+            }
+        }
+    }
+
+    // Half of a slanted picture does not hold the corner that a square needs besides.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TheHalvesOfASlantedPicture_ShowItOnEachShape(bool isFloor)
+    {
+        foreach (TextureArea picture in GetSlantedPictures().SelectMany(GetTurns))
+        {
+            foreach (Action<RoomBuilder> shapeSource in GetShapes(isFloor).Skip(1))
+            {
+                foreach (Action<RoomBuilder> shapeTarget in GetShapes(isFloor))
+                {
+                    (Room source, Room target) = CreateRooms(shapeSource, shapeTarget);
+                    LayPicture(source, isFloor, picture);
+
+                    Assert.AreEqual(0, CopyAll(source, target).NotDrawn);
+
+                    foreach (RoomFace face in SurfacesOf(target, isFloor).ToArray())
+                        AssertSameCoordinates(FitTo(target, face.SectorFace().Face, picture), target.Sectors[3, 3].GetFaceTexture(face.SectorFace().Face), face.Shape, picture.ToString()!);
+                }
+            }
+        }
+    }
+
     // No turn of these three points continues inside their rectangle.
     [TestMethod]
-    public void ATriangleThatFitsInNoTurn_KeepsItsArea()
+    [DataRow(100, 100, 130, 164, 100, 100, 134, 56, DisplayName = "The picture goes on around the triangle")]
+    [DataRow(0, 0, 0, 64, 0, 0, 64, 0, DisplayName = "The picture ends beside the triangle")]
+    public void ATriangleThatFitsInNoTurn_IsNotPinchedOnASquareAndStaysOnATriangle(int x, int y, float leftBottomX, float leftBottomY, float leftTopX, float leftTopY, float rightTopX, float rightTopY)
     {
-        (Room source, Room target) = CreateRooms(static room => room.FloorCorners(s_place.X, s_place.Y, 0, 2 * Click, 0, 0), static room => room.FloorCorners(s_place.X, s_place.Y, 0, 0, 2 * Click, 0));
-        var triangle = new TextureArea { Texture = s_sized, TexCoord0 = new Vector2(0, 0), TexCoord1 = new Vector2(64, 20), TexCoord2 = new Vector2(30, 64), TexCoord3 = new Vector2(30, 64) };
-        Set(source, SectorFace.Wall_PositiveX_QA, triangle);
+        const SectorFace face = SectorFace.Wall_PositiveX_QA;
+        Vector2 start = new(x, y);
+        var triangle = new TextureArea { Texture = s_sized, TexCoord0 = start, TexCoord1 = start + new Vector2(64, 20), TexCoord2 = start + new Vector2(30, 64), TexCoord3 = start + new Vector2(30, 64) };
 
-        CopyAll(source, target);
+        (Room source, Room onTriangle) = CreateRooms(static room => ShapeWall(room, face, (0, 2)), static room => ShapeWall(room, face, (2, 0)));
+        Set(source, face, triangle);
+        CopyAll(source, onTriangle);
+        Assert.AreEqual(triangle, onTriangle.Sectors[3, 3].GetFaceTexture(face));
 
-        Assert.AreEqual(triangle, target.Sectors[3, 3].GetFaceTexture(SectorFace.Wall_PositiveX_QA));
+        (source, Room onSquare) = CreateRooms(static room => ShapeWall(room, face, (0, 2)), static room => ShapeWall(room, face, (2, 2)));
+        Set(source, face, triangle);
+        CopyAll(source, onSquare);
+        TextureArea shown = onSquare.Sectors[3, 3].GetFaceTexture(face);
+
+        CollectionAssert.AreEqual(new Vector2[] { new(leftBottomX, leftBottomY), new(leftTopX, leftTopY), new(rightTopX, rightTopY) }, shown.TexCoords[..3], string.Join(' ', shown.TexCoords));
+    }
+
+    // The rounding of the coordinates grows on a thin, steep triangle far down on a tall page.
+    [TestMethod]
+    public void ASteepTriangleOnATallPage_ShowsWhatAFillShows()
+    {
+        var page = new SizedTexture(512, 8192);
+
+        foreach (int slope in (int[])[1, 7])
+        {
+            (Room source, Room target) = CreateRooms(room => Shape(room, slope), static room => room.FloorCorners(s_place.X, s_place.Y, 0, 2 * Click, 2 * Click, 0));
+            Assert.AreEqual(FaceShape.Triangle, source.GetFaceShape(s_place.X, s_place.Y, SectorFace.Wall_PositiveX_QA));
+
+            foreach (float size in (float[])[63, 64, 128, 256])
+            {
+                var tile = new TextureArea
+                {
+                    Texture = page, TexCoord0 = new Vector2(64.5f, 8192), TexCoord1 = new Vector2(64.5f, 8192 - size), TexCoord2 = new Vector2(64.5f + size, 8192 - size), TexCoord3 = new Vector2(64.5f + size, 8192)
+                };
+
+                foreach (TextureArea picture in GetTurns(tile))
+                {
+                    Set(source, SectorFace.Wall_PositiveX_QA, FitTo(source, SectorFace.Wall_PositiveX_QA, picture));
+                    CopyAll(source, target);
+
+                    TextureArea shown = target.Sectors[3, 3].GetFaceTexture(SectorFace.Wall_PositiveX_QA);
+                    Assert.IsTrue(picture.TexCoords.Zip(shown.TexCoords).All(static pair => Vector2.Distance(pair.First, pair.Second) < 0.1f), string.Join(' ', shown.TexCoords));
+                }
+            }
+        }
+
+        static void Shape(RoomBuilder room, int slope)
+        {
+            room.FloorCorners(s_place.X, s_place.Y, 0, slope * Click + 32, 0, 0);
+            room.FloorCorners(s_place.X + 1, s_place.Y, slope * Click, 0, 0, 0);
+        }
     }
 
     [TestMethod]
@@ -456,13 +560,32 @@ public sealed class FaceTextureCopyTests
         }
     }
 
-    private static void ShapeWall(RoomBuilder room, SectorFace face, (int First, int Second) heights)
+    // The height behind moves the lower or upper end of the wall where the other height is zero, so that a triangle has its tip there.
+    private static void ShapeWall(RoomBuilder room, SectorFace face, (int First, int Second) heights, int behind = 0)
     {
+        (int first, int second) = (heights.First == 0 ? behind : heights.First, heights.Second == 0 ? behind : heights.Second);
+        (int firstBehind, int secondBehind) = (heights.First == 0 ? behind : 0, heights.Second == 0 ? behind : 0);
+        int x = s_place.X;
+        int z = s_place.Y;
+
         if (face == SectorFace.Wall_PositiveX_QA)
-            room.FloorCorners(s_place.X, s_place.Y, 0, heights.First * Click, heights.Second * Click, 0);
+        {
+            room.FloorCorners(x, z, 0, first * Click, second * Click, 0);
+            room.FloorCorners(x + 1, z, firstBehind * Click, 0, 0, secondBehind * Click);
+        }
         else
-            room.CeilingCorners(s_place.X, s_place.Y, Room.DefaultHeight, Room.DefaultHeight - heights.First * Click, Room.DefaultHeight - heights.Second * Click, Room.DefaultHeight);
+        {
+            room.CeilingCorners(x, z, Room.DefaultHeight, Room.DefaultHeight - first * Click, Room.DefaultHeight - second * Click, Room.DefaultHeight);
+            room.CeilingCorners(x + 1, z, Room.DefaultHeight - firstBehind * Click, Room.DefaultHeight, Room.DefaultHeight, Room.DefaultHeight - secondBehind * Click);
+        }
     }
+
+    // A diamond in the corner of the picture and a parallelogram.
+    private static IEnumerable<TextureArea> GetSlantedPictures() =>
+    [
+        new() { Texture = s_sized, TexCoord0 = new Vector2(192, 224), TexCoord1 = new Vector2(224, 192), TexCoord2 = new Vector2(256, 224), TexCoord3 = new Vector2(224, 256) },
+        new() { Texture = s_sized, TexCoord0 = new Vector2(64, 128), TexCoord1 = new Vector2(80, 64), TexCoord2 = new Vector2(144, 64), TexCoord3 = new Vector2(128, 128) }
+    ];
 
     // In the middle of the picture, at two edges of it, with odd sizes, and as wide as the picture.
     private static IEnumerable<TextureArea> GetTiles()
@@ -623,7 +746,7 @@ public sealed class FaceTextureCopyTests
 
     private sealed class SizedTexture : LevelTexture
     {
-        public SizedTexture()
-            => Image = ImageC.CreateNew(256, 256);
+        public SizedTexture(int width = 256, int height = 256)
+            => Image = ImageC.CreateNew(width, height);
     }
 }
