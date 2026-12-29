@@ -169,30 +169,52 @@ public class LevelFolderLinkTests
 	[DataRow("", "tomb4.exe")]
 	public async Task ALevelBehindALinkThatIsSetForTheProjectInAnotherWayIsNotReported(string prefix, string executable)
 	{
-		string file = Path.Combine(PathOf("Linked"), "Linked.prj2");
 		string engine = Path.Combine(_parent, "Project", "Engine");
 
 		if (prefix.Length == 0)
 			prefix = engine + Path.DirectorySeparatorChar;
 
+		LevelScanResult scan = await ScanLinkedLevelAsync(EngineIds.Trle, settings =>
+		{
+			settings.GameDirectory = engine;
+			settings.GameExecutableFilePath = prefix + executable;
+			settings.ScriptDirectory = prefix + Path.GetRelativePath(engine, _project.ScriptDirectory);
+			settings.GameLevelFilePath = prefix + "data/" + Path.GetFileName(settings.GameLevelFilePath);
+		});
+
+		Assert.AreEqual((1, 0), (scan.AddedLevels.Count, scan.KeptSettings.Count));
+	}
+
+	// The level editor writes its default script folder into every level, and shows and reads it only for the engines whose levels name one.
+	[TestMethod]
+	[DataRow(EngineIds.Trle, 0)]
+	[DataRow(EngineIds.Trng, 1)]
+	public async Task TheDefaultScriptFolderOfALevelBehindALinkIsReportedOnlyWhereALevelNamesIt(string engineId, int reported)
+	{
+		LevelScanResult scan = await ScanLinkedLevelAsync(engineId, static settings => settings.ScriptDirectory = new LevelSettings().ScriptDirectory);
+
+		Assert.AreEqual((1, reported), (scan.AddedLevels.Count, scan.KeptSettings.Count));
+	}
+
+	// Scans a project whose linked level has the settings of the project, apart from the change.
+	private async Task<LevelScanResult> ScanLinkedLevelAsync(string engineId, Action<LevelSettings> change)
+	{
+		string file = Path.Combine(PathOf("Linked"), "Linked.prj2");
+		string engine = Path.Combine(_parent, "Project", "Engine");
+
 		_ = Directory.CreateDirectory(engine);
 		File.WriteAllText(Path.Combine(engine, "tomb4.exe"), string.Empty);
 		_ = Prj2Fixtures.Write(file);
-		_project = new Project(_project.FilePath, _project.Document with { Levels = [_project.Document.Levels[0]] }, _project.Engine);
+		_project = new Project(_project.FilePath, _project.Document with { Engine = engineId, Levels = [_project.Document.Levels[0]] }, EngineCatalog.BuiltIn.Get(engineId));
 		await new ProjectFileWriter().WriteAsync(_project.FilePath, _project.Document);
 		_ = Prj2GameSettings.Update(file, _project);
 
 		Level level = Prj2Loader.LoadFromPrj2(file, null, CancellationToken.None, new Prj2Loader.Settings());
 
-		level.Settings.GameDirectory = engine;
-		level.Settings.GameExecutableFilePath = prefix + executable;
-		level.Settings.ScriptDirectory = prefix + Path.GetRelativePath(engine, _project.ScriptDirectory);
-		level.Settings.GameLevelFilePath = prefix + "data/" + Path.GetFileName(level.Settings.GameLevelFilePath);
+		change(level.Settings);
 		Prj2Writer.SaveToPrj2(file, level);
 
-		LevelScanResult scan = await new LevelFolderScanner().ScanAsync(_project);
-
-		Assert.AreEqual((1, 0), (scan.AddedLevels.Count, scan.KeptSettings.Count));
+		return await new LevelFolderScanner().ScanAsync(_project);
 	}
 
 	[TestMethod]

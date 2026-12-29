@@ -1,5 +1,6 @@
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
+using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.LevelManager;
@@ -133,8 +134,40 @@ public class LevelListViewModelTests
 
 		Assert.AreEqual(2, parts.Prompts.Information.Count);
 		StringAssert.Contains(parts.Prompts.Information[1], "KeptSettings(Old Cave)");
-		StringAssert.Contains(parts.Prompts.Information[1], "TombIDE.Shell.LevelManager.Scan.SettingsFailed(1|" + Path.Combine("Old Cave", "Main.prj2") + ": The file Main.prj2 is read-only.)");
+		StringAssert.Contains(parts.Prompts.Information[1], "TombIDE.Shell.LevelManager.Scan.SettingsFailedOne(1|" + Path.Combine("Old Cave", "Main.prj2") + ": The file Main.prj2 is read-only.)");
 	}
+
+	[TestMethod]
+	[DataRow(2, 0)]
+	[DataRow(10, 0)]
+	[DataRow(12, 2)]
+	public void OfManyFilesThatCouldNotBeSetTenAreNamedAndTheRestIsCounted(int files, int unnamed)
+		=> PumpThread.Run(async ui =>
+		{
+			bool isTold = false;
+
+			using var parts = new ShellParts(self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = new ChangingScanner(self.LevelServices.Scanner, result =>
+			{
+				if (isTold)
+					return result;
+
+				isTold = true;
+
+				return result with { Failures = [.. Enumerable.Range(1, files).Select(number => new Prj2UpdateFailure(Path.Combine(result.Project.LevelsDirectory, number + ".prj2"), "Reason."))] };
+			}) })], dispatcher: ui);
+
+			ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple");
+
+			await ((LevelManagerPageViewModel)session.CurrentPage!).Loaded;
+
+			string[] lines = parts.Prompts.Information.Single().Split(Environment.NewLine);
+
+			Assert.AreEqual("TombIDE.Shell.LevelManager.Scan.SettingsFailed(" + files + "|1.prj2: Reason.", lines[0]);
+			Assert.AreEqual(Math.Min(files, 10), lines.Count(static line => line.Contains(".prj2: Reason.", StringComparison.Ordinal)));
+			CollectionAssert.AreEqual(
+				unnamed == 0 ? Array.Empty<string>() : ["TombIDE.Shell.LevelManager.Scan.SettingsFailedMore(" + unnamed + "))"],
+				lines.Where(static line => line.Contains("SettingsFailedMore", StringComparison.Ordinal)).ToArray());
+		});
 
 	private sealed class ChangingScanner(ILevelFolderScanner inner, Func<LevelScanResult, LevelScanResult> change) : ILevelFolderScanner
 	{

@@ -40,6 +40,8 @@ namespace TombIDE.Presentation.LevelManager;
 /// </remarks>
 public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipient<SessionChangedMessage>
 {
+	private const int MaxNamedFailures = 10;
+
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	private readonly ProjectSessionViewModel _session;
@@ -451,7 +453,12 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		{
 			string levelsFolder = CurrentProject().LevelsDirectory;
 
-			parts.Add(_text.Format("TombIDE.Shell.LevelManager.Scan.SettingsFailed", _failures.Count, string.Join(Environment.NewLine, _failures.Take(10).Select(failure => Path.GetRelativePath(levelsFolder, failure.FilePath) + ": " + failure.Message))));
+			List<string> files = [.. _failures.Take(MaxNamedFailures).Select(failure => Path.GetRelativePath(levelsFolder, failure.FilePath) + ": " + failure.Message)];
+
+			if (_failures.Count > MaxNamedFailures)
+				files.Add(_text.Format("TombIDE.Shell.LevelManager.Scan.SettingsFailedMore", _failures.Count - MaxNamedFailures));
+
+			parts.Add(_text.Format(_failures.Count == 1 ? "TombIDE.Shell.LevelManager.Scan.SettingsFailedOne" : "TombIDE.Shell.LevelManager.Scan.SettingsFailed", _failures.Count, string.Join(Environment.NewLine, files)));
 		}
 
 		if (parts.Count > 0)

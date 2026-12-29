@@ -83,8 +83,8 @@ public static class Prj2GameSettings
 	}
 
 	/// <summary>
-	/// Tells whether a <c>.prj2</c> file is set for a project: its game version fits, and its paths lead to the same places as those that <see cref="Update"/> would write, however they are written. The file is
-	/// only read.
+	/// Tells whether a <c>.prj2</c> file is set for a project: its game version fits, and its paths lead to the same places as those that <see cref="Update"/> would write, however they are written. The
+	/// script folder counts only for an engine whose levels name one. The file is only read.
 	/// </summary>
 	/// <param name="prj2Path">The file.</param>
 	/// <param name="project">The project.</param>
@@ -105,8 +105,13 @@ public static class Prj2GameSettings
 		return current.Zip(GetFullGamePaths(settings)).All(static pair => FolderPaths.IsSame(pair.First, pair.Second));
 	}
 
+	// The level editor shows and reads the script folder only for the engines whose levels name one; a level for another engine keeps the default of the level editor there, which says nothing.
 	private static string[] GetFullGamePaths(LevelSettings settings)
-		=> [settings.MakeAbsolute(settings.GameDirectory), settings.MakeAbsolute(settings.GameExecutableFilePath), settings.MakeAbsolute(settings.ScriptDirectory), settings.MakeAbsolute(settings.GameLevelFilePath)];
+	{
+		string[] paths = [settings.MakeAbsolute(settings.GameDirectory), settings.MakeAbsolute(settings.GameExecutableFilePath), settings.MakeAbsolute(settings.GameLevelFilePath)];
+
+		return settings.Engine.Files.HasScriptDirectory ? [.. paths, settings.MakeAbsolute(settings.ScriptDirectory)] : paths;
+	}
 
 	private static string FindExecutable(Project project)
 		=> project.FindEngineExecutable() ?? throw new FileNotFoundException("The project has no engine executable.");
