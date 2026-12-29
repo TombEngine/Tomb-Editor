@@ -1,0 +1,297 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using TestSupport;
+using TombLib.Extensions;
+using TombLib.LevelData;
+using TombLib.Wad;
+using TombLib.WPF.CustomControls;
+using WadTool.ExtensionHosting;
+using WadTool.Extensions;
+using WadTool.Features.Dialogs.AnimEditor;
+using WadTool.Operations;
+using WadTool.Tests.Characterization;
+using WadTool.Tests.Infrastructure;
+
+namespace WadTool.Tests.ExtensionHosting;
+
+/// <summary>
+/// The tools of the animation editor and the files of animations, as an extension uses them.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class AnimationToolEditsTests
+{
+    private static readonly WadSlot s_moveable = new(WadObjectKind.Moveable, WadFixture.RichMoveableId);
+
+    private readonly string _folder = Directory.CreateTempSubdirectory("wad-animations-").FullName;
+
+    [TestCleanup]
+    public void DeleteFolder()
+        => Directory.Delete(_folder, true);
+
+    [TestMethod]
+    public async Task EachTool_IsAsInTheEditor()
+    {
+        string file = Path.Combine(_folder, "Stand.anim");
+        FileAnimation stand;
+
+        using (ToolScope scope = Open())
+        {
+            WadModels models = CreateModels(scope);
+
+            await models.ExportAnimationAsync(WadPlace.Destination, s_moveable, 0, file);
+            stand = (await models.ReadAnimationsAsync(file))[0];
+        }
+
+        Assert.IsTrue(stand.IsComplete);
+
+        (string Name, int Animation, KeyFrameRange? Range, Action<AnimationEditorWindowViewModel> ByHand, AnimationWork Work)[] tools =
+        [
+            ("mirror", 0, null, static editor => editor.FrameTools.MirrorCommand.Execute(null), new MirrorFrames(0)),
+            ("mirror some", 1, new(1, 2), static editor => editor.FrameTools.MirrorCommand.Execute(null), new MirrorFrames(1) { Range = new(1, 2) }),
+            ("reverse", 1, null, static editor => editor.FrameTools.ReverseCommand.Execute(null), new ReverseFrames(1)),
+            ("reverse some", 1, new(1, 4), static editor => editor.FrameTools.ReverseCommand.Execute(null), new ReverseFrames(1) { Range = new(1, 4) }),
+            ("slow down", 1, null, static editor => Type("3", () => editor.FrameTools.ResampleAnimationCommand.Execute(null)), new SlowDownAnimation(1, 3)),
+            ("every game frame", 2, null, static editor => editor.FrameTools.ResampleAnimationToFramerateCommand.Execute(null), new AddEveryGameFrame(2)),
+            ("interpolate", 1, new(1, 4), static editor => Type("5", () => editor.FrameTools.InterpolateCommand.Execute(null)), new InterpolateFrames(1, 1, 4, 5)),
+            ("close the loop", 1, new(5, 5), static editor => Type("2", () => editor.FrameTools.InterpolateCommand.Execute(null)), new InterpolateFrames(1, 5, 0, 2)),
+            ("split", 1, new(2, 2), static editor => editor.ListTools.SplitAnimationCommand.Execute(null), new SplitAnimation(1, 2)),
+            ("boxes", 1, null, static editor => editor.BoundingBox.CalcBoundingBoxCommand.Execute(null), new FitCollisionBoxes(1)),
+            ("boxes of some", 1, new(2, 3), static editor => CheckBones(editor, 1, 3), new FitCollisionBoxes(1) { Range = new(2, 3), Bones = [1, 3] }),
+            ("frames of a file", 2, null, editor => Browse(file, () => editor.Files.ImportFramesCommand.Execute(null)), new ImportFrames(2, stand))
+        ];
+
+        List<List<WadAnimation>> byHand = [];
+
+        AnimationEditorInWindow.Run((editor, view, _) =>
+        {
+            AnimationTrackBar timeline = InputWindow.Find<AnimationTrackBar>(view).Single();
+
+            foreach (var tool in tools)
+            {
+                editor.Select(tool.Animation);
+
+                if (tool.Range is { } range)
+                {
+                    timeline.SelectionStart = range.First;
+                    timeline.SelectionEnd = range.Last;
+                    timeline.Value = range.First;
+                }
+                else
+                    timeline.ResetSelection();
+
+                string before = editor.Editor.Describe();
+
+                tool.ByHand(editor);
+                byHand.Add([.. editor.Editor.Animations.Select(editor.Editor.GetSavedAnimation)]);
+                Assert.AreNotEqual(before, editor.Editor.Describe(), tool.Name);
+                editor.UndoCommand.Execute(null);
+                Assert.AreEqual(before, editor.Editor.Describe(), tool.Name);
+            }
+        });
+
+        foreach ((var tool, List<WadAnimation> expected) in tools.Zip(byHand))
+        {
+            using ToolScope scope = Open();
+            string before = WadTextDump.Dump(scope.Wads.Destination);
+
+            WadEditOutcome outcome = Apply(scope, tool.Work);
+
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, $"{tool.Name}: {outcome.Reason}");
+            AssertSame(expected, scope.Wads.Destination.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations, tool.Name);
+            UndoRedo.AssertExact(scope, before);
+        }
+    }
+
+    [TestMethod]
+    public void ARepair_LeavesNoProblem_AndSeveralToolsAreOneStep()
+    {
+        using ToolScope scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        List<WadAnimation> animations = wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations;
+
+        Assert.AreEqual(OutcomeKind.Unchanged, Apply(scope, new FixAnimations(AnimationRepairs.EndFrame) { Animations = [0] }).Kind);
+
+        animations[0].EndFrame = 900;
+        animations[0].NextAnimation = 77;
+        animations[1].StateChanges[0].Dispatches[0].NextAnimation = 50;
+        animations[2].Name = "Other";
+
+        OpenWads wads = ActivatorUtilities.CreateInstance<OpenWads>(scope.Services, scope.CreateNotices());
+        Assert.IsTrue(FindProblems(wads).Count(static problem => problem.Kind is "EndFramePastFrames" or "NextAnimationMissing" or "StateChangeNextAnimationMissing") >= 3);
+
+        string before = WadTextDump.Dump(wad);
+        WadEditOutcome outcome = Apply(scope, new FixAnimations(AnimationRepairs.AllLinksAndFrames), new MirrorFrames(0), new SplitAnimation(1, 3) { SecondName = "Rest" }, new ReverseFrames(3));
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.IsFalse(FindProblems(wads).Any(static problem => problem.Kind.Contains("Next") || problem.Kind.Contains("Frames")), string.Join(Environment.NewLine, FindProblems(wads)));
+        CollectionAssert.AreEqual(new[] { "Stand", "Walk", "Other", "Rest" }, wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations.ConvertAll(static animation => animation.Name));
+        Assert.AreEqual(1, outcome.Warnings.Count, "The mirror can be wrong for this model.");
+        UndoRedo.AssertExact(scope, before);
+
+        static IReadOnlyList<ObjectProblem> FindProblems(OpenWads wads)
+            => wads.FindProblemsAsync(WadPlace.Destination, [s_moveable]).GetAwaiter().GetResult()!;
+    }
+
+    [TestMethod]
+    public void WhatTheToolsCannotDo_IsRefusedAndNothingIsDone()
+    {
+        using ToolScope scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        string before = WadTextDump.Dump(wad);
+        var frames = new FileAnimation(new MoveableAnimation("Two bones", [new MoveableFrame(Vector3.Zero, [Vector3.Zero, Vector3.Zero])]));
+
+        AnimationWork[] wrong =
+        [
+            new MirrorFrames(3), new MirrorFrames(-1), new MirrorFrames(0) { Range = new(2, 4) }, new ReverseFrames(0) { Range = new(2, 1) }, new SlowDownAnimation(0, 1),
+            new SlowDownAnimation(0, int.MaxValue), new InterpolateFrames(0, 1, 1, 2), new InterpolateFrames(0, 2, 0, 2), new InterpolateFrames(0, 0, 1, -1), new InterpolateFrames(0, 0, 1, int.MaxValue),
+            new SplitAnimation(0, 0), new SplitAnimation(0, 3), new FitCollisionBoxes(0) { Bones = [4] }, new FitCollisionBoxes(0) { Range = new(-1, 2) }, new ImportFrames(0, frames),
+            new ImportFrames(0, new FileAnimation(new MoveableAnimation("Empty", []))), new FixAnimations(AnimationRepairs.EndFrame) { Animations = [9] }
+        ];
+
+        foreach (AnimationWork work in wrong)
+        {
+            WadEditOutcome outcome = Apply(scope, new ReverseFrames(1), work);
+
+            Assert.AreEqual((OutcomeKind.Refused, RefusalKind.NotPossible, 0), (outcome.Kind, outcome.Refusal, outcome.RefusedChange), $"{work}: {outcome.Reason}");
+            Assert.IsFalse(string.IsNullOrWhiteSpace(outcome.Reason));
+        }
+
+        var both = scope.CreateEdits("Animator").Apply("Both", new SetAnimations(s_moveable) { Deleted = [0] }, new EditAnimations(s_moveable, [new ReverseFrames(1)]));
+        Assert.AreEqual(RefusalKind.NotPossible, both.Refusal);
+
+        wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations[0].KeyFrames.Clear();
+        Assert.AreEqual(RefusalKind.NotPossible, Apply(scope, new ReverseFrames(0)).Refusal, "No key frames.");
+        wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations[0].KeyFrames.AddRange(WadFixture.Create().Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations[0].KeyFrames);
+
+        Assert.AreEqual(before, WadTextDump.Dump(wad));
+    }
+
+    [TestMethod]
+    public async Task AModelFile_BringsTheChosenAnimationsBack()
+    {
+        using ToolScope scope = Open();
+        WadModels models = CreateModels(scope);
+        Wad2 wad = scope.Wads.Destination;
+        string file = Path.Combine(_folder, "Model.gltf");
+        List<WadAnimation> old = wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations;
+
+        ExportedModel exported = await models.ExportAsync(WadPlace.Destination, s_moveable, file, new ModelFileOptions { Preset = models.ExportPresets[1], Animations = [1, 0] });
+        IReadOnlyList<FileAnimation> read = await models.ReadAnimationsAsync(file, new AnimationFileOptions { Preset = "Model of WadTool, original TR scale" });
+
+        Assert.AreEqual((2, 2), (exported.AnimationCount, read.Count));
+        Assert.IsTrue(read.All(static animation => !animation.IsComplete));
+
+        FileAnimation walk = read.Single(static animation => animation.Animation.Name.Contains("Walk", StringComparison.Ordinal));
+        WadEditOutcome outcome = Apply(scope, new ImportFrames(1, walk));
+        WadAnimation after = wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations[1];
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.AreEqual((old[1].KeyFrames.Count, old[1].AnimCommands.Count, old[1].EndFrame), (after.KeyFrames.Count, after.AnimCommands.Count, after.EndFrame));
+        AssertNear(old[1].KeyFrames[3].Offset, after.KeyFrames[3].Offset, 0.1f, "The scale of the preset.");
+        Assert.AreEqual(old[1].KeyFrames[3].BoundingBox, after.KeyFrames[3].BoundingBox, "A model has no boxes.");
+
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ExportAsync(WadPlace.Destination, s_moveable, file, new ModelFileOptions { Animations = [9] }));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ReadAnimationsAsync(file, new AnimationFileOptions { Preset = "None" }));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ReadAnimationsAsync(Path.Combine(_folder, "Song.wav")));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ExportAnimationAsync(WadPlace.Destination, s_moveable, 0, file));
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => models.ReadAnimationsAsync(Path.Combine(_folder, "Missing.anim")));
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => models.ExportAnimationAsync(WadPlace.Source, s_moveable, 0, Path.Combine(_folder, "Source.anim")));
+    }
+
+    [TestMethod]
+    public async Task AWholeAnimationFile_TakesThePlaceOfAnother()
+    {
+        using ToolScope scope = Open();
+        WadModels models = CreateModels(scope);
+        Wad2 wad = scope.Wads.Destination;
+        string file = Path.Combine(_folder, "The way up.anim");
+
+        await models.ExportAnimationAsync(WadPlace.Destination, s_moveable, 1, file);
+
+        MoveableAnimation walk = (await models.ReadAnimationsAsync(file))[0].Animation;
+        WadEditOutcome outcome = scope.CreateEdits("Animator").Apply("Import", new SetAnimations(s_moveable) { Changed = new Dictionary<int, MoveableAnimation> { [0] = walk } });
+        List<WadAnimation> animations = wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations;
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(WadTextDump.DumpAnimation(animations[1]), WadTextDump.DumpAnimation(animations[0]));
+        Assert.IsTrue(WadAnimationFiles.WriteXml(animations[1], file + "2"));
+        CollectionAssert.AreEqual(File.ReadAllBytes(file + "2"), File.ReadAllBytes(file), "The same file as from the editor.");
+    }
+
+    private static WadEditOutcome Apply(ToolScope scope, params AnimationWork[] work)
+        => scope.CreateEdits("Animator").Apply("Tools", new EditAnimations(s_moveable, work));
+
+    // The editor keeps the turns in radians while it is open, so the last digits differ.
+    private static void AssertSame(IReadOnlyList<WadAnimation> expected, IReadOnlyList<WadAnimation> actual, string name)
+    {
+        CollectionAssert.AreEqual(expected.Select(DescribeValues).ToArray(), actual.Select(DescribeValues).ToArray(), name);
+
+        foreach ((WadAnimation one, WadAnimation other) in expected.Zip(actual))
+        {
+            Assert.AreEqual(one.KeyFrames.Count, other.KeyFrames.Count, name);
+
+            foreach ((WadKeyFrame first, WadKeyFrame second) in one.KeyFrames.Zip(other.KeyFrames))
+            {
+                AssertNear(first.Offset, second.Offset, 0.01f, name);
+                AssertNear(first.BoundingBox.Minimum, second.BoundingBox.Minimum, 0.01f, name);
+                AssertNear(first.BoundingBox.Maximum, second.BoundingBox.Maximum, 0.01f, name);
+                Assert.AreEqual(first.Angles.Count, second.Angles.Count, name);
+
+                foreach ((WadKeyFrameRotation turn, WadKeyFrameRotation otherTurn) in first.Angles.Zip(second.Angles))
+                {
+                    Vector3 difference = turn.Rotations - otherTurn.Rotations;
+
+                    AssertNear(Vector3.Zero, new Vector3(MathF.IEEERemainder(difference.X, 360.0f), MathF.IEEERemainder(difference.Y, 360.0f), MathF.IEEERemainder(difference.Z, 360.0f)), 0.05f, name);
+                }
+            }
+        }
+    }
+
+    private static string DescribeValues(WadAnimation animation)
+    {
+        WadAnimation values = animation.Clone();
+        values.KeyFrames.Clear();
+
+        return WadTextDump.DumpAnimation(values);
+    }
+
+    private static void AssertNear(Vector3 expected, Vector3 actual, float distance, string message)
+        => Assert.IsTrue(Vector3.Distance(expected, actual) <= distance, $"{message}: {expected} and {actual}");
+
+    private static void CheckBones(AnimationEditorWindowViewModel editor, params int[] bones)
+    {
+        foreach (MeshBoneItem bone in editor.Skeleton.Bones)
+            bone.Checked = bones.Contains(bone.Index);
+
+        editor.BoundingBox.CalcBoundingBoxCommand.Execute(null);
+    }
+
+    private static void Type(string text, Action action)
+    {
+        using var answer = new InputBoxAnswer(text);
+
+        action();
+        Assert.IsTrue(answer.WasAsked);
+    }
+
+    private static void Browse(string file, Action action)
+    {
+        using var answer = new FileDialogAnswer(file);
+
+        action();
+        Assert.IsTrue(answer.WasAsked);
+    }
+
+    private static ToolScope Open()
+        => new() { Wads = { Destination = WadFixture.Create() } };
+
+    private static WadModels CreateModels(ToolScope scope)
+        => ActivatorUtilities.CreateInstance<WadModels>(scope.Services);
+}

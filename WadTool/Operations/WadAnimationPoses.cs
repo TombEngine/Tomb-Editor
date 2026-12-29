@@ -63,6 +63,13 @@ internal static class WadAnimationPoses
         }
     }
 
+    /// <summary>Finds the left and right bones that belong together, by their places in the skeleton.</summary>
+    /// <param name="moveable">The moveable.</param>
+    /// <param name="flipsDepth">Whether the model stands across, so that its left and right are along the depth axis (<see cref="TombLib.Wad.AnimationEditing.KeyFrameEdits.MirrorFlipsDepth"/>).</param>
+    /// <returns>The pairs; a bone without a partner has <c>-1</c> as its second index.</returns>
+    public static IReadOnlyList<int[]> GetBonePairs(WadMoveable moveable, bool flipsDepth)
+        => CreatePose(moveable).GetBonePairs(flipsDepth);
+
     // The pose of the skeleton alone: the animations of the moveable are not read.
     private static AnimationPose CreatePose(WadMoveable moveable)
     {

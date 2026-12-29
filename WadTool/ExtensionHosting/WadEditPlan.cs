@@ -75,6 +75,7 @@ internal sealed partial class WadEditPlan
         ForEach<SetSprites>(changes, Change);
         ForEach<SetMoveable>(changes, Change);
         ForEach<SetAnimations>(changes, Change);
+        ForEach<EditAnimations>(changes, Change);
         ForEach<SetLuaProperties>(changes, Change);
         ForEach<ResizeObject>(changes, Resize);
         ForEach<SetLighting>(changes, Light);

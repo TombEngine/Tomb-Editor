@@ -63,8 +63,10 @@ internal static class WadAnimationEdits
         }
     }
 
-    // The key frames and the commands, which have no links, are shared.
-    private static WadAnimation CopyLinks(WadAnimation animation)
+    /// <summary>Copies an animation whose links change. The copy shares the key frames and the commands, which have none.</summary>
+    /// <param name="animation">The animation.</param>
+    /// <returns>The copy.</returns>
+    public static WadAnimation CopyLinks(WadAnimation animation)
     {
         WadAnimation copy = animation.CloneParameters();
 

@@ -244,6 +244,19 @@ public sealed record SetAnimations(WadSlot Slot) : WadChange
 }
 
 /// <summary>
+/// Works on the animations of a moveable with the tools of the animation editor. An edit cannot set animations of the same moveable too (<see cref="SetAnimations"/>).
+/// </summary>
+/// <param name="Slot">The slot of the moveable.</param>
+/// <param name="Work">What to do, one after the other. Each finds the animations as the ones before it left them.</param>
+/// <example>
+/// Mirrors an animation and lets its boxes follow:
+/// <code>
+/// new EditAnimations(slot, [new MirrorFrames(3), new FitCollisionBoxes(3)])
+/// </code>
+/// </example>
+public sealed record EditAnimations(WadSlot Slot, IReadOnlyList<AnimationWork> Work) : WadChange;
+
+/// <summary>
 /// Changes the animated textures of the wad. The list replaces the present one, so give the ones that stay too, as <see cref="IOpenWads.ReadAnimatedTexturesAsync"/> reads them. Those are not checked again. An edit
 /// can do it once.
 /// </summary>
