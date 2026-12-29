@@ -28,14 +28,24 @@
 				<Setter Property="Margin" Value="0,2,0,0" />
 				<Setter Property="VerticalAlignment" Value="Top" />
 				<Setter Property="TextTrimming" Value="CharacterEllipsis" />
+				<Style.Triggers>
+					<!--  An open row is there to be read.  -->
+					<MultiDataTrigger>
+						<MultiDataTrigger.Conditions>
+							<Condition Binding="{Binding IsIgnored}" Value="True" />
+							<Condition Binding="{Binding IsOpen}" Value="False" />
+						</MultiDataTrigger.Conditions>
+						<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
+					</MultiDataTrigger>
+				</Style.Triggers>
 			</Style>
 
 			<!--  The faces or the object of a place stand further in than the text of the problem above.  -->
 			<Style x:Key="ProblemText" BasedOn="{StaticResource CellText}" TargetType="TextBlock">
+				<Setter Property="ToolTip" Value="{Binding Tip}" />
 				<Style.Triggers>
 					<DataTrigger Binding="{Binding IsPlace}" Value="True">
 						<Setter Property="Margin" Value="19,2,0,0" />
-						<Setter Property="ToolTip" Value="{Binding Message}" />
 					</DataTrigger>
 					<DataTrigger Binding="{Binding IsOpen}" Value="True">
 						<Setter Property="TextTrimming" Value="None" />
@@ -70,7 +80,7 @@
 
 	<!--
 		The bar of the check and the filters, then the rows, of which the selected one shows its whole text and the advice below it; Enter or a double click goes to its place.
-		The left and right arrow keys collapse and expand a problem with several places.
+		The left and right arrow keys collapse and expand a problem with several places. The menu of a row ignores its message, by the id that its tooltip shows; an ignored one is greyed and has its note below.
 	-->
 	<Grid RowDefinitions="Auto,*,Auto">
 		<spaced:SpacedWrapPanel
@@ -114,6 +124,22 @@
 				</ComboBox.ItemTemplate>
 			</ComboBox>
 
+			<CheckBox
+				VerticalAlignment="Center"
+				Content="{Binding ShowIgnoredText}"
+				IsChecked="{Binding ShowIgnored}"
+				ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.ShowIgnoredTip}">
+				<CheckBox.Style>
+					<Style BasedOn="{StaticResource {x:Type CheckBox}}" TargetType="CheckBox">
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding IgnoredCount}" Value="0">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</CheckBox.Style>
+			</CheckBox>
+
 			<spaced:SpacedStackPanel
 				VerticalAlignment="Center"
 				Orientation="Horizontal"
@@ -128,10 +154,13 @@
 			x:Name="ProblemsGrid"
 			Grid.Row="1"
 			tombLib:RowDoubleClick.Command="{Binding GoToCommand}"
+			ContextMenuOpening="HandleContextMenuOpening"
 			ItemsSource="{Binding Rows, NotifyOnTargetUpdated=True}"
 			PreviewMouseLeftButtonDown="HandleMouseDown"
+			PreviewMouseRightButtonDown="HandleRightMouseDown"
 			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
 			SelectionChanged="HandleSelectionChanged"
+			SelectionMode="Extended"
 			Sorting="HandleSorting"
 			Style="{StaticResource ProblemListGrid}"
 			TargetUpdated="HandleTargetUpdated">
@@ -140,6 +169,29 @@
 				<KeyBinding Key="Right" Command="{Binding ExpandOrDescendCommand}" />
 				<KeyBinding Key="Left" Command="{Binding CollapseOrAscendCommand}" />
 			</DataGrid.InputBindings>
+			<DataGrid.ContextMenu>
+				<ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+					<MenuItem
+						Command="{Binding IgnoreInLevelCommand}"
+						Header="{tombLib:Localize ~TombEditor.LevelProblems.IgnoreInLevel}"
+						ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.IgnoreInLevelTip}"
+						Visibility="{Binding IsOtherSelected, Converter={StaticResource BoolToVis}}" />
+					<MenuItem
+						Command="{Binding IgnoreInRoomCommand}"
+						Header="{tombLib:Localize ~TombEditor.LevelProblems.IgnoreInRoom}"
+						ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.IgnoreInRoomTip}"
+						Visibility="{Binding IsOtherSelected, Converter={StaticResource BoolToVis}}" />
+					<MenuItem
+						Command="{Binding EditNoteCommand}"
+						Header="{tombLib:Localize ~TombEditor.LevelProblems.EditNote}"
+						Visibility="{Binding IsIgnoredSelected, Converter={StaticResource BoolToVis}}" />
+					<MenuItem
+						Command="{Binding StopIgnoringCommand}"
+						Header="{tombLib:Localize ~TombEditor.LevelProblems.StopIgnoring}"
+						ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.StopIgnoringTip}"
+						Visibility="{Binding IsIgnoredSelected, Converter={StaticResource BoolToVis}}" />
+				</ContextMenu>
+			</DataGrid.ContextMenu>
 			<DataGrid.Columns>
 				<DataGridTemplateColumn
 					Width="44"
@@ -171,6 +223,9 @@
 								<DataTrigger Binding="{Binding IsPlace}" Value="True">
 									<Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
 								</DataTrigger>
+								<DataTrigger Binding="{Binding IsIgnored}" Value="True">
+									<Setter TargetName="Icon" Property="Opacity" Value="0.5" />
+								</DataTrigger>
 							</DataTemplate.Triggers>
 						</DataTemplate>
 					</DataGridTemplateColumn.CellTemplate>
@@ -178,19 +233,26 @@
 				<DataGridTemplateColumn
 					Width="*"
 					MinWidth="120"
-					ClipboardContentBinding="{Binding Message}"
+					ClipboardContentBinding="{Binding CopiedText}"
 					Header="{tombLib:Localize ~TombEditor.LevelProblems.Columns.Problem}"
 					SortMemberPath="Message">
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate>
 							<spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
 								<TextBlock Style="{StaticResource ProblemText}" Text="{Binding Message}" />
+								<TextBlock
+									x:Name="Note"
+									Style="{StaticResource NoteText}"
+									Text="{Binding Note}"
+									TextTrimming="CharacterEllipsis"
+									TextWrapping="NoWrap" />
 								<TextBlock x:Name="Advice" Style="{StaticResource NoteText}" />
 							</spaced:SpacedStackPanel>
 
 							<DataTemplate.Triggers>
 								<DataTrigger Binding="{Binding IsOpen}" Value="True">
 									<Setter TargetName="Advice" Property="Text" Value="{Binding Suggestion, TargetNullValue=''}" />
+									<Setter TargetName="Note" Property="TextWrapping" Value="Wrap" />
 								</DataTrigger>
 							</DataTemplate.Triggers>
 						</DataTemplate>
