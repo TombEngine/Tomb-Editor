@@ -63,25 +63,21 @@ public partial class MainViewModel
     /// <param name="kept">The new states of the sounds, in the order of <see cref="Sounds"/>, with <see langword="null"/> for a sound that goes.</param>
     /// <param name="added">The new sounds.</param>
     /// <param name="mergeKey">The step joins the one before it when both have the same key. <see langword="null"/> never joins.</param>
+    /// <param name="author">The id of the extension that makes the change, or <see langword="null"/> for the user. Changes of two authors do not become one step.</param>
     /// <returns><see langword="false"/> when the catalog was already like that.</returns>
-    internal bool ApplyChange(string description, IReadOnlyList<SoundState?> kept, IReadOnlyList<SoundState> added, object? mergeKey)
+    internal bool ApplyChange(string description, IReadOnlyList<SoundState?> kept, IReadOnlyList<SoundState> added, object? mergeKey, string? author = null)
     {
-        SoundInfoViewModel[] gone = [.. Sounds.Where((_, index) => kept[index] is null)];
-        SoundInfoViewModel? selected = SelectedSound is null ? null : FindSelectionWithout(gone);
-
         // The sounds of an old file can share an id, so the place in the list tells the selected one, and not the id.
         int? placeBefore = SelectedSound is { } current ? Sounds.IndexOf(current) : null;
-        int? placeAfter = selected is null ? null : kept.Take(Sounds.IndexOf(selected)).OfType<SoundState>().Count();
-
         CatalogState before = CaptureCatalog();
-        var after = new CatalogState([.. kept.OfType<SoundState>(), .. added], selected is null ? null : kept[Sounds.IndexOf(selected)]?.Id);
+        (CatalogState after, int? placeAfter) = CreateAfter(kept, added);
 
         if (after.Equals(before))
             return false;
 
         AbandonPropertyEdit();
 
-        using var capture = _history.BeginCapture(CreateCaptureRequest(description, mergeKey));
+        using var capture = _history.BeginCapture(CreateCaptureRequest(description, mergeKey, author));
 
         try
         {
@@ -95,6 +91,22 @@ public partial class MainViewModel
         }
 
         return capture.Commit();
+    }
+
+    /// <summary>Tells whether <see cref="ApplyChange"/> would change something.</summary>
+    /// <param name="kept">The new states of the sounds, as for <see cref="ApplyChange"/>.</param>
+    /// <param name="added">The new sounds.</param>
+    /// <returns><see langword="false"/> when the catalog is already like that.</returns>
+    internal bool IsChange(IReadOnlyList<SoundState?> kept, IReadOnlyList<SoundState> added)
+        => !CreateAfter(kept, added).State.Equals(CaptureCatalog());
+
+    private (CatalogState State, int? SelectedPlace) CreateAfter(IReadOnlyList<SoundState?> kept, IReadOnlyList<SoundState> added)
+    {
+        SoundInfoViewModel[] gone = [.. Sounds.Where((_, index) => kept[index] is null)];
+        SoundInfoViewModel? selected = SelectedSound is null ? null : FindSelectionWithout(gone);
+        int? place = selected is null ? null : kept.Take(Sounds.IndexOf(selected)).OfType<SoundState>().Count();
+
+        return (new CatalogState([.. kept.OfType<SoundState>(), .. added], selected is null ? null : kept[Sounds.IndexOf(selected)]?.Id), place);
     }
 
     // A catalog that is opened takes the place of the sounds one by one, which is no change of a catalog.

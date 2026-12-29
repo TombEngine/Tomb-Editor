@@ -85,11 +85,12 @@ public sealed class WadContentService
     /// <param name="requests">The objects and their slots.</param>
     /// <param name="replace">Whether a copy may replace an object of the destination.</param>
     /// <param name="useReferenceLara">Whether Lara of an older game is to be replaced by the Lara of the reference wad, which the reference wad must then have.</param>
+    /// <param name="into">What stands for the destination wad, or <see langword="null"/> for the wad itself.</param>
     /// <returns>The plan, with the reference wad of a conversion to the newer engine.</returns>
     /// <exception cref="InvalidOperationException">A wad is not open, or the reference Lara is missing.</exception>
     /// <exception cref="ArgumentException">The plan is not possible (see <see cref="WadObjectCopy.Plan"/>).</exception>
-    internal CopyPlan PlanCopy(WadArea from, IReadOnlyList<CopyRequest> requests, bool replace, bool useReferenceLara)
-        => WadObjectCopy.Plan(RequireWad(from), RequireWad(WadArea.Destination), requests, replace, useReferenceLara, _referenceWad.Path);
+    internal CopyPlan PlanCopy(WadArea from, IReadOnlyList<CopyRequest> requests, bool replace, bool useReferenceLara, Wad2? into = null)
+        => WadObjectCopy.Plan(RequireWad(from), into ?? RequireWad(WadArea.Destination), requests, replace, useReferenceLara, _referenceWad.Path);
 
     /// <summary>
     /// Carries out a plan of <see cref="PlanCopy"/> as one recorded step, and packs the textures of the copies when the options ask for it. The trees and the previews are told of the change
@@ -98,6 +99,7 @@ public sealed class WadContentService
     /// <param name="from">The wad that the plan reads.</param>
     /// <param name="plan">The plan.</param>
     /// <param name="useReferenceLara">Whether Lara of an older game is replaced by the Lara of the reference wad.</param>
+    /// <param name="into">What stands for the destination wad, or <see langword="null"/> for the wad itself.</param>
     /// <returns>Whether the textures of the copies were packed.</returns>
     /// <exception cref="InvalidOperationException">A wad is not open.</exception>
     internal bool RunCopy(WadArea from, CopyPlan plan, bool useReferenceLara)
@@ -138,11 +140,12 @@ public sealed class WadContentService
     /// <param name="from">The wad that the plan reads.</param>
     /// <param name="plan">The plan.</param>
     /// <param name="useReferenceLara">Whether Lara of an older game is replaced by the Lara of the reference wad.</param>
+    /// <param name="into">What stands for the destination wad, or <see langword="null"/> for the wad itself.</param>
     /// <returns>Whether the textures of the copies were packed.</returns>
     /// <exception cref="InvalidOperationException">A wad is not open.</exception>
-    internal bool CopyObjects(WadArea from, CopyPlan plan, bool useReferenceLara)
+    internal bool CopyObjects(WadArea from, CopyPlan plan, bool useReferenceLara, Wad2? into = null)
     {
-        var destination = RequireWad(WadArea.Destination);
+        var destination = into ?? RequireWad(WadArea.Destination);
 
         WadObjectCopy.Copy(RequireWad(from), destination, plan, useReferenceLara);
 

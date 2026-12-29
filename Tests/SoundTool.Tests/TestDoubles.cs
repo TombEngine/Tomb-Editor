@@ -86,9 +86,23 @@ internal sealed class TestDialogs : ISoundToolDialogs
         return Prompts.Dequeue();
     }
 
-    public void ShowOptions() => Count();
+    public bool ShowOptions()
+    {
+        Count();
+
+        return true;
+    }
     public void ShowAbout() => Count();
-    public void Close() => Count();
+
+    /// <summary>Gets or sets whether the user lets the main window close.</summary>
+    public bool ClosesOnRequest { get; set; } = true;
+
+    public bool Close()
+    {
+        Count();
+
+        return ClosesOnRequest;
+    }
 
     private void Count()
     {

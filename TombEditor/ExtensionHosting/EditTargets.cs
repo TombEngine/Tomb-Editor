@@ -91,12 +91,12 @@ internal sealed class EditTargets(Level level, LevelIds ids, LevelEditRefusals r
     public Room? TryFindRoom(RoomId id)
         => Rooms.GetValueOrDefault(id);
 
-    /// <summary>Finds an object that has a place, and notes that a change is for it.</summary>
+    /// <summary>Finds an object that has a place, or a ghost block, and notes that a change is for it.</summary>
     /// <param name="id">The id.</param>
-    /// <returns>The object.</returns>
+    /// <returns>The object, a <see cref="PositionBasedObjectInstance"/> or a <see cref="GhostBlockInstance"/>.</returns>
     /// <exception cref="LevelEditRefusedException">There is no such object, or another change is for it.</exception>
-    public PositionBasedObjectInstance TakeObject(ObjectId id)
-        => TakeObject<PositionBasedObjectInstance>(id, "ObjectFixed");
+    public ObjectInstance TakeObject(ObjectId id)
+        => FindObject(id) is PortalInstance or TriggerInstance ? throw refusals.Create("ObjectFixed") : TakeObject<ObjectInstance>(id, "ObjectFixed");
 
     /// <summary>Finds a portal, and notes that a change is for it.</summary>
     /// <param name="id">The id.</param>

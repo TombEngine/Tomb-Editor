@@ -168,7 +168,7 @@ internal sealed class ToolStrokes : IDisposable
     // The mark lasts as long as the work, which can go on after the stroke was cancelled.
     private async Task WorkAsync(RunningStroke stroke)
     {
-        using ExtensionRun run = _runs.BeginCommand(stroke.Tool.Tool.Title, stroke);
+        using ExtensionRun run = _runs.BeginCommand(stroke.Tool.Tool.Title, owner: stroke);
 
         await stroke.Tool.Tool.WorkAsync(stroke);
     }

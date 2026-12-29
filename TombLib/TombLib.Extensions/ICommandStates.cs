@@ -2,6 +2,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// Lets the extension tell the program that its commands changed their state.
+/// Only the program implements it, and a later version can add members.
 /// </summary>
 public interface ICommandStates
 {

@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.Undo;
-using System;
 using System.IO;
 using System.Linq;
 using TestSupport;
@@ -15,6 +14,7 @@ using WadTool.History;
 using WadTool.Operations;
 using WadTool.Sessions;
 using WadTool.Tests.Characterization;
+using WadChange = WadTool.Extensions.WadChange;
 
 namespace WadTool.Tests.ExtensionHosting;
 
@@ -39,16 +39,11 @@ public sealed class OwnWadDataTests
 
         Assert.IsNull(own.Read(WadPlace.Destination));
 
-        WadEditOutcome outcome = Edit(scope, "Credits", static edit =>
-        {
-            edit.SetOwnData(s_second);
-            edit.Delete(s_static);
-            edit.SetOwnData(s_first);
-        });
+        WadEditOutcome outcome = Edit(scope, "Credits", new DeleteObject(s_static), new SetOwnData(s_first));
 
         byte[] after = Save(scope.Wads.Destination);
 
-        Assert.AreEqual(WadEditOutcomeKind.Done, outcome.Kind);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind);
         Assert.AreEqual(s_first, own.Read(WadPlace.Destination));
         Assert.IsNull(own.Read(WadPlace.Source));
         Assert.IsTrue(scope.Wads.HasUnsavedChanges);
@@ -71,12 +66,12 @@ public sealed class OwnWadDataTests
         OwnWadData own = Read(scope, "Credits");
         byte[] before = Save(scope.Wads.Destination);
 
-        Assert.AreEqual(WadEditOutcomeKind.Unchanged, Edit(scope, "Credits", static edit => edit.SetOwnData(null)).Kind);
-        Assert.AreEqual(WadEditOutcomeKind.Done, Edit(scope, "Credits", static edit => edit.SetOwnData(s_first)).Kind);
-        Assert.AreEqual(WadEditOutcomeKind.Unchanged, Edit(scope, "Credits", static edit => edit.SetOwnData(ExtensionData.FromText(1, "first"))).Kind);
+        Assert.AreEqual(OutcomeKind.Unchanged, Edit(scope, "Credits", new SetOwnData(null)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, Edit(scope, "Credits", new SetOwnData(s_first)).Kind);
+        Assert.AreEqual(OutcomeKind.Unchanged, Edit(scope, "Credits", new SetOwnData(ExtensionData.FromText(1, "first"))).Kind);
         Assert.AreEqual(1, GetHistory(scope).UndoDescriptions.Count);
 
-        Assert.AreEqual(WadEditOutcomeKind.Done, Edit(scope, "Credits", static edit => edit.SetOwnData(null)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, Edit(scope, "Credits", new SetOwnData(null)).Kind);
         CollectionAssert.AreEqual(before, Save(scope.Wads.Destination));
 
         Undo(scope);
@@ -88,36 +83,38 @@ public sealed class OwnWadDataTests
     {
         using var scope = Open();
 
-        Edit(scope, "Credits", static edit => edit.SetOwnData(s_first));
-        Edit(scope, "Import", static edit => edit.SetOwnData(s_second));
+        Edit(scope, "Credits", new SetOwnData(s_first));
+        Edit(scope, "Import", new SetOwnData(s_second));
         Assert.AreEqual(s_first, Read(scope, "Credits").Read(WadPlace.Destination));
         Assert.AreEqual(s_second, Read(scope, "Import").Read(WadPlace.Destination));
 
-        Edit(scope, "Credits", static edit => edit.SetOwnData(null));
+        Edit(scope, "Credits", new SetOwnData(null));
         Assert.IsNull(Read(scope, "Credits").Read(WadPlace.Destination));
         Assert.AreEqual(s_second, Read(scope, "Import").Read(WadPlace.Destination));
     }
 
     [TestMethod]
-    public void AChangeThatFailsLeavesTheData()
+    public void ARefusedEditLeavesTheData()
     {
         using var scope = Open();
 
-        Edit(scope, "Credits", static edit => edit.SetOwnData(s_first));
+        Edit(scope, "Credits", new SetOwnData(s_first));
 
         byte[] before = Save(scope.Wads.Destination);
-        IWadEdit? kept = null;
+        int steps = GetHistory(scope).UndoDescriptions.Count;
 
-        Assert.ThrowsException<ArgumentException>(() => Edit(scope, "Credits", edit =>
+        AssertRefused("The wad has no object in the slot", new SetOwnData(s_second), new DeleteObject(new WadSlot(WadObjectKind.Static, 999)));
+        AssertRefused("The edit changes the data of the extension twice.", new SetOwnData(s_second), new SetOwnData(s_first));
+
+        void AssertRefused(string reason, params WadChange[] changes)
         {
-            kept = edit;
-            edit.SetOwnData(s_second);
-            edit.Delete(new WadSlot(WadObjectKind.Static, 999));
-        }));
+            WadEditOutcome outcome = Edit(scope, "Credits", changes);
 
-        CollectionAssert.AreEqual(before, Save(scope.Wads.Destination));
-        Assert.ThrowsException<InvalidOperationException>(() => kept!.SetOwnData(null));
-        CollectionAssert.AreEqual(before, Save(scope.Wads.Destination));
+            Assert.AreEqual((RefusalKind.NotPossible, 1), (outcome.Refusal, outcome.RefusedChange));
+            StringAssert.StartsWith(outcome.Reason, reason);
+            CollectionAssert.AreEqual(before, Save(scope.Wads.Destination));
+            Assert.AreEqual(steps, GetHistory(scope).UndoDescriptions.Count);
+        }
     }
 
     [TestMethod]
@@ -128,10 +125,10 @@ public sealed class OwnWadDataTests
         scope.Wads.Source.ExtensionParts = ExtensionParts.None.With(new ExtensionPart("test.credits", "Credits", 1, new byte[] { 1 }));
         Assert.IsNotNull(Read(scope, "Credits").Read(WadPlace.Source));
 
-        Edit(scope, "Credits", static edit => edit.Copy(WadPlace.Source, [new WadCopy(s_sourceStatic)]));
+        Edit(scope, "Credits", new CopyObjects(WadPlace.Source, [new WadCopy(s_sourceStatic)]));
         Assert.IsNull(Read(scope, "Credits").Read(WadPlace.Destination));
 
-        Edit(scope, "Credits", static edit => edit.SetOwnData(s_first));
+        Edit(scope, "Credits", new SetOwnData(s_first));
         Assert.AreEqual(1, Read(scope, "Credits").Read(WadPlace.Source)?.Bytes.Length, "The source stays as it is.");
     }
 
@@ -140,7 +137,7 @@ public sealed class OwnWadDataTests
     {
         using var scope = Open();
 
-        Edit(scope, "Credits", static edit => edit.SetOwnData(s_first));
+        Edit(scope, "Credits", new SetOwnData(s_first));
 
         Assert.AreSame(scope.Wads.Destination.ExtensionParts, WadEngineConversion.ToTombEngine(scope.Wads.Destination, TombEngineConverter.ReferenceWadPath).ExtensionParts);
     }
@@ -155,7 +152,7 @@ public sealed class OwnWadDataTests
             var dialogs = new TestWadToolDialogs { SavePath = Path.Combine(folder, "new.wad2") };
             using var scope = new ToolScope(dialogs: dialogs) { Wads = { Destination = WadFixture.Create() } };
 
-            Edit(scope, "Credits", static edit => edit.SetOwnData(s_first));
+            Edit(scope, "Credits", new SetOwnData(s_first));
             scope.Shell.Save(saveAs: false);
             Assert.AreEqual(s_first, Read(scope, "Credits").Read(WadPlace.Destination));
 
@@ -180,8 +177,8 @@ public sealed class OwnWadDataTests
     private static OwnWadData Read(ToolScope scope, string extension)
         => ActivatorUtilities.CreateInstance<OwnWadData>(scope.Services, ExtensionServiceAccess.Describe(extension));
 
-    private static WadEditOutcome Edit(ToolScope scope, string extension, Action<IWadEdit> change)
-        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, ExtensionServiceAccess.Describe(extension)).Run("Change", change);
+    private static WadEditOutcome Edit(ToolScope scope, string extension, params WadChange[] changes)
+        => scope.CreateEdits(extension).Apply("Change", changes);
 
     private static void Undo(ToolScope scope)
         => Assert.AreEqual(UndoOutcome.Applied, GetHistory(scope).UndoAsync().AsTask().GetAwaiter().GetResult().Outcome);

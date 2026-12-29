@@ -41,6 +41,19 @@ public class SchemaReaderParityTests
 		("every engine", Json(engine: "'tomb3'"), true),
 		("a level without a startup file", Json(levels: "[ { 'name': 'A', 'folder': 'L' } ]"), true),
 
+		("extension data that is null", Json(extra: "'extensionData': null"), true),
+		("extension data of two extensions", Json(extra: "'extensionData': [ { 'id': 'a.b', 'name': 'A', 'version': 1, 'data': 'AQI=' }, { 'id': 'c.d', 'name': '', 'version': -5, 'data': '' } ]"), true),
+		("a version of extension data that is written with a fraction", Json(extra: "'extensionData': [ { 'id': 'a.b', 'name': 'A', 'version': 1.0, 'data': '' } ]"), true),
+		("extension data that somebody changed by hand", Json(extra: "'extensionData': [ { 'id': 'a.b', 'name': 'A', 'version': 1, 'data': '?' } ]"), true),
+
+		// The data of extensions.
+		("extension data without a version", Json(extra: "'extensionData': [ { 'id': 'a.b', 'name': 'A', 'data': '' } ]"), false),
+		("extension data with a version that is not a whole number", Json(extra: "'extensionData': [ { 'id': 'a.b', 'name': 'A', 'version': 1.5, 'data': '' } ]"), false),
+		("extension data with a version that is too large", Json(extra: "'extensionData': [ { 'id': 'a.b', 'name': 'A', 'version': 2147483648, 'data': '' } ]"), false),
+		("extension data with an id that is null", Json(extra: "'extensionData': [ { 'id': null, 'name': 'A', 'version': 1, 'data': '' } ]"), false),
+		("extension data with a member that is not known", Json(extra: "'extensionData': [ { 'id': 'a.b', 'name': 'A', 'version': 1, 'data': '', 'size': 0 } ]"), false),
+		("extension data that is an object", Json(extra: "'extensionData': {}"), false),
+
 		// The format version.
 		("no format version", Json(formatVersion: null), false),
 		("a newer format version", Json(formatVersion: "4"), false),

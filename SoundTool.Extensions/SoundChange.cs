@@ -16,7 +16,7 @@ public abstract record SoundChange
 public sealed record AddSound(CatalogSound Sound) : SoundChange;
 
 /// <summary>
-/// Gives a sound other values. Change a copy of the sound that <see cref="IOpenCatalog.Read"/> gave; a value outside of its limits is refused, unless the sound has it already.
+/// Gives a sound other values. Change a copy of the sound that <see cref="IOpenCatalog.ReadAsync"/> gave; a value outside of its limits is refused, unless the sound has it already.
 /// </summary>
 /// <param name="Sound">The sound with its new values, and the id that it has.</param>
 public sealed record SetSound(CatalogSound Sound) : SoundChange;

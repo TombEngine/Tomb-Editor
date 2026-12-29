@@ -31,7 +31,7 @@ public sealed class LevelFileActionsTests
 
             foreach (string command in new[] { "NewLevel", "OpenLevel" })
             {
-                object? Execute(FileActionScenario s) => command == "NewLevel" ? Run(s, command) : Files(s).Open(UndoTestSupport.Owner, s.CreateLevel("other.prj2"));
+                object? Execute(FileActionScenario s) => command == "NewLevel" ? Run(s, command) : Files(s).Open(UndoTestSupport.Owner, s.CreateLevel("other.prj2")).IsDone;
 
                 log.Write($"{command} without changes", [], static _ => { }, Execute);
                 log.Write($"{command} with a read-only level that was changed", [], static s =>
@@ -59,37 +59,37 @@ public sealed class LevelFileActionsTests
         {
             var log = new FileActionLog("Commands/LevelFiles");
 
-            log.Write("over its file", [], Change, static s => Files(s).Save(UndoTestSupport.Owner, false));
+            log.Write("over its file", [], Change, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone);
             log.Write("over its file, which something holds", [], static s =>
             {
                 Change(s);
                 s.Hold("level.prj2");
-            }, static s => Files(s).Save(UndoTestSupport.Owner, false));
+            }, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone);
             log.Write("into a folder that is gone", [], static s =>
             {
                 Change(s);
                 s.Settings.LevelFilePath = s.PathOf("gone/level.prj2");
-            }, static s => Files(s).Save(UndoTestSupport.Owner, false));
+            }, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone);
             log.Write("a read-only level", [], static s =>
             {
                 Change(s);
                 s.Settings.HasUnknownData = true;
-            }, static s => Files(s).Save(UndoTestSupport.Owner, false));
+            }, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone);
             log.Write("a read-only level under another name", [], static s =>
             {
                 Change(s);
                 s.Settings.HasUnknownData = true;
-            }, static s => Files(s).Save(UndoTestSupport.Owner, true));
+            }, static s => Files(s).Save(UndoTestSupport.Owner, true).IsDone);
 
             foreach (string answer in new[] { "Yes", "Cancel", "X" })
-                log.Write($"an imported level beside a level of its name: {answer}", [answer], ImportBesideAnotherLevel, static s => Files(s).Save(UndoTestSupport.Owner, false));
+                log.Write($"an imported level beside a level of its name: {answer}", [answer], ImportBesideAnotherLevel, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone);
 
-            log.Write("an imported level twice, which asks once", ["Yes"], ImportBesideAnotherLevel, static s => Files(s).Save(UndoTestSupport.Owner, false) && Files(s).Save(UndoTestSupport.Owner, false));
+            log.Write("an imported level twice, which asks once", ["Yes"], ImportBesideAnotherLevel, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone && Files(s).Save(UndoTestSupport.Owner, false).IsDone);
             log.Write("an imported level alone in its folder", [], static s =>
             {
                 ImportBesideAnotherLevel(s);
                 File.Delete(s.PathOf("level.prj2"));
-            }, static s => Files(s).Save(UndoTestSupport.Owner, false));
+            }, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone);
             log.Write("closing an imported level beside a level of its name: Yes, then Cancel", ["Yes", "Cancel"], ImportBesideAnotherLevel, static s => Files(s).AskToSave(UndoTestSupport.Owner, "Exit"));
             log.Verify();
         });
@@ -173,7 +173,7 @@ public sealed class LevelFileActionsTests
         {
             GiveFile(s);
             path = create(s);
-        }, s => Files(s).Open(UndoTestSupport.Owner, path));
+        }, s => Files(s).Open(UndoTestSupport.Owner, path).IsDone);
     }
 
     private static void Import(FileActionLog log, string title, string[] answers, Action<FileActionScenario> prepare)

@@ -3,6 +3,7 @@ using System.Text;
 using TombEditor.Commands;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Infrastructure;
 
@@ -42,7 +43,8 @@ internal static class ActionTrace
         if (failure is not null)
             text.Append("  ").AppendLine(failure);
 
-        if (result is not null)
+        // How a command ended is for its caller. The log has what the user is told.
+        if (result is not null and not CommandEnd)
             text.Append("  returns ").AppendLine(Describe(result));
 
         int pushed = CountSteps(workspace) - steps;

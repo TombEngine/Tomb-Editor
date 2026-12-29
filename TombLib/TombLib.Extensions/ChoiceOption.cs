@@ -39,7 +39,7 @@ public sealed record OptionChoice(string Value, string Title)
 }
 
 /// <summary>
-/// How the choices of a <see cref="ChoiceOption"/> are drawn.
+/// How the choices of a <see cref="ChoiceOption"/> are drawn. A later version can add some.
 /// </summary>
 public enum ChoiceStyle
 {

@@ -558,6 +558,7 @@ namespace TombLib.LevelData
         public void InvalidateLighting()
         {
             PendingRelight = true;
+            RoomLight.ForgetWaitingColors();
         }
 
         public Matrix4x4 Transform => Matrix4x4.CreateTranslation(WorldPos);

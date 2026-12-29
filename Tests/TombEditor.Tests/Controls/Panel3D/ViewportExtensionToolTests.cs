@@ -12,6 +12,7 @@ using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorStructs;
@@ -130,7 +131,7 @@ public sealed class ViewportExtensionToolTests
             view.Work = async stroke =>
             {
                 await foreach (ToolPoint point in stroke.ReadAllAsync())
-                    Assert.AreEqual(LevelEditOutcomeKind.Applied, (await view.AddMemoAsync(point.PositionInRoom)).Kind);
+                    Assert.AreEqual(OutcomeKind.Done, (await view.AddMemoAsync(point.PositionInRoom)).Kind);
             };
 
             string before = view.Save();
@@ -158,7 +159,7 @@ public sealed class ViewportExtensionToolTests
             view.Workspace.Undo.Undo();
 
             foreach (Vector3 place in places)
-                Assert.AreEqual(LevelEditOutcomeKind.Applied, view.AddMemoAsync(place).Result.Kind);
+                Assert.AreEqual(OutcomeKind.Done, view.AddMemoAsync(place).Result.Kind);
 
             Assert.AreEqual(after, view.Save(), "The same edits without a tool.");
         });
@@ -618,7 +619,7 @@ public sealed class ViewportExtensionToolTests
             Assert.IsNotNull(view.Workspace.Modes.Tool.ExtensionTool, "The fixer is no tool.");
 
             view.Workspace.Modes.SwitchMode(EditorMode.Map2D);
-            Assert.AreEqual(CommandRunOutcome.Unavailable, view.Rig.Host.RunAsync(new CommandRunRequest("extension.Test.Paint")).GetAwaiter().GetResult().Outcome);
+            Assert.AreEqual(CommandRunOutcome.Unavailable, view.Rig.Host.RunAsync(new CommandRunRequest("extension.test.paint")).GetAwaiter().GetResult().Outcome);
             palette.Cleanup();
         });
     }

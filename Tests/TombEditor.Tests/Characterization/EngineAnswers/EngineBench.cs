@@ -185,7 +185,8 @@ internal sealed partial class EngineBench : IDisposable
         {
             CommandRunResult run = _rig.Run(id);
 
-            if (run.Outcome != CommandRunOutcome.Completed)
+            // A command that told the user why it cannot do its work ends as unavailable, for the same reason.
+            if (run.Outcome != CommandRunOutcome.Completed && !(run.Outcome == CommandRunOutcome.Unavailable && _said.Any(text => text == run.Message)))
                 throw run.Exception ?? new InvalidOperationException(run.Outcome + ": " + run.Message);
         });
 

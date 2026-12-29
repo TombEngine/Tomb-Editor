@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.Threading.Tasks;
 using TombEditor.AutoSave;
 using TombEditor.Extensions;
 using TombLib.Extensions.Hosting;
@@ -28,10 +29,10 @@ public sealed class LevelBackups : ILevelBackups, IDisposable
     }
 
     /// <inheritdoc />
-    public event Action<LevelBackup>? Written;
+    public event Func<LevelBackup, Task>? Written;
 
     /// <inheritdoc />
-    public event Action<string>? Failed;
+    public event Func<LevelBackupFailure, Task>? Failed;
 
     /// <summary>
     /// Stops listening.
@@ -42,8 +43,8 @@ public sealed class LevelBackups : ILevelBackups, IDisposable
     private void Raise(AutoSaveCompletedMessage message)
     {
         if (message.Error is { } error)
-            _notices.Raise(Failed, handler => handler(error.Message));
+            _notices.Raise(Failed, new LevelBackupFailure(error.Message));
         else
-            _notices.Raise(Written, handler => handler(new LevelBackup(message.FileName, message.Time)));
+            _notices.Raise(Written, new LevelBackup(message.FileName, message.Time));
     }
 }

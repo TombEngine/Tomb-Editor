@@ -50,12 +50,53 @@ live in that control and nowhere else.
 against, `<Program>.Extensions` has what only one program gives, `TombLib.Extensions.Hosting` finds and runs them, and `TombLib.Workbench.Wpf.Hosting/Extensions` has the menu, the page and
 the dialogs. A program adds its `ExtensionEnvironment`, its settings and its messages in one call of its composition (`AddSoundToolExtensions` is the shortest one). In SoundTool an
 extension reads the open catalog with what is not saved yet, hears of its changes, changes its sounds as one undo step (`SoundEdits`), and has commands in the menu of the list; the edits go through
-`MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In TombIDE it reads the open projects and their levels, hears of changes, and opens and closes projects; it changes a project only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
+`MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In WadTool the changes of an edit are worked out beside the wad (`WadEditPlan`) and go into it as one step of `WadHistory`
+when all of them are possible. In TombIDE it reads the open projects and their levels, hears of changes, and opens and closes projects. It also works with the scripts, the Problems list and the builds of a project, and keeps data of its own in the project file (`docs/tombide.md`); the rest of a project it changes only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
 what it is in the middle of, such as an open dialog or a build. A start that ends before the main window, such as a batch build or one that hands its file to the running program, starts no
 extension.
+An extension that runs a command of the program gets a `CommandOutcome` that says what became of it. So the body of a command must say when the user cancelled, when it could not do its work and when it failed:
+it returns a `CommandEnd`, and `EndRun` ends the run with it. That is silent, because the command has told the user already. Work that goes on after the run, such as an export that writes its file, belongs into
+`CommandEnd.InBackground`: the user goes on at once, and an extension waits for the end of the work (`CommandWork`). In Tomb Editor a body of the command table can also return `false`, and
+`InteractiveCommandRunner` then takes the message that the body gave the user (`INotificationService.Refuse`, or one of the type Error) as the reason.
+A command that can run without asking the user takes values from an extension: the program registers them with `AddProgramCommandValues`, and they arrive as the arguments of the command.
+Edits outside of a command are one undo step when the extension makes them in `RunGroupAsync` of the edit service. The group is an `ExtensionRun` like that of a command, so an edit joins the newest step as
+long as nothing came between: nothing holds the history or the user up while the work waits, and what the user does meanwhile stays a step of its own and splits the group. The group belongs to the file that
+was open when it began. Every step has the id of its extension as its author (`null` for the user); steps of two authors never merge, and what an extension changes in the run of another one belongs to the step of that run. `UndoOwnAsync` undoes the newest step only when the asking extension
+is its author. `CheckAsync` goes through the same checks as the edit and stops before the step, so a new check belongs in the plan of the edit and not in what carries it out.
+A command that names a `ContextMenuPlace` is also in that menu of the right button (`WadMenus`, `LevelMenus`); `ExtensionsMenu.AddTo` adds it after the entries of the program. The command learns from the
+selection what it is for. In Tomb Editor a click with the right button selects nothing, so `ExtensionMenuItems` lets the command see what was clicked as selected while it says whether it is available, and
+selects it only when the user chooses the command.
+What only one kind of object has is in a record of `ObjectSettings`, such as `LightSettings`. `ObjectSettingValues` reads and writes them, `ObjectSettingsCheck` knows their limits, which are those of the windows of the
+editor. A value that the type of the object or the engine does not have is `null`, and an edit with it is refused. `ItemPropertyCheck` brings Lua properties into the form in which the panel writes them, because the scripts of
+the level hold the text as it is. A ghost block has a sector and a shape and nothing else, so it goes its own way through the edit (`GhostBlockEditCheck`, `GhostBlockEditSteps`).
+A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
+An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
+A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. Of the commands of the editor, a raise or a lowering of the floor or the ceiling and the texturing change only the
+selected half; all others, also the smooth raise and the raise of an extra split, change the whole sector. An edit shapes the main half with
+`SurfaceChange.Heights` and the other one with `Step`.
+`IOpenLevel.ReadDrawnAsync` gives the faces of a room from `room.Drawn`, so with diagonal steps, folds and portals as the 3D view shows them, and with the light of `PortalLight`, which matches the rooms at their portals as
+the compiled level does. Outside the lighting mode the rooms are not lit after a change, so `ILevelLighting.GetLight` calculates the light of an outdated room
+for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`.
+`ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
+the types of the extensions in the background.
+`ILevelBuilds.BuildAsync` runs the command `BuildLevel` like the user, so its questions, its checks and the rule that nothing runs beside it are the same. `LevelBuildDialogs` follows every build with a `LevelBuildLog`, which
+hands the lines of the window on and keeps them for the `LevelBuildOutcome`; the window of a build that an extension asked for closes by itself. `Ended` comes when the window is closed and the level can be changed again.
+`ILevelTextures` reads parts of the texture pictures and changes their files. A loaded `ImageC` of a texture is never written to, so the pixels are copied in the background. A change is the only place where an extension
+writes a file of the user that is not its own, so `LevelTexturePixels` asks the user first, each time, with the name of the extension and of the file. `TextureFilePatch` makes the new content before the question and reads it back like the level, so a format
+that cannot hold the pixels is refused. A file whose other pixels would change is refused too (`TextureFileFormat`). The file is no part of the level, so there is no undo step.
+`ITriggerCatalog` tells what the values of a trigger can be. It reads the same `TriggerOffers` that the edits are checked with, which are the lists of the trigger window, so what it offers can be given to a trigger.
+`ILevelView` moves the camera of the 3D view and searches in it. The view attaches itself to `LevelView` as `IShownView`, as it does to `CameraRequests` for the rest of the editor. `ViewCamera` has the angles of
+a flyby camera that looks the same way, not those of the orbit camera. A search goes through the picking of the pointer, so it finds what the user could click; only a ray also finds what is behind the
+camera or in a room that is not shown.
+`ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
+file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
+`ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so
+a program with this call shuts down in `ExtensionStartup` and not by its `ShutdownMode`. Extensions start with the context of the UI thread in all programs, so an `await` in them goes on there. Whoever calls a method of an extension that returns a task on the UI thread does so with `CallWithNormalPriority`; otherwise its awaits come back with the priority of the caller, and the wait at the end does not let them through.
+The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
+change means for the extensions that exist; the project file of `TombLib.Extensions` says which version it raises.
 
-**Data of extensions in a file.** An extension of Tomb Editor can keep data in the `.prj2` (`IOwnLevelData`, `ChangeOwnData`) and one of WadTool in the `.wad2` (`IOwnWadData`, `IWadEdit.SetOwnData`), both as
-`ExtensionData`: a version that the extension chooses, and bytes. It is changed as a part of an edit, so an undo takes it back with the rest, and each extension reaches only its own part, by the id of its description file.
+**Data of extensions in a file.** An extension of Tomb Editor can keep data in the `.prj2` (`IOwnLevelData`, `ChangeOwnData`) and one of WadTool in the `.wad2` (`IOwnWadData`, `SetOwnData`), both as
+`ExtensionData`: a version that the extension chooses, and bytes. It is changed as a part of an edit, so an undo takes it back with the rest, and each extension reaches only its own part, by the id of its description file. One of TombIDE keeps it in the `.trproj` (`IOwnProjectData`, `docs/tombide.md`), which has no undo.
 How it is stored is in `docs/tomblib.md`. Rules that follow from it:
 
 - **The data belongs to the file.** Rooms and objects that are copied elsewhere leave it behind, it stays when rooms or objects are deleted, and it does not follow a changed slot of a wad. A conversion to TombEngine

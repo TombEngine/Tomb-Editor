@@ -26,7 +26,12 @@ public sealed class SelectedWadObjectsTests
         using var selection = new SelectedWadObjects(workspace, services.GetRequiredService<IMessenger>(), new ExtensionNotices(new SilentMessages()), dispatcher);
         var heard = new List<string>();
 
-        selection.Changed += place => heard.Add($"{place}: {selection.Get(place).Count}");
+        selection.Changed += notice =>
+        {
+            heard.Add($"{notice.Place.Id}: {selection.Get(notice.Place).Count}");
+
+            return Task.CompletedTask;
+        };
 
         WadSession destination = workspace.Open(WadArea.Destination, new Wad2());
         WadSession source = workspace.Open(WadArea.Source, new Wad2());
@@ -37,17 +42,17 @@ public sealed class SelectedWadObjectsTests
         WadTreeSelection.Of(destination).Set([new WadMoveableId(7), new WadStaticId(5)]);
         Assert.AreEqual(0, heard.Count);
         dispatcher.RunPosted();
-        AssertHeard("Destination: 2");
+        AssertHeard("destination: 2");
         CollectionAssert.AreEqual(new[] { new WadSlot(WadObjectKind.Moveable, 7), new WadSlot(WadObjectKind.Static, 5) }, selection.Get(WadPlace.Destination).ToArray());
         Assert.AreEqual(0, selection.Get(WadPlace.Source).Count);
 
         WadTreeSelection.Of(source).Set([new WadSpriteSequenceId(463)]);
         dispatcher.RunPosted();
-        AssertHeard("Source: 1");
+        AssertHeard("source: 1");
 
         workspace.Close(WadArea.Destination);
         dispatcher.RunPosted();
-        AssertHeard("Destination: 0");
+        AssertHeard("destination: 0");
 
         void AssertHeard(string expected)
         {

@@ -4,6 +4,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// Takes what an extension adds to the program.
+/// Only the program implements it, and a later version can add members.
 /// </summary>
 public interface IExtensionRegistration
 {

@@ -1,6 +1,8 @@
+using Nickelony.Toolkit.Commands;
 using System.IO;
 using System.Windows.Threading;
 using TestSupport;
+using TombEditor.Commands;
 using TombEditor.LevelResources;
 using TombEditor.Notifications;
 using TombEditor.Tests.RoomStructureUndo;
@@ -8,6 +10,7 @@ using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.LevelResources;
 
@@ -100,7 +103,7 @@ public sealed class RoomGeometryFilesTests
             File.WriteAllText(Path.Combine(folder.FullName, "room.mtl"), "newmtl tile\nmap_Kd texture.png\n");
             File.WriteAllText(path, "mtllib room.mtl\no TeRoom_0\nv 0 0 0\nv 1 0 0\nv 0 0 1\nvt 0 0\nusemtl tile\nf 1/1 2/1 3/1\n");
             scenario.Workspace.Document.MarkSaved();
-            scenario.Workspace.Get<RoomGeometryFiles>().Import(path);
+            Assert.IsTrue(scenario.Workspace.Get<RoomGeometryFiles>().Import(path).IsDone);
         }
         finally
         {
@@ -119,12 +122,53 @@ public sealed class RoomGeometryFilesTests
         using var scenario = new RoomStructureScenario();
 
         scenario.Workspace.Document.MarkSaved();
-        scenario.Workspace.Get<RoomGeometryFiles>().Import(Path.Combine(Path.GetTempPath(), "RoomGeometryFilesTests", "missing.obj"));
+
+        CommandEnd end = scenario.Workspace.Get<RoomGeometryFiles>().Import(Path.Combine(Path.GetTempPath(), "RoomGeometryFilesTests", "missing.obj"));
+
+        Assert.AreEqual("Unable to import rooms from geometry.", Assert.ThrowsException<CommandUnavailableException>(end.EndRun).Message);
 
         Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
         Assert.IsTrue(scenario.Workspace.Document.HasUnsavedChanges);
 
         AssertOneStep(scenario, instances: 0);
+    }
+
+    [TestMethod]
+    public void AnExport_IsDoneWhenItsFileIsWritten_ForThoseWhoWait()
+    {
+        using var scenario = new RoomStructureScenario();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("RoomGeometryFilesTests");
+
+        try
+        {
+            TextureFloor(scenario, folder.FullName);
+
+            string path = Path.Combine(folder.FullName, "room.obj");
+
+            Export(path).GetAwaiter().GetResult();
+            Assert.IsTrue(File.Exists(path));
+
+            CommandUnavailableException failure = Assert.ThrowsException<CommandUnavailableException>(
+                () => Export(Path.Combine(folder.FullName, "missing", "room.obj")).GetAwaiter().GetResult());
+
+            Assert.IsInstanceOfType(failure.InnerException, typeof(ReportedFailureException));
+            StringAssert.StartsWith(failure.Message, "There was an error exporting room(s): ");
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
+        async Task Export(string path)
+        {
+            var commands = scenario.Workspace.Get<RoomFileInteractiveCommands>();
+            var work = CommandWork.Follow();
+            CommandEnd end = commands.WriteInBackground([scenario.Room0], BaseGeometryExporter.CreateForFile(path, new IOGeometrySettings(), static _ => string.Empty), path);
+
+            Assert.IsTrue(end.IsDone);
+            end.EndRun();
+            await work.WaitAsync();
+        }
     }
 
     private static void AssertOneStep(RoomStructureScenario scenario, int instances)
