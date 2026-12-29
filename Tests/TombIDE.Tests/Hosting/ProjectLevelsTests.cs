@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
+using TombIDE.Core.Sessions;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.ExtensionHosting;
 using TombIDE.Extensions;
@@ -8,6 +9,8 @@ using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Tests.Infrastructure;
 using TombLib.Extensions;
+using TombLib.LevelData;
+using TombLib.LevelData.IO;
 using TombLib.Workbench.LevelFiles;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 using ProjectLevel = TombIDE.Core.Projects.ProjectLevel;
@@ -36,13 +39,13 @@ public class ProjectLevelsTests
 	public void Delete()
 		=> _parts.Dispose();
 
-	private ProjectLevels CreateLevels(ILevelList? list = null, ILevelRenamer? renamer = null, ProjectOpening? opening = null)
+	private ProjectLevels CreateLevels(ILevelList? list = null, ILevelRenamer? renamer = null, ProjectOpening? opening = null, ILevelImporter? importer = null)
 	{
 		LevelManagerServices services = _parts.LevelServices;
 
 		return new ProjectLevels(
 			opening ?? new ProjectOpening(_parts.Shell, _parts.Text),
-			new LevelSteps(services.Creator, services.Importer, list ?? services.Levels, renamer ?? services.Renamer),
+			new LevelSteps(services.Creator, importer ?? services.Importer, list ?? services.Levels, renamer ?? services.Renamer),
 			_parts.Prompts,
 			_parts.Text,
 			UiDispatcher.FromCurrent());
@@ -414,6 +417,48 @@ public class ProjectLevelsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	[DataRow(false)]
+	[DataRow(true)]
+	public void AnImportThatFailsAfterItChangedTheFilesOfTheUserNamesThem(bool cancels) => WpfTestHost.Run(() =>
+	{
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string source = Path.Combine(_parts.Workspace.Root, "elsewhere", "Tower.prj2");
+		string before = Names(session);
+		CancellationTokenSource? cancel = null;
+
+		var levels = CreateLevels(importer: new LevelImporter(new BreakingWriter(_parts.Documents, () =>
+		{
+			if (!cancels)
+				throw new IOException("No luck.");
+
+			cancel!.Cancel();
+		})));
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(source)!);
+		Prj2Writer.SaveToPrj2(source, Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+
+		byte[] bytes = File.ReadAllBytes(source);
+
+		using (cancel = new CancellationTokenSource())
+			Check(source, RefusalKind.Failed, levels.ImportAsync(id, new LevelImport(source) { StaysInPlace = true, ChangesFilesInPlace = true, DataFileName = "other" }, cancel.Token));
+
+		CollectionAssert.AreNotEqual(bytes, File.ReadAllBytes(source));
+		Assert.AreEqual(before, Names(session));
+
+		// The file has the settings now, so nothing is written and nothing is left.
+		using (cancel = new CancellationTokenSource())
+		{
+			Task<LevelOutcome> again = levels.ImportAsync(id, new LevelImport(source) { StaysInPlace = true, ChangesFilesInPlace = true, DataFileName = "other" }, cancel.Token);
+
+			if (cancels)
+				_ = Assert.ThrowsException<TaskCanceledException>(() => WpfTestHost.Await(again));
+			else
+				Assert.IsFalse(WpfTestHost.Await(again).Reason!.Contains("LeftChanged", StringComparison.Ordinal));
+		}
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void TheFileOfALevelIsChosenAndGivenBack() => WpfTestHost.Run(() =>
 	{
 		ProjectLevels levels = CreateLevels();
@@ -470,6 +515,35 @@ public class ProjectLevelsTests
 
 		public void RecycleFile(string file)
 			=> throw new NotSupportedException();
+	}
+
+	// Does something else before the project file is written.
+	private sealed class BreakingWriter(IProjectDocumentWriter inner, Action act) : IProjectDocumentWriter
+	{
+		public event EventHandler<ProjectDocumentChangedEventArgs>? DocumentChanged
+		{
+			add => inner.DocumentChanged += value;
+			remove => inner.DocumentChanged -= value;
+		}
+
+		public Task<ProjectDocument> UpdateAsync(Project project, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken = default)
+			=> UpdateAsync(() => project, change, cancellationToken);
+
+		public Task<ProjectDocument> UpdateAsync(Func<Project> currentProject, Func<ProjectDocument, ProjectDocument> change, CancellationToken cancellationToken = default)
+		{
+			act();
+
+			return inner.UpdateAsync(currentProject, change, cancellationToken);
+		}
+
+		public Task<ProjectDiskCheck> CheckDiskAsync(Project project, CancellationToken cancellationToken = default)
+			=> inner.CheckDiskAsync(project, cancellationToken);
+
+		public Task<ProjectDiskCheck> CheckDiskAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
+			=> inner.CheckDiskAsync(currentProject, cancellationToken);
+
+		public Task<T> RunExclusiveAsync<T>(Project project, Func<Project, Task<T>> operation, CancellationToken cancellationToken = default)
+			=> inner.RunExclusiveAsync(project, operation, cancellationToken);
 	}
 
 	// Moves the folder and cannot move it back.

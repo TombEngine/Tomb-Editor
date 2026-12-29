@@ -2056,6 +2056,7 @@
 				"Kept": "The level {0} was not deleted.",
 				"FailedAndLeft": "{0} {1}",
 				"LeftFolder": "Something is left in the folder {0}.",
+				"LeftChanged": "These files already have the game settings of the project: {0}.",
 				"LeftMoved": "The folder of the level is now {0}, but the project still has the old one.",
 				"LeftRecycled": "The folder {0} is in the recycle bin, but the level is still in the list of the project.",
 				"ScriptsFailed": "The scripts were not changed: {0}",

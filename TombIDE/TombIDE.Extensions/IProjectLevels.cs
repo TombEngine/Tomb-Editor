@@ -156,7 +156,7 @@ public sealed record LevelImport(string FileName)
 
 	/// <summary>
 	/// Gets a value indicating whether the <c>.prj2</c> files of a level that stays in place get the game settings of the project too, so that they are built into its engine folder. This writes the files, and it is
-	/// refused while Tomb Editor has one of them open.
+	/// refused while Tomb Editor has one of them open. The files are written before the level is in the list: when the import fails or is canceled after that, the reason names them.
 	/// </summary>
 	public bool ChangesFilesInPlace { get; init; }
 
