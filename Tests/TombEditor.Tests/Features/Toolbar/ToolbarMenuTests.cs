@@ -31,7 +31,7 @@ public sealed class ToolbarMenuTests
         {
             ContextMenu menu = Find(toolbar, ToolbarButtonRegistry.DrawEffectsToken);
 
-            Assert.AreEqual("AnimateTexturesAndEffects DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog",
+            Assert.AreEqual("AnimateTexturesAndEffects DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowFlamesAndSmoke",
                 string.Join(' ', menu.Items.Cast<Control>().Select(static item => item is MenuItem entry ? EditorMenu.GetCommand(entry) : "|")));
         });
 
@@ -116,7 +116,7 @@ public sealed class ToolbarMenuTests
             buttons.Where(static token => token != "DrawEffects").ToArray());
 
         // Each button of the menu can still be chosen.
-        foreach (string token in s_oldDefault.Append("DrawRoomLightsOnObjects").Append("DrawFogBulbs").Append("DrawDistanceFog").Where(static token => token != "|"))
+        foreach (string token in s_oldDefault.Append("DrawRoomLightsOnObjects").Append("DrawFogBulbs").Append("DrawDistanceFog").Append("DrawFlamesAndSmoke").Where(static token => token != "|"))
             CollectionAssert.Contains(ToolbarButtonRegistry.AllTokens.ToArray(), token);
     }
 

@@ -284,6 +284,7 @@ SharpRandomFloorUp | Global | Control+Alt+E
 ShowCommandPalette | Global | Control+Shift+P
 ShowContentBrowser | Global | -
 ShowDistanceFog | Global | -
+ShowFlamesAndSmoke | Global | -
 ShowFlybyTimeline | Global | -
 ShowFogBulbs | Global | -
 ShowImportedGeometryBrowser | Global | -

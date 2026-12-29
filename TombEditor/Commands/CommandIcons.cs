@@ -63,6 +63,7 @@ internal static class CommandIcons
         ["ShowRoomLightsOnObjects"] = "Objects/LightPoint",
         ["ShowFogBulbs"] = "Objects/Fog",
         ["ShowDistanceFog"] = "Actions/DistanceFog",
+        ["ShowFlamesAndSmoke"] = "Actions/Flame",
         ["DrawIllegalSlopes"] = "General/Warning",
         ["DrawSeamCracks"] = "Actions/DrawSeamCracks",
         ["DrawSlideDirections"] = "Actions/Slide",

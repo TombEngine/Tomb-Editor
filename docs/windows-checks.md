@@ -1914,6 +1914,14 @@ direction turned around, for the light and the bump maps on them.
 12. The toolbar: "Draw effects" and "Draw objects" open under their buttons, stay open while several entries are ticked, and close with a second click on the button, with Escape and with a click beside them.
     Their entries and the View menu always show the same. With the settings of version 2.0.2, and with those of an earlier build of 3.0, the toolbar has the new default
     buttons at the first start; what is changed with "Customize..." in its context menu is there after a restart.
+13. "Show flames and smoke" (View menu, and "Draw effects" in the toolbar; on at first) beside the game, with Vulkan, DirectX 11 and OpenGL, in a level of each engine that is there, with "Animate textures and effects" on and off:
+    - The flames have about the place, the size, the color and the speed of the game: `FLAME_EMITTER`, 2 and 3, and the smoke emitters. TR4, TRNG, TR5 and Tomb Engine with several OCBs: the jet points the same way as in
+      the game, also from a turned emitter, and bursts come and stop.
+    - Black smoke darkens what is behind it, without a visible square around it, with a wad whose sprites were imported from PNG files too.
+    - A click on the null mesh selects the emitter, a click on the flame alone what is behind it. A hidden object, a hidden room and "Draw moveables" off show no flame.
+    - A new OCB, undo, a move and another wad show at once. Without sprites in the wads only the null mesh is there.
+    - Off, the Task Manager shows no load of the editor. On and moving, it shows none while the camera looks away from every flame, or while another program is in front.
+    - A level with many torches: moving the camera feels as smooth as with the switch off.
 
 ## Slide directions as in the engines
 
