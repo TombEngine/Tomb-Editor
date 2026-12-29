@@ -217,8 +217,14 @@ namespace TombLib.Wad
             }
         }
 
+        /// <summary>Calculates the box around the mesh in the order of the games, with the top in the minimum.</summary>
+        /// <param name="transform">What is done to the mesh before.</param>
+        /// <returns>The box, which is empty for a mesh without vertices.</returns>
         public BoundingBox CalculateBoundingBox(Matrix4x4 transform)
         {
+            if (VertexPositions.Count == 0)
+                return default;
+
             float minX = float.MaxValue;
             float minY = float.MaxValue;
             float minZ = float.MaxValue;
