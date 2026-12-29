@@ -61,7 +61,7 @@ internal static class CommandIcons
         ["ShowRealTintForObjects"] = "Actions/StaticTint",
         ["ShowRoomLightsOnObjects"] = "Objects/LightPoint",
         ["DrawIllegalSlopes"] = "General/Warning",
-        ["DrawSeamCracks"] = "Misc/wireframe",
+        ["DrawSeamCracks"] = "Actions/DrawSeamCracks",
         ["DrawSlideDirections"] = "Actions/Slide",
         ["AnimateTextures"] = "Misc/animations",
         ["DrawFlyModeCrosshair"] = "General/target",
