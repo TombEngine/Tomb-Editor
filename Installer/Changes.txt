@@ -78,7 +78,8 @@ Tomb Editor - new features:
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
    They can build the level, follow the log of a build and learn how it ended.
    They can make several changes one undo step, try a change before they make it, and take back their own newest change.
-   They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts and colored sectors there.
+   They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts, lines, boxes and colored sectors there,
+   on the 2D map and in the 2D grid of a room.
    They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it.
    They can keep data of their own in the level file, such as notes of rooms. It stays in the file when the extension is not there, and a message names the missing extension.
  * Added undo for deleting, splitting, cropping, merging, turning and flipping rooms, for changing and deleting portals, and for most room and level settings.

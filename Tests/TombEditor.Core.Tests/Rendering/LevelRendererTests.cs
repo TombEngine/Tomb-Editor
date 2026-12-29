@@ -1509,6 +1509,39 @@ public sealed class LevelRendererTests
     }
 
     [TestMethod]
+    public void LinesOfExtensions_AreDrawnInTheirRoom()
+    {
+        var level = Level.CreateSimpleLevel();
+        var room = level.Rooms[0];
+        var center = room.GetLocalCenter();
+        var target = center + room.WorldPos;
+        var camera = new ArcBallCamera(target, 0, 0, -1.57f, 1.57f, 4096, 10, 100000, 1);
+        var projection = Matrix4x4.CreateTranslation(-target + Vector3.UnitZ * 4096.0f) *
+            Matrix4x4.CreateOrthographicLeftHanded(2048, 2048, 1, 10000);
+        using var device = CreateDevice();
+        using var renderer = new EditorGeometryRenderer(device);
+        using var surface = new OffscreenSurface(device, 257, 257);
+
+        // More lines than the first buffer has room for.
+        MarkLine[] lines = [.. Enumerable.Repeat(new MarkLine(center - Vector3.UnitX * 512.0f, center + Vector3.UnitX * 512.0f, new Vector4(1.0f, 0.0f, 0.0f, 1.0f)), 60000)];
+
+        Assert.IsTrue(IsRed(room));
+        Assert.IsFalse(IsRed(new Room(level, 6, 6, Vector3.One)), "A line of a room that is not shown.");
+        Assert.IsFalse(IsRed(null));
+        AssertNoValidationErrors(device);
+
+        bool IsRed(Room? marked)
+        {
+            var scene = new RenderScene(level, camera, new System.Drawing.Size(257, 257), projection, room,
+                default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false, false, false, false, true,
+                false, false, false, EditorMode.FaceEdit, 10, markLines: marked is null ? null : new Dictionary<Room, MarkLine[]> { [marked] = lines });
+            byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection, scene));
+
+            return Enumerable.Range(127, 3).Any(y => pixels[(y * 257 + 128) * 4 + 3] != 0);
+        }
+    }
+
+    [TestMethod]
     [DataRow(12, 0x00FF00u)]
     [DataRow(13, 0x0DF200u)]
     public void ImportedGeometryAlphaCutoffMatchesInLevelAndPreview(int alpha, uint blended)

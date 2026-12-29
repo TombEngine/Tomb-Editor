@@ -109,6 +109,8 @@ public readonly struct RenderScene
     public readonly float CrosshairScale;
     // The time that the animated textures have been running; null shows every face as it is painted.
     public readonly TimeSpan? AnimationTime;
+    // The lines of extensions by their room; null while there are none.
+    public readonly IReadOnlyDictionary<Room, MarkLine[]>? MarkLines;
 
     public RenderScene(
         Level             level,
@@ -165,7 +167,8 @@ public readonly struct RenderScene
         (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null,
         float crosshairScale = 0.0f,
         TimeSpan? animationTime = null,
-        bool showRoomLightsOnObjects = false)
+        bool showRoomLightsOnObjects = false,
+        IReadOnlyDictionary<Room, MarkLine[]>? markLines = null)
     {
         Level                         = level;
         Camera                        = camera;
@@ -179,6 +182,7 @@ public readonly struct RenderScene
         ColoringInfo                  = coloringInfo;
         ShowIllegalSlopes             = showIllegalSlopes;
         ShowSeamCracks                = showSeamCracks;
+        MarkLines                     = markLines;
         ShowSlideDirections           = showSlideDirections;
         ProbeAttributesThroughPortals = probeAttributesThroughPortals;
         HideHiddenRooms               = hideHiddenRooms;

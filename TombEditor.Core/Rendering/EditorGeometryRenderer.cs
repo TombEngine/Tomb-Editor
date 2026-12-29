@@ -326,7 +326,24 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitSectorSplits(triangles, ref tn, scene);
         EmitHalfMarkers(v, ref n, scene);
 
+        if (scene.MarkLines is { } marks)
+            EmitMarkLines(v, ref n, rooms, marks);
+
         return (n, tn);
+    }
+
+    private static void EmitMarkLines(Span<LineVertex> v, ref int n, ReadOnlySpan<Room> rooms, IReadOnlyDictionary<Room, MarkLine[]> marks)
+    {
+        foreach (Room room in rooms)
+        {
+            if (room is null || !marks.TryGetValue(room, out MarkLine[]? lines))
+                continue;
+
+            Vector3 origin = room.WorldPos;
+
+            foreach (MarkLine line in lines)
+                Line(v, ref n, origin + line.From, origin + line.To, PackRgba(line.Color));
+        }
     }
 
     private static void EmitRoomObjects(Span<LineVertex> lines, ref int n, Span<LineVertex> triangles, ref int tn,

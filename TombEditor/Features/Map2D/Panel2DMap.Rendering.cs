@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
+using TombEditor.ExtensionHosting;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -17,7 +18,11 @@ namespace TombEditor.Features.Map2D
     // Rendering.
     public partial class Panel2DMap
     {
+        // The colors of extensions, through which the one of the room can be seen.
+        private const float _markOpacity = 0.6f;
+
         private readonly Dictionary<(Color, Color, bool), Brush> _hatchBrushCache = new();
+        private readonly FlatMarkPainter _markPainter = new();
 
         protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
         {
@@ -78,6 +83,10 @@ namespace TombEditor.Features.Map2D
                 foreach (Room room in sortedRoomList)
                     if (_depthBar.CheckRoom(room)) // Check if the room fits the depth bar criterion
                         DrawRoom(lines, room, currentRangeMin, currentRangeMax, true, true);
+
+                foreach ((Room room, LevelMarks.FlatMarks marks) in _marks.OnMap)
+                    if (room.ExistsInLevel && _depthBar.CheckRoom(room))
+                        _markPainter.Draw(dc, marks, point => ToVisualCoord(point + new Vector2(room.SectorPos.X, room.SectorPos.Y)), _palette.RoomOutline.Color, fullRect, dpi);
 
                 // Draw probe positions with digits
                 for (int i = 0; i < _depthBar.DepthProbes.Count; ++i)
@@ -184,6 +193,13 @@ namespace TombEditor.Features.Map2D
                         foreach (var rect in rectangles)
                             FillSectors(lines, _palette.LockedHatch, room, rect);
                 }
+            }
+
+            if (drawOutline && _marks.Areas.TryGetValue(room, out List<LevelMarks.ColoredArea> areas))
+            {
+                foreach (LevelMarks.ColoredArea mark in areas)
+                    if (mark.Area.Width >= 0 && mark.Area.Height >= 0)
+                        FillSectors(lines, mark.Color.ToWPFBrush(_markOpacity), room, new Rect(mark.Area.X0, mark.Area.Y0, mark.Area.Width + 1, mark.Area.Height + 1));
             }
 
             if (drawOutline)

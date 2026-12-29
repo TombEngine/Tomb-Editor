@@ -312,7 +312,9 @@ public interface TombEditor.Extensions.ILevelHistory
 
 [Experimental] public interface TombEditor.Extensions.ILevelMarks
     void Clear()
+    void ShowBoxes(IReadOnlyList<LevelBox> boxes)
     void ShowLabels(IReadOnlyList<LevelLabel> labels)
+    void ShowLines(IReadOnlyList<LevelLine> lines)
     void ShowSectors(IReadOnlyList<SectorMark> sectors)
 
 public interface TombEditor.Extensions.ILevelPicks
@@ -388,6 +390,14 @@ public sealed record TombEditor.Extensions.LevelBackup
 public sealed record TombEditor.Extensions.LevelBackupFailure
     public LevelBackupFailure(string Reason)
     public string Reason { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.LevelBox
+    public LevelBox(RoomId Room, Vector3 Corner, Vector3 Opposite)
+    public Vector3? Color { get; init; }
+    public Vector3 Corner { get; init; }
+    public Vector3 Opposite { get; init; }
+    public RoomId Room { get; init; }
+    public LevelMarkViews Views { get; init; }
 
 public sealed record TombEditor.Extensions.LevelBuildMessage
     public LevelBuildMessage(string Text, MessageKind Kind)
@@ -533,6 +543,7 @@ public enum TombEditor.Extensions.LevelHistoryKind : int
     public Vector3 PositionInRoom { get; init; }
     public RoomId Room { get; init; }
     public string Text { get; init; }
+    public LevelMarkViews Views { get; init; }
 
 public enum TombEditor.Extensions.LevelLaraType : int
     Normal = 0
@@ -545,6 +556,21 @@ public enum TombEditor.Extensions.LevelLightQuality : int
     Low = 1
     Medium = 2
     High = 3
+
+[Experimental] public sealed record TombEditor.Extensions.LevelLine
+    public LevelLine(RoomId Room, Vector3 From, Vector3 To)
+    public Vector3? Color { get; init; }
+    public Vector3 From { get; init; }
+    public RoomId Room { get; init; }
+    public Vector3 To { get; init; }
+    public LevelMarkViews Views { get; init; }
+
+[Experimental] [Flags] public enum TombEditor.Extensions.LevelMarkViews : int
+    None = 0
+    View3D = 1
+    Map = 2
+    Grid = 4
+    All = 7
 
 public static class TombEditor.Extensions.LevelMenus
     public static ContextMenuPlace Object { get; }

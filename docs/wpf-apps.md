@@ -84,6 +84,9 @@ An extension brings functions for nodes in its folder `NodeCatalogs` (`Extension
 the extension. A batch build takes them too, without starting the extension. A function that no catalog has is named when a level is opened and built, and its nodes stay as they are.
 The light of the rooms is worked out late: outside of the lighting mode a change only marks it as outdated. `IOpenLevel.LightRoomsAsync` lights such rooms (`ILevelLighting.LightPending`), a few in each visit to the UI thread. It
 changes no level, so it is no edit.
+The marks of extensions (`ILevelMarks`) are in `LevelMarks`, by room and by view, and are no part of the level. The 3D view gets texts as labels and lines as `RenderScene.MarkLines`; a box is twelve lines there. The 2D map and the
+2D grid draw theirs with `FlatMarkPainter`, which keeps shaped texts and draws all slanted lines of a color at once. Without marks a view asks one dictionary or finds `null`. `LevelMarksChangedMessage` tells the views to draw
+again. A mark without a color gets the one of the outlines on the map, which follows the theme, and black or white in the grid, whichever can be seen on a floor.
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
 A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. The commands of the editor change only the selected half. An edit shapes the main half with
