@@ -661,7 +661,7 @@ public sealed class PluginListViewModel : ObservableObject, IDisposable, IRecipi
 	{
 		try
 		{
-			await _session.ScriptRequests.PluginsChangedAsync();
+			await PluginSteps.TellChangedAsync(_session);
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
