@@ -1,4 +1,4 @@
-commands: 350
+commands: 351
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -228,6 +228,7 @@ RelocateCamera | View | Relocate camera | Alt+Z[90]
     Qwertz: Alt+Y[89]
     Azerty: Alt+W[87]
 RemapTexture | Textures | Remap texture... | Ctrl+Alt+R[82]
+RemoveAddedFaces | Rooms | Remove added faces | -
 RemoveTextures | Textures | Remove all textures | -
 RemoveWads | Objects | Remove all wads | -
 RenameObject | Objects | Rename object... | N[78]
@@ -420,6 +421,7 @@ Rooms > Crop room... [CropRoom]
 Rooms > Split room [SplitRoom]
 Rooms > Merge rooms horizontally [MergeRoomsHorizontally]
 Rooms > Delete rooms [DeleteRooms]
+Rooms > Remove added faces [RemoveAddedFaces]
 Rooms > Move rooms > Move room up [MoveRoomUp]
 Rooms > Move rooms > Move room up (4 clicks) [MoveRoomUp4Clicks]
 Rooms > Move rooms > Move room down [MoveRoomDown]

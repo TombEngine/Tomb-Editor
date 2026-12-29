@@ -7,6 +7,7 @@ using TombEditor.Extensions;
 using TombEditor.Objects;
 using TombEditor.Sessions;
 using TombLib.Extensions.GameData;
+using TombLib;
 using TombLib.Extensions.Hosting;
 using TombLib.IO;
 using TombLib.LevelData;
@@ -23,6 +24,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="structure">Checks what adds, moves, resizes, connects and deletes rooms.</param>
 /// <param name="settings">Checks the settings of rooms.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
+/// <param name="addedFaces">Checks the changes of added faces.</param>
 /// <param name="triggers">Checks the changes of triggers.</param>
 /// <param name="refusals">Says why a change is refused.</param>
 internal sealed class LevelEditCheck(
@@ -32,6 +34,7 @@ internal sealed class LevelEditCheck(
     RoomEditCheck structure,
     RoomSettingsCheck settings,
     SectorChangeCheck sectors,
+    AddedFaceCheck addedFaces,
     TriggerEditCheck triggers,
     LevelEditRefusals refusals)
 {
@@ -56,6 +59,9 @@ internal sealed class LevelEditCheck(
         // The rooms have to meet with the heights that they get.
         drafts?.Shape(plan.Sectors);
         structure.CheckPortals(edit, targets, plan, drafts);
+
+        // Which halves a sector has depends on its new shape.
+        CheckAddedFaces(edit, extension, targets, plan, textures, drafts);
 
         var lost = new LostTargets(targets, plan);
 
@@ -118,12 +124,43 @@ internal sealed class LevelEditCheck(
                 plan.Sectors.Add(sectors.Check(sector, home, drafts?.Get(home) ?? home, textures));
                 break;
 
-            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData:
+            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData or ChangeAddedFaces:
                 break;
 
             default:
                 throw new ArgumentException("The edit has a change of an unknown kind: " + change + ".", nameof(change));
         }
+    }
+
+    private void CheckAddedFaces(LevelEdit edit, ExtensionManifest extension, EditTargets targets, LevelEditPlan plan, LevelTextures textures, RoomDrafts? drafts)
+    {
+        Dictionary<(Room, VectorInt2), Sector>? shapes = null;
+
+        edit.ForEach<ChangeAddedFaces>(change =>
+        {
+            shapes ??= plan.Sectors.Where(static sector => sector.Shape is not null).ToDictionary(static sector => (sector.Room, sector.Position), static sector => sector.Shape!);
+
+            Room home = targets.FindRoom(change.Room);
+            Room resized = drafts?.Get(home) ?? home;
+
+            if (resized.CoordinateInvalid(change.X, change.Z))
+                throw refusals.Create("SectorOutside", resized.NumXSectors, resized.NumZSectors);
+
+            Sector sector = resized.Sectors[change.X, change.Z];
+
+            if (shapes.TryGetValue((home, new VectorInt2(change.X, change.Z)), out Sector? shape))
+            {
+                sector = sector.Clone();
+                sector.CopyShapeFrom(shape);
+            }
+
+            AddedFacesPlan next = addedFaces.Check(change, extension, home, sector, textures);
+
+            if (!next.Targets.All(target => targets.Take((home, change.X, change.Z, target))))
+                throw refusals.Create("AddedTwice");
+
+            plan.AddedFaces.Add(next);
+        });
     }
 
     private ExtensionParts Check(ChangeOwnData change, EditTargets targets, ExtensionManifest extension)

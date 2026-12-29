@@ -58,6 +58,15 @@ public sealed class AddedRoomFaces
     /// <summary>Gets the box around the faces in the room, or <see langword="null"/> when there is none. Corners can lie outside of the room.</summary>
     public BoundingBox? Bounds { get; }
 
+    /// <summary>Tells whether a room can draw a group: the sector has the face of the group now, with all the places of its corners.</summary>
+    /// <param name="room">The room, with its geometry built.</param>
+    /// <param name="x">The sector on X.</param>
+    /// <param name="z">The sector on Z.</param>
+    /// <param name="group">The group, which the sector does not have to hold.</param>
+    /// <returns><see langword="false"/> when the group rests, or would rest.</returns>
+    public static bool IsShown(Room room, int x, int z, AddedFaceGroup group)
+        => AddedRoomFaceBuilder.FindPlain(room, x, z, group) is not null;
+
     /// <summary>Tells whether added faces are drawn instead of a face of a sector.</summary>
     /// <param name="face">The face of the sector.</param>
     /// <returns><see langword="true"/> when the face is not drawn.</returns>

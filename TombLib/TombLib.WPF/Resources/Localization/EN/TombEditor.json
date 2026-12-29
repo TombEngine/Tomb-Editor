@@ -129,6 +129,7 @@
             "SplitRoom": "Split room",
             "MergeRoomsHorizontally": "Merge rooms horizontally",
             "DeleteRooms": "Delete rooms",
+            "RemoveAddedFaces": "Remove added faces",
             "MoveRooms": "Move rooms",
             "MoveRoomUp": "Move rooms up",
             "MoveRoomUp4Clicks": "Move rooms up (4 clicks)",
@@ -1645,7 +1646,17 @@
         "TextureMissing": "The level has no loaded texture '{0}'.",
         "NoBlend": "The engine of the level has no blend mode '{0}'.",
         "TextureOutside": "A corner of the texture is outside of the picture, which is {0} by {1} pixels large.",
-        "TextureEmpty": "The part of the texture has no area."
+        "TextureEmpty": "The part of the texture has no area.",
+        "AddedTwice": "The added faces of a face are changed twice.",
+        "AddedToHalves": "The surface has a diagonal step, so added faces belong to one of its halves.",
+        "AddedToWhole": "The surface has no such half, because it has no diagonal step or another one.",
+        "AddedTooMany": "A face of a sector can have {0} added corners and {1} added faces.",
+        "AddedPlace": "The place of an added corner has to be from 0 to {0}.",
+        "AddedPlaceOfHalf": "The place of an added corner is not on the half that it belongs to.",
+        "AddedOffset": "An added corner can be up to {0} units away from its place in each direction.",
+        "AddedColor": "The color of an added corner has to be of numbers from 0 up.",
+        "AddedCorners": "An added face has three or four different corners out of the {0} that are given.",
+        "AddedInvisible": "An added face cannot be invisible."
     },
     "CommandPalette": {
         "Name": "Commands",

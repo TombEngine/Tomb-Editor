@@ -44,9 +44,18 @@ internal sealed class AddedRoomFaceBuilder
         return builder?.Complete();
     }
 
+    /// <summary>Finds the face of the sector that a group belongs to.</summary>
+    /// <param name="room">The room, with its plain faces built.</param>
+    /// <param name="x">The sector on X.</param>
+    /// <param name="z">The sector on Z.</param>
+    /// <param name="group">The group.</param>
+    /// <returns>The face, or <see langword="null"/> when the group rests.</returns>
+    public static PlainFace? FindPlain(Room room, int x, int z, AddedFaceGroup group)
+        => PlainFace.Find(room, x, z, group.Target) is { } plain && HasAllPlaces(plain, group) ? plain : null;
+
     private void Add(int x, int z, AddedFaceGroup group)
     {
-        if (PlainFace.Find(_room, x, z, group.Target) is not { } plain || !HasAllPlaces(plain, group))
+        if (FindPlain(_room, x, z, group) is not { } plain)
             return;
 
         if (group.CoversFace)

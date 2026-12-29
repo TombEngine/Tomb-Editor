@@ -1,6 +1,6 @@
 == the window was made
 before the turn ends: 0
-commands: AddBoxVolume, AddSphereVolume, AddSprite, AnimateTextures, AverageCeiling, AverageFloor, BilinearFilter, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, ConvertTexturesToPNG, Copy, Cut, DecreaseStepHeight, Delete, DetachCeilingHalves, DetachFloorHalves, DisableGeometryPicking, DisableHiddenRoomPicking, DrawAllRooms, DrawBoundingBoxes, DrawCardinalDirections, DrawExtraBlendingModes, DrawFlyModeCrosshair, DrawGhostBlocks, DrawHorizon, DrawIllegalSlopes, DrawImportedGeometry, DrawLightRadius, DrawMoveables, DrawOtherObjects, DrawPortals, DrawRoomNames, DrawSeamCracks, DrawSlideDirections, DrawStatics, DrawVolumes, DrawWhiteTextureLightingOnly, EditGlobalEventSets, EditObject, EditVolumeEventSets, GenerateObjectNames, GizmoFollowsObject, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, HideTransparentFaces, IncreaseStepHeight, JoinCeilingHalves, JoinFloorHalves, MakeQuickItemGroup, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, Redo, ReloadSounds, ReloadTextures, ReloadWads, RemapTexture, RemoveTextures, RemoveWads, ResetCamera, SaveLevel, SelectBookmarkedObject, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, ShowContentBrowser, ShowFlybyTimeline, ShowImportedGeometryBrowser, ShowItemBrowser, ShowItemProperties, ShowLighting, ShowObjectList, ShowPalette, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowRoomOptions, ShowSectorOptions, ShowStatistics, ShowTexturePanel, ShowToolPalette, ShowTriggerList, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject, Switch2DMode, SwitchFaceEditMode, SwitchGeometryMode, SwitchLightingMode, SwitchObjectPlacementMode, ToggleClassicPortalMirror, ToggleFlipMap, ToggleFlyMode, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2, Undo, UnloadTextures
+commands: AddBoxVolume, AddSphereVolume, AddSprite, AnimateTextures, AverageCeiling, AverageFloor, BilinearFilter, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, ConvertTexturesToPNG, Copy, Cut, DecreaseStepHeight, Delete, DetachCeilingHalves, DetachFloorHalves, DisableGeometryPicking, DisableHiddenRoomPicking, DrawAllRooms, DrawBoundingBoxes, DrawCardinalDirections, DrawExtraBlendingModes, DrawFlyModeCrosshair, DrawGhostBlocks, DrawHorizon, DrawIllegalSlopes, DrawImportedGeometry, DrawLightRadius, DrawMoveables, DrawOtherObjects, DrawPortals, DrawRoomNames, DrawSeamCracks, DrawSlideDirections, DrawStatics, DrawVolumes, DrawWhiteTextureLightingOnly, EditGlobalEventSets, EditObject, EditVolumeEventSets, GenerateObjectNames, GizmoFollowsObject, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, HideTransparentFaces, IncreaseStepHeight, JoinCeilingHalves, JoinFloorHalves, MakeQuickItemGroup, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, Redo, ReloadSounds, ReloadTextures, ReloadWads, RemapTexture, RemoveAddedFaces, RemoveTextures, RemoveWads, ResetCamera, SaveLevel, SelectBookmarkedObject, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, ShowContentBrowser, ShowFlybyTimeline, ShowImportedGeometryBrowser, ShowItemBrowser, ShowItemProperties, ShowLighting, ShowObjectList, ShowPalette, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowRoomOptions, ShowSectorOptions, ShowStatistics, ShowTexturePanel, ShowToolPalette, ShowTriggerList, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject, Switch2DMode, SwitchFaceEditMode, SwitchGeometryMode, SwitchLightingMode, SwitchObjectPlacementMode, ToggleClassicPortalMirror, ToggleFlipMap, ToggleFlyMode, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2, Undo, UnloadTextures
 now: Tomb Editor - Untitled, brush False, timeline True, 2D False, 3D False, moveables True, portals False, selected FlybyCameraInstance
 
 == the level has changes
@@ -110,7 +110,7 @@ event SelectedSectorsChangedEvent
 event SelectedRoomChangedEvent
 event ResetCameraEvent
 before the turn ends: 0
-commands: AverageCeiling, AverageFloor, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, Copy, Cut, Delete, DetachCeilingHalves, DetachFloorHalves, EditObject, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, JoinCeilingHalves, JoinFloorHalves, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject, ToggleFlipMap
+commands: AverageCeiling, AverageFloor, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, Copy, Cut, Delete, DetachCeilingHalves, DetachFloorHalves, EditObject, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, JoinCeilingHalves, JoinFloorHalves, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, RemoveAddedFaces, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject, ToggleFlipMap
 now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
 
 == a second room is selected with it
@@ -122,13 +122,13 @@ now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, movea
 == the properties of a room change
 event RoomPropertiesChangedEvent
 before the turn ends: 0
-commands: ToggleFlipMap
+commands: RemoveAddedFaces, ToggleFlipMap
 now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
 
 == the list of rooms changes
 event RoomListChangedEvent
 before the turn ends: 0
-commands: ToggleFlipMap
+commands: RemoveAddedFaces, ToggleFlipMap
 now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected 
 
 == an object is bookmarked
@@ -166,7 +166,7 @@ now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, movea
 == an undo step is made
 event UndoStackChangedEvent
 before the turn ends: 0
-commands: Redo, Undo
+commands: Redo, RemoveAddedFaces, Undo
 now: Tomb Editor - window*, brush False, timeline True, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
 
 == the camera flies
@@ -226,7 +226,7 @@ event LevelFileNameChangedEvent
 title Tomb Editor - Untitled
 event HasUnsavedChangesChangedEvent
 before the turn ends: 0
-commands: AddBoxVolume, AddSphereVolume, AddSprite, AverageCeiling, AverageFloor, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, ConvertTexturesToPNG, Copy, Cut, DecreaseStepHeight, Delete, DetachCeilingHalves, DetachFloorHalves, DrawVolumes, EditGlobalEventSets, EditObject, EditVolumeEventSets, GenerateObjectNames, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, IncreaseStepHeight, JoinCeilingHalves, JoinFloorHalves, MakeQuickItemGroup, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, Redo, ReloadSounds, ReloadTextures, ReloadWads, RemapTexture, RemoveTextures, RemoveWads, SaveLevel, SelectBookmarkedObject, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject, ToggleClassicPortalMirror, ToggleFlipMap, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2, Undo, UnloadTextures
+commands: AddBoxVolume, AddSphereVolume, AddSprite, AverageCeiling, AverageFloor, BookmarkObject, ConvertCeilingToQuads, ConvertFloorToQuads, ConvertTexturesToPNG, Copy, Cut, DecreaseStepHeight, Delete, DetachCeilingHalves, DetachFloorHalves, DrawVolumes, EditGlobalEventSets, EditObject, EditVolumeEventSets, GenerateObjectNames, GridWallsIn3, GridWallsIn3Squares, GridWallsIn5, GridWallsIn5Squares, IncreaseStepHeight, JoinCeilingHalves, JoinFloorHalves, MakeQuickItemGroup, Paste, RealignCeilingToStepHeight, RealignFloorToStepHeight, Redo, ReloadSounds, ReloadTextures, ReloadWads, RemapTexture, RemoveAddedFaces, RemoveTextures, RemoveWads, SaveLevel, SelectBookmarkedObject, SelectFloorBelowObject, SharpRandomCeilingDown, SharpRandomCeilingUp, SharpRandomFloorDown, SharpRandomFloorUp, SmoothCeiling, SmoothFloor, SmoothRandomCeilingDown, SmoothRandomCeilingUp, SmoothRandomFloorDown, SmoothRandomFloorUp, SplitSectorObjectOnSelection, StampObject, ToggleClassicPortalMirror, ToggleFlipMap, ToggleNoOpacity, ToggleOpacity, ToggleOpacity2, Undo, UnloadTextures
 now: Tomb Editor - Untitled, brush False, timeline False, 2D False, 3D True, moveables True, portals True, selected FlybyCameraInstance
 
 == the second level has changes

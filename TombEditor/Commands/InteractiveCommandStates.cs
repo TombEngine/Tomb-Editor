@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TombEditor.Documents;
 using TombEditor.Features.Toolbar;
 using TombEditor.Modes;
@@ -281,6 +282,7 @@ public sealed class InteractiveCommandStates
         Add(RuleKind.Visible, () => Level.Settings.Engine.Objects.HasVolumes, s_versionMessages, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
         Add(RuleKind.Visible, () => Level.Settings.Engine.Objects.HasLuaNames, s_versionMessages, "GenerateObjectNames");
         Add(RuleKind.Visible, () => ShowsStepHeight(), s_versionMessages, "IncreaseStepHeight", "DecreaseStepHeight");
+        Add(RuleKind.Visible, () => _selection.Value.Rooms.Any(static room => room.Added is not null), [.. s_roomMessages, typeof(UndoStackChangedMessage)], "RemoveAddedFaces");
     }
 
     private void AddCheckedRules()

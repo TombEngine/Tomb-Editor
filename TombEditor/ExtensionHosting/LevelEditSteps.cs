@@ -64,7 +64,7 @@ internal sealed class LevelEditSteps(
             rooms.Delete(plan.Structure);
 
             // A build lights its room with the lights that are there then, so it comes after them.
-            unlit.ExceptWith(sectors.Run(plan.Sectors, plan.MissingFaces, unbuilt.Where(static room => room.ExistsInLevel).ToHashSet()));
+            unlit.ExceptWith(sectors.Run(plan.Sectors, plan.AddedFaces, plan.MissingFaces, unbuilt.Where(static room => room.ExistsInLevel).ToHashSet()));
             unlit.RemoveWhere(static room => !room.ExistsInLevel);
 
             if (unlit.Count > 0)

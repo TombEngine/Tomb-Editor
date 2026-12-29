@@ -214,6 +214,7 @@
     <HotkeySet CommandName="ReloadWads" Hotkeys="UseDefault" />
     <HotkeySet CommandName="RelocateCamera" Hotkeys="Alt+W" />
     <HotkeySet CommandName="RemapTexture" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="RemoveAddedFaces" Hotkeys="UseDefault" />
     <HotkeySet CommandName="RemoveTextures" Hotkeys="UseDefault" />
     <HotkeySet CommandName="RemoveWads" Hotkeys="UseDefault" />
     <HotkeySet CommandName="RenameObject" Hotkeys="UseDefault" />

@@ -118,6 +118,7 @@
                 <MenuItem editor:EditorMenu.Command="SplitRoom" />
                 <MenuItem editor:EditorMenu.Command="MergeRoomsHorizontally" />
                 <MenuItem editor:EditorMenu.Command="DeleteRooms" />
+                <MenuItem editor:EditorMenu.Command="RemoveAddedFaces" />
                 <Separator />
                 <MenuItem Header="Move rooms">
                     <MenuItem editor:EditorMenu.Command="MoveRoomUp" />

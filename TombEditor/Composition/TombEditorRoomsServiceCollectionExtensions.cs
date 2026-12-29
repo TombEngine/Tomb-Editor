@@ -31,6 +31,7 @@ public static class TombEditorRoomsServiceCollectionExtensions
         services.TryAddScoped<RoomPortals>();
         services.TryAddScoped<RoomRebuild>();
         services.TryAddScoped<RoomSplitting>();
+        services.TryAddScoped<AddedFaceRemoval>();
         services.TryAddScoped<RoomTransforms>();
 
         return services;

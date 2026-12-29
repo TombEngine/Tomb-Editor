@@ -7,6 +7,7 @@ using TombEditor.Extensions;
 using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
@@ -14,29 +15,39 @@ using TombLib.Utils;
 namespace TombEditor.ExtensionHosting;
 
 /// <summary>
-/// Makes the changes of sectors: first all shapes, then one build of each room that they reach, then the textures on the faces that the rooms show then.
+/// Makes the changes of sectors: first all shapes and added faces, then one build of each room that they reach, then the textures on the faces that the rooms show then.
 /// </summary>
 /// <param name="ids">Numbers the rooms.</param>
 /// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="rebuild">Builds the rooms.</param>
-internal sealed class SectorChangeSteps(LevelIds ids, ILevelDocument document, EditorUndoManager history, RoomRebuild rebuild)
+/// <param name="addedFaces">Gives sectors their added faces.</param>
+internal sealed class SectorChangeSteps(LevelIds ids, ILevelDocument document, EditorUndoManager history, RoomRebuild rebuild, AddedFaceSteps addedFaces)
 {
     /// <summary>Makes the changes as one undo step.</summary>
     /// <param name="changes">The changes.</param>
-    /// <param name="missing">Gets the faces that have no place for their texture.</param>
+    /// <param name="added">The changes of added faces.</param>
+    /// <param name="missing">Gets the faces that have no place for their texture or their added faces.</param>
     /// <param name="unbuilt">The other rooms to build, which the edit added or changed in another way.</param>
     /// <returns>The rooms that were built, whose light is up to date.</returns>
-    public IReadOnlyList<Room> Run(IReadOnlyList<SectorChangePlan> changes, List<MissingFace> missing, IReadOnlySet<Room> unbuilt)
+    public IReadOnlyList<Room> Run(IReadOnlyList<SectorChangePlan> changes, IReadOnlyList<AddedFacesPlan> added, List<MissingFace> missing, IReadOnlySet<Room> unbuilt)
     {
-        if (changes.Count == 0)
+        if (changes.Count == 0 && added.Count == 0)
             return Build([], unbuilt);
 
         IReadOnlyList<Room> built = [];
 
-        history.RecordGeometry(changes.Select(static change => change.Room).Distinct(), () =>
+        history.RecordGeometry(changes.Select(static change => change.Room).Concat(added.Select(static change => change.Room)).Distinct(), () =>
         {
-            built = Reshape(changes, unbuilt);
+            // The faces of a room can depend on the shape of another one behind a portal.
+            bool areFacesKnown = unbuilt.Count == 0 && changes.All(static change => change.Shape is null);
+            IReadOnlyList<(AddedFacesPlan Plan, AddedFaceGroup? Before)> changed = addedFaces.Run(added, areFacesKnown, missing);
+
+            built = Reshape(changes, unbuilt.Union(changed.Select(static change => change.Plan.Room)).ToHashSet());
+
+            if (!areFacesKnown && addedFaces.TakeBackMissing(changed, missing) is { Count: > 0 } again)
+                Build([], again);
+
             SetTextures(changes, missing);
         });
 
