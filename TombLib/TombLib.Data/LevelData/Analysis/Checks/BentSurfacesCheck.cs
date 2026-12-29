@@ -23,9 +23,9 @@ namespace TombLib.LevelData.Analysis.Checks;
 public sealed class BentSurfacesCheck : ILevelCheck
 {
     private static readonly FindingFormat s_bent = new("BentSurfaces.Bent", "The {2} of sector ({0}, {1}) is bent. {3} writes one slope for the whole {2}, so Lara does not collide with it as it is drawn.");
-    private static readonly FindingFormat s_step = new("BentSurfaces.Step", "The {2} of sector ({0}, {1}) has a diagonal step. {3} writes one slope for the whole {2}, so Lara does not collide with it as it is drawn.");
-    private static readonly FindingFormat s_several = new("BentSurfaces.Several", "{0} floors and ceilings of the room are not one plane. {1} writes one slope for a whole floor or ceiling, so Lara does not collide with them as they are drawn.");
-    private static readonly FindingFormat s_severalCeilings = new("BentSurfaces.SeveralCeilings", "{0} ceilings of the room are not one plane. {1} writes one slope for a whole ceiling, so Lara does not collide with them as they are drawn.");
+    private static readonly FindingFormat s_step = new("BentSurfaces.Step", "The {2} of sector ({0}, {1}) has a diagonal step. {3} writes one slope for the whole {2}, so Lara does not collide with it as it is drawn.") { Kind = "BentSurfaces.Bent" };
+    private static readonly FindingFormat s_several = new("BentSurfaces.Several", "{0} floors and ceilings of the room are not one plane. {1} writes one slope for a whole floor or ceiling, so Lara does not collide with them as they are drawn.") { Kind = "BentSurfaces.Bent" };
+    private static readonly FindingFormat s_severalCeilings = new("BentSurfaces.SeveralCeilings", "{0} ceilings of the room are not one plane. {1} writes one slope for a whole ceiling, so Lara does not collide with them as they are drawn.") { Kind = "BentSurfaces.Bent" };
     private static readonly FindingFormat s_flatten = new("BentSurfaces.Flatten", "Move the corners until the whole surface is one flat or sloped plane, or keep Lara away from it.");
     private static readonly FindingFormat s_diagonalStep = new("BentSurfaces.DiagonalStep", "{0} with a diagonal step");
 

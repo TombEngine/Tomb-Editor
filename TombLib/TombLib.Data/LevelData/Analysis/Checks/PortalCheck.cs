@@ -27,7 +27,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 public sealed class PortalCheck : ILevelCheck
 {
     private static readonly FindingFormat s_floorAbove = new("Portals.FloorAbove", "One floor corner at the {0} portal to the room '{1}' stands {2:0} units above the floor of that room, so Lara slides there or cannot pass. Sectors like this at the portal: {3}.");
-    private static readonly FindingFormat s_floorBelow = new("Portals.FloorBelow", "One floor corner at the {0} portal to the room '{1}' stands {2:0} units below the floor of that room, so Lara slides there or cannot pass. Sectors like this at the portal: {3}.");
+    private static readonly FindingFormat s_floorBelow = new("Portals.FloorBelow", "One floor corner at the {0} portal to the room '{1}' stands {2:0} units below the floor of that room, so Lara slides there or cannot pass. Sectors like this at the portal: {3}.") { Kind = "Portals.FloorAbove" };
     private static readonly FindingFormat s_unitsAbove = new("Portals.UnitsAbove", "corner {0:0} units above the other floor");
     private static readonly FindingFormat s_unitsBelow = new("Portals.UnitsBelow", "corner {0:0} units below the other floor");
     private static readonly FindingFormat s_setCorner = new("Portals.SetCorner", "Set the corner to the height that the other room has there.");

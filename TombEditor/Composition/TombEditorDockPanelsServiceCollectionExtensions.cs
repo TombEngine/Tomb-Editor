@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Features.DockableViews.ContentBrowser;
 using TombEditor.Features.DockableViews.PalettePanel;
 using TombEditor.Features.DockableViews.RoomOptionsPanel;
+using TombEditor.LevelProblems;
 using TombEditor.Texturing;
 
 namespace TombEditor.Composition;
@@ -22,6 +23,7 @@ public static class TombEditorDockPanelsServiceCollectionExtensions
         services.TryAddSingleton(static provider => new DockPanels(provider));
 
         services.TryAddScoped<ContentBrowserActions>();
+        services.TryAddScoped<IgnoredFindingEdits>();
         services.TryAddScoped<LevelSettingsChoices>();
         services.TryAddScoped<LevelTextureRequests>();
         services.TryAddScoped<PaletteColorEdits>();
