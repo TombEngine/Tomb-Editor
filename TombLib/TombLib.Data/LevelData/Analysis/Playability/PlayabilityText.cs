@@ -41,6 +41,8 @@ public static class PlayabilityText
     private static readonly FindingFormat s_hurtingFall = new("Playability.HurtingFall", "a fall that hurts her in the room '{0}'");
     private static readonly FindingFormat s_holeWithOtherItem = new("Playability.HoleWithOtherItem", "the hole {0} with an item from elsewhere");
     private static readonly FindingFormat s_manyFlipMaps = new("Playability.ManyFlipMaps", "more flip maps than it looks at together");
+    private static readonly FindingFormat s_manyPlaces = new("Playability.ManyPlaces", "more places than it looks at");
+    private static readonly FindingFormat s_farTrigger = new("Playability.FarTrigger", "{0} in the room '{1}' that she does not have to stand on");
     private static readonly FindingFormat s_noFinish = new("Playability.NoFinish", "No trigger finishes the level.");
     private static readonly FindingFormat s_noFinishOrScript = new("Playability.NoFinishOrScript", "No trigger finishes the level. That is fine when a level script or an event ends it.") { Kind = "Playability.NoFinish" };
     private static readonly FindingFormat s_addFinish = new("Playability.AddFinish",
@@ -175,6 +177,9 @@ public static class PlayabilityText
     /// <summary>Gets the words for flip maps that can be on in more sets than the check looks at.</summary>
     internal static FindingText ManyFlipMaps => s_manyFlipMaps;
 
+    /// <summary>Gets the words for a level with more places than a run looks at.</summary>
+    internal static FindingText ManyPlaces => s_manyPlaces;
+
     /// <summary>Tells once for the level that problems are left out, because the check cannot judge every way to them.</summary>
     /// <param name="count">The number of problems.</param>
     /// <param name="ways">What the check cannot judge.</param>
@@ -204,6 +209,12 @@ public static class PlayabilityText
     /// <returns>The words.</returns>
     internal static FindingText HurtingFallIn(Room room)
         => s_hurtingFall.With(room.Name);
+
+    /// <summary>Names the triggers of a room that can be set off while Lara stands elsewhere.</summary>
+    /// <param name="triggers">The type of the triggers, and the room.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText FarTriggerIn((TriggerType Type, Room Room) triggers)
+        => s_farTrigger.With(TypeName(triggers.Type), triggers.Room.Name);
 
     /// <summary>Names a hole that Lara can use only with an item that the level does not have.</summary>
     /// <param name="hole">The hole.</param>

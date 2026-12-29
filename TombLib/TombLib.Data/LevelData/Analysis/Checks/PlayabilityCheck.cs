@@ -22,7 +22,8 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </para>
 /// <para>
 /// Lara's moves follow the reachability limits of the level. The ways that the check cannot judge are pushable blocks, moving platforms, lifts, vehicles, zip lines, bars, springboards, imported geometry,
-/// teleports, falls that hurt her but do not kill her, and scripts and TRNG triggers that move her or an object, turn flip maps, open doors or show items. When it has warnings and the level has any of
+/// teleports, falls that hurt her but do not kill her, and scripts and TRNG triggers that move her or an object, turn flip maps, open doors or show items.
+/// It also cannot tell whether an object sets off a heavy trigger that Lara does not get to, whether she jumps over a plain one, or whether an enemy carries an item to her. When it has warnings and the level has any of
 /// these, it plays the level a second time with all of them taken as working, and tells one note for the level instead of the warnings that are gone then. The second time she also uses the holes whose item the level does not
 /// have, since she may get it in another way: the hole and the door that it opens stay told, what lies behind them does not. Without a placed Lara the check finds nothing;
 /// <see cref="LaraCheck"/> reports that. A door, hole or item that no loaded wad has is the finding of <see cref="MissingObjectCheck"/>.
@@ -30,6 +31,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <para>
 /// What the play does not judge is no finding: a hole that the catalogs pair with no item, and everything that the play depends on when it stopped at its limit of places. Then the check
 /// says so once for the level and still reports what holds whatever Lara reaches: a door or hole that no trigger names, a hole whose item the level lacks, and shortages.
+/// When only the second run stops there, every warning that depends on where Lara gets to goes into the note, which names the limit too.
 /// </para>
 /// </remarks>
 public sealed class PlayabilityCheck : ILevelCheck
@@ -64,19 +66,19 @@ public sealed class PlayabilityCheck : ILevelCheck
         PlayabilityReport report = PlayabilityAnalysis.Run(level, doubts: null, ref memory, MaxPlaces, cancellation);
         List<Judged> found = [.. Judge(report, level)];
 
-        if (report.Exhausted || found.All(static judged => judged.Finding.Severity != LevelFindingSeverity.Warning))
+        // The second run can only take away what depends on where she gets to.
+        if (report.Exhausted || found.All(static judged => judged.IsCertain || judged.Finding.Severity != LevelFindingSeverity.Warning))
             return found.Select(static judged => judged.Finding);
 
-        LevelDoubts doubts = LevelDoubts.Of(level, report.LeftFlipMapsOut);
+        LevelDoubts doubts = LevelDoubts.Of(level);
 
-        if (doubts.All.Count == 0 && report.HurtingFalls.Count == 0 && !report.HolesOfMissingItems.Any())
+        // What would bring her the items that she does not get.
+        FindingText[] bringers = [.. report.Items.Where(static item => item is { ReachedAt: null, Missing: false }).Select(item => doubts.WhatBrings(item.Item)).OfType<FindingText>()];
+
+        if (doubts.All.Count == 0 && bringers.Length == 0 && report.HurtingFalls.Count == 0 && report.FarTriggers.Count == 0 && !report.LeftFlipMapsOut && !report.HolesOfMissingItems.Any())
             return found.Select(static judged => judged.Finding);
 
         PlayabilityReport generous = PlayabilityAnalysis.Run(level, doubts, ref memory, MaxPlaces, cancellation);
-
-        // Stopped at its limit, it tells nothing about what it did not get to.
-        if (generous.Exhausted)
-            return found.Select(static judged => judged.Finding);
 
         // A door that opened only with an item that the level does not have is told all the same when that was its problem.
         IEnumerable<object> waiting = report.Doors.Where(static door => door.Problem == PlayProblem.ItemMissing).Select(static door => door.Door).Intersect(generous.DoorsOfMissingItems);
@@ -86,13 +88,29 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         if (leftOut > 0)
         {
-            HashSet<Room> entered = [.. generous.Reached.Keys.Select(static place => LevelSpace.BaseOf(place.Room))];
-            IEnumerable<FindingText> holes = generous.HolesOfMissingItems.Select(hole => PlayabilityText.HoleWithOtherItem(hole.Hole, level.Settings.GameVersion));
-            PlayText text = PlayabilityText.LeftOut(leftOut, holes.Concat(doubts.NamesFor(entered.Contains)).Concat(generous.HurtingFalls.Select(PlayabilityText.HurtingFallIn)));
+            PlayText text = PlayabilityText.LeftOut(leftOut, bringers.Concat(WaysOf(report, generous, doubts, level.Settings.GameVersion)));
             kept.Add(new LevelFinding(CheckId, LevelFindingSeverity.Information, null, null, text.Message, text.Suggestion));
         }
 
         return kept;
+    }
+
+    // What the second run took as working, in words.
+    private static IEnumerable<FindingText> WaysOf(PlayabilityReport report, PlayabilityReport generous, LevelDoubts doubts, TRVersion.Game game)
+    {
+        HashSet<Room> entered = [.. generous.Reached.Keys.Select(static place => LevelSpace.BaseOf(place.Room))];
+
+        return
+        [
+            .. generous.HolesOfMissingItems.Where(static hole => hole.UsedAt is not null).Select(hole => PlayabilityText.HoleWithOtherItem(hole.Hole, game)),
+            .. report.FarTriggers.Concat(generous.FarTriggers).Select(PlayabilityText.FarTriggerIn),
+            .. doubts.NamesFor(entered.Contains),
+            .. generous.HurtingFalls.Select(PlayabilityText.HurtingFallIn),
+            .. generous.LeftFlipMapsOut ? [PlayabilityText.ManyFlipMaps] : Array.Empty<FindingText>(),
+
+            // Stopped at its limit, it tells nothing about what it did not get to.
+            .. generous.Exhausted ? [PlayabilityText.ManyPlaces] : Array.Empty<FindingText>()
+        ];
     }
 
     /// <summary>Turns a report into findings.</summary>
@@ -112,16 +130,16 @@ public sealed class PlayabilityCheck : ILevelCheck
         foreach (LockReach hole in report.Locks)
         {
             if (hole.Problem is not (PlayProblem.NotJudged or PlayProblem.Missing) && PlayabilityText.Of(hole, game) is { } text)
-                yield return At(LevelFindingSeverity.Warning, hole.Hole, text);
+                yield return At(LevelFindingSeverity.Warning, hole.Hole, text) with { IsCertain = hole.Problem is PlayProblem.NoTrigger or PlayProblem.ItemMissing };
         }
 
         foreach (ItemShortage shortage in report.Shortages)
-            yield return At(LevelFindingSeverity.Warning, shortage.FirstHole, PlayabilityText.Of(shortage)) with { Subject = shortage.Item };
+            yield return At(LevelFindingSeverity.Warning, shortage.FirstHole, PlayabilityText.Of(shortage)) with { Subject = shortage.Item, IsCertain = true };
 
         foreach (DoorReach door in report.Doors)
         {
             if (door.Problem is not (PlayProblem.None or PlayProblem.NotJudged or PlayProblem.Missing) && PlayabilityText.Of(door, game) is { } text)
-                yield return At(LevelFindingSeverity.Warning, door.Door, text);
+                yield return At(LevelFindingSeverity.Warning, door.Door, text) with { IsCertain = door.Problem == PlayProblem.NoTrigger };
         }
 
         DoorReach[] scripted = [.. report.Doors.Where(static door => door.ScriptedIn is not null)];
@@ -189,5 +207,9 @@ public sealed class PlayabilityCheck : ILevelCheck
         => new(trigger.Trigger, new LevelFinding(CheckId, severity, trigger.Trigger.Room, trigger.Sector, text.Message, text.Suggestion));
 
     // A finding and what it is about, by which the findings of two runs are compared.
-    private sealed record Judged(object Subject, LevelFinding Finding);
+    private sealed record Judged(object Subject, LevelFinding Finding)
+    {
+        // Whether it holds wherever Lara gets to.
+        public bool IsCertain { get; init; }
+    }
 }

@@ -142,6 +142,33 @@ internal sealed partial class PlayPlan
     public bool IsOver(RoomCell column, int step = int.MaxValue)
         => IsReached(column, step) || _columns.TryGetValue(column, out int at) && at <= step;
 
+    /// <summary>Tells whether Lara can be over a sector in a jump, from a place that she reached and that is not lower. The engines test most triggers under her in the air too.</summary>
+    /// <param name="column">The place on the floor of the sector.</param>
+    /// <returns><see langword="true"/> when nothing is between.</returns>
+    public bool IsJumpedOver(RoomCell column)
+    {
+        _placesAt ??= Places.ToLookup(static place => place.WorldSector);
+        float floor = column.FloorAt(0.5f, 0.5f);
+        int farthest = (int)MathF.Ceiling(_rules.Jumps.Longest);
+
+        for (int x = -farthest; x <= farthest; x++)
+        {
+            for (int z = -farthest; z <= farthest; z++)
+            {
+                foreach (RoomCell place in _placesAt[column.WorldSector + new VectorInt2(x, z)])
+                {
+                    if (!_reached.ContainsKey(place) || place.IsWater || place.FloorAt(0.5f, 0.5f) is var height && height < floor)
+                        continue;
+
+                    if (Look(place, new VectorInt2(-x, -z), height + FlightHeight) is { } arrival && Space.Settle(arrival) == column)
+                        return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Reaches every place that Lara gets to without opening a door. She jumps last, and only toward the sectors with a place that she does not get to on foot, so that few of the jumps have to be judged.
     /// </summary>
@@ -281,6 +308,12 @@ internal sealed partial class PlayPlan
 
         return DropTo(cell, from.FloorAt(0.5f, 0.5f), from.Room, step);
     }
+
+    /// <summary>Tells whether Lara can stand in this plan where she was in another one, or where she falls to from there.</summary>
+    /// <param name="column">The place on the floor of the sector in the other plan.</param>
+    /// <returns><see langword="false"/> when the sector is a wall now or she dies there.</returns>
+    public bool Holds(RoomCell column)
+        => Space.CellOf(Space.VersionOf(column.Room), column.X, column.Z) is { } cell && Space.Settle(cell) is { } floor && IsOver(floor);
 
     /// <summary>Gets the places in the column of a sector where Lara stood.</summary>
     /// <param name="column">The place on the floor of the sector.</param>

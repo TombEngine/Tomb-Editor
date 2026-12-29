@@ -146,7 +146,8 @@ public partial class PlayabilityAnalysisTests
     [DataRow(TriggerType.HeavyAntitrigger, 0, true, null)]
     [DataRow(TriggerType.Heavy, -3072, false, null)]
     [DataRow(TriggerType.Heavy, -8192, false, null)]
-    [DataRow(TriggerType.Trigger, 0, true, "Playability.ItemNotReached")]
+    [DataRow(TriggerType.Trigger, 0, true, "Playability.LeftOut", DisplayName = "She sets off the trigger in a jump")]
+    [DataRow(TriggerType.Pad, 0, true, "Playability.ItemNotReached")]
     public void AHeavyTriggerBreaksTheFloorUnderAnObjectWhileLaraStandsElsewhere(TriggerType type, int floor, bool burns, string? id)
     {
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);
@@ -364,7 +365,7 @@ public partial class PlayabilityAnalysisTests
         => Enumerable.Range(0, 2000).Select(static id => (uint)id).First(fits);
 
     [TestMethod]
-    public void WhenTheSecondRunStopsAtItsLimit_TheFindingsOfTheFirstAreShown()
+    public void WhenTheSecondRunStopsAtItsLimit_TheNoteSaysSo()
     {
         // The jeep may carry her to all sectors of the two rooms, which are more than the limit.
         Doorway level = Doorway.Build();
@@ -372,10 +373,13 @@ public partial class PlayabilityAnalysisTests
         level.Item("JEEP", level.West, 2, 3);
         int first = PlayabilityAnalysis.Run(level.Level).Reached.Count;
 
-        LevelFinding finding = new PlayabilityCheck { MaxPlaces = first + 1 }.Run(level.Level).Single();
+        LevelFinding stopped = new PlayabilityCheck { MaxPlaces = first + 1 }.Run(level.Level).Single();
+        LevelFinding whole = new PlayabilityCheck().Run(level.Level).Single();
 
-        Assert.AreEqual((LevelFindingSeverity.Warning, "Playability.RoomNotReached"), (finding.Severity, finding.Id));
-        Assert.AreEqual("Playability.LeftOut", new PlayabilityCheck().Run(level.Level).Single().Id);
+        Assert.AreEqual(("Playability.LeftOut", "Playability.LeftOut"), (stopped.Id, whole.Id));
+        StringAssert.Contains(stopped.Message.ToString(), "JEEP");
+        StringAssert.Contains(stopped.Message.ToString(), "more places than it looks at");
+        Assert.IsFalse(whole.Message.ToString().Contains("more places", StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -414,6 +418,7 @@ public partial class PlayabilityAnalysisTests
     [DataRow(TRVersion.Game.TR1, 52u, "Movable tall block")]
     [DataRow(TRVersion.Game.TR1X, 52u, "Movable tall block")]
     [DataRow(TRVersion.Game.TR2, 51u, "Black snowmobile")]
+    [DataRow(TRVersion.Game.TR2, 52u, "The driver of a snowmobile, who leaves it behind")]
     [DataRow(TRVersion.Game.TombEngine, 167u, "SNOWMOBILE_GUN")]
     [DataRow(TRVersion.Game.TRNG, 500u, "MECH_WARRIOR")]
     [DataRow(TRVersion.Game.TRNG, 502u, "UW_PROPULSOR")]

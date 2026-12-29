@@ -102,6 +102,7 @@ Playability.DoubtHoles
 Playability.DoubtItem
 Playability.DoubtItems
 Playability.EventSet
+Playability.FarTrigger
 Playability.FindOut
 Playability.FinishDoubt
 Playability.FinishNotReached
@@ -129,6 +130,7 @@ Playability.Limits
 Playability.LoadDevice
 Playability.LoadWad
 Playability.ManyFlipMaps
+Playability.ManyPlaces
 Playability.Missing
 Playability.MoveDoorItem
 Playability.MoveDoorTrigger

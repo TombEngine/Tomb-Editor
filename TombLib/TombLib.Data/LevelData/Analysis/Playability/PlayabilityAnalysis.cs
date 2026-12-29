@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.Triggers;
 
 namespace TombLib.LevelData.Analysis.Playability;
@@ -19,8 +20,9 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// holds the item its hole takes, and the doors whose code bits are then all set open (<c>Item_IsTriggerActive</c> in TRX <c>game/items/utils.c</c>). She goes on from the doors that
 /// opened, round after round, until nothing more opens. The type of the trigger that sets up a sector decides how it fires (<c>M_TestSectorTrigger</c> in TRX
 /// <c>game/rooms/floor_data.c</c>): a switch, key or pickup trigger waits for its object, which is the target of that trigger, and fires the other triggers of the sector; a plain
-/// trigger, a pad and the triggers of a stance fire when she gets there; anti triggers and dummies open nothing. A heavy trigger fires for an object such as an enemy or a pushed
-/// block, which the check does not follow, so it is taken to fire when Lara reaches it. The code bits of a sector are those of the trigger that sets it up, too.
+/// trigger, a pad and the triggers of a stance fire when she gets there; anti triggers and dummies open nothing. An object sets off a heavy trigger, such as an enemy, a pushed
+/// block or a static that breaks, and the check does not follow these. So the check first takes such a trigger as fired where Lara gets to it, and in the second run (below) as fired wherever she is. In the second run
+/// she also sets off a plain trigger that she can jump over, and the beetle one on its way. The code bits of a sector are those of the trigger that sets it up, too.
 /// </para>
 /// <para>
 /// What a TRNG action, flip effect or timer field does with a door or an item that it names is not known here. It is taken to open the door and to show the item, whatever the code bits
@@ -70,6 +72,9 @@ public sealed class PlayabilityAnalysis
     private readonly Dictionary<MoveableInstance, ItemState> _items = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<QuestItem, int> _held = [];
     private readonly Dictionary<(PlayPlan From, PlayPlan To), int> _wentOnAt = [];
+
+    // The triggers for a flip map that kills Lara where she stands on them.
+    private readonly HashSet<Spot> _deadly = [];
     private readonly HashSet<MoveableInstance> _moveables = new(ReferenceEqualityComparer.Instance);
     private IReadOnlyDictionary<RoomCell, int> _reached = new Dictionary<RoomCell, int>();
 
@@ -157,7 +162,7 @@ public sealed class PlayabilityAnalysis
 
                 // What Lara reached before the limit still fires, so the report judges it; what she did not reach is not judged.
                 bool goesOn = Settle(step);
-                goesOn |= Flip(step);
+                goesOn |= Flip(step) | TakeOtherFlipMaps(step);
 
                 if (IsExhausted || (!goesOn || !_plans.Any(static plan => plan.HasMore)) && !TakeMissingItems())
                     break;
@@ -167,6 +172,16 @@ public sealed class PlayabilityAnalysis
         }
 
         return Report(lara, start, step);
+    }
+
+    // With more sets of flip maps than the check looks at, she may get everywhere in the second run. Answers whether that led anywhere new.
+    private bool TakeOtherFlipMaps(int step)
+    {
+        if (_doubts is null || !_leftFlipMapsOut || Start.Reached.Count >= Start.Places.Count)
+            return false;
+
+        Start.ReachAll(step + 1);
+        return true;
     }
 
     // In the second run Lara gets the items that the level does not have, once nothing else leads her on, so that it shows which doors open without them. Answers whether that lets her use a hole.
@@ -238,7 +253,7 @@ public sealed class PlayabilityAnalysis
                     foreach (TriggerInstance action in spot.Actions)
                     {
                         if (_flips.After(action, spot.Setup, plan.Flips) is { } flips && PlanWith(flips) is { } target)
-                            led |= GoOn(plan, target, spot.Type, place, step);
+                            led |= GoOn(plan, target, spot, place, step);
                     }
                 }
             }
@@ -249,10 +264,12 @@ public sealed class PlayabilityAnalysis
     }
 
     // Lets Lara go on in another plan from a trigger that she set off, from the floor and from what she hung on over it. Answers whether that led anywhere new.
-    private bool GoOn(PlayPlan plan, PlayPlan target, TriggerType type, RoomCell place, int step)
+    private bool GoOn(PlayPlan plan, PlayPlan target, Spot spot, RoomCell place, int step)
     {
-        // An object sets it off, and she can be anywhere then.
-        if (type is TriggerType.Heavy or TriggerType.HeavySwitch or TriggerType.HeavyAntitrigger)
+        TriggerType type = spot.Type;
+
+        // An object sets it off, or she does it in a jump, and she can be anywhere then.
+        if (TriggerInstance.IsHeavy(type) || _doubts is not null && IsSetOffFromElsewhere(plan, type, place))
             return GoOnFromAnywhere(plan, target, step);
 
         bool led = false;
@@ -265,6 +282,10 @@ public sealed class PlayabilityAnalysis
 
         if (Hangs(plan, type, place, step))
             led |= target.ArriveHanging(plan, place, step + 1);
+
+        // Only a jump over the trigger saves her.
+        if (!target.Holds(place))
+            _deadly.Add(spot);
 
         return led;
     }
@@ -336,7 +357,7 @@ public sealed class PlayabilityAnalysis
 
             foreach (ItemState item in _items.Values)
             {
-                if (item.ReachedAt is null && !item.Missing && item.Visible && item.Places.Any(at => at.Plan.IsReached(at.Place, step)))
+                if (item.ReachedAt is null && !item.Missing && (item.ComesToLara || item.Visible && item.Places.Any(at => at.Plan.IsReached(at.Place, step))))
                 {
                     item.ReachedAt = step;
                     changed = true;
@@ -386,9 +407,23 @@ public sealed class PlayabilityAnalysis
     private bool IsPlaced(QuestItem item)
         => CountOf(item, _items.Values.Where(static placed => !placed.Missing).Select(static placed => placed.Quest)) > 0;
 
+    // Whether a trigger can have been set off by a step: by Lara where it needs her, or in the second run while she was elsewhere.
+    private bool SetsOff(PlayPlan plan, TriggerType type, RoomCell place, int step)
+        => IsAt(plan, type, place, step) || _doubts is not null && IsSetOffFromElsewhere(plan, type, place);
+
+    // An object sets off a heavy trigger wherever it stands, falls or breaks, in every set of flip maps that Lara gets to. A plain one goes off under the beetle too, and under Lara in a jump.
+    private static bool IsSetOffFromElsewhere(PlayPlan plan, TriggerType type, RoomCell place)
+    {
+        if (TriggerInstance.IsHeavy(type))
+            return plan.Reached.Count > 0;
+
+        return type is TriggerType.Trigger or TriggerType.Combat or TriggerType.Antitrigger or TriggerType.ConditionNg
+            && (place.Sector.Flags.HasFlag(SectorFlags.Beetle) || plan.IsJumpedOver(place));
+    }
+
     // Whether Lara was where the trigger of a sector needs her. A pad wants her on the floor, and the triggers of a swing and a tight rope want her there (M_TestSectorTrigger of TRX); any other one takes her
     // hanging over the sector too.
-    private static bool SetsOff(PlayPlan plan, TriggerType type, RoomCell place, int step)
+    private static bool IsAt(PlayPlan plan, TriggerType type, RoomCell place, int step)
         => Stands(plan, type, place, step) || Hangs(plan, type, place, step);
 
     private static bool Stands(PlayPlan plan, TriggerType type, RoomCell place, int step)
@@ -397,8 +432,18 @@ public sealed class PlayabilityAnalysis
     private static bool Hangs(PlayPlan plan, TriggerType type, RoomCell place, int step)
         => type is not (TriggerType.Pad or TriggerType.Antipad) && plan.IsPassed(place, step);
 
-    private static bool SetsOff(Spot spot, int step = int.MaxValue)
-        => spot.Places.Any(at => SetsOff(at.Plan, spot.Type, at.Place, step));
+    // A trigger that lies only in a version of its room that the check did not look at can be set off too.
+    private bool SetsOff(Spot spot, int step = int.MaxValue)
+        => spot.Places.Any(at => SetsOff(at.Plan, spot.Type, at.Place, step)) || _doubts is not null && _leftFlipMapsOut && spot.Places.Count == 0;
+
+    // Whether a trigger can open a way, show an item, or be what the report asks for. What TRNG does with other things is for the doubts.
+    private bool LeadsOn(Spot spot)
+        => spot.Type != TriggerType.Dummy && spot.Actions.Any(action => action.NamesFlipMap() && _flips.Changing.Count > 0 || action.TargetType is TriggerTargetType.Secret or TriggerTargetType.FinishLevel
+            || action.NamedMoveables().Any(target => _doors.ContainsKey(target) || _items.ContainsKey(target)));
+
+    // Whether a trigger that leads on is set off, in some set of flip maps, only while Lara stands elsewhere.
+    private bool IsFar(Spot spot)
+        => LeadsOn(spot) && spot.Places.Any(at => (_deadly.Contains(spot) || !IsAt(at.Plan, spot.Type, at.Place, int.MaxValue)) && IsSetOffFromElsewhere(at.Plan, spot.Type, at.Place));
 
     private static bool OpensThings(Spot spot)
         => spot.Type is not (TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy);
@@ -569,7 +614,7 @@ public sealed class PlayabilityAnalysis
 
     private void OpenScriptedDoors()
     {
-        PlayDoor[] unnamed = [.. _doors.Values.Where(door => !door.Missing && door.OpenedAt is null && !string.IsNullOrEmpty(door.Door.LuaName) && !OpenersNaming(door.Door).Any())];
+        PlayDoor[] unnamed = [.. _doors.Values.Where(door => !door.Missing && door.OpenedAt is null && !OpenersNaming(door.Door).Any())];
 
         if (unnamed.Length == 0)
             return;
@@ -578,24 +623,24 @@ public sealed class PlayabilityAnalysis
 
         foreach (PlayDoor door in unnamed)
         {
-            door.ScriptedIn = names.PlaceOf(door.Door.LuaName);
+            door.ScriptedIn = names.PlaceOf(door.Door, _game);
 
             if (door.ScriptedIn is not null)
                 door.Open(0);
         }
     }
 
-    // In the second run a script opens every door that it names, and shows every item.
+    // In the second run a script opens every door that it names, and an item that something can bring to Lara is hers.
     private void TakeScriptsAsWorking()
     {
         if (_doubts is null)
             return;
 
-        foreach (PlayDoor door in _doors.Values.Where(door => !door.Missing && door.OpenedAt is null && _doubts.Names.PlaceOf(door.Door.LuaName) is not null))
+        foreach (PlayDoor door in _doors.Values.Where(door => !door.Missing && door.OpenedAt is null && _doubts.Names.PlaceOf(door.Door, _game) is not null))
             door.Open(0);
 
         foreach ((MoveableInstance item, ItemState state) in _items)
-            state.Visible |= _doubts.Names.PlaceOf(item.LuaName) is not null;
+            state.ComesToLara = _doubts.WhatBrings(item) is not null;
     }
 
     private void AddSpot(Room room, int x, int z)
@@ -659,12 +704,13 @@ public sealed class PlayabilityAnalysis
             [.. _doors.Values.Where(static door => door.Role != PlayRole.None).Select(DoorOf)],
             locks,
             [.. TriggersAiming(TriggerTargetType.Secret)],
-            [.. TriggersAiming(TriggerTargetType.FinishLevel)],
+            _doubts is { EndsLevel: true } ? [] : [.. TriggersAiming(TriggerTargetType.FinishLevel)],
             [.. Shortages(locks, items)],
             start is null ? 0 : step,
             IsExhausted)
         {
             LeftFlipMapsOut = _leftFlipMapsOut,
+            FarTriggers = [.. _spots.Where(IsFar).Select(static spot => (spot.Type, spot.Sector.Room)).Distinct()],
             HurtingFalls = [.. _plans.SelectMany(static plan => plan.HurtingFalls).Distinct()],
             DoorsOfMissingItems = [.. _doors.Values.Where(static door => door.NeedsMissingItem).Select(static door => door.Door)]
         };
@@ -769,7 +815,7 @@ public sealed class PlayabilityAnalysis
             spots[0].Type,
             spots[0].Device,
             spots.Count,
-            spots.Count(static spot => SetsOff(spot)),
+            spots.Count(spot => SetsOff(spot)),
             fired.Length > 0 ? fired.Min() : null);
     }
 
@@ -897,6 +943,9 @@ public sealed class PlayabilityAnalysis
         public List<(PlayPlan Plan, RoomCell Place)> Places { get; } = [];
 
         public bool Visible { get; set; } = visible;
+
+        // Whether something can bring it to Lara, wherever it lies.
+        public bool ComesToLara { get; set; }
 
         public int? ReachedAt { get; set; }
 

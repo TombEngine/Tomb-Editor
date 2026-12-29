@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.Triggers;
 using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.Playability;
@@ -32,6 +33,7 @@ internal sealed record LevelDoubt(FindingText Name, Room? Room, DoubtReach Reach
 /// What the check cannot judge in a level: objects that move or carry Lara, blocks that she pushes, imported geometry, teleports, and scripts and TRNG triggers that move her, turn flip maps, open doors or show items.
 /// A second run of the check takes all of it as working (<see cref="PlayabilityAnalysis"/>), and what only that run gets to is not told as a problem.
 /// </summary>
+/// <remarks>The triggers that are set off while Lara stands elsewhere are not here: the check knows where they are and follows them (<see cref="PlayabilityReport.FarTriggers"/>).</remarks>
 internal sealed class LevelDoubts
 {
     // The flip effects of TRNG (NgCatalog.xml) that move Lara to a start position, and those that run or let run a GlobalTrigger, a TriggerGroup, an Organizer, a Switch or an ItemGroup of the script,
@@ -47,6 +49,9 @@ internal sealed class LevelDoubts
     // Those of them that move it to any place, so Lara too when she is the object.
     private static readonly int[] s_placingActions = [40, 56, 57];
 
+    // The one that ends the level, in every engine.
+    private const int FinishEffect = 4;
+
     // Those that change the type of a room, so that it can be flooded or drained.
     private static readonly int[] s_roomTypeEffects = [115, 116];
 
@@ -58,7 +63,7 @@ internal sealed class LevelDoubts
 
     private static readonly string[] s_carriers =
     [
-        "LIFT", "SNOWMOBILE", "SNOWMOBILE_GUN", "QUAD", "SPEEDBOAT", "KAYAK", "UPV", "MINECART", "MINE_CART", "JEEP", "MOTORBIKE", "RUBBER_BOAT", "MECH_WARRIOR", "UW_PROPULSOR"
+        "LIFT", "SNOWMOBILE", "SNOWMOBILE_GUN", "SNOWMOBILE_DRIVER", "QUAD", "SPEEDBOAT", "KAYAK", "UPV", "MINECART", "MINE_CART", "JEEP", "MOTORBIKE", "RUBBER_BOAT", "MECH_WARRIOR", "UW_PROPULSOR"
     ];
 
     private static readonly string[] s_teleporters = ["TELEPORTER", "LIFT_TELEPORTER"];
@@ -67,11 +72,13 @@ internal sealed class LevelDoubts
     private static readonly string[] s_flippers = ["BURNING_FLOOR", "WRAITH1", "WRAITH2", "WRAITH3", "WRAITH4", "HIGH_OBJECT", "HIGH_OBJECT1", "HIGH_OBJECT2"];
 
     private readonly ILookup<Room, DoubtReach> _reaches;
+    private readonly IReadOnlyDictionary<MoveableInstance, FindingText> _broughtItems;
 
-    private LevelDoubts(IReadOnlyList<LevelDoubt> all, ScriptedNames names, bool turnsFlipMaps)
+    private LevelDoubts(IReadOnlyList<LevelDoubt> all, ScriptedNames names, IReadOnlyDictionary<MoveableInstance, FindingText> broughtItems, bool turnsFlipMaps)
     {
         All = all;
         Names = names;
+        _broughtItems = broughtItems;
         TurnsFlipMaps = turnsFlipMaps;
         _reaches = all.Where(static doubt => doubt.Room is not null).ToLookup(static doubt => doubt.Room!, static doubt => doubt.Reach);
     }
@@ -84,6 +91,15 @@ internal sealed class LevelDoubts
 
     /// <summary>Gets whether something other than a plain flip map trigger can turn flip maps.</summary>
     public bool TurnsFlipMaps { get; }
+
+    /// <summary>Gets whether something other than a trigger with the target type for it can end the level.</summary>
+    public bool EndsLevel { get; private init; }
+
+    /// <summary>Finds what may bring a key or a puzzle item to Lara, wherever it lies (<see cref="BroughtItems"/>).</summary>
+    /// <param name="item">The item.</param>
+    /// <returns>What brings it, in words, or <see langword="null"/> when nothing does.</returns>
+    public FindingText? WhatBrings(MoveableInstance item)
+        => _broughtItems.GetValueOrDefault(item);
 
     /// <summary>Gets the things that take part once Lara was in some rooms, in words.</summary>
     /// <param name="entered">Tells whether she was in a room, in either of its versions.</param>
@@ -107,9 +123,8 @@ internal sealed class LevelDoubts
 
     /// <summary>Reads what the check cannot judge in a level.</summary>
     /// <param name="level">The level.</param>
-    /// <param name="isIncomplete">Whether there were more sets of flip maps than the check looks at.</param>
     /// <returns>What it cannot judge.</returns>
-    public static LevelDoubts Of(Level level, bool isIncomplete)
+    public static LevelDoubts Of(Level level)
     {
         TRVersion.Game game = level.Settings.GameVersion;
         TriggerRules triggers = level.Settings.Engine.Triggers;
@@ -130,8 +145,15 @@ internal sealed class LevelDoubts
             doubts.Add(new LevelDoubt(flipper, null, DoubtReach.Room));
         }
 
-        if (isIncomplete)
-            doubts.Add(new LevelDoubt(PlayabilityText.ManyFlipMaps, null, DoubtReach.Level));
+        if (names.PlaceFloodingRooms is { } flooder)
+            doubts.Add(new LevelDoubt(flooder, null, DoubtReach.Level));
+
+        FindingText? ending = WhatEnds(level, names);
+
+        if (ending is not null)
+            doubts.Add(new LevelDoubt(ending, null, DoubtReach.Room));
+
+        IReadOnlyDictionary<MoveableInstance, FindingText> broughtItems = BroughtItems.Of(level, names, trigger => MovedBy(trigger, level.Settings) is not null);
 
         foreach (Room room in level.ExistingRooms)
         {
@@ -157,8 +179,13 @@ internal sealed class LevelDoubts
                     doubts.Add(new LevelDoubt(Named(), null, DoubtReach.Room));
                 }
 
-                if (names.PlaceOf(moveable.LuaName) is { } script && PlayRoles.Of(game, slot) is PlayRole.Door or PlayRole.KeyItem or PlayRole.PuzzleItem)
+                if (names.PlaceOf(moveable, game) is not { } script)
+                    continue;
+
+                if (PlayRoles.Of(game, slot) == PlayRole.Door)
                     scripts.Add(script);
+                else if (DeckObjects.KindOf(slotName) is not null)
+                    doubts.Add(new LevelDoubt(script, home, DoubtReach.RoomsAround));
             }
 
             if (room.Objects.OfType<ImportedGeometryInstance>().Any())
@@ -177,7 +204,7 @@ internal sealed class LevelDoubts
                     doubts.Add(new LevelDoubt(name, null, DoubtReach.Room));
                 }
 
-                if (triggers.HasExtraValue && ReachOf(trigger, effect.Key, home) is { } reach)
+                if (triggers.HasExtraValue && ReachOf(trigger, effect.Key, home, IsHeavy(trigger, room, level.Settings)) is { } reach)
                     doubts.Add(new LevelDoubt(name, reach.Room, reach.Reach));
             }
 
@@ -187,31 +214,52 @@ internal sealed class LevelDoubts
 
         doubts.AddRange(scripts.Where(script => doubts.All(doubt => doubt.Name != script)).ToArray().Select(static script => new LevelDoubt(script, null, DoubtReach.Room)));
 
-        return new LevelDoubts(doubts, names, turnsFlipMaps);
+        return new LevelDoubts(doubts, names, broughtItems, turnsFlipMaps) { EndsLevel = ending is not null };
+    }
+
+    // What ends the level beside the triggers for it, when it has such triggers. Without them the check says nothing of the end.
+    private static FindingText? WhatEnds(Level level, ScriptedNames names)
+    {
+        (Room Room, TriggerInstance Trigger)[] triggers = [.. level.ExistingRooms.SelectMany(static room => room.Triggers, static (room, trigger) => (room, trigger))];
+
+        if (triggers.All(static at => at.Trigger.TargetType != TriggerTargetType.FinishLevel))
+            return null;
+
+        Room? room = triggers.FirstOrDefault(static at => at.Trigger is { TargetType: TriggerTargetType.FlipEffect, Target: TriggerParameterUshort { Key: FinishEffect } }).Room;
+
+        return names.PlaceEndingLevel ?? (room is null ? null : PlayabilityText.FlipEffectIn(room, FinishEffect));
+    }
+
+    // Whether an object sets a trigger off on one of its sectors, so that Lara does not have to be in the room.
+    private static bool IsHeavy(TriggerInstance trigger, Room room, LevelSettings settings)
+        => room.Sectors.Cast<Sector>().Any(sector => sector.Triggers.Contains(trigger) && TriggerInstance.IsHeavy((SectorTriggerChain.Of(settings, sector).Setup ?? trigger).TriggerType));
+
+    // The object that an action of TRNG moves.
+    private static MoveableInstance? MovedBy(TriggerInstance trigger, LevelSettings settings)
+    {
+        return trigger is { TargetType: TriggerTargetType.ActionNg, TriggerType: not TriggerType.ConditionNg, Timer: TriggerParameterUshort action, Target: MoveableInstance { Room: not null } moved }
+            && s_movingActions.Contains(action.Key) && !MissingObjects.IsMissing(moved, settings) ? moved : null;
     }
 
     // An object that an action of TRNG moves: it can come to the room of the trigger, or take Lara along from its own.
     private static IEnumerable<LevelDoubt> MovesOf(TriggerInstance trigger, Room room, LevelSettings settings)
     {
-        if (trigger is not { TargetType: TriggerTargetType.ActionNg, TriggerType: not TriggerType.ConditionNg, Timer: TriggerParameterUshort action, Target: MoveableInstance { Room: { } home } moved }
-            || !s_movingActions.Contains(action.Key) || MissingObjects.IsMissing(moved, settings))
-        {
+        if (MovedBy(trigger, settings) is not { Room: { } home } moved || trigger.Timer is not TriggerParameterUshort action)
             return [];
-        }
 
         FindingText name = PlayabilityText.ActionIn(room, action.Key);
 
-        if (moved.WadObjectId == WadMoveableId.Lara && s_placingActions.Contains(action.Key))
-            return [new LevelDoubt(name, LevelSpace.BaseOf(room), DoubtReach.Level)];
+        if (moved.WadObjectId == WadMoveableId.Lara && (s_placingActions.Contains(action.Key) || IsHeavy(trigger, room, settings)))
+            return [new LevelDoubt(name, IsHeavy(trigger, room, settings) ? null : LevelSpace.BaseOf(room), DoubtReach.Level)];
 
         return new[] { room, home }.Select(LevelSpace.BaseOf).Distinct().Select(from => new LevelDoubt(name, from, DoubtReach.RoomsAround));
     }
 
-    // How far a flip effect of TRNG can take Lara, and from which room.
-    private static (Room Room, DoubtReach Reach)? ReachOf(TriggerInstance trigger, int effect, Room home)
+    // How far a flip effect of TRNG can take Lara, and from which room; from any room when an object starts it.
+    private static (Room? Room, DoubtReach Reach)? ReachOf(TriggerInstance trigger, int effect, Room home, bool isHeavy)
     {
-        if (s_anywhereEffects.Contains(effect))
-            return (home, DoubtReach.Level);
+        if (s_anywhereEffects.Contains(effect) || isHeavy && s_carryingEffects.Contains(effect))
+            return (isHeavy ? null : home, DoubtReach.Level);
 
         if (s_carryingEffects.Contains(effect))
             return (home, DoubtReach.RoomsAround);

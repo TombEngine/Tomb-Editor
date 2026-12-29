@@ -20,6 +20,10 @@ public sealed partial class ScriptedNames
     // The game looks for a module from its Scripts folder, and the script of a level is in it or a folder or two below.
     private const int MaxFoldersUp = 3;
 
+    // The numbers of the room flags in the list of the nodes that set one.
+    private const string WaterFlag = "0";
+    private const string QuicksandFlag = "1";
+
     private static readonly FindingFormat s_levelScript = new("Playability.LevelScript", "the level script {0}");
     private static readonly FindingFormat s_scriptModule = new("Playability.ScriptModule", "the script module {0}");
     private static readonly FindingFormat s_eventSet = new("Playability.EventSet", "the event set {0}");
@@ -53,6 +57,15 @@ public sealed partial class ScriptedNames
     public FindingText? PlaceTurningFlipMaps
         => _scripts.Find(static script => FlipMapCall().IsMatch(script.Text)).Place ?? _nodes.Find(static at => at.Node.Function.EndsWith("ToggleFlipMap", StringComparison.Ordinal)).Place;
 
+    /// <summary>Gets what floods or drains rooms, in words, or <see langword="null"/> when no script and no event set does.</summary>
+    public FindingText? PlaceFloodingRooms
+        => _scripts.Find(static script => FloodedRoom().IsMatch(script.Text)).Place
+            ?? _nodes.Find(static at => at.Node.Function.Contains(".SetRoomFlag", StringComparison.Ordinal) && at.Node.Arguments.ElementAtOrDefault(1).Value is WaterFlag or QuicksandFlag).Place;
+
+    /// <summary>Gets what ends the level without a trigger, in words, or <see langword="null"/> when no script and no event set does.</summary>
+    public FindingText? PlaceEndingLevel
+        => _scripts.Find(static script => EndLevelCall().IsMatch(script.Text)).Place ?? _nodes.Find(static at => at.Node.Function.EndsWith(".EndLevel", StringComparison.Ordinal)).Place;
+
     /// <summary>Finds what moves Lara to another place.</summary>
     /// <param name="luaName">The Lua name of Lara, or <see langword="null"/> when she has none.</param>
     /// <returns>The script or the event set in words, or <see langword="null"/> when nothing does.</returns>
@@ -68,6 +81,13 @@ public sealed partial class ScriptedNames
         return _nodes.Find(at => MovingNode().IsMatch(at.Node.Function) && at.Node.Arguments.Any(argument => argument.Value.Contains($"\"{luaName}\"", StringComparison.Ordinal))).Place
             ?? _scripts.Find(script => QuotedText().Matches(script.Text).Any(name => name.Groups["name"].Value == luaName) && MovedObject().IsMatch(script.Text)).Place;
     }
+
+    /// <summary>Finds what names an object, or all objects of its slot.</summary>
+    /// <param name="moveable">The object.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The script or the event set in words, or <see langword="null"/> when nothing names the object.</returns>
+    public FindingText? PlaceOf(MoveableInstance moveable, TRVersion.Game game)
+        => PlaceOf(moveable.LuaName) ?? PlaceOfSlot(PlayRoles.SlotName(game, moveable.WadObjectId.TypeId));
 
     /// <summary>Finds what names an object.</summary>
     /// <param name="luaName">The Lua name of the object.</param>
@@ -165,8 +185,14 @@ public sealed partial class ScriptedNames
     [GeneratedRegex(@":\s*Set(Position|Room)")]
     private static partial Regex MovedObject();
 
+    [GeneratedRegex(@":\s*SetFlag\s*\([^)\n]*\b(WATER|QUICKSAND)\b")]
+    private static partial Regex FloodedRoom();
+
+    [GeneratedRegex(@"\bEndLevel\s*\(")]
+    private static partial Regex EndLevelCall();
+
     // The nodes that ask for a position start with Get, Test or Check.
-    [GeneratedRegex(@"\.(?!Get|Test|Check|Is)\w*Position\w*$")]
+    [GeneratedRegex(@"\.(?!Get|Test|Check|Is)\w*(Position|ShiftMoveable)\w*$")]
     private static partial Regex MovingNode();
 
     [GeneratedRegex("""(?<quote>["'])(?<name>.*?)\k<quote>(?<joined>\s*\.\.)?""")]

@@ -164,6 +164,9 @@ public sealed record PlayabilityReport(
     /// <summary>Gets whether flip maps can be on in more sets than the check looks at, so that it left some out.</summary>
     public bool LeftFlipMapsOut { get; init; }
 
+    /// <summary>Gets the triggers that lead on and that can be set off while Lara stands elsewhere, by their type and their room, where she does not get to them herself.</summary>
+    internal IReadOnlyList<(TriggerType Type, Room Room)> FarTriggers { get; init; } = [];
+
     /// <summary>Gets the rooms where Lara takes a fall that hurts her, or could take one to a new place when the check does not let her.</summary>
     internal IReadOnlyList<Room> HurtingFalls { get; init; } = [];
 
