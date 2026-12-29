@@ -2,7 +2,6 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -236,7 +235,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		// The files of the user are written before the project lists the level.
 		var written = new WrittenFiles();
 
-		return await TryAsync(level.StaysInPlace ? () => written.Describe(text) : FindNewFolderLeft(session, name), async () =>
+		return await TryAsync(level.StaysInPlace ? () => written.Describe(request.Mode, text) : FindNewFolderLeft(session, name), async () =>
 		{
 			(LevelImportResult result, ScriptStepResult scripts) = await steps.ImportAsync(session, request, written, cancellationToken).ConfigureAwait(true);
 
@@ -486,19 +485,4 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 	private static LevelOutcome Refuse(RefusalKind kind, string reason)
 		=> Refuse(new ProjectRefusal(kind, reason));
-
-	// Remembers at once which files an import wrote. The import reports them from another thread.
-	private sealed class WrittenFiles : IProgress<LevelImportProgress>
-	{
-		private readonly ConcurrentQueue<string> _files = new();
-
-		public void Report(LevelImportProgress value)
-		{
-			if (value is { WasUpdated: true, CurrentFile: { } file })
-				_files.Enqueue(file);
-		}
-
-		public string? Describe(Localizer text)
-			=> _files.IsEmpty ? null : text.Format(Texts + "LeftChanged", string.Join(", ", _files));
-	}
 }

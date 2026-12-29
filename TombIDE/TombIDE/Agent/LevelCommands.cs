@@ -226,22 +226,30 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			EnableHorizon = arguments.Horizon
 		};
 
+		var progress = new Progress<LevelImportProgress>(step => context.Report(step.Total == 0 ? null : (double)step.Processed / step.Total, step.CurrentFile is null ? null : Path.GetFileName(step.CurrentFile)));
+		var written = new WrittenFiles(progress);
 		LevelImportResult result;
 		ScriptStepResult scripts;
 
 		try
 		{
-			var progress = new Progress<LevelImportProgress>(step => context.Report(step.Total == 0 ? null : (double)step.Processed / step.Total, step.CurrentFile is null ? null : Path.GetFileName(step.CurrentFile)));
-
-			(result, scripts) = await _steps.ImportAsync(session, request, progress, cancellationToken).ConfigureAwait(true);
+			(result, scripts) = await _steps.ImportAsync(session, request, written, cancellationToken).ConfigureAwait(true);
 		}
 		catch (LevelOperationException exception)
 		{
-			throw Refuse("The level was not imported", exception);
+			CommandUnavailableException refused = Refuse("The level was not imported", exception);
+
+			throw written.Describe(request.Mode, text) is { } changed ? new CommandUnavailableException(refused.Message + " " + changed, exception) : refused;
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ProjectFileException)
 		{
-			throw new CommandUnavailableException($"The level was not imported: {exception.Message}", exception);
+			string changed = written.Describe(request.Mode, text) is { } files ? " " + files : string.Empty;
+
+			throw new CommandUnavailableException($"The level was not imported: {exception.Message}{changed}", exception);
+		}
+		catch (OperationCanceledException exception) when (written.Describe(request.Mode, text) is not null)
+		{
+			throw new CommandUnavailableException("The level was not imported: the import was canceled. " + written.Describe(request.Mode, text), exception);
 		}
 
 		string[] failures = [.. result.Failures.Select(static failure => Path.GetFileName(failure.FilePath) + ": " + failure.Message)];

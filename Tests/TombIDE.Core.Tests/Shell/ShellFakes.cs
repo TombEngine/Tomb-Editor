@@ -1298,3 +1298,19 @@ internal sealed class FakeAppUpdater : IAppUpdater
 	public void ApplyOnExit()
 		=> Applied++;
 }
+
+/// <summary>
+/// An importer that changes the file of the user and then ends with an exception.
+/// </summary>
+internal sealed class EndingImporter(Exception ending) : ILevelImporter
+{
+	public Task<LevelImportResult> ImportAsync(Project project, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> ImportAsync(() => project, request, progress, cancellationToken);
+
+	public Task<LevelImportResult> ImportAsync(Func<Project> currentProject, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default)
+	{
+		progress?.Report(new LevelImportProgress(1, 1, request.SourcePrj2File) { WasUpdated = true });
+
+		return Task.FromException<LevelImportResult>(ending);
+	}
+}
