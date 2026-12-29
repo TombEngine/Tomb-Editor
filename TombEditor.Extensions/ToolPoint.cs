@@ -4,7 +4,7 @@ using System.Numerics;
 namespace TombEditor.Extensions;
 
 /// <summary>
-/// What is under the mouse in the 3D view.
+/// What is under the mouse in the 3D view, or what a search in it found (<see cref="ILevelView"/>): then its place is where the ray hit.
 /// </summary>
 /// <remarks>
 /// A point tells what the view showed when the mouse was there. When the tool reads it later, an edit can have changed the sector since, also one of the same stroke. A texture for a face

@@ -65,6 +65,9 @@ is its author. `CheckAsync` goes through the same checks as the edit and stops b
 A command that names a `ContextMenuPlace` is also in that menu of the right button (`WadMenus`, `LevelMenus`); `ExtensionsMenu.AddTo` adds it after the entries of the program. The command learns from the
 selection what it is for. In Tomb Editor a click with the right button selects nothing, so `ExtensionMenuItems` lets the command see what was clicked as selected while it says whether it is available, and
 selects it only when the user chooses the command.
+`ILevelView` moves the camera of the 3D view and searches in it. The view attaches itself to `LevelView` as `IShownView`, as it does to `CameraRequests` for the rest of the editor. `ViewCamera` has the angles of
+a flyby camera that looks the same way, not those of the orbit camera. A search goes through the picking of the pointer, so it finds what the user could click; only a ray also finds what is behind the
+camera or in a room that is not shown.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
 `ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so

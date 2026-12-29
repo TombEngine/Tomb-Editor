@@ -189,6 +189,15 @@ public interface TombEditor.Extensions.ILevelSelection
     ExtensionCommand CreateCommand(LevelTool tool)
     void SetShape(string name, ToolShape? shape)
 
+[Experimental] public interface TombEditor.Extensions.ILevelView
+    ViewCamera? Camera { get; }
+    ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null)
+    ToolPoint? FindAt(Vector2 point)
+    bool SetCamera(ViewCamera camera)
+    bool ShowObject(ObjectId instance)
+    bool ShowRoom(RoomId room)
+    bool ShowSectors(RoomId room, SectorArea sectors)
+
 public interface TombEditor.Extensions.IOpenLevel
     event Func<LevelNotice, Task> Changed
     string? FileName { get; }
@@ -724,6 +733,16 @@ public sealed record TombEditor.Extensions.TriggerValue
     public static implicit operator TriggerValue(RoomId value)
     public static implicit operator TriggerValue(int value)
     public static implicit operator TriggerValue(string value)
+
+[Experimental] public sealed record TombEditor.Extensions.ViewCamera
+    public ViewCamera(Vector3 Target, float RotationY, float RotationX, float Distance)
+    public Vector3 Direction { get; }
+    public float Distance { get; init; }
+    public Vector3 Position { get; }
+    public RoomId? Room { get; init; }
+    public float RotationX { get; init; }
+    public float RotationY { get; init; }
+    public Vector3 Target { get; init; }
 
 public enum TombEditor.Extensions.WallPart : int
     BelowFloor = 0

@@ -8,7 +8,7 @@ namespace TombEditor.Extensions;
 /// </summary>
 internal static class ExperimentalTypes
 {
-    /// <summary>The tools for the 3D view.</summary>
+    /// <summary>The tools for the 3D view, and the view itself.</summary>
     public const string Tools = "TESUITE001";
 
     /// <summary>The marks in the 3D view.</summary>

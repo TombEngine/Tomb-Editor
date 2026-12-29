@@ -59,6 +59,11 @@ namespace TombEditor.Controls.Panel3D
             Vector3 center = room.GetLocalCenter();
             var nextPos = new Vector3(sector.X * Level.SectorSizeUnit + Level.HalfSectorSizeUnit, center.Y, sector.Y * Level.SectorSizeUnit + Level.HalfSectorSizeUnit) + room.WorldPos;
 
+            MoveCameraTo(nextPos);
+        }
+
+        private void MoveCameraTo(Vector3 nextPos)
+        {
             if (_settings.Get(ViewportSettings.AnimateCameraOnRelocation))
             {
                 AnimateCamera(nextPos);

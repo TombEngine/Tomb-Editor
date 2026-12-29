@@ -176,6 +176,7 @@ namespace TombEditor.Controls.Panel3D
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
         private readonly DroppedFiles _droppedFiles;
         private readonly IDisposable? _cameraAttachment;
+        private readonly IDisposable? _extensionAttachment;
         private Vector3? _currentRoomLastPos;
 
         // Camera state
@@ -246,6 +247,7 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="strokes">Runs the strokes of the tools of extensions.</param>
         /// <param name="ids">Numbers the rooms and the objects for the extensions.</param>
         /// <param name="marks">The texts that extensions show.</param>
+        /// <param name="levelView">Hands the view to the extensions.</param>
         /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
         /// <param name="droppedFiles">Opens files that were dropped on the view.</param>
         /// <param name="splitKeys">The keys that highlight a split, or <see langword="null"/> without key bindings.</param>
@@ -269,6 +271,7 @@ namespace TombEditor.Controls.Panel3D
             ToolStrokes strokes,
             LevelIds ids,
             LevelMarks marks,
+            LevelView levelView,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
             DroppedFiles droppedFiles,
             SplitHighlightKeys? splitKeys = null)
@@ -301,6 +304,7 @@ namespace TombEditor.Controls.Panel3D
             RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
             Listen();
             _cameraAttachment = cameraRequests.Attach(this);
+            _extensionAttachment = levelView.Attach(this);
 
             _textureAnimation = new TextureAnimationTimer(CanAnimate, RedrawLevel);
 
@@ -326,6 +330,7 @@ namespace TombEditor.Controls.Panel3D
                 _messages.Stop(this);
                 _view.Dispose();
                 _cameraAttachment?.Dispose();
+                _extensionAttachment?.Dispose();
 
                 _textureAnimation.Dispose();
                 _levelRenderer?.Dispose();
