@@ -206,6 +206,9 @@
                 </MenuItem>
             </MenuItem>
 
+            <!--  Filled by the code; hidden while no extension has a command.  -->
+            <MenuItem x:Name="extensionsMenu" Header="{tombLib:Localize ~WadTool.Main.Extensions}" />
+
             <MenuItem Header="{tombLib:Localize ~WadTool.Main.Help}">
                 <MenuItem Command="{Binding Commands[help.about], ElementName=Root}" Header="{tombLib:Localize ~WadTool.Main.AboutWadTool}">
                     <MenuItem.Icon>

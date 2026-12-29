@@ -7,6 +7,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -23,6 +24,11 @@ internal sealed record ObjectChange(IWadObjectId Id, IWadObject? Before, IWadObj
 /// <param name="Before">The sets before the change.</param>
 /// <param name="After">The sets after the change.</param>
 internal sealed record AnimatedSetsChange(IReadOnlyList<AnimatedTextureSet> Before, IReadOnlyList<AnimatedTextureSet> After);
+
+/// <summary>What the extensions keep in the file of the wad before and after a change of it. Neither can change.</summary>
+/// <param name="Before">What they kept before the change.</param>
+/// <param name="After">What they keep after the change.</param>
+internal sealed record ExtensionPartsChange(ExtensionParts Before, ExtensionParts After);
 
 /// <summary>The state of a mesh that the conversions change in place: its lighting type and, when the conversion changes them, its polygons.</summary>
 /// <param name="Mesh">The mesh; the state is put back into this instance.</param>
@@ -81,7 +87,7 @@ internal sealed record MeshState(WadMesh Mesh, WadMeshLightingType Lighting, Wad
 /// <para>
 /// The entry holds only what the change touched: the objects of the slots that changed (the instances themselves, so an undo puts back the object that was there and a redo the one
 /// that came, with no copy and no loss of what a copy does not carry), the meshes that a conversion changed in place (their lighting, and their polygons when the conversion changes them),
-/// and the animated texture sets when the change edited them.
+/// the animated texture sets when the change edited them, and what the extensions keep in the file when one of them changed that.
 /// </para>
 /// <para>
 /// Before an undo or a redo the entry checks that the wad still holds what the step left: every slot holds the instance that the step put there, and every captured mesh and
@@ -93,9 +99,10 @@ internal sealed class WadChangeEntry : IUndoEntry
 {
     private readonly WadHistory _history;
     private readonly Wad2 _wad;
-    private readonly IReadOnlyList<ObjectChange> _objects;
-    private readonly IReadOnlyList<(MeshState Before, MeshState After)> _meshes;
-    private readonly AnimatedSetsChange? _animatedSets;
+    private IReadOnlyList<ObjectChange> _objects;
+    private IReadOnlyList<(MeshState Before, MeshState After)> _meshes;
+    private AnimatedSetsChange? _animatedSets;
+    private ExtensionPartsChange? _extensionParts;
 
     public WadChangeEntry(
         WadHistory history,
@@ -104,6 +111,7 @@ internal sealed class WadChangeEntry : IUndoEntry
         IReadOnlyList<ObjectChange> objects,
         IReadOnlyList<(MeshState Before, MeshState After)> meshes,
         AnimatedSetsChange? animatedSets,
+        ExtensionPartsChange? extensionParts,
         long estimatedBytes)
     {
         _history = history;
@@ -112,6 +120,7 @@ internal sealed class WadChangeEntry : IUndoEntry
         _objects = objects;
         _meshes = meshes;
         _animatedSets = animatedSets;
+        _extensionParts = extensionParts;
         EstimatedBytes = estimatedBytes;
     }
 
@@ -119,7 +128,42 @@ internal sealed class WadChangeEntry : IUndoEntry
     public string Description { get; }
 
     /// <inheritdoc />
-    public long EstimatedBytes { get; }
+    public long EstimatedBytes { get; private set; }
+
+    /// <summary>Gets or sets what the step is a part of, whose next change may still join it (<see cref="WadHistory.RunWhole"/>), or <see langword="null"/>.</summary>
+    public object? Owner { get; set; }
+
+    /// <summary>
+    /// Takes over the change that was made after the one of the entry, when both are a part of the same thing: the entry then goes from the state before the first to the state after the second.
+    /// </summary>
+    /// <param name="newer">The change, which began with the state that the entry left.</param>
+    /// <returns><see langword="true"/> when the entry stands for both.</returns>
+    public bool TryMerge(IUndoEntry newer)
+    {
+        if (Owner is null || newer is not WadChangeEntry next || next.Owner != Owner)
+            return false;
+
+        _objects =
+        [
+            .. _objects.Select(change => next._objects.FirstOrDefault(other => other.Id.Equals(change.Id)) is { } later ? change with { After = later.After } : change),
+            .. next._objects.Where(later => !_objects.Any(change => change.Id.Equals(later.Id)))
+        ];
+        _meshes =
+        [
+            .. _meshes.Select(state => (state.Before, next._meshes.FirstOrDefault(other => ReferenceEquals(other.Before.Mesh, state.Before.Mesh)).After ?? state.After)),
+            .. next._meshes.Where(later => !_meshes.Any(state => ReferenceEquals(state.Before.Mesh, later.Before.Mesh)))
+        ];
+
+        if (next._animatedSets is { } sets)
+            _animatedSets = _animatedSets is { } own ? own with { After = sets.After } : sets;
+
+        if (next._extensionParts is { } parts)
+            _extensionParts = _extensionParts is { } own ? own with { After = parts.After } : parts;
+
+        EstimatedBytes = WadChangeSize.Estimate(_wad, _objects, _meshes, _animatedSets, _extensionParts);
+
+        return true;
+    }
 
     /// <inheritdoc />
     public ValueTask<UndoReadiness> CheckUndoAsync(CancellationToken cancellationToken)
@@ -169,7 +213,9 @@ internal sealed class WadChangeEntry : IUndoEntry
         return UndoReadiness.Ready;
     }
 
-    private void Apply(bool undo)
+    /// <summary>Puts the state before or after the step into the wad and tells nobody.</summary>
+    /// <param name="undo"><see langword="true"/> for the state before the step.</param>
+    public void PutBack(bool undo)
     {
         foreach (var change in _objects)
             SetObject(change.Id, undo ? change.Before : change.After);
@@ -183,7 +229,15 @@ internal sealed class WadChangeEntry : IUndoEntry
             _wad.AnimatedTextureSets.AddRange((undo ? sets.Before : sets.After).Select(static set => set.Clone()));
         }
 
+        if (_extensionParts is { } parts)
+            _wad.ExtensionParts = undo ? parts.Before : parts.After;
+
         TouchOwners(_wad, _meshes.Select(static pair => pair.Before.Mesh));
+    }
+
+    private void Apply(bool undo)
+    {
+        PutBack(undo);
         _history.AfterApply();
     }
 

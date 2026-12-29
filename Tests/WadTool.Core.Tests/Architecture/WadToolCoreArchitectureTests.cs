@@ -8,7 +8,7 @@ namespace WadTool.Tests.Architecture;
 
 /// <summary>
 /// Keeps WadTool.Core free of a user interface, so its state and its tests run on every platform: it targets plain .NET, turns on no UI framework in its project file, references
-/// only the libraries of the wad data and of the neutral workbench, and its compiled assembly references no UI assembly.
+/// only the libraries of the wad data, of the neutral workbench and of the extensions, and its compiled assembly references no UI assembly.
 /// </summary>
 [TestClass]
 public sealed class WadToolCoreArchitectureTests
@@ -46,13 +46,13 @@ public sealed class WadToolCoreArchitectureTests
     }
 
     [TestMethod]
-    public void TheProjectReferencesTheWadDataAndTheNeutralWorkbenchOnly()
+    public void TheProjectReferencesTheWadDataTheNeutralWorkbenchAndTheExtensionsOnly()
     {
         string[] references = [.. XDocument.Load(ProjectSources.ProjectFileOf(Project)).Descendants("ProjectReference")
             .Select(static reference => Path.GetFileNameWithoutExtension(((string?)reference.Attribute("Include") ?? string.Empty).Replace('\\', '/')))
             .Order(StringComparer.Ordinal)];
 
-        CollectionAssert.AreEqual(new[] { "TombLib.Data", "TombLib.Workbench" }, references, "A new reference of " + Project + " is a decision of its layer: no application, no renderer, no UI library.");
+        CollectionAssert.AreEqual(new[] { "TombLib.Data", "TombLib.Extensions.GameData", "TombLib.Extensions.Hosting", "TombLib.Workbench", "WadTool.Extensions" }, references, "A new reference of " + Project + " is a decision of its layer: no application, no renderer, no UI library.");
     }
 
     [TestMethod]

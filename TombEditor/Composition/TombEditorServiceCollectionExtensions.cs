@@ -30,7 +30,8 @@ public static class TombEditorServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the services of the program, per slice with one <c>Add...</c> call: the messenger, the notifications and the level session host, the settings, the mode service, the
-    /// undo history and the statistics of each level, the autosave, the command host, the command groups, the surfaces, the command palette and the key bindings.
+    /// undo history and the statistics of each level, the autosave, the command host, the command groups, the surfaces, the command palette, the key bindings and the
+    /// commands of the extensions.
     /// </summary>
     /// <param name="services">The service collection, as <c>WPFInitializer.InitializeWPF</c> made it.</param>
     /// <param name="keyBindingsFile">The full path of the file of the keys that the user changed, or <see langword="null"/> for <c>TombEditorKeyBindings.json</c> beside the configuration; a test gives a file of its own.</param>
@@ -75,7 +76,8 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorCommandGroups()
             .AddTombEditorSurfaces()
             .AddTombEditorCommandPalette(paletteRecentsFile ?? TombEditorUserData.PaletteRecentsFile)
-            .AddTombEditorKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile);
+            .AddTombEditorKeyBindings(keyBindingsFile ?? TombEditorUserData.KeyBindingsFile)
+            .AddTombEditorExtensionCommands();
     }
 
     /// <summary>
@@ -84,7 +86,8 @@ public static class TombEditorServiceCollectionExtensions
     /// (<c>AddTombEditorRoomNavigation</c>), the level document, the watcher of the level files
     /// (<see cref="AddTombEditorLevelFileWatcher"/>), the undo history
     /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>) and the lighting of the rooms
-    /// (<c>AddTombEditorLighting</c>) and the fog of its script (<c>AddTombEditorLevelFog</c>) of each level session, and the announcer of applied settings (<c>AddTombEditorSettingsAnnouncer</c>). <see cref="AddTombEditor"/> registers them
+    /// (<c>AddTombEditorLighting</c>) and the fog of its script (<c>AddTombEditorLevelFog</c>) of each level session, the announcer of applied settings (<c>AddTombEditorSettingsAnnouncer</c>)
+    /// and the host of the extensions (<see cref="TombEditorExtensionsServiceCollectionExtensions.AddTombEditorExtensions"/>). <see cref="AddTombEditor"/> registers them
     /// for the program; a test that needs no command host is content with them.
     /// </summary>
     /// <param name="services">The service collection, with the settings.</param>
@@ -107,6 +110,7 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorLighting()
             .AddTombEditorLevelFog()
             .AddTombEditorSettingsAnnouncer()
+            .AddTombEditorExtensions()
             .AddTombEditorRooms()
             .AddTombEditorSectorEditing()
             .AddTombEditorTriggers()

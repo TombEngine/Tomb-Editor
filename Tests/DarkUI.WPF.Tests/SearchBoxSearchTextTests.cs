@@ -282,6 +282,19 @@ public class SearchBoxSearchTextTests
     });
 
     [TestMethod]
+    public void Down_GoesToTheFirstControlOfAListOfControls() => InWindow(s_never, bench =>
+    {
+        var first = new CheckBox { Content = "First" };
+        var list = new ItemsControl { Focusable = false, Items = { first, new CheckBox { Content = "Second" } } };
+
+        bench.Add(list);
+        bench.Box.FilteredList = list;
+
+        Assert.IsTrue(bench.Press(Key.Down));
+        Assert.IsTrue(first.IsKeyboardFocused);
+    });
+
+    [TestMethod]
     [DataRow("list")]
     [DataRow("grid")]
     public void TabIntoTheList_SelectsNoRow(string kind) => InWindow(s_never, bench =>

@@ -206,7 +206,7 @@ public sealed class ViewportPickingTests
 
         object ray = Call(panel, "GetRay", panel.ClientSize.Width / 2.0f, panel.ClientSize.Height / 2.0f)!;
 
-        if (Call(panel, "DoPicking", ray, true, skipObjects) is not { } hit)
+        if (Call(panel, "DoPicking", ray, true, skipObjects, false) is not { } hit)
             return default;
 
         return Get("ObjectInstance") is ObjectInstance instance ? new Seen(null, default, default, instance) : new Seen((Room)Get("Room")!, (VectorInt2)Get("Pos")!, (SectorFace)Get("Face")!, null);

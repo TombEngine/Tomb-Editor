@@ -22,7 +22,8 @@ namespace TombEditor;
 /// </para>
 /// <para>
 /// After a play the entry holds the steps of the opposite direction (the legacy manager moved them to the other stack), so the same object serves undo and redo again and again. A step
-/// that is not valid any more when its turn comes ends the play: the older steps of the run are dropped with the message of the legacy manager, as it dropped the step that was invalid.
+/// that is not valid any more when its turn comes ends the play: the steps that played before it are played back, and the entry is dropped with the message of the legacy manager, as it dropped the step
+/// that was invalid. Only when one of them has no way back, it stays played and the rest is dropped.
 /// </para>
 /// </remarks>
 internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
@@ -42,8 +43,10 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// <param name="bridge">The bridge that holds the history of the entry.</param>
     /// <param name="description">The text of the step, which the menu shows as "Undo" and this text.</param>
     /// <param name="steps">The steps, oldest first.</param>
-    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps)
+    /// <param name="owner">What the entry is a part of, or <see langword="null"/>.</param>
+    public LegacyStepEntry(LegacyUndoBridge bridge, string description, List<List<UndoRedoInstance>> steps, object? owner = null)
     {
+        Owner = owner;
         _bridge = bridge;
         Description = description;
         _steps = steps;
@@ -54,6 +57,9 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
     /// <inheritdoc />
     public long EstimatedBytes => 0;
+
+    /// <summary>Gets what the entry is a part of, whose next change may still join it (<see cref="LegacyUndoBridge.RunWhole"/>), or <see langword="null"/>. An entry that was played has none.</summary>
+    public object? Owner { get; private set; }
 
     /// <summary>
     /// Gets the instances of the step that plays first on an undo (the newest one), or <see langword="null"/> when the entry holds none.
@@ -75,6 +81,11 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
     /// </summary>
     public bool CanRedo
         => _lostCounterOnUndo is { } lost ? !lost && _steps.Count > 0 : IsReversible;
+
+    /// <summary>Adds the steps of a change that continues the one of the entry (<see cref="UndoStepJoin"/>).</summary>
+    /// <param name="steps">The steps, oldest first.</param>
+    public void Extend(List<List<UndoRedoInstance>> steps)
+        => UndoStepJoin.Append(_steps, steps);
 
     /// <inheritdoc />
     public ValueTask<UndoReadiness> CheckUndoAsync(CancellationToken cancellationToken)
@@ -151,7 +162,9 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
         List<List<UndoRedoInstance>> order = undo ? [.. _steps.AsEnumerable().Reverse()] : [.. _steps];
         List<List<UndoRedoInstance>> produced = [];
         bool lostCounter = false;
+        bool canPlayBack = true;
 
+        Owner = null;
         _bridge.BeginPlayback();
 
         try
@@ -162,12 +175,21 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
 
                 if (i > 0 && !IsValid(step))
                 {
+                    if (canPlayBack)
+                    {
+                        PlayBack(produced);
+
+                        throw new UndoRefusedException(UndoReadiness.Obsolete(_bridge.Texts.Get(undo ? "UndoIgnored" : "RedoIgnored")));
+                    }
+
                     _bridge.Warn(_bridge.Texts.Get(undo ? "UndoIgnored" : "RedoIgnored"));
                     break;
                 }
 
                 // The instances of the other direction are built before any action of the step runs, so they capture the state that the action is about to change.
                 var counter = BuildCounter(step, isFirst: i == 0);
+
+                canPlayBack &= counter.Count == step.Count;
 
                 if (counter.Count > 0)
                     produced.Add(counter);
@@ -192,6 +214,13 @@ internal sealed class LegacyStepEntry : IUndoEntry, IDisposable
         // The legacy manager cleared the undo stack when a redo built no way back for a step. The entry cannot drop the other entries in the middle of the play; the bridge does it when the play ends.
         if (!undo && lostCounter)
             _bridge.EndUndoListAfterPlay();
+    }
+
+    // Half of an entry would leave a level that never was, so nothing of it stays.
+    private static void PlayBack(List<List<UndoRedoInstance>> played)
+    {
+        foreach (UndoRedoInstance instance in played.AsEnumerable().Reverse().SelectMany(static step => step))
+            instance.UndoAction?.Invoke();
     }
 
     // The first step is built before anything has changed, so a failure there refuses the play. The refusal is final: a factory that throws for a state throws again, and an entry that

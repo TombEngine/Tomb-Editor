@@ -234,7 +234,7 @@ internal sealed class ScriptingStudioHost : IScriptingStudioHost
 		if (!build.HasBuilders)
 			return new ScriptBuildReport(ScriptBuildOutcome.NoBuilder, [], TimeSpan.Zero);
 
-		BuildOutcome? outcome = await build.BuildAsync(cancellationToken, ScriptBuildTrigger.Agent).ConfigureAwait(true);
+		BuildOutcome? outcome = await build.BuildAsync(cancellationToken, ScriptBuildTrigger.Program).ConfigureAwait(true);
 
 		if (outcome is null)
 			return new ScriptBuildReport(ScriptBuildOutcome.NotRun, [], TimeSpan.Zero);

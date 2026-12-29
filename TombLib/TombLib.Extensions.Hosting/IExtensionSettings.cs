@@ -1,0 +1,27 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+
+namespace TombLib.Extensions.Hosting;
+
+/// <summary>
+/// Keeps what the user chose about the extensions in the settings of one program. Each program has its own choices, also for an extension that serves several.
+/// </summary>
+public interface IExtensionSettings
+{
+    /// <summary>Raised after <see cref="Options"/> has new values, on any thread. It can also be raised when all values are the same.</summary>
+    event Action? OptionsChanged;
+
+    /// <summary>Gets the ids of the extensions that the user turned on.</summary>
+    IReadOnlyList<string> TurnedOn { get; }
+
+    /// <summary>Gets the values of the options of the extensions, as <see cref="ExtensionOptionValues"/> writes them.</summary>
+    IReadOnlyDictionary<string, string> Options { get; }
+
+    /// <summary>
+    /// Stores which extensions are turned on.
+    /// </summary>
+    /// <param name="ids">The ids.</param>
+    /// <returns>A task that ends when they are stored.</returns>
+    Task SetTurnedOnAsync(IReadOnlyList<string> ids);
+}

@@ -320,7 +320,7 @@ internal sealed class AgentCommands(
 		if (build.GetRefusal() is { } refusal)
 			throw new CommandUnavailableException(refusal);
 
-		BuildOutcome? outcome = await build.BuildAsync(cancellationToken, ScriptBuildTrigger.Agent).ConfigureAwait(true);
+		BuildOutcome? outcome = await build.BuildAsync(cancellationToken, ScriptBuildTrigger.Program).ConfigureAwait(true);
 
 		if (outcome is null)
 			throw new CommandUnavailableException("The build did not run.");

@@ -818,7 +818,7 @@ public class ReloadTests
 		DocumentSession.GetView(tab)!.Editor.Document.Insert(0, "typed ");
 		File.Delete(path);
 
-		Assert.AreEqual(DocumentSessionSaveOutcome.Conflict, (await documents.SaveAsync(tab.DocumentUri, DocumentSaveOrigin.Automation)).Outcome);
+		Assert.AreEqual(DocumentSessionSaveOutcome.Conflict, (await documents.SaveAsync(tab.DocumentUri, DocumentSaveOrigin.Program)).Outcome);
 		Assert.IsFalse(File.Exists(path), "The deleted file stays deleted.");
 
 		Assert.AreEqual(DocumentSessionSaveOutcome.Saved, (await documents.SaveAsync(tab.DocumentUri)).Outcome);

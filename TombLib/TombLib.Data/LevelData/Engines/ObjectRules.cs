@@ -31,6 +31,9 @@ public sealed record ObjectRules
     /// </summary>
     public required IReadOnlyList<uint> SlotsWithHolsterForHead { get; init; }
 
+    /// <summary>Gets the slot of the teeth spikes when the game places and turns them by their OCB, and <see langword="null"/> when they stand like any other moveable.</summary>
+    public required uint? TeethSpikesSlot { get; init; }
+
     /// <summary>Gets the moveables that do nothing until something sets them off, as the sources of the engine tell.</summary>
     public required SleepingMoveables SleepingMoveables { get; init; }
 

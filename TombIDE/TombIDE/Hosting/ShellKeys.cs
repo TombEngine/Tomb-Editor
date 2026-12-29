@@ -1,10 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using TombIDE.Studio;
+using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Keys;
+using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.Input;
 
 namespace TombIDE.Hosting;
@@ -31,11 +34,15 @@ public static class ShellKeys
 
 			provider.GetRequiredService<WpfShortcutBindings>().Attach(keys);
 
-			var router = new WorkbenchKeyRouter(keys);
+			provider.GetRequiredService<ShortcutTexts>().Attach(keys);
+
+			var studioFocus = provider.GetService<StudioFocus>();
+			bool hasExtensionCommands = provider.GetRequiredService<ExtensionCommands>().All.Any();
+			var router = new WorkbenchKeyRouter(keys, gate: hasExtensionCommands && studioFocus is not null ? new StudioKeyGate(studioFocus) : null);
 			IDisposable attachment = router.Attach(window);
 
-			// While the focus is in a Scripting Studio the studio has the keys first; Launch Game and the project switcher take what it lets through.
-			IDisposable? fallThrough = provider.GetService<StudioFocus>() is { } studioFocus ? StudioKeyFallThrough.Attach(window, keys, studioFocus) : null;
+			// While the focus is in a Scripting Studio the studio has the keys first; Launch Game, the project switcher and the commands of extensions take what it lets through.
+			IDisposable? fallThrough = studioFocus is not null ? StudioKeyFallThrough.Attach(window, keys, studioFocus) : null;
 
 			window.Closed += (_, _) =>
 			{

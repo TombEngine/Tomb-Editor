@@ -10,6 +10,7 @@ using TombEditor.Settings;
 using TombEditor.Shell;
 using TombLib.LevelData.Lighting.Fog;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.Lighting;
 

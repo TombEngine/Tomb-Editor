@@ -243,9 +243,14 @@ namespace TombEditor
 
     public class ChangeObjectPropertyUndoInstance : EditorUndoRedoInstance
     {
+        private readonly Func<bool> _hasChanged;
+
         public ChangeObjectPropertyUndoInstance(EditorUndoManager parent, PositionBasedObjectInstance obj) : base(parent, obj.Room)
         {
-            ObjectState? before = CaptureOf(obj)?.Invoke();
+            Func<ObjectState>? capture = CaptureOf(obj);
+            ObjectState? before = capture?.Invoke();
+
+            _hasChanged = () => capture is not null && before?.IsSameAs(capture()) == false;
 
             Valid = () => obj.Room != null && Room.ExistsInLevel;
 
@@ -261,6 +266,8 @@ namespace TombEditor
 
             RedoInstance = () => new ChangeObjectPropertyUndoInstance(Parent, obj);
         }
+
+        internal override bool HasChanged() => _hasChanged();
 
         // A light has no window, and the window of a flyby camera edits several cameras, so the captures of the windows leave these two out.
         private static Func<ObjectState>? CaptureOf(PositionBasedObjectInstance obj) => obj switch
@@ -345,7 +352,10 @@ namespace TombEditor
             UndoAction = () =>
             {
                 bool rebuildLighting = Room.Properties.AmbientLight != Properties.AmbientLight;
-                Room.Properties = Properties;
+
+                // Into the object of the room, because the undo of a room structure step puts that object back into the rooms around the changed ones, without its values.
+                Room.Properties.CopyFrom(Properties);
+
                 if (rebuildLighting)
                     parent.Lighting.UpdateRoom(Room);
                 Parent.Document.AnnounceRoomPropertiesChange(Room);
@@ -483,6 +493,7 @@ namespace TombEditor
         /// <param name="notifications">The notifications, which tell the user why a step did not play.</param>
         /// <param name="messenger">The messenger of the program, on which every change of the history is announced.</param>
         /// <param name="texts">The words of the history in the language of the user.</param>
+        /// <param name="log">Notes every step that is recorded, undone or redone.</param>
         public EditorUndoManager(
             LevelSession session,
             ILevelDocument document,
@@ -493,7 +504,8 @@ namespace TombEditor
             ISettings settings,
             INotificationService notifications,
             IMessenger messenger,
-            LegacyUndoTexts texts)
+            LegacyUndoTexts texts,
+            LevelHistoryLog log)
             : base(settings.Get(GeneralSettings.UndoDepth))
         {
             _session = session;
@@ -505,7 +517,7 @@ namespace TombEditor
             Selection = selection;
             Settings = settings;
             Notifications = notifications;
-            Bridge = new LegacyUndoBridge(this, settings.Get(GeneralSettings.UndoDepth), texts);
+            Bridge = new LegacyUndoBridge(this, settings.Get(GeneralSettings.UndoDepth), texts, log);
 
             UndoStackChanged += (_, _) => AnnounceStack();
             MessageSent += (_, e) => ShowWarning(e.Message);
@@ -583,6 +595,16 @@ namespace TombEditor
         /// <returns>The scope, which records the step when it is disposed; or <see langword="null"/> when the pushes join an open run, or while a step plays.</returns>
         public IDisposable? BeginNamedStep(string? title)
             => Bridge.BeginRun(title ?? string.Empty);
+
+        /// <summary>
+        /// Runs a change as one step: all of it, or nothing when it throws. The steps that it pushed until then are taken back and the exception goes on. Inside a command run the step joins the run.
+        /// </summary>
+        /// <param name="title">The name of the step.</param>
+        /// <param name="change">The change, which pushes its steps as every other one does. It ends before this method returns.</param>
+        /// <param name="owner">What the change is a part of, whose changes are one step as long as nothing else comes between them, or <see langword="null"/>.</param>
+        /// <returns><see langword="true"/> when the change pushed a step.</returns>
+        internal bool RunWhole(string title, Action change, object? owner = null)
+            => Bridge.RunWhole(title, change, owner);
 
         /// <summary>Opens a step for the placement of an object whose creation can change more of the level, such as the settings that a paste brings along. It has the name of every step of objects.</summary>
         /// <returns>The scope, as <see cref="BeginNamedStep"/> gives it.</returns>
@@ -850,10 +872,15 @@ namespace TombEditor
 
         /// <summary>
         /// Blocks undo and redo until the returned token is disposed, for a modeless editor that keeps a copy of the state it edits.
-        /// Disposing the token again does nothing. While blocked, undo and redo only tell the user why they do nothing.
+        /// Disposing the token again does nothing. While blocked, undo and redo only tell the user why they do nothing. Work that could still be cancelled as a whole ends its step before, because
+        /// the cancel would be an undo.
         /// </summary>
         public IDisposable BlockUndo(string reason)
-            => _blocks.Block(reason);
+        {
+            Bridge.ReleaseHeld();
+
+            return _blocks.Block(reason);
+        }
 
         /// <inheritdoc/>
         /// <remarks>False while undo is blocked, so the buttons and menu items of undo are disabled.</remarks>

@@ -115,6 +115,9 @@ public sealed class TitleBarViewModel : ObservableObject
 	/// <summary>Shows the list of keyboard shortcuts.</summary>
 	public ICommand ShowShortcutsCommand => Shell.ShowShortcutsCommand;
 
+	/// <summary>Gets the command that opens the dialog of the extensions.</summary>
+	public ICommand ShowExtensionsCommand => Shell.ShowExtensionsCommand;
+
 	/// <summary>
 	/// Checks for a newer version of the suite and installs it when the user agrees. Outside an install of the updater, opens the page of the releases
 	/// in the browser instead.

@@ -13,19 +13,7 @@ namespace TestSupport;
 /// </remarks>
 internal static class CatalogSetup
 {
-    private static readonly object s_lock = new();
-    private static bool s_loaded;
-
     /// <summary>Loads the catalogs from the test output folder unless they are loaded already.</summary>
     public static void EnsureLoaded()
-    {
-        lock (s_lock)
-        {
-            if (s_loaded)
-                return;
-
-            TrCatalog.LoadCatalog(Path.Combine(AppContext.BaseDirectory, "Catalogs", "Engines"));
-            s_loaded = true;
-        }
-    }
+        => TrCatalog.EnsureLoaded(Path.Combine(AppContext.BaseDirectory, "Catalogs", "Engines"));
 }

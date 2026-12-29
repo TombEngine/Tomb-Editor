@@ -133,7 +133,8 @@ internal sealed class TextureAnimations(TexInfoLookupRules rules, int maxJoinedS
         if (request.Destination != TextureDestination.RoomOrAggressive || AnimatedTexturePart.Find(levelSets, request.Area, request.IsForTriangle, LookupMargin) is not { } part)
             return null;
 
-        var partRequest = new TextureRequest(part.Shown, request.Destination, request.IsForTriangle);
+        // With the corners as the face has them, because the match tells how it is turned against the part.
+        TextureRequest partRequest = request with { Area = request.Area with { Texture = part.Shown.Texture } };
 
         foreach (TextureAnimation shown in _shown)
         {

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
 using TombLib.Utils;
@@ -56,6 +57,12 @@ public sealed record SoundToolSettings
     /// keeps no order, so the time in each entry carries it (see <see cref="RecentFileList"/>); the program shows the newest first.
     /// </summary>
     public IReadOnlyList<RecentFileEntry> RecentFiles { get; init; } = [];
+
+    /// <summary>Gets the ids of the extensions that the user turned on.</summary>
+    public IReadOnlyList<string> ExtensionsTurnedOn { get; init; } = [];
+
+    /// <summary>Gets the options of the extensions that differ from their defaults, as texts under the id of the extension and the name of the option.</summary>
+    public IReadOnlyDictionary<string, string> ExtensionOptions { get; init; } = FrozenDictionary<string, string>.Empty;
 }
 
 /// <summary>

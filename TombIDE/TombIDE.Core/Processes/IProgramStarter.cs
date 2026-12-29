@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 
 namespace TombIDE.Core.Processes;
 
@@ -16,6 +17,16 @@ public interface IProgramStarter
 	/// <param name="workingDirectory">The folder to start in, or <see langword="null"/> for the folder of the program.</param>
 	/// <exception cref="ProcessStartException">The program could not be started.</exception>
 	void Start(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null);
+
+	/// <summary>
+	/// Starts a program as <see cref="Start"/> does and keeps hold of it, so that it can be told from other programs later.
+	/// </summary>
+	/// <param name="fileName">The path of the program.</param>
+	/// <param name="arguments">The arguments, one entry each.</param>
+	/// <param name="workingDirectory">The folder to start in, or <see langword="null"/> for the folder of the program.</param>
+	/// <returns>The program, which the caller disposes, or <see langword="null"/> when the shell does not tell which one it started.</returns>
+	/// <exception cref="ProcessStartException">The program could not be started.</exception>
+	Process? StartAndHold(string fileName, IReadOnlyList<string> arguments, string? workingDirectory = null);
 
 	/// <summary>
 	/// Shows a folder in the file explorer.

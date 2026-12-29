@@ -19,15 +19,20 @@ namespace TombIDE.Core.Launching;
 /// engine folder. A program of that folder that is not the game (a tool of the engine that the user opened) is stopped too. A process whose file cannot be read (a program of the system, or
 /// one that belongs to another user) is never a program of the project.
 /// </remarks>
-public sealed class GameStopper : IGameStopper
+/// <param name="runs">Knows the games that TombIDE started.</param>
+public sealed class GameStopper(GameRuns runs) : IGameStopper
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
 	/// <inheritdoc/>
 	public Task<GameStopResult> StopAsync(Project project, TimeSpan wait, CancellationToken cancellationToken = default)
-		=> Task.Run(() => StopCoreAsync(project, wait, cancellationToken), cancellationToken);
+		=> Task.Run(() => StopCoreAsync(project, static _ => true, wait, cancellationToken), cancellationToken);
 
-	private static async Task<GameStopResult> StopCoreAsync(Project project, TimeSpan wait, CancellationToken cancellationToken)
+	/// <inheritdoc/>
+	public Task<GameStopResult> StopStartedAsync(Project project, TimeSpan wait, CancellationToken cancellationToken = default)
+		=> Task.Run(() => StopCoreAsync(project, process => runs.Contains(project, process), wait, cancellationToken), cancellationToken);
+
+	private static async Task<GameStopResult> StopCoreAsync(Project project, Func<Process, bool> isChosen, TimeSpan wait, CancellationToken cancellationToken)
 	{
 		string engineRoot = FolderPaths.Normalize(project.EngineRoot);
 		string? launcher = project.FindLauncher() is { } path && LocalPath.TryNormalize(path, out string normalized) ? normalized : null;
@@ -39,7 +44,7 @@ public sealed class GameStopper : IGameStopper
 		{
 			try
 			{
-				if (process.Id == self || ReadFileName(process) is not { } file || !IsOfTheGame(file, engineRoot, launcher))
+				if (process.Id == self || ReadFileName(process) is not { } file || !IsOfTheGame(file, engineRoot, launcher) || !isChosen(process))
 					continue;
 
 				string name = Path.GetFileName(file);

@@ -156,6 +156,7 @@ internal static class TombEngine
             HasMoveableOcb = true,
             HasAiObjects = true,
             SlotsWithHolsterForHead = [],
+            TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTombEngine,
             HasStaticOcb = false,
             HasStaticScale = true,

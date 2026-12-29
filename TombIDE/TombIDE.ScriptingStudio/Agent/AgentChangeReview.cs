@@ -32,7 +32,7 @@ namespace TombIDE.ScriptingStudio.Agent;
 internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangePrompt prompt, ScriptWorkspace workspace, ILocalizationService localization, ILogger<AgentChangeReview> logger)
 {
 	/// <summary>The most characters (UTF-16 units) of either text of a document that a review takes; about 2 MB.</summary>
-	public const int MaxCharactersPerDocument = 2_000_000;
+	public const int MaxCharactersPerDocument = ScriptFileRules.MaxCharacters;
 
 	/// <summary>The most lines of either text of a document that a review takes.</summary>
 	public const int MaxLinesPerDocument = 50_000;

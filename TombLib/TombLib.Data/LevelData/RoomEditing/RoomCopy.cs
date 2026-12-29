@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 
 namespace TombLib.LevelData.RoomEditing;
 
@@ -42,18 +43,35 @@ public static class RoomCopy
                 result.Sectors[x, z] = room.Sectors[x, z].Clone();
 
         if (decideToCopy != null)
-        {
-            // Copy objects
-            foreach (var instance in room.AnyObjects)
-                if (decideToCopy(instance))
-                {
-                    var copy = instance.Clone();
-                    result.AddObjectAndSingularPortal(level, copy);
-                    if (copy is IHasScriptID scripted && level.Settings.Engine.Objects.HasScriptIds)
-                        scripted.AllocateNewScriptId();
-                }
-        }
+            CopyObjects(room, result, level, decideToCopy);
 
         return result;
+    }
+
+    /// <summary>Copies objects of a room into a copy of it that has none of them yet. Each copy gets a script ID of its own in an engine that has them.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="copy">The copy, which has the same sectors.</param>
+    /// <param name="level">The level of the copy.</param>
+    /// <param name="decideToCopy">Tells which objects are copied.</param>
+    /// <returns>Each object that was copied, with its copy.</returns>
+    public static IReadOnlyList<(ObjectInstance Source, ObjectInstance Copy)> CopyObjects(Room room, Room copy, Level level, Predicate<ObjectInstance> decideToCopy)
+    {
+        List<(ObjectInstance Source, ObjectInstance Copy)> copies = [];
+
+        foreach (ObjectInstance instance in room.AnyObjects)
+        {
+            if (!decideToCopy(instance))
+                continue;
+
+            ObjectInstance copied = instance.Clone();
+
+            copy.AddObjectAndSingularPortal(level, copied);
+            copies.Add((instance, copied));
+
+            if (copied is IHasScriptID scripted && level.Settings.Engine.Objects.HasScriptIds)
+                scripted.AllocateNewScriptId();
+        }
+
+        return copies;
     }
 }

@@ -12,6 +12,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Statistics;
 using TombLib.LevelData.Compilers;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.Statistics;
 

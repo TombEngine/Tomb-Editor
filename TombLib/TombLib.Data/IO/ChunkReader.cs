@@ -14,6 +14,7 @@ namespace TombLib.IO
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
         private readonly BinaryReaderEx _reader;
         private HashSet<ChunkId> _knownChunkList;
+        private bool _endsEarly;
 
         public bool UnknownChunksFound { get; private set; }
 
@@ -22,6 +23,13 @@ namespace TombLib.IO
 
         /// <summary>Gets whether a chunk could not be read, so that its data is missing from what was loaded.</summary>
         public bool DamagedChunksFound { get; private set; }
+
+        /// <summary>Marks the file as damaged and reads no chunk after the one that is being read. A chunk that is longer than the rest of the file calls it, when all that came before it still counts.</summary>
+        public void EndEarly()
+        {
+            DamagedChunksFound = true;
+            _endsEarly = true;
+        }
 
         public ChunkReader(byte[] expectedMagicNumber, Stream stream, HashSet<ChunkId> knownChunkList = null)
         {
@@ -101,6 +109,10 @@ namespace TombLib.IO
                     throw;
 #endif
                 }
+
+                if (_endsEarly)
+                    break;
+
                 long readDataCount = _reader.BaseStream.Position - chunkStart;
 
                 // Print messages for various problems that might have occurred while loading

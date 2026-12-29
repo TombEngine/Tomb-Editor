@@ -6,6 +6,7 @@ using System.Drawing;
 using TombEditor.Commands;
 using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.Notifications;
+using TombEditor.SectorEditing;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Utils;
@@ -54,7 +55,7 @@ namespace TombEditor.Controls.Panel3D
         private SectorStrokeGesture CreateSectorStroke(EditorToolType tool, Room room, PickingResultSector picking)
         {
             var pressed = GetPointedSector(picking);
-            bool startsOnFloor = new ToolHandler(picking, room).BelongsToFloor;
+            bool startsOnFloor = Grab(room, picking).BelongsToFloor;
 
             return tool == EditorToolType.Flatten
                 ? new FlattenGesture(_selection, _undo, _edits, GetPointedSector, InvalidateRoom, room, pressed, startsOnFloor)
@@ -62,11 +63,10 @@ namespace TombEditor.Controls.Panel3D
         }
 
         private HeightDragGesture CreateHeightDrag(Point location, Room room, PickingResultSector picking)
-        {
-            var face = new ToolHandler(picking, room);
+            => new(_selection, _modes, _document, _undo, _edits, _view, InvalidateRoom, _modes.Tool.Tool, room, location, Grab(room, picking));
 
-            return new HeightDragGesture(_selection, _modes, _document, _undo, _edits, _view, InvalidateRoom, _modes.Tool.Tool, room, location, face.BelongsToFloor, () => face.ReferenceIsOppositeDiagonalStep);
-        }
+        private static GrabbedFace Grab(Room room, PickingResultSector picking)
+            => new(room, picking.Pos, picking.Face, picking.VerticalCoord);
 
         // Makes a room at the pressed side of the selected sectors. The drag after it changes the size of the new room.
         private void BeginPortalDig(Point location, Room room, PickingResultSector picking)

@@ -11,7 +11,7 @@ namespace TombLib.Utils;
 /// application data of the user (<c>%AppData%\TombEditor</c>), never in the install folder, which an update replaces as a whole.
 /// </summary>
 /// <remarks>
-/// Each tool has a folder of its own (<c>%AppData%\TombEditor\&lt;Tool&gt;</c>), and what the tools share (the suite theme, the user themes, the
+/// Each tool has a folder of its own (<c>%AppData%\TombEditor\&lt;Tool&gt;</c>), and what the tools share (the suite theme, the user themes, the extensions, the
 /// geometry presets, the settings of the agents) is in <c>%AppData%\TombEditor\Shared</c>. The environment variable <see cref="EnvironmentVariable"/> names another root, for tests
 /// and for trial runs.
 /// </remarks>
@@ -59,6 +59,12 @@ public static class SuiteUserData
 
     /// <summary>Gets the folder of the user presets of the geometry import and export window, which Tomb Editor and WadTool share.</summary>
     public static string GeometryIOFolder => Path.Combine(SharedFolder, "GeometryIO");
+
+    /// <summary>Gets the folder that has one folder for each extension. The tools share it, because one extension can serve several of them.</summary>
+    public static string ExtensionsFolder => Path.Combine(SharedFolder, "Extensions");
+
+    /// <summary>Gets the folder that has one folder for the files of each extension, which stay when the extension is replaced.</summary>
+    public static string ExtensionDataFolder => Path.Combine(SharedFolder, "ExtensionData");
 
     /// <summary>
     /// Gets the folder of one tool; it is not created.

@@ -8,6 +8,7 @@ using System.Windows.Controls.Primitives;
 using TombEditor.Composition;
 using TombEditor.Events;
 using TombEditor.Features.Dialogs.ToolBarLayout;
+using TombEditor.Features.Extensions;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.Workbench.Settings;
@@ -26,6 +27,7 @@ public partial class EditorToolbarView : UserControl
     private ViewMessages? _messages;
     private ICurrent<LevelWindows>? _windows;
     private readonly List<(string Token, ToolbarDropDown DropDown)> _dropDowns = [];
+    private ExtensionToolbarButtons? _extensionButtons;
 
     public EditorToolbarView()
     {
@@ -38,11 +40,13 @@ public partial class EditorToolbarView : UserControl
     /// <param name="settings">The settings, which hold the buttons.</param>
     /// <param name="messages">Hands the messages to the toolbar.</param>
     /// <param name="windows">Opens the window that chooses the buttons.</param>
-    internal void Attach(ISettings settings, ViewMessages messages, ICurrent<LevelWindows> windows)
+    /// <param name="extensionButtons">Makes the buttons of the commands of the extensions.</param>
+    internal void Attach(ISettings settings, ViewMessages messages, ICurrent<LevelWindows> windows, ExtensionToolbarButtons extensionButtons)
     {
         _settings = settings;
         _messages = messages;
         _windows = windows;
+        _extensionButtons = extensionButtons;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -90,11 +94,18 @@ public partial class EditorToolbarView : UserControl
                 continue;
             }
 
-            if (!ToolbarButtonRegistry.TryGet(token, out var spec))
-                continue;
-
-            toolBar.Items.Add(spec.Menu is { } menu ? CreateDropDown(token, menu) : ToolbarButtonRegistry.CreateButton(spec));
+            if (CreateElement(token) is { } element)
+                toolBar.Items.Add(element);
         }
+    }
+
+    private FrameworkElement? CreateElement(string token)
+    {
+        // A button that the editor does not know is the one of an extension. It is left out while the extension does not run.
+        if (!ToolbarButtonRegistry.TryGet(token, out var spec))
+            return _extensionButtons?.Create(token);
+
+        return spec.Menu is { } menu ? CreateDropDown(token, menu) : ToolbarButtonRegistry.CreateButton(spec);
     }
 
     private ButtonBase CreateDropDown(string token, ToolbarMenuSpec menu)
@@ -114,10 +125,12 @@ public partial class EditorToolbarView : UserControl
 
     private void CustomizeToolbar_Click(object sender, RoutedEventArgs e)
     {
-        // Edits the setting of the toolbar buttons; the message of the applied settings rebuilds this toolbar. The dialog universe is the set of known toolbar tokens.
+        // Edits the setting of the toolbar buttons; the message of the applied settings rebuilds this toolbar. It offers the buttons of the editor and those of the extensions.
         if (_windows?.Value is not { } windows)
             return;
 
-        windows.Show(windows.Create<ToolBarLayoutWindowViewModel>(ToolbarButtonRegistry.AllTokens.ToList()), Window.GetWindow(this));
+        ToolBarLayoutEntry[] buttons = [.. ToolbarButtonRegistry.AllTokens.Select(static token => new ToolBarLayoutEntry(token)), .. _extensionButtons?.GetEntries() ?? []];
+
+        windows.Show(windows.Create<ToolBarLayoutWindowViewModel>([buttons]), Window.GetWindow(this));
     }
 }

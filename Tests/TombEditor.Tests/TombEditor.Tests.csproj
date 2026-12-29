@@ -20,6 +20,7 @@
     <Compile Include="../Shared/RecordingDevice.cs" Link="Shared/RecordingDevice.cs" />
     <Compile Include="../Shared/RecordingShellWindow.cs" Link="Shared/RecordingShellWindow.cs" />
     <Compile Include="../Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
+    <Compile Include="../Shared/ExtensionServiceAccess.cs" Link="Shared/ExtensionServiceAccess.cs" />
     <Compile Include="../Shared/FaceTextureCorners.cs" Link="Shared/FaceTextureCorners.cs" />
     <Compile Include="../Shared/FaceTextures.cs" Link="Shared/FaceTextures.cs" />
     <Compile Include="../Shared/FactoryCycleGuard.cs" Link="Shared/FactoryCycleGuard.cs" />
@@ -51,6 +52,7 @@
     <Compile Include="../Shared/LayoutFit.cs" Link="Shared/LayoutFit.cs" />
     <Compile Include="../Shared/SmallestSizeKit.cs" Link="Shared/SmallestSizeKit.cs" />
     <Compile Include="../Shared/ShownContent.cs" Link="Shared/ShownContent.cs" />
+    <Compile Include="../Shared/LongCommand.cs" Link="Shared/LongCommand.cs" />
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
   </ItemGroup>
 

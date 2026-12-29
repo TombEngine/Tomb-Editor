@@ -55,6 +55,35 @@ public partial class FlybyTimelineControl
             if (phX >= 0 && phX <= w)
                 context.DrawLine(_palette.Playhead, new Point(phX, 0), new Point(phX, h));
         }
+
+        DrawDragTime(context, w);
+    }
+
+    /// <summary>
+    /// Writes the time of the dragged camera on the ruler, above its marker.
+    /// </summary>
+    /// <param name="context">Drawing context receiving the label.</param>
+    /// <param name="width">Current control width in pixels.</param>
+    private void DrawDragTime(DrawingContext context, float width)
+    {
+        if (DragTime is not { } time)
+            return;
+
+        const double padding = 5.0;
+        const double height = FlybyConstants.TimelineRulerHeight - 2.0;
+
+        var text = new FormattedText(
+            time, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            DefaultTypeface, 11, _palette.DragLabelText, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+
+        double labelWidth = Math.Ceiling(text.Width) + (padding * 2.0);
+
+        // The label stays inside the ruler, also when the camera is dragged out of the visible part of the timeline.
+        double left = TimeToPixel(_markers[_dragIndex].TimeSeconds, width) - (labelWidth / 2.0);
+        left = Math.Floor(Math.Max(1.0, Math.Min(left, width - labelWidth - 1.0)));
+
+        context.DrawRectangle(_palette.DragLabel, _palette.DragLabelOutline, new Rect(left + 0.5, 0.5, labelWidth, height));
+        context.DrawText(text, new Point(left + 0.5 + padding, 0.5 + ((height - text.Height) / 2.0)));
     }
 
     /// <summary>

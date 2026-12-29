@@ -17,6 +17,7 @@ using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.ExtensionHosting;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.DockableViews;
 using TombEditor.Features.FlybyTimeline.Preview;
@@ -176,6 +177,9 @@ namespace TombEditor.Controls.Panel3D
         private readonly IPanelActions _actions;
         // The keys of the HighlightSplit commands, which end the highlight when one is released; the key bindings give them.
         private readonly SplitHighlightKeys? _splitKeys;
+        private readonly ToolStrokes _strokes;
+        private readonly LevelIds _ids;
+        private readonly LevelMarks _marks;
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
         private readonly DroppedFiles _droppedFiles;
         private readonly ILocalizationService _localization;
@@ -248,6 +252,9 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="cameraRequests">Hands the camera requests of the editor to the view.</param>
         /// <param name="messages">The messages of the services.</param>
         /// <param name="actions">Opens the window of an object.</param>
+        /// <param name="strokes">Runs the strokes of the tools of extensions.</param>
+        /// <param name="ids">Numbers the rooms and the objects for the extensions.</param>
+        /// <param name="marks">The texts that extensions show.</param>
         /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
         /// <param name="droppedFiles">Opens files that were dropped on the view.</param>
         /// <param name="localization">The texts of the view.</param>
@@ -270,6 +277,9 @@ namespace TombEditor.Controls.Panel3D
             CameraRequests cameraRequests,
             ViewMessages messages,
             IPanelActions actions,
+            ToolStrokes strokes,
+            LevelIds ids,
+            LevelMarks marks,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
             DroppedFiles droppedFiles,
             ILocalizationService localization,
@@ -293,6 +303,9 @@ namespace TombEditor.Controls.Panel3D
             _notifications = notifications;
             _messages = messages;
             _actions = actions;
+            _strokes = strokes;
+            _ids = ids;
+            _marks = marks;
             _createGizmo = createGizmo;
             _droppedFiles = droppedFiles;
             _localization = localization;

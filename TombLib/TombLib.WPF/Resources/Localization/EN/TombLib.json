@@ -316,5 +316,38 @@
         "FullControlTip": "Full control: nothing asks, including saving and deleting, and in Tomb Editor undo and redo of your own steps.",
         "Stop": "Stop",
         "StopTip": "Disconnects the agent, cancels the command it runs and sets this tool to ask before every edit, so it asks you again before its next change."
+    },
+    "Extensions": {
+        "Description": "Extensions add commands to {0}. Each one has a folder of its own in the extensions folder. An extension can do everything that you can do on this computer, so only turn on extensions from people you trust.",
+        "Empty": "There are no extensions in the extensions folder.",
+        "Version": "version {0}",
+        "VersionAndAuthor": "version {0} by {1}",
+        "OpenFolder": "Open extensions folder",
+        "OpenFolderFailed": "The extensions folder could not be opened: {0}",
+        "Refresh": "Refresh",
+        "TurnedOn": "Turned on",
+        "TurnOn": "Turn on {0}",
+        "NoOptions": "This extension has no options.",
+        "OptionsWhileRunning": "The options of this extension are shown here while it runs.",
+        "NeedsRestart": "The change takes effect the next time {0} starts.",
+        "StartFailed": "The extension \"{0}\" failed to start and was turned off:\n{1}",
+        "Needs": "This extension needs {0} {1}. {2}",
+        "CanUse": "This extension can also work with {0} {1}. {2}",
+        "GiverMissing": "{0} is not installed for {1}.",
+        "GiverTurnedOff": "{0} is turned off.",
+        "GiverTooOld": "The installed version {0} is too old.",
+        "GiverTooNew": "The installed version {0} is too new. Ask the author of this extension for a new version.",
+        "GiverFailed": "{0} failed to start and was turned off.",
+        "GiverCannotStart": "{0} cannot start itself.",
+        "GiverSameLibrary": "{0} and {1} each share a file with the name {2}, and this extension can load only one of the two. Ask one of their authors for another name.",
+        "GiverStartsLater": "{0} uses this extension, itself or through others, and has to start after it, so this extension runs without {0}.",
+        "NeedEachOther": "These extensions need each other, so none of them can start: {0}",
+        "NeededBy": "These extensions need {0} and do not start without it: {1}",
+        "DataWithoutExtension": "This file holds data of extensions that are not running: {0}.\nThe data is kept when you save, but the extensions do not see what you change."
+    },
+    "CheckList": {
+        "SelectAll": "Select all",
+        "SelectNone": "Select none",
+        "EntriesFailed": "The entries could not be listed"
     }
 }

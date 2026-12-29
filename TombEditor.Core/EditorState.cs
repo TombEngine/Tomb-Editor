@@ -1,4 +1,6 @@
 using System;
+using System.Xml.Serialization;
+using TombEditor.ExtensionHosting;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -36,14 +38,21 @@ namespace TombEditor
         public bool TextureUVFixer { get; set; } = true;
         public PaintGridSize GridSize { get; set; } = PaintGridSize.Grid2x2;
 
+        /// <summary>
+        /// Gets or sets the tool of an extension that takes the left button in the 3D view, or <see langword="null"/>. While there is one, <see cref="Tool"/> is <see cref="EditorToolType.Selection"/>, so
+        /// nothing else takes the button for a tool of the editor.
+        /// </summary>
+        [XmlIgnore]
+        public ExtensionTool? ExtensionTool { get; set; }
+
         public static bool operator ==(EditorTool first, EditorTool second)
         {
-            return first.Tool == second.Tool && first.TextureUVFixer == second.TextureUVFixer;
+            return first.Tool == second.Tool && first.TextureUVFixer == second.TextureUVFixer && first.ExtensionTool == second.ExtensionTool;
         }
 
         public static bool operator !=(EditorTool first, EditorTool second)
         {
-            return first.Tool != second.Tool || first.TextureUVFixer != second.TextureUVFixer;
+            return !(first == second);
         }
 
         public override bool Equals(object? obj)

@@ -1,9 +1,11 @@
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
+using TombEditor.Extensions;
 using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
+using TombEditor.Tests.Surfaces;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
@@ -11,7 +13,15 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using System.IO;
+using TombEditor.Rooms;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
+using TombLib.IO;
+using TombLib.WPF;
+using TombLib.WPF.Services;
+using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Tests.Composition;
 
@@ -73,6 +83,48 @@ public class LevelFileCommandTests
 
             Assert.IsFalse(workspace.Document.HasUnsavedChanges);
             CollectionAssert.AreEqual(new[] { cellar }, recent.Files, "A save to its own file adds nothing.");
+        });
+    }
+
+    [TestMethod]
+    public void ExtensionsSeeTheChangesAndTheSavesInTheirOrder()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        StaUiThread.Run(() =>
+        {
+            using var workspace = Workspace.Create();
+            var history = workspace.Get<ILevelHistory>();
+            var names = workspace.Get<RoomNames>();
+
+            names.Rename(workspace.Room, "Entrance");
+            string rename = workspace.Undo.Bridge.NextUndoDescription!;
+
+            var level = workspace.Get<IOpenLevel>();
+            (string? File, bool HasUnsavedChanges)? saved = null;
+            level.Saved += () => saved = (level.FileName, level.Read()!.HasUnsavedChanges);
+
+            FilesOf(workspace, new RecordedRecentLevelFiles()).WriteTo(cellar);
+            SurfaceRig.Pump();
+
+            Assert.AreEqual((cellar, false), saved);
+            Assert.AreEqual((0, false), (history.EntriesSinceSave.Count, history.HasUnsavedChanges));
+
+            workspace.Undo.Undo();
+            workspace.Undo.Redo();
+            names.Rename(workspace.Room, "Hall");
+
+            (LevelHistoryKind Kind, string Title)[] sinceSave = [(LevelHistoryKind.Undone, rename), (LevelHistoryKind.Redone, rename), (LevelHistoryKind.Changed, rename)];
+
+            CollectionAssert.AreEqual(sinceSave, history.EntriesSinceSave.Select(static entry => (entry.Kind, entry.Title)).ToArray());
+            CollectionAssert.AreEqual(
+                (object[])[(LevelHistoryKind.Changed, rename), (LevelHistoryKind.Saved, cellar), .. sinceSave],
+                history.Entries.Select(static entry => (entry.Kind, entry.Title)).ToArray());
+            Assert.IsTrue(history.HasUnsavedChanges);
+
+            workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+
+            Assert.AreEqual(0, history.Entries.Count, "Another level has a history of its own.");
         });
     }
 
@@ -206,6 +258,38 @@ public class LevelFileCommandTests
 
             services.WriteTo(cellar);
             Assert.IsTrue(File.Exists(cellar));
+        });
+    }
+
+    [TestMethod]
+    public void DataOfAnExtensionThatDoesNotRunIsNamedOnce_AndKept()
+    {
+        string cellar = Path.Combine(_folder, "Cellar.prj2");
+
+        StaUiThread.Run(() =>
+        {
+            using ServiceProvider extensions = new ServiceCollection()
+                .AddSingleton(new ExtensionEnvironment("TombEditor", "Tomb Editor", Path.Combine(_folder, "No extensions"), _folder, static () => "en"))
+                .AddSingleton(new Mock<IExtensionMessages>().Object).AddSingleton(new Mock<IExtensionSettings>().Object).AddExtensionHosting().BuildServiceProvider();
+            using var workspace = Workspace.Create();
+            var notice = new MissingExtensionNotice(extensions.GetRequiredService<ExtensionHost>(), new LocalizationService(AppLocalization.CreateEnglish()));
+            LevelFileServices services = ActivatorUtilities.CreateInstance<LevelFileServices>(workspace.Get<LevelSession>().Services, new RecordedRecentLevelFiles(), notice);
+            Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+
+            level.ExtensionParts = ExtensionParts.None.With(new ExtensionPart("sample.notes", "Room Notes", 1, new byte[] { 1 })).With(new ExtensionPart("sample.nameless", string.Empty, 1, default));
+            level.HasDamagedData = true;
+
+            CollectionAssert.AreEqual(
+                new[] { LevelFileServices.DamagedWarning, "This file holds data of extensions that are not running: Room Notes, sample.nameless.\nThe data is kept when you save, but the extensions do not see what you change." },
+                services.Install(level, cellar).ToArray());
+
+            services.WriteTo(cellar);
+
+            Level again = Read(cellar);
+
+            CollectionAssert.AreEqual(new[] { "sample.notes", "sample.nameless" }, again.ExtensionParts.Parts.Select(static part => part.Id).ToArray());
+            Assert.AreEqual(0, services.Install(again, cellar).Count, "The user knows it.");
+            Assert.AreEqual(1, services.Install(again, Path.Combine(_folder, "Attic.prj2")).Count);
         });
     }
 

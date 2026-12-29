@@ -140,7 +140,7 @@ internal sealed class ProblemsService : IDisposable
 
 	/// <summary>
 	/// Lists every problem once: the build repeats what the analysis already reported for the same place, so the copies that agree in file, place, severity and text count as one.
-	/// The Problems list, the badges of the Explorer, the agent and the counts of the status bar all read this list, so they never disagree.
+	/// The Problems list, the badges of the Explorer, the commands and the counts of the status bar all read this list, so they never disagree.
 	/// </summary>
 	/// <returns>The problems of the tracker without the repeats, in the order of the tracker.</returns>
 	public IReadOnlyList<ProblemEntry> GetDistinctEntries()
@@ -211,7 +211,7 @@ internal sealed class ProblemsService : IDisposable
 	private ProblemEntry ToEntry(ScriptProblem problem, Dictionary<string, string> spellings, ScriptFolderResolver resolver)
 	{
 		// A problem that belongs to no file is shown against the script folder, so the list can still group it. A file of the script folder is named by the spelling of the workspace, the
-		// one of its tab, so the problem is found by the buffer, the squiggles and the agent.
+		// one of its tab, so the problem is found by the buffer, the squiggles and the commands.
 		string path = Path.GetFullPath(problem.FilePath ?? _workspace.ScriptFolder);
 
 		if (problem.FilePath is not null)

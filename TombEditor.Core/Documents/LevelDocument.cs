@@ -8,6 +8,7 @@ using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.Documents;
 
@@ -169,10 +170,13 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
 
         Interlocked.Increment(ref _changeNumber);
 
-        if (value == _hasUnsavedChanges)
-            return;
+        if (value != _hasUnsavedChanges)
+        {
+            _hasUnsavedChanges = value;
+            _messenger.Send(new UnsavedChangesChangedMessage(!value, value));
+        }
 
-        _hasUnsavedChanges = value;
-        _messenger.Send(new UnsavedChangesChangedMessage(!value, value));
+        if (value)
+            _messenger.Send<LevelChangedMessage>();
     }
 }

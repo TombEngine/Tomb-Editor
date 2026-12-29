@@ -32,6 +32,8 @@ public partial class MainWindow
             _treeDestWad.ContextMenu = _contextMenuMoveableItem;
         else if (currentSelection is WadStaticId)
             _treeDestWad.ContextMenu = _contextMenuStatics;
+        else if (currentSelection is WadSpriteSequenceId)
+            _treeDestWad.ContextMenu = _contextMenuSpriteSequences;
         else
             _treeDestWad.ContextMenu = null;
     }

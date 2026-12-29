@@ -12,15 +12,17 @@ namespace WadTool.Settings;
 /// </summary>
 /// <remarks>
 /// Every property of <see cref="WadToolSettings"/> is compared by value, except <see cref="WadToolSettings.Windows"/>, which is compared entry by entry, and
-/// <see cref="WadToolSettings.RecentFiles"/>, which the session never changes this way (the list has no counterpart in the configuration). A property that is added to the record takes
-/// part without a line here.
+/// those that have no counterpart in the configuration, which the session never changes this way. Another property that is added to the record takes part without a line here.
 /// </remarks>
 public static class WadToolSettingsChanges
 {
+    /// <summary>Gets the names of the properties that have no counterpart in the configuration.</summary>
+    public static IReadOnlyList<string> WithoutConfiguration { get; } = [nameof(WadToolSettings.RecentFiles), nameof(WadToolSettings.ExtensionsTurnedOn), nameof(WadToolSettings.ExtensionOptions)];
+
     private static readonly PropertyInfo[] s_values = [.. typeof(WadToolSettings)
         .GetProperties(BindingFlags.Public | BindingFlags.Instance)
         .Where(static property => property.GetMethod is not null && property.SetMethod is not null)
-        .Where(static property => property.Name is not (nameof(WadToolSettings.Windows) or nameof(WadToolSettings.RecentFiles)))];
+        .Where(static property => property.Name != nameof(WadToolSettings.Windows) && !WithoutConfiguration.Contains(property.Name))];
 
     /// <summary>Gets a value indicating whether <paramref name="edited"/> differs from <paramref name="baseline"/> in anything that <see cref="Apply"/> carries over.</summary>
     /// <param name="baseline">The settings as the session last took them from the store.</param>
