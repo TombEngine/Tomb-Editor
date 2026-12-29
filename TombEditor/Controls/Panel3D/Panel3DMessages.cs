@@ -93,6 +93,7 @@ internal partial class Panel3D
         _brushCursorRoom = null;
         _pointedVolume = null;
         _pressedVolume = null;
+        _triggerLinks.Forget();
 
         if (_currentWpfContextMenu is not null)
             WpfContextMenuHelper.Close(_currentWpfContextMenu);
@@ -216,6 +217,7 @@ internal partial class Panel3D
         RedrawLevel();
 
         _highlightedObjects = HighlightedObjects.CreateCombined(_selection.Value.Objects);
+        _triggerLinks.Forget();
         _gizmo?.ResetInteraction();
 
         if (!_gizmoEnabled)

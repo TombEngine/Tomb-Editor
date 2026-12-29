@@ -78,6 +78,7 @@
     <HotkeySet CommandName="DrawSeamCracks" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawSlideDirections" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawStatics" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="DrawTriggerLinks" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawVolumes" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawWhiteTextureLightingOnly" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DuplicateRoom" Hotkeys="UseDefault" />

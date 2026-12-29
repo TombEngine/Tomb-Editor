@@ -66,6 +66,7 @@ internal static class CommandIcons
         ["DrawSeamCracks"] = "Actions/DrawSeamCracks",
         ["DrawSlideDirections"] = "Actions/Slide",
         ["AnimateTextures"] = "Misc/animations",
+        ["DrawTriggerLinks"] = "Actions/DrawTriggerLinks",
         ["DrawFlyModeCrosshair"] = "General/target",
         ["DisableGeometryPicking"] = "Actions/HideCustomGeometry_1",
         ["DisableHiddenRoomPicking"] = "Actions/HideHiddenRooms",

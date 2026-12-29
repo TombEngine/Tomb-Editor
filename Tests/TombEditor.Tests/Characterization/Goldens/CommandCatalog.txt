@@ -1,4 +1,4 @@
-commands: 353
+commands: 354
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -75,6 +75,7 @@ DrawRoomNames | View | Draw room names | -
 DrawSeamCracks | View | Draw seam cracks | -
 DrawSlideDirections | View | Draw slide directions | -
 DrawStatics | View | Draw statics | -
+DrawTriggerLinks | View | Draw trigger links | -
 DrawVolumes | View | Draw volumes | -
 DrawWhiteTextureLightingOnly | View | Draw untextured in Lighting Mode | -
 DuplicateRoom | Rooms | Duplicate rooms | Ctrl+Shift+Alt+U[85]
@@ -412,6 +413,7 @@ View > Toggle fly mode [ToggleFlyMode]
 View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
 View > Animate textures [AnimateTextures]
+View > Draw trigger links [DrawTriggerLinks]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
 View > Show fog bulbs [ShowFogBulbs]
 View > Show distance fog [ShowDistanceFog]
@@ -568,10 +570,11 @@ DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
 AnimateTextures | AnimateTextures | Toggle | flag viewport.animateTextures
+DrawTriggerLinks | DrawTriggerLinks | Toggle | flag viewport.showTriggerLinks
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
-DrawEffects | - | Menu | menu AnimateTextures DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog
+DrawEffects | - | Menu | menu AnimateTextures DrawTriggerLinks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog
 DrawObjects | - | Menu | menu DrawMoveables DrawStatics DrawImportedGeometry DrawGhostBlocks DrawVolumes DrawBoundingBoxes DrawOtherObjects DrawLightRadius
 FlipMap | ToggleFlipMap | Toggle | -
 Copy | Copy | Button | -
