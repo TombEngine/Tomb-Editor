@@ -84,6 +84,42 @@ public class SafeFileWriterTests
     public void AMissingFolderIsAnError()
         => Assert.ThrowsException<DirectoryNotFoundException>(() => SafeFileWriter.Write(Path.Combine(_folder, "missing", "file.bin"), static stream => stream.WriteByte(9)));
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void ASaveThroughALinkKeepsTheLinkAndWritesItsFile(bool isGone)
+    {
+        string link = Path.Combine(_folder, "link.bin");
+
+        TestLinks.Create(link, _file);
+
+        if (isGone)
+            File.Delete(_file);
+
+        AssertSavedThrough(link);
+    }
+
+    [TestMethod]
+    public void ASaveThroughALinkToAShareWritesItsFile()
+    {
+        string link = Path.Combine(_folder, "link.bin");
+
+        TestLinks.Create(link, TestLinks.GetSharePath(_file));
+        AssertSavedThrough(link);
+    }
+
+    [TestMethod]
+    public void AReadOnlyFileBehindALinkIsRefused()
+    {
+        string link = Path.Combine(_folder, "link.bin");
+
+        TestLinks.Create(link, _file);
+        File.SetAttributes(_file, FileAttributes.ReadOnly);
+
+        Assert.ThrowsException<UnauthorizedAccessException>(() => SafeFileWriter.Write(link, static stream => stream.WriteByte(9)));
+        CollectionAssert.AreEqual(s_old, File.ReadAllBytes(_file));
+    }
+
     // A window saves on its own thread, which runs nothing that is posted to it until the save returns.
     [TestMethod]
     public void ASaveOnTheThreadOfAWindowDoesNotWaitForThatThread()
@@ -109,6 +145,15 @@ public class SafeFileWriterTests
         Assert.IsTrue(window.Join(TimeSpan.FromSeconds(30)), "The save returns.");
         Assert.AreEqual(window.ManagedThreadId, savedOn, "The content is written by the thread that owns the level.");
         Assert.AreEqual(1000000, new FileInfo(_file).Length);
+    }
+
+    private void AssertSavedThrough(string link)
+    {
+        SafeFileWriter.Write(link, static stream => stream.WriteByte(9));
+
+        CollectionAssert.AreEqual(new byte[] { 9 }, File.ReadAllBytes(_file));
+        Assert.IsNotNull(new FileInfo(link).LinkTarget, "The link stays.");
+        Assert.AreEqual(2, Directory.GetFileSystemEntries(_folder).Length, "Nothing else is left.");
     }
 
     private void AssertUntouched()
