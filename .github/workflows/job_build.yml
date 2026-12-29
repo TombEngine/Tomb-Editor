@@ -95,9 +95,9 @@ jobs:
           -p:SourceRevisionId=${{ steps.version.outputs.sha }}
 
       # The tools of the Tools folder of the solution are listed there without a build, so the solution restore and build above skip them, yet they compile against the
-      # application projects (ViewRender and StudioViews link their views, DarkUiAbRender links the gallery of the DarkUI.WPF tests). Each build restores its own project.
-      # The properties are the ones of the solution build, so that the projects the tools reference are up to date and the shared output folder that the package step
-      # reads stays as the solution build left it.
+      # application projects (ViewRender and StudioViews link their views, DarkUiAbRender links the gallery of the DarkUI.WPF tests, and the reference tool of TombIDE
+      # composes its commands). Each build restores its own project. The properties are the ones of the solution build, so that the projects the tools reference are up
+      # to date and the shared output folder that the package step reads stays as the solution build left it.
       - name: Build the tools
         shell: pwsh
         run: |
@@ -106,6 +106,7 @@ jobs:
               "Tools/DarkUiAbRender/DarkUiAbRender.csproj",
               "Tools/DependencyAudit/DependencyAudit.csproj",
               "Tools/LevelTimes/LevelTimes.csproj",
+              "Tools/AgentReference/AgentReference.csproj",
               "TombLib/TombLib.Icons/Tools/IconPipeline/IconPipeline.csproj"
           )
           foreach ($project in $projects)
