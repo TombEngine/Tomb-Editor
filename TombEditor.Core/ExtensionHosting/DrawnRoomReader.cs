@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombEditor.Extensions;
+using TombEditor.Lighting;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Lighting;
 using TombLib.LevelData.SectorEnums;
@@ -21,14 +22,16 @@ public sealed class DrawnRoomReader(LevelIds ids)
     /// <param name="level">The level.</param>
     /// <param name="id">The room.</param>
     /// <param name="revision">The revision of the level.</param>
+    /// <param name="lighting">Gives the light of the rooms, also of those that are not lit yet.</param>
     /// <returns>The copy, or <see langword="null"/> when the level does not have the room.</returns>
-    public DrawnRoom? Read(Level level, RoomId id, long revision)
+    public DrawnRoom? Read(Level level, RoomId id, long revision, ILevelLighting lighting)
     {
         if (level.ExistingRooms.FirstOrDefault(candidate => ids.GetId(candidate) == id) is not { } room)
             return null;
 
         RoomFaces drawn = room.Drawn;
-        IReadOnlyList<Vector3> light = PortalLight.For(level).GetColors(room);
+        var lit = new Dictionary<Room, IReadOnlyList<Vector3>>();
+        IReadOnlyList<Vector3> light = PortalLight.For(level, GetLight).GetColors(room);
         var textures = new LevelTextures(level.Settings);
         var faces = new List<DrawnFace>(drawn.SortedFaces.Count);
 
@@ -54,6 +57,15 @@ public sealed class DrawnRoomReader(LevelIds ids)
         }
 
         return new DrawnRoom(id, revision, faces);
+
+        // The light of a room that is not lit yet is calculated once for each reading.
+        IReadOnlyList<Vector3> GetLight(Room needed)
+        {
+            if (!lit.TryGetValue(needed, out IReadOnlyList<Vector3>? known))
+                lit[needed] = known = lighting.GetLight(needed);
+
+            return known;
+        }
     }
 
     private static PortalInstance? GetPortal(Room room, SectorFaceIdentity place, LevelFace face) => face switch

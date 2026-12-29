@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Modes;
 using TombEditor.Sessions;
@@ -81,6 +82,19 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
 
         foreach (Room room in distinct)
             room.InvalidateLighting();
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Vector3> GetLight(Room room)
+    {
+        if (!room.PendingRelight)
+            return room.Drawn.Colors;
+
+        var light = new Vector3[room.Drawn.Positions.Count];
+
+        room.RoomLight.CalculateVertexColors(room, _settings.Get(ViewportSettings.HighQualityLightPreview), light);
+
+        return light;
     }
 
     /// <inheritdoc/>
