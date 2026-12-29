@@ -56,6 +56,7 @@ public class EmitterLookTests
         AssertLook(Fire, 0.25f, inFront, Look(game, slot + 1, 1));
         AssertLook(Fire, 0.5f, new Vector3(0.0f, 64.0f, 0.0f), Look(game, slot + 1, 123));
         Assert.IsNull(Look(game, slot + 1, -3), "A flip of the rooms.");
+        Assert.AreEqual(game == TRVersion.Game.TR5 ? null : MovingFire, Look(game, slot + 1, 2)?.Effect);
 
         Assert.AreEqual(EmitterEffect.FlameGrid, Look(game, slot + 2)?.Effect);
         Assert.IsNull(Look(game, slot + 2, 2), "Lightning.");

@@ -85,10 +85,11 @@ public readonly record struct EmitterLook(EmitterEffect Effect, Vector3 Offset, 
         if (moveable.Ocb < 0)
             return null;
 
-        var offset = new Vector3(0.0f, 64.0f, 0.0f);
-
+        // It creeps along the floor, so it burns lower than the others.
         if (moveable.Ocb == Moving)
-            return style == EmitterStyle.Tr5 ? null : new EmitterLook(EmitterEffect.MovingFire, offset + MoveForward(moveable, 80.0f));
+            return style == EmitterStyle.Tr5 ? null : new EmitterLook(EmitterEffect.MovingFire, new Vector3(0.0f, 32.0f, 0.0f) + MoveForward(moveable, 80.0f));
+
+        var offset = new Vector3(0.0f, 64.0f, 0.0f);
 
         if (moveable.Ocb != InPlace)
             offset += MoveForward(moveable, 256.0f);
