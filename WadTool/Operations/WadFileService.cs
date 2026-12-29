@@ -5,7 +5,7 @@ using System.IO;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Files;
 using WadTool.Documents;
 using WadTool.Sessions;
 using WadTool.Settings;
@@ -62,7 +62,7 @@ public sealed class WadFileService
     /// <param name="path">The path.</param>
     /// <returns><see langword="false"/> also for a wad that has no file.</returns>
     internal static bool IsOwnFile(Wad2 wad, string path)
-        => AgentFilePaths.AreSameFile(path, OwnFile(wad));
+        => FilePaths.AreSameFile(path, OwnFile(wad));
 
     /// <summary>Tells whether a save would replace what something else wrote to the file of a wad since the wad was opened from it or saved to it.</summary>
     /// <param name="wad">The wad.</param>
@@ -93,7 +93,7 @@ public sealed class WadFileService
         if (_workspace.Destination is { } destination)
             WadDocumentState.Of(destination).NotifySaved();
 
-        if (!AgentFilePaths.AreSameFile(path, ownFile))
+        if (!FilePaths.AreSameFile(path, ownFile))
             _settings.AddRecentFile(path);
     }
 

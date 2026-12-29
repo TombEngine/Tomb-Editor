@@ -16,7 +16,7 @@ using TombLib.Extensions.GameData;
 using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
-using TombLib.Workbench.AgentBridge;
+using TombLib.Workbench.Files;
 using TombLib.Workbench.Threading;
 
 namespace SoundTool.ExtensionHosting;
@@ -47,7 +47,7 @@ public sealed class MainSfxFiles(MainViewModel viewModel, IOpenCatalog catalog, 
 
         MainSfxOutcome Build(IReadOnlyList<WadSoundInfo> sounds, string? catalogFile)
         {
-            if (AgentFilePaths.AreSameFile(file, catalogFile))
+            if (FilePaths.AreSameFile(file, catalogFile))
                 return Refuse(RefusalKind.NotPossible, text["~SoundTool.SoundFiles.IsCatalog"]);
 
             // Without the folder all samples would be silent.
