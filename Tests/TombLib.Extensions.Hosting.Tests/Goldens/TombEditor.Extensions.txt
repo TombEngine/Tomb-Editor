@@ -192,6 +192,12 @@ public sealed record TombEditor.Extensions.GhostBlockSettings : ObjectSettings
     public LevelSurface? Floor { get; init; }
     public bool? HasWallHalf { get; init; }
 
+public sealed record TombEditor.Extensions.HalfSector
+    public HalfSector(int X, int Z, LevelFace Face)
+    public LevelFace Face { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
+
 public interface TombEditor.Extensions.ILevelBackups
     event Func<LevelBackupFailure, Task> Failed
     event Func<LevelBackup, Task> Written
@@ -229,12 +235,14 @@ public interface TombEditor.Extensions.ILevelPicks
 
 public interface TombEditor.Extensions.ILevelSelection
     event Func<LevelSelectionNotice, Task> Changed
+    IReadOnlyList<HalfSector> Halves { get; }
     IReadOnlyList<ObjectId> Objects { get; }
     IReadOnlyList<RoomId> Rooms { get; }
     IReadOnlyList<SectorArea> Sectors { get; }
     void SelectObjects(IReadOnlyList<ObjectId> objects)
     void SelectRooms(IReadOnlyList<RoomId> rooms)
     void SelectSectors(IReadOnlyList<SectorArea> sectors)
+    void SelectSectors(IReadOnlyList<SectorArea> sectors, IReadOnlyList<HalfSector> halves)
 
 [Experimental] public interface TombEditor.Extensions.ILevelTools
     ExtensionCommand CreateCommand(LevelTool tool)

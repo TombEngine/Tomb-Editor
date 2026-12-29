@@ -292,6 +292,44 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void AnExtensionSelectsHalves_WhereASurfaceHasThem()
+    {
+        using var rig = new Rig();
+
+        rig.Hall.Sectors[2, 3].Floor.DiagonalSplit = DiagonalSplit.XnZn;
+        rig.Hall.Sectors[4, 3].Ceiling.DiagonalSplit = DiagonalSplit.XpZn;
+        rig.Selected.SelectRooms([rig.Hall]);
+
+        HalfSector[] halves = [new(2, 3, LevelFace.FloorHalf(SectorCorner.NorthEast)), new(4, 3, LevelFace.CeilingHalf(SectorCorner.SouthEast))];
+
+        rig.Selection.SelectSectors([new(5, 5, 2, 2)], halves);
+        CollectionAssert.AreEqual(halves, rig.Selection.Halves.ToArray());
+        CollectionAssert.AreEqual(new SectorArea[] { new(2, 3, 1, 1), new(4, 3, 1, 1), new(5, 5, 2, 2) }, rig.Selection.Sectors.ToArray());
+        Assert.AreEqual(SectorPart.Half(SectorEdge.XpZp, SectorVerticalPart.QA), rig.Selected.Sectors.Region.PartAt(2, 3));
+        Assert.AreEqual(SectorPart.Half(SectorEdge.XpZn, SectorVerticalPart.WS), rig.Selected.Sectors.Region.PartAt(4, 3));
+
+        HalfSector[] wrong =
+        [
+            new(2, 3, LevelFace.FloorHalf(SectorCorner.NorthWest)), new(2, 3, LevelFace.CeilingHalf(SectorCorner.NorthEast)), new(3, 3, LevelFace.FloorHalf(SectorCorner.NorthEast)), new(2, 3, LevelFace.Floor),
+            new(2, 3, LevelFace.Wall(SectorSide.North, WallPart.Middle)), new(-1, 3, LevelFace.FloorHalf(SectorCorner.NorthEast)), new(2, 500, LevelFace.FloorHalf(SectorCorner.NorthEast))
+        ];
+
+        foreach (HalfSector half in wrong)
+            Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectSectors([], [half]), half.ToString());
+
+        CollectionAssert.AreEqual(halves, rig.Selection.Halves.ToArray(), "Nothing changed.");
+
+        rig.Hall.Sectors[4, 3].Ceiling.DiagonalSplit = DiagonalSplit.None;
+        Assert.AreEqual(halves[0], rig.Selection.Halves.Single(), "A half that is gone reads as the whole sector.");
+
+        rig.Selection.SelectSectors([], [halves[0], halves[0] with { Face = LevelFace.FloorHalf(SectorCorner.SouthWest) }]);
+        Assert.AreEqual((0, new SectorArea(2, 3, 1, 1)), (rig.Selection.Halves.Count, rig.Selection.Sectors.Single()), "Both halves are the sector.");
+
+        rig.Selection.SelectSectors([new(2, 3, 1, 1)], [halves[0]]);
+        Assert.AreEqual(0, rig.Selection.Halves.Count);
+    }
+
+    [TestMethod]
     public void WithoutALevel_ThereIsNothingToRead()
     {
         using var rig = new Rig(isOpen: false);

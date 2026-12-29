@@ -4,6 +4,7 @@ using System.IO;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Documents;
+using TombEditor.Extensions;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Selection;
@@ -13,6 +14,8 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
 
@@ -53,6 +56,34 @@ public sealed class EditorCommandRunTests
 
             AssertDone(Execute(rig, "LowerQA1Click", ("clicks", 2)));
             Assert.AreEqual(before - (byHand - before) / 3 * 2, room.Sectors[2, 2].Floor.Max);
+        });
+
+    [TestMethod]
+    public void AHalfThatAnExtensionSelects_IsRaisedAlone()
+        => Run(static rig =>
+        {
+            var selection = rig.Workspace.Get<ISelectionService>();
+            var shown = rig.Provider.GetForExtension<ILevelSelection>();
+            Room room = SelectSectors(rig);
+            SectorPart half = SectorPart.Half(SectorEdge.XpZp, SectorVerticalPart.QA);
+
+            room.Sectors[2, 2].Floor.DiagonalSplit = DiagonalSplit.XnZn;
+
+            SectorSurface before = room.Sectors[2, 2].Floor;
+
+            selection.SelectSectors(new SectorSelection { Region = new SectorRegion(new RectangleInt2(2, 2, 2, 2)).WithPart(new VectorInt2(2, 2), half) });
+            rig.Provider.GetRequiredService<InteractiveCommandRunner>().Run(CommandHandler.GetCommand("LowerQA1Click"));
+
+            SectorSurface byHand = room.Sectors[2, 2].Floor;
+
+            Assert.AreNotEqual(before.XpZp, byHand.XpZp);
+            Assert.AreEqual((before.XnZn, before.XnZp, before.XpZn), (byHand.XnZn, byHand.XnZp, byHand.XpZn));
+
+            rig.Workspace.Undo.Undo();
+            selection.SelectSectors(SectorSelection.None);
+            shown.SelectSectors([], [new HalfSector(2, 2, LevelFace.FloorHalf(SectorCorner.NorthEast))]);
+            AssertDone(Execute(rig, "LowerQA1Click"));
+            Assert.AreEqual(byHand, room.Sectors[2, 2].Floor);
         });
 
     [TestMethod]

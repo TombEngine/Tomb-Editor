@@ -71,6 +71,8 @@ editor. A value that the type of the object or the engine does not have is `null
 the level hold the text as it is. A ghost block has a sector and a shape and nothing else, so it goes its own way through the edit (`GhostBlockEditCheck`, `GhostBlockEditSteps`).
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
+A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. The commands of the editor change only the selected half. An edit shapes the main half with
+`SurfaceChange.Heights` and the other one with `Step`.
 `IOpenLevel.ReadDrawnAsync` gives the faces of a room from `room.Drawn`, so with diagonal steps, folds and portals as the 3D view shows them, and with the light of `PortalLight`, which matches the rooms at their portals as
 the compiled level does.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into

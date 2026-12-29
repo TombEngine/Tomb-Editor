@@ -11,6 +11,7 @@ using TombEditor.Sessions;
 using TombLib;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Workbench.Threading;
 
 namespace TombEditor.ExtensionHosting;
@@ -77,6 +78,16 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
         });
 
     /// <inheritdoc />
+    public IReadOnlyList<HalfSector> Halves
+        => Read<HalfSector>(selection =>
+        {
+            if (_clicked?.Sector is not null || selection is not { Sectors: { Valid: true } sectors, Room: { } room } || GetOtherRoom(selection) is not null)
+                return [];
+
+            return [.. sectors.Region.Resolve(room).Cells.Where(static cell => cell.Part.IsHalf).Select(static cell => new HalfSector(cell.Position.X, cell.Position.Y, GetFace(cell.Part)))];
+        });
+
+    /// <inheritdoc />
     public void SelectRooms(IReadOnlyList<RoomId> rooms)
         => Change((level, selection) => selection.SelectRooms(Find(level.ExistingRooms, _ids.GetId, rooms, nameof(rooms))));
 
@@ -94,6 +105,10 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
 
     /// <inheritdoc />
     public void SelectSectors(IReadOnlyList<SectorArea> sectors)
+        => SelectSectors(sectors, []);
+
+    /// <inheritdoc />
+    public void SelectSectors(IReadOnlyList<SectorArea> sectors, IReadOnlyList<HalfSector> halves)
         => Change((_, selection) =>
         {
             Room room = selection.Room ?? throw new InvalidOperationException("The level has no rooms.");
@@ -102,6 +117,17 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
                 throw new ArgumentException("Some of the sectors are outside of the room.", nameof(sectors));
 
             var region = SectorRegion.FromRectangles(sectors.Select(static area => new RectangleInt2(area.X, area.Z, area.X + area.Width - 1, area.Z + area.Length - 1)));
+
+            foreach (HalfSector half in halves)
+            {
+                if (half.X < 0 || half.Z < 0 || half.X >= room.NumXSectors || half.Z >= room.NumZSectors)
+                    throw new ArgumentException("Some of the sectors are outside of the room.", nameof(halves));
+
+                if (GetPart(half.Face) is not { } part || !part.IsValidOn(room.Sectors[half.X, half.Z]))
+                    throw new ArgumentException($"The sector {half.X}, {half.Z} has no such half.", nameof(halves));
+
+                region = region.With(new VectorInt2(half.X, half.Z), part);
+            }
 
             selection.SelectSectors(region.IsEmpty ? SectorSelection.None : new SectorSelection { Region = region });
         });
@@ -156,6 +182,13 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
+
+    // Both name a half by the corner that only it has, in the same order.
+    private static LevelFace GetFace(SectorPart half)
+        => half.Surface is SectorVerticalPart.QA ? LevelFace.FloorHalf(SectorCorner.NorthWest + (int)half.Corner) : LevelFace.CeilingHalf(SectorCorner.NorthWest + (int)half.Corner);
+
+    private static SectorPart? GetPart(LevelFace face)
+        => face.Half is SectorCorner.None ? null : SectorPart.Half((SectorEdge)(face.Half - SectorCorner.NorthWest), face.Kind is LevelFaceKind.Floor ? SectorVerticalPart.QA : SectorVerticalPart.WS);
 
     // Sectors are those of the first room. Everything else can be in any of the selected ones.
     private static Room? GetOtherRoom(ISelectionService selection, ClickedPart clicked)
