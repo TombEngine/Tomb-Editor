@@ -18,12 +18,9 @@ namespace TombEditor.Controls.Panel3D;
 /// <param name="text">The texts of the program, or <see langword="null"/> for the ones of the chosen language.</param>
 internal sealed class EnemyReachText(ILocalizationService? text = null)
 {
-    // A step that is larger than any room is no limit.
-    private const int AnyHeight = 20 * (int)Level.SectorSizeUnit;
-
     private readonly ILocalizationService _text = text ?? new LocalizationService();
 
-    /// <summary>Describes a picture, one line for each thing that there is to say.</summary>
+    /// <summary>Describes a picture, one line for each thing that there is to say. An outdated picture has the same text, because its gray floor says it and the lines should not jump with each edit.</summary>
     /// <param name="picture">The picture.</param>
     /// <param name="selection">What is selected in the level of the picture.</param>
     /// <returns>The lines, or <see langword="null"/> while the picture is switched off.</returns>
@@ -48,7 +45,7 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
             _ => DescribeReach(picture, selection, name)
         };
 
-        return string.Join('\n', lines.Prepend(picture.IsOutdated ? Get("Outdated") : null).Where(static line => line is not null));
+        return string.Join('\n', lines);
     }
 
     private IEnumerable<string> DescribeReach(EnemyReachPicture picture, ISelectionService selection, string name)
@@ -63,11 +60,7 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
 
         yield return DescribeSteps(limits);
 
-        // These zones join boxes by steps of one click, and an enemy does not leave its zone.
-        if (limits is { Habitat: EnemyHabitat.Land, Zone: EnemyZone.Skeleton or EnemyZone.Basic, SearchesEveryBox: false } && Math.Max(limits.StepUp, limits.Drop) > Level.FullClickHeight)
-            yield return Get("LargeSteps");
-
-        if (limits.Habitat == EnemyHabitat.Air)
+        if (limits.Habitat == EnemyHabitat.Air && picture.Floor.Rooms.Any(static room => room.Room.Properties.Type == RoomType.Water))
             yield return Get("FliesThroughWater");
 
         if (limits.AvoidsBoxFlag)
@@ -87,7 +80,10 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
         if (limits.Habitat is EnemyHabitat.Air or EnemyHabitat.Water)
             return Get(limits.Habitat == EnemyHabitat.Air ? "Flies" : "Swims");
 
-        List<string> parts = [Get("Steps", DescribeHeight(limits.StepUp), DescribeHeight(limits.Drop))];
+        // An enemy of land and water has no such limits while it swims.
+        EnemySteps steps = EnemySteps.Of(limits);
+        string key = steps.CrossesShore ? "StepsAndSwims" : limits.InWater is not null ? "StepsOnLand" : "Steps";
+        List<string> parts = [Get(key, InClicks(steps.Up), InClicks(steps.Down))];
 
         if (limits.Jumps)
             parts.Add(Get("Jumps"));
@@ -95,14 +91,11 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
         if (limits.UsesMonkeySwings)
             parts.Add(Get("MonkeySwings"));
 
-        if (limits.Habitat == EnemyHabitat.LandAndWater)
-            parts.Add(Get("LandAndWater"));
-
         return string.Join(", ", parts) + ".";
     }
 
-    private string DescribeHeight(int height)
-        => height >= AnyHeight ? Get("AnyHeight") : (height / (float)Level.FullClickHeight).ToString("0.##", CultureInfo.CurrentCulture);
+    private static string InClicks(int height)
+        => (height / (float)Level.FullClickHeight).ToString("0.##", CultureInfo.CurrentCulture);
 
     // Whether the enemy can get to the sectors or to the object that was selected last.
     private string? DescribeSelection(EnemyReachPicture picture, ISelectionService selection)
