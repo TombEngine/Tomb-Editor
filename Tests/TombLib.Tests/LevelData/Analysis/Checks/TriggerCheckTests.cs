@@ -60,6 +60,22 @@ public class TriggerCheckTests
     }
 
     [TestMethod]
+    [DataRow(TriggerType.Trigger, TriggerTargetType.ActionNg, (ushort)60000, 100, "the action in its timer (60000)")]
+    [DataRow(TriggerType.ConditionNg, TriggerTargetType.ParameterNg, (ushort)60000, 100, "the condition in its timer (60000)")]
+    [DataRow(TriggerType.Trigger, TriggerTargetType.FlipEffect, (ushort)5, 60000, "its target (60000)")]
+    [DataRow(TriggerType.ConditionNg, TriggerTargetType.ParameterNg, (ushort)2, -1, "its target (none)")]
+    public void TheNumberOfAnUnknownActionIsNamed_AndNotTheValuesThatDependOnIt(TriggerType type, TriggerTargetType targetType, ushort timer, int target, string named)
+    {
+        NgCatalogLoader.EnsureLoaded();
+
+        Rig rig = Rig.Create(TRVersion.Game.TRNG);
+        TriggerInstance trigger = rig.Add(targetType, type, timer: timer);
+        trigger.Target = target < 0 ? null : new TriggerParameterUshort((ushort)target);
+
+        StringAssert.EndsWith(rig.Run().Single().Message.ToString(), " does not take " + named + ".");
+    }
+
+    [TestMethod]
     public void AValueThatTheEngineDoesNotTakeAsItIsMeantIsAWarning()
     {
         Rig rig = Rig.Create(TRVersion.Game.TR2);

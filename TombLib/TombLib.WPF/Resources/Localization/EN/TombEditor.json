@@ -1791,6 +1791,8 @@
             "InvalidTargetType": "the target type {0}",
             "InvalidTarget": "its target ({0})",
             "InvalidTimer": "its timer ({0})",
+            "InvalidAction": "the action in its timer ({0})",
+            "InvalidCondition": "the condition in its timer ({0})",
             "InvalidExtra": "its extra value ({0})",
             "NoValue": "none",
             "ReplaceIt": "Replace it with a trigger that the engine has, or delete it.",

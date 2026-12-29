@@ -29,6 +29,8 @@ public sealed class TriggerCheck : ILevelCheck
     private static readonly FindingFormat s_invalidTargetType = new("Triggers.InvalidTargetType", "the target type {0}");
     private static readonly FindingFormat s_invalidTarget = new("Triggers.InvalidTarget", "its target ({0})");
     private static readonly FindingFormat s_invalidTimer = new("Triggers.InvalidTimer", "its timer ({0})");
+    private static readonly FindingFormat s_invalidAction = new("Triggers.InvalidAction", "the action in its timer ({0})");
+    private static readonly FindingFormat s_invalidCondition = new("Triggers.InvalidCondition", "the condition in its timer ({0})");
     private static readonly FindingFormat s_invalidExtra = new("Triggers.InvalidExtra", "its extra value ({0})");
     private static readonly FindingFormat s_noValue = new("Triggers.NoValue", "none");
     private static readonly FindingFormat s_replaceIt = new("Triggers.ReplaceIt", "Replace it with a trigger that the engine has, or delete it.");
@@ -125,6 +127,8 @@ public sealed class TriggerCheck : ILevelCheck
         TriggerPart.TriggerType => s_invalidType.With(trigger.TriggerType),
         TriggerPart.TargetType => s_invalidTargetType.With(trigger.TargetType),
         TriggerPart.Target => s_invalidTarget.With(ValueOf(trigger.Target)),
+        TriggerPart.Timer when trigger.TriggerType is TriggerType.ConditionNg => s_invalidCondition.With(ValueOf(trigger.Timer)),
+        TriggerPart.Timer when trigger.TargetType is TriggerTargetType.ActionNg => s_invalidAction.With(ValueOf(trigger.Timer)),
         TriggerPart.Timer => s_invalidTimer.With(ValueOf(trigger.Timer)),
         _ => s_invalidExtra.With(ValueOf(trigger.Extra))
     };
