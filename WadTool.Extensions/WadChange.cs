@@ -56,9 +56,16 @@ public readonly record struct WadCopy(WadSlot From, WadSlot? To = null);
 public sealed record SetLighting(WadSlot Slot, WadLighting Lighting) : WadChange;
 
 /// <summary>
-/// Gives a static other values, or makes a new one in an empty slot. What is not set stays as it is, such as the lights of the static.
+/// Gives a static other values, or makes a new one in an empty slot. What is not set stays as it is. <see cref="StaticValues"/> says what the values mean, and <see cref="IOpenWads.ReadStaticAsync"/> reads
+/// them.
 /// </summary>
 /// <param name="Slot">The slot of the static.</param>
+/// <example>
+/// Makes a static twice as large and lets its boxes follow:
+/// <code>
+/// new SetStatic(slot) { Placement = new MeshPlacement { Scale = new Vector3(2) }, FitBoxes = true }
+/// </code>
+/// </example>
 public sealed record SetStatic(WadSlot Slot) : WadChange
 {
     /// <summary>Gets the new mesh, which <see cref="IWadModels"/> has read or made for a wad of the same engine. It can go into several slots. A new static needs one.</summary>
@@ -66,7 +73,41 @@ public sealed record SetStatic(WadSlot Slot) : WadChange
 
     /// <summary>Gets whether the box to collide with and the box to see the static by stay as they are when it gets a mesh. Without it, both get the size of the mesh. A new static has none to keep.</summary>
     public bool KeepBoxes { get; init; }
+
+    /// <summary>Gets whether both boxes get the size of the mesh when it stays or is only placed otherwise, as Calculate does in the static editor.</summary>
+    public bool FitBoxes { get; init; }
+
+    /// <summary>Gets a scale, a turn and a move that go into the mesh, or <see langword="null"/> for none. The lights stay where they are, and the boxes do so without <see cref="FitBoxes"/>.</summary>
+    public MeshPlacement? Placement { get; init; }
+
+    /// <summary>Gets the box to collide with. The heights can be in either order; WadTool stores them as the games need them.</summary>
+    public WadBox? CollisionBox { get; init; }
+
+    /// <summary>Gets the box to see the static by.</summary>
+    public WadBox? VisibilityBox { get; init; }
+
+    /// <summary>Gets whether the static breaks when it is hit. Only a wad for TombEngine can have one that does.</summary>
+    public bool? Shatters { get; init; }
+
+    /// <summary>Gets the number of the sound of that, or -1 for the one of the game.</summary>
+    public int? ShatterSound { get; init; }
+
+    /// <summary>Gets the flags.</summary>
+    public int? Flags { get; init; }
+
+    /// <summary>Gets the light that reaches all sides, from 0 to 255.</summary>
+    public int? AmbientLight { get; init; }
+
+    /// <summary>Gets the lights of the static editor. They color the corners of a mesh that is lit by its colors, and so does <see cref="AmbientLight"/>.</summary>
+    public IReadOnlyList<StaticLight>? Lights { get; init; }
 }
+
+/// <summary>
+/// Gives a sprite sequence other sprites, or makes a new one in an empty slot.
+/// </summary>
+/// <param name="Slot">The slot of the sprite sequence.</param>
+/// <param name="Sprites">All sprites in their order. To change one of them, read them with <see cref="IOpenWads.ReadSpritesAsync"/> and give the list back with another picture in its place.</param>
+public sealed record SetSprites(WadSlot Slot, IReadOnlyList<SpriteImage> Sprites) : WadChange;
 
 /// <summary>
 /// Changes what the extension keeps in the file of the wad, which <see cref="IOwnWadData"/> reads. An edit can do it once.

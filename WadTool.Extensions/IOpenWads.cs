@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -66,6 +67,26 @@ public interface IOpenWads
     /// <returns>The model, or <see langword="null"/> when no wad is open there, or it does not have the slot.</returns>
     /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
     Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads what a static has beside its mesh. <see cref="SetStatic"/> changes it.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The values, or <see langword="null"/> when no wad is open there, or it has no static in the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<StaticValues?> ReadStaticAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the sprites of a sprite sequence with their places. <see cref="SetSprites"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The sprites, or <see langword="null"/> when no wad is open there, or it has no sprite sequence in the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<SpriteImage>?> ReadSpritesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

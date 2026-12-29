@@ -137,7 +137,7 @@ public sealed class WadEditsTests
             (new SetLighting(s_moveable, WadLighting.Normals), "Two changes do the same"),
             (new SetStatic(s_freeStatic), "a new static needs a mesh."),
             (new SetStatic(s_moveable), "is for another kind of object."),
-            (new SetStatic(s_static) { Mesh = new OtherMesh() }, "The mesh was not read by WadTool."),
+            (new SetStatic(s_static) { Mesh = new OtherMesh() }, "The mesh was not read or made by WadTool."),
             (new CopyObjects(WadPlace.Source, [new(s_sourceStatic, s_static)]), "is occupied."),
             (new CopyObjects(WadPlace.Source, [new(s_sourceStatic, s_static), new(s_sourceStatic, s_static)]) { Replace = true }, "Two objects would be copied"),
             (new CopyObjects(WadPlace.Source, [new(s_static)]), "has no object in the slot"),

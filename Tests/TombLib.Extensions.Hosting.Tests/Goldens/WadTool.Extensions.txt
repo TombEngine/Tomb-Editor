@@ -25,6 +25,8 @@ public interface WadTool.Extensions.IOpenWads
     event Func<WadNotice, Task> Opened
     Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
     Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<SpriteImage>?> ReadSpritesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
+    Task<StaticValues?> ReadStaticAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     event Func<WadNotice, Task> Saved
 
 public interface WadTool.Extensions.IOwnWadData
@@ -65,6 +67,12 @@ public interface WadTool.Extensions.IWadSelection
     event Func<WadSelectionNotice, Task> Changed
     IReadOnlyList<WadSlot> Get(WadPlace place)
     void Select(WadPlace place, IReadOnlyList<WadSlot> slots)
+
+public sealed record WadTool.Extensions.MeshPlacement
+    public MeshPlacement()
+    public Vector3 Position { get; init; }
+    public Vector3 Rotation { get; init; }
+    public Vector3 Scale { get; init; }
 
 public sealed record WadTool.Extensions.ModelFileOptions
     public ModelFileOptions()
@@ -115,11 +123,61 @@ public sealed record WadTool.Extensions.SetOwnData : WadChange
     public SetOwnData(ExtensionData? Data)
     public ExtensionData? Data { get; init; }
 
+public sealed record WadTool.Extensions.SetSprites : WadChange
+    public SetSprites(WadSlot Slot, IReadOnlyList<SpriteImage> Sprites)
+    public WadSlot Slot { get; init; }
+    public IReadOnlyList<SpriteImage> Sprites { get; init; }
+
 public sealed record WadTool.Extensions.SetStatic : WadChange
     public SetStatic(WadSlot Slot)
+    public int? AmbientLight { get; init; }
+    public WadBox? CollisionBox { get; init; }
+    public bool FitBoxes { get; init; }
+    public int? Flags { get; init; }
     public bool KeepBoxes { get; init; }
+    public IReadOnlyList<StaticLight>? Lights { get; init; }
     public IWadMesh? Mesh { get; init; }
+    public MeshPlacement? Placement { get; init; }
+    public int? ShatterSound { get; init; }
+    public bool? Shatters { get; init; }
     public WadSlot Slot { get; init; }
+    public WadBox? VisibilityBox { get; init; }
+
+public readonly struct WadTool.Extensions.SpriteEdges : IEquatable<SpriteEdges>
+    public SpriteEdges()
+    public SpriteEdges(int Left, int Top, int Right, int Bottom)
+    public int Bottom { get; init; }
+    public int Left { get; init; }
+    public int Right { get; init; }
+    public int Top { get; init; }
+
+public sealed record WadTool.Extensions.SpriteImage
+    public SpriteImage(ExtensionPicture Picture)
+    public SpriteEdges? Edges { get; init; }
+    public ExtensionPicture Picture { get; init; }
+
+public readonly struct WadTool.Extensions.StaticLight : IEquatable<StaticLight>
+    public StaticLight()
+    public StaticLight(Vector3 Position, float Radius, float Strength)
+    public Vector3 Position { get; init; }
+    public float Radius { get; init; }
+    public float Strength { get; init; }
+
+public sealed record WadTool.Extensions.StaticValues
+    public StaticValues()
+    public int AmbientLight { get; init; }
+    public WadBox CollisionBox { get; init; }
+    public int Flags { get; init; }
+    public IReadOnlyList<StaticLight> Lights { get; init; }
+    public int ShatterSound { get; init; }
+    public bool Shatters { get; init; }
+    public WadBox VisibilityBox { get; init; }
+
+public readonly struct WadTool.Extensions.WadBox : IEquatable<WadBox>
+    public WadBox()
+    public WadBox(Vector3 Lowest, Vector3 Highest)
+    public Vector3 Highest { get; init; }
+    public Vector3 Lowest { get; init; }
 
 public abstract record WadTool.Extensions.WadChange
 

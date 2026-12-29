@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
+using TombLib.LevelData.Engines;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Extensions;
@@ -18,13 +18,14 @@ namespace WadTool.ExtensionHosting;
 /// Works out what the changes of an edit make of the destination wad. It does so with a list of the objects beside the wad, so a change that is not possible leaves the wad as it is.
 /// </summary>
 /// <remarks>
-/// The changes name the objects by their slots before the edit, so they are taken by kind and not by their order: first the objects leave and move, then the statics change, and the copies come last.
+/// The changes name the objects by their slots before the edit, so they are taken by kind and not by their order: first the objects leave and move, then they get their values, and the copies come last.
 /// </remarks>
-internal sealed class WadEditPlan
+internal sealed partial class WadEditPlan
 {
     private readonly WadContentService _content;
     private readonly ILocalizationService _text;
     private readonly Wad2 _wad;
+    private readonly WadRules _rules;
 
     // The objects after the edit, which are the same instances as in the wad while nothing changes them.
     private readonly Wad2 _next;
@@ -36,6 +37,7 @@ internal sealed class WadEditPlan
     private readonly HashSet<(Type Change, IWadObjectId Id)> _done = [];
     private readonly Dictionary<IWadObjectId, WadMeshLightingType> _lighting = [];
     private readonly List<WadSlot> _copied = [];
+
     private bool _ownDataIsSet;
 
     /// <summary>
@@ -51,6 +53,7 @@ internal sealed class WadEditPlan
         _content = content;
         _text = text;
         _wad = content.RequireWad(WadArea.Destination);
+        _rules = EngineSpec.OfOrUnknown(_wad.GameVersion).Wads;
         _next = new Wad2 { GameVersion = _wad.GameVersion, Moveables = new(_wad.Moveables), Statics = new(_wad.Statics), SpriteSequences = new(_wad.SpriteSequences), AnimatedTextureSets = _wad.AnimatedTextureSets, ExtensionParts = _wad.ExtensionParts };
 
         ForEach<DeleteObject>(changes, (index, change) => SetTarget(index, change.Slot, null));
@@ -61,6 +64,7 @@ internal sealed class WadEditPlan
 
         ForEach<MoveObject>(changes, Move);
         ForEach<SetStatic>(changes, Change);
+        ForEach<SetSprites>(changes, Change);
         ForEach<SetLighting>(changes, Light);
         ForEach<CopyObjects>(changes, Copy);
         ForEach<SetOwnData>(changes, (index, change) => Set(index, change, extension));
@@ -149,43 +153,6 @@ internal sealed class WadEditPlan
             _next.Add(to, _wad.TryGet(from)!);
     }
 
-    private void Change(int index, SetStatic change)
-    {
-        if (WadSlots.GetId(change.Slot) is not WadStaticId id)
-            throw Refuse(index, "OtherKind", WadSlots.GetId(change.Slot));
-
-        WadStaticId target = id;
-
-        if (_wad.Statics.ContainsKey(id))
-            target = (WadStaticId)RequireOnce<SetStatic>(index, id);
-        else if (change.Mesh is null)
-            throw Refuse(index, "NoMesh", id);
-        else if (_next.Contains(id))
-            throw Refuse(index, "Occupied", id);
-
-        if (change.Mesh is null)
-            return;
-
-        if (change.Mesh is not ReadMesh read)
-            throw Refuse(index, "ForeignMesh");
-
-        if (read.PageSize != WadModels.GetPageSize(_wad))
-            throw Refuse(index, "OtherEngine");
-
-        WadStatic? old = _next.Statics.GetValueOrDefault(target);
-        WadStatic replacement = old is not null ? WadObjectEdits.CopyStatic(old) : new WadStatic(target);
-
-        replacement.Mesh = read.Mesh.Clone();
-
-        if (old is null || !change.KeepBoxes)
-            replacement.VisibilityBox = replacement.CollisionBox = replacement.Mesh.CalculateBoundingBox(Matrix4x4.Identity);
-
-        // Another mesh has its own original size.
-        replacement.ScaleNote = null;
-
-        WadObjectEdits.Replace(_next, replacement);
-    }
-
     private void Light(int index, SetLighting change)
     {
         IWadObjectId id = WadSlots.GetId(change.Slot);
@@ -253,5 +220,8 @@ internal sealed class WadEditPlan
         => Follow(id) is { } target && _done.Add((typeof(T), target)) ? target : throw Refuse(index, "NamedTwice", id);
 
     private WadEditRefusedException Refuse(int index, string reason, IWadObjectId? id = null)
-        => new(index, _text.Format("~WadToolCommands.ExtensionEdit" + reason, id?.ToString(_wad.GameVersion) ?? string.Empty));
+        => Refuse(index, reason, id?.ToString(_wad.GameVersion) ?? string.Empty);
+
+    private WadEditRefusedException Refuse(int index, string reason, string value)
+        => new(index, _text.Format("~WadToolCommands.ExtensionEdit" + reason, value));
 }

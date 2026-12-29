@@ -128,14 +128,35 @@ public sealed class OpenWads : IOpenWads, IDisposable
         return await read.ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public Task<StaticValues?> ReadStaticAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+        => ReadObjectAsync(place, slot, static wadObject => wadObject is WadStatic wadStatic ? WadObjectReader.Read(wadStatic) : null, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<SpriteImage>?> ReadSpritesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+        => await ReadObjectAsync(place, slot, static wadObject => (wadObject as WadSpriteSequence)?.Sprites.ToArray(), cancellationToken).ConfigureAwait(false) is { } sprites
+            ? await Task.Run(() => WadObjectReader.Read(sprites), cancellationToken).ConfigureAwait(false)
+            : null;
+
     /// <summary>
     /// Stops listening.
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
 
+    private Task<T?> ReadObjectAsync<T>(WadPlace place, WadSlot slot, Func<IWadObject, T?> read, CancellationToken cancellationToken)
+        where T : class
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        return _dispatcher.RunOnUiThreadAsync(() => Find(_workspace.Get(area)?.Wad, slot) is { } wadObject ? read(wadObject) : null, cancellationToken);
+    }
+
+    private static IWadObject? Find(Wad2? wad, WadSlot slot)
+        => Enum.IsDefined(slot.Kind) ? wad?.TryGet(WadSlots.GetId(slot)) : null;
+
     private static Task<WadModel?> ReadModel(Wad2? wad, WadSlot slot, CancellationToken cancellationToken)
-        => Enum.IsDefined(slot.Kind) && wad?.TryGet(WadSlots.GetId(slot)) is { } content
+        => wad is not null && Find(wad, slot) is { } content
             ? WadModelReader.ReadAsync(content, WadSlots.GetName(slot, wad.GameVersion), cancellationToken)
             : Task.FromResult<WadModel?>(null);
 

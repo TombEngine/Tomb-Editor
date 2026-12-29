@@ -88,7 +88,7 @@ public sealed class WadModelsTests
         IReadOnlyList<IWadMesh> meshes = await models.CreateAsync([data, data with { Faces = [.. data.Faces.Select(static face => face with { Shine = 40 })] }]);
         WadEditOutcome same = scope.CreateEdits("Painter").Apply("Same", new SetStatic(s_static) { Mesh = meshes[0], KeepBoxes = true });
 
-        Assert.AreEqual(OutcomeKind.Done, same.Kind, same.Reason);
+        Assert.AreEqual(OutcomeKind.Unchanged, same.Kind, same.Reason);
         Assert.AreEqual(before, WadTextDump.Dump(wad));
         Assert.AreEqual(data.Faces[1].Texture!.Corner2, meshes[1].Read().Faces[1].Texture!.Corner2);
 
