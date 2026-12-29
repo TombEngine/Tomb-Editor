@@ -455,6 +455,18 @@ internal sealed partial class DocumentSession : IAsyncDisposable
 		=> _coordinator.IsDocumentDirty(documentUri) || HoldsOpenInput(documentUri);
 
 	/// <summary>
+	/// Determines whether a document, and every editor of it, has one of some texts, so that nothing else is typed in it.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <param name="texts">The texts.</param>
+	/// <returns><see langword="true"/> when there is no other text; <see langword="false"/> also for a document with an editor that shows no text.</returns>
+	public bool HasOnlyText(DocumentUri documentUri, params string[] texts)
+		=> !HoldsOpenInput(documentUri)
+			&& Store.TryGetSnapshot(documentUri, out DocumentSnapshot? snapshot)
+			&& texts.Contains(snapshot.Content, StringComparer.Ordinal)
+			&& Layout.FindTabs(documentUri).All(tab => GetView(tab) is { } view && texts.Contains(view.Editor.Text, StringComparer.Ordinal));
+
+	/// <summary>
 	/// Hands over what every editor of a document holds: the text of every view goes to the store, so the store has the text that the user typed. This one flush is the way to the text of a
 	/// document (the readers that must not change what the user sees go through it; a cell of a designer that is still being edited is only looked at, see <see cref="IStudioEditor.HasPendingEdits"/>),
 	/// and a test scans the sources for a flush that does not go through it.

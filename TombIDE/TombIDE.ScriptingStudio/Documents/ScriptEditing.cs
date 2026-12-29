@@ -31,6 +31,9 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 	// An edit is planned with the texts that the one before it leaves.
 	private readonly SemaphoreSlim _gate = new(1, 1);
 
+	// The edit that is being made or taken back.
+	private ScriptEditPlan? _running;
+
 	private bool _isClosed;
 
 	/// <inheritdoc/>
@@ -64,6 +67,8 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 
 			cancellationToken.ThrowIfCancellationRequested();
 
+			_running = plan;
+
 			foreach ((string path, string text) in plan.Texts)
 				noteWrite(path, text);
 
@@ -83,8 +88,26 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			foreach (string path in planner.OpenedFiles)
 				await LetGoAsync(path).ConfigureAwait(true);
 
+			_running = null;
 			_ = _gate.Release();
 		}
+	}
+
+	/// <summary>
+	/// Determines whether a document is only unsaved because an edit is being made or taken back, so that nothing of the user is in it.
+	/// </summary>
+	/// <param name="documentUri">The document.</param>
+	/// <returns><see langword="true"/> when the document, in every editor of it, has a text of the edit and nothing else; <see langword="false"/> also when that is not sure.</returns>
+	public bool IsOnlyUnsavedByEdit(DocumentUri documentUri)
+	{
+		if (_running is not { } plan || documentUri.LocalPath is not { } path || !plan.Texts.TryGetValue(path, out string? text))
+			return false;
+
+		if (!plan.FormerScripts.TryGetValue(path, out FormerScript? before))
+			return documents.HasOnlyText(documentUri, text);
+
+		// The former text of a file that was not saved is one of the user.
+		return before.WrittenAt is not null && documents.HasOnlyText(documentUri, text, before.Text);
 	}
 
 	/// <summary>
