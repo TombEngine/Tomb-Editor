@@ -63,7 +63,7 @@ internal sealed class LevelEditRig : IDisposable
 
     private (ServiceProvider Services, Workspace Workspace) Open(Level level)
     {
-        ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Quiet()).AddSingleton<IUserActivity>(User)
+        ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Quiet()).AddSingleton<IUserActivity>(User).AddSingleton<IMessageService>(Messages)
             .AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish())).AddTombEditorState().BuildServiceProvider();
         var workspace = new Workspace(services, level);
 
@@ -93,6 +93,8 @@ internal sealed class LevelEditRig : IDisposable
     public SoundSourceInstance Sound { get; } = new();
 
     public BusyUser User { get; } = new();
+
+    public AskedUser Messages { get; } = new();
 
     public ILevelEdits Edits => _services.GetForExtension<ILevelEdits>();
 
@@ -162,5 +164,32 @@ internal sealed class LevelEditRig : IDisposable
         public bool IsDragging { get; set; }
 
         public bool IsDraggingWithLeftButton { get; set; }
+    }
+
+    /// <summary>
+    /// Says yes to every question, unless a test has another answer.
+    /// </summary>
+    internal sealed class AskedUser : IMessageService
+    {
+        public List<string> Questions { get; } = [];
+
+        public Func<bool> Answer { get; set; } = static () => true;
+
+        public void ShowInformation(string message, string caption = "Information")
+            => Assert.Fail(message);
+
+        public void ShowError(string message, string caption = "Error")
+            => Assert.Fail(message);
+
+        public bool ShowConfirmation(string message, string caption = "Are you sure?", bool? defaultValue = null, bool isRisky = false)
+        {
+            Questions.Add(message);
+
+            return Answer();
+        }
+
+        public T ShowConfirmation<T>(string message, string caption, T yesValue, T noValue, T? cancelValue = null, T? defaultValue = null, bool isRisky = false)
+            where T : struct
+            => ShowConfirmation(message, caption) ? yesValue : noValue;
     }
 }

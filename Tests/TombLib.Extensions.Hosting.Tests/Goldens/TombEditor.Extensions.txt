@@ -244,6 +244,10 @@ public interface TombEditor.Extensions.ILevelSelection
     void SelectSectors(IReadOnlyList<SectorArea> sectors)
     void SelectSectors(IReadOnlyList<SectorArea> sectors, IReadOnlyList<HalfSector> halves)
 
+public interface TombEditor.Extensions.ILevelTextures
+    Task<TextureOutcome> ChangeAsync(TextureChange change, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ExtensionPicture?> ReadAsync(string file, int x, int y, int width, int height, CancellationToken cancellationToken = default(CancellationToken))
+
 [Experimental] public interface TombEditor.Extensions.ILevelTools
     ExtensionCommand CreateCommand(LevelTool tool)
     void SetShape(string name, ToolShape? shape)
@@ -900,6 +904,17 @@ public enum TombEditor.Extensions.SurfaceFold : int
     None = 0
     SouthWestToNorthEast = 1
     NorthWestToSouthEast = 2
+
+public sealed record TombEditor.Extensions.TextureChange
+    public TextureChange(string File, int X, int Y, ExtensionPicture Before, ExtensionPicture After)
+    public ExtensionPicture After { get; init; }
+    public ExtensionPicture Before { get; init; }
+    public string File { get; init; }
+    public int X { get; init; }
+    public int Y { get; init; }
+
+public sealed record TombEditor.Extensions.TextureOutcome : Outcome
+    public TextureOutcome(OutcomeKind Kind)
 
 [Experimental] public sealed record TombEditor.Extensions.ToolPoint
     public ToolPoint()

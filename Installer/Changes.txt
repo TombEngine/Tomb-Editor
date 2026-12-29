@@ -68,6 +68,7 @@ Tomb Editor - new features:
    They can select sectors, and one half of a split floor or ceiling alone.
    They can tell the number of a room in the compiled level, and give a new room a number of their choice.
    They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them.
+   They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
    They can build the level, follow the log of a build and learn how it ended.
    They can make several changes one undo step, try a change before they make it, and take back their own newest change.
