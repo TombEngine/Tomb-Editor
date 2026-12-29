@@ -1853,6 +1853,15 @@
             "FloorOf": "({0}, {1}) floor",
             "CeilingOf": "({0}, {1}) ceiling"
         },
+        "BentSurfaces": {
+            "Name": "Bent floors and ceilings",
+            "Description": "Looks for floors and ceilings that are not one plane, in the games whose collision knows no triangles, so Lara does not collide with them as they are drawn.",
+            "Bent": "The {2} of sector ({0}, {1}) is bent. {3} writes one slope for a whole floor or ceiling, so Lara stands and walks at another height than the drawn one there.",
+            "Step": "The {2} of sector ({0}, {1}) has a diagonal step. {3} writes one slope for a whole floor or ceiling, so Lara stands and walks at another height than the drawn one there.",
+            "Several": "{0} floors and ceilings of the room are bent or have a diagonal step. {1} writes one slope for a whole floor or ceiling, so Lara stands and walks at another height than the drawn one there.",
+            "Flatten": "Move the corners until the whole surface is one flat or sloped plane, or keep Lara away from it.",
+            "DiagonalStep": "{0} with a diagonal step"
+        },
         "ThinSteps": {
             "Name": "Thin steps",
             "Description": "Looks for two floors that meet at one corner of their edge and miss each other by a few units at the other, so a thin strip of wall texture shows.",

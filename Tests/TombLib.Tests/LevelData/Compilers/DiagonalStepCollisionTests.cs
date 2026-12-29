@@ -2,6 +2,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
+using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Compilers;
 using TombLib.LevelData.SectorCollision;
 using TombLib.LevelData.SectorEnums;
@@ -425,6 +426,91 @@ public class DiagonalStepCollisionTests
     }
 
     // FloorInfo::IsSurfaceDiagonalStep of the engine takes two halves of a floor for a step when their planes have different heights in the middle of the sector.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void TheChecksFindEverySurfaceThatOneSlopeDoesNotHold(TRVersion.Game game)
+    {
+        int held = 0, bent = 0, steps = 0;
+
+        foreach (DiagonalSplit split in s_splits.Append(DiagonalSplit.None))
+        {
+            Room room = BuildRoom(game, static _ => { });
+            Sector sector = room.Sectors[X, Z];
+
+            foreach (bool isCeiling in new[] { false, true })
+            {
+                for (int shape = 0; shape < 3 * 3 * 3 * 3 * 2; shape++)
+                {
+                    SectorSurface surface = new Corners(5 + (shape % 3), 5 + (shape / 3 % 3), 5 + (shape / 9 % 3), 5 + (shape / 27 % 3)).ToSurface(Click) with { DiagonalSplit = split };
+                    sector.Floor = isCeiling ? default : surface;
+                    sector.Ceiling = isCeiling ? surface : new Corners(12, 12, 12, 12).ToSurface(Click);
+
+                    // The offsets of a ghost block count as well: they bend a flat surface, and flatten a bent one.
+                    sector.GhostBlock = shape < 81 ? null : new GhostBlockInstance { Floor = { XpZn = Click }, Ceiling = { XpZn = Click } };
+
+                    bool isStep = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: !isCeiling) != DiagonalStepIssue.None;
+                    bool isBent = BentSurfacesCheck.IsBent(room, new VectorInt2(X, Z), floor: !isCeiling);
+                    bool isHeld = CollisionHolds(game, room, isCeiling);
+
+                    Assert.AreEqual(isHeld, !isStep && !isBent, $"{split}, {(isCeiling ? "ceiling" : "floor")}, shape {shape}: step {isStep}, bent {isBent}.");
+                    Assert.IsFalse(isStep && isBent, "One finding is enough.");
+
+                    held += isHeld ? 1 : 0;
+                    bent += isBent ? 1 : 0;
+                    steps += isStep ? 1 : 0;
+                }
+            }
+        }
+
+        Assert.IsTrue(held > 0 && bent > 0 && steps > 0);
+    }
+
+    [TestMethod]
+    public void TR2HangsTheSlopeOfThreeCornersAtTheHighestCorner()
+    {
+        // Only the corner that the slope does not know is raised: the whole floor is flat at its height.
+        AssertFloor(new Corners(0, 1, 0, 0), DiagonalSplit.None, new Corners(1, 1, 1, 1));
+
+        // Any other corner makes a slope that is not there at the fourth corner.
+        AssertFloor(new Corners(1, 0, 0, 0), DiagonalSplit.None, new Corners(1, 1, 0, 0));
+
+        // A flat step collides at the height of the main half, at that of the step half or at neither, by the direction of its diagonal.
+        AssertFloor(new Corners(3, 1, 3, 3), DiagonalSplit.XnZn, new Corners(3, 3, 3, 3));
+        AssertFloor(new Corners(3, 3, 3, 1), DiagonalSplit.XpZp, new Corners(1, 1, 1, 1));
+        AssertFloor(new Corners(1, 3, 3, 3), DiagonalSplit.XpZn, new Corners(-1, 1, 1, -1));
+
+        static void AssertFloor(Corners drawn, DiagonalSplit split, Corners expected)
+        {
+            Room room = BuildRoom(TRVersion.Game.TR2, builder => builder.FloorCorners(X, Z, drawn.XnZp * Click, drawn.XpZp * Click, drawn.XpZn * Click, drawn.XnZn * Click, split));
+            var reporter = new CollectingProgressReporter();
+            Func<Vector3, Vector2, float> collision = ClassicCollision(TRVersion.Game.TR2, room, isCeiling: false, reporter);
+
+            var written = new Corners(At(SectorEdge.XnZp), At(SectorEdge.XpZp), At(SectorEdge.XpZn), At(SectorEdge.XnZn));
+
+            Assert.AreEqual(expected, written, $"{drawn}, {split}");
+            Assert.AreEqual(0, reporter.Warnings.Count, "The build says nothing.");
+            Assert.IsTrue(BentSurfacesCheck.IsBent(room, new VectorInt2(X, Z), floor: true));
+
+            int At(SectorEdge corner) => (int)MathF.Round(collision(VertexAt(corner), new Vector2(0.5f, 0.5f)) / Click);
+        }
+    }
+
+    /// <summary>Gets whether the classic collision of the test sector has the height of each corner of both halves of its surface.</summary>
+    private static bool CollisionHolds(TRVersion.Game game, Room room, bool isCeiling)
+    {
+        SectorSurface surface = room.Sectors[X, Z].GetCollisionSurface(!isCeiling);
+        Func<Vector3, Vector2, float> collision = ClassicCollision(game, room, isCeiling, new CollectingProgressReporter());
+
+        return Enum.GetValues<SectorEdge>().Where(static edge => edge < SectorEdge.Count).All(corner => Holds(corner, SurfaceHalf.Main) && Holds(corner, SurfaceHalf.Step));
+
+        bool Holds(SectorEdge corner, SurfaceHalf half)
+            => Math.Abs(collision(VertexAt(corner), new Vector2(0.5f, 0.5f)) - surface.GetHeight(corner, half)) < 0.5f;
+    }
+
+    private static Vector3 VertexAt(SectorEdge corner)
+        => new((X + CornerPosition(corner).X) * Level.SectorSizeUnit, 0.0f, (Z + CornerPosition(corner).Y) * Level.SectorSizeUnit);
+
     [TestMethod]
     [DataRow(0)]
     [DataRow(21)]

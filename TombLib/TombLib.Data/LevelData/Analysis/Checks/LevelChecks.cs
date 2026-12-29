@@ -32,6 +32,7 @@ public static class LevelChecks
         new UselessVolumesCheck(),
         new WholeClicksCheck(),
         new DiagonalStepsCheck(),
+        new BentSurfacesCheck(),
         new ThinStepsCheck(),
         new PoolEdgeCheck(),
         new FlipRoomsCheck(),

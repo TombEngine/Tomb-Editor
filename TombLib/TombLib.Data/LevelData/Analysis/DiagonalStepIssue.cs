@@ -22,7 +22,7 @@ public enum DiagonalStepIssue
 
     /// <summary>
     /// The halves are a different height apart at the two ends of the diagonal, or the step half is tilted, in a game that writes one slope for the whole surface. A flat step in such a game is no
-    /// issue: every one of them has that collision.
+    /// issue of its own: it is found with the other surfaces that are not one plane (<see cref="Checks.BentSurfacesCheck"/>).
     /// </summary>
     OneSlopeStep,
 
