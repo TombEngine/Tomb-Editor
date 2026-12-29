@@ -443,6 +443,22 @@ public sealed class WadObjectEditsTests
     }
 
     [TestMethod]
+    public void LightingAndLightsInOneEdit_AreAsOneAfterTheOther()
+    {
+        using ToolScope together = Open(), apart = Open();
+        var slot = new WadSlot(WadObjectKind.Static, 6);
+        var lights = new SetStatic(slot) { Lights = [new StaticLight(new Vector3(0, 500, 0), 4, 1)], AmbientLight = 40 };
+        var lighting = new SetLighting(slot, WadLighting.VertexColors);
+
+        Assert.AreEqual(OutcomeKind.Done, together.CreateEdits("Lamp").Apply("Light", lights, lighting).Kind);
+
+        foreach (WadChange change in new WadChange[] { lighting, lights })
+            Assert.AreEqual(OutcomeKind.Done, apart.CreateEdits("Lamp").Apply("Light", change).Kind);
+
+        CollectionAssert.AreEqual(WadBytes.Save(apart.Wads.Destination), WadBytes.Save(together.Wads.Destination));
+    }
+
+    [TestMethod]
     public void WhileAnEditorIsOpen_NoObjectChanges()
     {
         using ToolScope scope = Open();

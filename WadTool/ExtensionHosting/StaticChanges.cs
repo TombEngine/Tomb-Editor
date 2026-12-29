@@ -27,9 +27,10 @@ internal static class StaticChanges
     /// <param name="edited">The static to change, whose mesh belongs to others unless it is new.</param>
     /// <param name="old">The static before the edit, or <see langword="null"/> for a new one.</param>
     /// <param name="change">What to change.</param>
+    /// <param name="lighting">How the mesh is lit after the edit, or <see langword="null"/> when nothing changes that.</param>
     /// <param name="mesh">The new mesh, which belongs to the static, or <see langword="null"/> to keep the old one.</param>
     /// <exception cref="UnfitValueException">A value does not fit.</exception>
-    public static void Apply(WadStatic edited, WadStatic? old, SetStatic change, WadMesh? mesh)
+    public static void Apply(WadStatic edited, WadStatic? old, SetStatic change, WadLighting? lighting, WadMesh? mesh)
     {
         MeshTransform transform = GetTransform(change.Placement);
         bool isRelit = change.Lights is not null || change.AmbientLight is not null;
@@ -58,7 +59,7 @@ internal static class StaticChanges
             edited.CollisionBox = StaticBox.InGameOrder(WadValues.CreateBox(collisionBox, nameof(change.CollisionBox)));
 
         // A mesh that is lit by its normals has no colors of its own to change.
-        if (isRelit && edited.Mesh.LightingType == WadMeshLightingType.VertexColors)
+        if (isRelit && (lighting is { } next ? next is WadLighting.VertexColors : edited.Mesh.LightingType == WadMeshLightingType.VertexColors))
             StaticLighting.Apply(edited, transform.Vertices, transform.Normals);
 
         WadScaleMemory.Transform(old ?? edited, edited, transform);

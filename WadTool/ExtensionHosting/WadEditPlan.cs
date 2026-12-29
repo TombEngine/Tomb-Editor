@@ -71,7 +71,7 @@ internal sealed partial class WadEditPlan
             _next.Remove(id);
 
         ForEach<MoveObject>(changes, Move);
-        ForEach<SetStatic>(changes, Change);
+        ForEach<SetStatic>(changes, (index, change) => Change(index, change, changes.OfType<SetLighting>().FirstOrDefault(other => other.Slot == change.Slot)?.Lighting));
         ForEach<SetSprites>(changes, Change);
         ForEach<SetMoveable>(changes, Change);
         ForEach<SetAnimations>(changes, Change);

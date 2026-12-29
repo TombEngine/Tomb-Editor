@@ -14,7 +14,7 @@ namespace WadTool.ExtensionHosting;
 // The changes that give an object other values, or that make a new one of them.
 internal sealed partial class WadEditPlan
 {
-    private void Change(int index, SetStatic change)
+    private void Change(int index, SetStatic change, WadLighting? lighting)
     {
         WadStaticId target = PrepareTarget<SetStatic, WadStaticId>(index, change.Slot, change.Mesh is null ? "NoMesh" : null);
         WadStatic? old = _next.Statics.GetValueOrDefault(target);
@@ -24,7 +24,7 @@ internal sealed partial class WadEditPlan
         if (change.Shatters == true && !edited.Shatter && !_rules.HasShatterOnStatics)
             throw Refuse(index, "NotInEngine", nameof(change.Shatters));
 
-        Fit(index, () => StaticChanges.Apply(edited, old, change, change.Mesh is null ? null : GetMesh(index, change.Mesh)));
+        Fit(index, () => StaticChanges.Apply(edited, old, change, lighting, change.Mesh is null ? null : GetMesh(index, change.Mesh)));
         Place(edited);
     }
 
