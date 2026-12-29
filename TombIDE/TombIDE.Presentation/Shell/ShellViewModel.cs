@@ -300,6 +300,9 @@ public sealed class ShellViewModel : ObservableObject
 			return new ShellOpenOutcome(ShellOpenStatus.InvalidFileType, null, null);
 		}
 
+		if (IsEnding)
+			return await RefuseToOpenAtEndAsync(reportProblems);
+
 		// A project file that the conversion renamed (TombEngine.trproj is Verdant Temple.trproj now) is found where it went, so that a shortcut, a row or a command line that still has the old name opens it.
 		string file = await FindConvertedProjectFileAsync(projectFile) ?? projectFile;
 		SessionOpenResult result = await _manager.OpenAsync(file, cancellationToken);
@@ -365,6 +368,9 @@ public sealed class ShellViewModel : ObservableObject
 	/// <returns>How opening ended. The entry of the missing project in the list of the start page is replaced by the project file that was found.</returns>
 	public async Task<ShellOpenOutcome> RelocateProjectAsync(string missingProjectFile, string folder, bool reportProblems = true, CancellationToken cancellationToken = default)
 	{
+		if (IsEnding)
+			return await RefuseToOpenAtEndAsync(reportProblems);
+
 		SessionOpenResult result = await _manager.RelocateAsync(missingProjectFile, folder, cancellationToken);
 
 		if (result.Status is SessionOpenStatus.Opened or SessionOpenStatus.AlreadyOpen && !string.Equals(Path.GetFullPath(missingProjectFile), result.ProjectFile, StringComparison.OrdinalIgnoreCase))
@@ -580,7 +586,7 @@ public sealed class ShellViewModel : ObservableObject
 	public bool IsClosingAll { get; private set; }
 
 	/// <summary>
-	/// Gets a value indicating whether every project has closed for the IDE to end, which nothing holds up any more: a project that opened now would end without its question.
+	/// Gets a value indicating whether every project has closed for the IDE to end, which nothing holds up any more: no project opens now, because it would end without its question.
 	/// </summary>
 	public bool IsEnding { get; private set; }
 
@@ -608,8 +614,25 @@ public sealed class ShellViewModel : ObservableObject
 	public bool HasUnsavedWork()
 		=> _sessions.Any(static session => session.HasUnsavedWork || session.HasUnsavedPageWork);
 
+	// A project that opened while the IDE ends would end without the question about its unsaved text.
+	private async Task<ShellOpenOutcome> RefuseToOpenAtEndAsync(bool reportProblems)
+	{
+		if (reportProblems)
+			await _prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text["TombIDE.Shell.Open.Ending"]);
+
+		return new ShellOpenOutcome(ShellOpenStatus.Ending, null, null);
+	}
+
 	private async Task<ShellOpenOutcome> CompleteOpenAsync(SessionOpenResult result, bool reportProblems)
 	{
+		// The last project can have closed while the file of this one was read.
+		if (IsEnding && result is { Status: SessionOpenStatus.Opened, Session: { } late })
+		{
+			await _manager.CloseAsync(late);
+
+			return await RefuseToOpenAtEndAsync(reportProblems);
+		}
+
 		switch (result.Status)
 		{
 			case SessionOpenStatus.Opened when result.Session is { } opened:
@@ -713,6 +736,7 @@ public sealed class ShellViewModel : ObservableObject
 	{
 		{ Status: ShellOpenStatus.InvalidFileType } => _text["TombIDE.Shell.Open.InvalidFileType"],
 		{ Status: ShellOpenStatus.Busy } => _text.Format("TombIDE.Shell.Open.Busy", projectFile),
+		{ Status: ShellOpenStatus.Ending } => _text["TombIDE.Shell.Open.Ending"],
 		{ Result: { } result } => Describe(result),
 		_ => _text.Format("TombIDE.Shell.Open.Failed", projectFile)
 	};

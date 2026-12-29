@@ -245,6 +245,45 @@ public class ShellViewModelTests
 	}
 
 	[TestMethod]
+	public async Task WhileTheIdeEndsNoProjectOpens()
+	{
+		var work = new TaskCompletionSource();
+		ProjectSessionViewModel closed = await OpenAsync("Closed Project");
+
+		_shell.AddEndingWork(() => work.Task);
+
+		Task<bool> end = _shell.CloseAllToEndAsync();
+
+		Assert.AreEqual((true, false), (_shell.IsEnding, end.IsCompleted));
+
+		// The shell tells the reason itself, or leaves it to the caller.
+		ShellOpenOutcome told = await _shell.OpenProjectAsync(closed.ProjectFile);
+		ShellOpenOutcome silent = await _shell.OpenProjectAsync(closed.ProjectFile, reportProblems: false);
+		ShellOpenOutcome moved = await _shell.RelocateProjectAsync(Path.Combine(_workspace.Root, "Gone", "Gone.trproj"), closed.Root);
+
+		Assert.AreEqual((ShellOpenStatus.Ending, ShellOpenStatus.Ending, ShellOpenStatus.Ending), (told.Status, silent.Status, moved.Status));
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.Open.Ending", "TombIDE.Shell.Open.Ending" }, _prompts.Information);
+		Assert.AreEqual("TombIDE.Shell.Open.Ending", _shell.Describe(silent, closed.ProjectFile));
+
+		work.SetResult();
+
+		Assert.IsTrue(await end);
+		Assert.AreEqual((0, 0), (_shell.Sessions.Count, _manager.Sessions.Count));
+	}
+
+	[TestMethod]
+	public async Task AProjectThatIsStillBeingReadWhenTheIdeEndsDoesNotOpen()
+	{
+		Task<ShellOpenOutcome> open = _shell.OpenProjectAsync(_parts.CreateProject("Late Project"), reportProblems: false);
+
+		Assert.IsTrue(await _shell.CloseAllToEndAsync());
+
+		_ = await open;
+
+		Assert.AreEqual((0, 0), (_shell.Sessions.Count, _manager.Sessions.Count));
+	}
+
+	[TestMethod]
 	public async Task CancelingTheReviewKeepsEveryProjectOpen()
 	{
 		_dialogs.AcceptReview = false;
