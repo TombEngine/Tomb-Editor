@@ -10,7 +10,7 @@ A version that is set by a property is named by that property: it is defined in 
 | Silk.NET.Direct3D11    | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
 | Silk.NET.DXGI          | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
 | Silk.NET.OpenGL        | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
-| Silk.NET.Vulkan        | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
+| Silk.NET.Vulkan (with .Extensions.EXT and .Extensions.KHR) | NuGet package              | `SilkVersion` | MIT        | https://github.com/dotnet/Silk.NET |
 | DarkUI                 | Ported to WPF as `DarkUI/DarkUI.WPF`, from a fork of Lwmte/DarkUI (originally ActuallyaDeviloper/DarkUI); the WinForms source is no longer in the repository | custom | MIT | https://github.com/Lwmte/DarkUI |
 | NLog                   | NuGet                      | `NLogVersion` | BSD 3-clause | https://nlog-project.org |
 | NLog.Extensions.Logging | NuGet                     | `NLogVersion` | BSD 2-clause | https://github.com/NLog/NLog.Extensions.Logging |
@@ -20,7 +20,7 @@ A version that is set by a property is named by that property: it is defined in 
 | AssimpNetter           | NuGet                      | 6.0.5       | MIT          | https://www.nuget.org/packages/AssimpNetter |
 | Assimp                 | NuGet through AssimpNetter | 6.0.5       | BSD 3-clause | http://assimp.org |
 | OpenFolderDialog       | Copy, adapted (`TombLib/TombLib.WPF/Services/BrowseFolderDialog.cs`) | 2012-02-12 | MIT | https://www.medo64.com/2011/12/openfolderdialog |
-| System.Drawing.PSD     | dll (`Libs/bzPSD.dll`)     | 1.0.0.0 (file version) | BSD 3-clause | https://github.com/bizzehdee/System.Drawing.PSD |
+| System.Drawing.PSD     | dll (`Libs/bzPSD.dll`), our own build, since there is no NuGet package | 1.0.0.0 (file version) | BSD 3-clause, Copyright (c) 2020, Darren Horrocks | https://github.com/bizzehdee/System.Drawing.PSD |
 | Lua Language Server    | Bundled zip (`TombIDE/TombIDE/TIDE/LuaLS.zip`) | 3.18.1     | MIT           | https://github.com/LuaLS/lua-language-server |
 | Dirkster.AvalonDock (with .Serializer.Xml and .Themes.VS2013) | NuGet | `AvalonDockVersion` | Ms-PL | https://github.com/Dirkster99/AvalonDock |
 | AvalonEdit             | Local WPF build in `Libs/AvalonEdit` | `AvalonEditVersion` | MIT  | https://github.com/icsharpcode/AvalonEdit |
@@ -43,6 +43,23 @@ A version that is set by a property is named by that property: it is defined in 
 | Nickelony.Toolkit.* (UI-free and WPF building blocks) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
 | Nickelony.CodeKit.* (the editor and language-feature layers) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
 | Nickelony.Lsp.* (language server client and provider, and the Lua server) | NuGet from the in-repo folder `Libs/Nickelony` | `NickelonyVersion` | MIT | https://github.com/Nickelony/Toolkit |
+
+### Programs and controls that ship with TombIDE
+
+  Binary files that are in the repository and ship as they are. The facts come from the version information of each file and from the Git history. "Not recorded here" means that the repository holds nothing that names the license.
+
+| File | What it is | Origin | License |
+| ---- | ---------- | ------ | ------- |
+| `TombIDE/TombIDE/TIDE/NGC/NG_Center.exe` | NG Center, the script compiler of TRNG | Paolone; the program names http://www.trlevelmanager.eu/ng.htm. This version since October 2023 | not recorded here |
+| `TombIDE/TombIDE/TIDE/GFL/gameflow.exe` | GameFlow 1.0.0.0, the script compiler of TR2 | Copyright (c) SuiKaze Raider 2015 | not recorded here |
+| `TombIDE/TombIDE/TIDE/GF3/TRGameflow.exe` | TRGameflow 1.1.0.0, the script compiler of TR3 | Copyright (C) 2023, without a name | not recorded here |
+| `TombIDE/TombIDE/TIDE/Templates/Shared/PLAY.exe` | Game Launcher 2.0.3.5, the launcher of new projects | the project "Universal Tomb Launcher", which the debug data of the file names | not recorded here |
+| `TombIDE/TombIDE.REGSVR/COM/Comdlg32.ocx` | CMDialog ActiveX Control 6.01.9816 | Copyright (c) 1987-2000 Microsoft Corp. | not recorded here |
+| `TombIDE/TombIDE.REGSVR/COM/Mscomctl.ocx` | Windows Common Controls ActiveX Control 6.01.9545 | Copyright (c) 1987-2000 Microsoft Corp. | not recorded here |
+| `TombIDE/TombIDE.REGSVR/COM/Richtx32.ocx` | RichText control 6.01.9816 | Copyright (c) 1987-2000 Microsoft Corp. | not recorded here |
+| `TombIDE/TombIDE.REGSVR/COM/PicFormat32.ocx` | PicFormat32 1.00.0001 | Copyright 2000, Edward Grubb III | not recorded here |
+
+  The four controls are those that NG Center needs. They are embedded in `TombIDE Library Registration.dll`.
 
 ### Icons
 
