@@ -31,7 +31,8 @@ public static class WadToolExtensionsServiceCollectionExtensions
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.WadTool, "WadTool", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
-            ProgramLibrary = typeof(IOpenWads).Assembly
+            ProgramLibrary = typeof(IOpenWads).Assembly,
+            LogFile = Logging.LogFileName
         });
         services.TryAddSingleton<IOpenWads, OpenWads>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenWads>()));

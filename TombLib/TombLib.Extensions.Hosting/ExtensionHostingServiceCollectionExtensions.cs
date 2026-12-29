@@ -27,6 +27,7 @@ public static class ExtensionHostingServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddExtensionHosting(this IServiceCollection services)
     {
+        services.TryAddSingleton(static provider => new ExtensionLogs(provider.GetService<ILoggerFactory>()));
         services.TryAddSingleton<ExtensionRuns>();
         services.TryAddSingleton<ExtensionNotices>();
         services.TryAddSingleton<ExtensionProgram>();

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using TestSupport;
 
 namespace TombLib.Extensions.Hosting.Tests;
@@ -16,6 +17,7 @@ internal sealed class ExtensionRig : IDisposable
 
         _program = new ServiceCollection()
             .AddSingleton(Environment)
+            .AddSingleton<ILoggerFactory>(Log)
             .AddSingleton<IExtensionMessages>(Messages)
             .AddSingleton<IExtensionSettings>(Settings)
             .AddExtensionHosting()
@@ -27,6 +29,8 @@ internal sealed class ExtensionRig : IDisposable
     public ExtensionEnvironment Environment { get; }
 
     public RecordedMessages Messages { get; } = new();
+
+    public RecordedLog Log { get; } = new();
 
     public MemorySettings Settings { get; } = new();
 

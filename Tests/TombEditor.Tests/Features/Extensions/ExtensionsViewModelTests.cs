@@ -56,6 +56,22 @@ public sealed class ExtensionsViewModelTests
     }
 
     [TestMethod]
+    public void AnExtensionThatFailed_LeadsToTheLog_AndTheOthersDoNot()
+    {
+        using var rig = new Rig();
+        rig.Add("First", "\"author\": \"Someone\"");
+        rig.Add("Second", "\"author\": \"Someone\"");
+        rig.Logs.For("Test.First").Fail("It failed.");
+        rig.Logs.For("Test.Second").Error("Its own work failed, which is no failure of the extension.");
+
+        Assert.IsFalse(rig.CreatePage().Items[0].HasLog, "There is no file yet.");
+
+        File.WriteAllText(rig.LogFile, string.Empty);
+
+        CollectionAssert.AreEqual(new[] { true, false }, rig.CreatePage().Items.Select(static item => item.HasLog).ToArray());
+    }
+
+    [TestMethod]
     public void Refresh_FindsAnExtensionThatWasAddedMeanwhile()
     {
         using var rig = new Rig();
@@ -156,7 +172,7 @@ public sealed class ExtensionsViewModelTests
         public Rig()
         {
             _program = new ServiceCollection()
-                .AddSingleton(new ExtensionEnvironment("TombEditor", "Tomb Editor", Folder, Path.Combine(Folder, "Data"), static () => "en"))
+                .AddSingleton(new ExtensionEnvironment("TombEditor", "Tomb Editor", Folder, Path.Combine(Folder, "Data"), static () => "en") { LogFile = LogFile })
                 .AddSingleton(Mock.Of<IExtensionMessages>())
                 .AddSingleton<IExtensionSettings>(new EditorExtensionSettings(Settings))
                 .AddExtensionHosting()
@@ -164,6 +180,10 @@ public sealed class ExtensionsViewModelTests
         }
 
         public string Folder { get; } = Directory.CreateTempSubdirectory("TombEditorExtensions").FullName;
+
+        public string LogFile => Path.Combine(Folder, "Log.txt");
+
+        public ExtensionLogs Logs => _program.GetRequiredService<ExtensionLogs>();
 
         public ISettings Settings => _settingsHost.Settings;
 

@@ -18,10 +18,11 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="settings">Holds the options.</param>
 /// <param name="programServices">The services that only this program has.</param>
 /// <param name="notices">Calls the extensions.</param>
+/// <param name="logs">Has the logs of the extensions.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to call them on the thread of the caller.</param>
 public sealed class ExtensionServicesFactory(
     ExtensionEnvironment environment, IProgram program, IProgramCommands commands, ICommandStates states, IExtensionMessages messages, IExtensionSettings settings,
-    IEnumerable<ExtensionService> programServices, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
+    IEnumerable<ExtensionService> programServices, ExtensionNotices notices, ExtensionLogs logs, IUiDispatcher? dispatcher = null)
 {
     /// <summary>
     /// Makes the services of one extension.
@@ -37,6 +38,7 @@ public sealed class ExtensionServicesFactory(
             [typeof(IProgram)] = program,
             [typeof(IProgramCommands)] = commands,
             [typeof(ICommandStates)] = states,
+            [typeof(IExtensionLog)] = logs.For(manifest.Id),
             [typeof(IExtensionMessages)] = new ExtensionMessages(messages, manifest.Name),
             [typeof(IExtensionOptions)] = new ExtensionOptions(settings, manifest.Id, notices, dispatcher),
             [typeof(IExtensionTexts)] = new ExtensionTexts(folder, environment.GetLanguage),

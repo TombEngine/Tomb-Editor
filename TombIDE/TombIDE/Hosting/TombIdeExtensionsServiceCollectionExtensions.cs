@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using System;
 using System.IO;
 using TombIDE.Core;
 using TombIDE.Core.Hosting;
@@ -44,6 +43,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 			SuiteUserData.TombIDE, "TombIDE", GetExtensionsFolder(environment), GetDataFolder(environment), static () => AppLocalization.Instance.LanguageTag)
 		{
 			ProgramLibrary = typeof(IOpenProjects).Assembly,
+			LogFile = Logging.LogFileName,
 			OffersCommand = id => provider.GetRequiredService<ShellViewModel>().Commands.Find(id) is not null
 		});
 		services.AddSingleton<ProjectOpening>();
@@ -73,7 +73,6 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<ShortcutTexts>();
 		services.AddExtensionSurfaces();
 		services.AddExtensionsMenu();
-		services.AddSingleton<Func<ExtensionsViewModel>>(static provider => provider.GetRequiredService<ExtensionsViewModel>);
 		services.AddSingleton<IExtensionsEditor, ExtensionsEditor>();
 
 		// The shell tells about its own commands itself, so only the failures of the others are shown.

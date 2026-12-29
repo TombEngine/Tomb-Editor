@@ -164,6 +164,11 @@ public interface TombLib.Extensions.IExtensionFiles
     string DataFolder { get; }
     string ProgramFolder { get; }
 
+public interface TombLib.Extensions.IExtensionLog
+    void Error(string text, Exception? exception = null)
+    void Info(string text)
+    void Warning(string text, Exception? exception = null)
+
 public interface TombLib.Extensions.IExtensionMessages
     void Show(string text, MessageKind kind = Information)
 

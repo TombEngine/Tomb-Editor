@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF.Dialogs;
 
@@ -20,6 +21,9 @@ public static class ExtensionSurfacesServiceCollectionExtensions
     {
         services.TryAddSingleton<ExtensionIcons>();
         services.TryAddTransient<ExtensionsViewModel>();
+
+        // The dialogs of a program make the page when the options open: the extensions know the main window, which has the dialogs.
+        services.TryAddSingleton<Func<ExtensionsViewModel>>(static provider => provider.GetRequiredService<ExtensionsViewModel>);
         services.TryAddSingleton<MissingExtensionNotice>();
 
         return services;

@@ -89,6 +89,9 @@ a flyby camera that looks the same way, not those of the orbit camera. A search 
 camera or in a room that is not shown.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
+`IExtensionLog` writes to the log of the program. The column of the logger holds `Extension <id>`, which `ExtensionLogs` sets, so an extension cannot write in the name of another part. A failure that the program notices
+(the start, a notice, a command) goes through `ExtensionLog.Fail` and has the same stamp; the page of the extensions then shows a button to the log beside the extension. More than 200 entries in 10 seconds are left out, and the log
+says how many.
 `ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so
 a program with this call shuts down in `ExtensionStartup` and not by its `ShutdownMode`. Extensions start with the context of the UI thread in all programs, so an `await` in them goes on there. Whoever calls a method of an extension that returns a task on the UI thread does so with `CallWithNormalPriority`; otherwise its awaits come back with the priority of the caller, and the wait at the end does not let them through.
 The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a

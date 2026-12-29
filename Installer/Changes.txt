@@ -63,6 +63,7 @@ Tomb Editor - new features:
  * Added extensions: programs of other authors that add commands to Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu, in the command palette
    and in the list of keyboard shortcuts. They can be put into the toolbar and into the menus of the right mouse button for objects, sectors, rooms and the 3D view.
    Extensions can have options of their own and can work with each other.
+   They can write to the log of the program, where each of their lines has their name. The page of the extensions leads there when one of them failed.
    They can run the commands of the program, some with values, such as the level to open, and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
    They can select sectors, and one half of a split floor or ceiling alone.

@@ -26,8 +26,8 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     private readonly ExtensionLinkTexts _linkTexts;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasFolderError))]
-    private string _folderError = string.Empty;
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    private string _error = string.Empty;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtensionsViewModel"/> class.
@@ -60,8 +60,8 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <summary>Gets the extensions by name.</summary>
     public ObservableCollection<ExtensionItemViewModel> Items { get; } = [];
 
-    /// <summary>Gets a value indicating whether <see cref="FolderError"/> has something to say.</summary>
-    public bool HasFolderError => FolderError.Length > 0;
+    /// <summary>Gets a value indicating whether <see cref="Error"/> has something to say: why the last button of the page did not do its work.</summary>
+    public bool HasError => Error.Length > 0;
 
     /// <summary>Gets a value indicating whether there are no extensions.</summary>
     public bool IsEmpty => Items.Count == 0;
@@ -101,17 +101,28 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <summary>Opens the folder of the extensions, which is made when it is not there.</summary>
     [RelayCommand]
     private void OpenFolder()
+        => Open(_host.Folder, "OpenFolderFailed", () => Directory.CreateDirectory(_host.Folder));
+
+    /// <summary>Opens the log of the program, where each line of an extension has its id.</summary>
+    [RelayCommand]
+    private void OpenLog()
     {
-        FolderError = string.Empty;
+        if (_host.LogFile is { } file)
+            Open(file, "OpenLogFailed");
+    }
+
+    private void Open(string path, string failure, Action? prepare = null)
+    {
+        Error = string.Empty;
 
         try
         {
-            Directory.CreateDirectory(_host.Folder);
-            ShellLauncher.Open(_host.Folder);
+            prepare?.Invoke();
+            ShellLauncher.Open(path);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            FolderError = _text.Format("OpenFolderFailed", exception.Message);
+            Error = _text.Format(failure, exception.Message);
         }
     }
 
@@ -164,7 +175,10 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         RunningExtension? running = _host.Running.FirstOrDefault(candidate => candidate.Folder == extension.Folder);
         ExtensionOptionForm? options = Options.Groups.FirstOrDefault(group => group.Extension == running)?.Form;
 
-        return new ExtensionItemViewModel(extension, _host.IsTurnedOn(extension), FindProblem(extension), running, options, _text);
+        return new ExtensionItemViewModel(extension, _host.IsTurnedOn(extension), FindProblem(extension), running, options, _text)
+        {
+            HasLog = _host.HasFailed(extension) && File.Exists(_host.LogFile)
+        };
     }
 
     // An extension that failed is turned off, and the page keeps the reason until the next start.

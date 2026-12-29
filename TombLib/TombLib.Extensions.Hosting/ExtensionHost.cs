@@ -20,13 +20,17 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="starter">Starts an extension.</param>
 /// <param name="settings">Holds which extensions are turned on.</param>
 /// <param name="logger">Takes what fails.</param>
-public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionStarter starter, IExtensionSettings settings, ILogger<ExtensionHost>? logger = null)
+/// <param name="logs">Takes what fails in one extension, or <see langword="null"/>.</param>
+public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionStarter starter, IExtensionSettings settings, ILogger<ExtensionHost>? logger = null, ExtensionLogs? logs = null)
 {
     private readonly List<RunningExtension> _running = [];
     private readonly List<ExtensionFailure> _failures = [];
 
     /// <summary>Gets the folder that has one folder for each extension. It need not exist.</summary>
     public string Folder => environment.Folder;
+
+    /// <summary>Gets the full path of the log file of the program, or <see langword="null"/> when it has none.</summary>
+    public string? LogFile => environment.LogFile;
 
     /// <summary>Gets the extensions that <see cref="Find"/> found, by name.</summary>
     public IReadOnlyList<FoundExtension> Found { get; private set; } = [];
@@ -97,6 +101,14 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
         => extension.Manifest is { } manifest && settings.TurnedOn.Contains(manifest.Id, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Tells whether an extension has failed in this run of the program, while it started or later.
+    /// </summary>
+    /// <param name="extension">The extension.</param>
+    /// <returns><see langword="true"/> when the log has a failure of it.</returns>
+    public bool HasFailed(FoundExtension extension)
+        => extension.Manifest is { } manifest && logs?.For(manifest.Id).HasFailure == true;
+
+    /// <summary>
     /// Tells whether an extension is there for those that use it.
     /// </summary>
     /// <param name="extension">The extension.</param>
@@ -121,7 +133,7 @@ public sealed class ExtensionHost(ExtensionEnvironment environment, ExtensionSta
         {
             Exception cause = exception is TargetInvocationException { InnerException: { } inner } ? inner : exception;
 
-            logger?.LogError(exception, "The extension {Name} failed while it started.", extension.Name);
+            logs?.For(extension.Manifest!.Id).Fail($"The extension {extension.Name} {extension.Manifest.Version} failed while it started.", cause);
             _failures.Add(new(extension, cause.Message));
         }
     }

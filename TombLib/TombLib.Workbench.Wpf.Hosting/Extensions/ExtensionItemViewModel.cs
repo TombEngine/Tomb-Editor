@@ -94,6 +94,9 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     /// <summary>Gets a value indicating whether <see cref="Problem"/> has something to say: why it does not run, or would not when it is turned on.</summary>
     public bool HasProblem => Problem.Length > 0;
 
+    /// <summary>Gets a value indicating whether the log of the program says more about a failure of it in this run.</summary>
+    public bool HasLog { get; init; }
+
     /// <summary>Gets a value indicating whether <see cref="UsersNote"/> has something to say: which extensions do not start because this one does not.</summary>
     public bool HasUsersNote => UsersNote.Length > 0;
 
