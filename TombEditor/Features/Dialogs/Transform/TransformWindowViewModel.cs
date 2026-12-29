@@ -260,7 +260,12 @@ internal partial class TransformWindowViewModel : DialogViewModel
         if (!HasTransformChangedFromBackup())
             _lightingUpdatePending = false;
         else if (_lightingUpdatePending)
+        {
             _lighting.UpdateRooms(LitRooms.Of(_instance).OfType<Room>());
+
+            // The light that was read after the last number is the old one: a room that was lit kept it until now.
+            _document.AnnounceObjectChange(_instance, ObjectChangeType.Change);
+        }
 
         _lightingUpdatePending = false;
 

@@ -139,6 +139,37 @@ public sealed class TransformWindowViewModelTests
         Assert.IsTrue(workspace.Room.PendingRelight);
     }
 
+    // A level that was just opened is lit. Its rooms keep that light until OK, which is a change to somebody who reads the light.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TheEndOfALitRoom_IsTold(bool ok)
+    {
+        using var services = new DialogServiceScope();
+        using var workspace = Workspace.Create();
+        LightInstance light = AddLight(workspace);
+
+        workspace.Room.Rebuild(relight: true);
+        Assert.IsFalse(workspace.Room.PendingRelight);
+
+        Vector3[] before = [.. workspace.Lighting.GetLight(workspace.Room)];
+        var viewModel = workspace.MakeWindow<TransformWindowViewModel>(light);
+
+        viewModel.TranslationX += 1024;
+
+        long number = workspace.Document.ChangeNumber;
+
+        if (ok)
+            viewModel.ConfirmCommand.Execute(null);
+        else
+            viewModel.CancelCommand.Execute(null);
+
+        viewModel.OnClosed();
+        Assert.AreNotEqual(number, workspace.Document.ChangeNumber);
+        AssertLightIsNew(workspace);
+        Assert.AreEqual(!ok, before.SequenceEqual(workspace.Lighting.GetLight(workspace.Room)));
+    }
+
     [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
