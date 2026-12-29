@@ -44,7 +44,7 @@ public sealed class GizmoPickingTests
         var random = new Random(3);
         (float Pitch, float Yaw)[] views =
         [
-            (1.45f, 0.0f), (0.0f, 0.0f), (0.0f, MathF.PI / 2.0f), (0.15f, 1.35f),
+            (1.45f, 0.0f), (0.0f, 0.0f), (0.0f, MathF.PI / 2.0f), (0.15f, 1.35f), (MathC.DegToRad(1.0f), 0.6f), (MathC.DegToRad(2.0f), 0.6f),
             .. Enumerable.Range(0, 6).Select(_ => ((random.NextSingle() * 2.6f) - 1.3f, random.NextSingle() * MathF.Tau))
         ];
 
@@ -60,7 +60,7 @@ public sealed class GizmoPickingTests
                 {
                     GizmoMode expected = seen[x, y];
 
-                    if (expected == GizmoMode.None || !IsClear(seen, x, y))
+                    if (expected == GizmoMode.None || !IsClear(gizmo, seen, x, y))
                         continue;
 
                     GizmoMode taken = gizmo.PickAt(new Vector2(x + 0.5f, y + 0.5f));
@@ -72,6 +72,60 @@ public sealed class GizmoPickingTests
 
             Assert.IsTrue(compared > 500, $"{compared} pixels");
         }
+    }
+
+    /// <summary>Where nothing is drawn nothing is taken, also in the prolongation of a ring that is nearly a line.</summary>
+    [TestMethod]
+    [DataRow(0.5f, 0.6f, 0.0f, DisplayName = "Half a degree above")]
+    [DataRow(1.0f, 0.6f, 0.0f, DisplayName = "One degree above")]
+    [DataRow(2.0f, 0.6f, 0.0f, DisplayName = "Two degrees above")]
+    [DataRow(34.0f, MathF.PI, 20.0f, DisplayName = "The camera after a reset, 20 units beside the middle")]
+    [DataRow(34.0f, MathF.PI, 100.0f, DisplayName = "The camera after a reset, 100 units beside the middle")]
+    [DataRow(34.0f, 0.6f, 0.0f, DisplayName = "Usual")]
+    public void BesideTheGizmoNothingIsTaken(float pitch, float yaw, float beside)
+    {
+        var gizmo = new ScreenGizmo(MathC.DegToRad(pitch), yaw, beside) { Box = new Vector3(Distance * 0.2f) };
+        GizmoMode[,] seen = gizmo.GetSeen();
+        bool[,] nearRing = Widen(seen, 11);
+        bool[,] nearSolid = Widen(seen, 16);
+
+        for (int y = 0; y < Height; y++)
+        {
+            // Some pixels of each row and of each column, because a wrong strip can be thin.
+            for (int x = y * 3 % 10; x < Width; x += 10)
+            {
+                GizmoMode taken = nearRing[x, y] ? GizmoMode.None : gizmo.PickAt(new Vector2(x + 0.5f, y + 0.5f));
+
+                Assert.IsTrue(taken == GizmoMode.None || (nearSolid[x, y] && !s_rings.Contains(taken)), $"Pixel {x} {y}: {taken} is taken.");
+            }
+        }
+    }
+
+    /// <summary>A flat ring is taken on its line, and not a few pixels above or below it.</summary>
+    [TestMethod]
+    [DataRow(0.5f)]
+    [DataRow(1.0f)]
+    [DataRow(2.0f)]
+    public void AFlatRingIsTakenOnlyOnItsLine(float pitch)
+    {
+        var gizmo = new ScreenGizmo(MathC.DegToRad(pitch), 0.6f);
+        GizmoMode[,] seen = gizmo.GetSeen();
+        int compared = 0;
+
+        for (int x = 0; x < Width; x++)
+        {
+            int[] rows = [.. Enumerable.Range(0, Height).Where(y => seen[x, y] == GizmoMode.RotateY)];
+
+            if (rows.Length == 0)
+                continue;
+
+            Assert.IsTrue(rows.All(y => gizmo.PickAt(new Vector2(x + 0.5f, y + 0.5f)) != GizmoMode.None), $"Column {x}");
+            Assert.AreNotEqual(GizmoMode.RotateY, gizmo.PickAt(new Vector2(x + 0.5f, rows[0] - 3.5f)), $"Above column {x}");
+            Assert.AreNotEqual(GizmoMode.RotateY, gizmo.PickAt(new Vector2(x + 0.5f, rows[^1] + 4.5f)), $"Below column {x}");
+            compared++;
+        }
+
+        Assert.IsTrue(compared > 200, $"{compared} columns");
     }
 
     /// <summary>From the usual views no handle of a volume hides another one so far that it could not be taken, also when a side comes near the tip of an arrow.</summary>
@@ -114,7 +168,34 @@ public sealed class GizmoPickingTests
         Assert.AreEqual(0xFFFFFFFFu, vertices[^1].Color, "The line to the pointer is the last one.");
     }
 
-    private static bool IsClear(GizmoMode[,] seen, int x, int y)
+    // The pixels that have a handle within some pixels to the sides, above or below.
+    private static bool[,] Widen(GizmoMode[,] seen, int margin)
+    {
+        var across = new bool[Width, Height];
+        var result = new bool[Width, Height];
+
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                for (int i = Math.Max(0, x - margin); i <= Math.Min(Width - 1, x + margin) && seen[x, y] != GizmoMode.None; i++)
+                    across[i, y] = true;
+            }
+        }
+
+        for (int y = 0; y < Height; y++)
+        {
+            for (int x = 0; x < Width; x++)
+            {
+                for (int i = Math.Max(0, y - margin); i <= Math.Min(Height - 1, y + margin) && across[x, y]; i++)
+                    result[x, i] = true;
+            }
+        }
+
+        return result;
+    }
+
+    private static bool IsClear(ScreenGizmo gizmo, GizmoMode[,] seen, int x, int y)
     {
         bool isRing = s_rings.Contains(seen[x, y]);
 
@@ -122,8 +203,8 @@ public sealed class GizmoPickingTests
         {
             for (int j = y - Margin; j <= y + Margin; j++)
             {
-                // A ring is only a thin line.
-                if (seen[i, j] != seen[x, y] && !(isRing && (seen[i, j] == GizmoMode.None || s_rings.Contains(seen[i, j]) || IsSquare(seen[i, j]))))
+                // A ring is only a thin line, which can cross a faint square.
+                if (seen[i, j] != seen[x, y] && !(isRing && (seen[i, j] == GizmoMode.None || s_rings.Contains(seen[i, j]) || gizmo.IsFaint(seen[i, j]))))
                     return false;
             }
         }
@@ -136,8 +217,9 @@ public sealed class GizmoPickingTests
     [StructLayout(LayoutKind.Sequential)]
     private readonly record struct Vertex(Vector3 Position, uint Color);
 
-    private sealed class ScreenGizmo(float pitch, float yaw) : BaseGizmo
+    private sealed class ScreenGizmo(float pitch, float yaw, float beside = 0.0f) : BaseGizmo
     {
+        private readonly Vector3 _place = s_middle + (Vector3.UnitX * beside);
         private readonly ArcBallCamera _camera = new(s_middle, pitch, yaw, -1.5f, 1.5f, Distance, -1000000.0f, 1000000.0f, 50.0f * MathF.PI / 180.0f);
 
         public Vector3? Box { get; set; }
@@ -147,7 +229,7 @@ public sealed class GizmoPickingTests
         public Matrix4x4 ViewProjection => _camera.GetViewProjectionMatrix(Width, Height);
 
         protected override GizmoView? View => IsFixed ? null : new GizmoView(ViewProjection, _camera.GetPosition(), new Vector2(Width, Height), 1.0f);
-        protected override Vector3 Position => s_middle;
+        protected override Vector3 Position => _place;
         protected override Vector3 Scale => Vector3.One;
         protected override Vector3? BoxSize => Box;
         protected override Quaternion TargetRotation => Turn;
@@ -184,9 +266,9 @@ public sealed class GizmoPickingTests
         /// <summary>Tells whether a ring is seen from its edge, where a pixel has no clear place on it.</summary>
         public bool IsFromTheEdge(GizmoMode ring)
         {
-            Vector3 toEye = Vector3.Normalize(_camera.GetPosition() - s_middle);
+            Vector3 toEye = Vector3.Normalize(_camera.GetPosition() - _place);
 
-            return Math.Abs(ring switch { GizmoMode.RotateX => toEye.X, GizmoMode.RotateY => toEye.Y, _ => toEye.Z }) < 0.05f;
+            return Math.Abs(ring switch { GizmoMode.RotateX => toEye.X, GizmoMode.RotateY => toEye.Y, _ => toEye.Z }) < 0.005f;
         }
 
         /// <summary>Counts the pixels where the pointer takes a handle.</summary>
@@ -204,13 +286,15 @@ public sealed class GizmoPickingTests
             return count;
         }
 
+        /// <summary>Tells whether a handle is a square on a far side.</summary>
+        public bool IsFaint(GizmoMode handle) => IsSquare(handle) && State.Box is { } box && box.IsFar(handle - GizmoMode.FirstBoxHandle);
+
         /// <summary>Gets the handle that is seen at each pixel: the nearest solid one, below them the rings, and below those the faint squares. The shafts of the arrows are no handles.</summary>
         public GizmoMode[,] GetSeen()
         {
             var seen = new GizmoMode[Width, Height];
             var depth = new float[Width, Height];
             GizmoBox? box = State.Box;
-            bool IsFaint(GizmoMode mode) => box is { } sides && IsSquare(mode) && sides.IsFar(mode - GizmoMode.FirstBoxHandle);
 
             foreach (GizmoMode[] layer in new[] { s_solid.Where(IsFaint).ToArray(), s_rings, s_solid.Where(mode => !IsFaint(mode)).ToArray() })
             {
@@ -235,7 +319,7 @@ public sealed class GizmoPickingTests
 
             ReadOnlySpan<Vertex> vertices = MemoryMarshal.Cast<byte, Vertex>(device.Written("GizmoVertices"));
             bool isRing = s_rings.Contains(handle);
-            Vector3 place = isRing ? s_middle : GetPlace(handle);
+            Vector3 place = isRing ? _place : GetPlace(handle);
 
             // The shaft and the stem reach further away than the handle itself, and the sector of a ring is not solid.
             float reach = IsSquare(handle) ? State.Box!.Value.GetSquare(handle - GizmoMode.FirstBoxHandle).Length() * 1.01f : State.TranslationConeSize * 0.9f;
@@ -288,7 +372,7 @@ public sealed class GizmoPickingTests
             PublicState state = State;
 
             if (IsSquare(handle))
-                return s_middle + state.Box!.Value.GetHandle(handle - GizmoMode.FirstBoxHandle);
+                return _place + state.Box!.Value.GetHandle(handle - GizmoMode.FirstBoxHandle);
 
             Vector3 axis = handle switch
             {
@@ -298,9 +382,9 @@ public sealed class GizmoPickingTests
             };
 
             if (handle is GizmoMode.ScaleX or GizmoMode.ScaleY or GizmoMode.ScaleZ)
-                return s_middle + (axis * state.Size * 0.5f);
+                return _place + (axis * state.Size * 0.5f);
 
-            var arrow = new GizmoArrow(s_middle, axis, state.Size, state.TranslationConeSize);
+            var arrow = new GizmoArrow(_place, axis, state.Size, state.TranslationConeSize);
             return (arrow.BaseCenter + arrow.Apex) * 0.5f;
         }
 

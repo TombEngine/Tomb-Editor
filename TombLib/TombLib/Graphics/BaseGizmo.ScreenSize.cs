@@ -9,6 +9,9 @@ namespace TombLib.Graphics
     // Picking of a gizmo that keeps its size on the screen: what is seen under the pointer is taken, and where no handle is drawn the nearest one that is a little beside it.
     public abstract partial class BaseGizmo
     {
+        // As many as the ring is drawn with.
+        private const int RingLines = 48;
+
         private PickingResultGizmo? PickOnScreen(Ray ray, in GizmoSizes sizes, float arrowSize, in GizmoBox? box)
             => PickOnScreen(ray, sizes, arrowSize, box, asDrawn: true) ?? PickOnScreen(ray, sizes, arrowSize, box, asDrawn: false);
 
@@ -63,22 +66,41 @@ namespace TombLib.Graphics
 
             hit = null;
 
-            if (!TryGetRingAngle(ray, mode, rotation, out float angle, out float radius))
-                return false;
-
-            // How fast the radius grows while the ray moves sideways: a ring that is seen from the side looks much narrower than it is.
-            Vector3 normal = Vector3.TransformNormal(axis, rotation);
-            float slope = Vector3.Dot(ray.Direction, normal);
-            Vector3 onPlane = ray.Position + (ray.Direction * (Vector3.Dot(Position - ray.Position, normal) / slope));
-            Vector3 outward = (onPlane - Position) / radius;
-            float growth = (outward - (normal * (Vector3.Dot(outward, ray.Direction) / slope))).Length();
-
             // Twice as thick as it is drawn, since a thin line is hard to hit.
-            if (Math.Abs(radius - sizes.Size) > sizes.Line * growth)
+            if (GetDistanceToRing(ray, rotation, axis, sizes.Size) > sizes.Line || !TryGetRingAngle(ray, mode, rotation, out float angle, out float radius))
                 return false;
 
             hit = new PickingResultGizmo(mode, angle, radius);
             return true;
+        }
+
+        // Measured across the ray, as the ring is seen: in the plane of a ring that is seen from the side, a pixel is a long way.
+        private float GetDistanceToRing(Ray ray, Matrix4x4 rotation, Vector3 axis, float size)
+        {
+            Vector3 toCenter = Position - ray.Position;
+            Vector3 along = Vector3.Normalize(ray.Direction);
+            Vector3 right = Vector3.TransformNormal(new Vector3(axis.Z, axis.X, axis.Y), rotation) * size;
+            Vector3 up = Vector3.TransformNormal(new Vector3(axis.Y, axis.Z, axis.X), rotation) * size;
+
+            // The ray is a point when one looks along it, and the ring a chain of lines around or beside that point.
+            Vector3 Flatten(Vector3 place) => place - (along * Vector3.Dot(place, along));
+
+            Vector3 from = Flatten(toCenter + right);
+            float nearest = float.PositiveInfinity;
+
+            for (int i = 1; i <= RingLines; i++)
+            {
+                (float sin, float cos) = MathF.SinCos(i * MathF.Tau / RingLines);
+                Vector3 to = Flatten(toCenter + (right * cos) + (up * sin));
+                Vector3 way = to - from;
+                float length = way.LengthSquared();
+                float share = length > 0.0f ? Math.Clamp(-Vector3.Dot(from, way) / length, 0.0f, 1.0f) : 0.0f;
+
+                nearest = Math.Min(nearest, (from + (way * share)).LengthSquared());
+                from = to;
+            }
+
+            return MathF.Sqrt(nearest);
         }
 
         private PickingResultGizmo Take(in HandleHit hit)
