@@ -64,6 +64,22 @@ public readonly record struct WadCopy(WadSlot From, WadSlot? To = null);
 public sealed record SetLighting(WadSlot Slot, WadLighting Lighting) : WadChange;
 
 /// <summary>
+/// Gives a moveable or a static values for its Lua properties, as the window for them does. The objects of a level that have no value of their own follow them.
+/// </summary>
+/// <param name="Slot">The slot of the object.</param>
+/// <param name="Values">
+/// The values by <see cref="LuaPropertyInfo.Name"/>, as Lua writes them, or <see langword="null"/> for the default. A property that is not named stays as it is. The edit is refused for a property that the object
+/// does not have, and for a value that is not exactly one of its type and its range. A calculation is none.
+/// </param>
+/// <example>
+/// Makes an enemy tougher in all levels that use the wad:
+/// <code>
+/// new SetLuaProperties(slot, new Dictionary&lt;string, string?&gt; { ["hitPoints"] = "120", ["bloodColor"] = "TEN.Color(255,0,0)" })
+/// </code>
+/// </example>
+public sealed record SetLuaProperties(WadSlot Slot, IReadOnlyDictionary<string, string?> Values) : WadChange;
+
+/// <summary>
 /// Resizes a moveable with all of its key frames, or a static, as the window for it does. WadTool remembers the original size, so a later resize can start from there without a loss.
 /// </summary>
 /// <param name="Slot">The slot of the object.</param>

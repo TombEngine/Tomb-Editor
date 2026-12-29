@@ -118,6 +118,16 @@ public interface IOpenWads
     Task<IReadOnlyList<WadAnimatedTexture>?> ReadAnimatedTexturesAsync(WadPlace place, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads the Lua properties that a moveable or a static can have, with the values of the wad. <see cref="SetLuaProperties"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The properties, which are none for most engines, or <see langword="null"/> when no wad is open there, or it does not have the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<WadLuaProperty>?> ReadLuaPropertiesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Looks for what the game does not take as it is: links to animations that are missing, wrong frames, meshes without the data of their lighting, textures and sprites that are too large,
     /// slots that the engine does not have, and more.
     /// </summary>

@@ -161,6 +161,15 @@ public sealed class OpenWads : IOpenWads, IDisposable
     }
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<WadLuaProperty>?> ReadLuaPropertiesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        return _dispatcher.RunOnUiThreadAsync(
+            () => _workspace.Get(area)?.Wad is { } wad && Find(wad, slot) is { } wadObject ? WadLuaProperties.Read(wadObject, wad.GameVersion) : null, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<ObjectProblem>?> FindProblemsAsync(WadPlace place, IEnumerable<WadSlot>? slots = null, CancellationToken cancellationToken = default)
     {
         WadArea area = WadPlaces.GetArea(place);

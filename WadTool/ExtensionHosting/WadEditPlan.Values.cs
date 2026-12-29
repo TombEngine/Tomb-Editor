@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
+using TombLib.LuaProperties;
 using TombLib.Wad;
 using WadTool.Extensions;
 using WadTool.Operations;
@@ -109,6 +110,47 @@ internal sealed partial class WadEditPlan
             WadAnimationEdits.Delete(edited.Animations, change.Deleted);
 
         Place(edited);
+    }
+
+    private void Change(int index, SetLuaProperties change)
+    {
+        IWadObjectId id = WadSlots.GetId(change.Slot);
+
+        // The edit can make the object too.
+        if (_wad.Contains(id) || !(_done.Contains((typeof(SetMoveable), id)) || _done.Contains((typeof(SetStatic), id))))
+        {
+            Require(index, id);
+            id = RequireOnce<SetLuaProperties>(index, id);
+        }
+        else if (!_done.Add((typeof(SetLuaProperties), id)))
+            throw Refuse(index, "NamedTwice", id);
+
+        IWadObject edited = _next.TryGet(id) switch
+        {
+            WadMoveable moveable => WadObjectEdits.CopyMoveable(moveable),
+            WadStatic wadStatic => WadObjectEdits.CopyStatic(wadStatic),
+            _ => throw Refuse(index, "OtherKind", id)
+        };
+
+        IReadOnlyList<LuaPropertyDefinition> definitions = WadLuaProperties.GetDefinitions(edited, _wad.GameVersion);
+        LuaPropertyContainer values = WadLuaProperties.GetValues(edited)!;
+        bool isChange = false;
+
+        foreach ((string name, string? value) in change.Values)
+        {
+            LuaPropertyDefinition definition = definitions.FirstOrDefault(known => known.InternalName == name) ?? throw Refuse(index, "NoLuaProperty", name);
+            string defaultValue = definition.GetEffectiveDefault(null);
+            string written = value is null
+                ? defaultValue
+                : LuaValueCheck.Normalize(definition, value) ?? throw new WadEditRefusedException(index, _text.Format("~WadToolCommands.ExtensionEditUnfitValue", name, value));
+            string? before = values.GetValue(name);
+
+            values.SetUnlessDefault(name, written, defaultValue);
+            isChange |= values.GetValue(name) != before;
+        }
+
+        if (isChange)
+            WadObjectEdits.Replace(_next, edited);
     }
 
     private void Resize(int index, ResizeObject change)

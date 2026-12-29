@@ -83,6 +83,7 @@
   "ExtensionEditOtherEngine": "The mesh was read for a wad of another engine. Read it again.",
   "ExtensionEditUnfitValue": "The wad cannot have this value: {0} = {1}.",
   "ExtensionEditNotInEngine": "The engine of the wad does not have this: {0}.",
+  "ExtensionEditNoLuaProperty": "The object has no Lua property {0}.",
   "ExtensionEditNoAnimation": "The moveable has no animation {0}.",
   "ExtensionEditAnimationTwice": "The edit changes or deletes the animation {0} twice.",
   "ExtensionEditUnbalanced": "The mesh tree of {0} is unbalanced: {1}.",

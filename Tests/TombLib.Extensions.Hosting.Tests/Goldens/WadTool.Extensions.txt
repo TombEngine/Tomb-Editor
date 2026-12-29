@@ -79,6 +79,7 @@ public interface WadTool.Extensions.IOpenWads
     Task<IReadOnlyList<WadAnimatedTexture>?> ReadAnimatedTexturesAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<MoveableAnimation>?> ReadAnimationsAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<WadLuaProperty>?> ReadLuaPropertiesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<SkeletonBone>?> ReadSkeletonAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<SpriteImage>?> ReadSpritesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
@@ -264,6 +265,11 @@ public sealed record WadTool.Extensions.SetLighting : WadChange
     public WadLighting Lighting { get; init; }
     public WadSlot Slot { get; init; }
 
+public sealed record WadTool.Extensions.SetLuaProperties : WadChange
+    public SetLuaProperties(WadSlot Slot, IReadOnlyDictionary<string, string?> Values)
+    public WadSlot Slot { get; init; }
+    public IReadOnlyDictionary<string, string?> Values { get; init; }
+
 public sealed record WadTool.Extensions.SetMoveable : WadChange
     public SetMoveable(WadSlot Slot)
     public IReadOnlyList<SkeletonBone>? Bones { get; init; }
@@ -413,6 +419,11 @@ public sealed record WadTool.Extensions.WadFileOutcome : Outcome
 public enum WadTool.Extensions.WadLighting : int
     Normals = 0
     VertexColors = 1
+
+public sealed record WadTool.Extensions.WadLuaProperty
+    public WadLuaProperty(LuaPropertyInfo Property, string? Value)
+    public LuaPropertyInfo Property { get; init; }
+    public string? Value { get; init; }
 
 public static class WadTool.Extensions.WadMenus
     public static ContextMenuPlace DestinationMoveable { get; }
