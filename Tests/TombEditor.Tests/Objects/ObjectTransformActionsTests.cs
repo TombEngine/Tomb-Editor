@@ -68,13 +68,20 @@ public sealed class ObjectTransformActionsTests
             }, s => s.Workspace.Get<ObjectTransforms>().ScaleTo((IScaleable)Placed(s), scale, quantization));
         }
 
-        foreach ((Vector3 size, double quantization) in new[] { (new Vector3(1000.0f, 1300.0f, 700.0f), 512.0), (new Vector3(1000.4f, 0.0f, -700.0f), 0.0), (new Vector3(100.0f, 200.0f, 300.0f), 128.0) })
+        foreach ((int side, float distance, float step, bool bothSides) in new[]
         {
-            log.Write($"size {size} in steps of {quantization}", static s =>
+            (0, 1300.0f, 512.0f, false), (3, 300.0f, 128.0f, false), (4, -300.4f, 1.0f, false), (5, 600.0f, 512.0f, true)
+        })
+        {
+            log.Write($"resize side {side} by {distance} in steps of {step}{(bothSides ? ", both sides" : "")}", static s =>
             {
                 Place(s, new BoxVolumeInstance());
                 s.Workspace.Selection.SelectObject(s.Camera);
-            }, s => s.Workspace.Get<ObjectTransforms>().ResizeTo((ISizeable)Placed(s), size, quantization));
+            }, s =>
+            {
+                var box = (BoxVolumeInstance)Placed(s);
+                s.Workspace.Get<ObjectTransforms>().Resize(box, (box.Size, box.Position), side, distance, step, bothSides);
+            });
         }
 
         log.Verify();

@@ -185,7 +185,7 @@ namespace TombEditor.Controls.Panel3D
             return instance switch
             {
                 GhostBlockInstance => ShowGhostBlocks,
-                VolumeInstance => ShowVolumes,
+                VolumeInstance => DrawsVolumes,
                 MoveableInstance moveable => ShowMoveables && (ShowOtherObjects || settings.WadTryGetMoveable(moveable.WadObjectId) is not null),
                 StaticInstance stat => ShowStatics && (ShowOtherObjects || settings.WadTryGetStatic(stat.WadObjectId) is not null),
                 ImportedGeometryInstance geometry => ShowImportedGeometry &&
