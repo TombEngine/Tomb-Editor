@@ -5,6 +5,7 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Types;
 using TombLib.Wad;
 using WadTool.Extensions;
@@ -61,6 +62,21 @@ internal static class WadObjectReader
         BlendFrames = animation.BlendFrameCount,
         Blending = Read(animation.BlendCurve),
         RootMotion = (RootMotion)animation.RootMotion.Flags
+    };
+
+    /// <summary>Reads a problem of an object.</summary>
+    /// <param name="problem">The problem.</param>
+    /// <returns>The copy.</returns>
+    public static ObjectProblem Read(WadProblem problem) => new(WadSlots.GetSlot(problem.Object), problem.Kind.ToString(), problem.Message)
+    {
+        IsError = problem.Severity is WadProblemSeverity.Error,
+        Animation = problem.Animation,
+        StateChange = problem.StateChange,
+        Command = problem.Command,
+        Bone = problem.Bone,
+        Sprite = problem.Sprite,
+        KeyFrames = problem.KeyFrames,
+        Faces = problem.Faces
     };
 
     /// <summary>Reads the state changes of an animation, one for each place where one can happen.</summary>

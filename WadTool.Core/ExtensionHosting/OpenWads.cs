@@ -11,6 +11,7 @@ using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.Threading;
@@ -157,6 +158,16 @@ public sealed class OpenWads : IOpenWads, IDisposable
         return await _dispatcher.RunOnUiThreadAsync(() => _workspace.Get(area)?.Wad.AnimatedTextureSets.ConvertAll(static set => set.Clone()), cancellationToken).ConfigureAwait(false) is { } sets
             ? await Task.Run(() => WadObjectReader.Read(sets), cancellationToken).ConfigureAwait(false)
             : null;
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ObjectProblem>?> FindProblemsAsync(WadPlace place, IEnumerable<WadSlot>? slots = null, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+        IWadObjectId[]? ids = slots is null ? null : [.. slots.Where(static slot => Enum.IsDefined(slot.Kind)).Select(WadSlots.GetId)];
+
+        return _dispatcher.RunOnUiThreadAsync<IReadOnlyList<ObjectProblem>?>(
+            () => _workspace.Get(area) is { } session ? [.. WadValidator.Validate(session.Wad, ids).Select(WadObjectReader.Read)] : null, cancellationToken);
     }
 
     /// <summary>

@@ -116,6 +116,17 @@ public interface IOpenWads
     /// <returns>The animated textures in their order, or <see langword="null"/> when no wad is open there.</returns>
     /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
     Task<IReadOnlyList<WadAnimatedTexture>?> ReadAnimatedTexturesAsync(WadPlace place, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Looks for what the game does not take as it is: links to animations that are missing, wrong frames, meshes without the data of their lighting, textures and sprites that are too large,
+    /// slots that the engine does not have, and more.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slots">The objects to look at, or <see langword="null"/> for all. One that the wad does not have is left out.</param>
+    /// <param name="cancellationToken">Cancels a search that waits for the UI thread.</param>
+    /// <returns>The problems in the order of the objects, which is empty when all is well, or <see langword="null"/> when no wad is open there.</returns>
+    /// <exception cref="OperationCanceledException">The search was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<ObjectProblem>?> FindProblemsAsync(WadPlace place, IEnumerable<WadSlot>? slots = null, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

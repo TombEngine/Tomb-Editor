@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using TestSupport;
 using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
@@ -165,6 +166,37 @@ public sealed class OpenWadsTests
 
         dispatcher.RunPosted();
         Assert.AreEqual("Opened destination, Changed destination", string.Join(", ", heard));
+    }
+
+    [TestMethod]
+    public async Task TheProblemsOfTheObjects_AreTold()
+    {
+        CatalogSetup.EnsureLoaded();
+
+        using ServiceProvider services = CoreServices.Create();
+        using OpenWads wads = Create(services, dispatcher: null);
+
+        Assert.IsNull(await wads.FindProblemsAsync(WadPlace.Destination));
+
+        Wad2 wad = CreateWad();
+        WadAnimation animation = wad.Moveables[WadMoveableId.Lara].Animations[0];
+
+        animation.KeyFrames.Add(new WadKeyFrame());
+        animation.NextAnimation = 9;
+        animation.StateChanges.Add(new WadStateChange { StateId = 1 });
+        animation.StateChanges.Add(new WadStateChange { StateId = 2, Dispatches = { new WadAnimDispatch(0, 0, 0, 0), new WadAnimDispatch(0, 0, 4, 0) } });
+        services.GetRequiredService<IWadWorkspace>().Open(WadArea.Destination, wad);
+
+        IReadOnlyList<ObjectProblem> problems = (await wads.FindProblemsAsync(WadPlace.Destination))!;
+        ObjectProblem change = problems.Single(static problem => problem.Kind == "StateChangeNextAnimationMissing");
+        ObjectProblem frames = problems.Single(static problem => problem.Kind == "KeyFrameBoneCount");
+        IReadOnlyList<MoveableAnimation> animations = (await wads.ReadAnimationsAsync(WadPlace.Destination, change.Slot))!;
+
+        Assert.AreEqual((new WadSlot(WadObjectKind.Moveable, 0), true, 0), (change.Slot, change.IsError, change.Animation));
+        Assert.AreEqual(4, animations[0].StateChanges[change.StateChange!.Value].NextAnimation, "The number is the one of the list that is read.");
+        CollectionAssert.AreEqual(new[] { 0 }, frames.KeyFrames.ToArray());
+        Assert.IsTrue(problems.Any(static problem => problem.Kind == "NextAnimationMissing"));
+        Assert.AreEqual(0, (await wads.FindProblemsAsync(WadPlace.Destination, [new WadSlot(WadObjectKind.SpriteSequence, 463), new WadSlot(WadObjectKind.Static, 99)]))!.Count);
     }
 
     private static OpenWads Create(IServiceProvider services, IUiDispatcher? dispatcher)

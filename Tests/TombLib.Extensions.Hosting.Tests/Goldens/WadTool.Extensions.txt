@@ -71,6 +71,7 @@ public sealed record WadTool.Extensions.FreeHandsCommand : AnimationCommand
 public interface WadTool.Extensions.IOpenWads
     event Func<WadNotice, Task> Changed
     event Func<WadNotice, Task> Closed
+    Task<IReadOnlyList<ObjectProblem>?> FindProblemsAsync(WadPlace place, IEnumerable<WadSlot>? slots = null, CancellationToken cancellationToken = default(CancellationToken))
     string? GetFileName(WadPlace place)
     long GetRevision(WadPlace place)
     bool IsOpen(WadPlace place)
@@ -181,6 +182,20 @@ public sealed record WadTool.Extensions.MoveableFrame
     public WadBox CollisionBox { get; init; }
     public Vector3 Position { get; init; }
     public IReadOnlyList<Vector3> Rotations { get; init; }
+
+public sealed record WadTool.Extensions.ObjectProblem
+    public ObjectProblem(WadSlot Slot, string Kind, string Message)
+    public int? Animation { get; init; }
+    public int? Bone { get; init; }
+    public int? Command { get; init; }
+    public IReadOnlyList<int> Faces { get; init; }
+    public bool IsError { get; init; }
+    public IReadOnlyList<int> KeyFrames { get; init; }
+    public string Kind { get; init; }
+    public string Message { get; init; }
+    public WadSlot Slot { get; init; }
+    public int? Sprite { get; init; }
+    public int? StateChange { get; init; }
 
 public sealed record WadTool.Extensions.OpenWad
     public OpenWad()
