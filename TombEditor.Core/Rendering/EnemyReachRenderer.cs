@@ -110,6 +110,13 @@ internal sealed class EnemyReachRenderer : IDisposable
         }
     }
 
+    /// <summary>Lets go of the floor and its level. The next frame takes the floor of its picture again.</summary>
+    public void Forget()
+    {
+        DropVertices();
+        _floor = EnemyReachFloor.Empty;
+    }
+
     public void Dispose()
     {
         DropVertices();

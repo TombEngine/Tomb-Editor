@@ -966,6 +966,7 @@ public sealed class LevelRenderer : IDisposable
         _selectionMaskRegion = null;
         _selectionMaskRoom = null;
         _objects?.InvalidateAll();
+        _enemyReach?.Forget();
     }
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)
