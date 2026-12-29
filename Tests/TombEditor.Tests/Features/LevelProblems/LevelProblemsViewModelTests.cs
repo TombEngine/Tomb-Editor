@@ -15,6 +15,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.Utils;
+using TombLib.Wad;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -299,6 +300,40 @@ public class LevelProblemsViewModelTests
 
         void AssertExpanded(params bool[] expected)
             => CollectionAssert.AreEqual(expected, panel.Rows.Where(static row => !row.IsPlace).Select(static row => row.IsExpanded).ToArray());
+    });
+
+    [TestMethod]
+    public void OfTwoProblemsOfOneKindInARoom_OnlyTheExpandedOneStaysSo() => WithWorkspace(static workspace =>
+    {
+        foreach (uint id in new uint[] { 100, 100, 101, 101 })
+            workspace.Room.AddObject(workspace.Level, new MoveableInstance { WadObjectId = new WadMoveableId(id), Position = new(1536, 0, 1536) });
+
+        var panel = workspace.MakePanel<LevelProblemsViewModel>();
+        workspace.Get<ILevelProblemList>().Check();
+
+        panel.ToggleExpansionCommand.Execute(Kinds()[0]);
+        AssertExpanded(true, false);
+
+        workspace.Get<ILevelProblemList>().Check();
+        AssertExpanded(true, false);
+
+        // The first object of the kind is only its example.
+        workspace.Room.RemoveObject(workspace.Level, workspace.Room.Objects.OfType<MoveableInstance>().First(static moveable => moveable.WadObjectId.TypeId == 100));
+        workspace.Room.AddObject(workspace.Level, new MoveableInstance { WadObjectId = new WadMoveableId(100), Position = new(2560, 0, 1536) });
+        workspace.Get<ILevelProblemList>().Check();
+        AssertExpanded(true, false);
+
+        panel.ToggleExpansionCommand.Execute(Kinds()[1]);
+        panel.ToggleExpansionCommand.Execute(Kinds()[0]);
+        panel.ShowInformation = false;
+        AssertExpanded(false, true);
+        panel.Cleanup();
+
+        LevelProblemRow[] Kinds()
+            => [.. panel.Rows.Where(static row => !row.IsPlace && row.Finding?.Check == MissingObjectCheck.CheckId).OrderBy(static row => ((MoveableInstance)row.Finding!.Object!).WadObjectId.TypeId)];
+
+        void AssertExpanded(params bool[] expected)
+            => CollectionAssert.AreEqual(expected, Kinds().Select(static row => row.IsExpanded).ToArray());
     });
 
     [TestMethod]
