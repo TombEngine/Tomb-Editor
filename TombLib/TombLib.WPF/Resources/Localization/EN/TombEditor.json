@@ -1504,7 +1504,7 @@
         "AnimcommandExportTitle": "Export as SetPosition animcommand",
         "AnimcommandExportLabel": "Put these values into X, Y and Z fields in WadTool:",
         "ImportTriggerTitle": "Import trigger from script",
-        "ImportTriggerLabel": "Enter a script command:",
+        "ImportTriggerLabel": "Enter the script command of one trigger:",
         "ImportTriggerInvalidMessage": "Script entry is invalid. Trigger can't be imported."
     },
 
