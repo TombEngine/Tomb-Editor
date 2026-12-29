@@ -112,6 +112,8 @@ public unsafe sealed partial class GLDevice
             PolygonMode   = desc.Rasterizer.FillMode == Rhi.FillMode.Wireframe
                             ? PolygonMode.Line : PolygonMode.Fill,
             ScissorEnable = desc.Rasterizer.ScissorEnable,
+            DepthBias     = desc.Rasterizer.DepthBias,
+            SlopeScaledDepthBias = desc.Rasterizer.SlopeScaledDepthBias,
             SamplerLocations = samplerLocations,
             VertexStrides = desc.VertexBufferLayouts.Select(layout => layout.StrideBytes).ToArray(),
         };

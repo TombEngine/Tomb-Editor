@@ -4,6 +4,8 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using TestSupport;
 using TombEditor.Composition;
 using TombEditor.Features.DockableViews.ContentBrowser;
@@ -18,6 +20,8 @@ using TombEditor.Features.DockableViews.RoomsPanel;
 using TombEditor.Features.DockableViews.SectorOptionsPanel;
 using TombEditor.Features.DockableViews.TexturePanel;
 using TombEditor.Features.DockableViews.TriggerList;
+using TombEditor.Features.LevelProblems;
+using TombEditor.LevelProblems;
 using TombEditor.Navigation;
 using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
@@ -117,6 +121,7 @@ public sealed class DockPanelsTests
     [DataRow("palette")]
     [DataRow("texturePanel")]
     [DataRow("itemProperties")]
+    [DataRow("levelProblems")]
     public void NoPanelKeepsAClosedLevelAlive(string panel) => StaUiThread.Run(() =>
     {
         DarkUiTestApplication.Install(Application.Current);
@@ -166,6 +171,23 @@ public sealed class DockPanelsTests
             properties.propertyGrid.ViewModel!.Properties.Single().IntValue = 7;
         }
 
+        if (view is LevelProblemsView problems)
+        {
+            workspace.Get<ILevelProblemList>().Check();
+            SurfaceRig.Pump();
+
+            var panel = (LevelProblemsViewModel)problems.DataContext;
+            panel.SelectedRow = panel.Rows.First(static row => row.Finding?.Room is not null);
+            Click(problems.ProblemsGrid, panel.SelectedRow);
+            panel.GoToCommand.Execute(null);
+
+            // A place of a problem is a row that the grid can keep as well.
+            LevelProblemRow several = panel.Rows.First(static row => row.HasPlaces);
+            panel.ToggleExpansionCommand.Execute(several);
+            panel.SelectedRow = several.Places[0];
+            Click(problems.ProblemsGrid, panel.SelectedRow);
+        }
+
         foreach (ObjectInstance instance in new ObjectInstance[] { handles.Door, handles.Light, handles.SwitchTrigger, handles.WallPortal })
         {
             workspace.Selection.SelectObject(instance);
@@ -177,6 +199,21 @@ public sealed class DockPanelsTests
         SurfaceRig.Pump();
 
         return new WeakReference(workspace.Level);
+    }
+
+    // The grid keeps the cell that was clicked last.
+    private static void Click(DataGrid grid, object row)
+    {
+        grid.ScrollIntoView(row);
+        SurfaceRig.Pump();
+
+        FrameworkElement cell = grid.Columns[1].GetCellContent(row)!;
+
+        cell.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = Mouse.MouseDownEvent, Source = cell });
+        _ = Mouse.Capture(null);
+        SurfaceRig.Pump();
+
+        Assert.AreSame(row, grid.CurrentCell.Item);
     }
 
     // The controls of the panel show other objects then, and let go of the ones before.
@@ -209,6 +246,7 @@ public sealed class DockPanelsTests
             "palette" => Attach(new PaletteView(), panels.Attach),
             "texturePanel" => Attach(new TexturePanelView(), panels.Attach),
             "itemProperties" => Attach(new ItemPropertiesView(), panels.Attach),
+            "levelProblems" => Attach(new LevelProblemsView(), panels.Attach),
             _ => throw new ArgumentOutOfRangeException(nameof(panel), panel, "No such panel.")
         };
 
@@ -402,6 +440,20 @@ public sealed class DockPanelsTests
             return workspace.Level.Settings.Favorites.Contains(item.FavoriteKey);
         });
 
+        Check("level problems", () =>
+        {
+            var panel = (LevelProblemsViewModel)window.levelProblemsView.DataContext;
+            bool isEmpty = panel.Rows.Count == 0;
+            workspace.Get<ILevelProblemList>().Check();
+            SurfaceRig.Pump();
+            panel.SelectedRow = panel.Rows.First(row => row.Finding?.Room is { } room && room != workspace.Room);
+            panel.GoToCommand.Execute(null);
+            bool isThere = workspace.Room == panel.SelectedRow!.Finding?.Room;
+            workspace.Get<RoomNavigation>().SelectRoom(handles.Hall);
+
+            return isEmpty && isThere;
+        });
+
         return faults;
 
         void Check(string name, Func<bool> work)
@@ -431,7 +483,7 @@ public sealed class DockPanelsTests
     private static FrameworkElement[] Views(MainWindow window) =>
     [
         window.sectorOptionsView, window.roomsView, window.roomOptionsView, window.itemBrowserView, window.importedGeometryBrowserView, window.triggerListView, window.objectListView,
-        window.lightingView, window.contentBrowserView, window.paletteView, window.texturePanelView, window.itemPropertiesView
+        window.lightingView, window.contentBrowserView, window.paletteView, window.texturePanelView, window.itemPropertiesView, window.levelProblemsView
     ];
 
     private static object Model(FrameworkElement view)

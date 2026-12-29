@@ -18,7 +18,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// that she does not get are listed by the playability query of the editor, not here.
 /// </para>
 /// <para>
-/// Lara's moves follow the movement setting of the level and leave monkey swings, ropes, poles, pushable blocks and flip maps out, so a finding can be wrong where the way depends on
+/// Lara's moves follow the reachability limits of the level and leave monkey swings, ropes, poles, pushable blocks and flip maps out, so a finding can be wrong where the way depends on
 /// them. Without a placed Lara the check finds nothing; <see cref="LaraCheck"/> reports that. A door, hole or item that no loaded wad has is the finding of
 /// <see cref="MissingObjectCheck"/>.
 /// </para>
@@ -36,11 +36,11 @@ public sealed class PlayabilityCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Playability: from Lara's start, by her moves (walking, climbing, jumping, swimming, by the movement setting of the level), whether every door that a trigger opens and every "
-            + "key hole and puzzle hole has its switch, trigger, key or puzzle item within her reach before it, whether she reaches a trigger that finishes the level, and whether she gets every key, "
-            + "puzzle item and secret and gets into every room that portals join to hers. A door that no trigger names but the level script or an event set does counts as open. "
-            + "Monkey swings, ropes, poles, pushable blocks and flip maps are not followed. Without a placed Lara it finds nothing.";
+    public FindingText Name { get; } = new FindingFormat("Playability.Name", "Playability");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("Playability.Description",
+        "Looks for what keeps Lara from playing the level to its end: doors and holes whose switch, trigger, key or puzzle item she does not reach, and keys, puzzle items, secrets and rooms that she does not get to. Monkey swings, ropes, poles, pushable blocks and flip maps are not followed.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -90,9 +90,7 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         if (report.Exhausted)
         {
-            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, null, null,
-                $"The check stopped after {report.Reached.Count} places, so it did not follow the whole level and did not judge what Lara reaches beyond them.",
-                null);
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, null, null, PlayabilityText.StoppedAfter(report.Reached.Count).Message, null);
 
             yield break;
         }

@@ -108,6 +108,35 @@ public class ProblemsAndOutputTests
 	});
 
 	[TestMethod]
+	public void ARowThatIsOpenedWhileAnotherOneStillOpens_IsOpenedToo() => WpfTestHost.RunAsync(async () =>
+	{
+		var navigation = new RecordingNavigation { Gate = new TaskCompletionSource<bool>() };
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => services.AddScoped<INavigationService>(_ => navigation));
+
+		var problems = studio.Services.GetRequiredService<ProblemsService>();
+		var viewModel = studio.Services.GetRequiredService<ProblemsViewModel>();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+
+		problems.SetProblems("Build",
+		[
+			new ScriptProblem(script, new(new(1, 0), new(1, 4)), DiagnosticSeverity.Error, "first", "Build"),
+			new ScriptProblem(script, new(new(2, 0), new(2, 4)), DiagnosticSeverity.Error, "second", "Build")
+		]);
+		await WpfTestHost.WaitUntilAsync(() => viewModel.Rows.Count == 2, "the rows are there");
+
+		foreach (ProblemRow row in viewModel.Rows.OrderBy(static row => row.Row))
+		{
+			Assert.IsTrue(viewModel.OpenCommand.CanExecute(row), "A list asks this before it opens the row.");
+			viewModel.OpenCommand.Execute(row);
+		}
+
+		CollectionAssert.AreEqual(new[] { 1, 2 }, navigation.Targets.Select(static target => target.Range!.Value.Start.Line).ToArray());
+
+		navigation.Gate.SetResult(true);
+	});
+
+	[TestMethod]
 	public void TheOutput_KeepsTheLines_FindsTheFileLinks_AndIsCapped() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StudioHarness.StartAsync();
@@ -157,11 +186,16 @@ public class ProblemsAndOutputTests
 	{
 		public List<NavigationTarget> Targets { get; } = [];
 
+		/// <summary>
+		/// Gets what a jump waits for; <see langword="null"/> does not wait.
+		/// </summary>
+		public TaskCompletionSource<bool>? Gate { get; init; }
+
 		public Task<bool> GoToAsync(NavigationTarget target, NavigationOptions? options = null, CancellationToken cancellationToken = default)
 		{
 			Targets.Add(target);
 
-			return Task.FromResult(true);
+			return Gate?.Task ?? Task.FromResult(true);
 		}
 	}
 }

@@ -153,6 +153,8 @@ SurfaceHalf HalfOf(SectorFace face);                   // Floor/Floor_Triangle2 
 ### TR1/TR2 (original): not supported
 
 - No triangle entries exist. `Sectors.HasTriangles` of their specs is false, so the compiler writes one quad tilt per surface (FloorData.cs:1038-1060). Today's diagonal steps are already approximated this way.
+- The slope comes from the corners XnZn, XnZp and XpZn, and the height is that of the highest corner (of a ceiling, the lowest), so a surface that is no single plane collides at other heights. A flat diagonal step collides at the main half, at the step half or at neither, by the direction of its diagonal. The level check for bent floors and ceilings names such surfaces.
+- Beside a diagonal wall the slope and the height are always those of the open half (`SectorShapeRules.OneSlope`). The solid half has no place in the floor data, so Lara can walk into it; the status bar, the level check for diagonal steps and walls and the report of the build say so. The version 2.0.2 could write the height or the slope of the solid half.
 - Behaviour: compile the tilt and warn once per affected sector, like today. The geometry still renders.
 
 **Editor policy for all engines:** do not refuse the edit (it can be undone). Show a warning when the target engine cannot represent the shape (status message, and the compiler warning). The owner prefers warnings over blocking.

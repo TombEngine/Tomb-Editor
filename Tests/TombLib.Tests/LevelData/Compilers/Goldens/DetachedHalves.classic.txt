@@ -1,5 +1,5 @@
 == TR1 ==
-warnings: 27
+warnings: 28
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -26,6 +26,7 @@ warnings: 27
   Diagonal floor step in room 'Halves' at <8, 4> has a step half with heights of its own. The game writes one slope for the whole floor, so the collision of both halves is approximated.
   Diagonal ceiling step in room 'Halves' at <8, 4> has a step half with heights of its own. The game writes one slope for the whole ceiling, so the collision of both halves is approximated.
   Diagonal floor step in room 'Halves' at <8, 10> has a step half with heights of its own. The game writes one slope for the whole floor, so the collision of both halves is approximated.
+  TR1 does not support diagonal walls: it has one floor and one ceiling for a whole sector, so Lara can walk into the wall. Diagonal walls in the level: 6, the first in room 'Halves' at <2, 6>.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
 rooms: 3
   0 Halves:
@@ -126,7 +127,7 @@ samples:
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
 
 == TR2 ==
-warnings: 26
+warnings: 27
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -153,6 +154,7 @@ warnings: 26
   Diagonal floor step in room 'Halves' at <8, 4> has a step half with heights of its own. The game writes one slope for the whole floor, so the collision of both halves is approximated.
   Diagonal ceiling step in room 'Halves' at <8, 4> has a step half with heights of its own. The game writes one slope for the whole ceiling, so the collision of both halves is approximated.
   Diagonal floor step in room 'Halves' at <8, 10> has a step half with heights of its own. The game writes one slope for the whole floor, so the collision of both halves is approximated.
+  TR2 does not support diagonal walls: it has one floor and one ceiling for a whole sector, so Lara can walk into the wall. Diagonal walls in the level: 6, the first in room 'Halves' at <2, 6>.
 rooms: 3
   0 Halves:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}

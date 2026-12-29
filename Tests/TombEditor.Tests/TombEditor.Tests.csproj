@@ -28,6 +28,8 @@
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />
     <Compile Include="../Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
+    <Compile Include="../Shared/DialogAnswer.cs" Link="Shared/DialogAnswer.cs" />
+    <Compile Include="../Shared/InputBoxAnswer.cs" Link="Shared/InputBoxAnswer.cs" />
     <Compile Include="../Shared/DropDownSearch.cs" Link="Shared/DropDownSearch.cs" />
     <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
     <Compile Include="../Shared/RoomFaceReading.cs" Link="Shared/RoomFaceReading.cs" />

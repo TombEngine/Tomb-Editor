@@ -305,7 +305,7 @@ public partial class EngineTriggerGoldenTests
             foreach ((Action<TriggerInstance> change, Action<TriggerInstance> restore) in changes)
             {
                 change(second);
-                findings.AddRange(new TriggerCheck().Run(level.Level).Select(static finding => finding.Message));
+                findings.AddRange(new TriggerCheck().Run(level.Level).Select(static finding => finding.Message.ToString()));
                 restore(second);
             }
 
@@ -313,7 +313,7 @@ public partial class EngineTriggerGoldenTests
             if (second.Timer is TriggerParameterUshort timer)
             {
                 second.Timer = new TriggerParameterUshort((ushort)(timer.Key + 1));
-                findings.AddRange(new TriggerCheck().Run(level.Level).Select(static finding => finding.Message));
+                findings.AddRange(new TriggerCheck().Run(level.Level).Select(static finding => finding.Message.ToString()));
                 second.Timer = timer;
             }
         }

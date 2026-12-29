@@ -580,4 +580,41 @@ public class InputBoxWindowViewModelTests
     }
 
     #endregion Service Integration Tests
+
+    #region Length
+
+    [TestMethod]
+    public void TheLengthIsShownNearTheLimit()
+    {
+        InputBoxWindowViewModel viewModel = CreateLimited(string.Empty);
+
+        Assert.AreEqual(string.Empty, viewModel.LengthText);
+
+        viewModel.Value = new string('x', 180);
+        Assert.AreEqual("180 / 200", viewModel.LengthText);
+
+        viewModel.Value = new string('x', 179);
+        Assert.AreEqual(string.Empty, viewModel.LengthText);
+    }
+
+    [TestMethod]
+    public void ALongerInitialValueCanBeKeptOrShortened_ButNotReplacedByAnotherLongOne()
+    {
+        string note = new('x', 230);
+        InputBoxWindowViewModel viewModel = CreateLimited(note);
+
+        Assert.IsTrue(viewModel.ConfirmCommand.CanExecute(null));
+        Assert.AreEqual("230 / 200", viewModel.LengthText);
+
+        viewModel.Value = note[..220];
+        Assert.IsFalse(viewModel.ConfirmCommand.CanExecute(null));
+
+        viewModel.Value = note[..200];
+        Assert.IsTrue(viewModel.ConfirmCommand.CanExecute(null));
+    }
+
+    private InputBoxWindowViewModel CreateLimited(string initialValue)
+        => new("Title", "Label", initialValue, null, _mockMessageService.Object, _mockLocalizationService.Object, allowEmpty: true, maxLength: 200);
+
+    #endregion Length
 }

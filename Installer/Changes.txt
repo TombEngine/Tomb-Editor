@@ -2,15 +2,28 @@ Version 3.0
 ===========
 
 Highlights:
- * Changed all tools to a new user interface with dark and light themes, new icons, and panels that can be pulled into their own windows.
- * Changed the 3D views to a new renderer, which uses Vulkan, with DirectX 11 and OpenGL as other choices.
- * Added undo to far more actions in Tomb Editor and WadTool, and added undo and redo to SoundTool.
+ * Added undo for almost everything: deleting, merging and splitting rooms, portals, event sets, pasted rooms and level settings, and most work in WadTool. SoundTool has undo and redo too.
+ * Added lighting as in the game to the 3D view: smooth light at portals, room lights on objects, fog bulbs and distance fog.
+ * Added animated textures that play in the 3D view.
+ * Added "Draw seam cracks", which marks each spot where light or gaps can show between walls, and the height at which a split closes it.
+ * Added a "Check level" command and a list of problems: missing objects, broken triggers, sounds that nothing plays. A double click takes you there.
+ * Added "Draw enemy reach": select an enemy, and the 3D view marks the floor that it can get to, over all rooms.
+ * Improved building and opening large levels, which are much faster now.
+ * Added extensions: anyone can add their own commands and tools to all four programs.
+ * Added sector selections of any shape, also of only one half of a split sector.
+ * Added separate heights for the two halves of diagonal steps, and ghost blocks on diagonal walls.
+ * Added a handle on each side of box volumes, to resize them right in the 3D view.
+ * Added teeth spikes that stand in the 3D view as in the game, by their OCB.
+ * Added a round trip for animations in WadTool: export whole models with their animations to glTF, FBX or Collada, change them in a program such as Blender, and import them from glTF.
+ * Added resizing of whole models in WadTool, with joints, animations, boxes and lights, and a live preview.
+ * Changed TombIDE completely: several open projects, a new start page, and a script editor that shows errors while you type.
+ * Changed TR4 and TRNG scripts to be built by a built-in compiler, without DOSBox.
+ * Changed all tools to a new look, with dark and light themes, VS Code themes, and panels that can be pulled into their own windows.
+ * Added "Pop out 3D view" and "Pop out 2D map", for example for a second monitor.
  * Added a command palette (Ctrl+Shift+P) to Tomb Editor, to find and run any command by its name.
- * Added sector selections of any shape, and selections of one half of a diagonally split sector.
- * Added separate heights for the two halves of a diagonally split floor or ceiling.
- * Changed TombIDE completely, with several open projects, a new start page and a new script editor.
+ * Changed the 3D views to a new renderer, which uses Vulkan, with DirectX 11 and OpenGL as other choices.
  * Added TRNG Community Edition as a game engine.
- * Added a new installer and an update check. Updates download only what has changed.
+ * Fixed about 150 faults, among them wall splits and textures that got lost when a level was saved.
 
 Please note:
  * Levels, wads and projects that you worked on with version 3.0 are for version 3.0 only. Older versions cannot open them, or lose parts of them. Work in a team? Then update together.
@@ -95,9 +108,13 @@ Tomb Editor - new features:
  * Added diagonal steps whose two halves cross in the middle of the sector. The new wall beyond the crossing has a texture of its own.
  * Added ghost blocks on diagonal walls. They move the floor and ceiling in front of the wall.
  * Added ghost blocks with a diagonal step or a diagonal wall of their own, made with the diagonal buttons or the context menu while a ghost block is selected. The Floor and Ceiling buttons remove them.
+ * Added a "Level Problems" panel and a "Check level" command (File menu), which look for mistakes in the level: no Lara, bad portals and triggers, missing objects and more.
+   A double click goes to the place, and the status bar shows how many errors and warnings there are.
+   The context menu ignores a message in the level or in one room, with a note that says why. The level keeps both, and "Show ignored" lists them.
  * Added level checks for objects that no trigger starts, faces with the plain texture of a new face, triggers with a wrong first target,
-   sounds that are missing in the level, objects in only one version of a flip room, misplaced rooms, portals and objects, and very thin steps.
+   sounds that are missing in the level, objects in only one version of a flip room, misplaced rooms, portals and objects, volumes in a game that has none, and very thin steps.
  * Added a warning in the status bar and a level check for diagonal steps that the engine of the level cannot hold as they are drawn.
+ * Added the same warnings for diagonal walls in TR1 and TR2 levels, where the solid half is not solid. TR1X and TR2X support diagonal walls.
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Count wall pieces as rows" to the right-click menu of the Grid Paint tool: 2x2 then covers two sectors by two pieces of a wall, instead of the whole height of the wall.
  * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
@@ -112,8 +129,10 @@ Tomb Editor - new features:
  * Volumes can no longer be pasted into levels whose game has none. The icons of volumes that such a level already has are always shown, so they can be deleted.
  * Added the time of a camera above it while it is dragged on the Flyby Timeline.
  * Added "Draw seam cracks", which marks the edges where faces do not meet and light or gaps can show, with a dot at the height to split them.
+ * Added "Draw enemy reach" to the View menu and the toolbar: select an enemy, and the floor that it can get to is marked in the 3D view. A text tells how the enemy moves
+   and whether it can get to the selected sector or object. It is off at first.
  * Added TRNG Community Edition as a game version.
- * Added a Gameplay page to the level settings with player movement values and jump heights. They are reference numbers and do not change the game.
+ * Added a "Reachability limits" page to the level settings: how high Lara climbs, how far she jumps and so on. "Check level" uses these values to find what Lara cannot reach. They do not change the game.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.
  * Added "Check for updates" to the Help menu.
 
@@ -195,6 +214,7 @@ Tomb Editor - fixes:
  * Fixed the statistics bar keeping old numbers when the level changed again while they were counted.
  * Fixed crash or hang when several files of a level change on the disk at the same time.
  * Fixed errors when a script ID, Lua name, position or other text is copied while another program uses the clipboard.
+ * Fixed a paste sometimes doing nothing because another program was using the clipboard at that moment.
  * Fixed double-sided textures showing both sides of room faces in the geometry view.
  * Fixed object color and test sound staying after the window is closed with X.
  * Fixed sphere volumes resetting to the wrong scale, and depth of field of flyby cameras not returning on undo.
@@ -208,6 +228,7 @@ Tomb Editor - fixes:
 
 Tomb Editor - level compiler:
  * Fixed flat halves of diagonal walls and steps having sloped collision, which could make Lara slide into the void.
+ * Fixed the floor or ceiling beside some diagonal walls having the height of the solid half in TR1 and TR2.
  * Fixed floor and ceiling portals that are split or sloped, which could make rooms below or mirrors disappear.
  * Fixed missing or leftover water reflections and movement in flipped rooms above a pool that a flip map fills or empties.
  * Fixed wrong light at portals where rooms touch that have no portal between them.

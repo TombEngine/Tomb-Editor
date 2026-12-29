@@ -13,8 +13,11 @@ public interface ILevelCheck
     /// <summary>Gets the id of the check: one lowercase word, unique among the checks, which callers filter by.</summary>
     string Id { get; }
 
+    /// <summary>Gets the name of the check, a few words for a list to choose from.</summary>
+    FindingText Name { get; }
+
     /// <summary>Gets what the check looks for, in plain words.</summary>
-    string Description { get; }
+    FindingText Description { get; }
 
     /// <summary>Runs the check.</summary>
     /// <param name="level">The level, which the check reads and does not change.</param>

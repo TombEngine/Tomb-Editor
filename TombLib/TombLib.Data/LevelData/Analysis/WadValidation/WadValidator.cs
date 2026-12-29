@@ -114,10 +114,10 @@ public static class WadValidator
             "The catalog of " + version + " has no " + kind + " slot " + typeId + ", so the game has no object for it. Move it to a slot of the game."));
     }
 
-    private static void CheckReach(IWadObjectId id, string? problem, List<WadProblem> problems)
+    private static void CheckReach(IWadObjectId id, FindingText? problem, List<WadProblem> problems)
     {
         if (problem is not null)
-            problems.Add(new WadProblem(WadProblemSeverity.Error, WadProblemKind.ReachTooFar, id, problem));
+            problems.Add(new WadProblem(WadProblemSeverity.Error, WadProblemKind.ReachTooFar, id, problem.ToString()));
     }
 
     private static void CheckSprites(WadSpriteSequence sequence, TRVersion.Game version, List<WadProblem> problems)
