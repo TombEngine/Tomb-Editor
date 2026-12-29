@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -775,12 +776,19 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
         foreach (Room room in rooms)
         {
-            foreach (SeamFinding crack in _seamCracks.Get(room))
+            // By index, because this is run for each frame and the enumerator of a list interface is an object.
+            IReadOnlyList<SeamFinding> cracks = _seamCracks.Get(room);
+
+            for (int i = 0; i < cracks.Count; i++)
             {
+                SeamFinding crack = cracks[i];
                 EmitThickLine(v, ref n, PositionAt(crack.Bottom), PositionAt(crack.Top), eye, scene, line);
 
-                foreach (int height in crack.Heights)
-                    EmitDot(v, ref n, PositionAt(height), eye, dot.HalfWidthAt(PositionAt(height), pixels), color);
+                for (int j = 0; j < crack.Heights.Count; j++)
+                {
+                    Vector3 position = PositionAt(crack.Heights[j]);
+                    EmitDot(v, ref n, position, eye, dot.HalfWidthAt(position, pixels), color);
+                }
 
                 Vector3 PositionAt(int height)
                     => CornerPosition(room, crack.Sector.X, crack.Sector.Y, crack.Corner, height, 0.0f);
@@ -788,14 +796,14 @@ internal sealed class EditorGeometryRenderer : IDisposable
         }
     }
 
+    private static readonly Vector2[] s_dotCorners = [.. Enumerable.Range(0, 12).Select(static i => new Vector2(MathF.Cos(MathF.Tau * i / 12), MathF.Sin(MathF.Tau * i / 12)))];
+
     // A disc that looks at the viewer, before the faces that meet at its middle.
     private static void EmitDot(Span<LineVertex> v, ref int n, Vector3 center, Vector3 eye, float radius, uint color)
     {
-        const int Corners = 12;
-
         Vector3 toEye = eye - center;
 
-        if (toEye.Length() <= radius)
+        if (radius <= 0.0f || toEye.Length() <= radius)
             return;
 
         toEye = Vector3.Normalize(toEye);
@@ -805,14 +813,17 @@ internal sealed class EditorGeometryRenderer : IDisposable
         Vector3 right = Vector3.Normalize(Vector3.Cross(MathF.Abs(toEye.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX, toEye));
         Vector3 up = Vector3.Cross(toEye, right);
 
-        for (int i = 0; i < Corners; i++)
-            EmitTri(v, ref n, center, CornerAt(i), CornerAt(i + 1), color);
+        Vector3 previous = CornerAt(s_dotCorners.Length - 1);
+
+        for (int i = 0; i < s_dotCorners.Length; i++)
+        {
+            Vector3 corner = CornerAt(i);
+            EmitTri(v, ref n, center, previous, corner, color);
+            previous = corner;
+        }
 
         Vector3 CornerAt(int index)
-        {
-            (float sin, float cos) = MathF.SinCos(MathF.Tau * index / Corners);
-            return center + (((right * cos) + (up * sin)) * radius);
-        }
+            => center + (((right * s_dotCorners[index].X) + (up * s_dotCorners[index].Y)) * radius);
     }
 
     private const float GhostHandleRadius = 128.0f;
