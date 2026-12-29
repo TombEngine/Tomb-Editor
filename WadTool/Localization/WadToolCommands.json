@@ -82,6 +82,8 @@
   "ExtensionEditOtherEngine": "The mesh was read for a wad of another engine. Read it again.",
   "ExtensionEditNoSource": "No wad is open in the place to copy from.",
   "ExtensionEditOwnDataTwice": "The edit changes the data of the extension twice.",
+  "ExtensionFileDeclined": "The user did not want it.",
+  "ExtensionFileNoName": "The wad has no file yet. Save it under a name first.",
   "ValuePath": "File",
   "BarrierEditObject": "Edit object",
   "BarrierEditSkeleton": "Edit skeleton",

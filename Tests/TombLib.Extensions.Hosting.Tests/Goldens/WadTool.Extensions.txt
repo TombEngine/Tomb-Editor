@@ -30,12 +30,24 @@ public interface WadTool.Extensions.IOpenWads
 public interface WadTool.Extensions.IOwnWadData
     Task<ExtensionData?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
 
+public interface WadTool.Extensions.IReferenceLevel
+    event Func<ReferenceLevelNotice, Task> Changed
+    Task<WadFileOutcome> LoadAsync(string file, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ReferenceLevel?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadFileOutcome> UnloadAsync(CancellationToken cancellationToken = default(CancellationToken))
+
 public interface WadTool.Extensions.IWadEdits
     Task<WadEditOutcome> ApplyAsync(WadEdit edit, CancellationToken cancellationToken = default(CancellationToken))
     Task<WadEditOutcome> CheckAsync(WadEdit edit, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<UndoStep>> ReadUndoStepsAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task RunGroupAsync(string title, Func<Task> work)
     Task<WadEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface WadTool.Extensions.IWadFiles
+    Task<WadFileOutcome> CloseAsync(WadPlace place, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadFileOutcome> CreateAsync(string engine, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadFileOutcome> OpenAsync(WadPlace place, string file, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadFileOutcome> SaveAsync(string? file = null, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface WadTool.Extensions.IWadMesh
     string Name { get; }
@@ -65,9 +77,32 @@ public sealed record WadTool.Extensions.OpenWad
     public OpenWad()
     public required string Engine { get; init; }
     public required string? FileName { get; init; }
+    public bool HasLostData { get; init; }
     public required bool HasUnsavedChanges { get; init; }
     public required IReadOnlyList<WadObject> Objects { get; init; }
     public required long Revision { get; init; }
+
+public sealed record WadTool.Extensions.ReferenceLevel
+    public ReferenceLevel()
+    public required string Engine { get; init; }
+    public required string FileName { get; init; }
+    public required IReadOnlyList<ReferenceObject> Objects { get; init; }
+    public required IReadOnlyList<ReferenceSound> Sounds { get; init; }
+
+public sealed record WadTool.Extensions.ReferenceLevelNotice
+    public ReferenceLevelNotice()
+
+public sealed record WadTool.Extensions.ReferenceObject
+    public ReferenceObject(WadSlot Slot, int Count)
+    public int Count { get; init; }
+    public WadSlot Slot { get; init; }
+
+public sealed record WadTool.Extensions.ReferenceSound
+    public ReferenceSound(int Number, string Name)
+    public bool IsIncluded { get; init; }
+    public string Name { get; init; }
+    public int Number { get; init; }
+    public int SampleCount { get; init; }
 
 public sealed record WadTool.Extensions.SetLighting : WadChange
     public SetLighting(WadSlot Slot, WadLighting Lighting)
@@ -101,6 +136,9 @@ public sealed record WadTool.Extensions.WadEdit
 public sealed record WadTool.Extensions.WadEditOutcome : EditOutcome
     public WadEditOutcome(OutcomeKind Kind, long Revision)
     public IReadOnlyList<WadSlot> Copied { get; init; }
+
+public sealed record WadTool.Extensions.WadFileOutcome : Outcome
+    public WadFileOutcome(OutcomeKind Kind)
 
 public enum WadTool.Extensions.WadLighting : int
     Normals = 0

@@ -23,6 +23,16 @@ internal static class WadEditsAccess
     public static ExtensionNotices CreateNotices(this ToolScope scope)
         => new(new WadToolExtensionMessages(scope.Notifications));
 
+    /// <summary>Makes what runs the work of extensions with files.</summary>
+    /// <param name="scope">The services.</param>
+    /// <returns>What runs it.</returns>
+    public static WadFileRuns CreateFileRuns(this ToolScope scope)
+    {
+        var text = new LocalizationService(AppLocalization.CreateEnglish());
+
+        return new WadFileRuns(new WadActivity(scope.Workspace, text), text);
+    }
+
     /// <summary>Makes the edits of an extension with the name.</summary>
     /// <param name="scope">The services.</param>
     /// <param name="extension">The name of the extension.</param>
