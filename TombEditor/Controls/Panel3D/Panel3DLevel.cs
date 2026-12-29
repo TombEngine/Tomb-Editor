@@ -104,6 +104,7 @@ internal partial class Panel3D
             selectionTint: view.Colors.ColorSelection,
             labels: labels,
             markLines: _marks.Lines,
+            markRooms: _visibility.ShownRooms,
             objectQuality: (ObjectTextureQuality)view.ObjectQuality,
             labelFont: RenderingDpi.GetOverlayFont(this, view.FontName, view.FontSize, view.FontIsBold),
             showGhostBlocks: ShowGhostBlocks,

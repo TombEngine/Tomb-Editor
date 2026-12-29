@@ -21,6 +21,9 @@ internal sealed class RoomVisibility
     private readonly List<Room> _visible = [];
     private float[] _distances = [];
 
+    /// <summary>The rooms that the view shows, also those that the camera does not see, valid until the next collection.</summary>
+    public IReadOnlyList<Room> ShownRooms => _candidates;
+
     /// <summary>Rooms in draw order for the displayed camera, valid until the next cull or clear.</summary>
     public ReadOnlySpan<Room> VisibleRooms => CollectionsMarshal.AsSpan(_visible);
 

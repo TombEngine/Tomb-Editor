@@ -195,7 +195,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
     public void Render(ICommandList cl, ReadOnlySpan<Room> rooms, Level level,
                        Matrix4x4 viewProjection, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts = default)
     {
-        if (level is null || rooms.IsEmpty)
+        // Without a room in the picture there can still be lines that reach into it.
+        if (level is null || (rooms.IsEmpty && scene.MarkLines is null))
             return;
 
         int pathCount = scene.ShowServiceObjects && scene.FlybyPathSequence >= 0
@@ -327,16 +328,18 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitHalfMarkers(v, ref n, scene);
 
         if (scene.MarkLines is { } marks)
-            EmitMarkLines(v, ref n, rooms, marks);
+            EmitMarkLines(v, ref n, scene.MarkRooms, marks);
 
         return (n, tn);
     }
 
-    private static void EmitMarkLines(Span<LineVertex> v, ref int n, ReadOnlySpan<Room> rooms, IReadOnlyDictionary<Room, MarkLine[]> marks)
+    private static void EmitMarkLines(Span<LineVertex> v, ref int n, IReadOnlyList<Room> rooms, IReadOnlyDictionary<Room, MarkLine[]> marks)
     {
-        foreach (Room room in rooms)
+        for (int i = 0; i < rooms.Count; i++)
         {
-            if (room is null || !marks.TryGetValue(room, out MarkLine[]? lines))
+            Room room = rooms[i];
+
+            if (!marks.TryGetValue(room, out MarkLine[]? lines))
                 continue;
 
             Vector3 origin = room.WorldPos;

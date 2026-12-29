@@ -1534,7 +1534,7 @@ public sealed class LevelRendererTests
         {
             var scene = new RenderScene(level, camera, new System.Drawing.Size(257, 257), projection, room,
                 default, default, default, new SectorColoringInfo(new ColorScheme()), false, false, false, false, false, false, false, true,
-                false, false, false, EditorMode.FaceEdit, 10, markLines: marked is null ? null : new Dictionary<Room, MarkLine[]> { [marked] = lines });
+                false, false, false, EditorMode.FaceEdit, 10, markLines: marked is null ? null : new Dictionary<Room, MarkLine[]> { [marked] = lines }, markRooms: [room]);
             byte[] pixels = surface.Draw(Vector4.Zero, commands => renderer.Render(commands, [room], level, projection, scene));
 
             return Enumerable.Range(127, 3).Any(y => pixels[(y * 257 + 128) * 4 + 3] != 0);

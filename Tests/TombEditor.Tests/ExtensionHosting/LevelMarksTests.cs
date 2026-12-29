@@ -2,6 +2,8 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 using System.Numerics;
+using System.Reflection;
+using TestSupport;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Rendering;
@@ -12,6 +14,7 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using static TombEditor.Tests.Controls.Panel3D.ExtensionToolStage;
+using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -90,6 +93,33 @@ public sealed class LevelMarksTests
         view.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
         Assert.IsNull(levelMarks.Lines);
         Assert.AreEqual(0, levelMarks.OnMap.Count + levelMarks.OnGrid.Count + levelMarks.Areas.Count);
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void ALineOfARoomOutOfThePicture_IsDrawnInTheView() => WithTools([], view =>
+    {
+        LevelPanel panel = view.Panel;
+        var device = new RecordingDevice();
+        const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic;
+        FieldInfo rendererField = typeof(LevelPanel).GetField("_levelRenderer", Members)!;
+
+        rendererField.SetValue(panel, new LevelRenderer(device, (WadSceneGeometry)typeof(LevelPanel).GetField("_wadGeometry", Members)!.GetValue(panel)!));
+        view.CreateMarks().ShowLines([new LevelLine(view.IdOf(view.Room), Vector3.Zero, new Vector3(100 * Level.SectorSizeUnit, 0.0f, 0.0f))]);
+
+        // Somewhere far away the camera looks past all rooms.
+        Vector3[] places = [Vector3.UnitX, -Vector3.UnitX, Vector3.UnitZ, -Vector3.UnitZ];
+
+        Assert.IsTrue(places.Any(place =>
+        {
+            panel.Camera.Target = place * 500 * Level.SectorSizeUnit;
+            panel.UpdateDisplayedCamera();
+
+            return panel.CollectVisibleRooms().Length == 0;
+        }));
+
+        typeof(LevelPanel).GetMethod("DrawLevel", Members)!.Invoke(panel, [device]);
+        CollectionAssert.Contains(device.Drawn.ToArray(), "EditorGeometryVertices");
     });
 
     [TestMethod]

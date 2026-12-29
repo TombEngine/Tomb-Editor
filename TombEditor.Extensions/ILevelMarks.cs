@@ -91,7 +91,7 @@ public sealed record LevelLabel(RoomId Room, Vector3 PositionInRoom, string Text
 }
 
 /// <summary>
-/// A line in the level. A view shows it while it shows its room, and it goes along when the room moves. It can reach out of the room. Walls hide what is behind them in the 3D view.
+/// A line in the level. A view shows it while it shows its room, also when the camera does not look at the room, and it goes along when the room moves. It can reach out of the room. Walls hide what is behind them in the 3D view.
 /// </summary>
 /// <param name="Room">The room.</param>
 /// <param name="From">One end, in units from <see cref="LevelRoom.Position"/>.</param>

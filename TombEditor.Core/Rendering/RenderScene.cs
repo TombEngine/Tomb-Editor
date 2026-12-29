@@ -111,6 +111,8 @@ public readonly struct RenderScene
     public readonly TimeSpan? AnimationTime;
     // The lines of extensions by their room; null while there are none.
     public readonly IReadOnlyDictionary<Room, MarkLine[]>? MarkLines;
+    // The rooms whose lines are drawn: all that the view shows, because a line can reach out of a room that the camera does not see.
+    public readonly IReadOnlyList<Room> MarkRooms;
 
     public RenderScene(
         Level             level,
@@ -168,7 +170,8 @@ public readonly struct RenderScene
         float crosshairScale = 0.0f,
         TimeSpan? animationTime = null,
         bool showRoomLightsOnObjects = false,
-        IReadOnlyDictionary<Room, MarkLine[]>? markLines = null)
+        IReadOnlyDictionary<Room, MarkLine[]>? markLines = null,
+        IReadOnlyList<Room>? markRooms = null)
     {
         Level                         = level;
         Camera                        = camera;
@@ -183,6 +186,7 @@ public readonly struct RenderScene
         ShowIllegalSlopes             = showIllegalSlopes;
         ShowSeamCracks                = showSeamCracks;
         MarkLines                     = markLines;
+        MarkRooms                     = markRooms ?? [];
         ShowSlideDirections           = showSlideDirections;
         ProbeAttributesThroughPortals = probeAttributesThroughPortals;
         HideHiddenRooms               = hideHiddenRooms;
