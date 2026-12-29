@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Frozen;
 using System.Collections.Generic;
 
 namespace TombLib.LevelData.Engines.Specs;
@@ -20,6 +21,21 @@ internal static partial class EnemyMovementTables
     private static EnemyLimits FlyerOfTr4 => FlyerOfTr3;
 
     private static EnemyLimits SwimmerOfTr4 => SwimmerOfTr3;
+
+    /// <summary>
+    /// Gets the enemies that only TRNG has. The catalog names them, but the published source lacks their control routines or does not name them at all.
+    /// </summary>
+    public static IReadOnlySet<uint> NotKnownInTr4 { get; } = new uint[]
+    {
+        481, // LASER_HEAD
+        484, // HYDRA
+        486, // ENEMY_SUB_MARINE
+        489, // FROG_MAN
+        491, // FISH_EMITTER
+        498, // ROBOT_CLEANER
+        499, // ROBOT_STAR_WARS
+        500 // MECH_WARRIOR
+    }.ToFrozenSet();
 
     /// <summary>Gets how the enemies of Tomb Raider: The Last Revelation move.</summary>
     public static IReadOnlyDictionary<uint, EnemyMovement> OfTr4 { get; } = Table(

@@ -28,20 +28,6 @@ public class EnemyMovementsTests
         [TRVersion.Game.TombEngine] = [(100, 308), (343, 343), (448, 448), (451, 451)]
     };
 
-    // The enemies whose movement no source settles. One that is found out moves to the table.
-    private static readonly Dictionary<TRVersion.Game, uint[]> s_notKnown = new()
-    {
-        [TRVersion.Game.TR1] = [],
-        [TRVersion.Game.TR2] = [],
-        [TRVersion.Game.TR3] = [],
-
-        // Only TRNG has these. The catalog names them, but the published source lacks their control routines or does not name them at all:
-        // LASER_HEAD, HYDRA, ENEMY_SUB_MARINE, FROG_MAN, FISH_EMITTER, ROBOT_CLEANER, ROBOT_STAR_WARS, MECH_WARRIOR.
-        [TRVersion.Game.TR4] = [481, 484, 486, 489, 491, 498, 499, 500],
-        [TRVersion.Game.TR5] = [],
-        [TRVersion.Game.TombEngine] = []
-    };
-
     // What stands between the enemies in the catalogs, and what sleeps like an enemy until a trigger sets it off, without being one.
     private static readonly Dictionary<TRVersion.Game, uint[]> s_noEnemies = new()
     {
@@ -138,7 +124,7 @@ public class EnemyMovementsTests
         {
             SleepingMoveables sleeping = EngineSpec.Of(version).Objects.SleepingMoveables;
             IEnumerable<uint> creatures = TrCatalog.GetAllMoveables(version).Keys.Where(slot => s_creatures[version].Any(range => slot >= range.First && slot <= range.Last));
-            uint[][] lists = [[.. MovementsOf(version).Keys], s_notKnown[version], s_noEnemies[version]];
+            uint[][] lists = [[.. MovementsOf(version).Keys], [.. NotKnownOf(version)], s_noEnemies[version]];
             uint[] listed = [.. lists.SelectMany(static list => list)];
 
             uint[] forgotten = [.. creatures.Concat(sleeping.Idle).Concat(sleeping.Still).Except(listed)];
@@ -324,6 +310,9 @@ public class EnemyMovementsTests
 
     private static IReadOnlyDictionary<uint, EnemyMovement> MovementsOf(TRVersion.Game version)
         => EngineSpec.Of(version).Enemies.Movements;
+
+    private static IReadOnlySet<uint> NotKnownOf(TRVersion.Game version)
+        => EngineSpec.Of(version).Enemies.EnemiesNotKnown;
 
     private static EnemyLimits LimitsOf(TRVersion.Game version, uint slot)
         => MovementsOf(version)[slot].Limits!;

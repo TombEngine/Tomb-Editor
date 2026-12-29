@@ -255,7 +255,8 @@ internal static class Tr4
             PicksZoneByKind = true,
             ReadsHumanZone = true,
             FlyersSearchEveryBox = true,
-            Movements = EnemyMovementTables.OfTr4
+            Movements = EnemyMovementTables.OfTr4,
+            EnemiesNotKnown = EnemyMovementTables.NotKnownInTr4
         }
     };
 }
