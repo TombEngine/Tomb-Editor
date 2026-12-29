@@ -778,7 +778,7 @@ public sealed class PlayabilityAnalysis
         public bool IsAssumed { get; set; }
 
         // What names the door, when no trigger opens it.
-        public string? ScriptedIn { get; set; }
+        public FindingText? ScriptedIn { get; set; }
 
         public List<RoomCell> Waiting { get; } = [];
     }

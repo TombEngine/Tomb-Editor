@@ -121,7 +121,7 @@ public class PlayabilityAnalysisTests
         }
 
         string? Doubt()
-            => PlayabilityText.FinishDoubt(PlayabilityAnalysis.Run(level.Level), TRVersion.Game.TombEngine)?.Message;
+            => PlayabilityText.FinishDoubt(PlayabilityAnalysis.Run(level.Level), TRVersion.Game.TombEngine)?.Message.ToString();
     }
 
     [TestMethod]
@@ -194,7 +194,7 @@ public class PlayabilityAnalysisTests
 
         DoorReach door = PlayabilityAnalysis.Run(level.Level).Doors.Single();
 
-        Assert.AreEqual((0, "the event set Open the hall"), (door.OpenedAt, door.ScriptedIn));
+        Assert.AreEqual((0, "the event set Open the hall"), (door.OpenedAt, door.ScriptedIn?.ToString()));
     }
 
     [TestMethod]
@@ -476,7 +476,7 @@ public class PlayabilityAnalysisTests
         Assert.IsNull(reach.OpenedAt);
         Assert.AreEqual(PlayProblem.Missing, reach.Problem);
         Assert.AreEqual(0, RoomOf(report, level.East).FirstReachedAt, "The compiler leaves the door out, so nothing shuts the doorway.");
-        StringAssert.Contains(PlayabilityText.Of(reach, TRVersion.Game.TombEngine)?.Message, "in no loaded wad");
+        StringAssert.Contains(PlayabilityText.Of(reach, TRVersion.Game.TombEngine)?.Message.ToString(), "in no loaded wad");
         Assert.AreEqual(0, new PlayabilityCheck().Run(level.Level).Count(), "The check of missing objects reports it.");
     }
 
@@ -587,7 +587,7 @@ public class PlayabilityAnalysisTests
         });
 
         DoorReach reach = PlayabilityAnalysis.Run(level.Level).Doors.Single();
-        string message = PlayabilityText.Of(reach, TRVersion.Game.TRNG)!.Message;
+        string message = PlayabilityText.Of(reach, TRVersion.Game.TRNG)!.Message.ToString();
 
         Assert.AreEqual(PlayProblem.NoTrigger, reach.Problem);
         Assert.AreEqual(0, reach.Openers.Count);

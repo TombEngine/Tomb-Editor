@@ -13,7 +13,7 @@ using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombLib.Data.Tests.LevelData.Analysis;
 
-/// <summary>The texts of the level checks: how they are written with their values and in another language, and that the English language file has every one of them.</summary>
+/// <summary>The texts of the level checks: how they are written with their values and in another language, and that the English language file has every one of them, and that their keys stay.</summary>
 [TestClass]
 public sealed class FindingTextTests
 {
@@ -82,6 +82,16 @@ public sealed class FindingTextTests
 
         Assert.IsTrue(formats.Count > 100, $"Only {formats.Count} texts were found.");
         CollectionAssert.AreEqual(Lines(formats), Lines(texts), "The section LevelChecks of TombEditor.json and the FindingFormat fields have the same keys and texts.");
+    }
+
+    // A level keeps the ids of the messages that its builder ignores, so a renamed one would come back in every level.
+    [TestMethod]
+    public void TheIdsOfTheMessagesStayTheSame()
+    {
+        string folder = Path.Combine(RepositoryLocator.FindRoot(), "Tests", "TombLib.Data.Tests", "LevelData", "Analysis", "Goldens");
+        IEnumerable<string> keys = Formats().Select(static format => format.Key).Distinct().Order(StringComparer.Ordinal);
+
+        Golden.Verify(folder, "FindingIds", "# A released id never changes and is never given to another message. A new message gets a new line.\n" + string.Join('\n', keys) + '\n');
     }
 
     private static string[] Lines(Dictionary<string, string> texts)
