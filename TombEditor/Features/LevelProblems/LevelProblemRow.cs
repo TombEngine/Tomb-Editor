@@ -13,6 +13,9 @@ internal sealed partial class LevelProblemRow : ObservableObject
 {
     [ObservableProperty] private bool _isExpanded;
 
+    /// <summary>Whether the row shows its whole text, and how to fix the problem below it.</summary>
+    [ObservableProperty] private bool _isOpen;
+
     /// <summary>Initializes a new instance of the <see cref="LevelProblemRow"/> class for a problem.</summary>
     /// <param name="finding">The problem.</param>
     /// <param name="severityName">How bad it is, in words.</param>

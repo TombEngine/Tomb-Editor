@@ -86,6 +86,65 @@ public class LevelProblemsViewTests
     });
 
     [TestMethod]
+    public void TheSelectedRowShowsItsWholeText_AndTheAdviceOnceBelowIt() => WithView(3, static (workspace, panel, view) =>
+    {
+        LevelProblemRow row = panel.Rows[0];
+        TextBlock[] closed = Texts(view.ProblemsGrid, row);
+
+        Assert.AreEqual(row.Message, closed.Single(static text => text.IsVisible).Text);
+        Assert.AreEqual(TextWrapping.NoWrap, closed[0].TextWrapping);
+
+        panel.SelectedRow = row;
+        ShownView.Pump();
+        TextBlock[] open = Texts(view.ProblemsGrid, row);
+
+        CollectionAssert.AreEqual(new[] { row.Message, row.Suggestion }, open.Where(static text => text.IsVisible).Select(static text => text.Text).ToArray());
+        Assert.AreEqual(TextWrapping.Wrap, open[0].TextWrapping);
+
+        // Without the mouse, the row before closes at once.
+        panel.SelectedRow = panel.Rows[1];
+        ShownView.Pump();
+        Assert.IsFalse(row.IsOpen);
+        Assert.IsTrue(panel.Rows[1].IsOpen);
+
+        panel.ToggleExpansionCommand.Execute(row);
+        panel.SelectedRow = panel.Rows[1];
+        ShownView.Pump();
+        Assert.AreEqual(panel.Rows[1].Message, Texts(view.ProblemsGrid, panel.Rows[1]).Single(static text => text.IsVisible).Text, "A place has no advice.");
+    });
+
+    [TestMethod]
+    public void AClickedRowStaysUnderTheMouse_UntilNoDoubleClickCanFollow() => WithView(3, static (workspace, panel, view) =>
+    {
+        DataGrid grid = view.ProblemsGrid;
+        (LevelProblemRow above, LevelProblemRow clicked) = (panel.Rows[0], panel.Rows[1]);
+        double top = Top(clicked);
+
+        panel.SelectedRow = above;
+        ShownView.Pump();
+        double pushedDown = Top(clicked);
+        Assert.IsTrue(pushedDown > top);
+
+        ShownView.Click(Texts(grid, clicked)[0]);
+        Assert.AreSame(clicked, panel.SelectedRow);
+        Assert.IsTrue(clicked.IsOpen);
+        Assert.AreEqual(pushedDown, Top(clicked), "The row above stays open.");
+
+        var watch = Stopwatch.StartNew();
+
+        while (above.IsOpen && watch.Elapsed < TimeSpan.FromSeconds(10))
+        {
+            Thread.Sleep(20);
+            ShownView.Pump();
+        }
+
+        Assert.IsFalse(above.IsOpen);
+        Assert.AreEqual(top, Top(clicked));
+
+        double Top(LevelProblemRow row) => Texts(grid, row)[0].TranslatePoint(default, grid).Y;
+    });
+
+    [TestMethod]
     public void TheHeaderOrdersTheProblems_AndKeepsItsArrowWhenTheRowsChange() => WithView(3, static (workspace, panel, view) =>
     {
         DataGrid grid = view.ProblemsGrid;
@@ -131,6 +190,9 @@ public class LevelProblemsViewTests
 
     private static DataGridCell Cell(DataGrid grid, LevelProblemRow row)
         => grid.Columns[1].GetCellContent(row).FindVisualAncestorOrSelf<DataGridCell>()!;
+
+    private static TextBlock[] Texts(DataGrid grid, LevelProblemRow row)
+        => [.. ShownView.Find<TextBlock>(grid.Columns[1].GetCellContent(row))];
 
     private static ToggleButton Arrow(DataGrid grid, LevelProblemRow row)
         => ShownView.Find<ToggleButton>(grid.Columns[0].GetCellContent(row)).Single();

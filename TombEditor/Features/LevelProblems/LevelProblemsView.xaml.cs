@@ -1,21 +1,32 @@
 #nullable enable
 
 using DarkUI.WPF.Extensions;
+using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace TombEditor.Features.LevelProblems;
 
 /// <summary>The panel of the level problems.</summary>
 public partial class LevelProblemsView : UserControl
 {
+	private readonly List<LevelProblemRow> _openRows = [];
+	private readonly DispatcherTimer _closing = new();
 	private LevelProblemsViewModel? _viewModel;
+	private long _lastPress;
 
 	/// <summary>Initializes a new instance of the <see cref="LevelProblemsView"/> class, which shows nothing before it is attached.</summary>
 	public LevelProblemsView()
 	{
 		InitializeComponent();
+		_closing.Tick += (_, _) => CloseOtherRows();
 	}
 
 	/// <summary>Shows the problems of the open level from now on.</summary>
@@ -30,6 +41,8 @@ public partial class LevelProblemsView : UserControl
 	/// <summary>Ends the panel.</summary>
 	public void Cleanup()
 	{
+		_closing.Stop();
+
 		if (_viewModel is null)
 			return;
 
@@ -61,6 +74,43 @@ public partial class LevelProblemsView : UserControl
 			cell.Focus();
 	}
 
+	private void HandleMouseDown(object sender, MouseButtonEventArgs e)
+		=> _lastPress = Stopwatch.GetTimestamp();
+
+	// The selected row opens at once and grows downwards, so it stays under the mouse. The row that was open before can be above it: closed at once, it would move another row under the mouse
+	// between the two clicks of a double click, or take an arrow away before the button is released.
+	private void HandleSelectionChanged(object sender, SelectionChangedEventArgs e)
+	{
+		if (ProblemsGrid.SelectedItem is LevelProblemRow row)
+		{
+			row.IsOpen = true;
+
+			if (!_openRows.Contains(row))
+				_openRows.Add(row);
+		}
+
+		_closing.Stop();
+		TimeSpan rest = TimeSpan.FromMilliseconds(GetDoubleClickTime()) - Stopwatch.GetElapsedTime(_lastPress);
+
+		if (rest > TimeSpan.Zero)
+		{
+			_closing.Interval = rest;
+			_closing.Start();
+		}
+		else
+			CloseOtherRows();
+	}
+
+	private void CloseOtherRows()
+	{
+		_closing.Stop();
+
+		foreach (LevelProblemRow row in _openRows.Where(row => row != ProblemsGrid.SelectedItem))
+			row.IsOpen = false;
+
+		_openRows.RemoveAll(static row => !row.IsOpen);
+	}
+
 	// The view model orders the rows, because the grid would tear the places from their problem.
 	private void HandleSorting(object sender, DataGridSortingEventArgs e)
 	{
@@ -80,4 +130,7 @@ public partial class LevelProblemsView : UserControl
 				: _viewModel.IsSortedDescending ? ListSortDirection.Descending : ListSortDirection.Ascending;
 		}
 	}
+
+	[DllImport("user32.dll")]
+	private static extern uint GetDoubleClickTime();
 }
