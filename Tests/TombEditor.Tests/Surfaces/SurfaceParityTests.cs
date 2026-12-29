@@ -266,7 +266,7 @@ public class SurfaceParityTests
         foreach (SettingDescriptor<bool> flag in ToolbarButtonRegistry.Specs.Select(static spec => spec.Flag).OfType<SettingDescriptor<bool>>())
             _ = rig.Workspace.Settings.SetAsync(flag, value).Result;
 
-        foreach (var (_, flag) in ToolbarButtonRegistry.DrawObjectsItems)
+        foreach (var (_, flag) in ToolbarButtonRegistry.Specs.SelectMany(static spec => spec.Menu?.Items ?? []))
             _ = rig.Workspace.Settings.SetAsync(flag, value).Result;
 
         rig.Workspace.Get<ISettingsAnnouncer>().AnnounceApplied();
@@ -397,22 +397,22 @@ public class SurfaceParityTests
 
             string where = spec.Token + " (" + spec.Command + ")";
 
-            if (spec.Kind == ToolbarButtonKind.DrawObjectsMenu)
+            if (spec.Menu is { } menu)
             {
-                ContextMenu dropdown = rig.Toolbar.DrawObjectsMenu ?? throw new InvalidOperationException("The toolbar has no dropdown that draws objects.");
+                ContextMenu dropdown = rig.Toolbar.FindMenu(spec.Token) ?? throw new InvalidOperationException($"The toolbar has no menu for {spec.Token}.");
 
-                rig.ToolbarOracle.OpenDrawObjectsMenu();
+                rig.ToolbarOracle.OpenMenu(menu);
 
                 foreach (MenuItem real in dropdown.Items.OfType<MenuItem>())
                 {
                     string command = EditorMenu.GetCommand(real) ?? throw new InvalidOperationException("An item of the dropdown has no command.");
-                    MenuItem old = rig.ToolbarOracle.DrawObjectsItem(command);
+                    MenuItem old = rig.ToolbarOracle.MenuItem(command);
 
-                    Check(mismatches, step, "toolbar", "draw objects > " + command, "enabled", old.IsEnabled, real.Command.CanExecute(null));
-                    Check(mismatches, step, "toolbar", "draw objects > " + command, "checked", old.IsChecked, real.IsChecked);
-                    Check(mismatches, step, "toolbar", "draw objects > " + command, "checkable", old.IsCheckable, real.IsCheckable);
-                    Check(mismatches, step, "toolbar", "draw objects > " + command, "command", command, (real.Command as SurfaceCommand)?.CommandId);
-                    Check(mismatches, step, "toolbar", "draw objects > " + command, "shortcut", shortcuts[command], real.InputGestureText);
+                    Check(mismatches, step, "toolbar", spec.Token + " > " + command, "enabled", old.IsEnabled, real.Command.CanExecute(null));
+                    Check(mismatches, step, "toolbar", spec.Token + " > " + command, "checked", old.IsChecked, real.IsChecked);
+                    Check(mismatches, step, "toolbar", spec.Token + " > " + command, "checkable", old.IsCheckable, real.IsCheckable);
+                    Check(mismatches, step, "toolbar", spec.Token + " > " + command, "command", command, (real.Command as SurfaceCommand)?.CommandId);
+                    Check(mismatches, step, "toolbar", spec.Token + " > " + command, "shortcut", shortcuts[command], real.InputGestureText);
                 }
 
                 continue;

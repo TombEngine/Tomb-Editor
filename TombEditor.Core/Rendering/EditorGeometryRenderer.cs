@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using TombEditor.SectorEditing;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Seams;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -22,6 +25,7 @@ namespace TombEditor.Rendering;
 internal sealed class EditorGeometryRenderer : IDisposable
 {
     private readonly IRhiDevice     _device;
+    private readonly SeamCache      _seamCracks;
     private readonly PipelineHandle _pipeline;     // LineList - wireframe overlays
     private readonly PipelineHandle _triPipeline;
     private readonly BufferHandle   _viewCb;
@@ -103,9 +107,10 @@ internal sealed class EditorGeometryRenderer : IDisposable
     private const float FlybyPathThickness  = 32f;
     private const int   FlybyPathSmoothness = 7;
 
-    public EditorGeometryRenderer(IRhiDevice device)
+    public EditorGeometryRenderer(IRhiDevice device, SeamCache seamCracks)
     {
         _device = device;
+        _seamCracks = seamCracks;
 
         // Reuse the gizmo shader: world-space Position + RGBA8 Color.
         // Lines are depth-tested but write no depth, so the service icons drawn after them are not cut by them.
@@ -278,7 +283,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // ============================================================ build
 
-    private static (int Lines, int Triangles) Build(Span<LineVertex> v, Span<LineVertex> triangles,
+    private (int Lines, int Triangles) Build(Span<LineVertex> v, Span<LineVertex> triangles,
         ReadOnlySpan<Room> rooms, Level level, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts)
     {
         int n = 0;
@@ -330,6 +335,13 @@ internal sealed class EditorGeometryRenderer : IDisposable
         if (scene.MarkLines is { } marks)
             EmitMarkLines(v, ref n, scene.MarkRooms, marks);
 
+        if (scene.ShowSeamCracks && scene.DrawKind == RenderScene.RoomDrawKind.Geometry)
+            EmitSeamCracks(triangles, ref tn, rooms, scene);
+
+        // Last, so that no other volume tints it.
+        if (scene.ShowVolumeGeometry && scene.PointedVolume is { Room: not null } pointed)
+            EmitPointedVolume(triangles, ref tn, pointed, scene);
+
         return (n, tn);
     }
 
@@ -380,7 +392,11 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         bool selected = highlighted?.Contains(box) == true;
                         var transform = box.RotationPositionMatrix;
                         var halfSize = box.Size * 0.5f;
-                        EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
+
+                        // The thick lines of the outline take the place of the thin ones, which would be drawn over them.
+                        if (scene.PointedVolume != box)
+                            EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
+
                         EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected), eye, isShaded: true);
                         break;
                     }
@@ -688,6 +704,146 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
         for (int i = 0; i < edges.Length; i += 2)
             Line(v, ref n, centre + edges[i] * radius, centre + edges[i + 1] * radius, color);
+    }
+
+    // The outline of the volume that a click would select.
+    private static void EmitPointedVolume(Span<LineVertex> v, ref int n, VolumeInstance volume, in RenderScene scene)
+    {
+        Vector3 eye = scene.Camera.GetPosition();
+
+        if (volume is BoxVolumeInstance box)
+        {
+            Matrix4x4 transform = box.RotationPositionMatrix;
+
+            for (int i = 0; i < VolumeOutline.EdgeCount; i++)
+            {
+                (Vector3 from, Vector3 to) = VolumeOutline.GetEdge(box, transform, i);
+                EmitThickLine(v, ref n, from, to, eye, scene, PointedVolumeLine(scene));
+            }
+        }
+        else if (volume is SphereVolumeInstance sphere && VolumeOutline.TryGetRim(sphere, eye, out VolumeOutline.Rim rim))
+        {
+            for (int i = 0; i < VolumeOutline.RimSegments; i++)
+                EmitThickLine(v, ref n, rim.GetPoint(i), rim.GetPoint(i + 1), eye, scene, PointedVolumeLine(scene));
+        }
+    }
+
+    private static ThickLine PointedVolumeLine(in RenderScene scene)
+        => new(0xFF_FF_FF_FFu, scene.PointedVolumeLineWidth, float.MaxValue);
+
+    // The color of a line, its width on the screen in pixels, and the width in the level that it does not go beyond, so that the lines far away do not hide what they mark.
+    private readonly record struct ThickLine(uint Color, float Pixels, float MaxWidth)
+    {
+        public float HalfWidthAt(Vector3 position, PixelSize pixels)
+            => MathF.Min(pixels.At(position) * Pixels, MaxWidth) * 0.5f;
+    }
+
+    // A line with the same thickness on the screen everywhere.
+    private static void EmitThickLine(Span<LineVertex> v, ref int n, Vector3 from, Vector3 to, Vector3 eye, in RenderScene scene, ThickLine line)
+    {
+        const float minDepth = 1.0f;
+
+        float GetDepth(Vector3 position, in Matrix4x4 matrix) => Vector4.Transform(position, matrix).W;
+
+        float start = GetDepth(from, scene.ViewProjection);
+        float end = GetDepth(to, scene.ViewProjection);
+
+        if (start < minDepth && end < minDepth)
+            return;
+
+        // A thickness behind the viewer has no meaning, so the line starts in front.
+        if (start < minDepth)
+            from = Vector3.Lerp(from, to, (minDepth - start) / (end - start));
+        else if (end < minDepth)
+            to = Vector3.Lerp(from, to, (minDepth - start) / (end - start));
+
+        Vector3 along = to - from;
+        Vector3 across = Vector3.Cross(along, eye - from);
+
+        if (along == Vector3.Zero || across == Vector3.Zero)
+            return;
+
+        var pixels = new PixelSize(scene.ViewProjection, scene.ViewportSize.Height);
+        float startHalf = line.HalfWidthAt(from, pixels);
+        float endHalf = line.HalfWidthAt(to, pixels);
+
+        along = Vector3.Normalize(along);
+        across = Vector3.Normalize(across);
+
+        // The lines meet at the corners, and stand a little before the faces that they lie on.
+        from -= along * startHalf;
+        to += along * endHalf;
+        from += (eye - from) * 0.004f;
+        to += (eye - to) * 0.004f;
+
+        Quad(v, ref n, from - (across * startHalf), from + (across * startHalf), to + (across * endHalf), to - (across * endHalf), line.Color);
+    }
+
+    // The width of the line of a seam crack and of the dot on it, in pixels of a display without scaling, and the most that they are in the level.
+    private const float SeamCrackLineWidth = 4.0f;
+    private const float SeamCrackLineMaxWidth = 48.0f;
+    private const float SeamCrackDotWidth = 12.0f;
+    private const float SeamCrackDotMaxWidth = 144.0f;
+
+    // The edges that T-junctions split, with a dot at each height where the corner of another face lies.
+    private void EmitSeamCracks(Span<LineVertex> v, ref int n, ReadOnlySpan<Room> rooms, in RenderScene scene)
+    {
+        Vector3 eye = scene.Camera.GetPosition();
+        uint color = PackRgba(scene.ColoringInfo.SectorColorScheme.ColorSeamCrack);
+        var line = new ThickLine(color, SeamCrackLineWidth * scene.DisplayScale, SeamCrackLineMaxWidth);
+        var dot = new ThickLine(color, SeamCrackDotWidth * scene.DisplayScale, SeamCrackDotMaxWidth);
+        var pixels = new PixelSize(scene.ViewProjection, scene.ViewportSize.Height);
+
+        foreach (Room room in rooms)
+        {
+            // By index, because this is run for each frame and the enumerator of a list interface is an object.
+            IReadOnlyList<SeamFinding> cracks = _seamCracks.Get(room);
+
+            for (int i = 0; i < cracks.Count; i++)
+            {
+                SeamFinding crack = cracks[i];
+                EmitThickLine(v, ref n, PositionAt(crack.Bottom), PositionAt(crack.Top), eye, scene, line);
+
+                for (int j = 0; j < crack.Heights.Count; j++)
+                {
+                    Vector3 position = PositionAt(crack.Heights[j]);
+                    EmitDot(v, ref n, position, eye, dot.HalfWidthAt(position, pixels), color);
+                }
+
+                Vector3 PositionAt(int height)
+                    => CornerPosition(room, crack.Sector.X, crack.Sector.Y, crack.Corner, height, 0.0f);
+            }
+        }
+    }
+
+    private static readonly Vector2[] s_dotCorners = [.. Enumerable.Range(0, 12).Select(static i => new Vector2(MathF.Cos(MathF.Tau * i / 12), MathF.Sin(MathF.Tau * i / 12)))];
+
+    // A disc that looks at the viewer, before the faces that meet at its middle.
+    private static void EmitDot(Span<LineVertex> v, ref int n, Vector3 center, Vector3 eye, float radius, uint color)
+    {
+        Vector3 toEye = eye - center;
+
+        if (radius <= 0.0f || toEye.Length() <= radius)
+            return;
+
+        toEye = Vector3.Normalize(toEye);
+        center += toEye * radius;
+
+        // Any direction that is not the way to the viewer does for the first axis.
+        Vector3 right = Vector3.Normalize(Vector3.Cross(MathF.Abs(toEye.Y) < 0.9f ? Vector3.UnitY : Vector3.UnitX, toEye));
+        Vector3 up = Vector3.Cross(toEye, right);
+
+        Vector3 previous = CornerAt(s_dotCorners.Length - 1);
+
+        for (int i = 0; i < s_dotCorners.Length; i++)
+        {
+            Vector3 corner = CornerAt(i);
+            EmitTri(v, ref n, center, previous, corner, color);
+            previous = corner;
+        }
+
+        Vector3 CornerAt(int index)
+            => center + (((right * s_dotCorners[index].X) + (up * s_dotCorners[index].Y)) * radius);
     }
 
     private const float GhostHandleRadius = 128.0f;

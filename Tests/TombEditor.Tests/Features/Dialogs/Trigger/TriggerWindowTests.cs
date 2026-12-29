@@ -33,7 +33,7 @@ public class TriggerWindowTests
             rig.Handles.Hall.AddObject(rig.Workspace.Level, camera);
 
             var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = TriggerTargetType.Camera, Target = camera };
-            string line = $"$2000,{NgCatalog.Instance.FlipEffectTrigger.MainList.Keys.First()},0";
+            string line = $"TGROUP_ELSE + $2000,{NgCatalog.Instance.FlipEffectTrigger.MainList.Keys.First()},0";
             var dialogs = Mock.Get(ServiceLocator.ResolveService<IDialogService>());
 
             dialogs.Setup(static service => service.ShowDialogAsync(It.IsAny<INotifyPropertyChanged>(), It.IsAny<IDialogViewModel<bool>>(), It.IsAny<DialogOptions?>()))

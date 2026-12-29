@@ -9,6 +9,7 @@ using TombEditor.Rendering;
 using TombEditor.Selection;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Lighting.Fog;
 using TombLib.Rendering.Graphics.Rhi;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.WPF.Controls.Rendering;
@@ -72,6 +73,12 @@ internal partial class Panel3D
         ISelectionService selection = _selection.Value;
         EditorMode mode = _modes.Mode;
 
+        // The camera, the selection or the tool can be other ones than at the last move of the pointer.
+        if (_isPointedVolumeOld)
+            _pointedVolume = FindPointedVolume();
+
+        _isPointedVolumeOld = false;
+
         return new RenderScene(
             level: _document.Value.Level,
             camera: Camera,
@@ -128,8 +135,31 @@ internal partial class Panel3D
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
             crosshairScale: ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
-            animationTime: animationTime);
+            animationTime: animationTime,
+            fog: CreateFog(selection.Room!),
+            selectedVolumeIconSize: SelectedVolumeIconSize * RenderingDpi.GetScale(this),
+            pointedVolume: _pointedVolume,
+            pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
+            displayScale: RenderingDpi.GetScale(this));
     }
+
+    // The fog shows the light of the game, so only the lighting mode has it. The distance needs a camera that stands where the one of the game can.
+    private SceneFog? CreateFog(Room selectedRoom)
+        => ShowsFog
+            ? SceneFog.Create(_document.Value.Level, selectedRoom.IsAlternate, _levelFog.Value.Fog ?? LevelFog.Unknown, new FogSwitches(ShowFogBulbs, ShowDistanceFog), _displayedCameraPosition, IsGameView)
+            : null;
+
+    // What the user has to know about the fog, or nothing while the script is still being read.
+    private FogNote GetFogNote()
+        => ShowsFog && _levelFog.Value.Fog is { } fog
+            ? SceneFog.GetNote(_document.Value.Level.Settings.Engine.Fog, fog, new FogSwitches(ShowFogBulbs, ShowDistanceFog), IsGameView)
+            : FogNote.None;
+
+    private bool ShowsFog
+        => _modes.Mode == EditorMode.Lighting && (ShowFogBulbs || ShowDistanceFog);
+
+    private bool IsGameView
+        => _displayedInFlight || _viewport.CameraPreview != CameraPreviewType.None;
 
     private void InvalidateRoom(Room? room)
     {

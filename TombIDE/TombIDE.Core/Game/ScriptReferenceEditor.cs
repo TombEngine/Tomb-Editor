@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using TombIDE.Core.Engines;
+using TombLib.Utils;
 
 namespace TombIDE.Core.Game;
 

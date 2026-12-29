@@ -94,7 +94,7 @@ public class CommandStateRelayTests
             rig.Relay.NotifyClipboardChanged();
             Rig.Pump();
 
-            CollectionAssert.AreEqual(new[] { "Paste" }, rig.Notices.ToArray());
+            CollectionAssert.AreEqual(new[] { "Paste", "PasteTextures" }, rig.Notices.ToArray());
 
             rig.Notices.Clear();
             rig.Relay.NotifyPanelsChanged();

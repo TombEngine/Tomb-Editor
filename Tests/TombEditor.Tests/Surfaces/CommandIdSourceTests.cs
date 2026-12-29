@@ -72,13 +72,13 @@ public partial class CommandIdSourceTests
         HashSet<string> known = KnownIds();
         var states = TestCommandStates.CreateWithoutLevel();
 
-        foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs.Where(static spec => spec.Kind != ToolbarButtonKind.DrawObjectsMenu))
+        foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs.Where(static spec => spec.Menu is null))
         {
             Assert.IsTrue(known.Contains(spec.Command), spec.Token + " names " + spec.Command);
             Assert.AreEqual(spec.Kind == ToolbarButtonKind.Toggle, states.IsCheckable(spec.Command), spec.Token + ": a toggle button has a checked rule, and a plain button has none.");
         }
 
-        foreach (var (command, _) in ToolbarButtonRegistry.DrawObjectsItems)
+        foreach (var (command, _) in ToolbarButtonRegistry.Specs.SelectMany(static spec => spec.Menu?.Items ?? []))
         {
             Assert.IsTrue(known.Contains(command), command);
             Assert.IsTrue(states.IsCheckable(command), command + " is a toggle of the dropdown.");
@@ -132,6 +132,9 @@ public partial class CommandIdSourceTests
     private sealed class TestClipboard : IClipboardQuery
     {
         public bool CanPaste(bool roomMode, bool includeSectors)
+            => false;
+
+        public bool HoldsSectors()
             => false;
     }
 }

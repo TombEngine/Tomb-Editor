@@ -4,6 +4,7 @@ using TestSupport;
 using TombEditor.Rendering;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Seams;
 using TombLib.Rendering;
 
 namespace TombEditor.Tests.Rendering;
@@ -35,7 +36,7 @@ public sealed class MarkLineTests
     private static int Draw(Level level, Room[] visible, IReadOnlyDictionary<Room, MarkLine[]>? lines, Room[] shown)
     {
         var device = new RecordingDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         var camera = new ArcBallCamera(Vector3.Zero, 0.0f, 0.0f, -1.57f, 1.57f, 4096.0f, 10.0f, 100000.0f, 1.0f);
         Matrix4x4 projection = camera.GetViewProjectionMatrix(64.0f, 64.0f);
 

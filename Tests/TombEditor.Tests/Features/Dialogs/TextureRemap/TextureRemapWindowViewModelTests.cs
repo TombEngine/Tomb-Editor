@@ -13,6 +13,43 @@ namespace TombEditor.Tests.Features.Dialogs.TextureRemap;
 [DoNotParallelize]
 public sealed class TextureRemapWindowViewModelTests
 {
+    // The faces keep the area without the texture, so that a rebuild does not give them the default texture. Undo and redo bring back that state too, also after another change.
+    [TestMethod]
+    public void UndoAndRedo_AreExactAfterTheTexturesWereTakenAway()
+    {
+        using var services = new DialogServiceScope();
+        using var workspace = Workspace.Create();
+        var texture = new LevelTexture(workspace.Level.Settings, "source.png");
+        workspace.Level.Settings.Textures.Add(texture);
+
+        TextureArea tile = FaceTextures.Tile with { Texture = texture };
+        Sector sector = workspace.Room.Sectors[2, 2];
+        sector.SetFaceTexture(SectorFace.Floor, tile);
+
+        var viewModel = workspace.MakeWindow<TextureRemapWindowViewModel>();
+        viewModel.SourceTexture = texture;
+        viewModel.DestinationTexture = texture;
+        viewModel.SourceStart = Vector2.Zero;
+        viewModel.SourceEnd = new Vector2(64.0f, 64.0f);
+        viewModel.DestinationStart = Vector2.Zero;
+        viewModel.UntextureCompletely = true;
+        viewModel.ApplyRemapCommand.Execute(null);
+
+        TextureArea emptied = sector.GetFaceTexture(SectorFace.Floor);
+        Assert.IsNull(emptied.Texture);
+
+        workspace.Undo.Undo();
+        Assert.AreEqual(tile, sector.GetFaceTexture(SectorFace.Floor));
+
+        workspace.Undo.Redo();
+        Assert.AreEqual(emptied, sector.GetFaceTexture(SectorFace.Floor), "redo");
+
+        workspace.Undo.PushGeometryChanged(workspace.Room);
+        sector.SetFaceTexture(SectorFace.Floor, tile);
+        workspace.Undo.Undo();
+        Assert.AreEqual(emptied, sector.GetFaceTexture(SectorFace.Floor), "undo of a texture that was painted after it");
+    }
+
     [TestMethod]
     [DataRow(true, true, true)]
     [DataRow(false, true, true)]
