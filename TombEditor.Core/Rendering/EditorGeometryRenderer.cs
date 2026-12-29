@@ -5,6 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using TombEditor.SectorEditing;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -326,6 +327,10 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitSectorSplits(triangles, ref tn, scene);
         EmitHalfMarkers(v, ref n, scene);
 
+        // Last, so that no other volume tints it.
+        if (scene.ShowVolumeGeometry && scene.PointedVolume is { Room: not null } pointed)
+            EmitPointedVolume(triangles, ref tn, pointed, scene);
+
         return (n, tn);
     }
 
@@ -360,7 +365,11 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         bool selected = highlighted?.Contains(box) == true;
                         var transform = box.RotationPositionMatrix;
                         var halfSize = box.Size * 0.5f;
-                        EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
+
+                        // The thick lines of the outline take the place of the thin ones, which would be drawn over them.
+                        if (scene.PointedVolume != box)
+                            EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
+
                         EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected), eye, isShaded: true);
                         break;
                     }
@@ -668,6 +677,69 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
         for (int i = 0; i < edges.Length; i += 2)
             Line(v, ref n, centre + edges[i] * radius, centre + edges[i + 1] * radius, color);
+    }
+
+    // The outline of the volume that a click would select.
+    private static void EmitPointedVolume(Span<LineVertex> v, ref int n, VolumeInstance volume, in RenderScene scene)
+    {
+        Vector3 eye = scene.Camera.GetPosition();
+
+        if (volume is BoxVolumeInstance box)
+        {
+            Matrix4x4 transform = box.RotationPositionMatrix;
+
+            for (int i = 0; i < VolumeOutline.EdgeCount; i++)
+            {
+                (Vector3 from, Vector3 to) = VolumeOutline.GetEdge(box, transform, i);
+                EmitThickLine(v, ref n, from, to, eye, scene);
+            }
+        }
+        else if (volume is SphereVolumeInstance sphere && VolumeOutline.TryGetRim(sphere, eye, out VolumeOutline.Rim rim))
+        {
+            for (int i = 0; i < VolumeOutline.RimSegments; i++)
+                EmitThickLine(v, ref n, rim.GetPoint(i), rim.GetPoint(i + 1), eye, scene);
+        }
+    }
+
+    // A white line with the same thickness on the screen everywhere.
+    private static void EmitThickLine(Span<LineVertex> v, ref int n, Vector3 from, Vector3 to, Vector3 eye, in RenderScene scene)
+    {
+        const float minDepth = 1.0f;
+
+        float GetDepth(Vector3 position, in Matrix4x4 matrix) => Vector4.Transform(position, matrix).W;
+
+        float start = GetDepth(from, scene.ViewProjection);
+        float end = GetDepth(to, scene.ViewProjection);
+
+        if (start < minDepth && end < minDepth)
+            return;
+
+        // A thickness behind the viewer has no meaning, so the line starts in front.
+        if (start < minDepth)
+            from = Vector3.Lerp(from, to, (minDepth - start) / (end - start));
+        else if (end < minDepth)
+            to = Vector3.Lerp(from, to, (minDepth - start) / (end - start));
+
+        Vector3 along = to - from;
+        Vector3 across = Vector3.Cross(along, eye - from);
+
+        if (along == Vector3.Zero || across == Vector3.Zero)
+            return;
+
+        var pixels = new PixelSize(scene.ViewProjection, scene.ViewportSize.Height);
+        float startHalf = pixels.At(from) * scene.PointedVolumeLineWidth * 0.5f;
+        float endHalf = pixels.At(to) * scene.PointedVolumeLineWidth * 0.5f;
+
+        along = Vector3.Normalize(along);
+        across = Vector3.Normalize(across);
+
+        // The lines meet at the corners, and stand a little before the faces that they lie on.
+        from -= along * startHalf;
+        to += along * endHalf;
+        from += (eye - from) * 0.004f;
+        to += (eye - to) * 0.004f;
+
+        Quad(v, ref n, from - (across * startHalf), from + (across * startHalf), to + (across * endHalf), to - (across * endHalf), 0xFF_FF_FF_FFu);
     }
 
     private const float GhostHandleRadius = 128.0f;

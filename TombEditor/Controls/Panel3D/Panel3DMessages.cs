@@ -90,6 +90,8 @@ internal partial class Panel3D
         _gesture = null;
         _brushCursorPosition = null;
         _brushCursorRoom = null;
+        _pointedVolume = null;
+        _pressedVolume = null;
 
         if (_currentWpfContextMenu is not null)
             WpfContextMenuHelper.Close(_currentWpfContextMenu);
