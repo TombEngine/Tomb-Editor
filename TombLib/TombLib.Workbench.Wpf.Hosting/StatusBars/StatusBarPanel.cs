@@ -88,8 +88,13 @@ public sealed class StatusBarPanel : Panel
         double right = MeasureInTurn(StatusBarPlace.Right, width, height);
         double natural = MeasureInTurn(StatusBarPlace.Left, double.PositiveInfinity, height);
         double left = _left.Hold(natural);
-        double urgent = MeasureUrgent(width - right - left - SmallestItemsWidth, height);
-        double items = MeasureInTurn(StatusBarPlace.Items, Math.Max(SmallestItemsWidth, width - right - left - urgent), height);
+        double itemsRoom = width - right - left;
+
+        // Where an urgent text finds no room beside the button of the items, they do not come out of it again.
+        if (HasUrgentText())
+            itemsRoom = MeasureUrgent(itemsRoom - SmallestItemsWidth, height) is > 0.0 and double urgent ? itemsRoom - urgent : SmallestItemsWidth;
+
+        double items = MeasureInTurn(StatusBarPlace.Items, Math.Max(SmallestItemsWidth, itemsRoom), height);
         double leftRoom = Math.Max(0.0, width - right - items);
 
         if (natural > leftRoom)
@@ -144,12 +149,12 @@ public sealed class StatusBarPanel : Panel
         return finalSize;
     }
 
-    // The room of an urgent text in the middle with the space on both sides, or 0 when there is none.
+    private bool HasUrgentText()
+        => Children.Cast<UIElement>().Any(static child => child.Visibility != Visibility.Collapsed && GetPlace(child) is StatusBarPlace.Center && GetIsUrgent(child));
+
+    // The room of an urgent text in the middle with the space on both sides, or 0 when it does not fit.
     private double MeasureUrgent(double room, double height)
     {
-        if (!Children.Cast<UIElement>().Any(static child => GetPlace(child) is StatusBarPlace.Center && GetIsUrgent(child)))
-            return 0.0;
-
         double text = MeasureInTurn(StatusBarPlace.Center, Math.Max(0.0, room - (2.0 * CenterGap)), height);
 
         return text > 0.0 ? text + (2.0 * CenterGap) : 0.0;

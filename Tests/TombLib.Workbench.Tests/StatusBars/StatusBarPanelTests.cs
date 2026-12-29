@@ -49,7 +49,7 @@ public sealed class StatusBarPanelTests
         Assert.AreEqual("200 100 | 316 100 | 432 118 | 550 50", bar.Describe(), "The items get what it leaves.");
 
         bar.Lay(530.0);
-        Assert.AreEqual("200 100 | - | 300 180 | 480 50", bar.Describe(), "The button of the items and the texts at the left still have their room.");
+        Assert.AreEqual("200 100 | - | 424 56 | 480 50", bar.Describe(), "The button of the items and the texts at the left still have their room, and the items stay behind it.");
 
         // Nobody keeps room for a text that is not there.
         bar.Middle.Visibility = Visibility.Collapsed;

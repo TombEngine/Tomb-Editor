@@ -92,6 +92,15 @@ public sealed class StatusBarAutosaveTests
         }
 
         Assert.IsTrue(items.HasOverflow());
+
+        // The item does not come back where the failure finds no room any more.
+        for (double width = shown.Content.ActualWidth; text.Text.Length > 0 && width > 200.0; width -= 10.0)
+        {
+            shown.Resize(width, 900.0);
+            Assert.IsTrue(items.HasOverflow(), $"At {width}.");
+        }
+
+        Assert.AreEqual(string.Empty, text.Text);
     });
 
     private static void Run(Action<SurfaceRig, ShownContent> body) => StaUiThread.Run(() =>
