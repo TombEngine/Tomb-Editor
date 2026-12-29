@@ -20,14 +20,14 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
 {
     /// <summary>Tells whether a problem can be ignored: its text has an id, and it is not ignored yet.</summary>
     /// <param name="finding">The problem.</param>
-    /// <param name="inRoom">Whether to ignore it in its room only, which must be in the level then.</param>
+    /// <param name="inRoom">Whether to ignore it in its rooms only, which must be in the level then.</param>
     /// <returns><see langword="true"/> when <see cref="Ignore"/> takes it.</returns>
     public bool CanIgnore(LevelFinding finding, bool inRoom)
-        => finding.Id is not null && problems.FindIgnored(finding) is null && (!inRoom || IsInLevel(finding.Room));
+        => finding.Id is not null && problems.FindIgnored(finding) is null && (!inRoom || AreInLevel(finding));
 
     /// <summary>Ignores the messages of problems. The ones that cannot be ignored are left out (<see cref="CanIgnore"/>).</summary>
     /// <param name="findings">The problems.</param>
-    /// <param name="inRoom">Whether to ignore each in its room only, or else in the whole level.</param>
+    /// <param name="inRoom">Whether to ignore each in its rooms only, or else in the whole level.</param>
     /// <param name="note">Why, or an empty text. It is put on one line of at most <see cref="IgnoredFindings.MaxNoteLength"/> characters.</param>
     public void Ignore(IEnumerable<LevelFinding> findings, bool inRoom, string note)
     {
@@ -35,12 +35,12 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
         var draft = new Draft(session.Level);
 
         foreach (LevelFinding finding in findings.Where(finding => CanIgnore(finding, inRoom)))
-            draft.Set(inRoom ? finding.Room : null, finding.Id!, line);
+            draft.Set(PlacesOf(finding, inRoom), finding.Id!, line);
 
         Apply(draft);
     }
 
-    /// <summary>Writes another note for ignored messages, each where it is ignored: in the room of the problem or in the level.</summary>
+    /// <summary>Writes another note for ignored messages, each where it is ignored: in the rooms of the problem or in the level.</summary>
     /// <param name="findings">The problems; one that is not ignored is left out, and so is one that has this note already, also when it is a longer one of a newer version.</param>
     /// <param name="note">Why they are ignored, or an empty text for no note. It is put on one line of at most <see cref="IgnoredFindings.MaxNoteLength"/> characters.</param>
     public void SetNote(IEnumerable<LevelFinding> findings, string note)
@@ -50,8 +50,8 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
 
         foreach (LevelFinding finding in findings)
         {
-            if (problems.FindIgnored(finding) is { } ignored && ignored.Note != note && (!ignored.InRoom || IsInLevel(finding.Room)))
-                draft.Set(ignored.InRoom ? finding.Room : null, finding.Id!, line);
+            if (problems.FindIgnored(finding) is { } ignored && ignored.Note != note && (!ignored.InRoom || AreInLevel(finding)))
+                draft.Set(PlacesOf(finding, ignored.InRoom), finding.Id!, line);
         }
 
         Apply(draft);
@@ -70,8 +70,8 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
 
             draft.Remove(null, id);
 
-            if (IsInLevel(finding.Room))
-                draft.Remove(finding.Room, id);
+            foreach (Room room in finding.Rooms.Where(IsInLevel))
+                draft.Remove(room, id);
         }
 
         Apply(draft);
@@ -80,8 +80,15 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
     private static string Clean(string note)
         => SingleLineText.Fit(note.Trim(), IgnoredFindings.MaxNoteLength);
 
-    private bool IsInLevel(Room? room)
-        => room is not null && Array.IndexOf(session.Level.Rooms, room) >= 0;
+    // The level itself has no room.
+    private static IEnumerable<Room?> PlacesOf(LevelFinding finding, bool inRoom)
+        => inRoom ? finding.Rooms : [null];
+
+    private bool AreInLevel(LevelFinding finding)
+        => finding.Room is not null && finding.Rooms.All(IsInLevel);
+
+    private bool IsInLevel(Room room)
+        => Array.IndexOf(session.Level.Rooms, room) >= 0;
 
     private void Apply(Draft draft)
     {
@@ -103,8 +110,11 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
 
         public bool IsChanged => _rooms.Count > 0 || _level != level.Settings.IgnoredFindings;
 
-        public void Set(Room? room, string id, string note)
-            => Replace(room, ListOf(room).SetItem(id, note));
+        public void Set(IEnumerable<Room?> places, string id, string note)
+        {
+            foreach (Room? room in places)
+                Replace(room, ListOf(room).SetItem(id, note));
+        }
 
         public void Remove(Room? room, string id)
             => Replace(room, ListOf(room).Remove(id));

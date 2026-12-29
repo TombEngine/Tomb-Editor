@@ -223,7 +223,8 @@ ThinSteps.MakeLevel
 ThinSteps.Name
 Triggers.CodeBitsValue
 Triggers.Description
-Triggers.ExtraMisread + Triggers.ExtraMisreadAndCut
+Triggers.ExtraMisread
+Triggers.ExtraMisreadAndCut
 Triggers.ExtraRange
 Triggers.FlipMapRange
 Triggers.FlipMapTooHigh

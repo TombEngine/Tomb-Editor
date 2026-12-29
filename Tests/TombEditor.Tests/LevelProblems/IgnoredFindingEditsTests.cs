@@ -63,6 +63,28 @@ public sealed class IgnoredFindingEditsTests
     }
 
     [TestMethod]
+    public void AProblemOfSeveralRoomsIsIgnoredInAllOfThem()
+    {
+        using Workspace workspace = CreateWorkspace(out Room other);
+        var edits = workspace.Get<IgnoredFindingEdits>();
+        LevelFinding finding = Finding("A.One", workspace.Room) with { OtherRooms = [other] };
+
+        edits.Ignore([finding], inRoom: true, "both");
+        AssertIgnored(string.Empty, "A.One: both", "A.One: both");
+
+        edits.SetNote([finding], "new");
+        AssertIgnored(string.Empty, "A.One: new", "A.One: new");
+
+        edits.StopIgnoring([finding]);
+        AssertIgnored(string.Empty, string.Empty, string.Empty);
+
+        workspace.Level.Rooms[Array.IndexOf(workspace.Level.Rooms, other)] = null;
+        Assert.IsFalse(edits.CanIgnore(finding, inRoom: true), "One of its rooms is gone.");
+
+        void AssertIgnored(params string[] expected) => CollectionAssert.AreEqual(expected, Read(workspace, other));
+    }
+
+    [TestMethod]
     public void AnEditThatChangesNothingLeavesNoStep()
     {
         using Workspace workspace = CreateWorkspace(out _);

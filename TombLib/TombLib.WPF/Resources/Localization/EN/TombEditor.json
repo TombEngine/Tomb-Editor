@@ -1708,7 +1708,7 @@
         "IgnoreInLevelTip": "Leave out every problem with this message, in all rooms. The level keeps it.",
         "IgnoreInRoom": "Ignore in this room...",
         "IgnoreInRoomTitle": "Ignore in this room",
-        "IgnoreInRoomTip": "Leave out every problem with this message in its room. The level keeps it.",
+        "IgnoreInRoomTip": "Leave out every problem with this message in its room. A problem in several rooms is left out in all of them, and comes back when it reaches another one. The level keeps it.",
         "EditNote": "Edit note...",
         "EditNoteTitle": "Edit note",
         "NoteLabel": "Why is it ignored? The note is optional.",

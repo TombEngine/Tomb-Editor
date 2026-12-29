@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TombLib.LevelData.Analysis.Checks;
 
@@ -30,4 +31,10 @@ public sealed record LevelFinding(string Check, LevelFindingSeverity Severity, R
 
     /// <summary>Gets the places of a problem that is at several of them in its room, in the order in which a list shows them, or an empty list. <see cref="Sector"/> is that of the first one.</summary>
     public IReadOnlyList<LevelFindingPlace> Places { get; init; } = [];
+
+    /// <summary>Gets the other rooms of a problem that is in several of them, of which <see cref="Room"/> is the first, or an empty list.</summary>
+    public IReadOnlyList<Room> OtherRooms { get; init; } = [];
+
+    /// <summary>Gets every room of the problem: <see cref="Room"/> and <see cref="OtherRooms"/>, or an empty list when it concerns the level as a whole.</summary>
+    public IEnumerable<Room> Rooms => Room is null ? [] : OtherRooms.Prepend(Room);
 }

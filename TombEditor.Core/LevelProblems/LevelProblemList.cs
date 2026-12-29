@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using TombEditor.Documents;
 using TombEditor.Sessions;
@@ -73,7 +74,8 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
         if (finding.Id is not { } id)
             return null;
 
-        if (finding.Room is { } room && room.IgnoredFindings.TryGetValue(id, out string? note))
+        // A problem in several rooms comes back with the first room that does not ignore it.
+        if (finding.Room is { } room && room.IgnoredFindings.TryGetValue(id, out string? note) && finding.OtherRooms.All(other => other.IgnoredFindings.ContainsKey(id)))
             return new IgnoredFinding(InRoom: true, note);
 
         return _session.Level.Settings.IgnoredFindings.TryGetValue(id, out note) ? new IgnoredFinding(InRoom: false, note) : null;
