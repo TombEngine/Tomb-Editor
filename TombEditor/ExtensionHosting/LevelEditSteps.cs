@@ -57,6 +57,9 @@ internal sealed class LevelEditSteps(
             // First, because its references follow what takes the place of a room or an object from here on.
             Change(plan.ExtensionParts);
 
+            // Volumes can name the new event sets.
+            Change(plan.EventSets);
+
             // The copies of rooms are made before anything else changes, and the places of objects are those in the moved rooms.
             IReadOnlySet<Room> unbuilt = rooms.Run(plan.Structure, plan.Copied);
 
@@ -92,6 +95,24 @@ internal sealed class LevelEditSteps(
         history.Push(new ExtensionPartsUndoInstance(history));
         session.Level.ExtensionParts = parts;
         document.MarkChanged();
+    }
+
+    private void Change(EventSetsPlan? sets)
+    {
+        if (sets is null)
+            return;
+
+        EventSetsSnapshot before = EventSetsSnapshot.Capture(session.Level);
+        EventSetsSnapshot after = sets.Apply(before);
+
+        if (before.IsSameAs(after))
+            return;
+
+        List<VolumeInstance> volumes = after.Restore(session.Level);
+
+        history.PushEventSetsChanged(before);
+        volumes.ForEach(volume => document.AnnounceObjectChange(volume, ObjectChangeType.Change));
+        document.AnnounceEventSetsChange();
     }
 
     // Last, because everything before was checked with the settings that the level has. The same settings are no change of the level.

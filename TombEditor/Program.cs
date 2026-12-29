@@ -17,6 +17,7 @@ using System.Windows.Threading;
 using TombEditor.BatchBuild;
 using TombEditor.Commands;
 using TombEditor.Composition;
+using TombEditor.ExtensionHosting;
 using TombEditor.Features.Dialogs;
 using TombEditor.LevelFiles;
 using TombEditor.Settings;
@@ -154,6 +155,9 @@ public static class Program
 
                 if (batchFile is not null && batchReport is not null)
                 {
+                    // The game needs the node scripts of the extensions, and no code of theirs runs for that.
+                    provider.GetRequiredService<ExtensionNodeCatalogs>().AddTurnedOn();
+
                     // An update waits until the build ends.
                     _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
                     exitCode = BatchBuildCommand.Run(batchFile, batchReport, ActivatorUtilities.CreateInstance<EditorLevelBuilder>(provider), pumpDispatcher: true);
@@ -344,6 +348,7 @@ public static class Program
         {
             var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(services);
             extensions.Start(args);
+            services.GetRequiredService<ExtensionNodeCatalogs>().AddRunning();
 
             var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
             using var openLevel = new OpenLevelMark();

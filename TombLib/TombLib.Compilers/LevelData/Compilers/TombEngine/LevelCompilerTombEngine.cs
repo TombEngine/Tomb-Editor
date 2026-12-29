@@ -389,6 +389,11 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private void CopyNodeScripts()
         {
+            var missingFunctions = ScriptingUtils.FindMissingNodeFunctions(_level.Settings.AllEventSets);
+
+            if (missingFunctions.Count > 0)
+                _progressReporter.ReportWarn("No node catalog has these functions, which nodes of the level use: " + string.Join(", ", missingFunctions) + ". They will fail in the game. An extension that is not installed or not turned on may have them.");
+
             var scriptDirectory = Path.Combine(_level.Settings.MakeAbsolute(_level.Settings.GameDirectory), 
                                                ScriptingUtils.GameNodeScriptPath);
 
@@ -413,15 +418,15 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             ReportProgress(99, "\nCopying node catalogs to level script folder...");
 
-            Directory.GetFiles(ScriptingUtils.NodeScriptPath).Where(p => p.EndsWith(".lua")).ToList().ForEach(src =>
+            foreach (var (src, name) in ScriptingUtils.GetNodeScripts())
             {
-                var dest = Path.Combine(scriptDirectory, Path.GetFileName(src));
+                var dest = Path.Combine(scriptDirectory, name);
 
                 if (File.Exists(dest))
                     File.SetAttributes(dest, FileAttributes.Normal);
 
                 File.Copy(src, dest, true);
-            });
+            }
         }
 
         private void BuildLuaPropertyScript()

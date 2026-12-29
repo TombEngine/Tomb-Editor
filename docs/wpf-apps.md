@@ -76,6 +76,10 @@ comes along, and the wads can switch the engine. `LevelFileLoads` reads the file
 no edit; the commands `ReloadTextures`, `ReloadWads` and `ReloadSounds` do it.
 `ChangeTexture` and `ChangeAnimatedTextures` work in the copy too (`TextureEditCheck`). A copy of a texture shares its squares with the original, so `DetachTileMaps` comes before the first change; a frame of an animated texture names
 the texture object of the level and not the one of the copy, because the level keeps its own.
+Event sets are read apart from the level (`ILevelEventSets`), because their nodes can be many. `EventSetCheck` works on copies of all sets, one change after the other, so the objects of the same edit can name a new set, and
+`EventSetsSnapshot.With` makes the state that the level gets. `EventSetOrder` puts the sets in the order of the list, as the window does. An event that stays the same is not checked again.
+An extension brings functions for nodes in its folder `NodeCatalogs` (`ExtensionNodeCatalogs`). They join `ScriptingUtils.NodeFunctions` before a level is open, and `GetNodeScripts` gives the compiler their files, whose copies begin with the id of
+the extension. A batch build takes them too, without starting the extension. A function that no catalog has is named when a level is opened and built, and its nodes stay as they are.
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
 A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. The commands of the editor change only the selected half. An edit shapes the main half with

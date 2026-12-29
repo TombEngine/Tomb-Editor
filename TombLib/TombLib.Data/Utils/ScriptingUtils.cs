@@ -76,6 +76,90 @@ namespace TombLib.Utils
         /// <summary>Gets a sentence for each node catalog that could not be read to its end, whose other functions are missing in <see cref="NodeFunctions"/>.</summary>
         public static IReadOnlyList<string> NodeCatalogProblems => _nodeCatalogProblems;
 
+        // The catalogs of extensions, each file with the name that it gets in the game.
+        private static readonly List<(string Source, string Name)> _addedNodeScripts = new List<(string Source, string Name)>();
+
+        /// <summary>Gets the Lua files that a build copies to the game (<see cref="GameNodeScriptPath"/>): those of the program and those that <see cref="AddNodeCatalogs"/> added.</summary>
+        /// <returns>The path of each file and the name of its copy.</returns>
+        public static IReadOnlyList<(string Source, string Name)> GetNodeScripts()
+            => Directory.GetFiles(NodeScriptPath).Where(IsLuaFile).Select(static file => (file, Path.GetFileName(file))).Concat(_addedNodeScripts).ToList();
+
+        /// <summary>
+        /// Adds the node catalogs of an extension to <see cref="NodeFunctions"/>. It is meant for the start of the program, before a level is open. When one of them has a function that is there already, all of them are left out, because the
+        /// copies in the game would replace the other function. <see cref="NodeCatalogProblems"/> says so.
+        /// </summary>
+        /// <param name="owner">The id of the extension, which begins the names of the copies.</param>
+        /// <param name="folder">The folder with the Lua files.</param>
+        public static void AddNodeCatalogs(string owner, string folder)
+        {
+            if (!Directory.Exists(folder))
+                return;
+
+            List<NodeFunction> added;
+            string[] files;
+
+            try
+            {
+                files = Directory.GetFiles(folder).Where(IsLuaFile).ToArray();
+                added = ReadNodeCatalogs(folder, _nodeCatalogProblems);
+            }
+            catch (Exception exc)
+            {
+                logger.Error(exc, "The node catalogs of " + owner + " could not be read.");
+                _nodeCatalogProblems.Add("The node catalogs of " + owner + " could not be read: " + exc.Message);
+                return;
+            }
+
+            if (added.Find(function => NodeFunctions.Exists(other => other.Signature == function.Signature)) is { } taken)
+            {
+                _nodeCatalogProblems.Add("The node catalogs of " + owner + " were left out, because there is another function " + taken.Signature + " already.");
+                return;
+            }
+
+            // The list stays the same one, sorted as before.
+            var all = NodeFunctions.Concat(added).OrderBy(static function => function.Section).ToList();
+            NodeFunctions.Clear();
+            NodeFunctions.AddRange(all);
+
+            string prefix = string.Concat(owner.Select(static letter => char.IsAsciiLetterOrDigit(letter) ? letter : '_')) + "_";
+            _addedNodeScripts.AddRange(files.Select(file => (file, prefix + Path.GetFileName(file))));
+        }
+
+        /// <summary>Takes back what <see cref="AddNodeCatalogs"/> has added for an extension.</summary>
+        /// <param name="owner">The id of the extension.</param>
+        /// <param name="folder">The folder with the Lua files.</param>
+        internal static void RemoveNodeCatalogs(string owner, string folder)
+        {
+            _addedNodeScripts.RemoveAll(script => Path.GetDirectoryName(script.Source) == folder);
+            _nodeCatalogProblems.RemoveAll(problem => problem.StartsWith("The node catalogs of " + owner + " "));
+
+            foreach (string name in ReadNodeCatalogs(folder, new List<string>()).Select(static function => function.Signature))
+                NodeFunctions.RemoveAll(function => function.Signature == name);
+        }
+
+        /// <summary>Finds the functions of nodes that no catalog has. The game stops with an error where a script calls them.</summary>
+        /// <param name="sets">The event sets.</param>
+        /// <returns>The names, each once.</returns>
+        public static List<string> FindMissingNodeFunctions(IEnumerable<EventSet> sets)
+        {
+            HashSet<string> known = NodeFunctions.Select(static function => function.Signature).ToHashSet();
+
+            // Without any catalog, each function would be missing, and there is another warning for that.
+            if (known.Count == 0)
+                return new List<string>();
+
+            return sets.SelectMany(static set => set.Events.Values)
+                .Where(static script => script.Mode == EventSetMode.NodeEditor)
+                .SelectMany(static script => TriggerNode.LinearizeNodes(script.Nodes))
+                .Select(static node => node.Function)
+                .Where(function => !string.IsNullOrEmpty(function) && !known.Contains(function))
+                .Distinct()
+                .ToList();
+        }
+
+        private static bool IsLuaFile(string path)
+            => path.EndsWith(".lua");
+
         private static List<NodeFunction> GetAllNodeFunctions()
         {
             var result = ReadNodeCatalogs(NodeScriptPath, _nodeCatalogProblems);

@@ -26,6 +26,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="setup">Checks the settings of the level.</param>
 /// <param name="files">Checks the changes of the files of the level.</param>
 /// <param name="animations">Checks the changes of animated textures and of the settings of texture files.</param>
+/// <param name="eventSets">Checks the changes of event sets.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
 /// <param name="triggers">Checks the changes of triggers.</param>
 /// <param name="refusals">Says why a change is refused.</param>
@@ -39,6 +40,7 @@ internal sealed class LevelEditCheck(
     LevelSetupCheck setup,
     LevelFileCheck files,
     TextureEditCheck animations,
+    EventSetCheck eventSets,
     SectorChangeCheck sectors,
     TriggerEditCheck triggers,
     LevelEditRefusals refusals)
@@ -56,11 +58,22 @@ internal sealed class LevelEditCheck(
         var names = new NameChanges();
         var textures = new LevelTextures(session.Level.Settings);
 
+        // The volumes of the edit can name the event sets that it brings.
+        plan.EventSets = eventSets.Check(edit);
+
+        LevelSettings known = session.Level.Settings;
+
+        if (plan.EventSets is { } sets)
+        {
+            known = known.Clone();
+            known.VolumeEventSets = [.. sets.Volumes.Select(static set => set.Content)];
+        }
+
         structure.Prepare(edit, targets, plan);
 
         RoomDrafts? drafts = structure.CheckPlaces(edit, targets, plan.Structure);
 
-        edit.ForEach<LevelChange>((change, index) => Check(change, index, targets, plan, names, textures, drafts));
+        edit.ForEach<LevelChange>((change, index) => Check(change, index, targets, plan, names, textures, drafts, known));
 
         ghostBlocks.CheckSectors(edit, plan, drafts);
 
@@ -89,7 +102,7 @@ internal sealed class LevelEditCheck(
         return plan;
     }
 
-    private void Check(LevelChange change, int index, EditTargets targets, LevelEditPlan plan, NameChanges names, LevelTextures textures, RoomDrafts? drafts)
+    private void Check(LevelChange change, int index, EditTargets targets, LevelEditPlan plan, NameChanges names, LevelTextures textures, RoomDrafts? drafts, LevelSettings known)
     {
         switch (change)
         {
@@ -103,7 +116,7 @@ internal sealed class LevelEditCheck(
                 }
 
                 var instance = (PositionBasedObjectInstance)named;
-                ObjectChangePlan next = CheckChange(changed, instance, targets, plan.Structure);
+                ObjectChangePlan next = CheckChange(changed, instance, targets, plan.Structure, known);
 
                 plan.Changes.Add(next);
                 names.Add(index, instance, next.Values.LuaName);
@@ -120,7 +133,7 @@ internal sealed class LevelEditCheck(
                 break;
 
             case AddObject added:
-                ObjectAdditionPlan addition = CheckAddition(added, targets, plan.Structure);
+                ObjectAdditionPlan addition = CheckAddition(added, targets, plan.Structure, known);
 
                 targets.Add(addition.Instance, added.Id);
                 targets.Take(addition.Instance);
@@ -150,7 +163,8 @@ internal sealed class LevelEditCheck(
                 break;
 
             case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData
-                or ChangeSetup or AddLevelFile or ReplaceLevelFile or MoveLevelFile or RemoveLevelFile or ChangeTexture or ChangeAnimatedTextures:
+                or ChangeSetup or AddLevelFile or ReplaceLevelFile or MoveLevelFile or RemoveLevelFile or ChangeTexture or ChangeAnimatedTextures
+                or AddEventSet or ChangeEventSet or DeleteEventSet:
                 break;
 
             default:
@@ -208,7 +222,7 @@ internal sealed class LevelEditCheck(
             => [.. instances.Select(static instance => new ExtensionReference(instance))];
     }
 
-    private ObjectChangePlan CheckChange(ChangeObject change, PositionBasedObjectInstance instance, EditTargets targets, RoomEditPlan structure)
+    private ObjectChangePlan CheckChange(ChangeObject change, PositionBasedObjectInstance instance, EditTargets targets, RoomEditPlan structure, LevelSettings known)
     {
         Room? room = change.Room is { } id ? targets.FindRoom(id) : null;
 
@@ -221,12 +235,12 @@ internal sealed class LevelEditCheck(
         if (change.Position is { } position)
             values.CheckPosition(position);
 
-        ObjectChange differing = values.Check(ObjectValues.GetNew(change, instance, session.Level.Settings), instance, session.Level.Settings);
+        ObjectChange differing = values.Check(ObjectValues.GetNew(change, instance, session.Level.Settings), instance, known);
 
         return new ObjectChangePlan(instance, differing, room, change.Position);
     }
 
-    private ObjectAdditionPlan CheckAddition(AddObject addition, EditTargets targets, RoomEditPlan structure)
+    private ObjectAdditionPlan CheckAddition(AddObject addition, EditTargets targets, RoomEditPlan structure, LevelSettings known)
     {
         Room room = targets.FindRoom(addition.Room);
         PositionBasedObjectInstance instance = Create(addition);
@@ -236,7 +250,7 @@ internal sealed class LevelEditCheck(
         values.CheckPosition(addition.Position);
 
         // A new object shows the slot 0, which counts as a new value too, because a wad of the level has to have it.
-        ObjectChange differing = values.Check(ObjectValues.GetNew(addition, instance, session.Level.Settings) with { Slot = addition.Slot }, instance, session.Level.Settings);
+        ObjectChange differing = values.Check(ObjectValues.GetNew(addition, instance, session.Level.Settings) with { Slot = addition.Slot }, instance, known);
 
         return new ObjectAdditionPlan(instance, differing, room, addition.Position);
     }
