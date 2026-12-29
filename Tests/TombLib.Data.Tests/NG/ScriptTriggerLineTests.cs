@@ -23,6 +23,8 @@ public sealed class ScriptTriggerLineTests
     [DataRow("TGROUP_ELSE + $2000, 96, $0305   ; Lara. Disarm Lara, in a way")]
     [DataRow("$2000, 96, $0305, > ; and on")]
     [DataRow(", $2000, 96, $0305,")]
+    [DataRow("; $2000,96,$0305")]
+    [DataRow("$2000, +96, +773")]
     public void AFlagOfTheGroup_IsNoPartOfTheTrigger(string text)
     {
         Assert.IsTrue(ScriptTriggerLine.TryParse(text, out ScriptTriggerLine line));

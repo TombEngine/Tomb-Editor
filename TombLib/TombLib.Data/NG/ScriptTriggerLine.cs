@@ -28,6 +28,9 @@ public readonly record struct ScriptTriggerLine(ushort? Plugin, ushort Type, ush
     {
         line = default;
 
+        // The export with comments has a sign for a comment before the values too.
+        text = text.TrimStart(' ', '\t', ';');
+
         int comment = text.IndexOf(';');
         string[] values = (comment < 0 ? text : text[..comment]).Trim().TrimEnd('>').Trim().Trim(',').Split(',', StringSplitOptions.TrimEntries);
 
@@ -74,5 +77,5 @@ public readonly record struct ScriptTriggerLine(ushort? Plugin, ushort Type, ush
     private static bool TryParseNumber(string value, out ushort number)
         => value.StartsWith('$')
             ? ushort.TryParse(value.Trim('$'), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out number)
-            : ushort.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out number);
+            : ushort.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out number);
 }
