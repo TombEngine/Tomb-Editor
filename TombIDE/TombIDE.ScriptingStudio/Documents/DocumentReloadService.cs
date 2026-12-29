@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents;
+using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.Documents.Reloading;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.Toolkit.AsyncCoordination.Callbacks;
@@ -9,6 +10,7 @@ using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -49,6 +51,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	private readonly DocumentPrompts _prompts;
 	private readonly StudioDocumentOptions _options;
 	private readonly IUiDispatcher _dispatcher;
+	private readonly IDocumentFileSystem _fileSystem;
 	private readonly ILogger _logger;
 	private readonly ILoggerFactory _loggers;
 	private readonly FileReloadCoordinator<DocumentConflictResolutionMode?> _reloads;
@@ -75,6 +78,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 	/// <param name="prompts">The questions of the documents.</param>
 	/// <param name="options">The delays of the documents slice.</param>
 	/// <param name="dispatcher">The UI dispatcher.</param>
+	/// <param name="fileSystem">The files of the documents.</param>
 	/// <param name="loggers">The logger factory.</param>
 	public DocumentReloadService(
 		DocumentSession documents,
@@ -84,6 +88,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		DocumentPrompts prompts,
 		StudioDocumentOptions options,
 		IUiDispatcher dispatcher,
+		IDocumentFileSystem fileSystem,
 		ILoggerFactory loggers)
 	{
 		_documents = documents;
@@ -93,6 +98,7 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		_prompts = prompts;
 		_options = options;
 		_dispatcher = dispatcher;
+		_fileSystem = fileSystem;
 		_loggers = loggers;
 		_logger = loggers.CreateLogger<DocumentReloadService>();
 
@@ -107,7 +113,17 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 				ReportResolutionAsync = ReportResolutionAsync
 			});
 
-		_reloads = new FileReloadCoordinator<DocumentConflictResolutionMode?>(documents.Store, hooks);
+		_reloads = new FileReloadCoordinator<DocumentConflictResolutionMode?>(
+			documents.Store,
+			new FileReloadHooks<DocumentConflictResolutionMode?>
+			{
+				ReloadDocumentAsync = (path, cancellationToken) => ReloadChangedAsync(path, hooks.ReloadDocumentAsync, cancellationToken),
+				DecideConflictAsync = hooks.DecideConflictAsync,
+				ResolveConflictAsync = hooks.ResolveConflictAsync,
+				ReportReloadFailureAsync = hooks.ReportReloadFailureAsync,
+				ReportResolutionAsync = hooks.ReportResolutionAsync,
+				ReportPassFaultAsync = hooks.ReportPassFaultAsync
+			});
 
 		scope.MainWindowFocusChanged += HandleMainWindowFocusChanged;
 	}
@@ -370,6 +386,37 @@ internal sealed class DocumentReloadService : IStudioStartupStep, IStudioStopSte
 		catch (Exception exception) when (exception is not OutOfMemoryException)
 		{
 			_logger.LogWarning(exception, "A reload pass failed.");
+		}
+	}
+
+	// The watcher also tells of the files that the studio has written itself. A reload holds the document while it reads the file, and an undo of files that comes just then fails, so the
+	// file is only looked at first, and nothing is held for one that is as the studio knows it. The watcher tells again of whatever another program writes after the look.
+	private async Task<DocumentReloadResult> ReloadChangedAsync(string path, Func<string, CancellationToken, Task<DocumentReloadResult>> reloadAsync, CancellationToken cancellationToken)
+	{
+		if (await FindUnchangedAsync(path, cancellationToken).ConfigureAwait(false) is { } unchanged)
+			return unchanged;
+
+		// The studio can be writing the file at this moment, and the document knows the new state of it only after that.
+		await Task.Delay(StoreRetries.Delay, cancellationToken).ConfigureAwait(false);
+
+		return await FindUnchangedAsync(path, cancellationToken).ConfigureAwait(false) ?? await reloadAsync(path, cancellationToken).ConfigureAwait(false);
+	}
+
+	// The answer of a reload that has nothing to read, or null when the file is another one than the document knows, or cannot be looked at.
+	private async Task<DocumentReloadResult?> FindUnchangedAsync(string path, CancellationToken cancellationToken)
+	{
+		if (!_documents.Store.TryGetSnapshot(DocumentUri.FromLocalPath(path), out DocumentSnapshot? snapshot))
+			return null;
+
+		try
+		{
+			FileStamp stamp = await _fileSystem.CaptureStampAsync(path, cancellationToken).ConfigureAwait(false);
+
+			return stamp == snapshot.OnDiskStamp ? new DocumentReloadResult(DocumentReloadOutcome.Unchanged, snapshot.Identity, snapshot, stamp) : null;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return null;
 		}
 	}
 

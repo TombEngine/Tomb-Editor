@@ -783,6 +783,51 @@ public class StudioScriptEditTests
 		return await edit;
 	}
 
+	[TestMethod]
+	public void UndosRightAfterASave_AreMadeInOrder_WhileTheStudioLooksAtTheFileThatItWrote() => WpfTestHost.RunAsync(async () =>
+	{
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		var reloads = studio.Services.GetRequiredService<DocumentReloadService>();
+
+		Assert.IsTrue((await EditAsync(studio, new StudioReplaceText("Script.txt", At(1, 6, 11), "Temple"), new StudioCreateScript("New.txt", "; new\r\n"))).IsChanged);
+		await WpfTestHost.WaitUntilAsync(() => reloads.HasDispatched(PathOf(studio, "New.txt")) && reloads.HasDispatched(PathOf(studio, "Script.txt")), "the files of the edit were seen");
+		await reloads.LastPass;
+
+		ScriptEditorView created = await OpenAsync(studio, "New.txt");
+
+		created.Editor.Document.Insert(0, "; typed\r\n");
+		Assert.IsTrue((await Documents(studio).SaveAsync(UriOf(studio, "New.txt"))).Succeeded);
+
+		var isLooking = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		var goesOn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		// The first look is the one that the watcher asks for.
+		disk.Reading = path => Path.GetFileName(path) == "New.txt" && isLooking.TrySetResult() ? goesOn.Task : Task.CompletedTask;
+		await isLooking.Task.WaitAsync(TimeSpan.FromSeconds(30));
+
+		Task<UndoResult> first = Documents(studio).Undo.UndoAsync(HistoryOf(studio, "New.txt")).AsTask();
+		Task<UndoResult> second = Documents(studio).Undo.UndoAsync(HistoryOf(studio, "New.txt")).AsTask();
+		UndoResult[] undone = await Task.WhenAll(first, second);
+
+		Assert.AreEqual(UndoOutcome.Applied, undone[0].Outcome, undone[0] + " " + undone[0].Exception);
+		Assert.AreEqual(UndoOutcome.Applied, undone[1].Outcome, undone[1] + " " + undone[1].Exception);
+		Assert.IsFalse(File.Exists(PathOf(studio, "New.txt")));
+		await WpfTestHost.WaitUntilAsync(() => open.Editor.Text == Script, "the edit is undone");
+
+		goesOn.SetResult();
+		await reloads.LastPass;
+
+		UndoResult redone = await Documents(studio).Undo.RedoAsync(HistoryOf(studio, "Script.txt"));
+
+		Assert.AreEqual(UndoOutcome.Applied, redone.Outcome, redone + " " + redone.Exception);
+		Assert.IsTrue(File.Exists(PathOf(studio, "New.txt")));
+	});
+
 	private static string[] Kept(StudioHarness studio)
 		=> [.. Documents(studio).Store.GetSnapshots().Select(static snapshot => Path.GetFileName(snapshot.DocumentUri.LocalPath)!).Order(StringComparer.Ordinal)];
 

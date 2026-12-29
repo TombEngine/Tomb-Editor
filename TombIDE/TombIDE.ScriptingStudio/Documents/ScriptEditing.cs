@@ -216,7 +216,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			await Task.Delay(StoreRetries.Delay).ConfigureAwait(true);
 	}
 
-	// The studio reads a file that was just written again, which holds the document for a moment.
+	// Another operation, such as a read of the file that another program changed, can hold the document for a moment.
 	private async Task<bool> SaveBackAsync(DocumentUri uri, string text)
 		=> await StoreRetries.RunAsync(
 			static () => true,
