@@ -21,6 +21,9 @@ internal sealed class FlatMarkPainter
     private const double LineThickness = 2.0;
     private const double FontSize = 12.0;
 
+    // How far a line goes on outside of the view, so that nobody sees where it was cut.
+    private const double CutDistance = 4 * LineThickness;
+
     // From the point to its text.
     private const double TextDistance = 4.0;
 
@@ -44,9 +47,12 @@ internal sealed class FlatMarkPainter
     {
         var lines = new PixelLines(dc, dpi);
 
+        // WPF draws nothing of a geometry with a line whose ends are extremely far away, so all lines are cut.
+        Rect cut = Rect.Inflate(visible, CutDistance, CutDistance);
+
         foreach (LevelBox box in marks.Boxes)
         {
-            var area = new Rect(Place(box.Corner), Place(box.Opposite));
+            var area = new Rect(Clamp(Place(box.Corner), cut), Clamp(Place(box.Opposite), cut));
 
             if (area.IntersectsWith(visible))
                 lines.DrawOutline(GetPen(GetColor(box.Color)).Brush, LineThickness, area);
@@ -57,10 +63,7 @@ internal sealed class FlatMarkPainter
 
         foreach (LevelLine line in marks.Lines)
         {
-            Point from = Place(line.From);
-            Point to = Place(line.To);
-
-            if (!new Rect(from, to).IntersectsWith(visible))
+            if (Cut(Place(line.From), Place(line.To), cut) is not var (from, to))
                 continue;
 
             Color color = GetColor(line.Color);
@@ -104,6 +107,34 @@ internal sealed class FlatMarkPainter
         Color GetColor(Vector3? color)
             => color?.ToClampedWPFColor() ?? usual;
     }
+
+    // The part of a line that is in an area, or null for none.
+    private static (Point From, Point To)? Cut(Point from, Point to, Rect area)
+        => CutAxis(from.X, from.Y, to.X, to.Y, area.Left, area.Right) is var (left, y, right, otherY) && CutAxis(y, left, otherY, right, area.Top, area.Bottom) is var (top, x, bottom, otherX)
+            ? (new Point(x, top), new Point(otherX, bottom))
+            : null;
+
+    // Cuts a line between two values of one axis. An end that is cut is exactly at the edge, also when the line is so long that its share up to there cannot be told from that up to the other edge.
+    private static (double From, double FromSide, double To, double ToSide)? CutAxis(double from, double fromSide, double to, double toSide, double least, double greatest)
+    {
+        if (Math.Max(from, to) < least || Math.Min(from, to) > greatest)
+            return null;
+
+        (double start, double startSide) = Cut(from, fromSide);
+        (double end, double endSide) = Cut(to, toSide);
+
+        return (start, startSide, end, endSide);
+
+        (double Place, double Side) Cut(double place, double side)
+        {
+            double edge = Math.Clamp(place, least, greatest);
+
+            return edge == place ? (place, side) : (edge, fromSide + ((edge - from) / (to - from) * (toSide - fromSide)));
+        }
+    }
+
+    private static Point Clamp(Point point, Rect area)
+        => new(Math.Clamp(point.X, area.Left, area.Right), Math.Clamp(point.Y, area.Top, area.Bottom));
 
     private static StreamGeometry CreateGeometry(List<(Point From, Point To)> lines)
     {

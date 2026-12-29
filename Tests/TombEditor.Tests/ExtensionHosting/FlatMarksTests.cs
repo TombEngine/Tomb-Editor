@@ -112,6 +112,61 @@ public sealed class FlatMarksTests
         });
 
     [TestMethod]
+    [DataRow(1e7f)]
+    [DataRow(1e12f)]
+    [DataRow(1e20f)]
+    [DataRow(1e30f)]
+    [DataRow(float.MaxValue)]
+    public void AMarkThatIsExtremelyLong_LeavesTheOthersAndCrossesTheView(float far)
+        => WithViews((stage, map, grid) =>
+        {
+            LevelLine near = new(stage.Id, new Vector3(1 * Sector, 0.0f, 1 * Sector), new Vector3(6 * Sector, 0.0f, 5 * Sector)) { Color = s_red };
+            LevelLine past = near with { From = new Vector3(-far, 0.0f, -far * 0.9f), To = new Vector3(-far * 0.5f, 0.0f, far) };
+            LevelLine across = near with { From = new Vector3(-far, 0.0f, 3 * Sector), To = new Vector3(far, 0.0f, 3.1f * Sector) };
+
+            foreach (FrameworkElement view in new FrameworkElement[] { map, grid })
+            {
+                stage.Marks.Clear();
+                stage.Marks.ShowLines([near]);
+
+                Picture alone = Snapshot(view);
+
+                stage.Marks.ShowLines([near, past]);
+                Assert.AreEqual(alone.Text, Snapshot(view).Text, "The long line is outside of the view.");
+
+                stage.Marks.ShowLines([near, across]);
+
+                Picture both = Snapshot(view);
+
+                Assert.IsTrue(alone.Reds.All(both.Reds.Contains), "The other line is still there.");
+                Assert.IsTrue(both.Reds.Count > alone.Reds.Count + (Width / 2), "The long line crosses the view.");
+
+                stage.Marks.ShowLines([near]);
+                stage.Marks.ShowBoxes([new LevelBox(stage.Id, new Vector3(-far, 0.0f, 2 * Sector), new Vector3(far, 0.0f, far)) { Color = s_red }]);
+                both = Snapshot(view);
+                Assert.IsTrue(alone.Reds.All(both.Reds.Contains));
+                Assert.IsTrue(both.Reds.Count > alone.Reds.Count + (Width / 2), "The edge of the box crosses the view.");
+            }
+        });
+
+    [TestMethod]
+    public void ALineThatLeavesTheView_IsDrawnWhereItIs()
+        => WithViews((stage, map, _) =>
+        {
+            LevelLine line = new(stage.Id, new Vector3(4 * Sector, 0.0f, 4 * Sector), new Vector3(104 * Sector, 0.0f, 54 * Sector)) { Color = s_red };
+
+            stage.Marks.ShowLines([line]);
+
+            Picture picture = Snapshot(map);
+            Room room = stage.Room;
+            Point start = map.ToVisualCoord(new Vector2(room.SectorPos.X + 4.0f, room.SectorPos.Y + 4.0f));
+
+            // The depth bar is at the right side.
+            for (double x = start.X + 2.0; x < Width - 70.0; x += 5.0)
+                AssertColor(Colors.Red, picture, new Point(x, start.Y - ((x - start.X) / 2.0)));
+        });
+
+    [TestMethod]
     public void ColoredSectorsOfARoomThatGetsSmaller_StayInIt()
         => WithViews((stage, map, _) =>
         {
@@ -255,6 +310,9 @@ public sealed class FlatMarksTests
             => bitmap.CopyPixels(_pixels, Width * 4, 0);
 
         public string Text => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(_pixels));
+
+        /// <summary>Gets the places of the pixels that are red.</summary>
+        public HashSet<int> Reds => [.. Enumerable.Range(0, Width * Height).Where(place => _pixels[(place * 4) + 2] > 180 && _pixels[(place * 4) + 1] < 90 && _pixels[place * 4] < 90)];
 
         public Color At(Point place)
         {
