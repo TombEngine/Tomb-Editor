@@ -274,13 +274,19 @@ public class ShellViewModelTests
 	[TestMethod]
 	public async Task AProjectThatIsStillBeingReadWhenTheIdeEndsDoesNotOpen()
 	{
-		Task<ShellOpenOutcome> open = _shell.OpenProjectAsync(_parts.CreateProject("Late Project"), reportProblems: false);
+		Task<bool>? end = null;
 
-		Assert.IsTrue(await _shell.CloseAllToEndAsync());
+		// The project is read, and the shell does not know it yet.
+		_manager.SessionsChanged += (_, e) =>
+		{
+			if (e.Change == SessionsChange.Opened)
+				end = _shell.CloseAllToEndAsync();
+		};
 
-		_ = await open;
+		ShellOpenOutcome late = await _shell.OpenProjectAsync(_parts.CreateProject("Late Project"), reportProblems: false);
 
-		Assert.AreEqual((0, 0), (_shell.Sessions.Count, _manager.Sessions.Count));
+		Assert.IsTrue(await end!);
+		Assert.AreEqual((ShellOpenStatus.Ending, 0, 0), (late.Status, _shell.Sessions.Count, _manager.Sessions.Count));
 	}
 
 	[TestMethod]
