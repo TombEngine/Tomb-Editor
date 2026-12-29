@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Sounds;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -26,7 +27,7 @@ internal sealed record SoundSelection(List<int> SoundIds, List<WadSoundInfo> Sou
         var soundIds = hasMainSfx ? new List<int>(settings.SelectedSounds) : new List<int>(settings.SelectedAndAvailableSounds);
         var soundMap = settings.GlobalSoundMap;
 
-        foreach ((string problem, string suggestion) in SilentSounds.Of(settings))
+        foreach ((FindingText problem, FindingText suggestion) in SilentSounds.Of(settings))
             progressReporter.ReportWarn(problem + " " + suggestion);
 
         foreach (var soundInfo in soundMap)

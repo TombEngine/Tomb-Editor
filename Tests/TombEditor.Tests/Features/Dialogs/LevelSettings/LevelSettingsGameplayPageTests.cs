@@ -5,7 +5,7 @@ using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
 
-/// <summary>The box of the Gameplay page of the level settings that says whether Lara crawls, in the window that the editor opens.</summary>
+/// <summary>The box of the "Reachability limits" page of the level settings that says whether Lara crawls, in the window that the editor opens.</summary>
 [TestClass]
 [DoNotParallelize]
 public class LevelSettingsGameplayPageTests

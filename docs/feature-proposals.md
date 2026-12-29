@@ -13,7 +13,7 @@ phases and a design that the owner approves first.
 |---|---|---|---|
 | 1 | Fast lighting in large rooms | - | built |
 | 2 | Export of animations and whole models from WadTool | medium | built, except the skin of TombEngine models |
-| 3 | A panel with the problems of the level | medium | open |
+| 3 | A panel with the problems of the level | - | built |
 | 4, 5 | Ghost blocks on diagonal walls, and with a diagonal of their own | - | built |
 | 6 | Fog in the 3D view | - | built |
 | 7 | Animated textures in the 3D view | - | built, for the faces of rooms |
@@ -48,18 +48,6 @@ stay the format that keeps everything. The skin of TombEngine models (vertices w
 
 **Tests:** export, import again, compare; the glTF files were also checked with the validator of Khronos and read with three.js.
 Blender and 3ds Max have to be tried by someone who has them.
-
-## 3. A panel with the problems of the level
-
-The editor can already find out that Lara is missing, that a room cannot be reached, that a portal is bad, that a key
-does not open its door. **Nobody can see it**: the checks (`LevelChecks`) and the analysis of whether a level can be
-finished (`PlayabilityAnalysis`) have tests and no window.
-
-**Design.** A dockable panel with one list: severity, room, message, suggestion. A double click selects the place. It runs
-on request and after a compile, not while editing. The checks stay where they are (`TombLib.Data/LevelData/Analysis`).
-
-**First:** put the seam warnings in order of size or leave them out of the default list. One level had 207 of them and
-no visible crack; a panel like that would be closed and forgotten.
 
 ## 4 and 5. Diagonal ghost blocks (#774)
 

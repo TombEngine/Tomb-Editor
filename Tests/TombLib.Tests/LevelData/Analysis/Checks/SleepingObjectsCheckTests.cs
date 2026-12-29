@@ -29,8 +29,9 @@ public class SleepingObjectsCheckTests
         Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
         Assert.AreSame(room.Room, finding.Room);
         Assert.AreEqual(new VectorInt2(1, 1), finding.Sector);
-        StringAssert.Contains(finding.Message, "TEETH_SPIKES");
-        StringAssert.Contains(finding.Message, "2 times in the room, at (1, 1), (2, 1)");
+        StringAssert.Contains(finding.Message.ToString(), "TEETH_SPIKES");
+        StringAssert.Contains(finding.Message.ToString(), "2 times in the room.");
+        CollectionAssert.AreEqual(new[] { new VectorInt2(1, 1), new VectorInt2(2, 1) }, finding.Places.Select(static place => place.Sector).ToArray());
     }
 
     [TestMethod]
@@ -66,7 +67,7 @@ public class SleepingObjectsCheckTests
         Trigger(room, TriggerType.Pickup, awaited);
         Trigger(room, TriggerType.Trigger, setOff);
 
-        StringAssert.Contains(Findings(builder).Single().Message, "BADDY1");
+        StringAssert.Contains(Findings(builder).Single().Message.ToString(), "BADDY1");
     }
 
     [TestMethod]
@@ -106,7 +107,7 @@ public class SleepingObjectsCheckTests
             LevelFinding[] findings = Findings(builder);
 
             Assert.AreEqual(left == 0 ? 0 : 1, findings.Length);
-            Assert.IsTrue(left < 2 || findings[0].Message.Contains("2 times", StringComparison.Ordinal));
+            Assert.IsTrue(left < 2 || findings[0].Message.ToString().Contains("2 times", StringComparison.Ordinal));
         }
         finally
         {
@@ -129,7 +130,7 @@ public class SleepingObjectsCheckTests
         LevelBuilder builder = Build(out RoomBuilder room, TRVersion.Game.TRNG);
         Place(room, TeethSpikesOfTr4, 1, 1);
 
-        StringAssert.Contains(Findings(builder).Single().Message, "unless the script");
+        StringAssert.Contains(Findings(builder).Single().Message.ToString(), "unless the script");
     }
 
     [TestMethod]

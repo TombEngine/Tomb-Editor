@@ -65,7 +65,7 @@ public class DiagonalShapesLevelTests
             Assert.AreEqual(Path.Combine(folder, TextureName), Path.GetFullPath(loaded.Settings.MakeAbsolute(texture.Path)), "The texture is found beside the level.");
             Assert.AreEqual(512, ImageC.FromFile(loaded.Settings.MakeAbsolute(texture.Path)).Width);
             Assert.AreSame(texture, loaded.ExistingRooms.First().Sectors[2, 2].GetFaceTexture(SectorFace.Wall_Diagonal_QA_Reverse).Texture);
-            Assert.AreEqual(expected, string.Join(' ', new DiagonalStepsCheck().Run(loaded).Select(static finding => Kind(finding.Message))));
+            Assert.AreEqual(expected, string.Join(' ', new DiagonalStepsCheck().Run(loaded).Select(static finding => Kind(finding.Message.ToString()))));
         }
         finally
         {

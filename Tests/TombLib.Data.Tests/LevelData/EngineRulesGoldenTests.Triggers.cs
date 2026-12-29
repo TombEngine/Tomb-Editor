@@ -83,7 +83,7 @@ public partial class EngineRulesGoldenTests
 
             room.Add(first);
             room.Add(new TriggerInstance(first.Area) { TargetType = TriggerTargetType.Object, Target = room.Add(MoveableOf(SomeMoveable)), Timer = new TriggerParameterUshort(SomeTimer) });
-            return (bool?)new TriggerCheck().Run(room.Room.Level).Any(static finding => finding.Message.Contains("the timer", StringComparison.Ordinal));
+            return (bool?)new TriggerCheck().Run(room.Room.Level).Any(static finding => finding.Message.ToString().Contains("the timer", StringComparison.Ordinal));
         });
     }
 
@@ -114,7 +114,7 @@ public partial class EngineRulesGoldenTests
         change(second);
         room.Add(second);
 
-        return new TriggerCheck().Run(room.Room.Level).Any(finding => finding.Message.Contains(value, StringComparison.Ordinal));
+        return new TriggerCheck().Run(room.Room.Level).Any(finding => finding.Message.ToString().Contains(value, StringComparison.Ordinal));
     }
 
     // The first trigger that the engine takes with a target type and a timer, not in the room yet; null when there is none.

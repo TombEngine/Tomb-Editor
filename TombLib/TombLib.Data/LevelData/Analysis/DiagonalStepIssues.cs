@@ -7,8 +7,8 @@ using TombLib.LevelData.SectorStructs;
 namespace TombLib.LevelData.Analysis;
 
 /// <summary>
-/// Finds the diagonal steps whose collision an engine does not hold as the editor draws them (<see cref="SectorRules.HasUnevenDiagonalSteps"/> and
-/// <see cref="SectorRules.HasCrossingDiagonalSteps"/>), those that the engine can miss (<see cref="SectorRules.MissesStepsThatCrossInTheMiddle"/>), and the diagonals of ghost blocks that do not fit the drawn sector or the engine. The level check, the hint of the status bar and the notes of the agent commands all ask here.
+/// Finds the diagonal steps and walls whose collision an engine does not hold as the editor draws them (<see cref="SectorRules.HasUnevenDiagonalSteps"/> and
+/// <see cref="SectorRules.HasCrossingDiagonalSteps"/>), those that the engine can miss (<see cref="SectorRules.MissesStepsThatCrossInTheMiddle"/>), the diagonal walls in the games without triangles, whose solid half is not solid, and the diagonals of ghost blocks that do not fit the drawn sector or the engine. The level check and the hint of the status bar ask here.
 /// </summary>
 public static class DiagonalStepIssues
 {
@@ -17,7 +17,8 @@ public static class DiagonalStepIssues
     /// <param name="position">The sector, in the coordinates of the room.</param>
     /// <param name="floor">Whether to look at the floor instead of the ceiling.</param>
     /// <returns>
-    /// The issue, or <see cref="DiagonalStepIssue.None"/> as well for a wall, whose solid half has no surface to step from, and for a surface that a portal opens, which has no collision.
+    /// The issue, or <see cref="DiagonalStepIssue.None"/> as well for a full wall and for a surface that a portal opens, which has no collision. A diagonal wall has its issue on the floor alone, whatever
+    /// opens there, because it is the wall that the game does not have.
     /// </returns>
     public static DiagonalStepIssue Find(Room room, VectorInt2 position, bool floor)
     {
@@ -26,7 +27,7 @@ public static class DiagonalStepIssues
         DiagonalStepIssue issue;
 
         if (sector.IsAnyWall)
-            return DiagonalStepIssue.None;
+            return floor && !sector.IsFullWall && !rules.HasTriangles ? DiagonalStepIssue.OpenWall : DiagonalStepIssue.None;
 
         if (sector.GhostBlock?.HasActingDiagonal(floor) == true)
         {

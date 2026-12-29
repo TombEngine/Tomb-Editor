@@ -25,7 +25,7 @@ public class PoolEdgeCheckTests
 
         Assert.AreSame(deck, finding.Room);
         Assert.AreEqual(new VectorInt2(PoolFixture.Edge, PoolFixture.Edge), finding.Sector);
-        StringAssert.Contains(finding.Message, "one square");
+        StringAssert.Contains(finding.Message.ToString(), "one square");
     }
 
     [TestMethod]

@@ -137,7 +137,26 @@ public partial class EngineAnswersTests
         }
         finally
         {
-            Directory.Delete(folder, recursive: true);
+            DeleteWhenReleased(folder);
+        }
+    }
+
+    // The command interpreter reads the script once more after the line that writes the answer, so it can have it open for a moment.
+    private static void DeleteWhenReleased(string folder)
+    {
+        var elapsed = Stopwatch.StartNew();
+
+        while (true)
+        {
+            try
+            {
+                Directory.Delete(folder, recursive: true);
+                return;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException && elapsed.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                Thread.Sleep(50);
+            }
         }
     }
 

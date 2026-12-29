@@ -25,7 +25,7 @@ public class StaticMeshCheckTests
         LevelFinding finding = new StaticMeshCheck().Run(builder.Build()).Single();
 
         Assert.AreEqual((room.Room, new VectorInt2(2, 3)), (finding.Room, finding.Sector));
-        StringAssert.Contains(finding.Message, "99328 units");
+        StringAssert.Contains(finding.Message.ToString(), "99328 units");
     }
 
     [TestMethod]
@@ -47,7 +47,8 @@ public class StaticMeshCheckTests
         LevelFinding[] findings = [.. new StaticMeshCheck().Run(builder.Build())];
 
         CollectionAssert.AreEqual(new[] { new VectorInt2(2, 3), new VectorInt2(5, 5) }, findings.Select(static finding => finding.Sector).ToArray());
-        StringAssert.Contains(findings[0].Message, "(car), 1750 x 540 x 700 units");
+        StringAssert.Contains(findings[0].Message.ToString(), "(car), 1750 x 540 x 700 units");
+        Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Information), "A light beam or a bush is as large and meant so.");
     }
 
     [TestMethod]

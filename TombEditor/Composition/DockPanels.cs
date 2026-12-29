@@ -32,6 +32,7 @@ using TombEditor.Features.FlybyTimeline;
 using TombEditor.Features.FlybyTimeline.Preview;
 using TombEditor.Features.FlybyTimeline.UI;
 using TombEditor.Features.FlybyTimeline.ViewModel;
+using TombEditor.Features.LevelProblems;
 using TombEditor.Features.Map2D;
 using TombEditor.Features.Panel3D.ObjectBrush;
 using TombEditor.Features.Panel3D.ToolPalette;
@@ -90,6 +91,7 @@ internal sealed class DockPanels
         Attach(window.paletteView);
         Attach(window.texturePanelView);
         Attach(window.itemPropertiesView);
+        Attach(window.levelProblemsView);
     }
 
     /// <summary>Attaches the panel of the sector options.</summary>
@@ -185,6 +187,11 @@ internal sealed class DockPanels
     /// <param name="view">The panel.</param>
     public void Attach(ItemPropertiesView view)
         => view.Attach(Create<ItemPropertiesTracker>(Create<ItemPropertyUndo>()));
+
+    /// <summary>Attaches the panel of the level problems.</summary>
+    /// <param name="view">The panel.</param>
+    public void Attach(LevelProblemsView view)
+        => view.Attach(Create<LevelProblemsViewModel>());
 
     /// <summary>Attaches the tool palette of the 3D view.</summary>
     /// <param name="view">The palette.</param>

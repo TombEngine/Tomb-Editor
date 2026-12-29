@@ -15,6 +15,12 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class PoolEdgeCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_floorSquare = new("PoolEdges.FloorSquare", "The floor of sector ({0}, {1}) is drawn as one square, so the water surface of its triangle at the {2} also covers the solid triangle at the {3}.");
+    private static readonly FindingFormat s_ceilingSquare = new("PoolEdges.CeilingSquare", "The ceiling of sector ({0}, {1}) is drawn as one square, so the water surface of its triangle at the {2} also covers the solid triangle at the {3}.");
+    private static readonly FindingFormat s_splitSquare = new("PoolEdges.SplitSquare", "Split the {0} of the sector so that the solid triangle stays at the {1}, then texture that triangle with the ground around it.");
+    private static readonly FindingFormat s_sameTexture = new("PoolEdges.SameTexture", "In sector ({0}, {1}) the solid triangle of the {2} at the {3} has the same texture as the water surface beside it.");
+    private static readonly FindingFormat s_textureIt = new("PoolEdges.TextureIt", "Texture the solid triangle with the ground around it.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "poolEdges";
 
@@ -22,9 +28,11 @@ public sealed class PoolEdgeCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
-        => "Pool edges: sectors of which one triangle is a textured water surface and the other is solid ground, where the solid triangle shows the texture of the water too, so that Lara "
-            + "stands on water.";
+    public FindingText Name { get; } = new FindingFormat("PoolEdges.Name", "Pool edges");
+
+    /// <inheritdoc />
+    public FindingText Description { get; } = new FindingFormat("PoolEdges.Description",
+        "Looks for sectors of which one triangle is water and the other is solid ground, where the solid one shows the texture of the water too.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -58,7 +66,7 @@ public sealed class PoolEdgeCheck : ILevelCheck
 
         (SurfaceTriangle surface, SurfaceTriangle solid) = triangles.First.Kind == TriangleKind.Portal ? (triangles.First, triangles.Second) : (triangles.Second, triangles.First);
         TextureArea water = sector.GetFaceTexture(triangles.IsOneFace ? triangles.First.Face : surface.Face);
-        string name = floor ? "floor" : "ceiling";
+        FindingText corner = PlaceTexts.Corner(solid.Corner);
 
         if (water.Texture is null || water.TextureIsInvisible)
             return null;
@@ -66,8 +74,7 @@ public sealed class PoolEdgeCheck : ILevelCheck
         if (triangles.IsOneFace)
         {
             return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, new VectorInt2(x, z),
-                $"The {name} of sector ({x}, {z}) is drawn as one square, so the water surface of its triangle at {surface.Corner} also covers the solid triangle at {solid.Corner}.",
-                $"Split the {name} of the sector so that the solid triangle stays at {solid.Corner}, then texture that triangle with the ground around it.");
+                (floor ? s_floorSquare : s_ceilingSquare).With(x, z, PlaceTexts.Corner(surface.Corner), corner), s_splitSquare.With(PlaceTexts.Surface(floor), corner));
         }
 
         TextureArea ground = sector.GetFaceTexture(solid.Face);
@@ -76,7 +83,6 @@ public sealed class PoolEdgeCheck : ILevelCheck
             return null;
 
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, new VectorInt2(x, z),
-            $"In sector ({x}, {z}) the solid triangle of the {name} at {solid.Corner} has the same texture as the water surface beside it.",
-            "Texture the solid triangle with the ground around it.");
+            s_sameTexture.With(x, z, PlaceTexts.Surface(floor), corner), s_textureIt);
     }
 }

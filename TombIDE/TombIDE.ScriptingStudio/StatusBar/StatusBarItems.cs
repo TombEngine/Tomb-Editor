@@ -1,6 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-using TombIDE.ScriptingStudio.Icons;
+using TombLib.WPF.Controls.Problems;
 
 namespace TombIDE.ScriptingStudio.StatusBar;
 
@@ -50,20 +50,15 @@ internal static class StatusBarItems
 	}
 
 	/// <summary>
-	/// Makes a flat button item that shows an icon and a count.
+	/// Makes a flat button item that shows how many problems of a severity there are.
 	/// </summary>
-	/// <param name="icon">The icon.</param>
-	/// <param name="count">The text that shows the count.</param>
+	/// <param name="severity">The severity.</param>
+	/// <param name="count">The element that shows the count.</param>
 	/// <returns>The button.</returns>
-	public static Button CreateCounter(StudioIcon icon, out TextBlock count)
+	public static Button CreateCounter(ProblemSeverity severity, out SeverityCount count)
 	{
-		count = new TextBlock { Margin = new Thickness(5.0, 0.0, 0.0, 0.0), VerticalAlignment = VerticalAlignment.Center };
+		count = new SeverityCount { Severity = severity };
 
-		var panel = new StackPanel { Orientation = Orientation.Horizontal };
-
-		panel.Children.Add(new StudioIconImage { Icon = icon, VerticalAlignment = VerticalAlignment.Center });
-		panel.Children.Add(count);
-
-		return CreateButton(panel);
+		return CreateButton(count);
 	}
 }
