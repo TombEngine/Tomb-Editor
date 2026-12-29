@@ -29,6 +29,7 @@ internal sealed class LevelEditRig : IDisposable
     public const uint BushSlot = 4;
 
     private readonly ServiceProvider _services;
+    private (Level Level, LevelComparison Content)? _lastRead;
 
     public LevelEditRig(TRVersion.Game version = TRVersion.Game.TR4)
     {
@@ -96,6 +97,9 @@ internal sealed class LevelEditRig : IDisposable
 
     public AskedUser Messages { get; } = new();
 
+    /// <summary>Gets or sets whether each <see cref="Save"/> checks that the editor names to an extension all that changed since the one before, by work of any kind.</summary>
+    public bool ChecksChanges { get; set; }
+
     public ILevelEdits Edits => _services.GetForExtension<ILevelEdits>();
 
     public IOpenLevel Extension => _services.GetRequiredService<IOpenLevel>();
@@ -123,9 +127,11 @@ internal sealed class LevelEditRig : IDisposable
         Assert.AreSame(undoBefore, Workspace.Undo.Bridge.NewestUndoStep);
         Assert.AreEqual(Extension.Revision, trial.Revision);
 
+        LevelComparison content = LevelComparison.Read(Extension);
         Task<LevelEditOutcome> task = Edits.ApplyAsync(edit);
 
         Assert.IsTrue(task.IsCompletedSuccessfully);
+        content.AssertNamed(Extension);
 
         // An edit that fails while it is made has passed its checks.
         if (task.Result.Refusal != RefusalKind.Failed)
@@ -137,6 +143,14 @@ internal sealed class LevelEditRig : IDisposable
     /// <summary>Gets what a save of the level would write.</summary>
     public string Save()
     {
+        if (ChecksChanges)
+        {
+            if (_lastRead is { } last && last.Level == Level)
+                last.Content.AssertNamed(Extension);
+
+            _lastRead = (Level, LevelComparison.Read(Extension));
+        }
+
         using var stream = new MemoryStream();
 
         Prj2Writer.SaveToPrj2(stream, Level);
