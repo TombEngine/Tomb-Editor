@@ -6,6 +6,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Pathfinding;
 
@@ -65,8 +66,18 @@ internal static class EnemyStart
         return column;
     }
 
+    // The halves of a diagonal step have a height each. An enemy in the middle of the sector is on the diagonal, so it is read a bit beside it, in the half that the game takes.
     private static float FloorAt(SectorPlace place, int x, int z)
-        => new RoomCell(place.Room, place.Sector.X, place.Sector.Y).FloorAt(x / Level.SectorSizeUnit, z / Level.SectorSizeUnit);
+    {
+        var cell = new RoomCell(place.Room, place.Sector.X, place.Sector.Y);
+        DiagonalSplit split = cell.Floor.DiagonalSplit;
+        float beside = 0.0f;
+
+        if (split != DiagonalSplit.None)
+            beside = IsAtLowX(place, split is DiagonalSplit.XnZp or DiagonalSplit.XpZn, x, z) ? -0.01f : 0.01f;
+
+        return cell.FloorAt((x + beside) / Level.SectorSizeUnit, z / Level.SectorSizeUnit);
+    }
 
     // The solid half of a sector is higher than the open one, and a ghost block can move both.
     private static float OpeningOf(SectorPlace place)
@@ -81,17 +92,29 @@ internal static class EnemyStart
         if (opening is RoomConnectionType.NoPortal or RoomConnectionType.FullPortal || !place.Room.Level.Settings.Engine.Sectors.HasTriangles)
             return opening != RoomConnectionType.NoPortal;
 
-        bool isAtLowX = opening is RoomConnectionType.TriangularPortalXnZp or RoomConnectionType.TriangularPortalXpZn
+        return IsAtLowX(place, opening is RoomConnectionType.TriangularPortalXnZp or RoomConnectionType.TriangularPortalXpZn, x, z)
+            == (opening is RoomConnectionType.TriangularPortalXnZn or RoomConnectionType.TriangularPortalXnZp);
+    }
+
+    // Tells whether the game takes the half at the lower X for a point, which matters on the diagonal itself.
+    private static bool IsAtLowX(SectorPlace place, bool isDiagonalXEqualsZ, int x, int z)
+        => isDiagonalXEqualsZ
             ? x < z || (x == z && !place.Room.Level.Settings.Engine.Sectors.HasDiagonalXEqualsZAtHighX)
             : x + z <= Level.SectorSizeUnit;
 
-        return isAtLowX == (opening is RoomConnectionType.TriangularPortalXnZn or RoomConnectionType.TriangularPortalXnZp);
-    }
-
-    // The highest surface of a bridge that carries the enemy: one at its height or under it. The bridge can be an object of any of the rooms.
+    // The height of the highest bridge that carries the enemy: one with its surface at the enemy or under it. The bridge can be an object of any of the rooms. TombEngine looks from the middle of the body, which
+    // is over the high edge of a ramp that is not steep, so there the height of the object counts. The other engines look from so near the feet that it is the surface.
     private static int? BridgeUnder(List<SectorPlace> column, int height, int x, int z)
-        => column.Max(place => BridgesAt(place).Select(bridge => (int?)(HeightOf(place.Room, bridge.Position) - Bridges.DropAt(place.Room.Level.Settings, bridge, x, z)))
-            .Where(surface => surface <= height).Max());
+        => column.Max(place => BridgesAt(place).Select(bridge => GetHeights(place.Room, bridge, x, z)).Where(heights => heights.Surface <= height).Max(heights => (int?)heights.Counted));
+
+    private static (int Surface, int Counted) GetHeights(Room room, MoveableInstance bridge, int x, int z)
+    {
+        LevelSettings settings = room.Level.Settings;
+        int top = HeightOf(room, bridge.Position);
+        int surface = top - Bridges.DropAt(settings, bridge, x, z);
+
+        return (surface, settings.Engine.Objects.HasBridgesOfAnyAngle ? top : surface);
+    }
 
     // The objects of a room stay where they are when its flip room is shown.
     private static IEnumerable<MoveableInstance> BridgesAt(SectorPlace place)

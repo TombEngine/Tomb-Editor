@@ -6,6 +6,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.Wad;
 
 namespace TombEditor.Tests.Pathfinding;
@@ -135,6 +136,37 @@ public sealed class EnemyStartTests
         }
     }
 
+    // A step along the diagonal in the floor of a pool, with the flat half so high that the game finds an enemy on it in the hall. Beside the middle of the sector and in it, the same half counts as for an opening.
+    [TestMethod]
+    [DataRow(DiagonalSplit.XnZn)]
+    [DataRow(DiagonalSplit.XpZp)]
+    [DataRow(DiagonalSplit.XnZp)]
+    [DataRow(DiagonalSplit.XpZn)]
+    public void TheHalfOfADiagonalStepUnderTheEnemyDecides(DiagonalSplit high)
+    {
+        foreach (TRVersion.Game version in TRVersion.AllVersions.Where(static version => EngineSpec.OfOrUnknown(version).Sectors.HasTriangles))
+        {
+            foreach (int raised in LooksHigh(version) ? new[] { 3, 4 } : [4])
+            {
+                (RoomBuilder hall, RoomBuilder pool, _) = CreateShore(version, 4, 20, RoomConnectionType.FullPortal);
+
+                pool.FloorCorners(2, 2, HeightAt(DiagonalSplit.XnZp), HeightAt(DiagonalSplit.XpZp), HeightAt(DiagonalSplit.XpZn), HeightAt(DiagonalSplit.XnZn), high.GetOpposite());
+
+                bool isXEqualsZ = high is DiagonalSplit.XnZp or DiagonalSplit.XpZn;
+                bool isHighAtLowX = high is DiagonalSplit.XnZp or DiagonalSplit.XnZn;
+                bool middleIsAtLowX = !isXEqualsZ || version != TRVersion.Game.TombEngine;
+
+                foreach ((float x, bool isAtLowX) in new[] { (0.4f, true), (0.5f, middleIsAtLowX), (0.6f, false) })
+                {
+                    SectorPlace start = EnemyStart.Of(hall.Room, At(new VectorInt2(4, 4), x, 0.5f), s_walker, flipped: false);
+                    Assert.AreSame((isAtLowX == isHighAtLowX ? hall : pool).Room, start.Room, $"{version} raised {raised} at {x}");
+                }
+
+                int HeightAt(DiagonalSplit corner) => corner == high ? raised * Click : 0;
+            }
+        }
+    }
+
     [TestMethod]
     public void AnEnemyFallsAsFarAsItsHalfIsOpen()
     {
@@ -185,7 +217,7 @@ public sealed class EnemyStartTests
     }
 
     // The surface of the bridge counts and not the height of its object. The enemy stands on the surface, which is so far under the object at the point, and one unit lower it is under the bridge and
-    // falls. The numbers are those of BridgeTilt1Floor and BridgeTilt2Floor (tomb4, tomb5), of TRX objects/general/bridge.c and of GetTiltOffset (TombEngine).
+    // falls. TombEngine looks from the middle of the body, so there it is the high edge that has to reach up. The numbers are those of BridgeTilt1Floor and BridgeTilt2Floor (tomb4, tomb5), of TRX objects/general/bridge.c and of GetTiltOffset (TombEngine).
     [TestMethod]
     [DataRow(TRVersion.Game.TR4, 336u, 0, 0.0f, 512, 512, 0, true)]
     [DataRow(TRVersion.Game.TR4, 337u, 0, 0.0f, 512, 512, 127, false)]
@@ -205,12 +237,14 @@ public sealed class EnemyStartTests
     [DataRow(TRVersion.Game.TR1, 69u, 0, 0.0f, 512, 512, 128, true)]
     [DataRow(TRVersion.Game.TR2X, 119u, 0, 180.0f, 972, 512, 486, true)]
     [DataRow(TRVersion.Game.TR3, 144u, 0, 0.0f, 52, 512, 486, true)]
-    [DataRow(TRVersion.Game.TombEngine, 1341u, 0, 0.0f, 512, 512, 128, false)]
+    [DataRow(TRVersion.Game.TombEngine, 1341u, 0, 0.0f, 512, 512, 128, true)]
+    [DataRow(TRVersion.Game.TombEngine, 1341u, -1, 0.0f, 512, 512, 128, false)]
     [DataRow(TRVersion.Game.TombEngine, 1342u, 1, 0.0f, 512, 512, 256, true)]
     [DataRow(TRVersion.Game.TombEngine, 1344u, 2, 90.0f, 512, 512, 512, true)]
     [DataRow(TRVersion.Game.TombEngine, 1341u, 1, 90.0f, 512, 52, 13, true)]
     [DataRow(TRVersion.Game.TombEngine, 1341u, 0, 45.0f, 972, 52, -35, true)]
-    [DataRow(TRVersion.Game.TombEngine, 1341u, 1, 45.0f, 52, 972, 291, false)]
+    [DataRow(TRVersion.Game.TombEngine, 1341u, 1, 45.0f, 52, 972, 291, true)]
+    [DataRow(TRVersion.Game.TombEngine, 1341u, -1, 45.0f, 972, 52, -35, false)]
     public void ATiltedBridgeHoldsTheEnemyWhereItsSurfaceReachesTheOpening(TRVersion.Game version, uint slot, int bridgeClicks, float rotation, int x, int z, int drop, bool staysInHall)
     {
         (RoomBuilder hall, RoomBuilder pool, _) = CreateShore(version, 4, 20, RoomConnectionType.FullPortal);

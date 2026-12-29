@@ -59,14 +59,15 @@ diagonal: the half at the lower X has it, but in TombEngine the one at the highe
 in a pool of one click an enemy of TR1 to TR3 starts in the dry room above and goes on land, but one that swims is
 looked up at its position itself and starts in the water. The source for TR1 to TR3 is TRX (`Creature_Animate`,
 `creature/common.c`), not the original games. TombEngine looks at the middle of the body, which the view does not know;
-it takes the room at the feet, whose box is the one of the room above too, unless one of them has a flip room. A flat or
-tilted bridge that carries the enemy, with its surface at the height of the enemy or under it, counts as the floor for
-this, so it keeps the enemy in the room above when the surface there reaches up to the opening or nearly so. The engines
-compute the surface of a tilted bridge in their own ways (`Bridges.DropAt`, `ObjectRules.HasBridgesOfAnyAngle` and
-`BridgeEdge`): the classic ones only know four directions, and TombEngine slopes it to any angle. A custom bridge counts
-as flat, and the bridges of TRNG as those of TR4, because the source for its own ones is not public. The view does not
-know other objects that carry an enemy, such as a closed trapdoor or a raised block: it starts such an enemy on the
-floor below.
+it takes the room at the feet. That makes no difference where both rooms share a box: when the opening is as large as
+the floor below and neither room has a flip room. A flat or tilted bridge that carries the enemy, with its surface at
+the height of the enemy or under it, counts as the floor for this, so it keeps the enemy in the room above when the
+surface there reaches up to the opening or nearly so. In TombEngine the high edge of a tilted bridge counts, because the
+middle of the body is over it unless the bridge is steep. The engines compute the surface of a tilted bridge in their
+own ways (`Bridges.DropAt`, `ObjectRules.HasBridgesOfAnyAngle` and `BridgeEdge`): the classic ones only know four
+directions, and TombEngine slopes it to any angle. A custom bridge counts as flat, and the bridges of TRNG as those of
+TR4, because the source for its own ones is not public. The view does not know other objects that carry an enemy, such
+as a closed trapdoor or a raised block: it starts such an enemy on the floor below.
 
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in
