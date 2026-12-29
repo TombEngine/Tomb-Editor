@@ -243,7 +243,8 @@ internal sealed class RoomInteractiveCommands(
 
     /// <summary>Selects the rooms of a kind.</summary>
     /// <param name="kind">The kind.</param>
-    public void SelectWhere(RoomSelectionKind kind)
+    /// <returns>How it ended.</returns>
+    public CommandEnd SelectWhere(RoomSelectionKind kind)
         => selecting.SelectWhere(kind);
 
     /// <summary>Selects the flip room of the selected room, or the base room when a flip room is selected.</summary>

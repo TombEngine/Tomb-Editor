@@ -1,10 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.IO;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Documents;
+using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Selection;
+using TombEditor.Shell;
 using TombEditor.Tests.Surfaces;
 using TombLib;
 using TombLib.Extensions;
@@ -106,6 +109,80 @@ public sealed class EditorCommandRunTests
         });
 
     [TestMethod]
+    public void ACommandThatFoundNothing_IsNotDone()
+        => Run(static rig =>
+        {
+            var selection = rig.Workspace.Get<ISelectionService>();
+            Room[] selected = [rig.Workspace.Level.ExistingRooms.First()];
+
+            selection.SelectRooms(selected);
+            System.Windows.Clipboard.Clear();
+
+            // It has no tenth tool.
+            rig.Workspace.Get<IModeService>().SwitchMode(EditorMode.Lighting);
+
+            foreach (Room room in rig.Workspace.Level.ExistingRooms)
+            {
+                room.Properties.Type = RoomType.Normal;
+                room.Properties.FlagHorizon = false;
+                room.Properties.FlagOutside = false;
+            }
+
+            AssertNotPossible(Execute(rig, "SelectRoomsByTags", ("tags", "nowhere")));
+
+            foreach (string id in new[] { "SelectSkyRooms", "SelectWaterRooms", "SelectOutsideRooms", "SelectQuicksandRooms", "SwitchTool10", "Paste" })
+                AssertNotPossible(Execute(rig, id));
+
+            CollectionAssert.AreEqual(selected, selection.Rooms.ToArray());
+            Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+        });
+
+    [TestMethod]
+    public void ACutOfAllRooms_IsRefused()
+        => Run(static rig =>
+        {
+            Room[] rooms = [.. rig.Workspace.Level.ExistingRooms];
+
+            rig.Workspace.Get<IModeService>().SwitchMode(EditorMode.Map2D);
+            rig.Workspace.Get<ISelectionService>().SelectRooms(rooms);
+            rig.Workspace.Get<ISelectionService>().SelectObject(null);
+
+            CommandOutcome outcome = Execute(rig, "Cut");
+
+            Assert.AreEqual((CommandOutcomeKind.Unavailable, "You must have at least one room in your level."), (outcome.Kind, outcome.Reason));
+            CollectionAssert.AreEqual(rooms, rig.Workspace.Level.ExistingRooms.ToArray());
+        });
+
+    [TestMethod]
+    public void AReloadOfAFileThatIsGone_HasFailed()
+        => Run(static rig =>
+        {
+            LevelSettings settings = rig.Workspace.Level.Settings;
+            string wad = Path.Combine(Path.GetTempPath(), "gone", "gone.wad2");
+
+            settings.Wads.Add(new ReferencedWad(settings, wad));
+
+            CommandOutcome outcome = Execute(rig, "ReloadWads");
+
+            Assert.AreEqual(CommandOutcomeKind.Failed, outcome.Kind);
+            StringAssert.Contains(outcome.Reason, "gone.wad2");
+        });
+
+    [TestMethod]
+    public void AUserWhoKeepsTheEditorOpen_CancelsTheQuit()
+        => Run(static rig =>
+        {
+            var window = new RecordingShellWindow { ClosesOnQuit = false };
+
+            using IDisposable attached = rig.Provider.GetRequiredService<ShellCommands>().Attach(window);
+
+            Assert.AreEqual(CommandOutcomeKind.Cancelled, Execute(rig, "QuitEditor").Kind);
+            window.ClosesOnQuit = true;
+            AssertDone(Execute(rig, "QuitEditor"));
+            Assert.AreEqual(2, window.Requests.Count);
+        });
+
+    [TestMethod]
     public void WhatTheUserIsTold_IsTheReason()
         => Run(static rig =>
         {
@@ -142,6 +219,12 @@ public sealed class EditorCommandRunTests
                 }
             }
         });
+
+    private static void AssertNotPossible(CommandOutcome outcome)
+    {
+        Assert.AreEqual(CommandOutcomeKind.Unavailable, outcome.Kind, outcome.Reason);
+        Assert.IsFalse(string.IsNullOrEmpty(outcome.Reason));
+    }
 
     private static Room SelectSectors(SurfaceRig rig)
     {

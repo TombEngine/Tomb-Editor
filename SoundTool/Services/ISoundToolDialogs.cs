@@ -12,5 +12,8 @@ public interface ISoundToolDialogs
     string? Prompt(string title, string label, string value = "");
     bool ShowOptions();
     void ShowAbout();
-    void Close();
+
+    /// <summary>Closes the main window, which asks about unsaved changes.</summary>
+    /// <returns><see langword="false"/> when the user kept it open.</returns>
+    bool Close();
 }

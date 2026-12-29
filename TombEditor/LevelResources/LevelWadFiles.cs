@@ -90,17 +90,17 @@ public sealed class LevelWadFiles(
 
         List<ReferencedWad> added = [.. wads.OfType<ReferencedWad>()];
 
-        AddLoaded(added, [.. catalogs.OfType<ReferencedSoundCatalog>()]);
-        return added;
+        return AddLoaded(added, [.. catalogs.OfType<ReferencedSoundCatalog>()]) ? added : [];
     }
 
     /// <summary>Puts loaded wads and their sound catalogs before those of the level, and changes the game version to the one of the wads when they ask for it (<see cref="MatchGameVersion"/>).</summary>
     /// <param name="wads">The wads; without any, nothing is added.</param>
     /// <param name="soundCatalogs">The sound catalogs.</param>
-    public void AddLoaded(List<ReferencedWad> wads, List<ReferencedSoundCatalog> soundCatalogs)
+    /// <returns><see langword="false"/> when nothing was added.</returns>
+    public bool AddLoaded(List<ReferencedWad> wads, List<ReferencedSoundCatalog> soundCatalogs)
     {
         if (wads.Count == 0 || !history.EnsureNoResourceChangePending())
-            return;
+            return false;
 
         if (wads.Any(static wad => wad.Wad?.HasUnknownData ?? false))
             notifications.NotifyOrClear("Loaded wad2 is of newer version than your editor.\nSome data was lost. Please use newer version of Tomb Editor.", PopupType.Warning);
@@ -123,6 +123,8 @@ public sealed class LevelWadFiles(
             document.AnnounceGameVersionChange();
             notifications.NotifyOrClear("Game version was changed to " + Settings.GameVersion + " to match loaded wads version.", PopupType.Info);
         }
+
+        return true;
     }
 
     /// <summary>

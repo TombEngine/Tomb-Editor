@@ -248,22 +248,14 @@ internal sealed class GeometryInteractiveCommands(
 
     /// <summary>Flattens a surface of the selected sectors, or of the room without its border when no sectors are selected.</summary>
     /// <param name="layer">The surface.</param>
-    public void Flatten(SectorLayer layer)
-    {
-        if (GetRoomAndSectors() is not { } selected)
-            return;
-
-        CommandRefusedException.ReportOn(notifications, () => sectors.Flatten(selected.Room, selected.Region, layer));
-    }
+    /// <returns>How it ended.</returns>
+    public CommandEnd Flatten(SectorLayer layer)
+        => GetRoomAndSectors() is { } selected ? CommandRefusedException.Run(notifications, () => sectors.Flatten(selected.Room, selected.Region, layer)) : CommandEnd.Cancelled;
 
     /// <summary>Resets the geometry of the selected sectors, or of the room without its border when no sectors are selected.</summary>
-    public void Reset()
-    {
-        if (GetRoomAndSectors() is not { } selected)
-            return;
-
-        CommandRefusedException.ReportOn(notifications, () => sectors.Reset(selected.Room, selected.Region));
-    }
+    /// <returns>How it ended.</returns>
+    public CommandEnd Reset()
+        => GetRoomAndSectors() is { } selected ? CommandRefusedException.Run(notifications, () => sectors.Reset(selected.Room, selected.Region)) : CommandEnd.Cancelled;
 
     /// <summary>
     /// Adds a portal over the selected sectors. The only step that the core cannot take is the choice of the destination when more than one room can be connected: this command asks then,

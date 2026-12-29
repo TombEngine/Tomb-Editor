@@ -24,7 +24,8 @@ public interface IWadToolDialogs
     void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids);
 
     /// <summary>Closes the main window, which asks about unsaved changes.</summary>
-    void RequestClose();
+    /// <returns><see langword="false"/> when the user kept it open.</returns>
+    bool RequestClose();
 
     /// <summary>Shows the dialog of the options.</summary>
     /// <returns>Whether the user accepted it.</returns>

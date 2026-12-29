@@ -171,14 +171,21 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     public void WarnReferenceWadMissing()
         => Count(nameof(WarnReferenceWadMissing));
 
+    /// <summary>Gets or sets whether the user lets the main window close.</summary>
+    public bool ClosesOnRequest { get; set; } = true;
+
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)
     {
         Count(nameof(SelectInDestinationTree));
         Selected.Add(ids);
     }
 
-    public void RequestClose()
-        => Count(nameof(RequestClose));
+    public bool RequestClose()
+    {
+        Count(nameof(RequestClose));
+
+        return ClosesOnRequest;
+    }
 
     public bool ShowOptions()
     {

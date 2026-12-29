@@ -247,8 +247,9 @@ public sealed class WadToolShell : IDisposable
         => _settings.ClearRecentFiles();
 
     /// <summary>Closes the main window, which asks about unsaved changes.</summary>
-    public void Exit()
-        => _dialogs.RequestClose();
+    /// <returns>How it ended.</returns>
+    public CommandEnd Exit()
+        => CommandEnd.FromWindow(_dialogs.RequestClose());
 
     /// <summary>Loads the reference level, which is remembered for the next start.</summary>
     /// <param name="path">The project to load, or <see langword="null"/> to ask the user with the file dialog.</param>

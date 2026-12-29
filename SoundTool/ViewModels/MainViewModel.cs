@@ -474,19 +474,20 @@ public partial class MainViewModel : ObservableObject
         return settings is null || firstPath is null ? null : settings.MakeAbsolute(firstPath.Path);
     }
 
-    public void DeleteSample()
+    public CommandEnd DeleteSample()
     {
-        if (SelectedSound is null)
-            return;
-
         SampleViewModel[] selected = SelectedSamples.Count > 0 ? [.. SelectedSamples] : SelectedSample is null ? [] : [SelectedSample];
-        var sound = SelectedSound;
+
+        if (SelectedSound is not { } sound || selected.Length == 0)
+            return CommandEnd.NotPossible("No sample is selected.");
 
         Edit(() =>
         {
             foreach (var sample in selected)
                 sound.Samples.Remove(sample);
         });
+
+        return CommandEnd.Done;
     }
 
     /// <summary>Puts the selected sound on the clipboard. It throws when the clipboard cannot be used, and shows nothing.</summary>
@@ -501,17 +502,20 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Replaces the selected sound with the one on the clipboard, keeping its id. It throws when the clipboard cannot be used or holds no valid sound, and shows nothing.</summary>
-    public void Paste()
+    /// <returns>How it ended.</returns>
+    public CommandEnd Paste()
     {
         if (SelectedSound is null || _clipboard.GetSound() is not { } data)
-            return;
+            return CommandEnd.NotPossible("The clipboard has no sound.");
 
         using var stream = new MemoryStream(data, false);
-        if (new XmlSerializer(typeof(WadSoundInfo)).Deserialize(stream) is WadSoundInfo sound)
-        {
-            sound.Id = SelectedSound.Id;
-            ReplaceSelected(sound);
-        }
+        if (new XmlSerializer(typeof(WadSoundInfo)).Deserialize(stream) is not WadSoundInfo sound)
+            return CommandEnd.NotPossible("The clipboard has no sound.");
+
+        sound.Id = SelectedSound.Id;
+        ReplaceSelected(sound);
+
+        return CommandEnd.Done;
     }
 
     public void Reset()
@@ -541,7 +545,7 @@ public partial class MainViewModel : ObservableObject
 
     public void ShowAbout() => _dialogs.ShowAbout();
 
-    public void Exit() => _dialogs.Close();
+    public CommandEnd Exit() => CommandEnd.FromWindow(_dialogs.Close());
 
     // A sound that is renamed so that the search no longer finds it stays in the list until the text of the search changes.
     private bool IsFound(SoundInfoViewModel sound)

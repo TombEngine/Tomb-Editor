@@ -4,6 +4,7 @@ using TombEditor.Composition;
 using TombEditor.Rooms;
 using TombLib.LevelData.RoomEnvironment;
 using TombLib.Services;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Features.Dialogs.SelectRoomByTags;
 
@@ -16,15 +17,15 @@ internal sealed class RoomTagsDialog(MatchingRooms rooms, LevelWindows windows)
     /// <param name="owner">The window that owns the dialog.</param>
     /// <param name="tags">The tags, with spaces between them, or <see langword="null"/> to ask for them in the window.</param>
     /// <param name="needsAll">Whether a room needs all of the given tags.</param>
-    /// <returns><see langword="false"/> when the user cancelled.</returns>
-    public bool Select(IWindowOwner? owner, string? tags = null, bool needsAll = false)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Select(IWindowOwner? owner, string? tags = null, bool needsAll = false)
     {
         if (tags is null)
         {
             SelectRoomByTagsWindowViewModel viewModel = windows.Create<SelectRoomByTagsWindowViewModel>();
 
             if (!windows.Show(viewModel, owner))
-                return false;
+                return CommandEnd.Cancelled;
 
             tags = viewModel.TagSearchText;
             needsAll = viewModel.FindAllTags;
@@ -32,8 +33,6 @@ internal sealed class RoomTagsDialog(MatchingRooms rooms, LevelWindows windows)
 
         string[] searched = tags.Split(' ');
 
-        rooms.Select(room => RoomTags.Match(room.Properties.Tags, searched, needsAll));
-
-        return true;
+        return MatchingRooms.GetEnd(rooms.Select(room => RoomTags.Match(room.Properties.Tags, searched, needsAll)));
     }
 }

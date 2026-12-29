@@ -11,6 +11,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.Texturing;
@@ -161,7 +162,8 @@ internal sealed class TexturingInteractiveCommands(
         => files.UnloadAll(owner);
 
     /// <summary>Reads every texture file again.</summary>
-    public void ReloadAll()
+    /// <returns>How it ended.</returns>
+    public CommandEnd ReloadAll()
         => files.ReloadAll();
 
     /// <summary>Converts every texture to a PNG file.</summary>

@@ -220,6 +220,27 @@ public class SoundToolCommandTests
     }
 
     [TestMethod]
+    public void ACommandThatDoesNothingIsNotCompleted()
+    {
+        StaUiThread.Run(() =>
+        {
+            using var host = new SoundToolTestHost();
+
+            host.Dialogs.Prompts.Enqueue("12");
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SoundAdd).Outcome);
+            Assert.AreEqual(CommandRunOutcome.Unavailable, Run(host, SoundToolCommandIds.SoundPaste).Outcome, "The clipboard is empty.");
+            Assert.AreEqual(CommandRunOutcome.Unavailable, Run(host, SoundToolCommandIds.SampleDelete).Outcome, "No sample is selected.");
+
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SoundCopy).Outcome);
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.SoundPaste).Outcome);
+
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(host, SoundToolCommandIds.AppExit).Outcome);
+            host.Dialogs.ClosesOnRequest = false;
+            Assert.IsInstanceOfType(Run(host, SoundToolCommandIds.AppExit).Exception, typeof(OperationCanceledException), "The user kept the program open.");
+        });
+    }
+
+    [TestMethod]
     public void EveryCommandIdAndShortcutIdThatTheXamlNamesExistsInTheCatalog()
     {
         StaUiThread.Run(() =>

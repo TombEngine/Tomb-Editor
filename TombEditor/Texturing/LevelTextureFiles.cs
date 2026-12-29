@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using TombEditor.Documents;
+using TombEditor.LevelResources;
 using TombEditor.Notifications;
 using TombEditor.Picks;
 using TombEditor.Sessions;
@@ -14,6 +15,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Texturing;
 
@@ -207,13 +209,16 @@ public sealed class LevelTextureFiles(
     /// <summary>
     /// Reads every texture file again.
     /// </summary>
-    public void ReloadAll()
+    /// <returns>How it ended: it failed when a file could not be read.</returns>
+    public CommandEnd ReloadAll()
     {
         // No undo step: only the content of the files is read again, and an undo could not bring back the old content.
         foreach (LevelTexture texture in Settings.Textures)
             texture.Reload(Settings);
 
         document.AnnounceLoadedTexturesChange();
+
+        return ReloadEnd.Of(Settings.Textures);
     }
 
     /// <summary>

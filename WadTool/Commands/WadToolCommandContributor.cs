@@ -161,7 +161,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
             KeyScope.Global);
 
         // Exit closes the window, which asks about unsaved changes.
-        yield return new(Command(WadToolCommandIds.FileExit, CommandKind.Interactive, "FileExit", "CategoryFile", _shell.Exit), KeyScope.Global);
+        yield return new(Interactive(WadToolCommandIds.FileExit, "FileExit", "CategoryFile", _shell.Exit), KeyScope.Global);
 
         // The reference level. Loading asks for a file (with a path it asks nothing, but the command stays Interactive for every run); unloading needs no one.
         yield return new(CreateLoadReference(), KeyScope.Global, static primary => [primary.Stroke(KeyCode.O, KeyModifiers.Alt)]);

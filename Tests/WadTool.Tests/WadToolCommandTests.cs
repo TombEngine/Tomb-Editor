@@ -259,6 +259,9 @@ public class WadToolCommandTests
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.ToolsOptions).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.FileExit).Outcome);
             CollectionAssert.AreEqual(new[] { "ShowAbout", "ShowOptions", "RequestClose" }, host.Dialogs.Requests.ToArray());
+
+            host.Dialogs.ClosesOnRequest = false;
+            Assert.IsInstanceOfType(Run(host, WadToolCommandIds.FileExit).Exception, typeof(OperationCanceledException), "The user kept the program open.");
         });
     }
 

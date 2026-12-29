@@ -13,6 +13,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 using Clipboard = System.Windows.Clipboard;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Commands.CopyPaste;
 
@@ -55,17 +56,12 @@ internal sealed class ClipboardInteractiveCommands(
             return false;
 
         if (modes.Mode == EditorMode.Map2D)
-        {
-            if (selection.Object == null)
-                rooms.Delete(selection.Rooms);
-        }
-        else
-        {
-            if (selection.Object == null && selection.Sectors.Valid)
-                sectors.FlattenSelected();
-            else if (selection.Object is { } selected)
-                objects.Delete([selected]);
-        }
+            return selection.Object == null && rooms.Delete(selection.Rooms);
+
+        if (selection.Object == null && selection.Sectors.Valid)
+            sectors.FlattenSelected();
+        else if (selection.Object is { } selected)
+            objects.Delete([selected]);
 
         return true;
     }
@@ -115,8 +111,12 @@ internal sealed class ClipboardInteractiveCommands(
                 var data = ClipboardHelper.Get<SectorsClipboardData>();
                 if (data == null)
                     notifications.Refuse("Clipboard contains no sector data.", PopupType.Error);
-                else
-                    sectors.Paste(data);
+                else if (!sectors.Paste(data))
+                    args.End = CommandEnd.NotPossible("No sector of the clipboard lies within the walls of the room.");
+            }
+            else
+            {
+                args.End = CommandEnd.NotPossible("The clipboard has nothing that can be pasted here.");
             }
         }
         else

@@ -9,6 +9,7 @@ using TombLib.Services;
 using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Features.About;
 using TombLib.WPF.Services;
@@ -71,8 +72,8 @@ public sealed class WadToolDialogs : IWadToolDialogs
         => _slot.Window?.SelectDestination(ids);
 
     /// <inheritdoc />
-    public void RequestClose()
-        => _slot.Window?.Window.Close();
+    public bool RequestClose()
+        => _slot.Window?.Window.TryClose() == true;
 
     /// <inheritdoc />
     public bool ShowOptions()

@@ -76,7 +76,7 @@ public sealed class SoundToolDialogs(
         new AboutWindow(artwork) { Owner = Owner }.ShowDialog();
     }
 
-    public void Close() => Owner.Close();
+    public bool Close() => Owner.TryClose();
 
     private static void SetPath(FileDialog dialog, string? path)
     {
