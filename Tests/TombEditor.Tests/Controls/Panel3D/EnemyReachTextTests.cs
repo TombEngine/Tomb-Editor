@@ -80,29 +80,57 @@ public sealed class EnemyReachTextTests
         Assert.AreEqual("Steps up 2 and down 4 (in clicks), jumps over gaps, uses monkey swings.",
             Movement(s_walker with { Zone = EnemyZone.Human, StepUp = 2 * Click, Drop = 100 * Click, Jumps = true, UsesMonkeySwings = true })[0]);
         Assert.AreEqual("Steps up 0.5 and down 1 (in clicks).", Movement(s_walker with { StepUp = Click / 2, Drop = 2 * Click })[0], "The zone holds it to one click.");
-        Assert.AreEqual("Goes on land and in water, steps up 1 and down 1 on land (in clicks).",
+        Assert.AreEqual("Steps up 1 and down 1 on land (in clicks).",
             Movement(s_walker with { StepUp = 100 * Click, Drop = 100 * Click, Zone = EnemyZone.Crocodile, Habitat = EnemyHabitat.LandAndWater })[0]);
         Assert.AreEqual("Steps up 1 and down 1 on land (in clicks).", Movement(s_walker with { Habitat = EnemyHabitat.LandAndWater, InWater = s_walker })[0]);
-        Assert.AreEqual("Swims and stays in the water.", Movement(s_walker with { Habitat = EnemyHabitat.Water })[0]);
+        Assert.AreEqual("Swims, but a part of the marked floor is dry land.", Movement(s_walker with { Habitat = EnemyHabitat.Water })[0]);
         StringAssert.StartsWith(Movement(s_walker with { Habitat = EnemyHabitat.Air })[0], "Flies");
         Assert.AreEqual("Never enters a sector with the Box flag.", Movement(s_walker with { AvoidsBoxFlag = true })[1]);
+        StringAssert.StartsWith(Movement(s_walker with { AvoidsBoxFlag = true })[2], "Striped", "It can stand on one.");
         StringAssert.Contains(Movement(s_walker, varies: true)[2], "with its OCB it can move differently");
 
         // Flooded rooms are only spoken of when the floor has one.
         Assert.IsFalse(Movement(s_walker with { Habitat = EnemyHabitat.Air })[1].Contains("Flooded rooms"));
         enemy.Room.Properties.Type = RoomType.Water;
         StringAssert.StartsWith(Movement(s_walker with { Habitat = EnemyHabitat.Air })[1], "Flooded rooms");
+        Assert.AreEqual("Swims and stays in the water.", Movement(s_walker with { Habitat = EnemyHabitat.Water })[0]);
+        Assert.AreEqual("Steps up 1 and down 1 on land (in clicks).", Movement(s_walker with { Habitat = EnemyHabitat.LandAndWater })[0]);
 
         string[] Movement(EnemyLimits limits, bool varies = false)
             => Lines(CreatePicture(level, enemy, new EnemyMovement(limits) { Varies = varies }, s_walker), Select(enemy))[1..];
     }
 
-    // The level has the floor of one enemy; the text only takes the way of moving from each other one.
+    // The zones of TR4 only join the pool to the land when the land has the lower room number, and the text says what the marked floor shows.
+    [TestMethod]
+    [DataRow(false, true, "Goes on land and in water, steps up 1 and down 1 on land (in clicks).")]
+    [DataRow(true, true, "Steps up 1 and down 1 on land (in clicks).")]
+    [DataRow(false, false, "Goes on land and in water, steps up 1 and down 1 on land (in clicks).")]
+    [DataRow(true, false, "Steps up 1 and down 1 on land (in clicks).")]
+    public void TheCrocodileGoesInWaterOnlyWhenTheFloorShowsIt(bool isPoolFirst, bool isOnLand, string expected)
+    {
+        CatalogSetup.EnsureLoaded();
+
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 10, 10, slot: isPoolFirst ? 1 : 0);
+        RoomBuilder pool = builder.AddRoom("Pool", 6, 6, new VectorInt3(2, -Click, 2), slot: isPoolFirst ? 0 : 1, ceiling: Click);
+        pool.Room.Properties.Type = RoomType.Water;
+        hall.Portal(new RectangleInt2(3, 3, 6, 6), PortalDirection.Floor, pool.Room);
+
+        Level level = builder.Build();
+        MoveableInstance crocodile = Moveable(51, 1, 1);
+        (isOnLand ? hall : pool).Room.AddObject(level, crocodile);
+
+        EnemyReachPicture picture = CreatePicture(level, crocodile, EngineSpec.OfOrUnknown(TRVersion.Game.TR4).Enemies.Movements[51]);
+        Assert.AreEqual(expected, Lines(picture, Select(crocodile))[1]);
+    }
+
+    // The level has the floor of one enemy, and of one that avoids the Box flag; the text only takes the way of moving from each other one.
     [TestMethod]
     public void EveryKnownEnemyHasAShortText()
     {
         (Level level, MoveableInstance enemy) = CreateLevel();
         EnemyReachPicture picture = CreatePicture(level, enemy, new EnemyMovement(s_walker));
+        EnemyReachPicture withoutBoxSectors = CreatePicture(level, enemy, new EnemyMovement(s_walker with { AvoidsBoxFlag = true }));
         MoveableInstance goal = Moveable(0, 6, 2);
 
         enemy.Room.AddObject(level, goal);
@@ -112,7 +140,7 @@ public sealed class EnemyReachTextTests
             if (movement.Limits is not { } limits)
                 continue;
 
-            string[] lines = Lines(picture with { Movement = movement }, Select(goal));
+            string[] lines = Lines((limits.AvoidsBoxFlag ? withoutBoxSectors : picture) with { Movement = movement }, Select(goal));
 
             Assert.IsTrue(lines.Length <= (movement.Varies ? 5 : 4), string.Join('\n', lines));
             Assert.IsTrue(lines[2..].All(static line => line.Length <= 90), string.Join('\n', lines));
@@ -122,7 +150,7 @@ public sealed class EnemyReachTextTests
                 EnemySteps steps = EnemySteps.Of(limits);
 
                 StringAssert.Contains(lines[2].ToLowerInvariant(), $"steps up {steps.Up / Click} and down {steps.Down / Click} ");
-                Assert.AreEqual(steps.CrossesShore, lines[2].Contains("in water"));
+                Assert.IsFalse(lines[2].Contains("in water"), "The marked floor has none.");
             }
         }
     }

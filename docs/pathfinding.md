@@ -36,8 +36,15 @@ The steps that the text names (`EnemySteps`) are those that decide where the ene
 its own limit and the step that joins its zone (both in the tables below). Most enemies from TR2 on drop two clicks in the
 game, yet the text says one: their zone joins floors by steps of one click, so a larger drop is only taken where a way with
 smaller steps leads down there too. It shortens the way, or saves one over a sector with the Box flag. The text says that an
-enemy goes on land and in water only for the zones that cross the shore (crocodile, amphibious). The crocodile and the rat
-of TR1 change their shape there, but their zone on land ends at the water, and the zone of the rat in water ends there too.
+enemy goes on land and in water when the marked floor has both. The zones do not settle it alone: the crocodile zone of the
+classic engines leads into water but not out of it, so it only joins a pool to its bank when the bank has a box with a lower
+number, which comes from the order of the rooms. The crocodile and the rat of TR1 change their shape at the shore, but their
+zone on land ends there, and the zone of the rat in water too.
+
+The answer for a selected sector, the line round the floor and the place where the enemy starts all take the floor that is
+seen at a sector (`SectorPlace`): behind a doorway, and down through every opening. The box of the upper sector itself can be
+another one. Over a pool the classic engines have a box for the dry room and one for the water, and over a flip room the
+upper room only has the box of the level without flips.
 
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in

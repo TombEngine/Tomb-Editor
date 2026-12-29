@@ -50,18 +50,25 @@ public sealed class EnemyStepsTests
         Assert.IsTrue(asked > 1000, asked.ToString());
     }
 
+    // The text says that an enemy goes on land and in water when the marked floor has both.
     [TestMethod]
-    public void OnlyWhoIsSaidToSwimCrossesTheShore()
+    [DataRow(false, DisplayName = "The land is the first room")]
+    [DataRow(true, DisplayName = "The pool is the first room")]
+    public void TheMarkedFloorHasLandAndWaterOnlyForWhoCrossesTheShore(bool isWaterFirst)
     {
-        ForEachEnemy(static version => CreateShore(version), static (scene, limits, name) =>
+        ForEachEnemy(version => CreateShore(version, isWaterFirst), (scene, limits, name) =>
         {
-            bool crosses = EnemySteps.Of(limits).CrossesShore;
+            // The crocodile of TR4 only finds its zone on the other side when the land comes first. The one of TR1 gets out of the water, but not back in.
+            bool isAlwaysAmphibious = limits.Zone == EnemyZone.Amphibious || limits.Zone == EnemyZone.Crocodile && !isWaterFirst;
 
-            Assert.AreEqual(crosses, scene.IsReached(limits, fromFirst: true), name + " from land");
+            foreach (bool fromLand in new[] { true, false })
+            {
+                bool crosses = isAlwaysAmphibious || !fromLand && limits is { Zone: EnemyZone.Skeleton, InWater: not null };
+                EnemyReachFloor floor = scene.Find(limits, fromLand);
 
-            // One crocodile gets out of the water but not back in, and the text only speaks of its steps on land.
-            if (limits.InWater is null || crosses)
-                Assert.AreEqual(crosses, scene.IsReached(limits, fromFirst: false), name + " from the water");
+                Assert.AreEqual(crosses, scene.IsReached(limits, fromLand), $"{name} from land {fromLand}");
+                Assert.AreEqual((crosses || !fromLand, crosses || fromLand), (floor.HasWater, floor.HasDryLand), $"{name} from land {fromLand}");
+            }
         }, EnemyHabitat.Land, EnemyHabitat.LandAndWater);
     }
 
@@ -83,8 +90,8 @@ public sealed class EnemyStepsTests
         ForEachEnemy(static version => CreateStep(version, HighestStep * Click, inWater: true), IsReachedBothWays, EnemyHabitat.Water);
 
         // Who swims stays in the water, and who flies crosses a pool.
-        ForEachEnemy(static version => CreateShore(version), static (scene, limits, name) => Assert.IsFalse(scene.IsReached(limits, fromFirst: false), name), EnemyHabitat.Water);
-        ForEachEnemy(static version => CreateShore(version), IsReachedBothWays, EnemyHabitat.Air);
+        ForEachEnemy(static version => CreateShore(version, isWaterFirst: false), static (scene, limits, name) => Assert.IsFalse(scene.IsReached(limits, fromFirst: false), name), EnemyHabitat.Water);
+        ForEachEnemy(static version => CreateShore(version, isWaterFirst: false), IsReachedBothWays, EnemyHabitat.Air);
 
         static void IsReachedBothWays(Scene scene, EnemyLimits limits, string name)
             => Assert.IsTrue(scene.IsReached(limits, fromFirst: true) && scene.IsReached(limits, fromFirst: false), name);
@@ -143,11 +150,11 @@ public sealed class EnemyStepsTests
     }
 
     // A dry room and one full of water side by side. The bank is a click higher, because TombEngine makes one box of dry and wet floors of one height.
-    private static Scene CreateShore(TRVersion.Game version)
+    private static Scene CreateShore(TRVersion.Game version, bool isWaterFirst)
     {
         var builder = new LevelBuilder(version);
-        RoomBuilder dry = builder.AddRoom("Dry", 6, 6);
-        RoomBuilder water = builder.AddRoom("Water", 6, 6, new VectorInt3(4, 0, 0));
+        RoomBuilder dry = builder.AddRoom("Dry", 6, 6, slot: isWaterFirst ? 1 : 0);
+        RoomBuilder water = builder.AddRoom("Water", 6, 6, new VectorInt3(4, 0, 0), slot: isWaterFirst ? 0 : 1);
 
         dry.Portal(new RectangleInt2(5, 1, 5, 4), PortalDirection.WallPositiveX, water.Room);
         dry.Floor(new RectangleInt2(1, 1, 4, 4), Click);
@@ -159,12 +166,14 @@ public sealed class EnemyStepsTests
     {
         private readonly PathfindingPreview _preview = PathfindingPreview.Build(level);
 
+        public EnemyReachFloor Find(EnemyLimits limits, bool fromFirst)
+            => EnemyReachFloorBuilder.Build(_preview, EnemyReach.FindAll(_preview, limits, flipped: false, fromFirst ? first : second), flipped: false);
+
         // Whether the floor that is shown for an enemy at one of the places has the other one.
         public bool IsReached(EnemyLimits limits, bool fromFirst)
         {
             (EnemyPlace from, EnemyPlace to) = fromFirst ? (first, second) : (second, first);
-            EnemyReachArea area = EnemyReach.FindAll(_preview, limits, flipped: false, from);
-            EnemyReachFloor floor = EnemyReachFloorBuilder.Build(_preview, area, flipped: false);
+            EnemyReachFloor floor = Find(limits, fromFirst);
 
             Assert.IsTrue(Has(from), "The place of the enemy is reached.");
             return Has(to);

@@ -10,8 +10,7 @@ namespace TombEditor.Pathfinding;
 /// </summary>
 /// <param name="Up">The highest step up, in world units.</param>
 /// <param name="Down">The deepest step down, in world units.</param>
-/// <param name="CrossesShore">Whether it goes from land into water and back.</param>
-internal readonly record struct EnemySteps(int Up, int Down, bool CrossesShore)
+internal readonly record struct EnemySteps(int Up, int Down)
 {
     /// <summary>Gets the steps of an enemy that walks, at least on land.</summary>
     /// <param name="limits">The limits of the enemy on land.</param>
@@ -27,7 +26,6 @@ internal readonly record struct EnemySteps(int Up, int Down, bool CrossesShore)
             _ => int.MaxValue
         };
 
-        // All other zones end at the shore, also for an enemy that turns into a swimming one there.
-        return new EnemySteps(Math.Min(limits.StepUp, zoneStep), Math.Min(limits.Drop, zoneStep), limits.Zone is EnemyZone.Crocodile or EnemyZone.Amphibious);
+        return new EnemySteps(Math.Min(limits.StepUp, zoneStep), Math.Min(limits.Drop, zoneStep));
     }
 }

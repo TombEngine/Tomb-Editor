@@ -1549,6 +1549,7 @@
         "MonkeySwings": "uses monkey swings",
         "Flies": "Flies, so steps do not stop it.",
         "Swims": "Swims and stays in the water.",
+        "SwimsBesideLand": "Swims, but a part of the marked floor is dry land.",
         "FliesThroughWater": "Flooded rooms count too, as in the search of the game.",
         "AvoidsBoxFlag": "Never enters a sector with the Box flag.",
         "BoxFlagOpen": "Striped: sectors with the Box flag, open until a door or another object closes them.",

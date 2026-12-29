@@ -58,14 +58,16 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
         if (picture.Movement is not { Limits: { } limits } movement)
             yield break;
 
-        yield return DescribeSteps(limits);
+        yield return DescribeSteps(limits, picture.Floor);
 
-        if (limits.Habitat == EnemyHabitat.Air && picture.Floor.Rooms.Any(static room => room.Room.Properties.Type == RoomType.Water))
+        if (limits.Habitat == EnemyHabitat.Air && picture.Floor.HasWater)
             yield return Get("FliesThroughWater");
 
         if (limits.AvoidsBoxFlag)
             yield return Get("AvoidsBoxFlag");
-        else if (picture.Floor.Rooms.Any(static room => room.BoxGround.Count > 0))
+
+        // One that avoids such sectors can still stand on one.
+        if (picture.Floor.Rooms.Any(static room => room.BoxGround.Count > 0))
             yield return Get(EngineSpec.OfOrUnknown(picture.GameVersion).Enemies.BoxFlagBlocksFromStart ? "BoxFlagBlocked" : "BoxFlagOpen");
 
         if (movement.Varies)
@@ -75,14 +77,18 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
             yield return Get("MissesLinks");
     }
 
-    private string DescribeSteps(EnemyLimits limits)
+    private string DescribeSteps(EnemyLimits limits, EnemyReachFloor floor)
     {
-        if (limits.Habitat is EnemyHabitat.Air or EnemyHabitat.Water)
-            return Get(limits.Habitat == EnemyHabitat.Air ? "Flies" : "Swims");
+        if (limits.Habitat == EnemyHabitat.Air)
+            return Get("Flies");
 
-        // An enemy of land and water has no such limits while it swims.
+        // One that was put on dry land by mistake has its place there marked.
+        if (limits.Habitat == EnemyHabitat.Water)
+            return Get(floor.HasDryLand ? "SwimsBesideLand" : "Swims");
+
+        // The table does not tell whether an enemy of land and water crosses the shore: for the crocodile of TR4 the order of the rooms decides it too.
         EnemySteps steps = EnemySteps.Of(limits);
-        string key = steps.CrossesShore ? "StepsAndSwims" : limits.InWater is not null ? "StepsOnLand" : "Steps";
+        string key = limits.Habitat != EnemyHabitat.LandAndWater ? "Steps" : floor.HasWater && floor.HasDryLand ? "StepsAndSwims" : "StepsOnLand";
         List<string> parts = [Get(key, InClicks(steps.Up), InClicks(steps.Down))];
 
         if (limits.Jumps)
