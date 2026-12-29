@@ -36,7 +36,8 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// the check tells whether there is an order in which the level works, not whether the wrong order shuts her in. The objects of a base room are there in both versions. Bridges, trapdoors, drawbridges and floors that break are floors over their
 /// sectors (<see cref="LevelSpace.Lay"/>): a trapdoor and a drawbridge open as a door does, by their code bits, and what a trigger does with them is not told in the report. Lara fires the triggers of a sector
 /// from a bridge over it too. She swings along monkey swings, jumps to ropes and poles and off them again, and walks over tight ropes (<see cref="PlayPlan"/>). Pushable blocks and other moveables that change where Lara can go are not followed, nor are volumes, event sets and scripts that open doors; but a door that no
-/// trigger opens and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A second run can take all of that as working (<see cref="LevelDoubts"/>). A key is
+/// trigger opens and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A second run can take all of that as working (<see cref="LevelDoubts"/>),
+/// and after that the holes whose item the level does not have as used, since Lara may get such an item in another way. A key is
 /// taken as kept after use; <see cref="PlayabilityReport.Shortages"/> tells where holes take more items than the level has.
 /// </para>
 /// </remarks>
@@ -58,6 +59,9 @@ public sealed class PlayabilityAnalysis
     private StepMemory? _memory;
     private bool _leftFlipMapsOut;
 
+    // Whether Lara has the items that the level does not have, from another level or by a way that the check does not know.
+    private bool _hasMissingItems;
+
     private readonly Dictionary<uint, (PlayRole Role, string SlotName, DeckKind? Deck)> _roles = [];
     private readonly List<Spot> _spots = [];
     private readonly Dictionary<TriggerInstance, List<Spot>> _spotsOfTrigger = new(ReferenceEqualityComparer.Instance);
@@ -65,6 +69,7 @@ public sealed class PlayabilityAnalysis
     private readonly Dictionary<MoveableInstance, PlayDoor> _doors = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<MoveableInstance, ItemState> _items = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<QuestItem, int> _held = [];
+    private readonly Dictionary<(PlayPlan From, PlayPlan To), int> _wentOnAt = [];
     private readonly HashSet<MoveableInstance> _moveables = new(ReferenceEqualityComparer.Instance);
     private IReadOnlyDictionary<RoomCell, int> _reached = new Dictionary<RoomCell, int>();
 
@@ -154,7 +159,7 @@ public sealed class PlayabilityAnalysis
                 bool goesOn = Settle(step);
                 goesOn |= Flip(step);
 
-                if (!goesOn || IsExhausted || !_plans.Any(static plan => plan.HasMore))
+                if (IsExhausted || (!goesOn || !_plans.Any(static plan => plan.HasMore)) && !TakeMissingItems())
                     break;
 
                 step++;
@@ -162,6 +167,17 @@ public sealed class PlayabilityAnalysis
         }
 
         return Report(lara, start, step);
+    }
+
+    // In the second run Lara gets the items that the level does not have, once nothing else leads her on, so that it shows which doors open without them. Answers whether that lets her use a hole.
+    private bool TakeMissingItems()
+    {
+        if (_doubts is null || _hasMissingItems)
+            return false;
+
+        _hasMissingItems = true;
+
+        return _spots.Any(spot => WaitsForMissingItem(spot) && SetsOff(spot));
     }
 
     // The level with a set of flip maps on: its bridges and trapdoors lie in the space, and its doors stand in their doorways.
@@ -233,8 +249,12 @@ public sealed class PlayabilityAnalysis
     }
 
     // Lets Lara go on in another plan from a trigger that she set off, from the floor and from what she hung on over it. Answers whether that led anywhere new.
-    private static bool GoOn(PlayPlan plan, PlayPlan target, TriggerType type, RoomCell place, int step)
+    private bool GoOn(PlayPlan plan, PlayPlan target, TriggerType type, RoomCell place, int step)
     {
+        // An object sets it off, and she can be anywhere then.
+        if (type is TriggerType.Heavy or TriggerType.HeavySwitch or TriggerType.HeavyAntitrigger)
+            return GoOnFromAnywhere(plan, target, step);
+
         bool led = false;
 
         if (Stands(plan, type, place, step))
@@ -262,16 +282,31 @@ public sealed class PlayabilityAnalysis
                     continue;
 
                 _cancellation.ThrowIfCancellationRequested();
-
-                // Those of the steps before went on already.
-                foreach (RoomCell place in plan.Reached.Where(at => at.Value == step).Select(static at => at.Key))
-                    led |= target.Arrive(place, step + 1);
-
-                // Not only those of this step: she can get over a sector in one way first and in another one later.
-                foreach (RoomCell column in plan.Passed.Where(at => at.Value <= step).Select(static at => at.Key))
-                    led |= target.ArriveHanging(plan, column, step + 1);
+                led |= GoOnFromAnywhere(plan, target, step);
             }
         }
+
+        return led;
+    }
+
+    // Lets Lara go on in another plan from wherever she can be, once in each step. Answers whether that led anywhere new.
+    private bool GoOnFromAnywhere(PlayPlan plan, PlayPlan target, int step)
+    {
+        int before = _wentOnAt.GetValueOrDefault((plan, target), -1);
+
+        if (before == step)
+            return false;
+
+        _wentOnAt[(plan, target)] = step;
+        bool led = false;
+
+        // Those of the steps before went on already.
+        foreach (RoomCell place in plan.Reached.Where(at => at.Value > before && at.Value <= step).Select(static at => at.Key))
+            led |= target.Arrive(place, step + 1);
+
+        // Not only the new ones: she can get over a sector in one way first and in another one later.
+        foreach (RoomCell column in plan.Passed.Where(at => at.Value <= step).Select(static at => at.Key))
+            led |= target.ArriveHanging(plan, column, step + 1);
 
         return led;
     }
@@ -337,11 +372,19 @@ public sealed class PlayabilityAnalysis
         if (spot.Device is { } device && IsMissing(device))
             return false;
 
-        if (spot.Type == TriggerType.Key && spot.Device is { } hole && QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest)
-            return Holds(quest.Taken);
-
-        return true;
+        return TakenBy(spot) is not { } item || Holds(item) || _hasMissingItems && !IsPlaced(item);
     }
+
+    private bool WaitsForMissingItem(Spot spot)
+        => TakenBy(spot) is { } item && !IsPlaced(item);
+
+    // The item that the hole of a key trigger takes.
+    private QuestItem? TakenBy(Spot spot)
+        => spot.Type == TriggerType.Key && spot.Device is { } hole && QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest ? quest.Taken : null;
+
+    // Whether the level has an item, wherever it lies.
+    private bool IsPlaced(QuestItem item)
+        => CountOf(item, _items.Values.Where(static placed => !placed.Missing).Select(static placed => placed.Quest)) > 0;
 
     // Whether Lara was where the trigger of a sector needs her. A pad wants her on the floor, and the triggers of a swing and a tight rope want her there (M_TestSectorTrigger of TRX); any other one takes her
     // hanging over the sector too.
@@ -380,11 +423,13 @@ public sealed class PlayabilityAnalysis
     private bool Fire(Spot spot, int step)
     {
         bool opened = false;
+        bool hasMissingItem = WaitsForMissingItem(spot);
 
         if (OpensThings(spot))
         {
             foreach (PlayDoor door in Named(spot, TriggerNaming.Triggers))
             {
+                door.NeedsMissingItem |= hasMissingItem && door.OpenedAt is null;
                 door.Bits |= (byte)(spot.Setup.CodeBits & PlayDoor.AllCodeBits);
 
                 if (door.Bits == PlayDoor.AllCodeBits)
@@ -394,6 +439,7 @@ public sealed class PlayabilityAnalysis
 
         foreach (PlayDoor door in Named(spot, TriggerNaming.ActsOn))
         {
+            door.NeedsMissingItem |= hasMissingItem && door.OpenedAt is null;
             door.IsAssumed |= door.OpenedAt is null;
             opened |= Open(door, step);
         }
@@ -619,7 +665,8 @@ public sealed class PlayabilityAnalysis
             IsExhausted)
         {
             LeftFlipMapsOut = _leftFlipMapsOut,
-            HurtingFalls = [.. _plans.SelectMany(static plan => plan.HurtingFalls).Distinct()]
+            HurtingFalls = [.. _plans.SelectMany(static plan => plan.HurtingFalls).Distinct()],
+            DoorsOfMissingItems = [.. _doors.Values.Where(static door => door.NeedsMissingItem).Select(static door => door.Door)]
         };
     }
 
@@ -679,9 +726,7 @@ public sealed class PlayabilityAnalysis
 
         if (waiting?.Device is { } hole && QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest)
         {
-            bool placed = CountOf(quest.Taken, _items.Values.Where(static item => !item.Missing).Select(static item => item.Quest)) > 0;
-
-            return new DoorReach(door.Door, door.Role, false, openers, null, placed ? PlayProblem.ItemNotReached : PlayProblem.ItemMissing, quest.Taken);
+            return new DoorReach(door.Door, door.Role, false, openers, null, IsPlaced(quest.Taken) ? PlayProblem.ItemNotReached : PlayProblem.ItemMissing, quest.Taken);
         }
 
         return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.TriggerNotReached, null);
@@ -760,10 +805,10 @@ public sealed class PlayabilityAnalysis
             problem = PlayProblem.NoTrigger;
         else if (takes is null && usedAt is not null)
             problem = PlayProblem.NotJudged;
+        else if (takes is not null && !IsPlaced(takes))
+            problem = PlayProblem.ItemMissing;
         else if (usedAt is not null)
             problem = PlayProblem.None;
-        else if (takes is not null && CountOf(takes, taken.Select(static item => item.Quest)) == 0)
-            problem = PlayProblem.ItemMissing;
         else if (IsExhausted)
             problem = PlayProblem.NotJudged;
         else if (openers.All(static opener => opener.ReachedSectors == 0))

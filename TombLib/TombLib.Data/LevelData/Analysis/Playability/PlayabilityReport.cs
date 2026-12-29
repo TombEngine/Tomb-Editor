@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.Analysis.Spatial;
 
 namespace TombLib.LevelData.Analysis.Playability;
@@ -165,4 +166,11 @@ public sealed record PlayabilityReport(
 
     /// <summary>Gets the rooms where Lara takes a fall that hurts her, or could take one to a new place when the check does not let her.</summary>
     internal IReadOnlyList<Room> HurtingFalls { get; init; } = [];
+
+    /// <summary>Gets the doors that Lara opened only with an item that the level does not have, as the second run of the check lets her.</summary>
+    internal IReadOnlyList<MoveableInstance> DoorsOfMissingItems { get; init; } = [];
+
+    /// <summary>Gets the holes that Lara gets to, but whose item the level does not have.</summary>
+    internal IEnumerable<LockReach> HolesOfMissingItems
+        => Locks.Where(static hole => hole.Problem == PlayProblem.ItemMissing && hole.Openers.Any(static opener => opener.ReachedSectors > 0));
 }

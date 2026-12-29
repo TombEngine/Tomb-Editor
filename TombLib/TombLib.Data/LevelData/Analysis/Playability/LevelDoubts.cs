@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Engines;
+using TombLib.Wad;
 
 namespace TombLib.LevelData.Analysis.Playability;
 
@@ -42,6 +43,9 @@ internal sealed class LevelDoubts
 
     // The actions of TRNG that move an object: an elevator to a floor (27, 28), an animating along an axis (29-36, 63-68) or in a circle (80, 85), any object to a place (40, 56, 57) or toward a side (69-76).
     private static readonly int[] s_movingActions = [.. Enumerable.Range(27, 10), 40, 56, 57, .. Enumerable.Range(63, 14), 80, 85];
+
+    // Those of them that move it to any place, so Lara too when she is the object.
+    private static readonly int[] s_placingActions = [40, 56, 57];
 
     // Those that change the type of a room, so that it can be flooded or drained.
     private static readonly int[] s_roomTypeEffects = [115, 116];
@@ -85,7 +89,7 @@ internal sealed class LevelDoubts
     /// <param name="entered">Tells whether she was in a room, in either of its versions.</param>
     /// <returns>The things.</returns>
     public IEnumerable<FindingText> NamesFor(Func<Room, bool> entered)
-        => All.Where(doubt => doubt.Room is not { } room || entered(room)).Select(static doubt => doubt.Name).Distinct();
+        => All.Where(doubt => doubt.Room is not { } room || entered(room)).Select(static doubt => doubt.Name);
 
     /// <summary>Gets whether something can move Lara anywhere at any time.</summary>
     public bool ReachEverything
@@ -196,6 +200,9 @@ internal sealed class LevelDoubts
         }
 
         FindingText name = PlayabilityText.ActionIn(room, action.Key);
+
+        if (moved.WadObjectId == WadMoveableId.Lara && s_placingActions.Contains(action.Key))
+            return [new LevelDoubt(name, LevelSpace.BaseOf(room), DoubtReach.Level)];
 
         return new[] { room, home }.Select(LevelSpace.BaseOf).Distinct().Select(from => new LevelDoubt(name, from, DoubtReach.RoomsAround));
     }

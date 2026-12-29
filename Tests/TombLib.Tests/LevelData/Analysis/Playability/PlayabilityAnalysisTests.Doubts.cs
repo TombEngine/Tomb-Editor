@@ -140,6 +140,47 @@ public partial class PlayabilityAnalysisTests
     }
 
     [TestMethod]
+    [DataRow(TriggerType.Heavy, 0, true, null)]
+    [DataRow(TriggerType.Heavy, -512, true, null)]
+    [DataRow(TriggerType.HeavySwitch, 0, true, null)]
+    [DataRow(TriggerType.HeavyAntitrigger, 0, true, null)]
+    [DataRow(TriggerType.Heavy, -3072, false, null)]
+    [DataRow(TriggerType.Heavy, -8192, false, null)]
+    [DataRow(TriggerType.Trigger, 0, true, "Playability.ItemNotReached")]
+    public void AHeavyTriggerBreaksTheFloorUnderAnObjectWhileLaraStandsElsewhere(TriggerType type, int floor, bool burns, string? id)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder hall = builder.AddRoom("Hall", 12, 5);
+        var level = Doorway.Around(builder, hall);
+        level.Place("LARA", hall, 2, 2);
+        level.Item("PUZZLE_ITEM1", hall, 9, 2);
+        RoomBuilder flipped = builder.AddFlipRoom(hall.Room, 3);
+        hall.Walls(new RectangleInt2(7, 1, 7, 3));
+        flipped.Floor(new RectangleInt2(5, 3, 5, 3), floor);
+
+        if (burns)
+            flipped.Flags(new RectangleInt2(5, 3, 5, 3), SectorFlags.DeathFire);
+
+        FlipTrigger(level, 5, 3, type, TriggerTargetType.FlipMap, 3, AllBits);
+
+        Assert.AreEqual(id, new PlayabilityCheck().Run(builder.Build()).SingleOrDefault()?.Id);
+    }
+
+    [TestMethod]
+    [DataRow(TriggerType.Heavy, true)]
+    [DataRow(TriggerType.Trigger, false)]
+    public void AHeavyTriggerTakesTheStartOfASwingAwayWhileLaraHangsFartherAlongIt(TriggerType type, bool goesOn)
+    {
+        (Level level, _, RoomBuilder flipped) = HangingHall("swing", type);
+
+        // From the ledge she does not get to what is left of it, and under the trigger it is gone.
+        for (int x = 3; x <= 7; x++)
+            flipped.Room.Sectors[x, 2].Flags = SectorFlags.None;
+
+        Assert.AreEqual(goesOn, PlayabilityAnalysis.Run(level).Items.Single().ReachedAt is not null);
+    }
+
+    [TestMethod]
     public void ATriggerOnATightRopeOpensADoorFarAlongIt()
     {
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);
@@ -235,6 +276,92 @@ public partial class PlayabilityAnalysisTests
         Assert.AreEqual(LevelFindingSeverity.Warning, shortage.Severity);
         StringAssert.Contains(shortage.Message.ToString(), "unless Lara gets more in another way");
     }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void WhatLiesBehindADoorWhoseKeyComesInAnotherWayIsNotTold(TRVersion.Game game)
+    {
+        Doorway level = Doorway.Build(game: game);
+        LockDoor(level, level.West, holeNumber: 0);
+
+        LevelFinding[] findings = [.. new PlayabilityCheck().Run(level.Level)];
+
+        CollectionAssert.AreEqual(new[] { "Playability.HoleItemMissing", "Playability.DoorItemMissing", "Playability.LeftOut" }, findings.Select(static finding => finding.Id).ToArray());
+        StringAssert.Matches(findings[^1].Message.ToString(), new("^1 problem is not told.*: the hole .* in the room 'West' with an item from elsewhere\\.$"));
+    }
+
+    [TestMethod]
+    public void ADoorBehindADoorWhoseKeyComesInAnotherWayIsNotTold()
+    {
+        Doorway level = Doorway.Build();
+        RoomBuilder last = level.Builder.AddRoom("Last", 8, 5, new VectorInt3(12, 0, 0));
+        level.East.Portal(new RectangleInt2(7, 2, 7, 2), PortalDirection.WallPositiveX, last.Room);
+        LockDoor(level, level.West, holeNumber: 0);
+        LockDoor(level, level.East, holeNumber: 1);
+        level.Item("PUZZLE_ITEM3", last, 3, 2);
+
+        // Behind both doors, but in a wall of its own.
+        level.Item("PUZZLE_ITEM4", last, 5, 2);
+        last.Floor(new RectangleInt2(4, 1, 6, 3), 4096);
+        level.Builder.Build();
+
+        LevelFinding[] findings = [.. new PlayabilityCheck().Run(level.Level)];
+
+        CollectionAssert.AreEqual(
+            new[] { "Playability.HoleItemMissing", "Playability.HoleItemMissing", "Playability.DoorItemMissing", "Playability.ItemNotReached", "Playability.LeftOut" },
+            findings.Select(static finding => finding.Id).ToArray());
+        StringAssert.Contains(findings[3].Message.ToString(), "PUZZLE_ITEM4");
+        StringAssert.Contains(findings[^1].Message.ToString(), "the room 'East' with an item from elsewhere");
+    }
+
+    [TestMethod]
+    public void WhatLiesBehindADoorWhoseKeyIsInTheLevelIsTold()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance hole = LockDoor(level, level.West, holeNumber: 0);
+        QuestItem key = QuestItem.Of(TRVersion.Game.TombEngine, hole.WadObjectId.TypeId)!.Taken;
+        level.Place(Moveable(FirstSlot(id => QuestItem.Of(TRVersion.Game.TombEngine, id) == key)), level.East, 5, 2);
+
+        string[] ids = [.. new PlayabilityCheck().Run(level.Level).Select(static finding => finding.Id)];
+
+        CollectionAssert.Contains(ids, "Playability.RoomNotReached");
+        CollectionAssert.DoesNotContain(ids, "Playability.LeftOut");
+    }
+
+    [TestMethod]
+    public void ADoorThatOpensInAnUnknownWayWithoutItsKeyIsNotTold()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance hole = LockDoor(level, level.West, holeNumber: 0);
+        MoveableInstance door = level.West.Room.Objects.OfType<MoveableInstance>().Last(item => item != hole);
+
+        // The jeep may take her onto the block, where another trigger opens the door.
+        level.West.Floor(new RectangleInt2(2, 3, 2, 3), 4096);
+        level.TriggerFor(door, level.West, 2, 3).CodeBits = AllBits;
+        level.Item("JEEP", level.West, 4, 1);
+        level.Builder.Build();
+
+        CollectionAssert.AreEqual(new[] { "Playability.HoleItemMissing", "Playability.LeftOut" }, new PlayabilityCheck().Run(level.Level).Select(static finding => finding.Id).ToArray());
+    }
+
+    // Shuts the way to the east of a room with a door that opens with a hole in the same room.
+    private static MoveableInstance LockDoor(Doorway level, RoomBuilder room, int holeNumber)
+    {
+        TRVersion.Game game = level.Level.Settings.GameVersion;
+        QuestItem[] taken = [.. Enumerable.Range(0, 2000).Select(id => QuestItem.Of(game, (uint)id)).OfType<QuestItem>().Where(static quest => quest.Role == QuestRole.Hole).Distinct()];
+        MoveableInstance door = level.Place(Moveable(FirstSlot(id => PlayRoles.Of(game, id) == PlayRole.Door)), room, 6, 2, 270.0f);
+        MoveableInstance hole = level.Place(Moveable(FirstSlot(id => QuestItem.Of(game, id) == taken[holeNumber])), room, 2, 1);
+        level.TriggerFor(hole, room, 2, 1, TriggerType.Key);
+        level.TriggerFor(door, room, 2, 1).CodeBits = AllBits;
+
+        return hole;
+    }
+
+    private static uint FirstSlot(Func<uint, bool> fits)
+        => Enumerable.Range(0, 2000).Select(static id => (uint)id).First(fits);
 
     [TestMethod]
     public void WhenTheSecondRunStopsAtItsLimit_TheFindingsOfTheFirstAreShown()
@@ -403,6 +530,61 @@ public partial class PlayabilityAnalysisTests
 
         Assert.AreEqual(isLeftOut ? "Playability.LeftOut" : "Playability.RoomNotReached", finding.Id);
         Assert.IsTrue(!isLeftOut || finding.Message.ToString().Contains("the action " + action + " in the room 'Side'", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow(40, true)]
+    [DataRow(56, true)]
+    [DataRow(57, true)]
+    [DataRow(69, true, DisplayName = "Moves her toward a side")]
+    [DataRow(40, false)]
+    [DataRow(56, false)]
+    [DataRow(57, false)]
+    public void ATrngActionThatPutsLaraAtAPlaceMayBeTheWayToEveryRoom(int action, bool isLara)
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        RoomBuilder far = level.Builder.AddRoom("Far", 8, 5, new VectorInt3(12, 0, 0));
+        level.East.Portal(new RectangleInt2(7, 2, 7, 2), PortalDirection.WallPositiveX, far.Room);
+        level.West.Floor(new RectangleInt2(4, 1, 4, 3), 4096);
+        far.Floor(new RectangleInt2(1, 1, 1, 3), 4096);
+        level.Item("PUZZLE_ITEM1", far, 5, 2);
+        MoveableInstance lara = level.West.Room.Objects.OfType<MoveableInstance>().Single(static moveable => moveable.WadObjectId == WadMoveableId.Lara);
+
+        level.West.Add(new TriggerInstance(new RectangleInt2(2, 1, 2, 1))
+        {
+            TargetType = TriggerTargetType.ActionNg,
+            Target = isLara ? lara : level.Item("ANIMATING1", level.West, 3, 3),
+            Timer = new TriggerParameterUshort((ushort)action),
+            Extra = new TriggerParameterUshort(1)
+        });
+
+        level.Builder.Build();
+        string[] ids = [.. new PlayabilityCheck().Run(level.Level).Select(static finding => finding.Id)];
+
+        // Another object that comes to her room, and a push, take her to the next room only.
+        Assert.AreEqual(!isLara || action == 69, ids.Contains("Playability.ItemNotReached"));
+        CollectionAssert.Contains(ids, "Playability.LeftOut");
+    }
+
+    [TestMethod]
+    public void TheNoteNamesTheSameThingOnce()
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        level.West.Floor(new RectangleInt2(4, 1, 4, 3), 4096);
+
+        for (int z = 1; z <= 3; z++)
+        {
+            level.West.Add(new TriggerInstance(new RectangleInt2(2, z, 2, z))
+            {
+                TargetType = TriggerTargetType.FlipEffect,
+                Target = new TriggerParameterUshort(118),
+                Timer = new TriggerParameterUshort((ushort)z)
+            });
+        }
+
+        string note = new PlayabilityCheck().Run(level.Level).Single().Message.ToString();
+
+        StringAssert.EndsWith(note, "judge: the flip effect 118 in the room 'West'.");
     }
 
     [TestMethod]

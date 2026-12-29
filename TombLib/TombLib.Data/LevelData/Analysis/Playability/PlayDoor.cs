@@ -30,6 +30,9 @@ internal sealed class PlayDoor(MoveableInstance door, PlayRole role, bool missin
     /// <summary>Gets or sets whether only a TRNG trigger opened it, of which the check does not know what it does.</summary>
     public bool IsAssumed { get; set; }
 
+    /// <summary>Gets or sets whether a key trigger acted on it while it was shut whose item the level does not have.</summary>
+    public bool NeedsMissingItem { get; set; }
+
     /// <summary>Gets or sets what names the door when no trigger opens it.</summary>
     public FindingText? ScriptedIn { get; set; }
 

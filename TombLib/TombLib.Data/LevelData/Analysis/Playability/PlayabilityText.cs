@@ -39,6 +39,7 @@ public static class PlayabilityText
     private static readonly FindingFormat s_flipEffect = new("Playability.FlipEffect", "the flip effect {0} in the room '{1}'");
     private static readonly FindingFormat s_action = new("Playability.Action", "the action {0} in the room '{1}'");
     private static readonly FindingFormat s_hurtingFall = new("Playability.HurtingFall", "a fall that hurts her in the room '{0}'");
+    private static readonly FindingFormat s_holeWithOtherItem = new("Playability.HoleWithOtherItem", "the hole {0} with an item from elsewhere");
     private static readonly FindingFormat s_manyFlipMaps = new("Playability.ManyFlipMaps", "more flip maps than it looks at together");
     private static readonly FindingFormat s_noFinish = new("Playability.NoFinish", "No trigger finishes the level.");
     private static readonly FindingFormat s_noFinishOrScript = new("Playability.NoFinishOrScript", "No trigger finishes the level. That is fine when a level script or an event ends it.") { Kind = "Playability.NoFinish" };
@@ -180,7 +181,7 @@ public static class PlayabilityText
     /// <returns>The text.</returns>
     public static PlayText LeftOut(int count, IEnumerable<FindingText> ways)
     {
-        FindingText listed = FindingText.List(ways, MaxNamed);
+        FindingText listed = FindingText.List(ways.DistinctBy(static way => way.ToString()), MaxNamed);
 
         return new(count == 1 ? s_leftOut.With(listed) : s_severalLeftOut.With(count, listed), s_tryIt);
     }
@@ -203,6 +204,13 @@ public static class PlayabilityText
     /// <returns>The words.</returns>
     internal static FindingText HurtingFallIn(Room room)
         => s_hurtingFall.With(room.Name);
+
+    /// <summary>Names a hole that Lara can use only with an item that the level does not have.</summary>
+    /// <param name="hole">The hole.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText HoleWithOtherItem(MoveableInstance hole, TRVersion.Game game)
+        => s_holeWithOtherItem.With(InRoom(hole, game));
 
     /// <summary>Names a flip effect that a trigger of a room starts.</summary>
     /// <param name="room">The room.</param>

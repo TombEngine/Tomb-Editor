@@ -2007,6 +2007,7 @@
             "FlipEffect": "the flip effect {0} in the room '{1}'",
             "Action": "the action {0} in the room '{1}'",
             "HurtingFall": "a fall that hurts her in the room '{0}'",
+            "HoleWithOtherItem": "the hole {0} with an item from elsewhere",
             "ManyFlipMaps": "more flip maps than it looks at together",
             "NoStart": "Nothing is reached: the level has no Lara, or she stands in a wall.",
             "PlaceLara": "Place Lara (moveable 0) on an open sector where the level starts.",

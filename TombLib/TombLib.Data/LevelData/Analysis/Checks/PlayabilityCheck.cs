@@ -23,7 +23,8 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <para>
 /// Lara's moves follow the reachability limits of the level. The ways that the check cannot judge are pushable blocks, moving platforms, lifts, vehicles, zip lines, bars, springboards, imported geometry,
 /// teleports, falls that hurt her but do not kill her, and scripts and TRNG triggers that move her or an object, turn flip maps, open doors or show items. When it has warnings and the level has any of
-/// these, it plays the level a second time with all of them taken as working, and tells one note for the level instead of the warnings that are gone then. Without a placed Lara the check finds nothing;
+/// these, it plays the level a second time with all of them taken as working, and tells one note for the level instead of the warnings that are gone then. The second time she also uses the holes whose item the level does not
+/// have, since she may get it in another way: the hole and the door that it opens stay told, what lies behind them does not. Without a placed Lara the check finds nothing;
 /// <see cref="LaraCheck"/> reports that. A door, hole or item that no loaded wad has is the finding of <see cref="MissingObjectCheck"/>.
 /// </para>
 /// <para>
@@ -68,7 +69,7 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         LevelDoubts doubts = LevelDoubts.Of(level, report.LeftFlipMapsOut);
 
-        if (doubts.All.Count == 0 && report.HurtingFalls.Count == 0)
+        if (doubts.All.Count == 0 && report.HurtingFalls.Count == 0 && !report.HolesOfMissingItems.Any())
             return found.Select(static judged => judged.Finding);
 
         PlayabilityReport generous = PlayabilityAnalysis.Run(level, doubts, ref memory, MaxPlaces, cancellation);
@@ -77,14 +78,17 @@ public sealed class PlayabilityCheck : ILevelCheck
         if (generous.Exhausted)
             return found.Select(static judged => judged.Finding);
 
-        HashSet<object> remaining = [.. Judge(generous, level).Select(static judged => judged.Subject)];
+        // A door that opened only with an item that the level does not have is told all the same when that was its problem.
+        IEnumerable<object> waiting = report.Doors.Where(static door => door.Problem == PlayProblem.ItemMissing).Select(static door => door.Door).Intersect(generous.DoorsOfMissingItems);
+        HashSet<object> remaining = [.. Judge(generous, level).Select(static judged => judged.Subject), .. waiting];
         List<LevelFinding> kept = [.. found.Where(judged => judged.Finding.Severity != LevelFindingSeverity.Warning || remaining.Contains(judged.Subject)).Select(static judged => judged.Finding)];
         int leftOut = found.Count - kept.Count;
 
         if (leftOut > 0)
         {
             HashSet<Room> entered = [.. generous.Reached.Keys.Select(static place => LevelSpace.BaseOf(place.Room))];
-            PlayText text = PlayabilityText.LeftOut(leftOut, doubts.NamesFor(entered.Contains).Concat(generous.HurtingFalls.Select(PlayabilityText.HurtingFallIn)));
+            IEnumerable<FindingText> holes = generous.HolesOfMissingItems.Select(hole => PlayabilityText.HoleWithOtherItem(hole.Hole, level.Settings.GameVersion));
+            PlayText text = PlayabilityText.LeftOut(leftOut, holes.Concat(doubts.NamesFor(entered.Contains)).Concat(generous.HurtingFalls.Select(PlayabilityText.HurtingFallIn)));
             kept.Add(new LevelFinding(CheckId, LevelFindingSeverity.Information, null, null, text.Message, text.Suggestion));
         }
 
