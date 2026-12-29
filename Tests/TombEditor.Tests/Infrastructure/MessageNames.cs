@@ -39,13 +39,8 @@ internal static class MessageNames
         [typeof(FlyModeToggledMessage)] = "ToggleFlyModeEvent",
         [typeof(SectorColoringChangedMessage)] = "ChangeSectorColoringInfoEvent",
         [typeof(ShellActivatedMessage)] = "EditorFocusedEvent",
-        [typeof(RenderingSuspendedMessage)] = "SuspendRenderingEvent",
-        [typeof(RenderingResumedMessage)] = "ResumeRenderingEvent",
-        [typeof(QuitRequestedMessage)] = "EditorQuitEvent",
         [typeof(ToolWindowToggleRequestedMessage)] = "ToolWindowToggleEvent",
         [typeof(LayoutSwitchRequestedMessage)] = "SwitchLayoutEvent",
-        [typeof(DefaultControlRequestedMessage)] = "DefaultControlActivationEvent",
-        [typeof(PaletteResetRequestedMessage)] = "ResetPaletteEvent",
         [typeof(NotificationPostedMessage)] = "MessageEvent",
         [typeof(NotificationsClearedMessage)] = "MessageEvent"
     };
