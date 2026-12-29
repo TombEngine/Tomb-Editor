@@ -1679,7 +1679,7 @@
         "TextureFileOtherPicture": "The texture file '{0}' was loaded again since its picture was read.",
         "TextureFileOtherFile": "The texture file '{0}' has changed since the editor loaded it. Reload the textures first.",
         "TextureFileReadOnly": "The texture file '{0}' is read-only.",
-        "TextureFileFormat": "The texture file '{0}' cannot be changed, because only PNG and BMP files can be written without a loss.",
+        "TextureFileFormat": "The texture file '{0}' cannot be changed without a loss. Save it as a PNG file with 8 bits for each color and without a gamma value, and use that in the level.",
         "TextureFilePixels": "The texture file '{0}' cannot hold the new pixels in a way that the level shows them as they should be.",
         "TextureFileTitle": "Change a texture file",
         "TextureFileQuestion": "{0} wants to change {1} pixels of the texture file\n\n{2}\n\nThe file is overwritten, and undo does not bring the old picture back. Change it?",

@@ -1,3 +1,6 @@
+using System.Buffers.Binary;
+using System.IO.Compression;
+using System.Text;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombLib.Extensions;
@@ -93,6 +96,47 @@ public sealed class TextureFilePatchTests
     }
 
     [TestMethod]
+    [DataRow(16, 2, true)]
+    [DataRow(16, 6, true)]
+    [DataRow(16, 0, true)]
+    [DataRow(8, 2, false)]
+    [DataRow(8, 6, false)]
+    [DataRow(8, 0, false)]
+    [DataRow(4, 0, false)]
+    [DataRow(1, 0, false)]
+    public void APngFileWithFinerColorsThanTheEditorWrites_IsNotChanged(int depth, int colorType, bool isRefused)
+        => AssertOtherPixelsStay(isRefused, "fine.png", CreatePng(depth, colorType));
+
+    [TestMethod]
+    [DataRow(16, 0u, 0u, 0u, false)]
+    [DataRow(16, 0xF800u, 0x07E0u, 0x001Fu, false)]
+    [DataRow(32, 0x00FF0000u, 0x0000FF00u, 0x000000FFu, false)]
+    [DataRow(32, 0x3FF00000u, 0x000FFC00u, 0x000003FFu, true)]
+    public void ABmpFileWithFinerColorsThanTheEditorWrites_IsNotChanged(int depth, uint red, uint green, uint blue, bool isRefused)
+        => AssertOtherPixelsStay(isRefused, "fine.bmp", CreateBmp(depth, [red, green, blue], 0));
+
+    [TestMethod]
+    [DataRow((byte)0, false)]
+    [DataRow((byte)255, false)]
+    [DataRow((byte)90, true)]
+    public void ABmpFileWithTransparencyThatTheLevelDoesNotShow_IsNotChanged(byte fourth, bool isRefused)
+        => AssertOtherPixelsStay(isRefused, "page.bmp", CreateBmp(32, [], fourth));
+
+    // Windows gives the pixels with the gamma applied, so writing them would change all of them.
+    [TestMethod]
+    public void APngFileWithAGammaThatChangesItsValues_IsNotChanged()
+    {
+        byte[] content = CreatePng(8, 2, statesGamma: true);
+        bool isChanged = !ImageC.FromStream(new MemoryStream(content)).ToByteArray().AsSpan().SequenceEqual(ImageC.DecodeTexture(new MemoryStream(content)).ToByteArray());
+
+        AssertOtherPixelsStay(isChanged, "gamma.png", content);
+    }
+
+    [TestMethod]
+    public void AFileOfAnotherFormatThanItsName_IsNotChanged()
+        => AssertOtherPixelsStay(true, "page.png", [0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 8, 0, 24, 0, .. Enumerable.Range(0, 8 * 8 * 3).Select(static i => (byte)i)]);
+
+    [TestMethod]
     public void AFileOrAPictureThatIsAnotherOne_IsLeftAlone()
     {
         string path = Write("page.png", 64, 64, static (_, _) => s_red);
@@ -113,6 +157,105 @@ public sealed class TextureFilePatchTests
         Assert.IsFalse(patch!.Write());
         Assert.AreEqual(TextureFileProblem.OtherFile, TextureFilePatch.TryCreate(path, texture, change, out _));
         CollectionAssert.AreEqual(other, File.ReadAllBytes(path));
+    }
+
+    // One pixel of a file is changed. It is refused, or all others are as before.
+    private void AssertOtherPixelsStay(bool isRefused, string name, byte[] content)
+    {
+        string path = Path.Combine(_folder, name);
+        File.WriteAllBytes(path, content);
+
+        var texture = new LevelTexture(_settings, path);
+        Assert.IsNull(texture.LoadException);
+
+        ImageC before = ImageC.FromFile(path);
+        TextureFileProblem? problem = TextureFilePatch.TryCreate(path, texture, Change(texture, path, 3, 3, 1, 1, static (_, _, _) => s_red), out TextureFilePatch? patch);
+
+        Assert.AreEqual(isRefused ? TextureFileProblem.Format : null, problem);
+
+        if (patch is null)
+            return;
+
+        Assert.IsTrue(patch.Write());
+
+        ImageC after = ImageC.FromFile(path);
+
+        for (int i = 0; i < before.Width * before.Height; i++)
+        {
+            (int x, int y) = (i % before.Width, i / before.Width);
+
+            Assert.IsTrue(((x, y) == (3, 3) ? s_red : before.GetPixel(x, y)) == after.GetPixel(x, y), $"{x}, {y}");
+        }
+    }
+
+    // A picture of 8 by 8 pixels.
+    private static byte[] CreatePng(int depth, int colorType, bool statesGamma = false)
+    {
+        int channels = colorType switch { 0 => 1, 2 => 3, _ => 4 };
+        int rowBytes = 8 * channels * depth / 8;
+        using var packed = new MemoryStream();
+
+        using (var zip = new ZLibStream(packed, CompressionLevel.Fastest, leaveOpen: true))
+        {
+            for (int y = 0; y < 8; y++)
+                zip.Write([0, .. Enumerable.Range(0, rowBytes).Select(x => (byte)((x * 37) + (y * 11)))]);
+        }
+
+        // A gamma of 1.
+        byte[] gamma = statesGamma ? Chunk("gAMA", [0, 1, 0x86, 0xA0]) : [];
+
+        return [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, .. Chunk("IHDR", [0, 0, 0, 8, 0, 0, 0, 8, (byte)depth, (byte)colorType, 0, 0, 0]), .. gamma, .. Chunk("IDAT", packed.ToArray()), .. Chunk("IEND", [])];
+
+        static byte[] Chunk(string type, byte[] body)
+        {
+            byte[] typeAndBody = [.. Encoding.ASCII.GetBytes(type), .. body];
+            uint checksum = uint.MaxValue;
+
+            foreach (byte value in typeAndBody)
+            {
+                checksum ^= value;
+
+                for (int bit = 0; bit < 8; bit++)
+                    checksum = (checksum >> 1) ^ ((checksum & 1) * 0xEDB88320u);
+            }
+
+            byte[] numbers = new byte[8];
+            BinaryPrimitives.WriteInt32BigEndian(numbers, body.Length);
+            BinaryPrimitives.WriteUInt32BigEndian(numbers.AsSpan(4), ~checksum);
+
+            return [.. numbers[..4], .. typeAndBody, .. numbers[4..]];
+        }
+    }
+
+    // A picture of 8 by 8 pixels. Masks of 0 are none, and the fourth byte is that of each pixel of 32 bits.
+    private static byte[] CreateBmp(int depth, uint[] masks, byte fourth)
+    {
+        bool hasMasks = masks.Any(static mask => mask != 0);
+        int start = hasMasks ? 66 : 54;
+        byte[] pixels = [.. Enumerable.Range(0, 8 * 8 * depth / 8).Select(i => depth == 32 && i % 4 == 3 ? fourth : (byte)(i * 37))];
+
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+
+        writer.Write("BM"u8);
+        writer.Write(start + pixels.Length);
+        writer.Write(0);
+        writer.Write(start);
+        writer.Write(40);
+        writer.Write(8);
+        writer.Write(8);
+        writer.Write((short)1);
+        writer.Write((short)depth);
+        writer.Write(hasMasks ? 3 : 0);
+        writer.Write(pixels.Length);
+        writer.Write(new byte[16]);
+
+        if (hasMasks)
+            Array.ForEach(masks, writer.Write);
+
+        writer.Write(pixels);
+
+        return stream.ToArray();
     }
 
     private void AssertProblem(TextureFileProblem? problem, string path, ColorC color, bool hasTransparentColor = true)
