@@ -92,6 +92,38 @@ public class LevelListViewModelTests
 	}
 
 	[TestMethod]
+	public async Task ANewLevelThatKeepsItsGameSettingsIsToldOnce()
+	{
+		using var parts = new ShellParts(static self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = new KeepingScanner(self.LevelServices.Scanner) })]);
+		ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple");
+		var page = (LevelManagerPageViewModel)session.CurrentPage!;
+
+		await page.Loaded;
+		Assert.AreEqual(0, parts.Prompts.Information.Count);
+
+		_ = Prj2Fixtures.Write(Path.Combine(session.Session.Project.LevelsDirectory, "Fresh Cave", "Fresh Cave.prj2"));
+
+		await page.List.ReloadAsync(scan: true);
+		await page.List.ReloadAsync(scan: true);
+
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Scan.KeptSettings(Fresh Cave)" }, parts.Prompts.Information);
+	}
+
+	// Says of every new level what the scan says of one behind a link that is set for another game. A link cannot be made everywhere.
+	private sealed class KeepingScanner(ILevelFolderScanner inner) : ILevelFolderScanner
+	{
+		public Task<LevelScanResult> ScanAsync(Project project, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> ScanAsync(() => project, updateGameSettings, progress, cancellationToken);
+
+		public async Task<LevelScanResult> ScanAsync(Func<Project> currentProject, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
+		{
+			LevelScanResult result = await inner.ScanAsync(currentProject, updateGameSettings, progress, cancellationToken);
+
+			return result with { KeptSettings = result.AddedLevels };
+		}
+	}
+
+	[TestMethod]
 	public async Task TheSearchNarrowsTheListAndSwitchesTheReorderOff()
 	{
 		(_, LevelManagerPageViewModel page) = await OpenAsync();

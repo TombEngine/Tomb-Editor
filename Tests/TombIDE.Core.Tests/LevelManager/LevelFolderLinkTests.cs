@@ -153,7 +153,37 @@ public class LevelFolderLinkTests
 
 		Assert.AreEqual("Linked", scan.AddedLevels.Single().Name);
 		Assert.AreEqual(0, scan.Failures.Count, "The file is no level, so an attempt to change it fails.");
+		Assert.AreEqual("Linked", scan.KeptSettings.Single().Name);
 		CollectionAssert.AreEqual(before, Scenarios.Contents(_elsewhere));
+
+		LevelScanResult again = await new LevelFolderScanner().ScanAsync(scan.Project);
+
+		Assert.AreEqual((0, 0), (again.AddedLevels.Count, again.KeptSettings.Count), "It is told once.");
+	}
+
+	[TestMethod]
+	public async Task OnlyALevelBehindALinkThatIsSetForAnotherGameIsReported()
+	{
+		string prj2 = Path.Combine(_elsewhere, "Linked.prj2");
+		string engine = Path.Combine(_parent, "Project", "Engine");
+
+		_ = Directory.CreateDirectory(engine);
+		File.WriteAllText(Path.Combine(engine, "tomb4.exe"), string.Empty);
+		_ = Prj2Fixtures.Write(prj2);
+		_project = new Project(_project.FilePath, _project.Document with { Levels = [_project.Document.Levels[0]] }, _project.Engine);
+		await new ProjectFileWriter().WriteAsync(_project.FilePath, _project.Document);
+
+		byte[] before = File.ReadAllBytes(prj2);
+
+		Assert.AreEqual("Linked", (await new LevelFolderScanner().ScanAsync(_project)).KeptSettings.Single().Name);
+		CollectionAssert.AreEqual(before, File.ReadAllBytes(prj2));
+
+		await new ProjectFileWriter().WriteAsync(_project.FilePath, _project.Document);
+		Assert.IsTrue(Prj2GameSettings.Update(Path.Combine(PathOf("Linked"), "Linked.prj2"), _project).IsWritten);
+
+		LevelScanResult scan = await new LevelFolderScanner().ScanAsync(_project);
+
+		Assert.AreEqual((1, 0), (scan.AddedLevels.Count, scan.KeptSettings.Count));
 	}
 
 	[TestMethod]

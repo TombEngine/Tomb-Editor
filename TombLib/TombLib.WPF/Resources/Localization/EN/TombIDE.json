@@ -2271,6 +2271,7 @@
 				"AddedOne": "Found a new level in the levels folder.",
 				"None": "No new levels in the levels folder.",
 				"Stray": "{0} .prj2 files lie directly in the levels folder; each level belongs in a folder of its own.",
+				"KeptSettings": "The folders of these new levels are links to other folders, so TombIDE does not change the game settings of their files: {0}. The files are set for another game or another project, or cannot be read. Check the game settings in the level settings of Tomb Editor before you build these levels.",
 				"Failed": "The levels folder could not be scanned: {0}"
 			},
 			"New": {

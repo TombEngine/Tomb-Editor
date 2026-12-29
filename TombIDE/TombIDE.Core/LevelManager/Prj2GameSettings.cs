@@ -37,8 +37,7 @@ public static class Prj2GameSettings
 	/// <exception cref="IOException">The file cannot be read or written; a file that is read-only, or that a newer version of the level editor wrote, is not written. The file is unchanged.</exception>
 	public static Prj2UpdateResult Update(string prj2Path, Project project, string? dataFileName = null, string? copiedFrom = null, CancellationToken cancellationToken = default)
 	{
-		string executable = project.FindEngineExecutable() ?? throw new FileNotFoundException("The project has no engine executable.");
-		var target = new Target(project, executable, string.IsNullOrWhiteSpace(dataFileName) ? null : dataFileName);
+		var target = new Target(project, FindExecutable(project), string.IsNullOrWhiteSpace(dataFileName) ? null : dataFileName);
 
 		// The level finds its files from the folder that it was saved in.
 		string savedAs = copiedFrom ?? prj2Path;
@@ -81,6 +80,20 @@ public static class Prj2GameSettings
 
 		return new Prj2UpdateResult(true, new Prj2Repair(prj2Path, repair));
 	}
+
+	/// <summary>
+	/// Tells whether a <c>.prj2</c> file has the game settings of a project already, so that <see cref="Update"/> would leave it as it is. The file is only read.
+	/// </summary>
+	/// <param name="prj2Path">The file.</param>
+	/// <param name="project">The project.</param>
+	/// <returns><see langword="true"/> when the file has them.</returns>
+	/// <exception cref="FileNotFoundException">The project has no engine executable, or the file is not there.</exception>
+	/// <exception cref="IOException">The file cannot be read.</exception>
+	public static bool HasSettingsOf(string prj2Path, Project project)
+		=> !NeedsUpdate(prj2Path, prj2Path, new Target(project, FindExecutable(project), null));
+
+	private static string FindExecutable(Project project)
+		=> project.FindEngineExecutable() ?? throw new FileNotFoundException("The project has no engine executable.");
 
 	/// <summary>
 	/// Lists the files and folders that a copy of a <c>.prj2</c> file does not find from its new folder, though the original finds them. They are the ones whose paths <see cref="Update"/> rewrites.

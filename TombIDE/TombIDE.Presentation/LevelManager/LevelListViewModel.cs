@@ -60,6 +60,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	private bool _scanRequested;
 	private bool _reportRequested;
 	private IReadOnlyList<Prj2Repair> _repairs = [];
+	private IReadOnlyList<LevelEntry> _keptSettings = [];
 	private int _running;
 	private bool _isLoaded;
 	private bool _isBuildRunning;
@@ -380,10 +381,18 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 			_ = _reloading.Release();
 		}
 
-		// The list does not wait for the user to close the box.
-		IReadOnlyList<Prj2Repair> repairs = _repairs;
-		_repairs = [];
-		_ = Prj2RepairNotice.ShowAsync(_services.Prompts, _text["TombIDE.Shell.Title"], repairs);
+		// The list does not wait for the user to close the boxes.
+		(IReadOnlyList<Prj2Repair> repairs, IReadOnlyList<LevelEntry> keptSettings) = (_repairs, _keptSettings);
+		(_repairs, _keptSettings) = ([], []);
+		_ = ShowScanNoticesAsync(repairs, keptSettings);
+	}
+
+	private async Task ShowScanNoticesAsync(IReadOnlyList<Prj2Repair> repairs, IReadOnlyList<LevelEntry> keptSettings)
+	{
+		await Prj2RepairNotice.ShowAsync(_services.Prompts, _text["TombIDE.Shell.Title"], repairs);
+
+		if (keptSettings.Count > 0)
+			await _services.Prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.LevelManager.Scan.KeptSettings", string.Join(", ", keptSettings.Select(static level => level.Name))));
 	}
 
 	private async Task ReloadCoreAsync(int load)
@@ -516,6 +525,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 			LevelScanResult result = await _services.Scanner.ScanAsync(CurrentProject);
 
 			_repairs = [.. _repairs, .. result.Repairs];
+			_keptSettings = [.. _keptSettings, .. result.KeptSettings];
 
 			if (result.AddedLevels.Count > 0)
 				_services.Status.Report(_text.Format(result.AddedLevels.Count == 1 ? "TombIDE.Shell.LevelManager.Scan.AddedOne" : "TombIDE.Shell.LevelManager.Scan.Added", result.AddedLevels.Count));
