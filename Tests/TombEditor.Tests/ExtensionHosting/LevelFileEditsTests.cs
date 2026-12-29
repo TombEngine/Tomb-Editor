@@ -269,6 +269,25 @@ public sealed class LevelFileEditsTests
         }
     }
 
+    [TestMethod]
+    public void AWadThatIsAddedAgain_BringsItsCatalogOnce()
+        => StaUiThread.Run(() =>
+        {
+            using var scope = new DialogServiceScope();
+            using LevelEditRig rig = CreateRig();
+            LevelSettings settings = rig.Level.Settings;
+            ReferencedSoundCatalog known = settings.SoundCatalogs[0];
+
+            settings.SoundCatalogs.Add(new ReferencedSoundCatalog(settings, Stored("b.xml")));
+
+            // The path of a file that the user picks can be written in another way.
+            _ = rig.Workspace.Get<LevelWadFiles>().Add(UndoTestSupport.Owner, [PathOf("A.WAD2"), Stored("c.wad2")]);
+
+            Assert.AreEqual(3, settings.SoundCatalogs.Count, string.Join(", ", settings.SoundCatalogs.Select(static catalog => catalog.Path)));
+            StringAssert.EndsWith(settings.SoundCatalogs[0].Path, "c.xml");
+            Assert.AreSame(known, settings.SoundCatalogs[1]);
+        });
+
     private static void WaitFor(Task task)
     {
         while (!task.IsCompleted)
