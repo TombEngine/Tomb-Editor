@@ -13,6 +13,8 @@ using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Commands.CopyPaste;
 
@@ -23,14 +25,18 @@ namespace TombEditor.Commands.CopyPaste;
 /// <param name="history">The undo history of the level.</param>
 /// <param name="document">The document of the level, which announces what changed.</param>
 /// <param name="navigation">Selects rooms.</param>
+/// <param name="text">The texts of the program, or <see langword="null"/> for the texts of a language service of its own.</param>
 internal sealed class LevelClipboard(
     LevelSession session,
     ISelectionService selection,
     IPickService picks,
     EditorUndoManager history,
     ILevelDocument document,
-    RoomNavigation navigation)
+    RoomNavigation navigation,
+    ILocalizationService? text = null)
 {
+    private readonly ILocalizationService _text = text ?? new LocalizationService();
+
     /// <summary>Takes a copy of an object.</summary>
     /// <param name="instance">The object, or a group.</param>
     /// <returns>The copy.</returns>
@@ -66,11 +72,20 @@ internal sealed class LevelClipboard(
     /// <summary>Adds the rooms of a copy to the level, as one undo step.</summary>
     /// <param name="data">The copy.</param>
     /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
-    /// <returns>What had to be repaired in rooms that an older version copied, or <see langword="null"/>.</returns>
+    /// <returns>What had to be repaired in rooms that an older version copied, and that rooms of a newer version lost something, or <see langword="null"/>.</returns>
     public string? AddRooms(RoomClipboardData data, VectorInt2 offset)
-        => data.MergeInto(session.Level, history, document, navigation, offset);
+    {
+        string? repair = data.MergeInto(session.Level, history, document, navigation, offset, out bool hasUnknownData);
 
-    /// <summary>Adds the rooms of a copy to the level, and shows the user what had to be repaired in them, as opening their level does.</summary>
+        if (!hasUnknownData)
+            return repair;
+
+        string lost = _text["~TombEditor.Clipboard.NewerRooms"];
+
+        return repair is null ? lost : lost + "\n\n" + repair;
+    }
+
+    /// <summary>Adds the rooms of a copy to the level, and shows the user what had to be repaired in them or was lost, as opening their level does.</summary>
     /// <param name="data">The copy.</param>
     /// <param name="owner">The window that the dialog belongs to.</param>
     /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>

@@ -1716,6 +1716,10 @@
         "TextureFileQuestion": "{0} wants to change {1} pixels of the texture file\n\n{2}\n\nThe file is overwritten, and undo does not bring the old picture back. Change it?",
         "TextureFileDeclined": "You did not want the texture file to be changed."
     },
+    "Clipboard": {
+        "NewerSectors": "The sectors were copied in a newer version of Tomb Editor and have something that this version does not know. Nothing was pasted, because it would be lost. Paste them in the newer version.",
+        "NewerRooms": "The rooms were copied in a newer version of Tomb Editor and have something that this version does not know. They were added without it. Undo takes them away again."
+    },
     "PasteTextures": {
         "NotInMap": "Textures cannot be pasted in the 2D map. Go to another view and select sectors.",
         "NoSectors": "Clipboard contains no sector data. Copy sectors first.",

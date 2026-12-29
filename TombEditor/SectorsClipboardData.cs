@@ -151,7 +151,14 @@ namespace TombEditor
         /// </param>
         /// <returns>The sectors.</returns>
         public Sector[,] GetSectors(IReadOnlyList<LevelTexture> textures)
+            => GetSectors(textures, out _);
+
+        /// <inheritdoc cref="GetSectors(IReadOnlyList{LevelTexture})"/>
+        /// <param name="textures">The textures of the level that gets the sectors.</param>
+        /// <param name="hasUnknownData">Whether a newer version copied something with the sectors that this one does not know, which the sectors are without.</param>
+        public Sector[,] GetSectors(IReadOnlyList<LevelTexture> textures, out bool hasUnknownData)
         {
+            hasUnknownData = false;
             var sectors = new Sector[Width, Height];
 
             using (var ms = new MemoryStream(_data))
@@ -222,7 +229,7 @@ namespace TombEditor
                                 b.SetFaceTexture(face, texture);
                             }
 
-                            ReadAddedFaces(reader, b.Looks, textures);
+                            hasUnknownData |= ReadAddedFaces(reader, b.Looks, textures);
 
                             sectors[x, z] = b;
                         }
@@ -257,8 +264,11 @@ namespace TombEditor
             }
         }
 
-        private static void ReadAddedFaces(BinaryReader reader, SectorLooks looks, IReadOnlyList<LevelTexture> textures)
+        // Tells whether they have something that this version does not know.
+        private static bool ReadAddedFaces(BinaryReader reader, SectorLooks looks, IReadOnlyList<LevelTexture> textures)
         {
+            bool hasUnknownData = false;
+
             for (int count = reader.ReadInt32(); count > 0; count--)
             {
                 var files = new List<string>();
@@ -267,11 +277,15 @@ namespace TombEditor
                     files.Add(reader.ReadString());
 
                 byte[] bytes = ClipboardHelper.ReadByteArray(reader);
-                AddedFaceGroup? group = AddedFaceGroupBytes.Read(bytes, number => files[number].Length == 0 ? null : textures.FirstOrDefault(texture => texture.Image.FileName == files[number]), out _);
+                AddedFaceGroup? group = AddedFaceGroupBytes.Read(bytes, number => files[number].Length == 0 ? null : textures.FirstOrDefault(texture => texture.Image.FileName == files[number]), out bool isUnknown);
+
+                hasUnknownData |= isUnknown;
 
                 if (group is not null)
                     looks.AddFaces(group);
             }
+
+            return hasUnknownData;
         }
 
         /// <summary>Gets the textured faces that the room of the copied sectors drew.</summary>
