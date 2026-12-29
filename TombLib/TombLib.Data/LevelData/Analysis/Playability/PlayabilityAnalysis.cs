@@ -55,11 +55,13 @@ public sealed class PlayabilityAnalysis
     private readonly PlayabilityAssumptions _assumptions;
     private readonly List<PlayPlan> _plans = [];
     private readonly FlipGroups _flips;
-    private readonly LevelDoubts? _doubts;
     private readonly CancellationToken _cancellation;
-    private readonly bool _isShared;
     private StepMemory? _memory;
+    private int _step;
     private bool _leftFlipMapsOut;
+
+    // What the check cannot judge, once the second run takes it as working.
+    private LevelDoubts? _doubts;
 
     // Whether Lara has the items that the level does not have, from another level or by a way that the check does not know.
     private bool _hasMissingItems;
@@ -78,7 +80,12 @@ public sealed class PlayabilityAnalysis
     private readonly HashSet<MoveableInstance> _moveables = new(ReferenceEqualityComparer.Instance);
     private IReadOnlyDictionary<RoomCell, int> _reached = new Dictionary<RoomCell, int>();
 
-    private PlayabilityAnalysis(Level level, PlayabilityAssumptions assumptions, int maxPlaces, LevelDoubts? doubts = null, StepMemory? memory = null, bool isShared = false, CancellationToken cancellation = default)
+    /// <summary>Initializes a new instance of the <see cref="PlayabilityAnalysis"/> class, which <see cref="Play"/> starts.</summary>
+    /// <param name="level">The level.</param>
+    /// <param name="assumptions">The ways, the open doors and the flip maps that the check takes for granted.</param>
+    /// <param name="maxPlaces">The number of places the check reaches at most.</param>
+    /// <param name="cancellation">Stops the check.</param>
+    internal PlayabilityAnalysis(Level level, PlayabilityAssumptions assumptions, int maxPlaces, CancellationToken cancellation = default)
     {
         _level = level;
         _game = level.Settings.GameVersion;
@@ -86,9 +93,6 @@ public sealed class PlayabilityAnalysis
         _maxPlaces = maxPlaces;
         _assumptions = assumptions;
         _flips = new FlipGroups(level);
-        _doubts = doubts;
-        _memory = memory;
-        _isShared = isShared;
         _cancellation = cancellation;
     }
 
@@ -120,58 +124,73 @@ public sealed class PlayabilityAnalysis
         return new PlayabilityAnalysis(level, assumptions, maxPlaces).Play();
     }
 
-    /// <summary>Plays a level through once by the ways that the check knows, or once more with what it cannot judge taken as working.</summary>
-    /// <param name="level">The level.</param>
-    /// <param name="doubts">What the check cannot judge, or <see langword="null"/> for the first run.</param>
-    /// <param name="memory">The steps that the first run found, which the second one uses.</param>
-    /// <param name="maxPlaces">The number of places the run reaches at most.</param>
-    /// <param name="cancellation">Stops the run.</param>
-    /// <exception cref="OperationCanceledException">The run was cancelled with <paramref name="cancellation"/>.</exception>
+    /// <summary>Plays the level through once by the ways that the check knows.</summary>
+    /// <exception cref="OperationCanceledException">The check was cancelled.</exception>
     /// <returns>The report.</returns>
-    internal static PlayabilityReport Run(Level level, LevelDoubts? doubts, ref StepMemory? memory, int maxPlaces, CancellationToken cancellation)
-    {
-        var analysis = new PlayabilityAnalysis(level, PlayabilityAssumptions.None, maxPlaces, doubts, memory, isShared: true, cancellation);
-        PlayabilityReport report = analysis.Play();
-        memory = analysis._memory;
-
-        return report;
-    }
-
-    private PlayabilityReport Play()
+    internal PlayabilityReport Play()
     {
         ReadTriggers();
         AddPlan(_assumptions.FlipMapsOn);
         OpenScriptedDoors();
-        TakeScriptsAsWorking();
 
-        MoveableInstance? lara = LaraStart.Of(_level);
-        RoomCell? start = lara is null ? null : Start.PlaceOf(lara);
-        int step = 0;
-
-        if (start is { } from)
+        if (LaraPlace is { } start)
         {
-            Start.Reach(from, 0);
-
-            if (_doubts is { ReachEverything: true })
-                Start.ReachAll(0);
-
-            while (true)
-            {
-                foreach (PlayPlan plan in _plans)
-                    plan.Flood(step, _cancellation);
-
-                // What Lara reached before the limit still fires, so the report judges it; what she did not reach is not judged.
-                bool goesOn = Settle(step);
-                goesOn |= Flip(step) | TakeOtherFlipMaps(step);
-
-                if (IsExhausted || (!goesOn || !_plans.Any(static plan => plan.HasMore)) && !TakeMissingItems())
-                    break;
-
-                step++;
-            }
+            Start.Reach(start, 0);
+            GoThrough();
         }
 
-        return Report(lara, start, step);
+        return Report();
+    }
+
+    /// <summary>
+    /// The second run: goes on from where <see cref="Play"/> ended, with what the check cannot judge taken as working. It only adds to what Lara gets to, so nothing has to be played again. The places of the first
+    /// report grow with it.
+    /// </summary>
+    /// <param name="doubts">What the check cannot judge.</param>
+    /// <exception cref="OperationCanceledException">The check was cancelled.</exception>
+    /// <returns>The report.</returns>
+    internal PlayabilityReport PlayOn(LevelDoubts doubts)
+    {
+        _doubts = doubts;
+
+        if (LaraPlace is not null)
+        {
+            TakeScriptsAsWorking(doubts);
+            _step++;
+
+            foreach (PlayPlan plan in _plans)
+                plan.Follow(doubts, _step);
+
+            if (doubts.ReachEverything)
+                Start.ReachAll(_step);
+
+            GoThrough();
+        }
+
+        return Report();
+    }
+
+    // The place where Lara starts.
+    private RoomCell? LaraPlace
+        => LaraStart.Of(_level) is { } lara ? Start.PlaceOf(lara) : null;
+
+    // Follows every way step by step, until nothing more opens.
+    private void GoThrough()
+    {
+        while (true)
+        {
+            foreach (PlayPlan plan in _plans)
+                plan.Flood(_step, _cancellation);
+
+            // What Lara reached before the limit still fires, so the report judges it; what she did not reach is not judged.
+            bool goesOn = Settle(_step);
+            goesOn |= Flip(_step) | TakeOtherFlipMaps(_step);
+
+            if (IsExhausted || (!goesOn || !_plans.Any(static plan => plan.HasMore)) && !TakeMissingItems())
+                return;
+
+            _step++;
+        }
     }
 
     // With more sets of flip maps than the check looks at, she may get everywhere in the second run. Answers whether that led anywhere new.
@@ -210,9 +229,10 @@ public sealed class PlayabilityAnalysis
         var plan = new PlayPlan(space, _profile, _assumptions.Links, _maxPlaces);
         _plans.Add(plan);
 
-        plan.Doubts = _doubts;
+        if (_doubts is not null)
+            plan.Follow(_doubts, _step);
 
-        if (_isShared || _flips.Changing.Count > 0)
+        if (_flips.Changing.Count > 0)
             plan.Memory = _memory ??= new StepMemory(space, _flips.Changing, plan.FarthestStep);
 
         _moveables.UnionWith(moveables);
@@ -269,7 +289,7 @@ public sealed class PlayabilityAnalysis
         TriggerType type = spot.Type;
 
         // An object sets it off, or she does it in a jump, and she can be anywhere then.
-        if (TriggerInstance.IsHeavy(type) || _doubts is not null && IsSetOffFromElsewhere(plan, type, place))
+        if (TriggerInstance.IsHeavy(type) || _doubts is not null && IsSetOffOnlyFromElsewhere(spot, plan, place, step))
             return GoOnFromAnywhere(plan, target, step);
 
         bool led = false;
@@ -283,9 +303,9 @@ public sealed class PlayabilityAnalysis
         if (Hangs(plan, type, place, step))
             led |= target.ArriveHanging(plan, place, step + 1);
 
-        // Only a jump over the trigger saves her.
-        if (!target.Holds(place))
-            _deadly.Add(spot);
+        // Only a jump over the trigger saves her, which the second run takes from here.
+        if (!target.Holds(place) && _deadly.Add(spot))
+            led |= GoOn(plan, target, spot, place, step);
 
         return led;
     }
@@ -441,9 +461,9 @@ public sealed class PlayabilityAnalysis
         => spot.Type != TriggerType.Dummy && spot.Actions.Any(action => action.NamesFlipMap() && _flips.Changing.Count > 0 || action.TargetType is TriggerTargetType.Secret or TriggerTargetType.FinishLevel
             || action.NamedMoveables().Any(target => _doors.ContainsKey(target) || _items.ContainsKey(target)));
 
-    // Whether a trigger that leads on is set off, in some set of flip maps, only while Lara stands elsewhere.
-    private bool IsFar(Spot spot)
-        => LeadsOn(spot) && spot.Places.Any(at => (_deadly.Contains(spot) || !IsAt(at.Plan, spot.Type, at.Place, int.MaxValue)) && IsSetOffFromElsewhere(at.Plan, spot.Type, at.Place));
+    // Whether a trigger is set off only while Lara stands elsewhere, or else to her death.
+    private bool IsSetOffOnlyFromElsewhere(Spot spot, PlayPlan plan, RoomCell place, int step = int.MaxValue)
+        => (_deadly.Contains(spot) || !IsAt(plan, spot.Type, place, step)) && IsSetOffFromElsewhere(plan, spot.Type, place);
 
     private static bool OpensThings(Spot spot)
         => spot.Type is not (TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy);
@@ -631,16 +651,13 @@ public sealed class PlayabilityAnalysis
     }
 
     // In the second run a script opens every door that it names, and an item that something can bring to Lara is hers.
-    private void TakeScriptsAsWorking()
+    private void TakeScriptsAsWorking(LevelDoubts doubts)
     {
-        if (_doubts is null)
-            return;
-
-        foreach (PlayDoor door in _doors.Values.Where(door => !door.Missing && door.OpenedAt is null && _doubts.Names.PlaceOf(door.Door, _game) is not null))
-            door.Open(0);
+        foreach (PlayDoor door in _doors.Values.Where(door => !door.Missing && door.OpenedAt is null && doubts.Names.PlaceOf(door.Door, _game) is not null))
+            Open(door, _step);
 
         foreach ((MoveableInstance item, ItemState state) in _items)
-            state.ComesToLara = _doubts.WhatBrings(item) is not null;
+            state.ComesToLara = doubts.WhatBrings(item) is not null;
     }
 
     private void AddSpot(Room room, int x, int z)
@@ -687,14 +704,15 @@ public sealed class PlayabilityAnalysis
         return role;
     }
 
-    private PlayabilityReport Report(MoveableInstance? lara, RoomCell? start, int step)
+    private PlayabilityReport Report()
     {
+        RoomCell? start = LaraPlace;
         List<ItemReach> items = [.. _items.Values.Select(static item => item.ToReach())];
         _reached = _plans.Count == 1 ? Start.Reached : ReachedInAny();
         List<LockReach> locks = [.. LocksOf(items)];
 
         return new PlayabilityReport(
-            lara,
+            LaraStart.Of(_level),
             start,
             _profile,
             _plans.Count == 1 ? Start.Places : [.. _plans.SelectMany(static plan => plan.Places).Distinct()],
@@ -706,11 +724,11 @@ public sealed class PlayabilityAnalysis
             [.. TriggersAiming(TriggerTargetType.Secret)],
             _doubts is { EndsLevel: true } ? [] : [.. TriggersAiming(TriggerTargetType.FinishLevel)],
             [.. Shortages(locks, items)],
-            start is null ? 0 : step,
+            _step,
             IsExhausted)
         {
             LeftFlipMapsOut = _leftFlipMapsOut,
-            FarTriggers = [.. _spots.Where(IsFar).Select(static spot => (spot.Type, spot.Sector.Room)).Distinct()],
+            FarTriggers = [.. _spots.Where(spot => LeadsOn(spot) && spot.Places.Any(at => IsSetOffOnlyFromElsewhere(spot, at.Plan, at.Place))).Select(static spot => (spot.Type, spot.Sector.Room)).Distinct()],
             HurtingFalls = [.. _plans.SelectMany(static plan => plan.HurtingFalls).Distinct()],
             DoorsOfMissingItems = [.. _doors.Values.Where(static door => door.NeedsMissingItem).Select(static door => door.Door)]
         };

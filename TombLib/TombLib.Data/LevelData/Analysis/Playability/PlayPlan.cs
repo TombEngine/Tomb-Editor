@@ -67,8 +67,8 @@ internal sealed partial class PlayPlan
     /// <summary>Gets or sets the steps that all versions of a level share, or <see langword="null"/> when there is only this one.</summary>
     public StepMemory? Memory { get; set; }
 
-    /// <summary>Gets or sets what can take Lara where the check sees no way, or <see langword="null"/> to follow only the ways that it knows.</summary>
-    public LevelDoubts? Doubts { get; set; }
+    /// <summary>Gets what can take Lara where the check sees no way, or <see langword="null"/> to follow only the ways that it knows.</summary>
+    public LevelDoubts? Doubts { get; private set; }
 
     /// <summary>Gets how far a step of Lara goes at most, in sectors.</summary>
     public int FarthestStep => _farthestStep;
@@ -99,6 +99,20 @@ internal sealed partial class PlayPlan
     /// <summary>Gets whether there are places to go on from.</summary>
     public bool HasMore
         => _queue.Count > 0 || _perchQueue.Count > 0 || _swingQueue.Count > 0 || _ropeQueue.Count > 0 || Doubts is not null && _falls.Count > 0;
+
+    /// <summary>Takes what the check cannot judge as working from now on, first in the rooms where Lara was already.</summary>
+    /// <param name="doubts">What it cannot judge.</param>
+    /// <param name="step">The step.</param>
+    public void Follow(LevelDoubts doubts, int step)
+    {
+        Doubts = doubts;
+
+        foreach (Room room in _reached.Keys.Select(static place => place.Room).Distinct().ToArray())
+        {
+            if (!FollowDoubts(room, step))
+                return;
+        }
+    }
 
     /// <summary>Lets a door shut sectors of the space, as long as it is not open.</summary>
     /// <param name="door">The door.</param>
@@ -313,7 +327,7 @@ internal sealed partial class PlayPlan
     /// <param name="column">The place on the floor of the sector in the other plan.</param>
     /// <returns><see langword="false"/> when the sector is a wall now or she dies there.</returns>
     public bool Holds(RoomCell column)
-        => Space.CellOf(Space.VersionOf(column.Room), column.X, column.Z) is { } cell && Space.Settle(cell) is { } floor && IsOver(floor);
+        => CellNow(column) is { } cell && IsOver(Space.Settle(cell));
 
     /// <summary>Gets the places in the column of a sector where Lara stood.</summary>
     /// <param name="column">The place on the floor of the sector.</param>

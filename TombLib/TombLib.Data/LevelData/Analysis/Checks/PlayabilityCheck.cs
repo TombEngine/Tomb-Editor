@@ -62,8 +62,8 @@ public sealed class PlayabilityCheck : ILevelCheck
         if (LaraStart.Of(level) is null)
             return [];
 
-        StepMemory? memory = null;
-        PlayabilityReport report = PlayabilityAnalysis.Run(level, doubts: null, ref memory, MaxPlaces, cancellation);
+        var analysis = new PlayabilityAnalysis(level, PlayabilityAssumptions.None, MaxPlaces, cancellation);
+        PlayabilityReport report = analysis.Play();
         List<Judged> found = [.. Judge(report, level)];
 
         // The second run can only take away what depends on where she gets to.
@@ -78,7 +78,7 @@ public sealed class PlayabilityCheck : ILevelCheck
         if (doubts.All.Count == 0 && bringers.Length == 0 && report.HurtingFalls.Count == 0 && report.FarTriggers.Count == 0 && !report.LeftFlipMapsOut && !report.HolesOfMissingItems.Any())
             return found.Select(static judged => judged.Finding);
 
-        PlayabilityReport generous = PlayabilityAnalysis.Run(level, doubts, ref memory, MaxPlaces, cancellation);
+        PlayabilityReport generous = analysis.PlayOn(doubts);
 
         // A door that opened only with an item that the level does not have is told all the same when that was its problem.
         IEnumerable<object> waiting = report.Doors.Where(static door => door.Problem == PlayProblem.ItemMissing).Select(static door => door.Door).Intersect(generous.DoorsOfMissingItems);
