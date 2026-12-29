@@ -67,11 +67,22 @@ internal sealed class SectorClipboard(
 
         SectorSelection selected = selection.Sectors;
 
-        if (SectorPaste.GetArea(room, selected.Bounds.Start, new VectorInt2(data.Width, data.Height)) is not { } area)
+        return Paste(room, selected.Bounds.Start, selected.Empty || selected.Single ? null : selected.Region, data);
+    }
+
+    /// <summary>Pastes sectors into a room, as one undo step. Nothing happens when no sector is left within the border walls.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="corner">The sector that takes the first copied sector.</param>
+    /// <param name="within">The sectors that the paste may change, or <see langword="null"/> for all.</param>
+    /// <param name="data">The copied sectors.</param>
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Paste(Room room, VectorInt2 corner, SectorRegion? within, SectorsClipboardData data)
+    {
+        if (SectorPaste.GetArea(room, corner, new VectorInt2(data.Width, data.Height)) is not { } area)
             return false;
 
         history.PushGeometryChanged(room);
-        SectorPaste.Apply(session.Level, room, area, selected.Empty || selected.Single ? null : selected.Region, data.GetSectors(session.Level.Settings.Textures));
+        SectorPaste.Apply(session.Level, room, area, within, data.GetSectors(session.Level.Settings.Textures));
         rebuild.RebuildArea(room, area);
 
         foreach (Room neighbor in SectorPaste.GetNeighborsTouched(room, area))

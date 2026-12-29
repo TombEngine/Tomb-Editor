@@ -40,7 +40,8 @@ internal sealed class LevelEditSteps(
     RoomEditSteps rooms,
     SectorChangeSteps sectors,
     TriggerEditSteps triggers,
-    GhostBlockEditSteps ghostBlocks)
+    GhostBlockEditSteps ghostBlocks,
+    PiecePlacement pieces)
 {
     /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
     /// <param name="title">The name of the step.</param>
@@ -51,6 +52,12 @@ internal sealed class LevelEditSteps(
     public bool Run(string title, LevelEditPlan plan, object? owner = null, string? author = null)
         => history.RunWhole(title, () =>
         {
+            if (plan.Piece is { } piece)
+            {
+                pieces.Run(piece);
+                return;
+            }
+
             HashSet<Room> unlit = [];
             List<ObjectInstance> before = plan.Structure.LosesObjects || plan.Deletions.Count > 0 || plan.Triggers.Deletions.Count > 0 ? [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects)] : [];
 

@@ -62,21 +62,43 @@ internal sealed class ObjectPlacement(
 
         using IDisposable? step = history.BeginObjectStep();
 
-        if (clipboard.MakeObject(data) is not { } instance)
+        if (Make(data) is not { } instance)
         {
             LevelClipboard.TellNoObject(notifications);
             return;
         }
 
-        if (instance is not ISpatial)
-            return;
+        Place(instance, room, sector);
+    }
 
-        IEnumerable<ObjectInstance> pasted = instance is ObjectGroup group ? group : [instance];
+    /// <summary>Puts the objects of a copy on a sector. Open a step around it, because the copy can bring settings along.</summary>
+    /// <param name="data">The copy.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="sector">The sector of the room.</param>
+    /// <returns>The objects that are in the room now.</returns>
+    /// <exception cref="CommandRefusedException">They cannot be there.</exception>
+    public IReadOnlyList<ObjectInstance> Place(ObjectClipboardData data, Room room, VectorInt2 sector)
+    {
+        if (Make(data) is not { } instance)
+            return [];
 
-        foreach (ImportedGeometryInstance geometry in pasted.OfType<ImportedGeometryInstance>())
+        objects.Place(room, sector, instance);
+
+        return GetSingle(instance);
+    }
+
+    private static IReadOnlyList<ObjectInstance> GetSingle(ObjectInstance instance)
+        => instance is ObjectGroup group ? [.. group] : [instance];
+
+    private ObjectInstance? Make(ObjectClipboardData data)
+    {
+        if (clipboard.MakeObject(data) is not { } instance)
+            return null;
+
+        foreach (ImportedGeometryInstance geometry in GetSingle(instance).OfType<ImportedGeometryInstance>())
             UseGeometryOfLevel(session.Level.Settings, geometry);
 
-        Place(instance, room, sector);
+        return instance;
     }
 
     // A pasted object brings a geometry of its own; the object shows the one that the level has loaded from the same file, when there is one.
