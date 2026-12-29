@@ -246,11 +246,15 @@ public class ProjectLevelsTests
 		Assert.AreEqual("Salt Cellar, Harbor Vault, Pepper", Names(session));
 
 		// The folder of a listed level is taken, also while it is missing.
+		string source = Path.Combine(_parts.Workspace.Root, "Source.prj2");
+
+		File.Copy(LevelFiles.ResolveMain(session.Session.Project.ListLevels().Single(static level => level.Name == "Salt Cellar"))!, source);
 		Directory.Delete(folder, recursive: true);
 		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(levels.RenameAsync(id, FolderOf(session, "Harbor Vault"), new LevelRename("Harbor"))).Kind);
 		_ = WpfTestHost.Await(session.Session.UpdateDocumentAsync(static document => document with { Levels = [.. document.Levels, new LevelEntry("Lost", "Levels/Fern", null)] }));
 		Check("AlreadyListed", RefusalKind.NotPossible, levels.RenameAsync(id, FolderOf(session, "Salt Cellar"), new LevelRename("Fern")));
 		Check("AlreadyListed", RefusalKind.NotPossible, levels.CreateAsync(id, new NewLevel("Fern")));
+		Check("AlreadyListed", RefusalKind.NotPossible, levels.ImportAsync(id, new LevelImport(source) { Name = "Fern" }));
 		Assert.IsFalse(Directory.Exists(Path.Combine(session.Session.Project.LevelsDirectory, "Fern")));
 	});
 

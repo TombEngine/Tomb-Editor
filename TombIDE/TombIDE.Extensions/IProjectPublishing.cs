@@ -24,7 +24,7 @@ public interface IProjectPublishing
 
 	/// <summary>
 	/// Makes the archive. The levels and the script go into it as they were built last, so build them first (<see cref="IProjectBuilds"/>). When the file exists, TombIDE asks the user, each time, whether it may be
-	/// replaced.
+	/// replaced. A file that comes while the archive is made is not replaced, and the work fails.
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <param name="release">Where the archive goes and what is added to it, or <see langword="null"/> for the usual file without a README.</param>

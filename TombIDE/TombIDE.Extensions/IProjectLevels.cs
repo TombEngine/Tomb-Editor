@@ -71,7 +71,8 @@ public interface IProjectLevels
 
 	/// <summary>
 	/// Deletes a level after TombIDE has asked the user, each time and with the same question as in the Level Manager. The folder goes into the recycle bin. A level outside of
-	/// <see cref="GameProject.LevelsFolder"/> only leaves the list, and its files stay. What the scripts have about the level stays too.
+	/// <see cref="GameProject.LevelsFolder"/> only leaves the list, and its files stay. So does one whose folder is a link or has another level of the list in it, which <see cref="LevelOutcome.Warnings"/> says.
+	/// What the scripts have about the level stays too.
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <param name="folder">The folder of the level.</param>
@@ -188,7 +189,7 @@ public sealed record LevelScriptEntry
 public sealed record LevelRename(string Name)
 {
 	/// <summary>
-	/// Gets a value indicating whether the folder keeps its name. Otherwise it is renamed too, which is refused while Tomb Editor has a file of it open. The folder of a level outside of
+	/// Gets a value indicating whether the folder keeps its name. Otherwise it is renamed too, which is refused while Tomb Editor has a file of it open or another level of the list is in it. The folder of a level outside of
 	/// <see cref="GameProject.LevelsFolder"/> always keeps its name.
 	/// </summary>
 	public bool KeepsFolder { get; init; }

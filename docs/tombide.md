@@ -105,10 +105,11 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   The next points are about the levels, the archive, the plugins, the scripts, the builds and the project file. `--no-extensions` starts without them; a relaunch does not hand the switch on.
 - **Levels for extensions.** `IProjectLevels` creates, imports, renames, moves and deletes levels, chooses their startup file, and reads, adds and removes their entries in the scripts. It takes the steps of the Level Manager
   (`LevelSteps`, `LevelScriptSteps`), which the page has too. What cannot be done is refused before anything is written: a name that is taken, a project file that is read-only, a build or another change that runs, or a level that
-  Tomb Editor has open when its folder would be renamed or deleted (`OpenLevelFiles`). The user is asked before each delete, and the folder goes to the recycle bin. A failure half way says what is left. An import leaves the
-  files of a level that stays in its place as they are, unless the extension asks for the change of their game settings.
+  Tomb Editor has open when its folder would be renamed or deleted (`OpenLevelFiles`). The folder that moves is searched with everything below it, and one that cannot be read is a reason to refuse. The user is asked before each
+  delete, and the folder goes to the recycle bin when the question said so. A failure half way says what is left. An import leaves the files of a level that stays in its place as they are, unless the extension asks for the change
+  of their game settings.
 - **Archive for extensions.** `IProjectPublishing` reads what the release archive would have in it, and makes it with the steps of the Publish page (`PublishSteps`). TombIDE asks before a file is replaced, and a file that is there
-  stays as it was when the work fails or is canceled.
+  stays as it was when the work fails or is canceled. A file that comes while the archive is written stays too, and the work fails.
 - **Plugins for extensions.** `IProjectPlugins` lists the TRNG plugins of a project as the Plugin Manager does and tells when they may be different (`PluginsChangedMessage`, which `PluginSteps` sends). It only reads.
 - **Scripts for extensions.** An extension works with the script files through the studio of the project (`IStudioAccess`, `OpenStudios`), which starts when it has to, so it sees what the user sees: `IProjectScripts` lists the
   files of the classic scripts, of Lua and of the game flow of TRX, reads their texts with what is not saved yet, tells which file and selection is in front, hears of changes and shows a place. A name outside of the script
@@ -149,7 +150,7 @@ the two comes last (`DeferredStudioMount`).
   relocates a custom script or plugins folder, adds the music pack and original audio where the engine has them, applies the quirks, writes the launcher with
   its icon, and writes the `.trproj`. Import (`ProjectImporter`) detects the engine and suggests a levels folder, backs the `.prj2` files up and sets their game
   settings from the engine's level defaults. Opening a project with a missing folder offers browsing and the nearest existing folder.
-- **Level Manager.** The list of levels (reorder, remove to the recycle bin only inside the levels folder, choose the main `.prj2`), the details of a
+- **Level Manager.** The list of levels (reorder, remove to the recycle bin only inside the levels folder and never a link or a folder that another level is in too (`LevelRemovalPlan`), choose the main `.prj2`), the details of a
   level (files, latest file, health, resources of the main `.prj2`), New Level (folder, `.prj2` from a template, project entry; a failed or
   canceled creation is undone), Import Level (copy with progress, or keep in place), Rename Level (the folder, the file and the entry, with the script
   rename for the studio), the build output and log cleaning.
