@@ -115,7 +115,7 @@ $topFilePatterns = @(
 )
 
 # The data folders, copied whole (after the exclusions below).
-$dataFolders = @('Assets', 'Catalogs', 'Configs', 'Rendering', 'Resources', 'TIDE', 'runtimes')
+$dataFolders = @('Assets', 'Catalogs', 'Configs', 'Licenses', 'Rendering', 'Resources', 'TIDE', 'runtimes')
 
 # What never ships, wherever it is.
 $excludedFilePatterns = @('*.pdb', '*.prj2', '*.prj', '*Log.txt', '*.log', '*.vshost.*', '*.tmp')
@@ -149,6 +149,7 @@ $required = [ordered]@{
     'Resources\tide_file.ico'        = 'the file type icon of .trproj (SuiteShellIntegration)'
     'Resources\Localization'         = 'the language files (TombLib.WPF localization)'
     'Resources\Themes'               = 'the color themes (TombLib.Theming.Wpf)'
+    'Licenses\components.json'       = 'the components of other authors, for the About window of every tool (TombLib.WPF Dialogs\Licenses); the license texts lie beside it'
     'Assets\Wads'                    = 'the wads of a new Tomb Engine project (IdeResources.AssetsDirectory)'
     # The scripting providers. The language configuration and the TextMate grammar of each language: IScriptLanguage assets, ScriptResourceArea.Configs (GameFlowLanguage.cs, IrisScriptLanguage.cs,
     # LuaLanguage.cs, TrxLanguage.cs).

@@ -1,0 +1,1130 @@
+{
+  "components": [
+    {
+      "name": "AssimpNetter",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2012-2020 AssimpNet - Nicholas Woodfield", "Copyright (c) 2024-2026 AssimpNetter - Stefan Koch"],
+      "link": "https://github.com/Saalvage/AssimpNetter",
+      "texts": ["AssimpNetter.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "AvalonEdit",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) AvalonEdit Contributors"],
+      "link": "https://github.com/icsharpcode/AvalonEdit",
+      "texts": ["AvalonEdit.txt"],
+      "usedBy": ["TombEditor", "TombIDE"],
+      "note": "A build of our own, in `Libs/AvalonEdit`."
+    },
+    {
+      "name": "Blake3",
+      "kind": "package",
+      "license": "BSD-2-Clause",
+      "copyright": ["Copyright (c) 2020, Alexandre Mutel"],
+      "link": "https://github.com/xoofx/Blake3.NET",
+      "texts": ["Blake3.NET.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "CommunityToolkit.Mvvm",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright © .NET Foundation and Contributors"],
+      "link": "https://github.com/CommunityToolkit/dotnet",
+      "texts": ["CommunityToolkit.txt", "CommunityToolkit.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "CoreCLR-NCalc",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2011 Sebastien Ros", "Copyright (c) 2016 Sebastian Klose"],
+      "link": "https://github.com/sklose/NCalc2",
+      "texts": ["NCalc.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "CustomMessageBox.WPF",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2023 Nickelony"],
+      "link": "https://github.com/Nickelony/CustomMessageBox.WPF",
+      "texts": ["CustomMessageBox.WPF.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "DirectXTexNet",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2024 Dennis Gocke", "Copyright (c) 2016 Simon Taylor"],
+      "link": "https://github.com/deng0/DirectXTexNet",
+      "texts": ["DirectXTexNet.txt"],
+      "usedBy": ["TombEditor"]
+    },
+    {
+      "name": "Dirkster.AvalonDock",
+      "kind": "package",
+      "license": "MS-PL",
+      "copyright": ["Copyright (C) 2007-2013 Xceed Software Inc."],
+      "link": "https://github.com/Dirkster99/AvalonDock",
+      "texts": ["AvalonDock.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "The text names no copyright holder; the line is the one in the theme file that `DarkUI/DarkUI.WPF/Styles/AvalonDock` holds a changed copy of."
+    },
+    {
+      "name": "Dirkster.AvalonDock.Core",
+      "kind": "package",
+      "license": "MS-PL",
+      "link": "https://github.com/Dirkster99/AvalonDock",
+      "texts": ["AvalonDock.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Dirkster.AvalonDock.Serializer.Xml",
+      "kind": "package",
+      "license": "MS-PL",
+      "link": "https://github.com/Dirkster99/AvalonDock",
+      "texts": ["AvalonDock.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Dirkster.AvalonDock.Themes.VS",
+      "kind": "package",
+      "license": "MS-PL",
+      "link": "https://github.com/Dirkster99/AvalonDock",
+      "texts": ["AvalonDock.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Dirkster.AvalonDock.Themes.VS2013",
+      "kind": "package",
+      "license": "MS-PL",
+      "link": "https://github.com/Dirkster99/AvalonDock",
+      "texts": ["AvalonDock.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "K4os.Compression.LZ4",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2017 Milosz Krajewski"],
+      "link": "https://github.com/MiloszKrajewski/K4os.Compression.LZ4",
+      "texts": ["K4os.Compression.LZ4.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "ksemenenko.ColorThief",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2015 Kos"],
+      "link": "https://github.com/KSemenenko/ColorThief",
+      "texts": ["ColorThief.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Markdig",
+      "kind": "package",
+      "license": "BSD-2-Clause",
+      "copyright": ["Copyright (c) 2016-2026, Alexandre Mutel"],
+      "link": "https://github.com/xoofx/markdig",
+      "texts": ["Markdig.txt"],
+      "usedBy": ["TombEditor", "TombIDE"]
+    },
+    {
+      "name": "MessagePack",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2017 Yoshifumi Kawai and contributors"],
+      "link": "https://github.com/MessagePack-CSharp/MessagePack-CSharp",
+      "texts": ["MessagePack.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "MessagePack.Annotations",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2017 Yoshifumi Kawai and contributors"],
+      "link": "https://github.com/MessagePack-CSharp/MessagePack-CSharp",
+      "texts": ["MessagePack.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "Microsoft.DotNet.PlatformAbstractions",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/core-setup",
+      "texts": ["dotnet.txt", "dotnet-3.1.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Microsoft.Extensions.AI.Abstractions",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation. All rights reserved."],
+      "link": "https://github.com/dotnet/extensions",
+      "texts": ["dotnet-extensions.txt"],
+      "usedBy": ["TombIDE"],
+      "broughtBy": "TombLib.Workbench"
+    },
+    {
+      "name": "Microsoft.Extensions.Configuration.Abstractions",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/runtime",
+      "texts": ["dotnet.txt", "dotnet-8.0.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Microsoft.Extensions.DependencyInjection",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/dotnet",
+      "texts": ["dotnet.txt", "dotnet-10.0.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Microsoft.Extensions.DependencyInjection.Abstractions",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/dotnet",
+      "texts": ["dotnet.txt", "dotnet-10.0.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Microsoft.Extensions.DependencyModel",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/runtime",
+      "texts": ["dotnet.txt", "dotnet-8.0.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Microsoft.Extensions.Logging",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/dotnet",
+      "texts": ["dotnet.txt", "dotnet-10.0.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Microsoft.Extensions.Logging.Abstractions",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/dotnet",
+      "texts": ["dotnet.txt", "dotnet-10.0.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Microsoft.Extensions.Options",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/dotnet",
+      "texts": ["dotnet.txt", "dotnet-10.0.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Microsoft.Extensions.Primitives",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/dotnet",
+      "texts": ["dotnet.txt", "dotnet-10.0.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Microsoft.IO.RecyclableMemoryStream",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2015-2016 Microsoft"],
+      "link": "https://github.com/microsoft/Microsoft.IO.RecyclableMemoryStream",
+      "texts": ["Microsoft.IO.RecyclableMemoryStream.txt"],
+      "usedBy": ["TombEditor"]
+    },
+    {
+      "name": "Microsoft.NET.StringTools",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and contributors"],
+      "link": "https://github.com/dotnet/msbuild",
+      "texts": ["MSBuild.txt", "MSBuild.notices.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "Microsoft.VisualStudio.Threading.Only",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) Microsoft Corporation"],
+      "link": "https://github.com/microsoft/vs-threading",
+      "texts": ["Microsoft.VisualStudio.Threading.txt", "Microsoft.VisualStudio.Threading.notices.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "Microsoft.VisualStudio.Validation",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) Microsoft Corporation"],
+      "link": "https://github.com/microsoft/vs-validation",
+      "texts": ["Microsoft.VisualStudio.Validation.txt", "Microsoft.VisualStudio.Validation.notices.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "Microsoft.Xaml.Behaviors.Wpf",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2015 Microsoft"],
+      "link": "https://github.com/microsoft/XamlBehaviorsWpf",
+      "texts": ["XamlBehaviorsWpf.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "ModelContextProtocol.Core",
+      "kind": "package",
+      "license": "Apache-2.0",
+      "copyright": ["Copyright (c) 2024-2026 Model Context Protocol a Series of LF Projects, LLC."],
+      "link": "https://github.com/modelcontextprotocol/csharp-sdk",
+      "texts": ["ModelContextProtocol.Core.txt"],
+      "usedBy": ["TombIDE"],
+      "broughtBy": "TombLib.Workbench"
+    },
+    {
+      "name": "NAudio.Core",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright 2020 Mark Heath"],
+      "link": "https://github.com/naudio/NAudio",
+      "texts": ["NAudio.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "NAudio.Flac.Unknown",
+      "kind": "package",
+      "packages": ["NAudio.Flac"],
+      "license": "Unlicense",
+      "link": "https://github.com/VPKSoft/NAudio.Flac",
+      "texts": ["NAudio.Flac.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "NAudio.Vorbis",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2021 Andrew Ward"],
+      "link": "https://github.com/naudio/Vorbis",
+      "texts": ["NAudio.Vorbis.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "NAudio.Wasapi",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright 2020 Mark Heath"],
+      "link": "https://github.com/naudio/NAudio",
+      "texts": ["NAudio.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "NAudio.WinMM",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright 2020 Mark Heath"],
+      "link": "https://github.com/naudio/NAudio",
+      "texts": ["NAudio.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Nerdbank.MessagePack",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) Andrew Arnott (https://github.com/aarnott/)"],
+      "link": "https://github.com/AArnott/Nerdbank.MessagePack",
+      "texts": ["Nerdbank.MessagePack.txt", "Nerdbank.MessagePack.notices.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "Nerdbank.Streams",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) Andrew Arnott"],
+      "link": "https://github.com/AArnott/Nerdbank.Streams",
+      "texts": ["Nerdbank.Streams.txt", "Nerdbank.Streams.notices.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "Newtonsoft.Json",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2007 James Newton-King"],
+      "link": "https://github.com/JamesNK/Newtonsoft.Json",
+      "texts": ["Newtonsoft.Json.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "NG_Scripter.NET",
+      "kind": "package",
+      "packages": ["IrisScript.*"],
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2025-2026 Kewin Kupilas"],
+      "link": "https://github.com/Nickelony/NG_Scripter.NET",
+      "texts": ["NG_Scripter.NET.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "The IrisScript libraries, from `Libs/NGScripter`; `Libs/NGScripter/README.md` names the commit."
+    },
+    {
+      "name": "Nickelony Toolkit, CodeKit and Lsp",
+      "kind": "package",
+      "packages": ["Nickelony.*"],
+      "license": "MIT",
+      "copyright": ["Copyright (c) Kewin Kupilas 2018-2026"],
+      "link": "https://github.com/Nickelony/Toolkit",
+      "texts": ["Nickelony.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "Our own libraries, from `Libs/Nickelony`: one row for all, because they have one repository, one license and one version."
+    },
+    {
+      "name": "NLog",
+      "kind": "package",
+      "license": "BSD-3-Clause",
+      "copyright": ["Copyright (c) 2004-2024 Jaroslaw Kowalski <jaak@jkowalski.net>, Kim Christensen, Julian Verdurmen"],
+      "link": "https://github.com/NLog/NLog",
+      "texts": ["NLog.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "NLog.Extensions.Logging",
+      "kind": "package",
+      "license": "BSD-2-Clause",
+      "copyright": ["Copyright (c) 2016, NLog"],
+      "link": "https://github.com/NLog/NLog.Extensions.Logging",
+      "texts": ["NLog.Extensions.Logging.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "NVorbis",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2020 Andrew Ward"],
+      "link": "https://github.com/NVorbis/NVorbis",
+      "texts": ["NVorbis.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Onigwrap",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2024 Aikawa Yataro"],
+      "link": "https://github.com/aikawayataro/Onigwrap",
+      "texts": ["Onigwrap.txt", "Onigwrap.notices.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "Pfim",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Nick Babcock"],
+      "link": "https://github.com/nickbabcock/Pfim",
+      "texts": ["Pfim.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "The text names no copyright holder; the line is the one of the package."
+    },
+    {
+      "name": "PolyType",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2023 Eirik Tsarpalis"],
+      "link": "https://github.com/eiriktsarpalis/PolyType",
+      "texts": ["PolyType.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "SharpVectors.Reloaded",
+      "kind": "package",
+      "packages": ["SharpVectors.*"],
+      "license": "BSD-3-Clause",
+      "copyright": ["Copyright (c) 2010 - 2026, Elinam LLC"],
+      "link": "https://github.com/ElinamLLC/SharpVectors",
+      "texts": ["SharpVectors.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Silk.NET.Core",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2019-2020 Ultz Limited", "Copyright (c) 2021- .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/Silk.NET",
+      "texts": ["Silk.NET.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Silk.NET.Direct3D11",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2019-2020 Ultz Limited", "Copyright (c) 2021- .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/Silk.NET",
+      "texts": ["Silk.NET.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Silk.NET.DXGI",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2019-2020 Ultz Limited", "Copyright (c) 2021- .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/Silk.NET",
+      "texts": ["Silk.NET.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Silk.NET.Maths",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2019-2020 Ultz Limited", "Copyright (c) 2021- .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/Silk.NET",
+      "texts": ["Silk.NET.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Silk.NET.OpenGL",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2019-2020 Ultz Limited", "Copyright (c) 2021- .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/Silk.NET",
+      "texts": ["Silk.NET.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Silk.NET.Vulkan",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2019-2020 Ultz Limited", "Copyright (c) 2021- .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/Silk.NET",
+      "texts": ["Silk.NET.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Silk.NET.Vulkan.Extensions.EXT",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2019-2020 Ultz Limited", "Copyright (c) 2021- .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/Silk.NET",
+      "texts": ["Silk.NET.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "Silk.NET.Vulkan.Extensions.KHR",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2019-2020 Ultz Limited", "Copyright (c) 2021- .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/Silk.NET",
+      "texts": ["Silk.NET.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "SkiaSharp",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2015-2016 Xamarin, Inc.", "Copyright (c) 2017-2018 Microsoft Corporation."],
+      "link": "https://github.com/mono/SkiaSharp",
+      "texts": ["SkiaSharp.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "SkiaSharp.NativeAssets.Win32",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2015-2016 Xamarin, Inc.", "Copyright (c) 2017-2018 Microsoft Corporation."],
+      "link": "https://github.com/mono/SkiaSharp",
+      "texts": ["SkiaSharp.txt", "SkiaSharp.notices.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "StreamJsonRpc",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) Microsoft Corporation"],
+      "link": "https://github.com/microsoft/vs-streamjsonrpc",
+      "texts": ["StreamJsonRpc.txt", "StreamJsonRpc.notices.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "System.Drawing.PSD",
+      "kind": "package",
+      "packages": ["bzPSD"],
+      "version": "1.0.0.0",
+      "license": "BSD-3-Clause",
+      "copyright": ["Copyright (c) 2020, Darren Horrocks"],
+      "link": "https://github.com/bizzehdee/System.Drawing.PSD",
+      "texts": ["System.Drawing.PSD.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`Libs/bzPSD.dll`, a build of our own, since there is no NuGet package."
+    },
+    {
+      "name": "System.IO.Hashing",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) .NET Foundation and Contributors"],
+      "link": "https://github.com/dotnet/runtime",
+      "texts": ["dotnet.txt", "dotnet-6.0.notices.txt"],
+      "usedBy": ["TombEditor"]
+    },
+    {
+      "name": "TextMateSharp",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2021 Daniel Peñalba"],
+      "link": "https://github.com/danipen/TextMateSharp",
+      "texts": ["TextMateSharp.txt"],
+      "usedBy": ["TombIDE"]
+    },
+    {
+      "name": "Velopack",
+      "kind": "package",
+      "license": "MIT",
+      "copyright": ["Copyright © 2021 Caelan Sayler", "Copyright © 2024 Velopack Ltd."],
+      "link": "https://github.com/velopack/velopack",
+      "texts": ["Velopack.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
+    },
+    {
+      "name": "BLAKE3",
+      "kind": "inside",
+      "license": "CC0-1.0",
+      "link": "https://github.com/BLAKE3-team/BLAKE3",
+      "texts": ["CC0-1.0.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "The native library in Blake3. Its project also offers Apache-2.0."
+    },
+    {
+      "name": "DirectXTex",
+      "kind": "inside",
+      "license": "MIT",
+      "copyright": ["Copyright (c) Microsoft Corporation."],
+      "link": "https://github.com/microsoft/DirectXTex",
+      "texts": ["DirectXTex.txt"],
+      "usedBy": ["TombEditor"],
+      "note": "The native library in DirectXTexNet."
+    },
+    {
+      "name": "Oniguruma",
+      "kind": "inside",
+      "license": "BSD-2-Clause",
+      "copyright": ["Copyright (c) 2002-2021 K.Kosako <kkosako0@gmail.com>"],
+      "link": "https://github.com/kkos/oniguruma",
+      "texts": ["Onigwrap.notices.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "The native library in Onigwrap."
+    },
+    {
+      "name": "Open Asset Import Library (assimp)",
+      "kind": "inside",
+      "license": "BSD-3-Clause",
+      "copyright": ["Copyright (c) 2006-2021, assimp team", "Copyright (c) 2009-2010, Poly2Tri Contributors"],
+      "link": "https://github.com/assimp/assimp",
+      "texts": ["AssimpNetter.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "The native library in AssimpNetter."
+    },
+    {
+      "name": "A Simple - Yet Quite Powerful - Palette Quantizer in C#",
+      "kind": "source",
+      "license": "CPOL-1.02",
+      "copyright": ["(c) Smart-K8"],
+      "link": "https://www.codeproject.com/Articles/66341/A-Simple-Yet-Quite-Powerful-Palette-Quantizer-in-C",
+      "texts": ["CPOL-1.02.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`TombLib/TombLib.Data/Utils/ImageQuantizer.cs`, changed; the file names the license."
+    },
+    {
+      "name": "DarkUI",
+      "kind": "source",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2017 Robin"],
+      "link": "https://github.com/RobinPerris/DarkUI",
+      "texts": ["DarkUI.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`DarkUI/DarkUI.WPF`, ported to WPF from the fork Lwmte/DarkUI; see `Subtrees.md`."
+    },
+    {
+      "name": "Lua grammar (sumneko/lua.tmbundle)",
+      "kind": "source",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2022 最萌小汐"],
+      "link": "https://github.com/sumneko/lua.tmbundle",
+      "texts": ["lua.tmbundle.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`lua.tmLanguage.json`, with a few changes."
+    },
+    {
+      "name": "OpenFolderDialog",
+      "kind": "source",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2011 Josip Medved <jmedved@jmedved.com>"],
+      "link": "https://www.medo64.com/2011/12/openfolderdialog",
+      "texts": ["OpenFolderDialog.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`TombLib/TombLib.WPF/Services/BrowseFolderDialog.cs`, adapted."
+    },
+    {
+      "name": "SharpDX",
+      "kind": "source",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2010-2014 SharpDX - Alexandre Mutel"],
+      "link": "https://github.com/sharpdx/SharpDX",
+      "texts": ["SharpDX.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`TombLib/TombLib.Data/Utils/Collision.cs`."
+    },
+    {
+      "name": "SlimMath",
+      "kind": "source",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2007-2011 SlimDX Group"],
+      "link": "https://github.com/SlimDX/slimdx",
+      "texts": ["SlimMath.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "The origin of the part of SharpDX in `TombLib/TombLib.Data/Utils/Collision.cs`."
+    },
+    {
+      "name": "Spline of java-gaming.org",
+      "kind": "source",
+      "license": null,
+      "link": "http://www.java-gaming.org/index.php?topic=9830.0",
+      "texts": [],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`TombLib/TombLib.Data/Graphics/Spline.cs`, ported. Looked in: the source file."
+    },
+    {
+      "name": "syncProj",
+      "kind": "source",
+      "license": "License of syncProj",
+      "copyright": ["Copyright 2017-2018 Tarmo Pikaro"],
+      "link": "https://github.com/tapika/syncproj",
+      "texts": ["syncProj.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "The relative paths of `TombLib/TombLib.Data/Utils/PathC.cs` are based on it."
+    },
+    {
+      "name": "TRX gameflow schema",
+      "kind": "source",
+      "license": "GPL-3.0",
+      "link": "https://github.com/LostArtefacts/TRX",
+      "texts": ["GPL-3.0.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`Resources/TRX/gameflow.schema.json`, from `docs/gameflow.schema.json` of the project; the license is `COPYING.md` there."
+    },
+    {
+      "name": "XnaGeometry (Mono.Xna)",
+      "kind": "source",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2006 The Mono.Xna Team"],
+      "texts": ["Mono.Xna.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "Two methods in `TombLib/TombLib.Data/Utils/MathC.cs`, which names the license."
+    },
+    {
+      "name": "Ayu",
+      "kind": "asset",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2016 Ike Kurghinyan"],
+      "link": "https://github.com/ayu-theme/vscode-ayu/tree/605c9c8504682854d77adc0b630742182a86676b",
+      "texts": ["theme-Ayu.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`Themes/Ayu`."
+    },
+    {
+      "name": "Icons8",
+      "kind": "asset",
+      "license": "CC-BY-ND-3.0",
+      "link": "https://icons8.com",
+      "texts": ["CC-BY-ND-3.0.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "Additional icons and graphics."
+    },
+    {
+      "name": "One Dark Pro",
+      "kind": "asset",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2013-2022 Binaryify"],
+      "link": "https://github.com/Binaryify/OneDark-Pro/tree/c2f18e25bd971c25dbbdb15df153d5fefd62b5cf/themes",
+      "texts": ["theme-OneDarkPro.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`Themes/OneDarkPro`."
+    },
+    {
+      "name": "Sounds, music, pictures and objects of the project templates",
+      "kind": "asset",
+      "license": null,
+      "texts": [],
+      "usedBy": ["TombEditor", "TombIDE"],
+      "note": "`Templates/Sounds`, `Templates/Shared` and `Templates/Presets` of TombIDE and `TombEditor/Resources/assets`. Looked in: the files, the archives and the history."
+    },
+    {
+      "name": "Tokyo Night",
+      "kind": "asset",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2018-present Enkia"],
+      "link": "https://github.com/enkia/tokyo-night-vscode-theme/tree/7c0f11eaef322f293621ca7befe462214b7ea468/themes",
+      "texts": ["theme-TokyoNight.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`Themes/TokyoNight`. One local change: line 5 of `tokyo-night-light-color-theme.json` says `\"type\": \"light\"` where the upstream file says `\"dark\"`."
+    },
+    {
+      "name": "VS Code default themes",
+      "kind": "asset",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2015 - present Microsoft Corporation"],
+      "link": "https://github.com/microsoft/vscode/tree/bfbf12b35b9978b92b2d341e81ade49f2b18c68c/extensions/theme-defaults/themes",
+      "texts": ["theme-VSCode.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`Themes/VSCode`: Dark Modern, Dark+, Light Modern, Light+, High Contrast Dark and Light, and the files that they include."
+    },
+    {
+      "name": "BASS and BASSmix",
+      "kind": "program",
+      "version": "2.4",
+      "license": null,
+      "copyright": ["Copyright (c) 1999-2025 Un4seen Developments"],
+      "link": "https://www.un4seen.com",
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`TEN External DLLs.zip`. Looked in: the version information of the file."
+    },
+    {
+      "name": "BASS_FX",
+      "kind": "program",
+      "version": "2.4",
+      "license": null,
+      "copyright": ["Copyright (c) 2002-2019 (: JOBnik! :) [Arthur Aminov, ISRAEL]"],
+      "link": "https://www.un4seen.com",
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`TEN External DLLs.zip`. Looked in: the version information of the file."
+    },
+    {
+      "name": "bee.lua",
+      "kind": "program",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2018 actboy168"],
+      "link": "https://github.com/actboy168/bee.lua",
+      "texts": ["bee.lua.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "In the program of the Lua Language Server."
+    },
+    {
+      "name": "Bink Video",
+      "kind": "program",
+      "version": "1.0a",
+      "license": null,
+      "copyright": ["Copyright (C) 1994-99 RAD Game Tools, Inc."],
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`binkw32.dll` in `TR4-TRNG Shared Files.zip`. Looked in: the version information of the file."
+    },
+    {
+      "name": "Comdlg32.ocx",
+      "kind": "program",
+      "version": "6.01.9816",
+      "license": null,
+      "copyright": ["Copyright (c) 1987-2000 Microsoft Corp."],
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "An ActiveX control that NG Center needs, in `TombIDE Library Registration.dll`. Looked in: the version information of the file."
+    },
+    {
+      "name": "discord-rpc",
+      "kind": "program",
+      "license": "MIT",
+      "copyright": ["Copyright 2017 Discord, Inc."],
+      "link": "https://github.com/discord/discord-rpc",
+      "texts": ["discord-rpc.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`TEN External DLLs.zip`."
+    },
+    {
+      "name": "FFmpeg in TR2.zip",
+      "kind": "program",
+      "license": "GPL-3.0-or-later",
+      "copyright": ["Copyright (c) the FFmpeg developers"],
+      "link": "https://ffmpeg.org",
+      "texts": ["GPL-3.0.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`ffplay.dll`; the library names the license itself."
+    },
+    {
+      "name": "FFmpeg in TR3.zip",
+      "kind": "program",
+      "version": "3.0",
+      "license": "GPL-2.0-or-later",
+      "copyright": ["Copyright (c) the FFmpeg developers"],
+      "link": "https://ffmpeg.org",
+      "texts": ["GPL-2.0.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`ffplay.dll`; the library names the license itself."
+    },
+    {
+      "name": "FLEP (FLExible Patcher)",
+      "kind": "program",
+      "version": "1.1.1.44",
+      "license": null,
+      "copyright": ["No Copyrights"],
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`FLEP.zip`, by ZIPTeam, with `Plugin_FlexiblePatcher.dll` for TRNG. Looked in: the version information of the files, which says \"No Copyrights\", and the readme."
+    },
+    {
+      "name": "GameFlow",
+      "kind": "program",
+      "version": "1.0.0.0",
+      "license": null,
+      "copyright": ["Copyright (c) SuiKaze Raider 2015"],
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`GFL/gameflow.exe`, the script compiler of TR2. Looked in: the version information of the file and the history."
+    },
+    {
+      "name": "libVLC with its modules",
+      "kind": "program",
+      "version": "4.0.0-dev",
+      "license": "LGPL-2.1-or-later AND GPL-2.0-or-later",
+      "copyright": ["Copyright (c) 1996-2025 VideoLAN and VLC Authors"],
+      "link": "https://github.com/videolan/vlc",
+      "texts": ["LGPL-2.1.txt", "GPL-2.0.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`TEN External DLLs.zip`. The project gives VLC under the GPL and libVLC, the engine, under the LGPL."
+    },
+    {
+      "name": "Lua",
+      "kind": "program",
+      "version": "5.3",
+      "license": "MIT",
+      "copyright": ["Copyright (C) 1994-2020 Lua.org, PUC-Rio."],
+      "link": "https://www.lua.org",
+      "texts": ["Lua.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`lua53.dll` in `TEN External DLLs.zip`."
+    },
+    {
+      "name": "Lua Language Server",
+      "kind": "program",
+      "version": "3.18.1",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2018 最萌小汐"],
+      "link": "https://github.com/LuaLS/lua-language-server",
+      "texts": ["LuaLS.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`LuaLS.zip`."
+    },
+    {
+      "name": "Microsoft Visual C++ runtime",
+      "kind": "program",
+      "license": null,
+      "copyright": ["(c) Microsoft Corporation. All rights reserved."],
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`msvcp140_atomic_wait.dll` in `TEN External DLLs.zip`, the runtime files in `LuaLS.zip`, `msvcp100.dll` and `msvcr100.dll` in `TRNG.zip`. Looked in: the version information of the file."
+    },
+    {
+      "name": "Mscomctl.ocx",
+      "kind": "program",
+      "version": "6.01.9545",
+      "license": null,
+      "copyright": ["Copyright (c) 1987-2000 Microsoft Corp."],
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "An ActiveX control that NG Center needs, in `TombIDE Library Registration.dll`. Looked in: the version information of the file."
+    },
+    {
+      "name": "NG Center",
+      "kind": "program",
+      "version": "October 2023",
+      "license": null,
+      "copyright": ["Paolone"],
+      "link": "http://www.trlevelmanager.eu/ng.htm",
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`NGC/NG_Center.exe`, the script compiler of TRNG. Looked in: the program and the history; it has no version information."
+    },
+    {
+      "name": "PicFormat32.ocx",
+      "kind": "program",
+      "version": "1.00.0001",
+      "license": null,
+      "copyright": ["Copyright 2000, Edward Grubb III"],
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "An ActiveX control that NG Center needs, in `TombIDE Library Registration.dll`. Looked in: the version information of the file."
+    },
+    {
+      "name": "Richtx32.ocx",
+      "kind": "program",
+      "version": "6.01.9816",
+      "license": null,
+      "copyright": ["Copyright (c) 1987-2000 Microsoft Corp."],
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "An ActiveX control that NG Center needs, in `TombIDE Library Registration.dll`. Looked in: the version information of the file."
+    },
+    {
+      "name": "SDL 1.2",
+      "kind": "program",
+      "version": "1.2.14",
+      "license": "LGPL-2.1",
+      "copyright": ["Copyright (c) 2009 Sam Lantinga"],
+      "link": "https://github.com/libsdl-org/SDL-1.2",
+      "texts": ["LGPL-2.1.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`SDL.dll` in `TR3.zip`."
+    },
+    {
+      "name": "SDL 3",
+      "kind": "program",
+      "version": "3.4.8",
+      "license": "Zlib",
+      "copyright": ["Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>"],
+      "link": "https://github.com/libsdl-org/SDL",
+      "texts": ["SDL3.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`TEN External DLLs.zip`."
+    },
+    {
+      "name": "Tomb Engine",
+      "kind": "program",
+      "version": "2.0.2.0",
+      "license": "Modified MIT License (for non-commercial use only)",
+      "copyright": ["Copyright (c) 2025 Tomb Engine Team"],
+      "link": "https://github.com/TombEngine/TombEngine",
+      "texts": ["TombEngine.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`TEN.zip`, and the API description of the Scripting Studio."
+    },
+    {
+      "name": "Tomb Next Generation",
+      "kind": "program",
+      "version": "1.3.0.7",
+      "license": null,
+      "copyright": ["Paolone"],
+      "link": "http://www.trlevelmanager.eu/ng.htm",
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`Tomb_NextGeneration.dll` and `Plugin_Video.dll` in `TRNG.zip`. Looked in: the version information of the files and their readme."
+    },
+    {
+      "name": "Tomb Raider II Community Edition",
+      "kind": "program",
+      "version": "0.9",
+      "license": "GPL-3.0",
+      "copyright": ["Copyright (c) 2017-2020 Michael Chaban"],
+      "link": "https://github.com/Arsunt/TR2Main",
+      "texts": ["GPL-3.0.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`TR2Main.dll` in `TR2.zip`, which holds the text too (`COPYING.txt`)."
+    },
+    {
+      "name": "Tomb Raider III Community Edition",
+      "kind": "program",
+      "version": "2.0.2.0",
+      "license": "GPL-3.0",
+      "copyright": ["Copyright (C) 2023"],
+      "link": "https://github.com/Trxyebeep/tomb3",
+      "texts": ["GPL-3.0.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`tomb3.exe` and `tomb3.dll` in `TR3.zip`. The license is `LICENSE.md` of the project."
+    },
+    {
+      "name": "Tomb Raider X: Community Edition",
+      "kind": "program",
+      "version": "1.12",
+      "license": "GPL-3.0",
+      "copyright": ["LostArtefacts"],
+      "link": "https://github.com/LostArtefacts/TRX",
+      "texts": ["GPL-3.0.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`TR1.zip`, `TR2X.zip`, `TR3X.zip`. The license is `COPYING.md` of the project."
+    },
+    {
+      "name": "Tomb2.exe and sound.dll",
+      "kind": "program",
+      "license": null,
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`TR2.zip`. Looked in: the files, which have no version information."
+    },
+    {
+      "name": "tomb3 Configuration Tool",
+      "kind": "program",
+      "version": "1.2.2",
+      "license": "MIT",
+      "copyright": ["Copyright (c) 2022 lahm86"],
+      "link": "https://github.com/lahm86/tomb3_ConfigTool",
+      "texts": ["tomb3_ConfigTool.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`TR3.zip`."
+    },
+    {
+      "name": "tomb4.exe",
+      "kind": "program",
+      "license": null,
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "The engine of the original level editor in `TR4.zip`, `TRNG.zip` and `FLEP.zip`. Looked in: the file, which has no version information."
+    },
+    {
+      "name": "TRGameflow",
+      "kind": "program",
+      "version": "1.1.0.0",
+      "license": null,
+      "copyright": ["Copyright (C) 2023"],
+      "link": "https://github.com/Trxyebeep/TRGameflow",
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`GF3/TRGameflow.exe`, the script compiler of TR3, with its two manuals. Looked in: the version information of the file, which names no holder, and the project, which has no license file."
+    },
+    {
+      "name": "Universal Tomb Launcher",
+      "kind": "program",
+      "version": "2.0.3.5",
+      "license": "GPL-3.0",
+      "link": "https://github.com/Nickelony/Universal-Tomb-Launcher",
+      "texts": ["GPL-3.0.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`Templates/Shared/PLAY.exe`, the launcher of new projects. The license is the file `LICENSE` of the project."
+    },
+    {
+      "name": "Video libraries of the original games",
+      "kind": "program",
+      "license": null,
+      "copyright": ["Eidos Technologies Ltd. 1996-1998"],
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`Dec130.dll`, `Edec.dll`, `WINPLAY.DLL`, `WINSDEC.DLL` and `WINSTR.DLL` in `TR2.zip` and `TR3.zip`. Looked in: the version information of the file."
+    },
+    {
+      "name": "XAudio 2.9 redistributable",
+      "kind": "program",
+      "version": "1.0.2210.26001",
+      "license": "Microsoft Software License Terms",
+      "copyright": ["(c) Microsoft Corporation. All rights reserved."],
+      "link": "https://www.nuget.org/packages/Microsoft.XAudio2.Redist",
+      "texts": ["XAudio2.txt"],
+      "usedBy": ["TombIDE"],
+      "note": "`TEN External DLLs.zip`. The text is the one of the package Microsoft.XAudio2.Redist 1.2.11."
+    },
+    {
+      "name": "~audio3.exe",
+      "kind": "program",
+      "license": null,
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`TR3.zip`. Looked in: the file, which has no version information."
+    }
+  ]
+}
