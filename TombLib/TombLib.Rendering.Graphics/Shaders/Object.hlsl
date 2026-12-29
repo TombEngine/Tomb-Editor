@@ -152,7 +152,7 @@ float4 ps_main(VsOut input) : SV_Target
 #ifdef LEVEL_OVERLAYS
     [branch]
     if (HasFog() && (input.Layer & SelectedOut) == 0)
-        rgb = ShadeInFog(sampled.rgb, input.Color.rgb, input.WorldPosition, FogFaceKind);
+        rgb = ShadeInFog(sampled.rgb, input.Color.rgb, 0.0, input.WorldPosition, FogFaceKind);
 
     ApplyBrushOverlay(rgb, sampled.a, false, input.PositionCS, input.WorldPosition, GridLineWidth);
     rgb = ApplyDof(rgb, input.WorldPosition);

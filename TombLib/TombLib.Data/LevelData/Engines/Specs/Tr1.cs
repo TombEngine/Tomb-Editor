@@ -77,7 +77,7 @@ internal static class Tr1
             HasColor = false,
             RoomLightDepth = static _ => LightColorDepth.Gray,
             BrightRoomLight = BrightLight.BrightensTexture,
-            // The default contrast of TRX. The source of the old game is not known.
+            // As bright as the light table of the level file gets, which the compiler writes.
             MaxRoomLight = 1.5f,
             ObjectColorDepth = LightColorDepth.Gray,
             HasFogBulbColor = false
@@ -88,8 +88,7 @@ internal static class Tr1
             BulbFormula = FogBulbFormula.None,
             MaxVisibleBulbs = 0,
             BulbReach = null,
-            // The numbers of TRX for the classic picture. The source of the old game is not known.
-            DistanceFormula = DistanceFogFormula.FadesByDepth,
+            DistanceFormula = DistanceFogFormula.LowersLightByDepth,
             DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
             HasBulbsOrDistanceColor = false,
             Script = FogScript.None
