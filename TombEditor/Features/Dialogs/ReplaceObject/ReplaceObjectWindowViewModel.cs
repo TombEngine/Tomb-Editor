@@ -18,7 +18,6 @@ using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.ReplaceObject;
@@ -65,16 +64,16 @@ internal partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposab
         ILevelSessionHost sessions,
         ICurrent<ISelectionService> selection,
         ICurrent<ObjectEdits> edits,
-        bool fromContext = false,
-        ILocalizationService? localizationService = null,
-        IColorPickerService? colorPickerService = null)
+        ILocalizationService localizationService,
+        IColorPickerService colorPickerService,
+        bool fromContext = false)
     {
         _messages = messages;
         _sessions = sessions;
         _selection = selection;
         _edits = edits;
-        _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _colorPickerService = colorPickerService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         messages.For(this)
             .On<LevelOpenedMessage>(static (window, _) => window.InitializeNewSearch())

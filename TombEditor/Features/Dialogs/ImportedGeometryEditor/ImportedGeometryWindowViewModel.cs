@@ -23,7 +23,6 @@ using TombLib.Services;
 using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WpfColor = System.Windows.Media.Color;
 
@@ -87,15 +86,16 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             ISettings settings,
             ResourceReplacement resources,
             ObjectColors colors,
-            IDialogService? dialogService = null,
-            ILocalizationService? localizationService = null)
+            IMessageService messageService,
+            IDialogService dialogService,
+            ILocalizationService localizationService)
         {
             _instance = instance;
             _messages = messages;
             _colors = colors;
             WindowPlaces = new SettingsWindowPlacementStore(settings);
-            _messageService = ServiceLocator.ResolveService<IMessageService>();
-            _localizationService = ServiceLocator.ResolveService(localizationService)
+            _messageService = messageService;
+            _localizationService = localizationService
                 .WithKeysFor(this);
 
             OldLevelSettings = levelSettings;
@@ -113,7 +113,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             foreach (var geometry in NewLevelSettings.ImportedGeometries)
                 Geometries.Add(new ImportedGeometryRow(NewLevelSettings, geometry, resources));
 
-            _geometryListEditor = new ImportedGeometryListEditor(NewLevelSettings, Geometries, settings, resources, ServiceLocator.ResolveService(dialogService), _messageService);
+            _geometryListEditor = new ImportedGeometryListEditor(NewLevelSettings, Geometries, settings, resources, dialogService, _messageService);
 
             if (_currentModel != null)
                 SelectedGeometry = Geometries.FirstOrDefault(g => g.Object.UniqueID == _currentModel);

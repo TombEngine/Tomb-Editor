@@ -10,7 +10,6 @@ using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Moveable;
@@ -42,13 +41,13 @@ internal partial class MoveableWindowViewModel : DialogViewModel
         MoveableInstance moveable,
         LevelSession session,
         ObjectColors colors,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        IMessageService messageService,
+        ILocalizationService localizationService)
     {
         _moveable = moveable;
         _colors = colors;
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         IsOcbEnabled = session.Level.Settings.Engine.Objects.HasMoveableOcb;
 

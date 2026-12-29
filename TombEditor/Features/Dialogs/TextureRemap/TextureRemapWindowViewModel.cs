@@ -20,7 +20,6 @@ using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.TextureRemap;
@@ -74,7 +73,7 @@ internal partial class TextureRemapWindowViewModel : DialogViewModel
         EditorUndoManager undo,
         RoomRebuild rebuild,
         TextureMapSource mapSource,
-        ILocalizationService? localizationService = null)
+        ILocalizationService localizationService)
     {
         _session = session;
         _selection = selection;
@@ -82,7 +81,7 @@ internal partial class TextureRemapWindowViewModel : DialogViewModel
         _undo = undo;
         _rebuild = rebuild;
         MapSource = mapSource;
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _localizationService = localizationService.WithKeysFor(this);
 
         foreach (var tex in _session.Level.Settings.Textures)
             Textures.Add(tex);

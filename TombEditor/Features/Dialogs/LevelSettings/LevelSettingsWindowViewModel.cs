@@ -70,9 +70,10 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             LevelWindows windows,
             ViewMessages messages,
             ISettings appSettings,
-            IDialogService? dialogService = null,
-            IColorPickerService? colorPickerService = null,
-            ILocalizationService? localizationService = null)
+            IDialogService dialogService,
+            IMessageService messageService,
+            IColorPickerService colorPickerService,
+            ILocalizationService localizationService)
         {
             _session = session;
             _history = history;
@@ -80,12 +81,10 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             _wads = wads;
             _windows = windows;
             _messages = messages;
-            _dialogService = ServiceLocator.ResolveService(dialogService);
-            _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
-            _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+            _dialogService = dialogService;
+            _colorPickerService = colorPickerService;
+            _localizationService = localizationService.WithKeysFor(this);
             _settings = session.Level.Settings.Clone();
-
-            IMessageService messageService = ServiceLocator.ResolveService<IMessageService>();
 
             TrxTextureDepths = new[]
             {

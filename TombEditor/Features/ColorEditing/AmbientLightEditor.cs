@@ -9,7 +9,6 @@ using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Lighting;
 using TombLib.Utils;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.ColorEditing;
@@ -21,13 +20,15 @@ namespace TombEditor.Features.ColorEditing;
 /// <param name="history">The undo history of the level.</param>
 /// <param name="lighting">Lights the room again.</param>
 /// <param name="notifications">Shows messages to the user.</param>
+/// <param name="picker">Asks the user for a color.</param>
 internal sealed class AmbientLightEditor(
     LevelSession session,
     ISelectionService selection,
     ILevelDocument document,
     EditorUndoManager history,
     ILevelLighting lighting,
-    INotificationService notifications)
+    INotificationService notifications,
+    IColorPickerService picker)
 {
     /// <summary>Lets the user pick the ambient light of the selected room, which shows each color that the user tries out.</summary>
     /// <returns><see langword="false"/> when the user cancelled.</returns>
@@ -36,7 +37,6 @@ internal sealed class AmbientLightEditor(
         Room room = selection.Room;
         var originalColor = room.Properties.AmbientLight;
         var undo = new RoomPropertyUndoInstance(history, room);
-        var picker = ServiceLocator.ResolveService<IColorPickerService>();
         var selectedColor = picker.PickColor(originalColor.ToShownColor(), color => Apply(room, color.ToStoredColor()));
 
         if (selectedColor is not { } color)

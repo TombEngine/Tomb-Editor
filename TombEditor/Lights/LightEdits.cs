@@ -8,7 +8,6 @@ using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Lights;
@@ -19,12 +18,14 @@ namespace TombEditor.Lights;
 /// <param name="history">The undo history of the level.</param>
 /// <param name="lighting">Lights the room of a changed light again.</param>
 /// <param name="notifications">Shows messages to the user.</param>
+/// <param name="picker">Asks the user for a color.</param>
 public sealed class LightEdits(
     LevelSession session,
     ILevelDocument document,
     EditorUndoManager history,
     ILevelLighting lighting,
-    INotificationService notifications)
+    INotificationService notifications,
+    IColorPickerService picker)
 {
     /// <summary>Gives a light another value. Nothing happens when it has the value already.</summary>
     /// <typeparam name="T">The type of the value.</typeparam>
@@ -68,7 +69,7 @@ public sealed class LightEdits(
         var step = new ChangeObjectPropertyUndoInstance(history, light);
 
         // The picker shows a color half as bright as the light stores it.
-        Vector3? picked = ServiceLocator.ResolveService<IColorPickerService>().PickColor(before.ToShownColor(), tried => SetColor(light, tried.ToStoredColor()));
+        Vector3? picked = picker.PickColor(before.ToShownColor(), tried => SetColor(light, tried.ToStoredColor()));
         Vector3 color = picked?.ToStoredColor() ?? before;
 
         if (color != before)

@@ -200,7 +200,7 @@ public sealed class EditorUndoManagerTests
         {
             ISettings settings = TestSettings.Quiet();
 
-            _services = new ServiceCollection().AddSingleton(settings).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            _services = new ServiceCollection().AddSingleton(settings).AddLocatedDialogServices().AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             Open(Level.CreateSimpleLevel());
         }
 

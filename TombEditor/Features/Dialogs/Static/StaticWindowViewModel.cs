@@ -10,7 +10,6 @@ using TombLib.LevelData;
 using TombLib.LevelData.ObjectProperties;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Static;
@@ -59,8 +58,8 @@ internal partial class StaticWindowViewModel : DialogViewModel
     public StaticWindowViewModel(
         StaticInstance staticMesh,
         ObjectColors colors,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        IMessageService messageService,
+        ILocalizationService localizationService)
     {
         _staticMesh = staticMesh;
         _colors = colors;
@@ -69,8 +68,8 @@ internal partial class StaticWindowViewModel : DialogViewModel
         _originalColor = staticMesh.Color;
         CanBeColored = staticMesh.CanBeColored();
 
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         _displayColor = staticMesh.Color.ToShownColor().ToClampedWPFColor();
 

@@ -255,7 +255,7 @@ public sealed class TexturePasteTests
             Level.Settings.DefaultTexture = TextureArea.None;
 
             _services = new ServiceCollection().AddSingleton(TestSettings.Create())
-                .AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish())).AddTombEditorState().BuildServiceProvider();
+                .AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish())).AddLocatedDialogServices().AddTombEditorState().BuildServiceProvider();
             Workspace = new Workspace(_services, Level);
         }
 

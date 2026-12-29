@@ -16,7 +16,7 @@ internal static class TestCommandStates
 
         services.AddSingleton(TestSettings.Create());
         services.AddSingleton<IClipboardQuery>(new SurfaceRig.FakeClipboard());
-        services.AddTombEditorState();
+        services.AddLocatedDialogServices().AddTombEditorState();
 
         return ActivatorUtilities.CreateInstance<InteractiveCommandStates>(services.BuildServiceProvider());
     }

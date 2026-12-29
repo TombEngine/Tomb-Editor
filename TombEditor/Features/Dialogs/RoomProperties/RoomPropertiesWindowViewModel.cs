@@ -15,7 +15,6 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.RoomProperties;
@@ -45,13 +44,13 @@ internal partial class RoomPropertiesWindowViewModel : DialogViewModel, IDisposa
         ICurrent<ISelectionService> selection,
         ICurrent<RoomPropertyCopy> copy,
         INotificationService notifications,
-        ILocalizationService? localizationService = null)
+        ILocalizationService localizationService)
     {
         _messages = messages;
         _selection = selection;
         _copy = copy;
         _notifications = notifications;
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _localizationService = localizationService.WithKeysFor(this);
 
         foreach (IGrouping<string, PropertyDescriptor> caption in TypeDescriptor.GetProperties(typeof(TombLib.LevelData.RoomProperties)).Cast<PropertyDescriptor>().GroupBy(static p => p.DisplayName))
         {
