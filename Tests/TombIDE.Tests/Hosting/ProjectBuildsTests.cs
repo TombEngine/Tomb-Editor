@@ -103,6 +103,61 @@ public class ProjectBuildsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void ABuildThatTheEndOfTheProgramCancelsIsToldBeforeIt() => WpfTestHost.Run(() =>
+	{
+		ProjectBuilds builds = CreateBuilds();
+		var project = new ProjectId(Open().Session.Id);
+		var editor = new TaskCompletionSource();
+		List<BuildEnd> told = [];
+
+		builds.LevelBuildEnded += notice =>
+		{
+			told.Add(notice.Outcome.End);
+
+			return Task.CompletedTask;
+		};
+
+		_parts.Builder.Gate = new TaskCompletionSource();
+		_parts.Builder.Ending = editor.Task;
+
+		Task<LevelBuildOutcome> build = builds.BuildLevelsAsync(project);
+
+		WpfTestHost.WaitUntil(() => _parts.Builder.Requests.Count > 0, "the build");
+
+		Task<bool> end = _parts.Shell.CloseAllToEndAsync();
+
+		WpfTestHost.WaitUntil(() => _parts.Shell.IsEnding, "the close of the project");
+		WpfTestHost.Flush();
+		Assert.AreEqual((false, 0), (end.IsCompleted, told.Count), "Tomb Editor has not ended yet.");
+
+		editor.SetResult();
+		Assert.IsTrue(WpfTestHost.Await(end));
+		Assert.AreEqual(BuildEnd.Cancelled, told.Single());
+		Assert.AreEqual(BuildEnd.Cancelled, WpfTestHost.Await(build).End);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void ABuildThatDoesNotEndHoldsUpTheEndOfTheProgramOnlyAWhile() => WpfTestHost.Run(() =>
+	{
+		ProjectBuilds builds = CreateBuilds();
+		var project = new ProjectId(Open().Session.Id);
+
+		_parts.Builder.Gate = new TaskCompletionSource();
+		_parts.Builder.Ending = new TaskCompletionSource().Task;
+
+		Task<LevelBuildOutcome> build = builds.BuildLevelsAsync(project);
+
+		WpfTestHost.WaitUntil(() => _parts.Builder.Requests.Count > 0, "the build");
+
+		Task<bool> end = _parts.Shell.CloseAllToEndAsync();
+
+		WpfTestHost.WaitUntil(() => end.IsCompleted, "the end of the program", 60000);
+		Assert.AreEqual((true, false), (end.Result, build.IsCompleted));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void ABuildIsToldApartFromTheWorkThatItComesFrom() => WpfTestHost.Run(() =>
 	{
 		ProjectBuilds builds = CreateBuilds();

@@ -57,6 +57,7 @@ public sealed class ShellViewModel : ObservableObject
 	private readonly ObservableCollection<ProjectSessionViewModel> _sessions = [];
 	private readonly ObservableCollection<ProjectSessionViewModel> _background = [];
 	private readonly List<ProjectSessionViewModel> _recentlyActive = [];
+	private readonly List<Func<Task>> _endingWork = [];
 
 	private readonly Dictionary<string, PageCommandRelay> _pageCommands = new(StringComparer.Ordinal);
 
@@ -510,11 +511,26 @@ public sealed class ShellViewModel : ObservableObject
 		=> CloseAllAsync(isEnd: false);
 
 	/// <summary>
-	/// Does the same as <see cref="CloseAllAsync()"/> for a caller that ends the IDE whenever it succeeds, so <see cref="IsEnding"/> stays set.
+	/// Does the same as <see cref="CloseAllAsync()"/> for a caller that ends the IDE whenever it succeeds, so <see cref="IsEnding"/> stays set, and waits for what was given to
+	/// <see cref="AddEndingWork"/>.
 	/// </summary>
 	/// <returns><see langword="true"/> when no project is open any more and the IDE ends.</returns>
-	public Task<bool> CloseAllToEndAsync()
-		=> CloseAllAsync(isEnd: true);
+	public async Task<bool> CloseAllToEndAsync()
+	{
+		if (!await CloseAllAsync(isEnd: true))
+			return false;
+
+		await Task.WhenAll(_endingWork.Select(static work => work()));
+
+		return true;
+	}
+
+	/// <summary>
+	/// Adds work that has to be done between the close of the last project and the end of the IDE, such as telling of a build that the close canceled.
+	/// </summary>
+	/// <param name="work">Does the work. The IDE does not end before it, so it gives up by itself after a while, and it does not fail.</param>
+	public void AddEndingWork(Func<Task> work)
+		=> _endingWork.Add(work);
 
 	private async Task<bool> CloseAllAsync(bool isEnd)
 	{

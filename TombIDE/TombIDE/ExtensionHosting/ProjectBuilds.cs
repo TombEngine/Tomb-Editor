@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Localization;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -26,12 +27,18 @@ namespace TombIDE.ExtensionHosting;
 /// </summary>
 internal sealed class ProjectBuilds : IProjectBuilds
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 	private readonly ShellViewModel _shell;
 	private readonly OpenStudios _studios;
 	private readonly ProjectOpening _opening;
 	private readonly ExtensionNotices _notices;
 	private readonly Localizer _text;
 	private readonly IUiDispatcher? _dispatcher;
+	private readonly HashSet<ProjectId> _building = [];
+
+	private int _untold;
+	private TaskCompletionSource _idle = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ProjectBuilds"/> class.
@@ -53,6 +60,8 @@ internal sealed class ProjectBuilds : IProjectBuilds
 		_dispatcher = dispatcher;
 
 		messenger.Register<ProjectBuilds, LevelsBuiltMessage>(this, static (builds, message) => builds.Tell(message));
+		messenger.Register<ProjectBuilds, BuildStateChangedMessage>(this, static (builds, message) => builds.Follow(message));
+		shell.AddEndingWork(WaitForCanceledBuildsAsync);
 		studios.Follow(Attach);
 	}
 
@@ -165,13 +174,57 @@ internal sealed class ProjectBuilds : IProjectBuilds
 		TellLater(() => _notices.Raise(LevelBuildEnded, new LevelBuildNotice(project, outcome)));
 	}
 
+	private bool IsIdle => _building.Count == 0 && _untold == 0;
+
+	private void Follow(BuildStateChangedMessage message)
+	{
+		var project = new ProjectId(message.Session.Id);
+
+		_ = message.IsBuilding ? _building.Add(project) : _building.Remove(project);
+		TellIdle();
+	}
+
+	private void TellIdle()
+	{
+		if (IsIdle)
+			_ = _idle.TrySetResult();
+	}
+
+	// The close of a project cancels its build and does not wait for Tomb Editor to end. The extensions hear of the build while they still run, unless Tomb Editor hangs.
+	private async Task WaitForCanceledBuildsAsync()
+	{
+		if (IsIdle)
+			return;
+
+		_idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		try
+		{
+			await _idle.Task.WaitAsync(ExtensionProgram.EndingLimit).ConfigureAwait(true);
+		}
+		catch (TimeoutException)
+		{
+			s_logger.Warn("TombIDE ends although a build has not.");
+		}
+	}
+
 	// TombIDE is still in the middle of its own work when it tells of a build.
 	private void TellLater(Action raise)
 	{
 		if (_dispatcher is null)
+		{
 			raise();
-		else
-			_dispatcher.PostNotice(raise);
+			return;
+		}
+
+		_untold++;
+		_dispatcher.PostNotice(() =>
+		{
+			raise();
+
+			_untold--;
+			TellIdle();
+		});
 	}
 
 	private LevelBuildOutcome Copy(IReadOnlyList<ProjectLevel> levels, BuildResult result)
