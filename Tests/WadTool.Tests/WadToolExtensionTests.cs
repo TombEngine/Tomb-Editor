@@ -17,16 +17,19 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.Extensions.Wpf;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using WadTool.Commands;
@@ -856,13 +859,38 @@ public class WadToolExtensionTests
                 => Assert.AreEqual(CommandRunOutcome.Completed, host.Host.RunAsync(new CommandRunRequest("extension.test.credits." + command.ToLowerInvariant())).GetAwaiter().GetResult().Outcome);
         });
 
+    [TestMethod]
+    [Timeout(60000)]
+    public void APanelIsAWindowBesideTheMainWindow_WithItsItemInTheMenuOfTheExtensions()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder, folder.AddForBothEditors("Panels", "WadTool", PanelExtension.Code, typeof(ExtensionPanel).Assembly.Location));
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            ExtensionPanelEntry notes = host.Provider.GetRequiredService<ExtensionPanels>().Find("ext:test.Panels/notes")!;
+            MenuItem item = window.extensionsMenu.Items.OfType<MenuItem>().Single(static item => item.Header as string == "My__Notes");
+
+            // A window without a handle owns no other one.
+            _ = new WindowInteropHelper(window).EnsureHandle();
+            item.Command.Execute(null);
+            Assert.IsTrue(notes.IsShown);
+            Assert.IsInstanceOfType(notes.Content.Child, typeof(Canvas));
+
+            Window panel = Window.GetWindow(notes.Content);
+
+            Assert.AreEqual("My_Notes", panel.Title);
+            panel.Close();
+            Assert.IsFalse(notes.IsShown);
+            Assert.AreEqual("0", host.Session.Store.Current.ExtensionWindows[notes.Id + "/shown"]);
+        });
+
     private static WadToolTestHost Create(ExtensionFolder folder, params string[] turnedOn)
     {
         var session = WadToolSettingsSession.CreateDetached(new Configuration());
         session.Store.Update(current => current with { ExtensionsTurnedOn = turnedOn });
 
         var host = new WadToolTestHost(session, registerDialogs: WadToolDialogCatalog.Register, configure: services => services.AddSingleton(
-            new ExtensionEnvironment(SuiteUserData.WadTool, "WadTool", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(IOpenWads).Assembly }));
+            new ExtensionEnvironment(SuiteUserData.WadTool, "WadTool", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(IOpenWads).Assembly, MoreLibraries = [typeof(ExtensionPanel).Assembly] }));
         var extensions = host.Provider.GetRequiredService<ExtensionHost>();
 
         extensions.Find();

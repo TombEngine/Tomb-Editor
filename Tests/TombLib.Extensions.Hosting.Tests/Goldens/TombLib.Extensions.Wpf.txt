@@ -1,0 +1,65 @@
+TombLib.Extensions.Wpf 1.0.0
+
+[Experimental] public sealed record TombLib.Extensions.Wpf.ExtensionPanel
+    public ExtensionPanel(string Name, string Title, Func<PanelPlace, FrameworkElement> Create)
+    public Func<PanelPlace, FrameworkElement> Create { get; init; }
+    public string? Icon { get; init; }
+    public bool IsShownAtFirst { get; init; }
+    public string Name { get; init; }
+    public PanelSide Side { get; init; }
+    public Size Size { get; init; }
+    public string Title { get; init; }
+
+[Experimental] public sealed record TombLib.Extensions.Wpf.ExtensionWindow
+    public ExtensionWindow(string Name, string Title, Func<OpenWindow, FrameworkElement> Create)
+    public Func<bool>? CanClose { get; init; }
+    public bool CanResize { get; init; }
+    public Func<OpenWindow, FrameworkElement> Create { get; init; }
+    public string Name { get; init; }
+    public Size? Size { get; init; }
+    public string Title { get; init; }
+
+[Experimental] public interface TombLib.Extensions.Wpf.IExtensionPanels
+    void Add(ExtensionPanel panel)
+    Task<PanelOutcome> HideAsync(string name, CancellationToken cancellationToken = default(CancellationToken))
+    bool IsShown(string name)
+    Task<PanelOutcome> ShowAsync(string name, CancellationToken cancellationToken = default(CancellationToken))
+
+[Experimental] public interface TombLib.Extensions.Wpf.IExtensionWindows
+    Task<WindowOutcome> ShowAsync(ExtensionWindow window, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WindowOutcome> ShowDialogAsync(ExtensionWindow window, CancellationToken cancellationToken = default(CancellationToken))
+
+[Experimental] public sealed class TombLib.Extensions.Wpf.OpenWindow
+    public CancellationToken CancellationToken { get; }
+    public void Close(bool isAccepted = false)
+
+[Experimental] public sealed record TombLib.Extensions.Wpf.PanelOutcome : Outcome
+    public PanelOutcome(OutcomeKind Kind)
+
+[Experimental] public sealed class TombLib.Extensions.Wpf.PanelPlace
+    public PanelPlace()
+    public CancellationToken CancellationToken { get; init; }
+
+[Experimental] public enum TombLib.Extensions.Wpf.PanelSide : int
+    Left = 0
+    Right = 1
+    Bottom = 2
+
+[Experimental] public static class TombLib.Extensions.Wpf.ProgramResources
+    public static object Background { get; }
+    public static object Border { get; }
+    public static object ErrorText { get; }
+    public static object LargeSpace { get; }
+    public static object MediumSpace { get; }
+    public static object MutedText { get; }
+    public static object RaisedBackground { get; }
+    public static object SelectedText { get; }
+    public static object Selection { get; }
+    public static object SmallSpace { get; }
+    public static object SunkenBackground { get; }
+    public static object Text { get; }
+    public static object TitleFontSize { get; }
+    public static object WarningText { get; }
+
+[Experimental] public sealed record TombLib.Extensions.Wpf.WindowOutcome : Outcome
+    public WindowOutcome(OutcomeKind Kind)

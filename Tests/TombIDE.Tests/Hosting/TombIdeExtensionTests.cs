@@ -23,6 +23,7 @@ using TombIDE.Tests.Views;
 using TombIDE.Views;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.Extensions.Wpf;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad.Catalog;
@@ -480,6 +481,45 @@ public class TombIdeExtensionTests
 		Assert.AreEqual(string.Empty, string.Join(";", ide.Messages.Errors));
 		StringAssert.StartsWith(status.Message, "Projects: 0 False Refused: ");
 		StringAssert.Contains(status.Message, ".trproj");
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void AnExtensionOpensAWindowOfItsOwn_AndLearnsThatThereAreNoPanels() => WpfTestHost.Run(() =>
+	{
+		const string Code = """
+			using TombLib.Extensions.Wpf;
+			#pragma warning disable TESUITE005
+
+			public sealed class Entry(IExtensionWindows windows, IExtensionMessages messages, IExtensionPanels? panels = null) : IExtension
+			{
+				private int _answers;
+
+				public void Register(IExtensionRegistration registration)
+					=> registration.Add(new ExtensionCommand("Run", "Run", async _ =>
+					{
+						WindowOutcome outcome = await windows.ShowAsync(new ExtensionWindow("preview", "Preview", _ => new System.Windows.Controls.TextBlock { Text = "A cave" }) { Size = new System.Windows.Size(300, 200) });
+
+						messages.Show(++_answers + ") " + outcome.Kind + " " + outcome.Refusal + " " + (panels is null));
+					}));
+			}
+			""";
+
+		using var folder = new ExtensionFolder();
+		string id = folder.AddFor(["TombIDE"], "Windows", "TombIDE", Code, typeof(ExtensionWindow).Assembly.Location);
+		using var ide = new Ide(folder, id);
+
+		_ = ide.Start();
+		Assert.AreEqual(1, ide.Get<ExtensionHost>().Running.Count, ide.Get<ExtensionHost>().Failures.FirstOrDefault()?.Reason);
+		Assert.AreEqual("Refused Busy True", ide.Ask("Run"), "The program still starts.");
+
+		ide.Get<ExtensionProgram>().AnnounceReady();
+		Assert.AreEqual("Done  True", ide.Ask("Run"));
+
+		Window window = Application.Current.Windows.Cast<Window>().Single(static window => window.Title == "Preview");
+
+		window.Close();
+		WpfTestHost.WaitUntil(() => ide.Saved.ExtensionWindows.ContainsKey($"window:{id}/preview"), "the place of the window");
 	});
 
 	[TestMethod]
