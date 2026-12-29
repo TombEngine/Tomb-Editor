@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         HostCommandTitles titles,
         ShortcutTexts shortcuts,
         ExtensionsMenu extensions,
+        ExtensionStatusBar statusItems,
         SoundToolExtensionMessages extensionMessages)
     {
         _viewModel = viewModel;
@@ -49,6 +50,7 @@ public partial class MainWindow : Window
         DataContext = viewModel;
 
         extensions.Fill(ExtensionsMenuItem, id => commands[id]);
+        statusItems.Attach(Bar, ExtensionItems, id => commands[id]);
         extensions.AddTo(SoundList.ContextMenu, SoundMenus.Sound, id => commands[id]);
         _extensionMessages.Shown += ShowExtensionMessage;
 

@@ -175,7 +175,12 @@ internal sealed class TestMessages : IMessageService, IMessageBoxService
 
     public Task<TOutcome> ShowAsync<TOutcome>(string message, string? caption, MessageBoxIcon icon, IReadOnlyList<MessageBoxButton<TOutcome>> buttons, CancellationToken cancellationToken = default)
         where TOutcome : struct
-        => throw new InvalidOperationException("A box with buttons of its own was asked for.");
+    {
+        // The first button stands for the user.
+        ShowInformation(message, caption ?? string.Empty);
+
+        return Task.FromResult(buttons[0].Outcome);
+    }
 
     public Task<MessageBoxPromptResult> PromptAsync(
         string message,

@@ -259,7 +259,7 @@ public class StatusBarStepHintTests
 
         using var workspace = new Workspace(TestSettings.Quiet(), Level.CreateSimpleLevel(game));
         var bar = workspace.MakePanel<StatusBarViewModel>();
-        bar.ShowStepHints(ServiceLocator.ResolveService<ILocalizationService>());
+        bar.Translate(ServiceLocator.ResolveService<ILocalizationService>());
 
         body(workspace, bar);
         bar.Cleanup();

@@ -25,21 +25,33 @@ internal static class ExtensionCompatibility
     /// <exception cref="IOException">The file cannot be read.</exception>
     /// <exception cref="UnauthorizedAccessException">The file cannot be read.</exception>
     public static string? FindProblem(string assemblyFile, ExtensionEnvironment environment)
+        => FindProblem(Path.GetFileName(assemblyFile), File.OpenRead(assemblyFile), environment);
+
+    /// <summary>
+    /// Finds out why the program cannot run an extension, from the content of its DLL.
+    /// </summary>
+    /// <param name="fileName">The name of the DLL, for the reason.</param>
+    /// <param name="library">The content, which is disposed.</param>
+    /// <param name="environment">The program.</param>
+    /// <returns>The reason for the user, or <see langword="null"/> when the extension fits.</returns>
+    /// <exception cref="IOException">The content cannot be read.</exception>
+    public static string? FindProblem(string fileName, Stream library, ExtensionEnvironment environment)
     {
         try
         {
-            IReadOnlyDictionary<string, Version> references = ReadReferences(assemblyFile);
+            IReadOnlyDictionary<string, Version> references = ReadReferences(library);
 
             return references.ContainsKey(typeof(IExtension).Assembly.GetName().Name!)
                 ? environment.Libraries
                     .Where(library => references.ContainsKey(library.Name!))
                     .Select(library => FindProblem(references[library.Name!], library, environment.ProgramName))
                     .FirstOrDefault(static problem => problem is not null)
-                : $"{Path.GetFileName(assemblyFile)} does not use {typeof(IExtension).Assembly.GetName().Name}.";
+                : $"{fileName} does not use {typeof(IExtension).Assembly.GetName().Name}.";
         }
-        catch (BadImageFormatException)
+        catch (Exception exception) when (exception is BadImageFormatException or OverflowException)
         {
-            return $"{Path.GetFileName(assemblyFile)} is damaged or no .NET library.";
+            // The reader adds up the lengths in the file, and those of a damaged one can be any number.
+            return $"{fileName} is damaged or no .NET library.";
         }
     }
 
@@ -77,9 +89,9 @@ internal static class ExtensionCompatibility
         return own.Major < wanted.Major || own.Minor < wanted.Minor ? VersionFit.TooOld : VersionFit.Fits;
     }
 
-    private static IReadOnlyDictionary<string, Version> ReadReferences(string assemblyFile)
+    private static IReadOnlyDictionary<string, Version> ReadReferences(Stream library)
     {
-        using var reader = new PEReader(File.OpenRead(assemblyFile));
+        using var reader = new PEReader(library);
 
         if (!reader.HasMetadata)
             throw new BadImageFormatException();

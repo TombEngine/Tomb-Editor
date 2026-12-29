@@ -48,6 +48,20 @@ public static class ExtensionFinder
         ];
     }
 
+    /// <summary>
+    /// Looks at one folder that need not be in the folder of the extensions.
+    /// </summary>
+    /// <param name="folder">The full path of the folder.</param>
+    /// <param name="environment">The program.</param>
+    /// <returns>The extension, or what is wrong with the folder.</returns>
+    public static FoundExtension FindOne(string folder, ExtensionEnvironment environment)
+    {
+        if (!File.Exists(Path.Combine(folder, ExtensionManifestReader.FileName)))
+            return new FoundExtension(folder, null, $"There is no {ExtensionManifestReader.FileName} in the folder \"{folder}\".");
+
+        return Inspect(folder, environment) ?? new FoundExtension(folder, null, $"It has nothing for {environment.ProgramName}.");
+    }
+
     // Whatever is wrong with one folder is a problem of that extension alone, because the program looks into all of them while it starts.
     private static FoundExtension? Inspect(string folder, ExtensionEnvironment environment)
     {

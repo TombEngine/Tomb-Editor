@@ -172,11 +172,59 @@ public sealed class ExtensionServicesTests
     }
 
     [TestMethod]
+    public void TheProgramTellsItsVersionsAndItsLanguage()
+    {
+        using var rig = new Rig("pt-BR");
+        using var early = new Rig(language: null);
+        IProgram program = rig.Get<IProgram>();
+
+        Assert.AreEqual(("pt-BR", "en", false), (program.Language, early.Get<IProgram>().Language, program.IsDarkTheme));
+        Assert.AreEqual(typeof(IExtension).Assembly.GetName().Version!.ToString(3), program.LibraryVersion.ToString());
+        Assert.AreEqual(3, program.Version.ToString().Split('.').Length);
+    }
+
+    [TestMethod]
+    public void AnExtensionHearsOfTheTheme_OnlyWhenItGetsLightOrDark()
+    {
+        var theme = new Theme { IsDark = true };
+        using var rig = new ExtensionRig();
+        var program = new ExtensionProgram(rig.Environment, rig.Get<ExtensionNotices>(), theme: theme);
+        var heard = new List<(bool, bool)>();
+
+        program.ThemeChanged += notice =>
+        {
+            heard.Add((notice.IsDark, program.IsDarkTheme));
+
+            return Task.CompletedTask;
+        };
+
+        theme.Change(isDark: true);
+        theme.Change(isDark: false);
+        theme.Change(isDark: false);
+        theme.Change(isDark: true);
+
+        CollectionAssert.AreEqual(new[] { (false, false), (true, true) }, heard);
+    }
+
+    [TestMethod]
     public void AnExtensionGetsNoOtherService()
     {
         using var rig = new Rig();
 
         Assert.IsNull(rig.Services.GetService(typeof(IExtensionSettings)));
+    }
+
+    private sealed class Theme : IProgramTheme
+    {
+        public event Action? Changed;
+
+        public bool IsDark { get; set; }
+
+        public void Change(bool isDark)
+        {
+            IsDark = isDark;
+            Changed?.Invoke();
+        }
     }
 
     private sealed class Rig : IDisposable
