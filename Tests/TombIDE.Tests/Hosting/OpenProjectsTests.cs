@@ -570,6 +570,42 @@ public class OpenProjectsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void WhatStartsWhileTheUserIsAskedKeepsTheFolder() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		ProjectId id = projects.Front!.Id;
+		FakeStudio studio = _parts.Studios.Studios["First"];
+		var rename = new ProjectRename("Second") { RenamesFolder = true };
+		string level = WpfTestHost.Await(projects.GetLevelsAsync(id))![0].FileName!;
+		string folder = session.Root;
+		Mutex? editor = null;
+
+		studio.HasUnsavedWork = true;
+		studio.WhenAsked = () => _parts.Probe.Running.Add("PLAY.exe");
+		Check("GameRuns", RefusalKind.Busy, projects.RenameAsync(id, rename));
+		_parts.Probe.Running.Clear();
+
+		studio.WhenAsked = () => editor = new Mutex(false, OpenLevelFiles.GetMarkName(level));
+
+		try
+		{
+			Check("OpenInEditor", RefusalKind.Busy, projects.RenameAsync(id, rename));
+		}
+		finally
+		{
+			editor?.Dispose();
+		}
+
+		Assert.AreEqual((2, 0, folder, "First"), (studio.CloseRequests, studio.Stops, session.Root, session.Name));
+		Assert.IsFalse(session.HasOperation);
+
+		studio.WhenAsked = null;
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.RenameAsync(id, rename)).Kind);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void AFolderThatCannotGoBackIsTold() => WpfTestHost.Run(() =>
 	{
 		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));

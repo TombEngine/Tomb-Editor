@@ -59,15 +59,16 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 
 		string oldName = session.Name;
 		string oldFolder = session.Root;
+		ProjectRefusal? late = null;
 
 		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Rename.Project.Title"]);
 
 		try
 		{
-			ProjectRenameResult? result = await steps.RenameAsync(session, rename.Name, rename.RenamesFolder, cancellationToken).ConfigureAwait(true);
+			ProjectRenameResult? result = await steps.RenameAsync(session, rename.Name, rename.RenamesFolder, CanStillRenameAsync, cancellationToken).ConfigureAwait(true);
 
 			if (result is null)
-				return Decline(session);
+				return late is null ? Decline(session) : Refuse(late, session);
 
 			return new ProjectOutcome(result.ChangesMade ? OutcomeKind.Done : OutcomeKind.Unchanged)
 			{
@@ -85,6 +86,10 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 
 			return Refuse(new ProjectRefusal(RefusalKind.Failed, Directory.Exists(oldFolder) ? reason : reason + " " + text.Format("TombIDE.Shell.Extensions.FolderMoved", oldFolder)), session);
 		}
+
+		// The user can start the game or open a level while the question about unsaved text is there.
+		async Task<bool> CanStillRenameAsync()
+			=> (late = await FindFolderUseAsync(session, cancellationToken).ConfigureAwait(true)) is null;
 	}
 
 	// The user is not asked about unsaved text for a rename that cannot be done. The rules are those of the dialog.
@@ -114,6 +119,14 @@ internal sealed class ProjectRenaming(ShellViewModel shell, ProjectOpening openi
 
 		if (!string.Equals(target, project.Root, StringComparison.OrdinalIgnoreCase) && (Directory.Exists(target) || File.Exists(target)))
 			return Forbid(text.Format("TombIDE.Shell.Rename.Project.ErrorFolderExists", folder, parent));
+
+		return await FindFolderUseAsync(session, cancellationToken).ConfigureAwait(true);
+	}
+
+	// What keeps the folder of a project from moving, because a program goes on with the files in it.
+	private async Task<ProjectRefusal?> FindFolderUseAsync(ProjectSessionViewModel session, CancellationToken cancellationToken)
+	{
+		Project project = session.Session.Project;
 
 		if (await Task.Run(() => probe.FindRunning(project.Root).Count > 0).ConfigureAwait(true))
 			return new ProjectRefusal(RefusalKind.Busy, text.Format("TombIDE.Shell.Extensions.GameRuns", session.Name));

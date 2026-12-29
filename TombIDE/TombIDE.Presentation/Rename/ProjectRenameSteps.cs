@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.Localization;
+using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -39,14 +40,15 @@ public sealed class ProjectRenameSteps(IProjectRenamer renamer, IRecentProjectsS
 	/// <param name="session">The project.</param>
 	/// <param name="name">The new name.</param>
 	/// <param name="renameFolder">Whether the folder of the project gets the name too.</param>
+	/// <param name="canStillRename">Looks once more, after the question of the studio, whether the folder can move.</param>
 	/// <param name="cancellationToken">A token that cancels the rename before it begins to move files.</param>
-	/// <returns>What was renamed, or <see langword="null"/> when the studio of the project did not agree.</returns>
+	/// <returns>What was renamed, or <see langword="null"/> when the studio of the project or <paramref name="canStillRename"/> did not agree.</returns>
 	/// <exception cref="ProjectSetupException">The name is no name for a project.</exception>
 	/// <exception cref="ProjectChangeException">The files could not be renamed (<see cref="Describe"/>).</exception>
-	public async Task<ProjectRenameResult?> RenameAsync(ProjectSessionViewModel session, string name, bool renameFolder, CancellationToken cancellationToken = default)
+	public async Task<ProjectRenameResult?> RenameAsync(ProjectSessionViewModel session, string name, bool renameFolder, Func<Task<bool>>? canStillRename = null, CancellationToken cancellationToken = default)
 	{
 		string oldFile = session.ProjectFile;
-		ProjectRenameResult? result = await session.RenameAsync(renamer, name, renameFolder, cancellationToken).ConfigureAwait(true);
+		ProjectRenameResult? result = await session.RenameAsync(renamer, name, renameFolder, canStillRename, cancellationToken).ConfigureAwait(true);
 
 		// The files have their new names, so the list follows whatever comes.
 		if (result is not null)

@@ -383,7 +383,7 @@ internal sealed class ProjectCommands(
 
 		try
 		{
-			result = await _renames.RenameAsync(session, arguments.NewName ?? string.Empty, arguments.RenameFolder, cancellationToken).ConfigureAwait(true);
+			result = await _renames.RenameAsync(session, arguments.NewName ?? string.Empty, arguments.RenameFolder, cancellationToken: cancellationToken).ConfigureAwait(true);
 		}
 		catch (ProjectSetupException exception)
 		{
