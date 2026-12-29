@@ -20,7 +20,6 @@ using TombLib.Wad.Catalog;
 using TombLib.Wad.SkeletonEditing;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.ViewModels;
 using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Notifications;
@@ -667,18 +666,12 @@ public partial class SkeletonEditorWindowViewModel : EditorDialogViewModel
         if (dialog.ShowDialog(Owner) != true)
             return;
 
-        var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-        viewModel.SelectPreset(_configuration.GeometryIO_LastUsedGeometryImportPresetName);
-
-        DialogHost.Show(viewModel, Owner);
-
-        if (viewModel.DialogResult != true)
+        if (GeometrySettingsPrompt.Ask(IOSettingsPresets.GeometryImportSettingsPresets, new(), _configuration.GeometryIO_LastUsedGeometryImportPresetName, Owner) is not { } chosen)
             return;
 
-        _configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
+        _configuration.GeometryIO_LastUsedGeometryImportPresetName = chosen.Preset;
 
-        var settings = viewModel.GetCurrentSettings();
-        var meshes = WadMeshImporter.ImportEach(dialog.FileName, settings, _wad.MeshTexInfosUnique.FirstOrDefault(), EngineSpec.OfOrUnknown(_wad.GameVersion).Wads.UvMappedPageSize);
+        var meshes = WadMeshImporter.ImportEach(dialog.FileName, chosen.Settings, _wad.MeshTexInfosUnique.FirstOrDefault(), EngineSpec.OfOrUnknown(_wad.GameVersion).Wads.UvMappedPageSize);
         if (meshes is null || meshes.Count == 0)
         {
             Notifications.Notify("No meshes were imported. Selected 3D file is broken or has no valid data.", PopupType.Warning);
