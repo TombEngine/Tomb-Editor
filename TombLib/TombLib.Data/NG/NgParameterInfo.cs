@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using TombLib.LevelData;
@@ -557,38 +556,17 @@ namespace TombLib.NG
             // Make dummy trigger
             var result = new TriggerInstance(RectangleInt2.Zero) { TriggerType = TriggerType.Trigger };
 
-            // Split script string into tokens and clear spaces
-            var tokens = script.Split(',').Select(s => s.Trim(' ')).ToList();
+            if (!ScriptTriggerLine.TryParse(script, out ScriptTriggerLine line))
+                return null;
 
-            if (tokens.Count != 3)
-                return null; // Incorrect amount of operands!
-
-            // Check if plugin is specified
-            if (tokens[0].TrimStart('$').Length == 6)
-            {
-                if (!ushort.TryParse(tokens[0].TrimStart('$')[..2], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ushort pluginId))
-                    return null; // Incorrect plugin ID!
-
-                tokens[0] = "$" + tokens[0].TrimStart('$')[2..];
+            if (line.Plugin is { } pluginId)
                 result.Plugin = new TriggerParameterUshort(pluginId);
-            }
 
             string trgFilePath = TryGetTRGFilePath(level.Settings, result.Plugin);
             TRGFile trgFile = trgFilePath is not null ? new TRGFile(trgFilePath) : null;
             bool isTombNextGeneration = trgFile is null;
 
-            ushort[] operands = new ushort[tokens.Count];
-
-            // Parse tokens
-            for (int i = 0; i < tokens.Count; i++)
-            {
-                var token = tokens[i];
-                if (token.StartsWith("$") && ushort.TryParse(token.Trim('$'), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out operands[i]))
-                    continue;
-                if (ushort.TryParse(token, out operands[i]))
-                    continue;
-                return null;  // Incorrect operand!
-            }
+            ushort[] operands = [line.Type, line.Target, line.Timer];
 
             // Should we splice timer into extra?
             bool decode = false;

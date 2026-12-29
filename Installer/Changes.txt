@@ -98,7 +98,7 @@ Tomb Editor - new features:
  * Changed the sides of box volumes in the 3D view to slightly different shades, so their shape is easier to see.
  * Volumes can no longer be pasted into levels whose game has none. The icons of volumes that such a level already has are always shown, so they can be deleted.
  * Added the time of a camera above it while it is dragged on the Flyby Timeline.
- * Added "Draw seam cracks", which marks the places where faces do not meet and light or gaps can show.
+ * Added "Draw seam cracks", which marks the edges where faces do not meet and light or gaps can show, with a dot at the height to split them.
  * Added TRNG Community Edition as a game version.
  * Added a "Reachability limits" page to the level settings: how high Lara climbs, how far she jumps and so on. "Check level" uses these values to find what Lara cannot reach. They do not change the game.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.
@@ -181,6 +181,7 @@ Tomb Editor - fixes:
  * Fixed the statistics bar keeping old numbers when the level changed again while they were counted.
  * Fixed crash or hang when several files of a level change on the disk at the same time.
  * Fixed errors when a script ID, Lua name, position or other text is copied while another program uses the clipboard.
+ * Fixed a paste sometimes doing nothing because another program was using the clipboard at that moment.
  * Fixed double-sided textures showing both sides of room faces in the geometry view.
  * Fixed object color and test sound staying after the window is closed with X.
  * Fixed sphere volumes resetting to the wrong scale, and depth of field of flyby cameras not returning on undo.
@@ -241,6 +242,7 @@ Tomb Editor - TRNG levels:
  * Fixed actions with an odd extra value as the first trigger running only once. Check "One shot" if you need them only once.
  * Fixed negative timers turning on "One shot" and all code bits, and conditions on statics also resetting objects.
  * Fixed the trigger window keeping the list of the previous flip effect or action, so that the picked value was saved as 0.
+ * Fixed the import of a script trigger refusing lines with flags, such as "TGROUP_ELSE + $2000, 96, $0", with a comment or with ">" at the end.
  * Fixed action 45 starting another flyby sequence than the one of its camera.
  * Fixed animated texture sets and scrolling textures playing wrong or standing still, especially with many sets or frames.
  * Changed animation range numbers to count texture sets, as NGLE did. A number that you found by trying may mean another set now.

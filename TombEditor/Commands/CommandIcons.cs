@@ -64,7 +64,7 @@ internal static class CommandIcons
         ["ShowFogBulbs"] = "Objects/Fog",
         ["ShowDistanceFog"] = "Actions/DistanceFog",
         ["DrawIllegalSlopes"] = "General/Warning",
-        ["DrawSeamCracks"] = "Misc/wireframe",
+        ["DrawSeamCracks"] = "Actions/DrawSeamCracks",
         ["DrawSlideDirections"] = "Actions/Slide",
         ["AnimateTextures"] = "Misc/animations",
         ["DrawFlyModeCrosshair"] = "General/target",
