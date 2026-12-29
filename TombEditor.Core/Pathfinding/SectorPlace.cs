@@ -53,6 +53,12 @@ internal readonly record struct SectorPlace(Room Room, VectorInt2 Sector)
     public SectorPlace Below(bool flipped)
         => In(Room.GetSector(Sector).FloorPortal.AdjoiningRoom, flipped);
 
+    /// <summary>Goes up to the next room.</summary>
+    /// <param name="flipped">Whether the flip maps are on.</param>
+    /// <returns>The sector above, which need not be open to this one (<see cref="IsOpenBelow"/>), or <see langword="null"/> when there is no room above.</returns>
+    public SectorPlace? Above(bool flipped)
+        => Room.GetSectorTry(Sector)?.CeilingPortal is { } portal ? In(portal.AdjoiningRoom, flipped) : null;
+
     /// <summary>
     /// Gets the box of the floor that is seen here. The box of a sector over an opening can be another one: over a pool the classic engines have one for the dry room too, and over a flip room there is
     /// only one for the level without flips.

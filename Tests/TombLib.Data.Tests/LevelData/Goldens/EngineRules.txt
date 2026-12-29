@@ -418,6 +418,10 @@ properties of the moveable in slot 99, asked of a placed one       | a         |
 properties of the moveable in slot 99, asked of the one in the wad | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
 is there a static mesh with properties                             | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 
+== Enemies ==                                                | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+units over the feet where the room of an enemy is looked up  | 512       | 512       | 512       | 32        | 32        | 512       | 512       | 512       | 32        | 32        | 1
+units over the feet where the room of a swimmer is looked up | 0         | 0         | 0         | 32        | 32        | 0         | 0         | 0         | 32        | 32        | 1
+
 == What a saved level gives back ==            | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 camera mode, of a sniper camera                | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Sniper    | Default
 move timer of a camera, of 7                   | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7         | 7

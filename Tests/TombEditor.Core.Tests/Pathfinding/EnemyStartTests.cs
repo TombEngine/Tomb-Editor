@@ -24,6 +24,9 @@ public sealed class EnemyStartTests
     private const uint Shark = 93;
     private const uint BridgeOfTr4 = 336;
 
+    private static readonly EnemyLimits s_walker = new() { Habitat = EnemyHabitat.Land, Zone = EnemyZone.Basic, StepUp = Click, Drop = Click };
+    private static readonly EnemyLimits s_swimmer = s_walker with { Habitat = EnemyHabitat.Water };
+
     // The sector of the hall where the edge of the pool runs along the diagonal.
     private static readonly VectorInt2 s_shore = new(3, 3);
 
@@ -49,12 +52,40 @@ public sealed class EnemyStartTests
 
                 foreach ((float x, float z) in new[] { (0.3f, 0.2f), (0.2f, 0.3f), (0.8f, 0.7f), (0.7f, 0.8f), (0.2f, 0.7f), (0.3f, 0.8f), (0.8f, 0.3f), (0.7f, 0.2f) })
                 {
-                    // The sectors of TR1 and TR2 have no halves: the room below begins under all of it.
-                    bool falls = !EngineSpec.OfOrUnknown(version).Sectors.HasTriangles || IsInHalf(opening, x, z);
-                    SectorPlace start = EnemyStart.Of(hall.Room, At(s_shore, x, z), flipped: false);
+                    foreach (EnemyLimits limits in new[] { s_walker, s_swimmer })
+                    {
+                        // The sectors of TR1 and TR2 have no halves: the room below begins under all of it. In a pool of one click TR1 to TR3 find a walker in the room above.
+                        bool falls = (!EngineSpec.OfOrUnknown(version).Sectors.HasTriangles || IsInHalf(opening, x, z)) && !(depth == 1 && limits == s_walker && LooksHigh(version));
+                        SectorPlace start = EnemyStart.Of(hall.Room, At(s_shore, x, z), limits, flipped: false);
 
-                    Assert.AreEqual(falls ? new SectorPlace(pool.Room, new VectorInt2(1, 1)) : new SectorPlace(hall.Room, s_shore), start, $"{name} at {x} {z}");
+                        Assert.AreEqual(falls ? new SectorPlace(pool.Room, new VectorInt2(1, 1)) : new SectorPlace(hall.Room, s_shore), start, $"{name} at {x} {z} {limits.Habitat}");
+                    }
                 }
+            }
+        }
+    }
+
+    // TR1 to TR3 look for the room of an enemy two clicks over its feet, but for one that swims at its position (TRX Creature_Animate): one that walks or flies starts in the dry room over a pool of
+    // one click, whichever room it is an object of.
+    [TestMethod]
+    public void APoolOfOneClickIsDryLandForTheWalkersOfTheFirstThreeGames()
+    {
+        foreach (TRVersion.Game version in TRVersion.AllVersions)
+        {
+            (RoomBuilder hall, RoomBuilder pool, Level level) = CreateShore(version, 1, 20, RoomConnectionType.FullPortal);
+            PathfindingPreview preview = PathfindingPreview.Build(level);
+
+            foreach (EnemyLimits limits in EngineSpec.OfOrUnknown(version).Enemies.Movements.Values.Select(static movement => movement.Limits).OfType<EnemyLimits>().Distinct())
+            {
+                bool isInHall = LooksHigh(version) && limits.Habitat is EnemyHabitat.Land or EnemyHabitat.Air;
+                string name = $"{version} {limits.Habitat} {limits.Zone}";
+                SectorPlace fromHall = EnemyStart.Of(hall.Room, At(new VectorInt2(4, 4), 0.5f, 0.5f), limits, flipped: false);
+
+                Assert.AreEqual(isInHall ? new SectorPlace(hall.Room, new VectorInt2(4, 4)) : new SectorPlace(pool.Room, new VectorInt2(2, 2)), fromHall, name);
+                Assert.AreEqual(fromHall, EnemyStart.Of(pool.Room, At(new VectorInt2(2, 2), 0.5f, 0.5f), limits, flipped: false), name);
+
+                if (isInHall && limits.Habitat == EnemyHabitat.Land)
+                    Assert.AreEqual("Hall 48", Marked(preview, limits, fromHall), name);
             }
         }
     }
@@ -77,9 +108,10 @@ public sealed class EnemyStartTests
     {
         (RoomBuilder hall, _, Level level) = CreateShore(TRVersion.Game.TR4, depth, 20, RoomConnectionType.TriangularPortalXpZp);
         PathfindingPreview preview = PathfindingPreview.Build(level);
+        EnemyLimits limits = LimitsOfTr4(enemy);
 
-        Assert.AreEqual(onSolidHalf, Marked(preview, enemy, EnemyStart.Of(hall.Room, At(s_shore, 0.2f, 0.2f), flipped: false)));
-        Assert.AreEqual(overOpenHalf, Marked(preview, enemy, EnemyStart.Of(hall.Room, At(s_shore, 0.8f, 0.8f), flipped: false)));
+        Assert.AreEqual(onSolidHalf, Marked(preview, limits, EnemyStart.Of(hall.Room, At(s_shore, 0.2f, 0.2f), limits, flipped: false)));
+        Assert.AreEqual(overOpenHalf, Marked(preview, limits, EnemyStart.Of(hall.Room, At(s_shore, 0.8f, 0.8f), limits, flipped: false)));
     }
 
     // A new object is put in the middle of its sector, where the engines take one of the triangles too.
@@ -98,8 +130,8 @@ public sealed class EnemyStartTests
             (RoomConnectionType.TriangularPortalXnZn, xnZn), (RoomConnectionType.TriangularPortalXpZn, xpZn), (RoomConnectionType.TriangularPortalXnZp, xnZp), (RoomConnectionType.TriangularPortalXpZp, xpZp)
         })
         {
-            (RoomBuilder hall, RoomBuilder pool, _) = CreateShore(version, 1, 20, opening);
-            Assert.AreSame((falls ? pool : hall).Room, EnemyStart.Of(hall.Room, At(s_shore, 0.5f, 0.5f), flipped: false).Room, opening.ToString());
+            (RoomBuilder hall, RoomBuilder pool, _) = CreateShore(version, 4, 20, opening);
+            Assert.AreSame((falls ? pool : hall).Room, EnemyStart.Of(hall.Room, At(s_shore, 0.5f, 0.5f), s_walker, flipped: false).Room, opening.ToString());
         }
     }
 
@@ -125,7 +157,7 @@ public sealed class EnemyStartTests
         Assert.AreSame(bottom.Room, StartIn(behind, 0, 0.2f));
         Assert.AreSame(middle.Room, StartIn(behind, 0, 0.8f));
 
-        static Room StartIn(RoomBuilder room, int x, float part) => EnemyStart.Of(room.Room, At(new VectorInt2(x, 4), part, part), flipped: false).Room;
+        static Room StartIn(RoomBuilder room, int x, float part) => EnemyStart.Of(room.Room, At(new VectorInt2(x, 4), part, part), s_walker, flipped: false).Room;
     }
 
     // The bridge can be an object of either room. One under the surface, over the enemy or on another sector does not hold it.
@@ -145,10 +177,10 @@ public sealed class EnemyStartTests
         bridge.Position += new Vector3(0.0f, bridgeClicks * Click, 0.0f);
         (isInHall ? hall : pool).Add(bridge);
 
-        SectorPlace start = EnemyStart.Of(hall.Room, At(new VectorInt2(4, 4), 0.5f, 0.5f) + new Vector3(0.0f, enemyClicks * Click, 0.0f), flipped: false);
+        SectorPlace start = EnemyStart.Of(hall.Room, At(new VectorInt2(4, 4), 0.5f, 0.5f) + new Vector3(0.0f, enemyClicks * Click, 0.0f), LimitsOfTr4(Baddy), flipped: false);
         Assert.AreSame((staysInHall ? hall : pool).Room, start.Room);
 
-        Assert.AreEqual(staysInHall ? "Hall 48" : "Pool 16", Marked(PathfindingPreview.Build(level), Baddy, start));
+        Assert.AreEqual(staysInHall ? "Hall 48" : "Pool 16", Marked(PathfindingPreview.Build(level), LimitsOfTr4(Baddy), start));
     }
 
     // A hall of 8 by 8 sectors over a pool of 4 by 4, with the edge along the diagonal in one corner of the pool.
@@ -184,10 +216,15 @@ public sealed class EnemyStartTests
     private static Vector3 At(VectorInt2 sector, float x, float z)
         => new((sector.X + x) * Level.SectorSizeUnit, 0.0f, (sector.Y + z) * Level.SectorSizeUnit);
 
-    // The rooms with their number of marked sectors, for an enemy of TR4.
-    private static string Marked(PathfindingPreview preview, uint enemy, SectorPlace start)
+    private static bool LooksHigh(TRVersion.Game version)
+        => version.Native() is TRVersion.Game.TR1 or TRVersion.Game.TR2 or TRVersion.Game.TR3;
+
+    private static EnemyLimits LimitsOfTr4(uint enemy)
+        => EngineSpec.OfOrUnknown(TRVersion.Game.TR4).Enemies.Movements[enemy].Limits!;
+
+    // The rooms with their number of marked sectors.
+    private static string Marked(PathfindingPreview preview, EnemyLimits limits, SectorPlace start)
     {
-        EnemyLimits limits = EngineSpec.OfOrUnknown(TRVersion.Game.TR4).Enemies.Movements[enemy].Limits!;
         EnemyReachArea area = EnemyReach.FindAll(preview, limits, false, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
 
         return string.Join(", ", EnemyReachFloorBuilder.Build(preview, area, flipped: false).Rooms.Select(static room => $"{room.Room.Name} {room.Tiles.Count}"));

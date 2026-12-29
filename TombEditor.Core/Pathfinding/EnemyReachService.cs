@@ -316,8 +316,9 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
         if (preview.BoxLimitReached)
             return picture with { State = EnemyReachState.BoxLimitReached };
 
-        SectorPlace start = EnemyStart.Of(PathfindingPreview.RoomIn(_enemy!.Room, picture.IsFlipped), _enemy.Position, picture.IsFlipped);
-        EnemyReachArea area = EnemyReach.FindAll(preview, picture.Movement!.Limits!, picture.IsFlipped, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
+        EnemyLimits limits = picture.Movement!.Limits!;
+        SectorPlace start = EnemyStart.Of(PathfindingPreview.RoomIn(_enemy!.Room, picture.IsFlipped), _enemy.Position, limits, picture.IsFlipped);
+        EnemyReachArea area = EnemyReach.FindAll(preview, limits, picture.IsFlipped, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
 
         if (area.From.Box == PathfindingData.NoBox)
             return picture with { State = EnemyReachState.StartsInNoBox };

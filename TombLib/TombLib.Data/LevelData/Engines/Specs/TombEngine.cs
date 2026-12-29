@@ -242,6 +242,8 @@ internal static class TombEngine
             ReadsHumanZone = true,
             FlyersSearchEveryBox = true,
             BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 1,
+            RoomLookupHeightOfSwimmers = 1,
             Movements = EnemyMovementTables.OfTombEngine
         }
     };

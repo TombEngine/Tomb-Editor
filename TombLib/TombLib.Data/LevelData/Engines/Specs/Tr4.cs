@@ -257,6 +257,8 @@ internal static class Tr4
             ReadsHumanZone = true,
             FlyersSearchEveryBox = true,
             BoxFlagBlocksFromStart = true,
+            RoomLookupHeight = 32,
+            RoomLookupHeightOfSwimmers = 32,
             Movements = EnemyMovementTables.OfTr4,
             EnemiesNotKnown = EnemyMovementTables.NotKnownInTr4
         }

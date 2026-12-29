@@ -258,8 +258,9 @@ public sealed class EnemyReachTextTests
     private static EnemyReachPicture CreatePicture(Level level, MoveableInstance enemy, EnemyMovement movement, EnemyLimits? searched = null)
     {
         PathfindingPreview preview = PathfindingPreview.Build(level);
-        SectorPlace start = EnemyStart.Of(enemy.Room, enemy.Position, flipped: false);
-        EnemyReachArea area = EnemyReach.FindAll(preview, searched ?? movement.Limits!, flipped: false, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
+        EnemyLimits limits = searched ?? movement.Limits!;
+        SectorPlace start = EnemyStart.Of(enemy.Room, enemy.Position, limits, flipped: false);
+        EnemyReachArea area = EnemyReach.FindAll(preview, limits, flipped: false, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
 
         return new EnemyReachPicture
         {

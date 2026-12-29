@@ -44,6 +44,19 @@ public sealed record EnemyRules
     public required bool BoxFlagBlocksFromStart { get; init; }
 
     /// <summary>
+    /// Gets how far above the feet of an enemy the engine looks for its room, in world units; the enemy starts its search in the box of that room. TR1 to TR3 look two clicks up, so that an enemy in
+    /// water of one click counts as one in the dry room above (TRX <c>Creature_Animate</c>, <c>game/creature/common.c</c>; it is the source for these three). TR4 and TR5 look 32 units up
+    /// (<c>CreatureAnimation</c>, <c>game/box.cpp</c>). TombEngine looks at the middle of the body, which the editor does not know, so its value stands for anything above the feet.
+    /// </summary>
+    public required int RoomLookupHeight { get; init; }
+
+    /// <summary>
+    /// Gets <see cref="RoomLookupHeight"/> for an enemy that swims, also for one that only does so at times (<see cref="EnemyHabitat.Water"/>, <see cref="EnemyHabitat.LandAndWater"/>). TR1 to TR3 look
+    /// at its position itself.
+    /// </summary>
+    public required int RoomLookupHeightOfSwimmers { get; init; }
+
+    /// <summary>
     /// Gets how the enemies move, by their slot. Only what the source of the engine says is here: a slot that is not in the table is no enemy, or one of <see cref="EnemiesNotKnown"/>.
     /// </summary>
     public required IReadOnlyDictionary<uint, EnemyMovement> Movements { get; init; }

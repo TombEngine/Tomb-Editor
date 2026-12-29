@@ -239,6 +239,8 @@ internal static class Tr1
             ReadsHumanZone = false,
             FlyersSearchEveryBox = false,
             BoxFlagBlocksFromStart = false,
+            RoomLookupHeight = 512,
+            RoomLookupHeightOfSwimmers = 0,
             Movements = EnemyMovementTables.OfTr1
         }
     };

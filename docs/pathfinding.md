@@ -47,14 +47,20 @@ another one. Over a pool the classic engines have a box for the dry room and one
 upper room only has the box of the level without flips.
 
 The enemy starts where the game looks for its box (`EnemyStart`): at the sector in the room of the enemy (tomb4
-`CreatureAIInfo`, `game/box.cpp:139-142`). The game puts it in the room behind a doorway. Over an opening it falls or swims
-down, and its room becomes the one below, but only through the half that it is over (tomb4 `GetFloor` and
-`CheckNoColFloorTriangle`, TRX `M_IsPortalSolid` in `rooms/geometry.c`, TombEngine `FloorInfo::GetNextRoomNumber`). On the solid
-half it stays in the room above, whose box there is still as low as the floor below: at a pool of the classic engines, unless
-it is one click deep, an enemy that takes steps of one click gets nowhere from there, and the text says so. TR1 and TR2 have
-no halves, so there the whole sector is open. An enemy in the middle of a sector is on the diagonal: the half at the lower X
-has it, but in TombEngine the one at the higher X when the diagonal is X = Z (`SectorRules.HasDiagonalXEqualsZAtHighX`). A flat
-or tilted bridge under the enemy, up to the opening or higher, keeps it in the room above too. The view does not know other
+`CreatureAIInfo`, `game/box.cpp:139-142`). The game puts it in the room behind a doorway. Over an opening it falls or
+swims down, and its room becomes the one below, but only through the half that it is over (tomb4 `GetFloor` and
+`CheckNoColFloorTriangle`, TRX `M_IsPortalSolid` in `rooms/geometry.c`, TombEngine `FloorInfo::GetNextRoomNumber`). On
+the solid half it stays in the room above, whose box there is still as low as the floor below: at a pool of the classic
+engines, unless it is one click deep, an enemy that takes steps of one click gets nowhere from there, and the text says
+so. TR1 and TR2 have no halves, so there the whole sector is open. An enemy in the middle of a sector is on the
+diagonal: the half at the lower X has it, but in TombEngine the one at the higher X when the diagonal is X = Z
+(`SectorRules.HasDiagonalXEqualsZAtHighX`). The game does not look for the room at the feet but above them
+(`EnemyRules.RoomLookupHeight`): TR1 to TR3 two clicks, TR4 and TR5 32 units (tomb4 and tomb5 `CreatureAnimation`). So
+in a pool of one click an enemy of TR1 to TR3 starts in the dry room above and goes on land, but one that swims is
+looked up at its position itself and starts in the water. The source for TR1 to TR3 is TRX (`Creature_Animate`,
+`creature/common.c`), not the original games. TombEngine looks at the middle of the body, which the view does not know;
+it takes the room at the feet, whose box is the one of the room above too, unless one of them has a flip room. A flat or
+tilted bridge under the enemy, up to the opening or higher, keeps it in the room above too. The view does not know other
 objects that carry an enemy, such as a closed trapdoor or a raised block: it starts such an enemy on the floor below.
 
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the

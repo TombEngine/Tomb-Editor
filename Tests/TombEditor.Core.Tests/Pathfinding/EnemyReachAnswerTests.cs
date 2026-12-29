@@ -120,7 +120,7 @@ public sealed class EnemyReachAnswerTests
     // The picture as the service makes it for an enemy at a place in sectors, or null for one in no box.
     private static EnemyReachPicture? Create(PathfindingPreview preview, EnemyLimits limits, bool flipped, Room room, float x, float z)
     {
-        SectorPlace start = EnemyStart.Of(room, new Vector3(x, 0.0f, z) * Level.SectorSizeUnit, flipped);
+        SectorPlace start = EnemyStart.Of(room, new Vector3(x, 0.0f, z) * Level.SectorSizeUnit, limits, flipped);
         EnemyReachArea area = EnemyReach.FindAll(preview, limits, flipped, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
 
         if (area.From.Box == PathfindingData.NoBox)
