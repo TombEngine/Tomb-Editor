@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
@@ -9,14 +10,14 @@ using TombLib.Utils;
 namespace TombLib.Tests.LevelData.Analysis.Checks;
 
 /// <summary>
-/// The check for faces without a texture: it names the sector and the faces that the compilers leave out, one finding for a room with no texture at all, and passes faces that are
+/// The check for faces without a texture: it names the sector and the faces that the compilers leave out, one finding for each room, and passes faces that are
 /// invisible on purpose, stored textures of faces that are not drawn, and hidden rooms.
 /// </summary>
 [TestClass]
 public class UntexturedCheckTests
 {
     [TestMethod]
-    public void AFaceThatAReshapeMakesIsFoundAtItsSector_AndATexturedRoomPasses()
+    public void TheFacesThatAReshapeMakesAreOneFindingOfTheRoom_AndATexturedRoomPasses()
     {
         Level level = OneRoom(out RoomBuilder room);
         FaceTextures.Fill(level);
@@ -26,22 +27,57 @@ public class UntexturedCheckTests
         room.Floor(new RectangleInt2(2, 2, 2, 2), 512);
         room.Room.Rebuild(relight: false);
 
-        LevelFinding[] findings = [.. new UntexturedCheck().Run(level)];
+        LevelFinding finding = new UntexturedCheck().Run(level).Single();
 
-        Assert.IsTrue(findings.Length > 0, "The raised floor has new sides.");
-        Assert.IsTrue(findings.All(finding => finding.Room == room.Room && finding.Severity == LevelFindingSeverity.Warning && finding.Suggestion is not null));
+        Assert.IsTrue(finding.Room == room.Room && finding.Severity == LevelFindingSeverity.Warning && finding.Suggestion is not null);
 
         SectorFaceIdentity[] untextured = [.. room.Room.Drawn.SectorFaces()
             .Where(face => room.Room.Sectors[face.Position.X, face.Position.Y].GetFaceTexture(face.Face).Texture is null)];
 
-        CollectionAssert.AreEquivalent(untextured.Select(static face => (VectorInt2?)face.Position).Distinct().ToArray(), findings.Select(static finding => finding.Sector).ToArray());
+        Assert.IsTrue(untextured.Length > 0, "The raised floor has new sides.");
+        AssertNames(finding, untextured);
 
-        foreach (SectorFaceIdentity face in untextured)
-        {
-            string name = char.ToLowerInvariant(face.Face.ToString()[0]) + face.Face.ToString()[1..];
+        // Another sector of the room is a place of the same finding, and the finding is at the first one.
+        Assert.AreEqual(0, finding.Places.Count, "One sector needs no list.");
+        room.Room.Sectors[1, 1].SetFaceTexture(SectorFace.Floor, TextureArea.None);
+        room.Room.Sectors[3, 3].SetFaceTexture(SectorFace.Ceiling, TextureArea.None);
+        finding = new UntexturedCheck().Run(level).Single();
 
-            StringAssert.Contains(findings.Single(finding => finding.Sector == face.Position).Message, name);
-        }
+        Assert.AreEqual(new VectorInt2(1, 1), finding.Sector);
+        StringAssert.StartsWith(finding.Message.ToString(), $"{untextured.Length + 2} faces of the room have no texture, so the game draws nothing there.");
+        CollectionAssert.AreEqual(new[] { new VectorInt2(1, 1), new VectorInt2(2, 2), new VectorInt2(3, 3) }, finding.Places.Select(static place => place.Sector).ToArray());
+        Assert.AreEqual("floor", finding.Places[0].Text.ToString());
+        Assert.AreEqual("ceiling", finding.Places[2].Text.ToString());
+    }
+
+    [TestMethod]
+    public void TheFacesOfARoomWithAnImportedGeometryAreAnInformation_UnlessItHasNoModel()
+    {
+        Level level = OneRoom(out RoomBuilder room);
+        ImportedGeometryInstance geometry = room.Add(new ImportedGeometryInstance());
+
+        Assert.AreEqual(LevelFindingSeverity.Warning, new UntexturedCheck().Run(level).Single().Severity);
+
+        geometry.Model = new ImportedGeometry();
+
+        Assert.AreEqual(LevelFindingSeverity.Information, new UntexturedCheck().Run(level).Single().Severity);
+
+        room.Room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, FaceTextures.Tile);
+        LevelFinding finding = new UntexturedCheck().Run(level).Single();
+
+        Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
+        StringAssert.Contains(finding.Message.ToString(), $"{room.Room.Drawn.Faces.Count - 1} faces of the room");
+    }
+
+    [TestMethod]
+    public void AHoleInATexturedRoomStaysAWarning_AlsoWithAnImportedGeometryInTheRoom()
+    {
+        Level level = OneRoom(out RoomBuilder room);
+        FaceTextures.Fill(level);
+        _ = room.Add(new ImportedGeometryInstance { Model = new ImportedGeometry() });
+        room.Room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, TextureArea.None);
+
+        Assert.AreEqual(LevelFindingSeverity.Warning, new UntexturedCheck().Run(level).Single().Severity);
     }
 
     [TestMethod]
@@ -62,7 +98,7 @@ public class UntexturedCheckTests
         LevelFinding finding = new UntexturedCheck().Run(level).Single();
 
         Assert.AreEqual(new VectorInt2(1, 1), finding.Sector);
-        StringAssert.Contains(finding.Message, "floor");
+        StringAssert.Contains(finding.Message.ToString(), "floor");
     }
 
     [TestMethod]
@@ -74,7 +110,8 @@ public class UntexturedCheckTests
 
         Assert.AreSame(room.Room, finding.Room);
         Assert.IsNull(finding.Sector);
-        StringAssert.Contains(finding.Message, room.Room.Drawn.Faces.Count + " faces");
+        Assert.AreEqual(0, finding.Places.Count, "Hundreds of faces are no list for anybody.");
+        StringAssert.Contains(finding.Message.ToString(), room.Room.Drawn.Faces.Count + " faces");
 
         room.Room.Properties.Hidden = true;
 
@@ -139,7 +176,7 @@ public class UntexturedCheckTests
         LevelFinding whole = new UntexturedCheck().Run(level).Single();
 
         Assert.IsNull(whole.Sector);
-        StringAssert.Contains(whole.Message, "default.png");
+        StringAssert.Contains(whole.Message.ToString(), "default.png");
 
         FaceTextures.Fill(level);
         room.Floor(new RectangleInt2(2, 2, 2, 2), 512);
@@ -149,7 +186,7 @@ public class UntexturedCheckTests
 
         Assert.AreEqual(new VectorInt2(2, 2), raised.Sector);
         Assert.AreEqual(LevelFindingSeverity.Warning, raised.Severity);
-        StringAssert.Contains(raised.Message, "4 faces of sector (2, 2) still have the white placeholder");
+        StringAssert.Contains(raised.Message.ToString(), "4 faces of sector (2, 2) still have the white placeholder");
     }
 
     [TestMethod]
@@ -189,8 +226,8 @@ public class UntexturedCheckTests
         LevelFinding finding = new UntexturedCheck().Run(level).Single();
 
         Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
-        StringAssert.Contains(finding.Message, "4 faces");
-        StringAssert.Contains(finding.Message, "First (4)");
+        StringAssert.Contains(finding.Message.ToString(), "4 faces");
+        StringAssert.Contains(finding.Message.ToString(), "First (4)");
     }
 
     private static void CheckSide(Level level, Room room, Room other, VectorInt2 sector, VectorInt2 otherSector, SectorFace face, SectorFace otherFace)
@@ -212,6 +249,19 @@ public class UntexturedCheckTests
 
         other.Sectors[otherSector.X, otherSector.Y].SetFaceTexture(otherFace, opposite);
         room.Sectors[sector.X, sector.Y].SetFaceTexture(face, before);
+    }
+
+    // The new faces can belong to one sector, whose finding names them, or to several, which are listed.
+    private static void AssertNames(LevelFinding finding, IReadOnlyList<SectorFaceIdentity> faces)
+    {
+        string message = finding.Message.ToString();
+        VectorInt2[] sectors = [.. faces.Select(static face => face.Position).Distinct()];
+
+        foreach (VectorInt2 sector in sectors)
+            StringAssert.Contains(message, $"({sector.X}, {sector.Y})");
+
+        foreach (SectorFaceIdentity face in sectors.Length == 1 ? faces : [])
+            StringAssert.Contains(message, PlaceTexts.Face(face.Face).ToString());
     }
 
     private static Level OneRoom(out RoomBuilder room)

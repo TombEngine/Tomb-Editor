@@ -20,7 +20,7 @@ public static class PlayabilityText
 {
     private const int MaxNamedDoors = 5;
 
-    private const string Limits = "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the movement setting of the level; monkey swings, ropes, "
+    private const string Limits = "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the reachability limits of the level; monkey swings, ropes, "
         + "poles, pushable blocks and other moveables are not followed.";
 
     /// <summary>Gets the text for everything that Lara does not reach because the level has no start: no Lara, or Lara in a wall.</summary>

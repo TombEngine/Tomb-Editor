@@ -95,11 +95,13 @@ public class ImportedGeometryListTests
                 var point = new Point(12.0, cell.ActualHeight / 2.0);
                 string before = viewModel.AssignedModelDisplay;
 
-                WindowMouse.Click(cell, point);
+                int time = Environment.TickCount;
+
+                WindowMouse.Click(cell, point, time: time);
                 ShownView.Pump();
                 Assert.AreEqual(before, viewModel.AssignedModelDisplay, "One click only selects.");
 
-                WindowMouse.Click(cell, point);
+                WindowMouse.Click(cell, point, time: time);
                 ShownView.Pump();
                 StringAssert.Contains(viewModel.AssignedModelDisplay, "Model 1");
                 Assert.IsFalse(cell.IsEditing);

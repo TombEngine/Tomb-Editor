@@ -47,6 +47,7 @@ internal sealed class WindowInteractiveCommands(ISettings settings, ISettingsAnn
         table.Add("ShowObjectList", "Show object list", CommandType.Windows, static (windows, _) => windows.ToggleToolWindow("ObjectList"));
         table.Add("ShowToolPalette", "Show tool palette", CommandType.Windows, static (windows, _) => windows.ToggleToolWindow("ToolPalette"));
         table.Add("ShowItemProperties", "Show item properties", CommandType.Windows, static (windows, _) => windows.ToggleToolWindow("ItemProperties"));
+        table.Add("ShowLevelProblems", "Show level problems", CommandType.Windows, static (windows, _) => windows.ToggleToolWindow("LevelProblems"));
         table.Add("ShowStatistics", "Statistics display", CommandType.Windows, static (windows, _) => windows.ChangeLayout(static layout => layout with { ShowStats = !layout.ShowStats }));
 
         for (int i = 0; i < UiStateSettings.MaxSavedLayouts; i++)

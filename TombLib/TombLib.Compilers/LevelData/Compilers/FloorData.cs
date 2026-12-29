@@ -91,6 +91,8 @@ namespace TombLib.LevelData.Compilers
 
             // The byte of a sector ends at the limit in every engine. TRX gets the rooms above it beside the level (GetSectorOverwrite).
             bool reachesEveryRoom = _level.Settings.Engine.Rooms.HasVerticalPortalsToEveryRoom;
+            SectorShapeRules shapeRules = SectorShapeRules.OfClassic(_level.Settings.Engine.Sectors);
+            var openWalls = new List<string>();
 
             // Floordata sequence dictionary is used OPTIONALLY, if agressive floordata packing is on!
             var floorDataDictionary = new Dictionary<FloordataSequence, ushort>();
@@ -182,7 +184,10 @@ namespace TombLib.LevelData.Compilers
                         }
                         else
                         { // Sector is not a complete wall
-                            var (floorShape, ceilingShape) = RoomSectorShape.Read(room, new VectorInt2(x, z), SectorShapeRules.Classic);
+                            var (floorShape, ceilingShape) = RoomSectorShape.Read(room, new VectorInt2(x, z), shapeRules);
+
+                            if (sector.IsAnyWall && !_level.Settings.Engine.Sectors.HasTriangles)
+                                openWalls.Add($"room '{room}' at {new VectorInt2(x, z)}");
 
                             // Floor
                             int floorHeight = -Clicks.FromWorld(room.Position.Y) - SectorHeightOf(floorShape, isCeiling: false);
@@ -266,6 +271,12 @@ namespace TombLib.LevelData.Compilers
                     if (_supportsTRNGPlugins)
                         _pluginFloorData.AddRange(entry.PluginList);
                 });
+            }
+
+            if (openWalls.Count > 0)
+            {
+                _progressReporter.ReportWarn($"{_level.Settings.Engine.Name} does not support diagonal walls: it has one floor and one ceiling for a whole sector, so Lara can walk into the wall. " +
+                    $"Diagonal walls in the level: {openWalls.Count}, the first in {openWalls[0]}.");
             }
 
             ReportProgress(58, "    Floordata size: " + _floorData.Count * 2 + " bytes");

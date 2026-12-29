@@ -31,9 +31,9 @@ public static class SeamCheck
 {
     /// <summary>Finds the T-junctions of every room of a level, the rooms in the order of their slots.</summary>
     /// <param name="level">The level.</param>
-    /// <returns>The findings.</returns>
-    public static IReadOnlyList<SeamFinding> Check(Level level)
-        => [.. level.Rooms.Where(static room => room is not null).SelectMany(Check)];
+    /// <returns>The findings, of which those of a room are looked for when they are asked for.</returns>
+    public static IEnumerable<SeamFinding> Check(Level level)
+        => level.Rooms.Where(static room => room is not null).SelectMany(Check);
 
     /// <summary>
     /// Finds the T-junctions whose split edge belongs to a room: inside the room, and against the corners of the rooms beyond its portals. A hidden room has none.

@@ -284,13 +284,12 @@ The numbers are the points of the seventh Windows run, unless another run is nam
 
 ### Code
 
-- **The level checks have no window.** `LevelChecks` (`TombLib.Data/LevelData/Analysis/Checks`, with the playability,
-  the routes and the seams behind it) and the values of the Player movement group, which only they read, have their
-  tests, but nothing in the program runs them. A panel that lists the findings is described in
-  [feature-proposals.md](feature-proposals.md), 3. What the compiler checks on its own is not among them. Left out on
-  purpose, since they would find what is ordinary: holes in models, objects that reach through a wall, and openings with
-  nothing behind them.
-- The Player movement group of the level settings shows the findings of `MovementProfile` in English and saves a profile
+- **The check whether a level can be finished is not in the editor.** `PlayabilityCheck` (`TombLib.Data/LevelData/Analysis/Checks`)
+  and the values of the "Reachability limits" page, which only it and the routes read, have their tests, but the panel of the level
+  problems leaves the check out: it does not follow monkey swings, ropes, poles, pushable blocks and flip maps, so it would call
+  good levels impossible. The other checks leave out on purpose what is ordinary: holes in models, objects that reach through
+  a wall, and openings with nothing behind them. What the compiler checks on its own is not among them.
+- The "Reachability limits" page of the level settings shows the findings of `MovementProfile` in English and saves a profile
   that has some.
 - **An undo step of geometry holds the whole room** (`GeometryUndoInstance`) and puts all of it back. With one user that is right,
   since steps are undone in order. Undoing the step of one author while later steps of another stay would take back their work
@@ -509,7 +508,7 @@ game or a real agent.
 - The toolbar, the menus and the keys of each command family, a sample per family. The order in the keyboard layout
   window.
 - The exit: Cancel at the question to save, and Close window of the taskbar.
-- Portal, Texture sounds and Bump maps windows, with one undo each. Level Settings > Gameplay: the rows, the warning,
+- Portal, Texture sounds and Bump maps windows, with one undo each. Level Settings > Reachability limits: the rows, the warning,
   undo, save and open again. Room options, Resize room, Search and replace objects, Remap texture, the TRNG flags of a
   static mesh, item properties.
 - Selection and halves: the lists in [diagonal-halves.md](diagonal-halves.md) (section 11) and under "Editing the

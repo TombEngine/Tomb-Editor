@@ -161,6 +161,14 @@ Behaviors to keep: the flyby timeline is a dockable panel (it was a fixed contro
 floats over the 3D view (WinForms could also dock it, which nobody used by default); the item properties are a tab next to the textures, as
 in WinForms; hiding and showing a panel from the Window menu restores a usable size.
 
+The panel of the level problems is a tab beside the content browser and the palette. "Check level" runs the registered level checks
+(`ILevelCheck`) once, in a progress window that also keeps the user from changing the level meanwhile, since the checks read it on
+another thread. The list stays until the next check or another level (`ILevelProblemList`, one per level session); after a change
+of the level it says that it is older. While all checks are shown, each lists only its first rows, because the seams can be hundreds.
+A problem at several places of its room (`LevelFinding.Places`) is one row that expands to a row for each place; the numbers count the
+problems. The panel orders the rows itself, since the grid would tear the places from their problem.
+A check that fails is a warning in the list and takes nothing from the others.
+
 The rows selected in the object list are the selection of the editor (`ISelectionService.SelectObjects`): several rows are the same group
 that Ctrl+click makes in the 3D view, so every command acts on all of them, and a group picked in the 3D view selects its rows. Ghost blocks
 cannot be in a group; they are selected beside it (`ISelectionService.Objects`), and the delete takes them while a move or a copy leaves
