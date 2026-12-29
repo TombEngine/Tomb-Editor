@@ -169,9 +169,16 @@ internal sealed partial class PlayPlan
         {
             for (int z = -farthest; z <= farthest; z++)
             {
-                foreach (RoomCell place in _placesAt[column.WorldSector + new VectorInt2(x, z)])
+                var offset = new VectorInt2(x, z);
+                float gap = offset is { X: 0, Y: 0 } ? 0.0f : JumpReach.GapOf(offset);
+
+                foreach (RoomCell place in _placesAt[column.WorldSector + offset])
                 {
                     if (!_reached.ContainsKey(place) || place.IsWater || place.FloorAt(0.5f, 0.5f) is var height && height < floor)
+                        continue;
+
+                    // Only a floor that is lower lets her fly farther. Behind a longer gap she is below its edge.
+                    if (gap > _rules.Jumps.Reach(Math.Max(floor - height, -_rules.Profile.SafeDropHeight)))
                         continue;
 
                     if (Look(place, new VectorInt2(-x, -z), height + FlightHeight) is { } arrival && Space.Settle(arrival) == column)

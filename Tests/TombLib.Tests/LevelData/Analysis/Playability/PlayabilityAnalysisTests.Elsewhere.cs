@@ -106,6 +106,25 @@ public partial class PlayabilityAnalysisTests
     }
 
     [TestMethod]
+    [DataRow(3, 0, true)]
+    [DataRow(4, 0, false, DisplayName = "She hits the wall of the pit below the trigger")]
+    [DataRow(4, 10, true, DisplayName = "The floor behind the pit is much lower")]
+    public void ATriggerBehindAPitCountsAsJumpedOverOnlyAsFarAsSheJumps(int width, int clicksLower, bool isLeftOut)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder hall = builder.AddRoom("Hall", 14, 5);
+        var level = Doorway.Around(builder, hall);
+        level.Place("LARA", hall, 2, 2);
+
+        // Behind the pit is deadly ground too, so she gets over the trigger only in the air.
+        hall.Floor(new RectangleInt2(4, 1, 12, 3), -clicksLower * Level.FullClickHeight);
+        hall.Flags(new RectangleInt2(4, 1, 12, 3), SectorFlags.DeathFire);
+        FlipTrigger(level, 4 + width, 2, TriggerType.Trigger, TriggerTargetType.Secret, 1, AllBits);
+
+        AssertLeftOut(level, isLeftOut ? "in the room 'Hall' that she does not have to stand on" : string.Empty);
+    }
+
+    [TestMethod]
     [DataRow(SectorFlags.Beetle, true)]
     [DataRow(SectorFlags.None, false)]
     public void TheBeetleMaySetOffATriggerOnItsWay(SectorFlags flags, bool isLeftOut)
