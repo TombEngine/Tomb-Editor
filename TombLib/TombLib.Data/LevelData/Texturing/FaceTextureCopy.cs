@@ -209,7 +209,7 @@ public static class FaceTextureCopy
         if (inside is not null || !isTargetWhole)
             return inside;
 
-        return AreInPicture(corners, copied.Texture) ? corners : GetSectorCorners(GetRectangle(copied.Texture), null);
+        return AreInPicture(corners, copied.Texture) ? corners : GetRectangle(copied.Texture, corners);
     }
 
     // Continues the texture of a triangle at the corner of the sector that it does not have.
@@ -255,16 +255,15 @@ public static class FaceTextureCopy
     private static bool AreInside(Vector2[] points, Rectangle2 rectangle)
         => points.All(point => Vector2.Distance(point, Vector2.Clamp(point, rectangle.Start, rectangle.End)) <= RoundingMargin);
 
-    // Gets all of the rectangle that a triangle shows a part of.
-    private static TextureArea GetRectangle(TextureArea triangle)
+    // Gets all of the rectangle that a triangle shows a part of, turned and mirrored as the continued picture is: each corner of the picture gets a corner of the rectangle near to it.
+    private static Vector2[] GetRectangle(in TextureArea triangle, Vector2[] picture)
     {
         Rectangle2 rectangle = triangle.GetRect(true);
-        triangle.TexCoord0 = new Vector2(rectangle.X0, rectangle.Y1);
-        triangle.TexCoord1 = rectangle.Start;
-        triangle.TexCoord2 = new Vector2(rectangle.X1, rectangle.Y0);
-        triangle.TexCoord3 = rectangle.End;
+        Vector2[] corners = [new(rectangle.X0, rectangle.Y1), rectangle.Start, new(rectangle.X1, rectangle.Y0), rectangle.End];
 
-        return triangle;
+        return Enumerable.Range(0, 2 * CornerCount)
+            .Select(turn => Enumerable.Range(0, CornerCount).Select(i => corners[(turn + (turn < CornerCount ? i : CornerCount - i)) % CornerCount]).ToArray())
+            .MinBy(turned => turned.Zip(picture).Sum(static pair => Vector2.DistanceSquared(pair.First, pair.Second)))!;
     }
 
     // Two triangles that are parts of one texture look like one quad with it.
@@ -314,7 +313,7 @@ public static class FaceTextureCopy
             if (wall is not null)
                 points = GetPoints(wall);
             else if (!AreInPicture(points, texture))
-                points = GetPoints(GetRectangle(texture).TexCoords);
+                points = GetPoints(GetRectangle(texture, GetWallCorners(texture, triangle)));
         }
 
         for (int i = 0; i < CornerCount; i++)

@@ -413,6 +413,62 @@ public sealed class FaceTextureCopyTests
         CollectionAssert.AreEqual(new Vector2[] { new(leftBottomX, leftBottomY), new(leftTopX, leftTopY), new(rightTopX, rightTopY) }, shown.TexCoords[..3], string.Join(' ', shown.TexCoords));
     }
 
+    // One corner of the tile is a pixel off, so the continued picture ends a pixel beyond the page. The square gets the whole tile then, turned and mirrored as the triangle shows it.
+    [TestMethod]
+    [DataRow(SectorFace.Floor)]
+    [DataRow(SectorFace.Ceiling)]
+    [DataRow(SectorFace.Wall_PositiveX_QA)]
+    [DataRow(SectorFace.Wall_PositiveX_WS)]
+    public void ASlantedTileAtTheEndOfThePage_KeepsItsTurnOnASquare(SectorFace face)
+    {
+        bool isWall = face.IsWall();
+        int wholeTiles = 0;
+
+        foreach (Action<RoomBuilder> shapeSource in isWall
+            ? [room => ShapeWall(room, face, (2, 0)), room => ShapeWall(room, face, (0, 2))]
+            : GetShapes(face.IsFloor()).Skip(1))
+        {
+            (Room source, Room target) = CreateRooms(shapeSource, room =>
+            {
+                if (isWall)
+                    ShapeWall(room, face, (2, 2));
+            });
+
+            foreach (Vector2 start in (Vector2[])[new(0, 96), new(192, 96), new(96, 0), new(96, 192), new(96, 96)])
+            {
+                Vector2 end = start + new Vector2(64);
+
+                foreach (TextureArea tile in GetTurns(new TextureArea { Texture = s_sized, TexCoord0 = new Vector2(start.X, end.Y), TexCoord1 = start, TexCoord2 = new Vector2(end.X, start.Y), TexCoord3 = end }))
+                {
+                    Vector2 pixel = Vector2.Normalize(tile.TexCoord1 - tile.TexCoord0);
+
+                    for (int corner = 0; corner < 4; corner++)
+                    {
+                        TextureArea slanted = tile;
+                        slanted.SetTexCoord(corner, tile.GetTexCoord(corner) + (corner is 0 or 3 ? pixel : -pixel));
+
+                        if (isWall)
+                            Set(source, face, FitTo(source, face, slanted));
+                        else
+                            LayPicture(source, face.IsFloor(), slanted);
+
+                        CopyAll(source, target);
+                        TextureArea shown = target.Sectors[3, 3].GetFaceTexture(face);
+                        TextureArea expected = FitTo(target, face, tile);
+
+                        for (int i = 0; i < 4; i++)
+                            Assert.IsTrue(Vector2.Distance(expected.GetTexCoord(i), shown.GetTexCoord(i)) < 1.5f, $"{string.Join(' ', slanted.TexCoords)}: {string.Join(' ', expected.TexCoords)} and {string.Join(' ', shown.TexCoords)}");
+
+                        if (shown == expected)
+                            wholeTiles++;
+                    }
+                }
+            }
+        }
+
+        Assert.IsTrue(wholeTiles > 0, "No picture ended beyond the page.");
+    }
+
     // The rounding of the coordinates grows on a thin, steep triangle far down on a tall page.
     [TestMethod]
     public void ASteepTriangleOnATallPage_ShowsWhatAFillShows()
