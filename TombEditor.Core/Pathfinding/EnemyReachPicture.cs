@@ -44,7 +44,7 @@ public sealed record EnemyReachPicture
     /// <summary>Gets which of the boxes the enemy gets to.</summary>
     internal EnemyReachArea? Area { get; init; }
 
-    /// <summary>Tells whether the enemy can get to sectors of a room.</summary>
+    /// <summary>Tells whether the enemy can get to sectors of a room. A doorway in the border of the room counts as the sector behind it.</summary>
     /// <param name="room">The room.</param>
     /// <param name="sectors">The sectors.</param>
     /// <returns>How many of them it can get to; all numbers are zero while no floor is shown.</returns>
@@ -58,7 +58,8 @@ public sealed record EnemyReachPicture
 
         foreach (VectorInt2 sector in sectors.Distinct())
         {
-            int box = Preview.BoxAt(shown, sector.X, sector.Y);
+            SectorPlace place = new SectorPlace(shown, sector).BehindWallPortal(IsFlipped);
+            int box = Preview.BoxAt(place.Room, place.Sector.X, place.Sector.Y);
             bool exists = box != PathfindingData.NoBox && Preview.Exists(box, IsFlipped);
             EnemyBoxAccess access = exists ? Area.Boxes[box] : EnemyBoxAccess.None;
 

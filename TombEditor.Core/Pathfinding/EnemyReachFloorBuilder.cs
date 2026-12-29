@@ -24,6 +24,7 @@ internal sealed class EnemyReachFloorBuilder
     private readonly PathfindingPreview _preview;
     private readonly EnemyReachArea _area;
     private readonly bool _flipped;
+    private readonly SectorPlace _start;
 
     private readonly List<EnemyReachRoom> _rooms = [];
     private readonly List<Vector3> _vertices = [];
@@ -36,6 +37,9 @@ internal sealed class EnemyReachFloorBuilder
         _preview = preview;
         _area = area;
         _flipped = flipped;
+
+        // An enemy in the air over an opening is shown on the floor below it.
+        _start = new SectorPlace(area.From.Room, new VectorInt2(area.From.X, area.From.Z)).AtBottom(flipped);
     }
 
     /// <summary>Makes the floor. It reads the rooms of the level, so it runs on the thread that changes them.</summary>
@@ -95,29 +99,26 @@ internal sealed class EnemyReachFloorBuilder
         return range;
     }
 
-    // Adds the floor of a sector. A sector that is open to the room below has none: the enemy stands on the floor down there, which is shown in that room.
+    // Adds the floor of a sector. A sector that is open to the room below, in one half at least, has none: its box is the one of the floor down there, which is shown in that room.
     private bool AddSector(Room room, VectorInt2 sector, bool hasBoxFlag)
     {
-        SectorSurface surface = room.GetSector(sector).GetCollisionSurface(floor: true);
-        RoomConnectionType opening = OpeningOf(room, sector);
+        var place = new SectorPlace(room, sector);
 
-        if (opening == RoomConnectionType.FullPortal)
+        if (place.IsOpenBelow)
             return false;
 
+        SectorSurface surface = room.GetSector(sector).GetCollisionSurface(floor: true);
         Vector3 offset = room.WorldPos + new Vector3(sector.X, 0.0f, sector.Y) * Level.SectorSizeUnit;
-        bool alongXEqualsZ = IsCutAlongXEqualsZ(surface, opening);
 
         // The sector of the enemy has a line on all sides, so it is found when something else is selected.
-        bool isStart = _area.From.Room == room && _area.From.X == sector.X && _area.From.Z == sector.Y;
-        OutlinedSides sides = isStart ? OutlinedSides.All : SidesWithoutReach(room, sector);
+        OutlinedSides sides = place == _start ? OutlinedSides.All : SidesWithoutReach(room, sector);
 
+        // Each triangle has one corner beside the diagonal.
+        bool alongXEqualsZ = surface.SplitDirectionIsXEqualsZWithDiagonalSplit;
         ReadOnlySpan<SectorEdge> corners = alongXEqualsZ ? [SectorEdge.XnZp, SectorEdge.XpZn] : [SectorEdge.XnZn, SectorEdge.XpZp];
 
         foreach (SectorEdge corner in corners)
-        {
-            if (!IsOpen(opening, corner))
-                AddTriangle(TriangleAt(surface, corner, alongXEqualsZ), offset, hasBoxFlag, sides);
-        }
+            AddTriangle(TriangleAt(surface, corner, alongXEqualsZ), offset, hasBoxFlag, sides);
 
         return true;
     }
@@ -180,45 +181,12 @@ internal sealed class EnemyReachFloorBuilder
         return sides;
     }
 
-    // A sector in the border of the room with an open portal is the one behind the portal.
     private bool IsReached(Room room, VectorInt2 sector)
     {
-        if (room.GetSector(sector).WallPortal is { IsTraversable: true } portal)
-        {
-            Room behind = PathfindingPreview.RoomIn(portal.AdjoiningRoom, _flipped);
+        SectorPlace place = new SectorPlace(room, sector).BehindWallPortal(_flipped);
+        int box = _preview.BoxAt(place.Room, place.Sector.X, place.Sector.Y);
 
-            sector += room.SectorPos - behind.SectorPos;
-            room = behind;
-        }
-
-        int box = _preview.BoxAt(room, sector.X, sector.Y);
         return box != PathfindingData.NoBox && _area.Boxes[box] != EnemyBoxAccess.None;
-    }
-
-    private static RoomConnectionType OpeningOf(Room room, VectorInt2 sector)
-        => room.GetSector(sector).FloorPortal is null ? RoomConnectionType.NoPortal : PortalConnections.OfFloor(room, sector, includeGhostBlock: true).TraversableType;
-
-    // A flat floor that is open in one triangle is cut along the edge of the opening.
-    private static bool IsCutAlongXEqualsZ(SectorSurface surface, RoomConnectionType opening)
-    {
-        return opening switch
-        {
-            RoomConnectionType.TriangularPortalXnZp or RoomConnectionType.TriangularPortalXpZn => true,
-            RoomConnectionType.TriangularPortalXnZn or RoomConnectionType.TriangularPortalXpZp => false,
-            _ => surface.SplitDirectionIsXEqualsZWithDiagonalSplit
-        };
-    }
-
-    private static bool IsOpen(RoomConnectionType opening, SectorEdge corner)
-    {
-        return opening switch
-        {
-            RoomConnectionType.TriangularPortalXnZn => corner == SectorEdge.XnZn,
-            RoomConnectionType.TriangularPortalXpZn => corner == SectorEdge.XpZn,
-            RoomConnectionType.TriangularPortalXnZp => corner == SectorEdge.XnZp,
-            RoomConnectionType.TriangularPortalXpZp => corner == SectorEdge.XpZp,
-            _ => false
-        };
     }
 
     // The triangle of a floor that has a corner alone, with the two corners on the diagonal.

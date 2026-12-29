@@ -123,6 +123,47 @@ public sealed class EnemyReachFloorTests
             && vertex.Z is > 1.1f * Level.SectorSizeUnit and < 4.9f * Level.SectorSizeUnit));
     }
 
+    // The box of a sector that is half open is the one of the floor below, so the solid half says nothing about an enemy up there.
+    [TestMethod]
+    public void TheSolidHalfOverAPitIsNotShownForAnEnemyInThePit()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder below = builder.AddRoom("Below", 6, 6, ceiling: 8 * Click);
+        RoomBuilder above = builder.AddRoom("Above", 6, 6, new VectorInt3(0, 8 * Click, 0));
+        above.FloorCorners(2, 2, 0, 0, Click, 0);
+        above.Portal(new RectangleInt2(2, 2, 2, 2), PortalDirection.Floor, below.Room);
+        builder.Build();
+
+        RoomConnectionType opening = PortalConnections.OfFloor(above.Room, new VectorInt2(2, 2), includeGhostBlock: true).TraversableType;
+        Assert.IsFalse(opening is RoomConnectionType.NoPortal or RoomConnectionType.FullPortal, opening.ToString());
+
+        EnemyReachFloor floor = Build(below.Room, 1, 1);
+        Assert.AreSame(below.Room, floor.Rooms.Single().Room);
+        Assert.AreEqual(16, floor.SectorCount);
+    }
+
+    // A tall room is often two rooms, and a bat or a fish hangs in the upper one.
+    [TestMethod]
+    [DataRow(false, DisplayName = "One room above")]
+    [DataRow(true, DisplayName = "Two rooms above")]
+    public void AnEnemyOverAnOpeningHasItsLineOnTheFloorBelow(bool isHigher)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder below = builder.AddRoom("Below", 8, 8, ceiling: 8 * Click);
+        RoomBuilder above = builder.AddRoom("Above", 8, 8, new VectorInt3(0, 8 * Click, 0), ceiling: 8 * Click);
+        RoomBuilder top = builder.AddRoom("Top", 8, 8, new VectorInt3(0, 16 * Click, 0));
+        above.Portal(new RectangleInt2(1, 1, 6, 6), PortalDirection.Floor, below.Room);
+        top.Portal(new RectangleInt2(1, 1, 6, 6), PortalDirection.Floor, above.Room);
+        builder.Build();
+
+        EnemyLimits flyer = new() { Habitat = EnemyHabitat.Air, Zone = EnemyZone.Flyer, SearchesEveryBox = true, StepUp = 100 * Click, Drop = 100 * Click };
+        EnemyReachFloor expected = Build(below.Room, 3, 3, flyer);
+        EnemyReachFloor floor = Build(isHigher ? top.Room : above.Room, 3, 3, flyer);
+
+        Assert.IsTrue(expected.Rooms.Single().Outline.Count > Build(below.Room, 1, 1, flyer).Rooms.Single().Outline.Count, "The enemy has a line of its own.");
+        CollectionAssert.AreEqual(expected.Vertices.ToArray(), floor.Vertices.ToArray());
+    }
+
     [TestMethod]
     public void TheAreaGoesOnThroughAWallPortalWithoutALine()
     {
@@ -231,10 +272,10 @@ public sealed class EnemyReachFloorTests
         return builder;
     }
 
-    private static EnemyReachFloor Build(Room room, int x, int z)
+    private static EnemyReachFloor Build(Room room, int x, int z, EnemyLimits? limits = null)
     {
         PathfindingPreview preview = PathfindingPreview.Build(room.Level);
-        EnemyReachArea area = EnemyReach.FindAll(preview, s_walker, flipped: false, new EnemyPlace(room, x, z));
+        EnemyReachArea area = EnemyReach.FindAll(preview, limits ?? s_walker, flipped: false, new EnemyPlace(room, x, z));
 
         return EnemyReachFloorBuilder.Build(preview, area, flipped: false);
     }
