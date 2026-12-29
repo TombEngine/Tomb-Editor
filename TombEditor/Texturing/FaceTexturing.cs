@@ -128,7 +128,7 @@ public sealed class FaceTexturing(
 
     private bool ShouldAutoSwitchToSkybox(Room room, TextureArea texture)
         => settings.Get(InterfaceSettings.AutoSwitchRoomToOutsideOnAppliedInvisibleTexture) &&
-            !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
+            room.Level.Settings.Engine.Rooms.HasSkyAndOutside && !room.Properties.FlagHorizon && texture.Texture == TextureInvisible.Instance; // Clearing a texture (null) does not make a skybox.
 
     private void SwitchToSkybox(Room room)
     {

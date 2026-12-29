@@ -99,6 +99,14 @@ public partial class ShellWindow : Window
 		studios.Follow((_, studio) => studio.EditorMenuOpening += (_, e) => menu.AddToOpening(e.Menu, ScriptMenus.Editor, id => new HostCommand(host, id)));
 	}
 
+	/// <summary>
+	/// Shows the items of the extensions in the status bar of the window. The bar of the studio of a project has none.
+	/// </summary>
+	/// <param name="statusBar">Brings the items to the bar.</param>
+	/// <param name="host">Runs the commands of the items.</param>
+	internal void ShowExtensionStatusItems(ExtensionStatusBar statusBar, CommandHost host)
+		=> statusBar.Attach(StatusBarRegion.Bar, StatusBarRegion.ExtensionItems, id => new HostCommand(host, id));
+
 	private static async Task NotifyActivatedAsync(ShellViewModel shell)
 	{
 		try

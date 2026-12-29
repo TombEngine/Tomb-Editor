@@ -1,0 +1,38 @@
+<StatusBarItem
+    x:Class="TombLib.Workbench.Wpf.Extensions.ExtensionStatusItemsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:bars="clr-namespace:TombLib.Workbench.Wpf.StatusBars"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    Padding="0"
+    VerticalContentAlignment="Stretch"
+    bars:StatusBarPanel.Place="Items"
+    Focusable="False"
+    Visibility="Collapsed">
+
+    <!--  The button stands for the items that have no room, and its menu shows them. The code adds the items after it.  -->
+    <bars:OverflowRow x:Name="Row">
+        <Button
+            x:Name="MoreButton"
+            Padding="6,0"
+            VerticalContentAlignment="Center"
+            BorderThickness="0"
+            Click="HandleMoreClick"
+            Style="{StaticResource StatusBarButton}"
+            Visibility="Hidden">
+            <spaced:SpacedStackPanel Orientation="Horizontal">
+                <Image
+                    x:Name="MoreIcon"
+                    Width="12"
+                    Height="12"
+                    Margin="0,-1,4,-1"
+                    VerticalAlignment="Center"
+                    Visibility="Collapsed" />
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="{StaticResource Metric_DefaultFontSize}"
+                    Text="..." />
+            </spaced:SpacedStackPanel>
+        </Button>
+    </bars:OverflowRow>
+</StatusBarItem>

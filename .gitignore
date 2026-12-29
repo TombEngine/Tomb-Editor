@@ -18,7 +18,6 @@ packages/
 .zed/
 .cursor/
 .claude/
-.codebase-memory/
 .fleet/
 .windsurf/
 

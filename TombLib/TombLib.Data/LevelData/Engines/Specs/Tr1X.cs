@@ -23,7 +23,7 @@ internal static class Tr1X
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             FlipsAllRooms = static settings => !settings.TrxUseAlternateGroups,
             MaxFlipGroupInRoomPanel = 14,
-            HasSkyAndOutsideInRoomPanel = true,
+            HasSkyAndOutside = true,
             HasCold = true,
             HasDamage = true,
             HasVerticalPortalsToEveryRoom = true,

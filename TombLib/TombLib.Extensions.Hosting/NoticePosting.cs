@@ -14,10 +14,11 @@ public static class NoticePosting
     /// </summary>
     /// <param name="dispatcher">The dispatcher of the UI thread.</param>
     /// <param name="tell">Tells the extensions.</param>
-    public static void PostNotice(this IUiDispatcher dispatcher, Action tell)
+    /// <param name="priority">When the call comes in turn.</param>
+    public static void PostNotice(this IUiDispatcher dispatcher, Action tell, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
     {
         // The dispatcher hands the async flow of the caller on with a post, and the steps of the history follow it.
         using (ExecutionContext.SuppressFlow())
-            dispatcher.Post(tell);
+            dispatcher.Post(tell, priority);
     }
 }

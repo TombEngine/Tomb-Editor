@@ -22,9 +22,9 @@ public partial class StatusBarView : UserControl
         DataContext = viewModel;
     }
 
-    /// <summary>Starts to show the hints about selected diagonal steps that the engine of the level cannot hold.</summary>
+    /// <summary>Starts to show the hints about selected diagonal steps that the engine of the level cannot hold, and the autosave status.</summary>
     /// <param name="localizationService">The texts of the program.</param>
-    public void ShowStepHints(ILocalizationService localizationService) => _viewModel?.ShowStepHints(localizationService);
+    public void Translate(ILocalizationService localizationService) => _viewModel?.Translate(localizationService);
 
     public void Cleanup() => _viewModel?.Cleanup();
 }
