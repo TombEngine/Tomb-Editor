@@ -30,6 +30,10 @@ internal sealed class Perch(RoomCell cell, float x, float z, float bottom, float
 
     public bool IsReached { get; set; }
 
+    /// <summary>Tells whether another one, in the level with other flip maps, is the same rope or pole at a height that both have.</summary>
+    public bool Meets(Perch other)
+        => other.X == X && other.Z == Z && other.Bottom <= Top && other.Top >= Bottom;
+
     /// <summary>Gets the distance to another one, in sectors.</summary>
     public float DistanceTo(Perch other)
         => MathF.Sqrt(Square(other.X - X) + Square(other.Z - Z));
@@ -87,6 +91,10 @@ internal sealed class Perch(RoomCell cell, float x, float z, float bottom, float
 /// <param name="To">The place at the other end.</param>
 internal sealed record TightRope(RoomCell From, RoomCell To)
 {
+    /// <summary>Tells whether another one, in the level with other flip maps, goes between the same two sectors.</summary>
+    public bool IsAlong(TightRope other)
+        => (From.WorldSector, To.WorldSector) == (other.From.WorldSector, other.To.WorldSector) || (From.WorldSector, To.WorldSector) == (other.To.WorldSector, other.From.WorldSector);
+
     /// <summary>
     /// Pairs the objects of the tight ropes of a level: those that lie in one line along the way they face, at the same height. She gets on at the one and off at the other, which faces the same way or back
     /// (<c>lara_as_tightrope_walk</c> and <c>TightropeCollision</c> of TombEngine).

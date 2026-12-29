@@ -114,12 +114,13 @@ public sealed class PlayabilityAnalysis
     /// <param name="level">The level.</param>
     /// <param name="doubts">What the check cannot judge, or <see langword="null"/> for the first run.</param>
     /// <param name="memory">The steps that the first run found, which the second one uses.</param>
+    /// <param name="maxPlaces">The number of places the run reaches at most.</param>
     /// <param name="cancellation">Stops the run.</param>
     /// <exception cref="OperationCanceledException">The run was cancelled with <paramref name="cancellation"/>.</exception>
     /// <returns>The report.</returns>
-    internal static PlayabilityReport Run(Level level, LevelDoubts? doubts, ref StepMemory? memory, CancellationToken cancellation)
+    internal static PlayabilityReport Run(Level level, LevelDoubts? doubts, ref StepMemory? memory, int maxPlaces, CancellationToken cancellation)
     {
-        var analysis = new PlayabilityAnalysis(level, PlayabilityAssumptions.None, DefaultMaxPlaces, doubts, memory, isShared: true, cancellation);
+        var analysis = new PlayabilityAnalysis(level, PlayabilityAssumptions.None, maxPlaces, doubts, memory, isShared: true, cancellation);
         PlayabilityReport report = analysis.Play();
         memory = analysis._memory;
 
@@ -166,6 +167,7 @@ public sealed class PlayabilityAnalysis
     // The level with a set of flip maps on: its bridges and trapdoors lie in the space, and its doors stand in their doorways.
     private PlayPlan AddPlan(IReadOnlySet<int> flipMapsOn)
     {
+        _cancellation.ThrowIfCancellationRequested();
         var space = new LevelSpace(_level, flipMapsOn);
 
         // The objects of a base room stay when it turns.
@@ -198,7 +200,7 @@ public sealed class PlayabilityAnalysis
         return plan;
     }
 
-    // Turns the flip maps whose triggers Lara set off by a step: she goes on in the next one from the sector of the trigger, in the level with the other versions of the rooms. Answers whether that led anywhere new.
+    // Turns the flip maps whose triggers Lara set off by a step: she goes on from where she was at the trigger, in the level with the other versions of the rooms. Answers whether that led anywhere new.
     private bool Flip(int step)
     {
         bool led = false;
@@ -210,6 +212,8 @@ public sealed class PlayabilityAnalysis
 
             foreach (Spot spot in _spots.Where(static spot => spot.Type != TriggerType.Dummy && spot.Actions.Any(static action => action.NamesFlipMap())))
             {
+                _cancellation.ThrowIfCancellationRequested();
+
                 if (!DeviceWorks(spot))
                     continue;
 
@@ -218,7 +222,7 @@ public sealed class PlayabilityAnalysis
                     foreach (TriggerInstance action in spot.Actions)
                     {
                         if (_flips.After(action, spot.Setup, plan.Flips) is { } flips && PlanWith(flips) is { } target)
-                            led |= plan.StoodOver(place).Aggregate(false, (any, from) => target.Arrive(from, step + 1) || any);
+                            led |= GoOn(plan, target, spot.Type, place, step);
                     }
                 }
             }
@@ -226,6 +230,23 @@ public sealed class PlayabilityAnalysis
         while (_flips.BitsSet != bitsBefore);
 
         return led | (_doubts is { TurnsFlipMaps: true } && FlipAnywhere(step));
+    }
+
+    // Lets Lara go on in another plan from a trigger that she set off, from the floor and from what she hung on over it. Answers whether that led anywhere new.
+    private static bool GoOn(PlayPlan plan, PlayPlan target, TriggerType type, RoomCell place, int step)
+    {
+        bool led = false;
+
+        if (Stands(plan, type, place, step))
+        {
+            foreach (RoomCell from in plan.StoodOver(place))
+                led |= target.Arrive(from, step + 1);
+        }
+
+        if (Hangs(plan, type, place, step))
+            led |= target.ArriveHanging(plan, place, step + 1);
+
+        return led;
     }
 
     // Turns every flip map wherever Lara is, for what turns them without a trigger.
@@ -240,8 +261,14 @@ public sealed class PlayabilityAnalysis
                 if ((_flips.With(plan.Flips, group, isOn: true) ?? _flips.With(plan.Flips, group, isOn: false)) is not { } flips || PlanWith(flips) is not { } target)
                     continue;
 
-                foreach (RoomCell place in plan.Reached.Keys)
+                _cancellation.ThrowIfCancellationRequested();
+
+                // Those of the steps before went on already.
+                foreach (RoomCell place in plan.Reached.Where(at => at.Value == step).Select(static at => at.Key))
                     led |= target.Arrive(place, step + 1);
+
+                foreach (RoomCell column in plan.Passed.Where(at => at.Value == step).Select(static at => at.Key))
+                    led |= target.ArriveHanging(plan, column, step + 1);
             }
         }
 
@@ -317,12 +344,14 @@ public sealed class PlayabilityAnalysis
 
     // Whether Lara was where the trigger of a sector needs her. A pad wants her on the floor, and the triggers of a swing and a tight rope want her there (M_TestSectorTrigger of TRX); any other one takes her
     // hanging over the sector too.
-    private static bool SetsOff(PlayPlan plan, TriggerType type, RoomCell place, int step) => type switch
-    {
-        TriggerType.Monkey or TriggerType.TightRope => plan.IsPassed(place, step),
-        TriggerType.Pad or TriggerType.Antipad => plan.IsOver(place, step),
-        _ => plan.IsOver(place, step) || plan.IsPassed(place, step)
-    };
+    private static bool SetsOff(PlayPlan plan, TriggerType type, RoomCell place, int step)
+        => Stands(plan, type, place, step) || Hangs(plan, type, place, step);
+
+    private static bool Stands(PlayPlan plan, TriggerType type, RoomCell place, int step)
+        => type is not (TriggerType.Monkey or TriggerType.TightRope) && plan.IsOver(place, step);
+
+    private static bool Hangs(PlayPlan plan, TriggerType type, RoomCell place, int step)
+        => type is not (TriggerType.Pad or TriggerType.Antipad) && plan.IsPassed(place, step);
 
     private static bool SetsOff(Spot spot, int step = int.MaxValue)
         => spot.Places.Any(at => SetsOff(at.Plan, spot.Type, at.Place, step));
@@ -569,7 +598,7 @@ public sealed class PlayabilityAnalysis
     private PlayabilityReport Report(MoveableInstance? lara, RoomCell? start, int step)
     {
         List<ItemReach> items = [.. _items.Values.Select(static item => item.ToReach())];
-        _reached = _plans.Count == 1 ? Start.Reached : _plans.SelectMany(static plan => plan.Reached).GroupBy(static at => at.Key).ToDictionary(static at => at.Key, static at => at.Min(static step => step.Value));
+        _reached = _plans.Count == 1 ? Start.Reached : ReachedInAny();
         List<LockReach> locks = [.. LocksOf(items)];
 
         return new PlayabilityReport(
@@ -588,8 +617,23 @@ public sealed class PlayabilityAnalysis
             start is null ? 0 : step,
             IsExhausted)
         {
-            LeftFlipMapsOut = _leftFlipMapsOut
+            LeftFlipMapsOut = _leftFlipMapsOut,
+            HurtingFalls = [.. _plans.SelectMany(static plan => plan.HurtingFalls).Distinct()]
         };
+    }
+
+    // The places that Lara reaches with any flip maps on, each with its first step.
+    private Dictionary<RoomCell, int> ReachedInAny()
+    {
+        var first = new Dictionary<RoomCell, int>(Start.Reached);
+
+        foreach ((RoomCell place, int step) in _plans.Skip(1).SelectMany(static plan => plan.Reached))
+        {
+            if (!first.TryGetValue(place, out int at) || step < at)
+                first[place] = step;
+        }
+
+        return first;
     }
 
     private IEnumerable<RoomReach> RoomsOf(RoomCell? start)

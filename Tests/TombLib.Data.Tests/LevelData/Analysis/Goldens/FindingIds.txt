@@ -90,7 +90,7 @@ Playability.Description
 Playability.DoorAssumed + Playability.DoorsAssumed
 Playability.DoorCodeBits
 Playability.DoorDeviceMissing
-Playability.DoorItemMissing
+Playability.DoorItemMissing + Playability.DoorItemNotPlaced
 Playability.DoorItemNotReached
 Playability.DoorNoTrigger + Playability.DoorNoTriggerOrScript + Playability.DoorOnlyNamed
 Playability.DoorScripted + Playability.DoorsScripted
@@ -112,6 +112,7 @@ Playability.HoleItemNotReached
 Playability.HoleNoTrigger + Playability.HoleNoTriggerOrScript
 Playability.HoleNotJudged
 Playability.HoleTriggerNotReached
+Playability.HurtingFall
 Playability.ImportedGeometry
 Playability.InRoom
 Playability.ItemCannotBeReached
@@ -145,8 +146,10 @@ Playability.OpenWay
 Playability.OtherTrigger
 Playability.Place
 Playability.PlaceItem
+Playability.PlaceItemOrBring
 Playability.PlaceLara
 Playability.PlaceMore
+Playability.PlaceMoreOrBring
 Playability.PlainTrigger
 Playability.RoomNotJoined
 Playability.RoomNotReached
@@ -157,7 +160,7 @@ Playability.ShowItem
 Playability.Stopped
 Playability.StoppedAfter
 Playability.TightropeTrigger
-Playability.TooFewItems
+Playability.TooFewItems + Playability.TooFewItemsPlaced
 Playability.TriggerAt
 Playability.TriggerAtSectors
 Playability.TriggerOf

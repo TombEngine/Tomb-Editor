@@ -21,7 +21,7 @@ namespace TombLib.Tests.LevelData.Analysis.Playability;
 /// door on West (6, 2) turned 270 degrees shuts the doorway (the portal sector West (7, 2) and, beyond it, East (0, 2)). Lara starts on West (2, 2).
 /// </remarks>
 [TestClass]
-public class PlayabilityAnalysisTests
+public partial class PlayabilityAnalysisTests
 {
     private const byte AllBits = 0x1F;
 
@@ -293,7 +293,7 @@ public class PlayabilityAnalysisTests
 
         ItemShortage shortage = report.Shortages.Single();
         Assert.AreEqual((2, 1), (shortage.Holes, shortage.Count));
-        Assert.IsTrue(new PlayabilityCheck().Run(level.Level).Any(static finding => finding.Severity == LevelFindingSeverity.Error && finding.Message.ToString().Contains("KEY_ITEM1")));
+        Assert.IsTrue(new PlayabilityCheck().Run(level.Level).Any(static finding => finding.Id == "Playability.TooFewItems" && finding.Message.ToString().Contains("KEY_ITEM1")));
     }
 
     [TestMethod]
@@ -818,7 +818,7 @@ public class PlayabilityAnalysisTests
     }
 
     [TestMethod]
-    public void ANoteLeavesTheErrorsAndTheWarningsThatNoWayExplains()
+    public void ANoteLeavesTheWarningsThatNoWayExplains()
     {
         Doorway level = Doorway.Build();
         level.West.Floor(new RectangleInt2(4, 1, 4, 3), 4096);
@@ -828,7 +828,7 @@ public class PlayabilityAnalysisTests
 
         LevelFinding[] findings = [.. new PlayabilityCheck().Run(level.Level)];
 
-        Assert.AreEqual("Playability.HoleItemMissing", findings.Single(static finding => finding.Severity == LevelFindingSeverity.Error).Id, "The level has no key, whatever way she takes.");
+        Assert.AreEqual(1, findings.Count(static finding => finding.Id == "Playability.HoleItemMissing"), "The level has no key, whatever way she takes.");
         Assert.IsTrue(findings.Any(finding => finding.Severity == LevelFindingSeverity.Warning && finding.Sector == door.SectorPosition), "Nothing opens the door.");
         Assert.AreEqual(1, findings.Count(static finding => finding.Id == "Playability.LeftOut"));
     }
@@ -859,17 +859,6 @@ public class PlayabilityAnalysisTests
         FlipAwayTheWall(level);
 
         WithScript(level, script, () => Assert.AreEqual(isLeftOut, new PlayabilityCheck().Run(level.Level).Single().Severity == LevelFindingSeverity.Information));
-    }
-
-    [TestMethod]
-    [DataRow("LaraHasIt = TEN.Inventory.GiveItem(TEN.Objects.ObjID.KEY_ITEM1)", LevelFindingSeverity.Warning)]
-    [DataRow("LaraHasIt = TEN.Inventory.GiveItem(TEN.Objects.ObjID.KEY_ITEM2)", LevelFindingSeverity.Error)]
-    public void AHoleWhoseItemAScriptMayGiveIsNoError(string script, LevelFindingSeverity severity)
-    {
-        Doorway level = Doorway.Build();
-        level.KeyHoleFor(level.Place("DOOR_TYPE1", level.West, 4, 2), "KEY_HOLE1", level.West, 2, 3);
-
-        WithScript(level, script, () => Assert.AreEqual(severity, new PlayabilityCheck().Run(level.Level).Single(static finding => finding.Id == "Playability.HoleItemMissing").Severity));
     }
 
     [TestMethod]
@@ -1274,6 +1263,10 @@ public class PlayabilityAnalysisTests
 
         public RoomBuilder East { get; }
 
+        // One room of a level, for the levels without a doorway.
+        public static Doorway Around(LevelBuilder builder, RoomBuilder room)
+            => new(builder, room, room);
+
         public static Doorway Build(bool placeLara = true, TRVersion.Game game = TRVersion.Game.TombEngine)
         {
             NgCatalogLoader.EnsureLoaded();
@@ -1299,9 +1292,10 @@ public class PlayabilityAnalysisTests
             => Place(name, room, x, z);
 
         public MoveableInstance Place(string name, RoomBuilder room, int x, int z, float rotation = 0.0f, bool inWads = true)
-        {
-            var id = new WadMoveableId(MoveableId(Level.Settings.GameVersion, name));
+            => Place(new WadMoveableId(MoveableId(Level.Settings.GameVersion, name)), room, x, z, rotation, inWads);
 
+        public MoveableInstance Place(WadMoveableId id, RoomBuilder room, int x, int z, float rotation = 0.0f, bool inWads = true)
+        {
             if (inWads)
                 InMemoryWad.AddMoveable(Level.Settings, id);
 

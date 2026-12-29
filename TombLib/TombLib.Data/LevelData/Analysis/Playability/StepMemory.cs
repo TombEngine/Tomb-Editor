@@ -29,22 +29,22 @@ internal sealed class StepMemory
             Keep(deck.WorldSector, deck.WorldSector, farthestStep);
     }
 
-    /// <summary>Gets the moves without a jump from a place.</summary>
+    /// <summary>Gets the moves without a jump from a place, the falls that hurt her among them.</summary>
     /// <param name="finder">The finder with the rules of the space that she is in.</param>
     /// <param name="place">The place.</param>
     /// <returns>The moves.</returns>
     public IEnumerable<RouteStep> MovesFrom(RouteFinder finder, RoomCell place)
     {
         if (_own.Contains(place.WorldSector))
-            return finder.MovesFrom(place);
+            return finder.MovesFrom(place, withHurtingFalls: true);
 
         if (!_moves.TryGetValue(place, out RouteStep[]? moves))
-            _moves[place] = moves = [.. finder.MovesFrom(place)];
+            _moves[place] = moves = [.. finder.MovesFrom(place, withHurtingFalls: true)];
 
         return moves;
     }
 
-    /// <summary>Gets the jumps from a place.</summary>
+    /// <summary>Gets the jumps from a place, those that end in a fall that hurts her among them.</summary>
     /// <param name="finder">The finder with the rules of the space that she is in.</param>
     /// <param name="place">The place.</param>
     /// <param name="isWanted">Tells whether a jump to a world sector is of interest. Jumps to others can be among them.</param>
@@ -52,13 +52,13 @@ internal sealed class StepMemory
     public IEnumerable<RouteStep> JumpsFrom(RouteFinder finder, RoomCell place, Func<VectorInt2, bool> isWanted)
     {
         if (_own.Contains(place.WorldSector))
-            return finder.JumpsFrom(place, isWanted);
+            return finder.JumpsFrom(place, isWanted, withHurtingFalls: true);
 
         if (!_jumps.TryGetValue(place, out Jumps? jumps))
             _jumps[place] = jumps = new Jumps();
 
         // Only the sectors that no plan has asked for yet are judged.
-        jumps.Found.AddRange(finder.JumpsFrom(place, sector => isWanted(sector) && jumps.Judged.Add(sector)));
+        jumps.Found.AddRange(finder.JumpsFrom(place, sector => isWanted(sector) && jumps.Judged.Add(sector), withHurtingFalls: true));
         return jumps.Found;
     }
 

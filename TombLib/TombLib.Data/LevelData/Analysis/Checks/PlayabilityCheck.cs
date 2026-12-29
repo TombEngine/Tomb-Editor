@@ -15,14 +15,14 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Errors are only what holds whatever way Lara takes: a hole whose item the level does not have, and holes that take more of an item than the level has. A script or a TRNG trigger that can give her the item makes a
-/// warning of them. Everything that depends on where she gets is a warning: a door or a hole that stays shut or unused, finish triggers, keys, puzzle items and secrets that she does not get, and rooms that portals join to
-/// her room but that she cannot get into (rooms that no portal joins are the finding of <see cref="ReachabilityCheck"/>). So are a door that no trigger opens and a hole that no key trigger names. Pickups that she does not
-/// get are not told.
+/// Errors are only what holds whatever way Lara takes: a hole whose item the level does not have, and holes that take more of an item than the level has. They are warnings in the engines where she can have the item when the
+/// level starts (<see cref="TombLib.LevelData.Engines.LaraRules.CanStartWithQuestItems"/>), which are all but TR1. Everything that depends on where she gets is a warning: a door or a hole that stays shut or unused, finish
+/// triggers, keys, puzzle items and secrets that she does not get, and rooms that portals join to her room but that she cannot get into (rooms that no portal joins are the finding of <see cref="ReachabilityCheck"/>). So are
+/// a door that no trigger opens and a hole that no key trigger names. Pickups that she does not get are not told.
 /// </para>
 /// <para>
-/// Lara's moves follow the reachability limits of the level. The ways that the check cannot judge are pushable blocks, moving platforms, lifts, vehicles, zip lines, bars, imported geometry, teleports, and scripts and TRNG
-/// triggers that move her, turn flip maps, open doors or show items. When it has warnings and the level has any of these, it plays the level a second time with all of them taken as working, and tells one note for
+/// Lara's moves follow the reachability limits of the level. The ways that the check cannot judge are pushable blocks, moving platforms, lifts, vehicles, zip lines, bars, springboards, imported geometry,
+/// teleports, falls that hurt her but do not kill her, and scripts and TRNG triggers that move her, turn flip maps, open doors or show items. When it has warnings and the level has any of these, it plays the level a second time with all of them taken as working, and tells one note for
 /// the level instead of the warnings that are gone then. Without a placed Lara the check finds nothing; <see cref="LaraCheck"/> reports that. A door, hole or item that no loaded wad has is the finding of
 /// <see cref="MissingObjectCheck"/>.
 /// </para>
@@ -35,6 +35,9 @@ public sealed class PlayabilityCheck : ILevelCheck
 {
     /// <summary>The id of the check.</summary>
     public const string CheckId = "playability";
+
+    /// <summary>Gets the number of places that a run reaches at most.</summary>
+    internal int MaxPlaces { get; init; } = PlayabilityAnalysis.DefaultMaxPlaces;
 
     /// <inheritdoc />
     public string Id => CheckId;
@@ -57,7 +60,7 @@ public sealed class PlayabilityCheck : ILevelCheck
             return [];
 
         StepMemory? memory = null;
-        PlayabilityReport report = PlayabilityAnalysis.Run(level, doubts: null, ref memory, cancellation);
+        PlayabilityReport report = PlayabilityAnalysis.Run(level, doubts: null, ref memory, MaxPlaces, cancellation);
         List<Judged> found = [.. Judge(report, level)];
 
         if (report.Exhausted || found.All(static judged => judged.Finding.Severity != LevelFindingSeverity.Warning))
@@ -65,10 +68,15 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         LevelDoubts doubts = LevelDoubts.Of(level, report.LeftFlipMapsOut);
 
-        if (doubts.All.Count == 0)
+        if (doubts.All.Count == 0 && report.HurtingFalls.Count == 0)
             return found.Select(static judged => judged.Finding);
 
-        PlayabilityReport generous = PlayabilityAnalysis.Run(level, doubts, ref memory, cancellation);
+        PlayabilityReport generous = PlayabilityAnalysis.Run(level, doubts, ref memory, MaxPlaces, cancellation);
+
+        // Stopped at its limit, it tells nothing about what it did not get to.
+        if (generous.Exhausted)
+            return found.Select(static judged => judged.Finding);
+
         HashSet<object> remaining = [.. Judge(generous, level).Select(static judged => judged.Subject)];
         List<LevelFinding> kept = [.. found.Where(judged => judged.Finding.Severity != LevelFindingSeverity.Warning || remaining.Contains(judged.Subject)).Select(static judged => judged.Finding)];
         int leftOut = found.Count - kept.Count;
@@ -76,7 +84,7 @@ public sealed class PlayabilityCheck : ILevelCheck
         if (leftOut > 0)
         {
             HashSet<Room> entered = [.. generous.Reached.Keys.Select(static place => LevelSpace.BaseOf(place.Room))];
-            PlayText text = PlayabilityText.LeftOut(leftOut, doubts.NamesFor(entered.Contains));
+            PlayText text = PlayabilityText.LeftOut(leftOut, doubts.NamesFor(entered.Contains).Concat(generous.HurtingFalls.Select(PlayabilityText.HurtingFallIn)));
             kept.Add(new LevelFinding(CheckId, LevelFindingSeverity.Information, null, null, text.Message, text.Suggestion));
         }
 
@@ -97,16 +105,16 @@ public sealed class PlayabilityCheck : ILevelCheck
         if (report.Start is null)
             yield break;
 
-        var givenItems = new Lazy<Func<QuestItem, bool>>(() => GivenItemsOf(level));
+        LevelFindingSeverity itemSeverity = level.Settings.Engine.Lara.CanStartWithQuestItems ? LevelFindingSeverity.Warning : LevelFindingSeverity.Error;
 
         foreach (LockReach hole in report.Locks)
         {
             if (hole.Problem is not (PlayProblem.NotJudged or PlayProblem.Missing) && PlayabilityText.Of(hole, game) is { } text)
-                yield return At(hole.Problem == PlayProblem.ItemMissing && hole.Takes is { } item ? SeverityOf(item) : LevelFindingSeverity.Warning, hole.Hole, text);
+                yield return At(hole.Problem == PlayProblem.ItemMissing ? itemSeverity : LevelFindingSeverity.Warning, hole.Hole, text);
         }
 
         foreach (ItemShortage shortage in report.Shortages)
-            yield return At(SeverityOf(shortage.Item), shortage.FirstHole, PlayabilityText.Of(shortage)) with { Subject = shortage.Item };
+            yield return At(itemSeverity, shortage.FirstHole, PlayabilityText.Of(shortage, game)) with { Subject = shortage.Item };
 
         foreach (DoorReach door in report.Doors)
         {
@@ -134,20 +142,6 @@ public sealed class PlayabilityCheck : ILevelCheck
 
         foreach (Judged judged in ReachFindings(report, game))
             yield return judged;
-
-        LevelFindingSeverity SeverityOf(QuestItem item)
-            => givenItems.Value(item) ? LevelFindingSeverity.Warning : LevelFindingSeverity.Error;
-    }
-
-    // The items that Lara can have without finding them: a script names the slot, or a flip effect of TRNG adds to an item of the inventory, of which the number is not read.
-    private static Func<QuestItem, bool> GivenItemsOf(Level level)
-    {
-        if (level.Settings.Engine.Triggers.HasExtraValue && level.ExistingRooms.SelectMany(static room => room.Triggers).Any(static trigger => trigger is { TargetType: TriggerTargetType.FlipEffect, Target: TriggerParameterUshort { Key: 48 or 50 } }))
-            return static _ => true;
-
-        var names = new ScriptedNames(level.Settings);
-
-        return item => names.PlaceOfSlot(item.ToString()) is not null;
     }
 
     // What Lara does not get to: the finish, keys, puzzle items, secrets, and the rooms that portals join to her room (the rooms that no portal joins are left to the reachability

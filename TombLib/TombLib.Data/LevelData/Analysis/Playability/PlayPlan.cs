@@ -25,10 +25,16 @@ internal sealed partial class PlayPlan
     private readonly Queue<RoomCell> _queue = new();
     private readonly Queue<RoomCell> _takeOffs = new();
     private readonly Dictionary<RoomCell, int> _reached = [];
+
+    // The sectors with a deck that she stood on.
     private readonly Dictionary<RoomCell, int> _columns = [];
-    private readonly Dictionary<VectorInt2, int> _unreachedAt;
+    private readonly Dictionary<VectorInt2, int> _unreachedAt = [];
     private readonly Dictionary<RoomSector, PlayDoor> _shut = [];
     private readonly HashSet<Room> _doubted = [];
+
+    // The places that a fall that hurts her leads to, each with the room that she falls from, and the rooms where she took one.
+    private readonly Dictionary<RoomCell, Room> _falls = [];
+    private readonly HashSet<Room> _fellIn = [];
 
     // How far from a door a step can start that the door stops, in sectors.
     private readonly int _farthestStep;
@@ -46,7 +52,12 @@ internal sealed partial class PlayPlan
         _maxPlaces = maxPlaces;
         _links = links.ToLookup(link => space.Settle(Here(link.From)), link => space.Settle(Here(link.To)));
         Places = [.. AllPlaces()];
-        _unreachedAt = Places.GroupBy(static place => place.WorldSector).ToDictionary(static places => places.Key, static places => places.Count());
+        _reached.EnsureCapacity(Places.Count);
+        _unreachedAt.EnsureCapacity(Places.Count);
+
+        foreach (RoomCell place in Places)
+            _unreachedAt[place.WorldSector] = _unreachedAt.GetValueOrDefault(place.WorldSector) + 1;
+
         _farthestStep = (int)MathF.Ceiling(_rules.Jumps.Longest) + 1;
 
         if (space.Level.Settings.Engine.Sectors.HasMonkeySwing)
@@ -79,6 +90,12 @@ internal sealed partial class PlayPlan
     /// <summary>Gets whether the limit of places stopped the search.</summary>
     public bool IsExhausted { get; private set; }
 
+    /// <summary>
+    /// Gets the rooms where Lara takes a fall that hurts her but that she survives. When only the ways that the check knows are followed, she takes none, and these are the rooms where one would lead to a new place.
+    /// </summary>
+    public IEnumerable<Room> HurtingFalls
+        => Doubts is null ? _falls.Where(fall => !_reached.ContainsKey(fall.Key)).Select(static fall => fall.Value).Distinct() : _fellIn;
+
     /// <summary>Gets whether there are places to go on from.</summary>
     public bool HasMore
         => _queue.Count > 0 || _perchQueue.Count > 0 || _swingQueue.Count > 0;
@@ -101,7 +118,10 @@ internal sealed partial class PlayPlan
             return !IsExhausted;
 
         _queue.Enqueue(place);
-        _columns.TryAdd(ColumnOf(place), step);
+
+        if (place.Deck is not null)
+            _columns.TryAdd(ColumnOf(place), step);
+
         _unreachedAt[place.WorldSector] = _unreachedAt.GetValueOrDefault(place.WorldSector) - 1;
         IsExhausted = _reached.Count >= _maxPlaces;
 
@@ -120,7 +140,7 @@ internal sealed partial class PlayPlan
     /// <param name="step">The step.</param>
     /// <returns><see langword="true"/> when she did.</returns>
     public bool IsOver(RoomCell column, int step = int.MaxValue)
-        => _columns.TryGetValue(column, out int at) && at <= step;
+        => IsReached(column, step) || _columns.TryGetValue(column, out int at) && at <= step;
 
     /// <summary>
     /// Reaches every place that Lara gets to without opening a door. She jumps last, and only toward the sectors with a place that she does not get to on foot, so that few of the jumps have to be judged.
@@ -140,7 +160,7 @@ internal sealed partial class PlayPlan
                 if (Doubts is not null && !FollowDoubts(place.Room, step))
                     return;
 
-                if (!Take(place, Memory?.MovesFrom(_finder, place) ?? _finder.MovesFrom(place), step))
+                if (!Take(place, Memory?.MovesFrom(_finder, place) ?? _finder.MovesFrom(place, withHurtingFalls: true), step))
                     return;
 
                 foreach (RoomCell next in _links[place])
@@ -164,11 +184,14 @@ internal sealed partial class PlayPlan
             }
             else if (_takeOffs.TryDequeue(out RoomCell takeOff))
             {
-                if (Take(takeOff, Memory?.JumpsFrom(_finder, takeOff, IsWanted) ?? _finder.JumpsFrom(takeOff, IsWanted), step))
+                if (Take(takeOff, Memory?.JumpsFrom(_finder, takeOff, IsWanted) ?? _finder.JumpsFrom(takeOff, IsWanted, withHurtingFalls: true), step))
                     JumpToWays(takeOff, step);
             }
-            else
+            else if (!TakeFalls(step))
             {
+                // They took room for all places, which counts when there are many versions of a level.
+                _queue.TrimExcess();
+                _takeOffs.TrimExcess();
                 return;
             }
         }
@@ -254,15 +277,11 @@ internal sealed partial class PlayPlan
         return true;
     }
 
-    /// <summary>Gets the places in the column of a sector where Lara stood, or its floor when she only hung or walked over it.</summary>
+    /// <summary>Gets the places in the column of a sector where Lara stood.</summary>
     /// <param name="column">The place on the floor of the sector.</param>
     /// <returns>The places.</returns>
-    public IReadOnlyList<RoomCell> StoodOver(RoomCell column)
-    {
-        RoomCell[] stood = [.. Space.SupportsOf(column).Where(_reached.ContainsKey)];
-
-        return stood.Length > 0 ? stood : [column];
-    }
+    public IEnumerable<RoomCell> StoodOver(RoomCell column)
+        => Space.SupportsOf(column).Where(_reached.ContainsKey);
 
     /// <summary>Reaches every place.</summary>
     /// <param name="step">The step.</param>
@@ -306,11 +325,33 @@ internal sealed partial class PlayPlan
             if (routeStep.Move.To is not { } next || _reached.ContainsKey(next) || IsShut(place, routeStep, next))
                 continue;
 
-            if (!Reach(next, step))
+            if (routeStep.Move.Kind == MoveKind.Fall || routeStep.Jump is { Hurts: true })
+                _falls.TryAdd(next, place.Room);
+            else if (!Reach(next, step))
                 return false;
         }
 
         return true;
+    }
+
+    // Takes the falls that hurt her, when there is no other way left. Answers whether one led to a new place.
+    private bool TakeFalls(int step)
+    {
+        if (Doubts is null)
+            return false;
+
+        KeyValuePair<RoomCell, Room>[] falls = [.. _falls.Where(fall => !_reached.ContainsKey(fall.Key))];
+        _falls.Clear();
+
+        foreach ((RoomCell place, Room room) in falls)
+        {
+            _fellIn.Add(room);
+
+            if (!Reach(place, step))
+                break;
+        }
+
+        return falls.Length > 0;
     }
 
     // Whether a step of Lara runs into a shut door: the sector she moves into is shut, or for a move across the side of her sector every way to the place crosses a shut sector, or for a jump a sector along

@@ -37,6 +37,7 @@ public static class PlayabilityText
     private static readonly FindingFormat s_tryIt = new("Playability.TryIt", "Try these ways in the game.");
     private static readonly FindingFormat s_importedGeometry = new("Playability.ImportedGeometry", "imported geometry in the room '{0}'");
     private static readonly FindingFormat s_flipEffect = new("Playability.FlipEffect", "the flip effect {0} in the room '{1}'");
+    private static readonly FindingFormat s_hurtingFall = new("Playability.HurtingFall", "a fall that hurts her in the room '{0}'");
     private static readonly FindingFormat s_manyFlipMaps = new("Playability.ManyFlipMaps", "more flip maps than it looks at together");
     private static readonly FindingFormat s_noFinish = new("Playability.NoFinish", "No trigger finishes the level.");
     private static readonly FindingFormat s_noFinishOrScript = new("Playability.NoFinishOrScript", "No trigger finishes the level. That is fine when a level script or an event ends it.") { Kind = "Playability.NoFinish" };
@@ -74,6 +75,10 @@ public static class PlayabilityText
         "Move a trigger, its switch or its hole where Lara gets to before the door, or open a way to it. {0}");
     private static readonly FindingFormat s_doorItemMissing = new("Playability.DoorItemMissing",
         "The door {0} stays shut: its key trigger waits for {1}, which the level does not have.");
+    private static readonly FindingFormat s_doorItemNotPlaced = new("Playability.DoorItemNotPlaced",
+        "The door {0} stays shut unless Lara has {1} when the level starts: its key trigger waits for it, and the level does not have it.") { Kind = "Playability.DoorItemMissing" };
+    private static readonly FindingFormat s_placeItemOrBring = new("Playability.PlaceItemOrBring",
+        "Place a {0} where Lara gets it before she reaches the hole. It may stay so when she brings one from another level, or when the script of the game gives her one.");
     private static readonly FindingFormat s_placeItem = new("Playability.PlaceItem", "Place a {0} where Lara gets it before she reaches the hole.");
     private static readonly FindingFormat s_doorItemNotReached = new("Playability.DoorItemNotReached",
         "The door {0} stays shut: its key trigger waits for {1}, and Lara gets none before it (it lies where she cannot get, or behind the door it opens).");
@@ -111,6 +116,10 @@ public static class PlayabilityText
 
     private static readonly FindingFormat s_tooFewItems = new("Playability.TooFewItems",
         "{0} holes with key triggers take {1}, but the level has {2}; each use spends one, so a hole stays unused.");
+    private static readonly FindingFormat s_tooFewItemsPlaced = new("Playability.TooFewItemsPlaced",
+        "{0} holes with key triggers take {1}, but the level has {2}; each use spends one, so a hole stays unused unless Lara has more when the level starts.") { Kind = "Playability.TooFewItems" };
+    private static readonly FindingFormat s_placeMoreOrBring = new("Playability.PlaceMoreOrBring",
+        "Place {0} more {1} where Lara gets them, or give a hole another item number. It may stay so when she brings more from another level, or when the script of the game gives them to her.");
     private static readonly FindingFormat s_placeMore = new("Playability.PlaceMore", "Place {0} more {1} where Lara gets them, or give a hole another item number.");
 
     private static readonly FindingFormat s_itemInWall = new("Playability.ItemInWall", "The item {0} lies in a wall, where Lara cannot pick it up.");
@@ -194,6 +203,12 @@ public static class PlayabilityText
     internal static FindingText ImportedGeometryIn(Room room)
         => s_importedGeometry.With(room.Name);
 
+    /// <summary>Names a fall that hurts Lara.</summary>
+    /// <param name="room">The room that she falls from.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText HurtingFallIn(Room room)
+        => s_hurtingFall.With(room.Name);
+
     /// <summary>Names a flip effect that a trigger of a room starts.</summary>
     /// <param name="room">The room.</param>
     /// <param name="effect">The number of the flip effect.</param>
@@ -256,6 +271,7 @@ public static class PlayabilityText
             PlayProblem.NoTrigger when door.Mentions is { Count: > 0 } mentions => new PlayText(s_doorOnlyNamed.With(name, Openers(mentions, game)), s_openDoor),
             PlayProblem.NoTrigger => new PlayText((HasVolumes(game) ? s_doorNoTriggerOrScript : s_doorNoTrigger).With(name), s_nameDoor),
             PlayProblem.TriggerNotReached => new PlayText(s_doorTriggerNotReached.With(name, Openers(door.Openers, game)), WithLimits(s_moveDoorTrigger)),
+            PlayProblem.ItemMissing when CanStartWithItems(game) => new PlayText(s_doorItemNotPlaced.With(name, item), s_placeItemOrBring.With(item)),
             PlayProblem.ItemMissing => new PlayText(s_doorItemMissing.With(name, item), s_placeItem.With(item)),
             PlayProblem.ItemNotReached => new PlayText(s_doorItemNotReached.With(name, item), WithLimits(s_moveDoorItem, item)),
             PlayProblem.CodeBitsMissing => new PlayText(s_doorCodeBits.With(name, Openers(door.Openers, game)), s_setCodeBits),
@@ -307,7 +323,7 @@ public static class PlayabilityText
         {
             PlayProblem.Missing => Missing(hole.Hole, game),
             PlayProblem.NoTrigger => new PlayText((HasVolumes(game) ? s_holeNoTriggerOrScript : s_holeNoTrigger).With(name), s_addKeyTrigger),
-            PlayProblem.ItemMissing => new PlayText(s_holeItemMissing.With(name, item), s_placeItem.With(item)),
+            PlayProblem.ItemMissing => new PlayText(s_holeItemMissing.With(name, item), (CanStartWithItems(game) ? s_placeItemOrBring : s_placeItem).With(item)),
             PlayProblem.TriggerNotReached => new PlayText(s_holeTriggerNotReached.With(name, Openers(hole.Openers, game)), WithLimits(s_moveHole)),
             PlayProblem.ItemNotReached => new PlayText(s_holeItemNotReached.With(name, item, Items(hole.Items)), WithLimits(s_moveHoleItem, item)),
             PlayProblem.NotJudged when hole.UsedAt is not null => new PlayText(s_holeNotJudged.With(name), s_checkByHand),
@@ -318,9 +334,18 @@ public static class PlayabilityText
 
     /// <summary>Tells that holes take more of an item than the level has.</summary>
     /// <param name="shortage">The shortage.</param>
+    /// <param name="game">The game version of the level.</param>
     /// <returns>The text.</returns>
-    public static PlayText Of(ItemShortage shortage)
-        => new(s_tooFewItems.With(shortage.Holes, shortage.Item, shortage.Count), s_placeMore.With(shortage.Holes - shortage.Count, shortage.Item));
+    public static PlayText Of(ItemShortage shortage, TRVersion.Game game)
+    {
+        (FindingFormat message, FindingFormat suggestion) = CanStartWithItems(game) ? (s_tooFewItemsPlaced, s_placeMoreOrBring) : (s_tooFewItems, s_placeMore);
+
+        return new PlayText(message.With(shortage.Holes, shortage.Item, shortage.Count), suggestion.With(shortage.Holes - shortage.Count, shortage.Item));
+    }
+
+    // Whether Lara can have keys and puzzle items that the level does not have.
+    private static bool CanStartWithItems(TRVersion.Game game)
+        => EngineSpec.OfOrUnknown(game).Lara.CanStartWithQuestItems;
 
     /// <summary>Tells that Lara does not get an item.</summary>
     /// <param name="item">The item, which she does not get.</param>

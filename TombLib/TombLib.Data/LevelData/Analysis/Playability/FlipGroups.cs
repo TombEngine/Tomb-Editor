@@ -10,11 +10,13 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// <summary>The flip groups of a level that change something for Lara, and what the triggers for flip maps do with them.</summary>
 /// <remarks>
 /// <c>TO_FLIPMAP</c>, <c>TO_FLIPON</c> and <c>TO_FLIPOFF</c> in <c>Game/control/trigger.cpp</c> of TombEngine, and <c>M_HandleFlipMap</c>, <c>M_HandleFlipOn</c> and <c>M_HandleFlipOff</c> of TRX: a flip map trigger adds its code
-/// bits to those of the flip map, whatever the type of the trigger is, and with all five the flip map goes on; only a switch takes them away again. The other two do nothing before the flip map has all five.
+/// bits to those of the flip map, whatever the type of the trigger is, and with all five the flip map goes on; only a switch takes them away again. The other two do nothing before the flip map has all five, but in TR5 they
+/// always work (<see cref="TombLib.LevelData.Engines.TriggerRules.FlipOnNeedsCodeBits"/>).
 /// </remarks>
 internal sealed class FlipGroups
 {
     private readonly bool _flipsAllRooms;
+    private readonly bool _flipOnNeedsCodeBits;
     private readonly HashSet<int> _changing;
     private readonly Dictionary<int, byte> _bits = [];
 
@@ -22,6 +24,7 @@ internal sealed class FlipGroups
     /// <param name="level">The level.</param>
     public FlipGroups(Level level)
     {
+        _flipOnNeedsCodeBits = level.Settings.Engine.Triggers.FlipOnNeedsCodeBits;
         _flipsAllRooms = level.Settings.Engine.Rooms.FlipsAllRooms(level.Settings);
         _changing = [.. level.ExistingRooms.Where(static room => room.AlternateBaseRoom is null && room.AlternateRoom is { } flipped && Differ(room, flipped)).Select(static room => (int)room.AlternateGroup)];
     }
@@ -49,7 +52,7 @@ internal sealed class FlipGroups
         if (trigger.TargetType == TriggerTargetType.FlipMap)
             _bits[map] = (byte)(_bits.GetValueOrDefault(map) | setup.CodeBits & PlayDoor.AllCodeBits);
 
-        if (_bits.GetValueOrDefault(map) != PlayDoor.AllCodeBits)
+        if ((_flipOnNeedsCodeBits || trigger.TargetType == TriggerTargetType.FlipMap) && _bits.GetValueOrDefault(map) != PlayDoor.AllCodeBits)
             return null;
 
         return trigger.TargetType switch

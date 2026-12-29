@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using TombLib.LevelData.Analysis.Spatial;
+using TombLib.LevelData.Engines;
 
 namespace TombLib.LevelData.Analysis.Playability;
 
@@ -32,17 +33,26 @@ internal sealed record LevelDoubt(FindingText Name, Room? Room, DoubtReach Reach
 /// </summary>
 internal sealed class LevelDoubts
 {
-    // The flip effects of TRNG that move Lara to a start position, and those that turn a flip map (NgCatalog.xml).
-    private const int MoveLaraEffect = 79;
-    private static readonly int[] s_flipMapEffects = [124, 125, 126, 333, 334];
+    // The flip effects of TRNG (NgCatalog.xml) that move Lara to a start position, and those that run a TriggerGroup or an Organizer of the script, which can do anything.
+    private static readonly int[] s_anywhereEffects = [79, 118, 127, 290, 371, 372, 373, 376, 377, 378];
 
-    // Moving floors, what carries her along, and blocks that she pushes to climb on them.
+    // Those that attract Lara, lift her or pull her into a whirl, and those that move objects.
+    private static readonly int[] s_carryingEffects = [134, 135, 136, 158, 349, 350, 137, 138, 139, 140, 141, 142, 143, 144, 167];
+
+    // Those that change the type of a room, so that it can be flooded or drained.
+    private static readonly int[] s_roomTypeEffects = [115, 116];
+
+    // Moving floors, what throws or carries her along, and blocks that she pushes to climb on them.
     private static readonly string[] s_movers =
     [
-        "ONEBLOCK_PLATFORM", "TWOBLOCK_PLATFORM", "RAISING_BLOCK", "EXPANDING_PLATFORM", "SQUISHY_BLOCK", "ZIPLINE_HANDLE", "PARALLEL_BARS", "PUSHABLE_OBJECT"
+        "ONEBLOCK_PLATFORM", "TWOBLOCK_PLATFORM", "RAISING_BLOCK", "EXPANDING_PLATFORM", "SQUISHY_BLOCK", "ZIPLINE_HANDLE", "PARALLEL_BARS", "PUSHABLE_OBJECT", "SPRINGBOARD"
     ];
 
-    private static readonly string[] s_carriers = ["LIFT", "SNOWMOBILE", "QUAD", "SPEEDBOAT", "KAYAK", "UPV", "MINECART", "JEEP", "MOTORBIKE", "RUBBER_BOAT"];
+    private static readonly string[] s_carriers =
+    [
+        "LIFT", "SNOWMOBILE", "SNOWMOBILE_GUN", "QUAD", "SPEEDBOAT", "KAYAK", "UPV", "MINECART", "MINE_CART", "JEEP", "MOTORBIKE", "RUBBER_BOAT", "MECH_WARRIOR", "UW_PROPULSOR"
+    ];
+
     private static readonly string[] s_teleporters = ["TELEPORTER", "LIFT_TELEPORTER"];
 
     // The objects of TombEngine that turn a flip map on their own; a flame emitter does with a negative OCB.
@@ -94,6 +104,7 @@ internal sealed class LevelDoubts
     public static LevelDoubts Of(Level level, bool isIncomplete)
     {
         TRVersion.Game game = level.Settings.GameVersion;
+        TriggerRules triggers = level.Settings.Engine.Triggers;
         var names = new ScriptedNames(level.Settings);
         var doubts = new List<LevelDoubt>();
         bool hasFlipMaps = new FlipGroups(level).Changing.Count > 0;
@@ -123,48 +134,61 @@ internal sealed class LevelDoubts
                 if (MissingObjects.IsMissing(moveable, level.Settings))
                     continue;
 
-                string slotName = PlayRoles.SlotName(game, moveable.WadObjectId.TypeId).ToUpperInvariant();
+                uint slot = moveable.WadObjectId.TypeId;
+                string slotName = PlayRoles.SlotName(game, slot).ToUpperInvariant();
                 FindingText Named() => PlayabilityText.InRoom(moveable, game);
 
                 if (s_teleporters.Contains(slotName))
                     doubts.Add(new LevelDoubt(Named(), home, DoubtReach.Level));
-                else if (s_carriers.Contains(slotName) || s_movers.Any(mover => slotName.StartsWith(mover, StringComparison.Ordinal)))
+                else if (s_carriers.Contains(slotName) || triggers.CarryingSlots.Contains(slot) || s_movers.Any(mover => slotName.StartsWith(mover, StringComparison.Ordinal)))
                     doubts.Add(new LevelDoubt(Named(), home, DoubtReach.RoomsAround));
 
-                if (hasFlipMaps && (s_flippers.Contains(slotName) || slotName.StartsWith("FLAME_EMITTER", StringComparison.Ordinal) && moveable.Ocb < 0))
+                if (hasFlipMaps && (s_flippers.Contains(slotName) || triggers.FlippingSlots.Contains(slot) || slotName.StartsWith("FLAME_EMITTER", StringComparison.Ordinal) && moveable.Ocb < 0))
                 {
                     turnsFlipMaps = true;
                     doubts.Add(new LevelDoubt(Named(), null, DoubtReach.Room));
                 }
 
-                if (names.PlaceOf(moveable.LuaName) is { } script && PlayRoles.Of(game, moveable.WadObjectId.TypeId) is PlayRole.Door or PlayRole.KeyItem or PlayRole.PuzzleItem)
+                if (names.PlaceOf(moveable.LuaName) is { } script && PlayRoles.Of(game, slot) is PlayRole.Door or PlayRole.KeyItem or PlayRole.PuzzleItem)
                     scripts.Add(script);
             }
 
             if (room.Objects.OfType<ImportedGeometryInstance>().Any())
                 doubts.Add(new LevelDoubt(PlayabilityText.ImportedGeometryIn(room), home, DoubtReach.Room));
 
-            if (!level.Settings.Engine.Triggers.HasExtraValue)
-                continue;
-
             foreach (TriggerInstance trigger in room.Triggers.Where(static trigger => trigger.TargetType == TriggerTargetType.FlipEffect))
             {
                 if (trigger.Target is not TriggerParameterUshort effect)
                     continue;
 
-                if (effect.Key == MoveLaraEffect)
-                    doubts.Add(new LevelDoubt(PlayabilityText.FlipEffectIn(room, effect.Key), home, DoubtReach.Level));
+                FindingText name = PlayabilityText.FlipEffectIn(room, effect.Key);
 
-                if (hasFlipMaps && s_flipMapEffects.Contains(effect.Key))
+                if (hasFlipMaps && triggers.FlippingEffects.Contains(effect.Key))
                 {
                     turnsFlipMaps = true;
-                    doubts.Add(new LevelDoubt(PlayabilityText.FlipEffectIn(room, effect.Key), null, DoubtReach.Room));
+                    doubts.Add(new LevelDoubt(name, null, DoubtReach.Room));
                 }
+
+                if (triggers.HasExtraValue && ReachOf(trigger, effect.Key, home) is { } reach)
+                    doubts.Add(new LevelDoubt(name, reach.Room, reach.Reach));
             }
         }
 
         doubts.AddRange(scripts.Where(script => doubts.All(doubt => doubt.Name != script)).ToArray().Select(static script => new LevelDoubt(script, null, DoubtReach.Room)));
 
         return new LevelDoubts(doubts, names, turnsFlipMaps);
+    }
+
+    // How far a flip effect of TRNG can take Lara, and from which room.
+    private static (Room Room, DoubtReach Reach)? ReachOf(TriggerInstance trigger, int effect, Room home)
+    {
+        if (s_anywhereEffects.Contains(effect))
+            return (home, DoubtReach.Level);
+
+        if (s_carryingEffects.Contains(effect))
+            return (home, DoubtReach.RoomsAround);
+
+        // The room that it changes is in the timer.
+        return s_roomTypeEffects.Contains(effect) ? (trigger.Timer is Room changed ? LevelSpace.BaseOf(changed) : home, DoubtReach.RoomsAround) : null;
     }
 }

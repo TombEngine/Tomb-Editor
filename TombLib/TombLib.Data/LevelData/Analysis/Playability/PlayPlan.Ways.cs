@@ -37,8 +37,10 @@ internal sealed partial class PlayPlan
     private readonly Queue<Perch> _perchQueue = new();
     private readonly Dictionary<RoomCell, float> _swings = [];
     private readonly HashSet<RoomCell> _swung = [];
+    private ILookup<VectorInt2, RoomCell> _swingsAt = Array.Empty<RoomCell>().ToLookup(static swing => swing.WorldSector);
     private readonly Queue<RoomCell> _swingQueue = new();
     private readonly Dictionary<RoomCell, int> _passed = [];
+    private readonly Dictionary<RoomCell, List<TightRope>> _ropesOver = [];
     private ILookup<RoomCell, TightRope>? _tightRopes;
     private ILookup<VectorInt2, RoomCell>? _placesAt;
 
@@ -50,6 +52,10 @@ internal sealed partial class PlayPlan
         _tightRopes = TightRope.Read(moveables, PlaceOf).ToLookup(static rope => rope.From);
     }
 
+    /// <summary>Gets the sectors that Lara hung or walked over, each with its step.</summary>
+    public IReadOnlyDictionary<RoomCell, int> Passed
+        => _passed;
+
     /// <summary>Tells whether Lara hung or walked over a sector by a step: on a monkey swing, a rope, a pole or a tight rope.</summary>
     /// <param name="column">The place on the floor of the sector.</param>
     /// <param name="step">The step.</param>
@@ -57,13 +63,101 @@ internal sealed partial class PlayPlan
     public bool IsPassed(RoomCell column, int step = int.MaxValue)
         => _passed.TryGetValue(column, out int at) && at <= step;
 
+    /// <summary>
+    /// Lets Lara go on in this plan from a monkey swing, a rope, a pole or a tight rope that she was on in another one, when a flip map turned the rooms around her. She stays on it when it is there in this plan too, and
+    /// falls to what is below it when it is not.
+    /// </summary>
+    /// <param name="before">The other plan.</param>
+    /// <param name="column">The place on the floor of the sector in the other plan that she was over.</param>
+    /// <param name="step">The step.</param>
+    /// <returns>Whether that led to a new place or a new way.</returns>
+    public bool ArriveHanging(PlayPlan before, RoomCell column, int step)
+    {
+        if (IsExhausted || Space.CellOf(Space.VersionOf(column.Room), column.X, column.Z) is not { } cell)
+            return false;
+
+        bool led = false;
+
+        if (before._swung.Contains(column))
+        {
+            float ceiling = before._swings[column];
+            RoomCell[] swings = [.. _swingsAt[column.WorldSector].Where(swing => Math.Abs(_swings[swing] - ceiling) <= MonkeyStep)];
+
+            led |= swings.Length > 0 ? swings.Count(swing => CatchSwingAt(swing, step)) > 0 : DropTo(cell, ceiling - _rules.Profile.Headroom, column.Room, step);
+        }
+
+        foreach (Perch perch in before._perches.Where(perch => perch.IsReached && before.Space.Settle(perch.Cell) == column))
+        {
+            if (_perches.Find(perch.Meets) is not { } same)
+                led |= DropTo(cell, perch.Bottom, column.Room, step);
+            else if (!same.IsReached)
+                led |= Catch(same, step);
+        }
+
+        foreach (TightRope rope in before._ropesOver.GetValueOrDefault(column) ?? [])
+        {
+            float height = rope.From.FloorAt(0.5f, 0.5f);
+            RoomCell[] ends = [.. _tightRopes!.SelectMany(static ropes => ropes).Where(rope.IsAlong).Select(static same => same.To).Distinct()];
+
+            if (ends.Length == 0)
+                led |= DropTo(cell, height, column.Room, step);
+
+            foreach (RoomCell end in ends)
+            {
+                if (!_reached.ContainsKey(end) && Look(cell, end.WorldSector - cell.WorldSector, height + FlightHeight, over => Pass(over, rope, step)) is not null)
+                {
+                    Reach(end, step);
+                    led = true;
+                }
+            }
+        }
+
+        return led;
+    }
+
+    // Lets her fall from a height onto what is below it now. Answers whether that led to a new place.
+    private bool DropTo(RoomCell cell, float height, Room from, int step)
+    {
+        int before = _reached.Count + _falls.Count;
+
+        if ((SupportBelow(cell, height + ItemTolerance) ?? Space.Settle(cell)) is var below && (below.IsWater || !MovementRules.IsDeadly(below)))
+            Fall(below, height - below.FloorAt(0.5f, 0.5f), from, step);
+
+        return _reached.Count + _falls.Count > before;
+    }
+
+    // Takes a fall to a place: at once when it does not hurt her, after all other ways when she survives it. Answers whether the search may go on.
+    private bool Fall(RoomCell place, float height, Room from, int step)
+    {
+        if (place.IsWater || height <= _rules.Profile.SafeDropHeight)
+            return Reach(place, step);
+
+        if (height <= MovementRules.SurvivedFall && !_reached.ContainsKey(place))
+            _falls.TryAdd(place, from);
+
+        return true;
+    }
+
     private void CrossTightRopes(RoomCell place, int step)
     {
         foreach (TightRope rope in _tightRopes?[place] ?? [])
         {
-            if (Look(place, rope.To.WorldSector - place.WorldSector, place.FloorAt(0.5f, 0.5f) + FlightHeight, over => _passed.TryAdd(Space.Settle(over), step)) is not null)
+            if (Look(place, rope.To.WorldSector - place.WorldSector, place.FloorAt(0.5f, 0.5f) + FlightHeight, over => Pass(over, rope, step)) is not null)
                 Reach(rope.To, step);
         }
+    }
+
+    // Counts the sector of a cell that she walks through on a tight rope as passed.
+    private void Pass(RoomCell over, TightRope rope, int step)
+    {
+        RoomCell column = Space.Settle(over);
+        _passed.TryAdd(column, step);
+
+        if (!_ropesOver.TryGetValue(column, out List<TightRope>? ropes))
+            _ropesOver[column] = ropes = [];
+
+        if (!ropes.Contains(rope))
+            ropes.Add(rope);
     }
 
     // Catches the ropes and the poles within a running jump from a place, and those over it, and the sectors of a monkey swing within a jump.
@@ -95,7 +189,7 @@ internal sealed partial class PlayPlan
         {
             VectorInt2 delta = swing.WorldSector - from;
 
-            if (Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) is 0 or > MaxSwingJump || _swung.Contains(swing) || !(JumpReach.GapOf(delta) <= _rules.Jumps.Grab(ceiling - floor)))
+            if (Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y)) is 0 or > MaxSwingJump || _swung.Contains(swing) || !(JumpReach.GapOf(delta) <= _rules.Jumps.Swing(ceiling - floor)))
                 continue;
 
             if (Look(place, delta, floor + FlightHeight) is { } arrival && Space.Settle(arrival) == swing)
@@ -103,11 +197,14 @@ internal sealed partial class PlayPlan
         }
     }
 
-    private void Catch(Perch perch, int step)
+    // Answers true, since that is always a new way.
+    private bool Catch(Perch perch, int step)
     {
         perch.IsReached = true;
         _perchQueue.Enqueue(perch);
         _passed.TryAdd(Space.Settle(perch.Cell), step);
+
+        return true;
     }
 
     // Gets off a rope or a pole to every place within its distance, and to the other ropes and poles.
@@ -129,7 +226,7 @@ internal sealed partial class PlayPlan
 
                 foreach (RoomCell place in _placesAt[from + delta])
                 {
-                    if (!_reached.ContainsKey(place) && GetsOff(perch, delta, place) && !Reach(place, step))
+                    if (!_reached.ContainsKey(place) && GetsOff(perch, delta, place) is { } fall && !Fall(place, fall, perch.Cell.Room, step))
                         return;
                 }
             }
@@ -147,8 +244,8 @@ internal sealed partial class PlayPlan
         }
     }
 
-    // Whether she gets from a rope or a pole to a place: from the lowest height on it that is over the place, or from any height above that when something is in the way.
-    private bool GetsOff(Perch perch, VectorInt2 delta, RoomCell place)
+    // How far she falls when she gets from a rope or a pole to a place: from the lowest height on it that is over the place, or from any height above that when something is in the way. Null when she does not get there.
+    private float? GetsOff(Perch perch, VectorInt2 delta, RoomCell place)
     {
         float level;
 
@@ -156,7 +253,7 @@ internal sealed partial class PlayPlan
         {
             // Into water she falls from any height, where it has an open surface.
             if (Space.Stack(place).Count == 1)
-                return false;
+                return null;
 
             level = place.CeilingAt(0.5f, 0.5f);
         }
@@ -165,20 +262,20 @@ internal sealed partial class PlayPlan
             (float u, float v) = perch.NearestPointOf(place.WorldSector);
             level = place.FloorAt(u, v);
 
-            if (MovementRules.IsDeadly(place) || perch.Bottom - level > _rules.Profile.SafeDropHeight || _rules.Clearance(place) < _rules.Profile.LeastHeight)
-                return false;
+            if (MovementRules.IsDeadly(place) || _rules.Clearance(place) < _rules.Profile.LeastHeight)
+                return null;
         }
 
         if (level > perch.Top)
-            return false;
+            return null;
 
         for (float height = Math.Clamp(level + 0.5f * FlightHeight, perch.Bottom, perch.Top); height <= perch.Top; height += FlightHeight)
         {
             if (Look(perch.Cell, delta, height) is { } arrival && SupportBelow(arrival, height) == place)
-                return true;
+                return perch.Bottom - level;
         }
 
-        return false;
+        return null;
     }
 
     private void FindSwings()
@@ -197,6 +294,8 @@ internal sealed partial class PlayPlan
                 }
             }
         }
+
+        _swingsAt = _swings.Keys.ToLookup(static swing => swing.WorldSector);
     }
 
     // Catches the monkey swing over a place from the floor, or from a climbable wall.
@@ -213,13 +312,16 @@ internal sealed partial class PlayPlan
             CatchSwingAt(column, step);
     }
 
-    private void CatchSwingAt(RoomCell swing, int step)
+    // Answers whether she was not on it before.
+    private bool CatchSwingAt(RoomCell swing, int step)
     {
         if (!_swung.Add(swing))
-            return;
+            return false;
 
         _swingQueue.Enqueue(swing);
         _passed.TryAdd(swing, step);
+
+        return true;
     }
 
     // Swings on from a sector, and lets go over it, or beside it to catch an edge there.
@@ -228,7 +330,7 @@ internal sealed partial class PlayPlan
         float ceiling = _swings[swing];
         float legs = ceiling - MonkeyHeight;
 
-        if (SupportBelow(swing, ceiling) is { } below && (LetsGo(ceiling, below) || LevelSpace.AxisDirections.Any(direction => MovementRules.HasClimbableWall(below, direction))) && !Reach(below, step))
+        if (SupportBelow(swing, ceiling) is { } below && !(LevelSpace.AxisDirections.Any(direction => MovementRules.HasClimbableWall(below, direction)) ? Reach(below, step) : LetGo(ceiling, below, swing.Room, step)))
             return;
 
         foreach (Direction direction in LevelSpace.AxisDirections)
@@ -241,14 +343,19 @@ internal sealed partial class PlayPlan
             if (_swings.TryGetValue(column, out float nextCeiling) && Math.Abs(nextCeiling - ceiling) <= MonkeyStep && Space.OpeningAt(next, 0.5f, 0.5f, legs).Floor <= nextCeiling - MonkeyHeight)
                 CatchSwingAt(column, step);
 
-            if (SupportBelow(next, ceiling) is { } beside && LetsGo(ceiling, beside) && !Reach(beside, step))
+            if (SupportBelow(next, ceiling) is { } beside && !LetGo(ceiling, beside, swing.Room, step))
                 return;
         }
     }
 
-    // Whether she lands without harm when she lets go of a ceiling.
-    private bool LetsGo(float ceiling, RoomCell place)
-        => place.IsWater || !MovementRules.IsDeadly(place) && ceiling - _rules.Profile.Headroom - place.FloorAt(0.5f, 0.5f) <= _rules.Profile.SafeDropHeight && _rules.Clearance(place) >= _rules.Profile.LeastHeight;
+    // Lets go of a ceiling over a place, unless she cannot be there. Answers whether the search may go on.
+    private bool LetGo(float ceiling, RoomCell place, Room from, int step)
+    {
+        if (!place.IsWater && (MovementRules.IsDeadly(place) || _rules.Clearance(place) < _rules.Profile.LeastHeight))
+            return true;
+
+        return Fall(place, ceiling - _rules.Profile.Headroom - place.FloorAt(0.5f, 0.5f), from, step);
+    }
 
     // The highest floor or water below a height in the column of a sector.
     private RoomCell? SupportBelow(RoomCell cell, float height)
