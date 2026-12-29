@@ -76,6 +76,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
             provider.GetRequiredService<ExtensionNotices>(), provider.GetService<ExtensionRuns>(), provider.GetRequiredService<IProgramCommands>, provider.GetService<IUiDispatcher>()));
         services.TryAddSingleton<ILevelBackups, LevelBackups>();
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
+        services.TryAddSingleton<ILevelModes, LevelModes>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenLevel>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelWads>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ITriggerCatalog>()));
@@ -92,6 +93,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelModes>()));
 
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
