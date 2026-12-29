@@ -9,6 +9,7 @@ using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using TombLib.Wad;
 using TombEditor;
+using TombEditor.Pathfinding;
 
 namespace TombEditor.Rendering;
 
@@ -44,6 +45,8 @@ public readonly struct RenderScene
     public readonly bool               ShowIllegalSlopes;
     public readonly bool               ShowSeamCracks;
     public readonly bool               ShowSlideDirections;
+    // The floor that the last selected enemy can get to; null draws none.
+    public readonly EnemyReachPicture? EnemyReach;
     public readonly bool               ProbeAttributesThroughPortals;
     public readonly bool               HideHiddenRooms;
     public readonly bool               ShowMoveables;
@@ -165,7 +168,8 @@ public readonly struct RenderScene
         (WadMoveable Moveable, Matrix4x4 Transform)? scaleFigure = null,
         float crosshairScale = 0.0f,
         TimeSpan? animationTime = null,
-        bool showRoomLightsOnObjects = false)
+        bool showRoomLightsOnObjects = false,
+        EnemyReachPicture? enemyReach = null)
     {
         Level                         = level;
         Camera                        = camera;
@@ -180,6 +184,7 @@ public readonly struct RenderScene
         ShowIllegalSlopes             = showIllegalSlopes;
         ShowSeamCracks                = showSeamCracks;
         ShowSlideDirections           = showSlideDirections;
+        EnemyReach                    = cameraPreview ? null : enemyReach;
         ProbeAttributesThroughPortals = probeAttributesThroughPortals;
         HideHiddenRooms               = hideHiddenRooms;
         ShowMoveables                 = showMoveables;

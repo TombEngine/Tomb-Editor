@@ -1363,6 +1363,8 @@
         "Opt_Color2DRoomsBelow": "2D map - rooms below current:",
         "Opt_Color2DRoomsAbove": "2D map - rooms above current:",
         "Opt_ColorSlideDirection": "Slide direction:",
+        "Opt_ColorEnemyReach": "Enemy reach:",
+        "Opt_ColorEnemyReachBox": "Enemy reach - Box sectors:",
         "Opt_ColorIllegalSlope": "Illegal slope:",
         "Opt_ColorSeamCrack": "Seam crack:",
         "Opt_ColorSelection": "Selection:",

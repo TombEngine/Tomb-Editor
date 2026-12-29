@@ -1308,7 +1308,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static uint PackRgba(Vector4 c)
+    internal static uint PackRgba(Vector4 c)
     {
         uint r = (uint)Math.Clamp((int)(c.X * 255f + 0.5f), 0, 255);
         uint g = (uint)Math.Clamp((int)(c.Y * 255f + 0.5f), 0, 255);
