@@ -378,9 +378,9 @@ internal partial class RoomOptionsViewModel : ObservableObject
     /// <summary>Gets what rain and snow need besides the type of the room, or <see langword="null"/> in an engine without such rooms.</summary>
     public string? RoomTypeTooltip => Rules.Types.Contains(RoomType.Rain) ? _localizationService["WeatherNeedsScriptTooltip"] : null;
 
-    /// <summary>Gets what the light effect is, or that the engine uses it only in water rooms.</summary>
-    public string EffectTooltip => Rules.IsLightEffectForWaterOnly
-        ? _localizationService.Format("EffectInWaterTooltip", Level.Settings.Engine.Name)
+    /// <summary>Gets what the light effect is, or that the original game shows nothing of it.</summary>
+    public string EffectTooltip => Rules.IgnoresLightEffect
+        ? _localizationService.Format("EffectIgnoredTooltip", Level.Settings.Engine.Name)
         : _localizationService["EffectTooltip"];
 
     public int SelectedPortalShade

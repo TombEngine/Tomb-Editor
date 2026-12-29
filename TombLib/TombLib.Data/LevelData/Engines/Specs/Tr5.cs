@@ -26,7 +26,7 @@ internal static class Tr5
         {
             Types = [RoomType.Normal, RoomType.Water],
             HasLightEffect = true,
-            IsLightEffectForWaterOnly = true,
+            IgnoresLightEffect = true,
             HasFlickerAndSunset = false,
             GlowsWaterItself = false,
             HasVertexEffects = true,

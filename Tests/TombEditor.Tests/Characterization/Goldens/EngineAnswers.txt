@@ -15,7 +15,7 @@ no caustics: enabled in the room panel                                    | no  
 light effect: enabled in the room panel                                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
 light effect: tooltip in the room panel                                   | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | a
     a = EffectTooltip
-    b = EffectOnlyStrengthTooltip(TR5)
+    b = EffectIgnoredTooltip(TR5)
 room type: tooltip in the room panel                                      | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
     a = none
     b = WeatherNeedsScriptTooltip

@@ -23,7 +23,7 @@ internal static class UnknownEngine
         Rooms = Tr1.Spec.Rooms with
         {
             HasLightEffect = true,
-            IsLightEffectForWaterOnly = false,
+            IgnoresLightEffect = false,
             MaxFlipGroup = static _ => 14,
             MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutside = true
