@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Numerics;
 using System.Windows.Media;
+using TombEditor.Lighting;
 using TombEditor.Objects;
 using TombLib.LevelData;
 using TombLib.LevelData.ObjectProperties;
@@ -71,7 +72,7 @@ internal partial class StaticWindowViewModel : DialogViewModel
         _messageService = ServiceLocator.ResolveService(messageService);
         _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-        _displayColor = (staticMesh.Color * 0.5f).ToClampedWPFColor();
+        _displayColor = staticMesh.Color.ToShownColor().ToClampedWPFColor();
 
         DecodeOcb();
     }

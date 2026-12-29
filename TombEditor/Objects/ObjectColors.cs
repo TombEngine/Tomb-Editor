@@ -40,13 +40,13 @@ public sealed class ObjectColors(ILevelDocument document, EditorUndoManager hist
             ? [.. group.OfType<IColorable>().Select(static member => (member, member.Color))]
             : [(instance, instance.Color)];
 
-        Vector3 shown = instance.Color * 0.5f;
+        Vector3 shown = instance.Color.ToShownColor();
 
         viewport.HideSelection(true);
 
         try
         {
-            Vector3? picked = ServiceLocator.ResolveService<IColorPickerService>().PickColor(shown, color => Apply(instance, color * 2.0f));
+            Vector3? picked = ServiceLocator.ResolveService<IColorPickerService>().PickColor(shown, color => Apply(instance, color.ToStoredColor()));
 
             foreach ((IColorable member, Vector3 color) in before)
                 member.Color = color;
@@ -56,7 +56,7 @@ public sealed class ObjectColors(ILevelDocument document, EditorUndoManager hist
                 if (recordUndo && instance is PositionBasedObjectInstance positioned)
                     history.PushObjectPropertyChanged(positioned);
 
-                Apply(instance, newColor * 2.0f);
+                Apply(instance, newColor.ToStoredColor());
             }
             else
             {

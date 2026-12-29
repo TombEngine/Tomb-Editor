@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.Lighting;
 using TombEditor.Notifications;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -403,7 +404,7 @@ internal partial class RoomOptionsViewModel : ObservableObject
 
     public bool Hidden => Room.Properties.Hidden;
 
-    public Color AmbientLightColor => (Room.Properties.AmbientLight * 0.5f).ToWPFColor();
+    public Color AmbientLightColor => Room.Properties.AmbientLight.ToShownColor().ToWPFColor();
 
     [ObservableProperty] private bool supportsHorizon;
     [ObservableProperty] private bool supportsFlagOutside;

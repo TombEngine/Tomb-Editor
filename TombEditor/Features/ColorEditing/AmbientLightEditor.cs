@@ -37,7 +37,7 @@ internal sealed class AmbientLightEditor(
         var originalColor = room.Properties.AmbientLight;
         var undo = new RoomPropertyUndoInstance(history, room);
         var picker = ServiceLocator.ResolveService<IColorPickerService>();
-        var selectedColor = picker.PickColor(originalColor * 0.5f, color => Apply(room, color * 2.0f));
+        var selectedColor = picker.PickColor(originalColor.ToShownColor(), color => Apply(room, color.ToStoredColor()));
 
         if (selectedColor is not { } color)
         {
@@ -50,7 +50,7 @@ internal sealed class AmbientLightEditor(
         if (!settings.Engine.Lights.HasColor && (color.X != color.Y || color.Y != color.Z))
             notifications.NotifyOrClear("Only grayscale lighting is possible for this game version.", PopupType.Info);
 
-        var ambientColor = RoomAmbientLight.ForVersion(color * 2.0f, settings.GameVersion);
+        var ambientColor = RoomAmbientLight.ForVersion(color.ToStoredColor(), settings.GameVersion);
 
         history.Push(undo);
         Apply(room, ambientColor);

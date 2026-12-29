@@ -15,6 +15,7 @@ using TombEditor.Documents;
 using TombEditor.Events;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.LevelResources;
+using TombEditor.Lighting;
 using TombEditor.Objects;
 using TombEditor.Settings;
 using TombLib.LevelData;
@@ -104,7 +105,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             _oldColor = instance.Color;
 
             _lightingModel = instance.LightingModel;
-            _color = _oldShownColor = (instance.Color * 0.5f).ToWPFColor();
+            _color = _oldShownColor = instance.Color.ToShownColor().ToWPFColor();
             _sharpEdges = instance.SharpEdges;
             _hidden = instance.Hidden;
             _useAlphaTest = HasAlphaTest && instance.UseAlphaTestInsteadOfAlphaBlend;
@@ -192,7 +193,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
 
             // The shown color has fewer digits than the one of the object, which stays as it is until another one is picked.
             if (Color != _oldShownColor)
-                _instance.Color = new Vector3(Color.R / 255.0f, Color.G / 255.0f, Color.B / 255.0f) * 2.0f;
+                _instance.Color = new Vector3(Color.R / 255.0f, Color.G / 255.0f, Color.B / 255.0f).ToStoredColor();
 
             _instance.SharpEdges = SharpEdges;
             _instance.Hidden = Hidden;

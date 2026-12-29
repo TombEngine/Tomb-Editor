@@ -10,6 +10,7 @@ using System.Windows.Media;
 using TombEditor.Commands.Objects;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.Lighting;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib.LevelData;
@@ -285,7 +286,7 @@ internal partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposab
 
         if (_source is LightInstance srcLight)
         {
-            SourceColor = new Vector4(srcLight.Color * 0.5f, 1.0f).ToWPFBrush();
+            SourceColor = new Vector4(srcLight.Color.ToShownColor(), 1.0f).ToWPFBrush();
             IsSourceColorVisible = true;
         }
         else
@@ -293,7 +294,7 @@ internal partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposab
 
         if (_dest is LightInstance dstLight)
         {
-            DestColor = new Vector4(dstLight.Color * 0.5f, 1.0f).ToWPFBrush();
+            DestColor = new Vector4(dstLight.Color.ToShownColor(), 1.0f).ToWPFBrush();
             IsDestColorVisible = true;
         }
         else
@@ -331,11 +332,11 @@ internal partial class ReplaceObjectWindowViewModel : DialogViewModel, IDisposab
         if ((asSource ? _source : _dest) is not LightInstance light)
             return;
 
-        Vector3? result = _colorPickerService.PickColor(light.Color * 0.5f);
+        Vector3? result = _colorPickerService.PickColor(light.Color.ToShownColor());
         if (result is null)
             return;
 
-        light.Color = result.Value * 2.0f;
+        light.Color = result.Value.ToStoredColor();
         UpdateUI();
     }
 

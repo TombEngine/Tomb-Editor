@@ -68,8 +68,8 @@ public sealed class LightEdits(
         var step = new ChangeObjectPropertyUndoInstance(history, light);
 
         // The picker shows a color half as bright as the light stores it.
-        Vector3? picked = ServiceLocator.ResolveService<IColorPickerService>().PickColor(before * 0.5f, tried => SetColor(light, tried * 2.0f));
-        Vector3 color = picked * 2.0f ?? before;
+        Vector3? picked = ServiceLocator.ResolveService<IColorPickerService>().PickColor(before.ToShownColor(), tried => SetColor(light, tried.ToStoredColor()));
+        Vector3 color = picked?.ToStoredColor() ?? before;
 
         if (color != before)
             history.Push(step);
