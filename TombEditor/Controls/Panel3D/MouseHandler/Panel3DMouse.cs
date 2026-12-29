@@ -165,13 +165,16 @@ namespace TombEditor.Controls.Panel3D
                     : _gizmo.GizmoUpdateHoverEffect(null);
             }
 
+            // While a frame with another camera is still to come, the search below sees the old one, and that frame has to search again.
+            bool isPointedVolumeOld = _isPointedVolumeOld;
+
             if (MovePointer(button == MouseButtons.None ? location : null))
                 redrawWindow = true;
 
             if (redrawWindow)
             {
                 Invalidate();
-                _isPointedVolumeOld = false; // It was looked for just now.
+                _isPointedVolumeOld = isPointedVolumeOld; // The redraw for the move itself needs no other search.
                 Update(); // Magic fix for gizmo stiffness!
             }
 

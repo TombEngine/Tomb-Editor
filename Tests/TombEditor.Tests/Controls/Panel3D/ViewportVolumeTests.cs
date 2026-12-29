@@ -215,6 +215,29 @@ public sealed class ViewportVolumeTests
             Assert.AreEqual(0, stage.CountLevelPicks(At(stage.Panel, stage.Room, 2, 8)), "No volume is there.");
         });
 
+    /// <summary>The wheel changes the camera, and the pointer moves by a pixel before the frame with that camera is drawn.</summary>
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AMoveBeforeTheFrameOfAZoom_DoesNotKeepTheOldLight(bool moves)
+        => WithVolumes((stage) =>
+        {
+            BoxVolumeInstance box = stage.AddBox(4, 4);
+            stage.LookAt(box, 16000.0f);
+            nint edge = stage.OnEdge(box);
+
+            Assert.AreSame(box, stage.Point(edge));
+
+            // Far enough that the edge leaves the pointer.
+            typeof(LevelPanel).GetMethod("OnMouseWheelScroll", Fields)!.Invoke(stage.Panel, [-1200, new System.Drawing.Point((int)(edge & 0xFFFF), (int)(edge >> 16))]);
+
+            if (moves)
+                stage.Move(edge + 1);
+
+            stage.Frame();
+            Assert.IsNull(stage.Pointed);
+        });
+
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]

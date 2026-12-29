@@ -74,7 +74,9 @@ internal partial class Panel3D
 
         // The camera, the selection or the tool can be other ones than at the last move of the pointer.
         if (_isPointedVolumeOld)
-            UpdatePointedVolume();
+            _pointedVolume = FindPointedVolume();
+
+        _isPointedVolumeOld = false;
 
         return new RenderScene(
             level: _document.Value.Level,

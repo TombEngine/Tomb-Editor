@@ -31,7 +31,7 @@ internal partial class Panel3D
     // The volume whose outline is lit.
     private VolumeInstance? _pointedVolume;
 
-    // Whether the view changed since the lit volume was looked for.
+    // Whether the view changed since the last frame, so that the next one has to look for the lit volume.
     private bool _isPointedVolumeOld = true;
 
     // The places of outlines at the pointer, only filled while one is picked.
@@ -230,15 +230,9 @@ internal partial class Panel3D
         VolumeInstance? shown = _pointedVolume;
 
         _pointer = location;
-        UpdatePointedVolume();
+        _pointedVolume = FindPointedVolume();
 
         return _pointedVolume != shown;
-    }
-
-    private void UpdatePointedVolume()
-    {
-        _pointedVolume = FindPointedVolume();
-        _isPointedVolumeOld = false;
     }
 
     // Whether a press is the second one of a double click on the volume that the first one selected.
