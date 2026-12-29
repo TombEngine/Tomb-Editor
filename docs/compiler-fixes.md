@@ -70,7 +70,8 @@ engines it affects and what changes in an existing level when it is compiled aga
   is the usual shape: "Set diagonal wall" on a sector with one raised corner makes it.
 - Fix: `SectorShapeRules.OneSlope`, the rules of the classic compiler for an engine without triangles, always writes
   the open half beside a diagonal wall.
-- What changes in existing levels: only sectors with a diagonal wall whose solid half has other heights.
+- What changes in existing levels: only sectors with a diagonal wall whose solid half has other heights, and sectors where
+  a ghost block has such a wall.
 - What stays: these games have one floor and one ceiling for a whole sector, so the solid half is not solid. The status
   bar, the level check for diagonal steps and walls and the report of the build say so.
 
