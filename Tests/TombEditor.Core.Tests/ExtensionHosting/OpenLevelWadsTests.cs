@@ -61,6 +61,25 @@ public sealed class OpenLevelWadsTests
     }
 
     [TestMethod]
+    [DataRow(0, 3, 1)]
+    [DataRow(4, 3, 5)]
+    [DataRow(8, 3, 9)]
+    [DataRow(20, 3, 9)]
+    [DataRow(4, 0, 0)]
+    public async Task AnAnimationHasTheFramesThatTheGamePlays(int endFrame, int keyFrames, int expected)
+    {
+        using var rig = new Rig();
+        Wad2 wad = CreateWad();
+        WadAnimation walk = wad.Moveables[new WadMoveableId(7)].Animations[0];
+
+        walk.EndFrame = (ushort)endFrame;
+        walk.KeyFrames.RemoveRange(keyFrames, walk.KeyFrames.Count - keyFrames);
+        rig.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
+
+        Assert.AreEqual(expected, (await rig.Extension.ReadAsync())!.Objects[0].Animations.Single().FrameCount);
+    }
+
+    [TestMethod]
     public async Task AModelIsReadWithItsBonesFacesAndPictures()
     {
         using var rig = new Rig();
@@ -121,7 +140,7 @@ public sealed class OpenLevelWadsTests
     {
         var wad = new Wad2 { GameVersion = TRVersion.Game.TR4 };
         var wolf = new WadMoveable(new WadMoveableId(7));
-        var walk = new WadAnimation { Name = "Walk", FrameRate = 4, StateId = 4 };
+        var walk = new WadAnimation { Name = "Walk", FrameRate = 4, EndFrame = 8, StateId = 4 };
 
         for (int i = 0; i < 3; i++)
         {

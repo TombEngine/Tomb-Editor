@@ -56,8 +56,9 @@ public abstract record ObjectChange : LevelChange
     public string? LuaName { get; init; }
 
     /// <summary>
-    /// Gets Lua properties for a moveable or a static mesh, by the names that the scripts use, with the values as Lua writes them: <c>true</c>, <c>12.5</c>, <c>"text"</c> or <c>TEN.Vec3(1,2,3)</c>. A <see langword="null"/> takes the own
-    /// value away, and so does the value that the object would have without one. Properties that are not named stay. The slot of the object has to have them.
+    /// Gets Lua properties for a moveable or a static mesh, by the names that the scripts use, with the values as Lua writes them: <c>true</c>, <c>12.5</c>, <c>"text"</c> or <c>TEN.Vec3(1,2,3)</c>. They are values and no
+    /// expressions, so <c>TEN.Vec3(1,2,3) * 2</c> is refused. A <see langword="null"/> takes the own value away, and so does the value that the object would have without one. Properties that are not named stay.
+    /// The slot of the object has to have them.
     /// </summary>
     public IReadOnlyDictionary<string, string?>? LuaProperties { get; init; }
 

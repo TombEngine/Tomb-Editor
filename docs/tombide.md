@@ -111,7 +111,7 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   place when the text changes, so the extension sets its lines again after `IProjectScripts.Changed`.
 - **Builds.** `IProjectBuilds` builds all levels or some, in the build output of the Level Manager as "Rebuild" does (a build that runs is waited for), and the script as the Build command does. Every build that ran is told with
   its end, also those of the user. The ends are those of all programs (`BuildEnd`): one that was cancelled by its token ends as `Cancelled` and does not throw. A build that the end of the IDE cancels is told before the IDE
-  ends (`ShellViewModel.AddEndingWork`).
+  ends (`ShellViewModel.AddEndingWork`). The IDE waits only when an extension asked for the build or listens to `LevelBuildEnded`, and opens no project meanwhile.
 - **Menu of the script editor.** A command with `ScriptMenus.Editor` stands in the menu of a right click in every text editor of the studio.
 - **Data in the project file.** `IOwnProjectData` keeps an `ExtensionData` of the extension in `extensionData` of the `.trproj`: the id, the name, the version and the bytes as Base64. Each extension reaches only its own, and what
   belongs to an extension that does not run stays as it is; the status bar names such extensions when the project opens (`MissingExtensionNotice`). A project without such data has no `extensionData`. A rename of the project

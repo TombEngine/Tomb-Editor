@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.LevelData;
 
 namespace TombEditor.Lighting;
@@ -18,6 +19,14 @@ public interface ILevelLighting
     /// <summary>Lights rooms whose lights changed at once in the lighting mode, each once, or marks their lighting as outdated in the other modes.</summary>
     /// <param name="rooms">The rooms.</param>
     void UpdateRooms(IEnumerable<Room> rooms);
+
+    /// <summary>
+    /// Gets the light of each vertex of the faces of a room as the lighting mode shows it before the rooms are matched at their portals. The light of an outdated room is calculated beside the room: the room stays
+    /// outdated, and nothing is announced. It is kept until the room is outdated by another change.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <returns>The light, in the order of <see cref="RoomFaces.Colors"/>.</returns>
+    IReadOnlyList<Vector3> GetLight(Room room);
 
     /// <summary>
     /// Follows the quality of the light preview of the settings: when it differs from the quality that the rooms were last lit at, every room of the level is updated as by

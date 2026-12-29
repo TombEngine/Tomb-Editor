@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -7,6 +8,7 @@ using TombEditor.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.ObjectProperties;
 using TombLib.LuaProperties;
+using TombLib.Utils;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -38,7 +40,10 @@ internal sealed class ItemPropertyCheck(LevelEditRefusals refusals)
         LuaPropertyDefinition definition = definitions.Find(known => known.InternalName == name) ?? throw refusals.Create("NoLuaProperty", name);
         string written = Normalize(definition, value) ?? throw refusals.Create("LuaPropertyValue", name, value);
 
-        return written == ItemLuaProperties.DefaultOf(definition, defaults) ? null : written;
+        string unset = ItemLuaProperties.DefaultOf(definition, defaults);
+
+        // The catalogs write some defaults in another way than the panel, such as 1.0 or with spaces.
+        return written == unset || written == Normalize(definition, unset) ? null : written;
     }
 
     // The scripts of the level hold the text as it is, so only what the panel could have written gets there.
@@ -64,34 +69,67 @@ internal sealed class ItemPropertyCheck(LevelEditRefusals refusals)
                 return float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float number) && number >= definition.MinValue && number <= definition.MaxValue ? LuaValueParser.BoxFloat(number) : null;
 
             case LuaPropertyType.String:
-                return text.Length > 1 ? LuaValueParser.BoxString(LuaValueParser.UnboxString(text)) : null;
+                return IsOneString(text) ? LuaValueParser.BoxString(LuaValueParser.UnboxString(text)) : null;
 
             default:
-                return HasNumbers(definition.Type, text) ? Rewrite(definition.Type, text) : null;
+                return IsOneCall(definition.Type, text) ? Rewrite(definition.Type, text) : null;
         }
     }
 
-    // The parser takes 0 for what it cannot read, so the numbers are looked at first.
-    private static bool HasNumbers(LuaPropertyType type, string text)
+    // The parser takes away the first and the last quotation mark, whatever is between them.
+    private static bool IsOneString(string text)
     {
-        int start = text.IndexOfAny(['(', '{']);
-        int end = text.LastIndexOfAny([')', '}']);
-
-        if (start < 0 || end < start)
-            return false;
-
-        string[] parts = text[start..(end + 1)].Trim('(', ')', '{', '}', ' ').Split(',');
-
-        bool isCount = type switch
+        for (int i = 1; i < text.Length; i++)
         {
-            LuaPropertyType.Vec2 => parts.Length == 2,
-            LuaPropertyType.Color => parts.Length is 3 or 4,
-            LuaPropertyType.Time => parts.Length == 4,
-            _ => parts.Length == 3
+            if (text[i] == '\\')
+                i++;
+            else if (text[i] == '"')
+                return i == text.Length - 1;
+        }
+
+        return false;
+    }
+
+    // The parser takes 0 for what it cannot read, and cuts numbers that do not fit. So the text has to be the type with numbers in brackets, and nothing else.
+    private static bool IsOneCall(LuaPropertyType type, string text)
+    {
+        (string prefix, int[] counts) = type switch
+        {
+            LuaPropertyType.Vec2 => (LuaSyntax.Vec2TypePrefix, (int[])[2]),
+            LuaPropertyType.Vec3 => (LuaSyntax.Vec3TypePrefix, [3]),
+            LuaPropertyType.Rotation => (LuaSyntax.RotationTypePrefix, [3]),
+            LuaPropertyType.Color => (LuaSyntax.ColorTypePrefix, [3, 4]),
+            _ => (LuaSyntax.TimeTypePrefix, [4])
         };
 
-        return isCount && parts.All(static part => float.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out float number) && float.IsFinite(number));
+        if (!TryUnwrap(text, prefix + LuaSyntax.BracketOpen, LuaSyntax.BracketClose, out string arguments)
+            || (type == LuaPropertyType.Time && !TryUnwrap(arguments.Trim(), LuaSyntax.TableOpen, LuaSyntax.TableClose, out arguments)))
+        {
+            return false;
+        }
+
+        string[] numbers = arguments.Split(LuaSyntax.Separator);
+
+        return counts.Contains(numbers.Length)
+            && Array.TrueForAll(numbers, part => double.TryParse(part, NumberStyles.Float, CultureInfo.InvariantCulture, out double number) && IsKept(type, number));
     }
+
+    private static bool TryUnwrap(string text, string start, string end, out string content)
+    {
+        bool isWrapped = text.Length >= start.Length + end.Length && text.StartsWith(start, StringComparison.Ordinal) && text.EndsWith(end, StringComparison.Ordinal);
+
+        content = isWrapped ? text[start.Length..^end.Length] : string.Empty;
+
+        return isWrapped;
+    }
+
+    // A color has whole numbers of a byte. The parser reads the parts of a time as floating-point numbers too, which hold any whole number up to this size.
+    private static bool IsKept(LuaPropertyType type, double number) => type switch
+    {
+        LuaPropertyType.Color => number is >= byte.MinValue and <= byte.MaxValue && double.IsInteger(number),
+        LuaPropertyType.Time => Math.Abs(number) <= 1 << 24 && double.IsInteger(number),
+        _ => float.IsFinite((float)number)
+    };
 
     private static string Rewrite(LuaPropertyType type, string text) => LuaValueParser.BoxByType(type, type switch
     {

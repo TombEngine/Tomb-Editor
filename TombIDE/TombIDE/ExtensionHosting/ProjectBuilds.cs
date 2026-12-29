@@ -37,6 +37,8 @@ internal sealed class ProjectBuilds : IProjectBuilds
 	private readonly IUiDispatcher? _dispatcher;
 	private readonly HashSet<ProjectId> _building = [];
 
+	// The builds of levels that extensions asked for and wait for, and the ends of builds that are not told yet.
+	private int _requested;
 	private int _untold;
 	private TaskCompletionSource _idle = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -127,7 +129,18 @@ internal sealed class ProjectBuilds : IProjectBuilds
 		if (FindLevelRefusal(session) is { } laterRefusal)
 			return laterRefusal;
 
-		BuildResult result = await page.Build.BuildLevelsAsync(folders ?? all, cancellationToken).ConfigureAwait(true);
+		BuildResult result;
+
+		_requested++;
+
+		try
+		{
+			result = await page.Build.BuildLevelsAsync(folders ?? all, cancellationToken).ConfigureAwait(true);
+		}
+		finally
+		{
+			_requested--;
+		}
 
 		return result.Outcome == BuildOutcome.NothingToBuild
 			? RefuseLevels(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoLevels", session.Name))
@@ -174,7 +187,8 @@ internal sealed class ProjectBuilds : IProjectBuilds
 		TellLater(() => _notices.Raise(LevelBuildEnded, new LevelBuildNotice(project, outcome)));
 	}
 
-	private bool IsIdle => _building.Count == 0 && _untold == 0;
+	// A build that no extension asked for or hears of holds nothing up.
+	private bool IsIdle => _untold == 0 && (_building.Count == 0 || (_requested == 0 && LevelBuildEnded is null));
 
 	private void Follow(BuildStateChangedMessage message)
 	{
