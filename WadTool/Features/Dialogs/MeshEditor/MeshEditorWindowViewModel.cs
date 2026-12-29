@@ -476,14 +476,14 @@ public partial class MeshEditorWindowViewModel : DialogViewModel
     [RelayCommand]
     private void ImportMesh()
     {
-        var mesh = MeshFilePrompts.Import(_context.Wad, Configuration, Notifications, _context.Owner);
+        if (MeshFilePrompts.Import(_context.Wad, Configuration, Notifications, _context.Owner) is { } mesh)
+            TakeImportedMesh(mesh);
+    }
 
-        if (mesh is null || _context.Panel is not { } panel)
-            return;
-
-        _context.PushMeshChanged();
-        panel.Mesh = mesh;
-        SaveCurrentMesh();
+    // Internal for the tests, which have no file dialog and no import window.
+    internal void TakeImportedMesh(WadMesh mesh)
+    {
+        _context.PutImportedMesh(mesh);
         Sphere.Read();
         UpdateUI();
         TextureList.Repopulate();

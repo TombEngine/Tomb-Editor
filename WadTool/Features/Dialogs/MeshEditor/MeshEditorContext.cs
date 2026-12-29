@@ -2,10 +2,12 @@
 
 using System;
 using TombLib.Services;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
 using WadTool.Controls;
 using WadTool.Notifications;
+using WadTool.Operations;
 using WadTool.Sessions;
 
 namespace WadTool.Features.Dialogs.MeshEditor;
@@ -75,6 +77,27 @@ internal sealed class MeshEditorContext
     {
         if (Panel?.Mesh is { } mesh)
             Undo.Push(new MeshContentStep(this, Tree.CurrentNode, mesh));
+    }
+
+    /// <summary>Puts an imported mesh into the place of the shown one, as an undo step, and tells when the collision boxes of its moveable no longer fit.</summary>
+    /// <param name="mesh">The imported mesh.</param>
+    public void PutImportedMesh(WadMesh mesh)
+    {
+        if (Panel is null)
+            return;
+
+        var moveable = Tree.CurrentMoveable;
+        var oldMeshes = moveable?.Meshes;
+
+        PushMeshChanged();
+        Panel.Mesh = mesh;
+
+        // An editor of a single mesh has no node, and the window that opened it warns.
+        if (Tree.CurrentNode is not null)
+            Changes.MarkPut(Tree.Put(mesh));
+
+        if (moveable is not null && oldMeshes is not null && AnimationBoxFit.Describe(Wad, moveable, oldMeshes) is { } warning)
+            Notifications.Notify(warning, PopupType.Warning);
     }
 
     /// <summary>Hides a mesh or shows it again, as an undo step.</summary>
