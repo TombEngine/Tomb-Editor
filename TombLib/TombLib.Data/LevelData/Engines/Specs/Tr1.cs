@@ -237,6 +237,7 @@ internal static class Tr1
             PicksZoneByKind = false,
             ReadsHumanZone = false,
             FlyersSearchEveryBox = false,
+            BoxFlagBlocksFromStart = false,
             Movements = EnemyMovementTables.OfTr1
         }
     };

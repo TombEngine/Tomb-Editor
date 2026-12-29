@@ -275,6 +275,15 @@ public class EnemyMovementsTests
         Assert.AreEqual(new EnemyMovement(expected) { Varies = true }, MovementsOf(TRVersion.Game.TR4)[51]);
     }
 
+    // docs/pathfinding.md, item 8 of both lists of disagreements.
+    [TestMethod]
+    public void TheBoxFlagBlocksFromTheStartFromTr3On()
+    {
+        TRVersion.Game[] open = [.. EngineSpec.All.Where(static spec => !spec.Enemies.BoxFlagBlocksFromStart).Select(static spec => spec.Version)];
+
+        CollectionAssert.AreEquivalent(new[] { TRVersion.Game.TR1, TRVersion.Game.TR1X, TRVersion.Game.TR2, TRVersion.Game.TR2X }, open);
+    }
+
     [TestMethod]
 
     // Tyrannosaur: LOT_SETUP_BEAST (objects/creatures/trex.c:191). Shark: objects/creatures/shark.c:165. TYRANNOSAUR: LotType::Blockable (Objects/TR3/tr3_objects.cpp:197).

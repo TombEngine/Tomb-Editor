@@ -39,6 +39,11 @@ public sealed record EnemyRules
     public required bool FlyersSearchEveryBox { get; init; }
 
     /// <summary>
+    /// Gets a value indicating whether a sector with the Box flag is blocked from the start of the level, until something opens it. In the other engines it is open until something closes it.
+    /// </summary>
+    public required bool BoxFlagBlocksFromStart { get; init; }
+
+    /// <summary>
     /// Gets how the enemies move, by their slot. Only what the source of the engine says is here: a slot that is not in the table is no enemy, or one of <see cref="EnemiesNotKnown"/>.
     /// </summary>
     public required IReadOnlyDictionary<uint, EnemyMovement> Movements { get; init; }

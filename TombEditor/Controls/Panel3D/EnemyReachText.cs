@@ -73,7 +73,7 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
         if (limits.AvoidsBoxFlag)
             yield return Get("AvoidsBoxFlag");
         else if (picture.Floor.Rooms.Any(static room => room.BoxGround.Count > 0))
-            yield return Get(picture.GameVersion.Native() <= TRVersion.Game.TR2 ? "BoxFlagOpen" : "BoxFlagBlocked");
+            yield return Get(EngineSpec.OfOrUnknown(picture.GameVersion).Enemies.BoxFlagBlocksFromStart ? "BoxFlagBlocked" : "BoxFlagOpen");
 
         if (movement.Varies)
             yield return Get("Varies");
