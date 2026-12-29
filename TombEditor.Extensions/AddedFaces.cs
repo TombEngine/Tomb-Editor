@@ -37,7 +37,7 @@ public sealed record AddedFaces(IReadOnlyList<AddedCorner> Corners, IReadOnlyLis
 {
     /// <summary>
     /// Gets whether they are drawn instead of the face of the sector, such as ground that is divided more finely. Otherwise both are drawn, such as stones on the ground. Corners at the outer edge of the face
-    /// that have no offset keep the light of the edge, so nothing shows where the neighbors begin.
+    /// that have no offset keep the light of the edge, so nothing shows where the neighbors begin. It needs at least one face, and while none of them has an area the face of the sector is drawn.
     /// </summary>
     public bool CoversFace { get; init; }
 

@@ -56,6 +56,9 @@ internal sealed class AddedFaceCheck(FaceTextureCheck textures, LevelEditRefusal
         if (given.Corners.Count > AddedFaceGroup.MaxCorners || given.Faces.Count > AddedFaceGroup.MaxFaces)
             throw refusals.Create("AddedTooMany", AddedFaceGroup.MaxCorners, AddedFaceGroup.MaxFaces);
 
+        if (given.CoversFace && given.Faces.Count == 0)
+            throw refusals.Create("AddedNone");
+
         ImmutableArray<AddedFaceCorner> corners = [.. given.Corners.Select(corner => Create(corner, half))];
         ImmutableArray<AddedFacePolygon> faces = [.. given.Faces.Select(face => Create(face, corners.Length))];
 

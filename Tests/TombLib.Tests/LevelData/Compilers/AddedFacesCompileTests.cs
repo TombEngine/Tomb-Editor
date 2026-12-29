@@ -196,6 +196,25 @@ public sealed class AddedFacesCompileTests
             warnings);
     }
 
+    // Such faces fall away when they are placed, and a file can hold a group that has none.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AGroupWithNothingToDraw_LeavesTheFaceOfTheSector(TRVersion.Game version)
+    {
+        Level level = CompileLevels.Build(static builder => builder.AddRoom("Room", 4, 4), version);
+        Room room = level.ExistingRooms.First();
+        int plain = FaceCountOf(CompiledRooms.Of(level), room);
+
+        room.Sectors[1, 1].Looks.AddFaces(new AddedFaceGroup("test.none", new AddedFaceTarget(SectorFace.Floor), [], []) { CoversFace = true });
+        room.Sectors[2, 2].Looks.AddFaces(new AddedFaceGroup("test.line", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(512, 512), new(Size, Size)], [new(0, 1, 2)]) { CoversFace = true });
+        room.BuildGeometry();
+
+        Assert.IsFalse(room.Added!.Covers(new FaceId(1, 1, SectorFace.Floor)) || room.Added.Covers(new FaceId(2, 2, SectorFace.Floor)));
+        Assert.AreEqual(0, room.Added.Faces.Count);
+        Assert.AreEqual(plain, FaceCountOf(CompiledRooms.Of(level), room));
+    }
+
     // The faces have the two faults in turn.
     [TestMethod]
     [DataRow(TRVersion.Game.TR4)]

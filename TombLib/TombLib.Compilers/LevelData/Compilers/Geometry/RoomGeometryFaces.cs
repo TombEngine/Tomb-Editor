@@ -99,7 +99,7 @@ internal static class RoomGeometryFaces
                     while (next < added.Faces.Count && added.Faces[next] is var face && face.Group == group && face.Sector == new VectorInt2(x, z))
                         next++;
 
-                    groups.Add(CreateGroup(room, added, group, new Range(first, next), group.CoversFace ? plain.Faces : [], maxTexCoordSpan, rules, reporter));
+                    groups.Add(CreateGroup(room, added, group, new Range(first, next), group.CoversFace && next > first ? plain.Faces : [], maxTexCoordSpan, rules, reporter));
                 }
             }
         }

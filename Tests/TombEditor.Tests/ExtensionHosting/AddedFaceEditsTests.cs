@@ -232,6 +232,7 @@ public sealed class AddedFaceEditsTests
             ("offset", [WithCorner(new AddedCorner(0, 0) { OffsetZ = -32768 })], "An added corner can be up to 32767 units away from its place in each direction."),
             ("color", [WithCorner(new AddedCorner(0, 0) { Color = new Vector3(1.0f, -0.1f, 1.0f) })], "The color of an added corner has to be of numbers from 0 up."),
             ("color no number", [WithCorner(new AddedCorner(0, 0) { Color = new Vector3(1.0f, float.NaN, 1.0f) })], "The color of an added corner has to be of numbers from 0 up."),
+            ("cover of nothing", [Change(rig, Flat, LevelFace.Floor, hill with { Faces = [] })], "Added faces that cover the face of a sector need at least one triangle or quad."),
             ("corner twice", [WithFace(new AddedFace(0, 1, 1))], "An added face has three or four different corners out of the 5 that are given."),
             ("no such corner", [WithFace(new AddedFace(0, 1, 2, 5))], "An added face has three or four different corners out of the 5 that are given."),
             ("corner below", [WithFace(new AddedFace(0, 1, -1))], "An added face has three or four different corners out of the 5 that are given."),

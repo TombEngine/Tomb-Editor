@@ -1651,6 +1651,7 @@
         "AddedToHalves": "The surface has a diagonal step, so added faces belong to one of its halves.",
         "AddedToWhole": "The surface has no such half, because it has no diagonal step or another one.",
         "AddedTooMany": "A face of a sector can have {0} added corners and {1} added faces.",
+        "AddedNone": "Added faces that cover the face of a sector need at least one triangle or quad.",
         "AddedPlace": "The place of an added corner has to be from 0 to {0}.",
         "AddedPlaceOfHalf": "The place of an added corner is not on the half that it belongs to.",
         "AddedOffset": "An added corner can be up to {0} units away from its place in each direction.",

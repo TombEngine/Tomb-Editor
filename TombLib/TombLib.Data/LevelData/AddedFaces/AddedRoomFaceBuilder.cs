@@ -58,12 +58,7 @@ internal sealed class AddedRoomFaceBuilder
         if (FindPlain(_room, x, z, group) is not { } plain)
             return;
 
-        if (group.CoversFace)
-        {
-            foreach (RoomFace face in plain.Faces)
-                _covered.Add(face.Id);
-        }
-
+        int firstFace = _faces.Count;
         var positions = new Vector3[group.Corners.Length];
 
         for (int i = 0; i < positions.Length; i++)
@@ -84,6 +79,13 @@ internal sealed class AddedRoomFaceBuilder
 
             if (polygon.CornerCount == 4)
                 AddPolygon(number, [0, 2, 3], Cross(first, third, positions[polygon[3]]));
+        }
+
+        // Without a face that has an area, there would be a hole.
+        if (group.CoversFace && _faces.Count > firstFace)
+        {
+            foreach (RoomFace face in plain.Faces)
+                _covered.Add(face.Id);
         }
 
         // The length of the normal is twice the area of the face, so large faces count for more where smooth ones meet.
