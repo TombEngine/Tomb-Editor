@@ -128,7 +128,7 @@ public static class CommandCatalog
             if (!ToolbarButtonRegistry.TryGet(token, out ToolbarButtonSpec? spec))
                 throw new InvalidOperationException($"The toolbar token {token} has no spec.");
 
-            if (spec.Kind != ToolbarButtonKind.DrawObjectsMenu && !CommandHandler.Commands.Any(command => command.Name == spec.Command))
+            if (spec.Menu is null && !CommandHandler.Commands.Any(command => command.Name == spec.Command))
                 throw new InvalidOperationException($"The toolbar button {token} names the command {spec.Command}, which does not exist.");
 
             var bindings = new List<string>();
@@ -144,6 +144,9 @@ public static class CommandCatalog
 
             if (spec.PortalEffect is { } effect)
                 bindings.Add("effect " + effect);
+
+            if (spec.Menu is { } menu)
+                bindings.Add("menu " + string.Join(" | ", menu.Groups.Select(static group => string.Join(' ', group.Select(static item => item.Command)))));
 
             entries.Add($"{token} | {(spec.Command.Length == 0 ? "-" : spec.Command)} | {spec.Kind} | {(bindings.Count == 0 ? "-" : string.Join(", ", bindings))}");
         }

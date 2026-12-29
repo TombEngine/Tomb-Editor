@@ -5,6 +5,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 
 namespace TombLib.Data.Tests.LevelData;
@@ -63,6 +64,27 @@ public sealed class SectorCopyTests
         Assert.AreEqual("Floor Ceiling", OrderOf(target));
         Assert.AreEqual(floor, target.GetFaceTexture(SectorFace.Floor));
         Assert.AreEqual(string.Join(' ', s_someFaces), OrderOf(source.Clone()));
+    }
+
+    // A copy of a sector of another level knows the area, but not the texture. A face without a texture can have an area too, and it is taken over with it.
+    [TestMethod]
+    public void TakingOverTheGeometry_KeepsTheTextureWhereTheNewOneIsUnknown_ButNotWhereThereIsNone()
+    {
+        Level level = CreateLevel();
+        Sector source = CreateSector(level, SectorFace.Floor);
+        Sector target = CreateSector(level, SectorFace.Floor, SectorFace.Ceiling, SectorFace.Wall_PositiveX_WS, SectorFace.Wall_PositiveX_QA);
+        TextureArea floor = target.GetFaceTexture(SectorFace.Floor);
+        TextureArea emptied = floor with { Texture = null };
+
+        source.SetFaceTexture(SectorFace.Floor, floor with { Texture = UnknownTexture.Instance });
+        source.SetFaceTexture(SectorFace.Wall_PositiveX_QA, emptied);
+        source.SetFaceTexture(SectorFace.Wall_PositiveX_WS, TextureArea.Invisible);
+        target.ReplaceGeometry(level, source);
+
+        Assert.AreEqual(floor, target.GetFaceTexture(SectorFace.Floor));
+        Assert.AreEqual(TextureArea.None, target.GetFaceTexture(SectorFace.Ceiling));
+        Assert.AreEqual(TextureArea.Invisible, target.GetFaceTexture(SectorFace.Wall_PositiveX_WS));
+        Assert.AreEqual(emptied, target.GetFaceTexture(SectorFace.Wall_PositiveX_QA));
     }
 
     // Where a sector folds or has splits, the walls and the halves change places; after a whole turn, and after two mirrors, everything is back.

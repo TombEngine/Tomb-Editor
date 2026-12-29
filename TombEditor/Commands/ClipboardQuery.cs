@@ -12,6 +12,10 @@ public interface IClipboardQuery
     /// <param name="includeSectors"><see langword="true"/> when copied sectors count as well, which they do in the main menu.</param>
     /// <returns><see langword="true"/> when the editor can paste the clipboard; a busy clipboard counts as empty.</returns>
     bool CanPaste(bool roomMode, bool includeSectors);
+
+    /// <summary>Tells whether the clipboard holds copied sectors, whose textures can be pasted on their own.</summary>
+    /// <returns><see langword="true"/> when it does; a busy clipboard counts as empty.</returns>
+    bool HoldsSectors();
 }
 
 /// <summary>
@@ -22,4 +26,8 @@ public sealed class ClipboardQuery : IClipboardQuery
     /// <inheritdoc />
     public bool CanPaste(bool roomMode, bool includeSectors)
         => ClipboardHelper.CanPaste(roomMode, includeSectors);
+
+    /// <inheritdoc />
+    public bool HoldsSectors()
+        => ClipboardHelper.HoldsSectors();
 }

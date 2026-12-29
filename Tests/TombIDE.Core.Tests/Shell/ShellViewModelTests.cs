@@ -290,6 +290,29 @@ public class ShellViewModelTests
 	}
 
 	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public async Task AProjectThatOpensWhileTheEndAsksIsAskedToo(bool agrees)
+	{
+		string late = _parts.CreateProject("Late Project");
+
+		_studios.Configure = static studio => studio.HasUnsavedWork = true;
+		_ = await OpenAsync("First Project");
+
+		// Another start of the IDE hands over a project file while the question is on the screen.
+		_studios.Configure = studio => (studio.HasUnsavedWork, studio.AgreesToClose) = (true, agrees);
+		_studios.Studios["First Project"].WhenAsked = () => _ = _shell.OpenProjectAsync(late).GetAwaiter().GetResult();
+
+		Assert.AreEqual(agrees, await _shell.CloseAllToEndAsync());
+		Assert.AreEqual((agrees, agrees ? 0 : 1), (_shell.IsEnding, _shell.Sessions.Count));
+		CollectionAssert.AreEqual(new[] { "First Project", "Late Project" }, _dialogs.Reviews.Select(static review => review.Items.Single().Name).ToArray());
+		Assert.AreEqual((1, agrees ? 1 : 0), (_studios.Studios["Late Project"].CloseRequests, _studios.Studios["Late Project"].Stops));
+
+		if (!agrees)
+			_ = await OpenAsync("Third Project");
+	}
+
+	[TestMethod]
 	public async Task CancelingTheReviewKeepsEveryProjectOpen()
 	{
 		_dialogs.AcceptReview = false;

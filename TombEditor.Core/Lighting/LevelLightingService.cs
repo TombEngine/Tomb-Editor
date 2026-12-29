@@ -86,16 +86,7 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
 
     /// <inheritdoc/>
     public IReadOnlyList<Vector3> GetLight(Room room)
-    {
-        if (!room.PendingRelight)
-            return room.Drawn.Colors;
-
-        var light = new Vector3[room.Drawn.Positions.Count];
-
-        room.RoomLight.CalculateVertexColors(room, _settings.Get(ViewportSettings.HighQualityLightPreview), light);
-
-        return light;
-    }
+        => room.PendingRelight ? room.RoomLight.GetWaitingColors(room, _settings.Get(ViewportSettings.HighQualityLightPreview)) : room.Drawn.Colors;
 
     /// <inheritdoc/>
     public void FollowPreviewQuality()

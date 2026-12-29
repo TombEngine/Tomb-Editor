@@ -196,6 +196,10 @@ shown: Edit volume event sets...                                             | n
 shown: Generate Lua names for unnamed objects                                | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes
 shown: Increase step height                                                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 shown: Make quick itemgroup...                                               | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
+enabled in the menu: Show distance fog                                       | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+enabled in the toolbar: Show distance fog                                    | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+enabled in the menu: Show fog bulbs                                          | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
+enabled in the toolbar: Show fog bulbs                                       | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 enabled in the toolbar: Toggle classic portal mirror effect                  | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 shown: the step height items, with step heights allowed in every engine      | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 runs: Add box volume (AddBoxVolume)                                          | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done

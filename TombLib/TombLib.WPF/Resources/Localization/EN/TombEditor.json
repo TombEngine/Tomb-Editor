@@ -93,6 +93,7 @@
             "Cut": "Cut",
             "Copy": "Copy",
             "Paste": "Paste",
+            "PasteTextures": "Paste textures only",
             "StampObject": "Stamp object",
             "Delete": "Delete",
             "SelectAll": "Select all",
@@ -112,7 +113,9 @@
             "ToggleFlyMode": "Toggle fly mode",
             "DrawWhiteTextureLightingOnly": "Draw untextured in lighting mode",
             "ShowRealTintForObjects": "Show real tint for objects",
-            "ShowRoomLightsOnObjects": "Show room lights on objects"
+            "ShowRoomLightsOnObjects": "Show room lights on objects",
+            "ShowFogBulbs": "Show fog bulbs",
+            "ShowDistanceFog": "Show distance fog"
         },
 
         "RoomsMenu": {
@@ -1427,6 +1430,7 @@
         "Opt_Rendering3D_NavigationSpeedMouseWheelZoom": "Mouse wheel zoom speed:",
         "Opt_Rendering3D_NavigationSpeedKeyZoom": "Keyboard zoom speed:",
         "Opt_Rendering3D_NavigationSpeedKeyRotate": "Keyboard rotation speed:",
+        "Opt_Gizmo_HasFixedSize": "Classic gizmo with a fixed size in the level",
         "Opt_Gizmo_LineThickness": "Line thickness:",
         "Opt_Gizmo_ScaleCubeSize": "Scaling cube size:",
         "Opt_Gizmo_CenterCubeSize": "Centering cube size:",
@@ -1500,7 +1504,7 @@
         "AnimcommandExportTitle": "Export as SetPosition animcommand",
         "AnimcommandExportLabel": "Put these values into X, Y and Z fields in WadTool:",
         "ImportTriggerTitle": "Import trigger from script",
-        "ImportTriggerLabel": "Enter a script command:",
+        "ImportTriggerLabel": "Enter the script command of one trigger:",
         "ImportTriggerInvalidMessage": "Script entry is invalid. Trigger can't be imported."
     },
 
@@ -1529,6 +1533,12 @@
         "CounterFailed": "The step was removed from the undo history because it cannot be played back: {0}",
         "CheckFailed": "The step was removed from the undo history because it could not be checked against the level: {0}",
         "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
+    },
+    "Viewport": {
+        "FogNoScript": "Fog: the script of the game was not found or cannot be read. This is the default of the engine.",
+        "FogNoLevel": "Fog: the script of the game does not have this level. This is the default of the engine.",
+        "FogNotPlain": "Fog: the script of the game works out the fog of this level while the game runs. This is the default of the engine.",
+        "FogNoBulbs": "Fog: the script of the game turns Volumetric FX off for this level, so there are no fog bulbs."
     },
     "ExtensionTools": {
         "NotOnMap": "Switch from the 2D map to a mode with the 3D view first.",
@@ -1685,6 +1695,15 @@
         "TextureFileQuestion": "{0} wants to change {1} pixels of the texture file\n\n{2}\n\nThe file is overwritten, and undo does not bring the old picture back. Change it?",
         "TextureFileDeclined": "You did not want the texture file to be changed."
     },
+    "PasteTextures": {
+        "NotInMap": "Textures cannot be pasted in the 2D map. Go to another view and select sectors.",
+        "NoSectors": "Clipboard contains no sector data. Copy sectors first.",
+        "NoSelection": "Select sectors to paste textures.",
+        "NotDrawn": "Textured faces left out because the room does not draw them: {0}.",
+        "WithoutTexture": "Textured faces left out because the level does not have their textures: {0}.",
+        "NothingChanged": "No textures were changed. The copied sectors have none, or the faces have them already."
+    },
+
     "CommandPalette": {
         "Name": "Commands",
         "Search": "Search commands",

@@ -1,4 +1,4 @@
-commands: 350
+commands: 353
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -183,6 +183,7 @@ NewRoomRight | Rooms | New room right | -
 NewRoomUp | Rooms | New room up | Ctrl+Shift+U[85]
 OpenLevel | File | Open existing level... | Ctrl+O[79]
 Paste | Edit | Paste | Ctrl+V[86]
+PasteTextures | Edit | Paste textures only | -
 PopOut2DMap | Windows | Pop out 2D map | -
 PopOut3DView | Windows | Pop out 3D view | -
 PreviewCamera | View | Preview camera or flyby sequence | F8[119]
@@ -300,7 +301,9 @@ SharpRandomFloorDown | Geometry | Sharp random floor down | Ctrl+Alt+F[70]
 SharpRandomFloorUp | Geometry | Sharp random floor up | Ctrl+Alt+E[69]
 ShowCommandPalette | General | Command palette... | Ctrl+Shift+P[80]
 ShowContentBrowser | Windows | Show content browser | -
+ShowDistanceFog | View | Show distance fog | -
 ShowFlybyTimeline | Windows | Flyby timeline | -
+ShowFogBulbs | View | Show fog bulbs | -
 ShowImportedGeometryBrowser | Windows | Show imported geometry browser | -
 ShowItemBrowser | Windows | Show item browser | -
 ShowItemProperties | Windows | Show item properties | -
@@ -390,6 +393,7 @@ Edit > Redo [Redo]
 Edit > Cut [Cut]
 Edit > Copy [Copy]
 Edit > Paste [Paste]
+Edit > Paste textures only [PasteTextures]
 Edit > Stamp object [StampObject]
 Edit > Delete [Delete]
 Edit > Select all [SelectAll]
@@ -409,6 +413,8 @@ View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
 View > Animate textures [AnimateTextures]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
+View > Show fog bulbs [ShowFogBulbs]
+View > Show distance fog [ShowDistanceFog]
 Rooms > New room > New room up [NewRoomUp]
 Rooms > New room > New room down [NewRoomDown]
 Rooms > New room > New room left [NewRoomLeft]
@@ -556,6 +562,8 @@ BilinearFilter | BilinearFilter | Toggle | flag viewport.bilinearFilter
 DrawWhiteLighting | DrawWhiteTextureLightingOnly | Toggle | flag viewport.showLightingWhiteTextureOnly
 DrawStaticTint | ShowRealTintForObjects | Toggle | flag viewport.showRealTintForObjects
 DrawRoomLightsOnObjects | ShowRoomLightsOnObjects | Toggle | flag viewport.showRoomLightsOnObjects
+DrawFogBulbs | ShowFogBulbs | Toggle | flag viewport.showFogBulbs
+DrawDistanceFog | ShowDistanceFog | Toggle | flag viewport.showDistanceFog
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
@@ -563,7 +571,8 @@ AnimateTextures | AnimateTextures | Toggle | flag viewport.animateTextures
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
-DrawObjects | - | DrawObjectsMenu | -
+DrawEffects | - | Menu | menu AnimateTextures DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog
+DrawObjects | - | Menu | menu DrawMoveables DrawStatics DrawImportedGeometry DrawGhostBlocks DrawVolumes DrawBoundingBoxes DrawOtherObjects DrawLightRadius
 FlipMap | ToggleFlipMap | Toggle | -
 Copy | Copy | Button | -
 Paste | Paste | Button | -
@@ -591,11 +600,11 @@ TextureWalls | TextureWalls | Button | -
 EditLevelSettings | EditLevelSettings | Button | -
 Search | Search | Button | -
 SearchAndReplaceObjects | SearchAndReplaceObjects | Button | -
-default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode GizmoFollowsObject | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawExtraBlendingModes HideTransparentFaces BilinearFilter DrawStaticTint DrawIllegalSlopes DrawSeamCracks DrawSlideDirections AnimateTextures DisableHiddenRoomPicking DisableGeometryPicking DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
+default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting | Undo Redo | CenterCamera ToggleFlyMode GizmoFollowsObject | DrawPortals DrawAllRooms DrawHorizon DrawRoomNames DrawCardinalDirections DrawIllegalSlopes DrawSeamCracks DrawSlideDirections DisableHiddenRoomPicking DisableGeometryPicking DrawEffects DrawObjects | FlipMap | Copy Paste Stamp | OpacityNone OpacitySolidFaces OpacityTraversableFaces Mirror | AddCamera AddFlybyCamera AddSink AddSoundSource AddImportedGeometry AddGhostBlock AddMemo | CompileLevel CompileLevelAndPlay CompileAndPlayPreview
 
 # commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
 Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform
-Features/ContextMenus/SelectedGeometryWpfContextMenu.cs: AddPortal, AddTrigger, DetachCeilingHalves, DetachFloorHalves, JoinCeilingHalves, JoinFloorHalves
+Features/ContextMenus/SelectedGeometryWpfContextMenu.cs: AddPortal, AddTrigger, DetachCeilingHalves, DetachFloorHalves, JoinCeilingHalves, JoinFloorHalves, PasteTextures
 Features/DockableViews/ImportedGeometryBrowser/ImportedGeometryBrowserViewModel.cs: AddImportedGeometry
 Features/DockableViews/ItemBrowser/ItemBrowserViewModel.cs: AddItem, LocateItem
 Features/DockableViews/PalettePanel/PaletteViewModel.cs: EditObjectColor, ResetPalette, SamplePaletteFromTextures

@@ -18,7 +18,7 @@ namespace TombEditor.Tests.Settings.Infrastructure;
 /// </summary>
 /// <remarks>
 /// The object is reached by reflection, by the names of <see cref="LegacyConfigurationMap"/> and of the structured values (the colors of <c>UI_ColorScheme</c>, the
-/// last tools, the toolbar, the layouts and the <c>Window_Form*</c> places). A property that the object does not have is listed in <see cref="MissingProperties"/>
+/// last tools, the layouts and the <c>Window_Form*</c> places). A property that the object does not have is listed in <see cref="MissingProperties"/>
 /// and left out.
 /// </remarks>
 public sealed partial class ConfigurationShapeReader
@@ -40,7 +40,6 @@ public sealed partial class ConfigurationShapeReader
         BindPlain(configurationType, new LegacySetting("UI_ColorTheme", ThemeSettings.ColorTheme, NullWhenEmpty: true));
         BindColors(configurationType);
         BindTools(configurationType);
-        BindToolbar(configurationType);
         BindLayouts(configurationType);
         BindWindowPlacements(configurationType);
     }
@@ -179,25 +178,6 @@ public sealed partial class ConfigurationShapeReader
                     return true;
                 }));
         }
-    }
-
-    private void BindToolbar(Type type)
-    {
-        if (Property(type, "UI_ToolbarButtons", typeof(string[])) is not { } property)
-            return;
-
-        Add(new Binding(
-            UiStateSettings.ToolbarButtons,
-            configuration => property.GetValue(configuration) is string[] buttons ? buttons : Array.Empty<string>(),
-            (configuration, value) =>
-            {
-                if (value is not IReadOnlyList<string> buttons)
-                    return false;
-
-                property.SetValue(configuration, buttons.ToArray());
-
-                return true;
-            }));
     }
 
     private void BindLayouts(Type type)

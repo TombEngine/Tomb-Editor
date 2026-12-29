@@ -68,6 +68,10 @@ public class SoundToolActionTests
                 host.Dialogs.Strict = true;
                 host.Messages.Strict = true;
 
+                // A paste needs a sound in the clipboard.
+                if (id == SoundToolCommandIds.SoundPaste)
+                    Run(host, SoundToolCommandIds.SoundCopy);
+
                 var result = Run(host, id);
 
                 Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, id + ": " + result.Message);
@@ -176,6 +180,7 @@ public class SoundToolActionTests
 
         sound.Samples.Add(new SampleViewModel("one.wav"));
         host.ViewModel.SelectedSounds = [sound];
+        host.ViewModel.SelectedSamples = [sound.Samples[0]];
         host.ViewModel.SetReferenceLevel(new Level { Settings = { LevelFilePath = "Reference.prj2" } });
 
         return sound;

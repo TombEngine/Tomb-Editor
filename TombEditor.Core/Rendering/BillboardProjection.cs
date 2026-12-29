@@ -61,13 +61,17 @@ internal readonly struct BillboardProjection
     }
 
     public bool TryPickMarker(Ray ray, Vector3 camera, Vector3 center, out float distance, out Vector2 uv)
+        => TryPickMarker(ray, center, Vector3.Distance(camera, center), out distance, out uv);
+
+    // The icon has the size that it has from the given distance.
+    public bool TryPickMarker(Ray ray, Vector3 center, float iconDistance, out float distance, out Vector2 uv)
     {
         uv = default;
 
         if (!TryIntersect(ray, center, out distance, out var offset, out _))
             return false;
 
-        float extent = MarkerHalfExtent(center, Vector3.Distance(camera, center));
+        float extent = MarkerHalfExtent(center, iconDistance);
 
         if (MathF.Abs(offset.X) > extent || MathF.Abs(offset.Y) > extent)
             return false;

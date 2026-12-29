@@ -15,7 +15,7 @@ namespace TombIDE.ScriptingStudio.Documents;
 internal sealed class DocumentExitParticipant(DocumentSession documents, ScriptEditing editing, DocumentCloseConfirmation confirmation) : IStudioCloseParticipant, IStudioUnsavedWorkSource
 {
 	/// <inheritdoc/>
-	public bool HasUnsavedWork => documents.GetModifiedDocuments().Count > 0;
+	public bool HasUnsavedWork => editing.IsRunning || documents.GetModifiedDocuments().Count > 0;
 
 	/// <inheritdoc/>
 	public async Task<bool> CanCloseAsync(CancellationToken cancellationToken)

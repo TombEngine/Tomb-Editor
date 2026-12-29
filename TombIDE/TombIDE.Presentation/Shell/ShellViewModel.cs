@@ -510,7 +510,7 @@ public sealed class ShellViewModel : ObservableObject
 
 	/// <summary>
 	/// Closes every project, for the IDE to exit. With more than one project open, or with unsaved work in one, the Close Projects review is shown first; every studio is asked in
-	/// turn, and the first that cancels keeps the IDE open (the projects that closed before stay closed).
+	/// turn, and the first that cancels keeps the IDE open (the projects that closed before stay closed). A project that opens meanwhile is closed in the same way.
 	/// </summary>
 	/// <returns><see langword="true"/> when no project is open any more and the IDE can exit.</returns>
 	public Task<bool> CloseAllAsync()
@@ -540,14 +540,21 @@ public sealed class ShellViewModel : ObservableObject
 
 	private async Task<bool> CloseAllAsync(bool isEnd)
 	{
-		ProjectSessionViewModel[] open = [.. _sessions];
-
-		if (open.Length == 0)
+		// Another project can open while a question is on the screen, so the projects are closed again until none is left.
+		while (_sessions.Count > 0)
 		{
-			IsEnding |= isEnd;
-
-			return true;
+			if (!await CloseOpenSessionsAsync(isEnd))
+				return false;
 		}
+
+		IsEnding |= isEnd;
+
+		return true;
+	}
+
+	private async Task<bool> CloseOpenSessionsAsync(bool isEnd)
+	{
+		ProjectSessionViewModel[] open = [.. _sessions];
 
 		if (open.Length > 1 || open.Any(static session => session.HasUnsavedWork))
 		{
@@ -569,7 +576,7 @@ public sealed class ShellViewModel : ObservableObject
 			}
 
 			// Set here and not by the caller: what waits for the thread, such as a notice that a project closed, can run before the caller goes on.
-			IsEnding |= isEnd;
+			IsEnding |= isEnd && _sessions.Count == 0;
 
 			return true;
 		}

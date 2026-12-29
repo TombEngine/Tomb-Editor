@@ -21,8 +21,8 @@ public interface ILevelLighting
     void UpdateRooms(IEnumerable<Room> rooms);
 
     /// <summary>
-    /// Gets the light of each vertex of the faces of a room as the lighting mode shows it before the rooms are matched at their portals. The light of an outdated room is calculated for the caller alone: the room
-    /// stays outdated, and nothing is announced.
+    /// Gets the light of each vertex of the faces of a room as the lighting mode shows it before the rooms are matched at their portals. The light of an outdated room is calculated beside the room: the room stays
+    /// outdated, and nothing is announced. It is kept until the room is outdated by another change.
     /// </summary>
     /// <param name="room">The room.</param>
     /// <returns>The light, in the order of <see cref="RoomFaces.Colors"/>.</returns>
