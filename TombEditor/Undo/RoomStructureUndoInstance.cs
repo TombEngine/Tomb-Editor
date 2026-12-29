@@ -239,9 +239,9 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
             RestoreObject();
         }
 
-        // A trigger or a portal can be selected while the last kind is still that of the spatial object before it. An object that was picked after the step does not count,
+        // A trigger or a portal can be selected while the last kind is still that of the spatial object before it. An object that was picked after the step does not count alone,
         // but what is left of a group does: a group loses the members that the undo moves back to another room.
-        if (_lastKind == LastSelectionType.SpatialObject && selectionService.GetSingleObjects() is { Count: > 0 } selected && selected.All(_selectedSingleObjects.Contains))
+        if (_lastKind == LastSelectionType.SpatialObject && selectionService.GetSingleObjects().Any(_selectedSingleObjects.Contains))
             selectionService.NoteObjectSelected();
 
         void RestoreObject()

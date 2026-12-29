@@ -363,6 +363,26 @@ public class RoomStructureUndoTests
     }
 
     [TestMethod]
+    public void AGroupWithAnObjectPickedBesideItAfterTheStepIsStillSelectedLastAfterTheUndo()
+    {
+        using var scenario = new RoomStructureScenario();
+        ISelectionService selection = scenario.Workspace.Selection;
+        var ghostBlock = new GhostBlockInstance { SectorPosition = new VectorInt2(6, 6) };
+        scenario.Room1.AddObject(scenario.Level, ghostBlock);
+
+        selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(4, 4, 12, 12) });
+        selection.SelectObjects([scenario.Camera, scenario.Light]);
+
+        scenario.Workspace.Get<FlipRooms>().Make(scenario.Room1, 1);
+        selection.SelectObjects([.. selection.GetSingleObjects(), ghostBlock]);
+        Assert.AreEqual(3, selection.GetSingleObjects().Count);
+
+        scenario.Workspace.Undo.Undo();
+        CollectionAssert.IsSubsetOf(new ObjectInstance[] { scenario.Camera, scenario.Light }, selection.GetSingleObjects().ToList());
+        Assert.AreEqual(LastSelectionType.SpatialObject, selection.LastKind);
+    }
+
+    [TestMethod]
     [DataRow(1)]
     [DataRow(2)]
     public void WhatIsLeftOfAGroupIsStillSelectedLastAfterTheUndoOfASplit(int staying)
