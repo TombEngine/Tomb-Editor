@@ -136,13 +136,6 @@ and a few small texts are worked out again for each frame.
 
 ## Memory, sorted by what a user feels
 
-### M1. The old level can stay in memory after a new one is opened
-- **Where:** `TE/Controls/Panel3D/Panel3DObjectBrush.cs:33,68` (`_brushCursorRoom` is never cleared),
-  `Core/LevelRenderer.cs:82,551` (`_selectionMaskRoom`, not cleared by `InvalidateAllRooms`).
-- **What:** one room leads to its level, and the level to all rooms, settings, textures and wads. After the object brush or a selection with a shape these fields hold the old level until the same is done again in the new one.
-- **Size:** the whole old level: 100 MB to over 1 GB with big wads, while the new level is loaded too. **Cure:** set both fields to null when the level changes. A few lines, low risk.
-- **Not proved:** the undo history or other panels could hold it too. **To measure:** a `WeakReference` to the old level after a full collection, with these fields set and not set.
-
 ### M2. About 128 MB stay reserved after the first picture of a level
 - **Where:** `Core/TextureAtlas.cs:309-345` builds a whole layer (4096 x 4096 x 4 = 64 MB) in one pooled array; `Gfx/Backends/Vulkan/VkDevice.Uploads.cs:115-142` grows its upload buffer to the same 64 MB and never
   gives it back; the shared pool keeps the array for a time too. With DX11 a further array of 64 MB is made only to clear (`Dx11Device.cs:444`).
@@ -184,4 +177,4 @@ and a few small texts are worked out again for each frame.
 - `TE/Controls/WpfTextureMapView.cs:26` stops listening to the editor at `Unloaded` and never starts again. If a dock tab is hidden and shown, a change of the settings may no longer repaint the texture map. Not tested.
 
 ## Order that I would take
-7, 5, 10, 4 and M1 are small and safe. Then 1 with 6, then 2, then 3 and M2. 8 after 2. 9 when very large levels matter.
+7, 5, 10 and 4 are small and safe. Then 1 with 6, then 2, then 3 and M2. 8 after 2. 9 when very large levels matter.

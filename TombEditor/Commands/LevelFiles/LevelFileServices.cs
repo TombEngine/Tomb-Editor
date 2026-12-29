@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Windows.Threading;
 using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.Rooms;
@@ -97,7 +98,7 @@ public sealed class LevelFileServices(
     public void CreateLevel(TRVersion.Game gameVersion)
     {
         opener.Open(Level.CreateSimpleLevel(gameVersion));
-        GC.Collect(); // Clean up memory
+        CollectClosedLevelLater();
 
         // Make border wall grids, as in dxtre3d
         if (settings.Get(GeneralSettings.GridNewRoom))
@@ -117,7 +118,7 @@ public sealed class LevelFileServices(
         recent.Add(path);
 
         opener.Open(level);
-        GC.Collect(); // Clean up memory
+        CollectClosedLevelLater();
         document.Value.MarkSaved();
 
         if (level.Settings.HasUnknownData)
@@ -140,8 +141,12 @@ public sealed class LevelFileServices(
         BuildLighting(level);
 
         opener.Open(level);
-        GC.Collect(); // Clean up memory
+        CollectClosedLevelLater();
     }
+
+    // The command that is running and the views hold the level that was open until they are done, so a collection has to wait for an idle program. It runs beside the program, and the window answers.
+    private static void CollectClosedLevelLater()
+        => Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(static () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: false)));
 
     /// <summary>
     /// Refuses a level that cannot be saved: a level of a newer version of the editor, whose data that this version does not know was dropped on load.
