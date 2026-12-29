@@ -137,7 +137,10 @@ public class WadToolCommandTests
                 "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures",
                 "ExtensionEditRunning", "ExtensionEditWindowOpen", "ExtensionEditWadChanged", "ExtensionEditOtherWad", "ExtensionEditNotOwnStep", "ExtensionEditFailed",
                 "ExtensionEditNoObject", "ExtensionEditNamedTwice", "ExtensionEditOccupied",
-                "ExtensionEditOtherKind", "ExtensionEditNoMesh", "ExtensionEditForeignMesh", "ExtensionEditOtherEngine", "ExtensionEditNoSource", "ExtensionEditOwnDataTwice", "ValuePath"
+                "ExtensionEditOtherKind", "ExtensionEditNoMesh", "ExtensionEditForeignMesh", "ExtensionEditOtherEngine", "ExtensionEditNoSource", "ExtensionEditOwnDataTwice", "ValuePath",
+                "ExtensionEditNoBones", "ExtensionEditUnfitValue", "ExtensionEditNotInEngine", "ExtensionEditNoLuaProperty", "ExtensionEditNoAnimation",
+                "ExtensionEditAnimationTwice", "ExtensionEditNoFrames", "ExtensionEditNoRange", "ExtensionEditNoSplit", "ExtensionEditMirrorDoubtful", "ExtensionEditUnbalanced",
+                "ExtensionEditAnimatedTexturesTwice", "ExtensionFileDeclined", "ExtensionFileIsTombEngine", "ExtensionFileLosses", "ExtensionFileNoName"
             ];
 
             foreach (string key in textsOfOtherParts)
