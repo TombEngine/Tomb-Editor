@@ -77,7 +77,11 @@ internal sealed class ExtensionRig : IDisposable
 
         public event Action? OptionsChanged;
 
+        public event Action? HiddenStatusItemsChanged;
+
         public IReadOnlyList<string> TurnedOn { get; private set; } = [];
+
+        public IReadOnlyList<string> HiddenStatusItems { get; private set; } = [];
 
         public IReadOnlyDictionary<string, string> Options
         {
@@ -87,6 +91,14 @@ internal sealed class ExtensionRig : IDisposable
                 _options = value;
                 OptionsChanged?.Invoke();
             }
+        }
+
+        public Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
+        {
+            HiddenStatusItems = ids;
+            HiddenStatusItemsChanged?.Invoke();
+
+            return Task.CompletedTask;
         }
 
         public Task SetTurnedOnAsync(IReadOnlyList<string> ids)

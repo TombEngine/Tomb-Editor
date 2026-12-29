@@ -54,6 +54,9 @@ public sealed record IdeSettings
 	/// <summary>The ids of the extensions that the user turned on in TombIDE, or <see langword="null"/> when they never changed one: no extension is on by itself.</summary>
 	public IReadOnlyList<string>? ExtensionsTurnedOn { get; init; }
 
+	/// <summary>The ids of the extensions whose item in the status bar the user has hidden, or <see langword="null"/> when the user never hid one.</summary>
+	public IReadOnlyList<string>? ExtensionsHiddenInStatusBar { get; init; }
+
 	/// <summary>The values of the options of the extensions, by the id of the extension and the id of the option, or <see langword="null"/> when the user never changed one.</summary>
 	public IReadOnlyDictionary<string, string>? ExtensionOptions { get; init; }
 }

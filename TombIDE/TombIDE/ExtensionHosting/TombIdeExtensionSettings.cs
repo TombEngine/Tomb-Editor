@@ -30,7 +30,13 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 	public event Action? OptionsChanged;
 
 	/// <inheritdoc/>
+	public event Action? HiddenStatusItemsChanged;
+
+	/// <inheritdoc/>
 	public IReadOnlyList<string> TurnedOn => Current.ExtensionsTurnedOn ?? [];
+
+	/// <inheritdoc/>
+	public IReadOnlyList<string> HiddenStatusItems => Current.ExtensionsHiddenInStatusBar ?? [];
 
 	/// <inheritdoc/>
 	public IReadOnlyDictionary<string, string> Options => Current.ExtensionOptions ?? s_noOptions;
@@ -40,11 +46,22 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 
 	/// <inheritdoc/>
 	/// <remarks>Nobody waits for this while the IDE starts, so a failure is logged: the extension that failed is then tried again with the next start.</remarks>
-	public async Task SetTurnedOnAsync(IReadOnlyList<string> ids)
+	public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
+		=> TryUpdateAsync(current => current with { ExtensionsTurnedOn = ids });
+
+	/// <inheritdoc/>
+	/// <remarks>Nobody waits for this either: after a failure, which is logged, the item is as it was.</remarks>
+	public async Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
+	{
+		await TryUpdateAsync(current => current with { ExtensionsHiddenInStatusBar = ids }).ConfigureAwait(false);
+		HiddenStatusItemsChanged?.Invoke();
+	}
+
+	private async Task TryUpdateAsync(Func<IdeSettings, IdeSettings> change)
 	{
 		try
 		{
-			await UpdateAsync(current => current with { ExtensionsTurnedOn = ids }).ConfigureAwait(false);
+			await UpdateAsync(change).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
@@ -71,6 +88,7 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 		// The page belongs to the UI thread and the change runs on another one, so the page is read before.
 		IdeSettings stored = await settings.LoadAsync().ConfigureAwait(true);
 		IReadOnlyList<string> turnedOn = page.GetTurnedOn(stored.ExtensionsTurnedOn ?? []);
+		IReadOnlyList<string> hidden = page.GetHiddenStatusItems(stored.ExtensionsHiddenInStatusBar ?? []);
 		IReadOnlyList<(string, ExtensionOption, object)> options = page.Options.GetChanges();
 
 		page.Options.ApplyForThisRun();
@@ -78,10 +96,12 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 		await UpdateAsync(current => current with
 		{
 			ExtensionsTurnedOn = turnedOn,
+			ExtensionsHiddenInStatusBar = hidden,
 			ExtensionOptions = ExtensionOptionValues.Write(current.ExtensionOptions ?? s_noOptions, options)
 		}).ConfigureAwait(false);
 
 		OptionsChanged?.Invoke();
+		HiddenStatusItemsChanged?.Invoke();
 	}
 
 	private async Task UpdateAsync(Func<IdeSettings, IdeSettings> change)

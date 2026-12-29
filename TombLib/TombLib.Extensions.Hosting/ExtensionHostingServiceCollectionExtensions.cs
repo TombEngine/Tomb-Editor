@@ -41,6 +41,8 @@ public static class ExtensionHostingServiceCollectionExtensions
             provider.GetServices<CommandValuesSource>().SelectMany(source => source.Get(provider))));
         services.TryAddSingleton<CommandStateRequests>();
         services.TryAddSingleton<ICommandStates>(static provider => provider.GetRequiredService<CommandStateRequests>());
+        services.TryAddSingleton<ExtensionStatusItems>();
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<ExtensionStatusItems>().For(extension)));
         services.TryAddSingleton<ExtensionServicesFactory>();
         services.TryAddSingleton<ExtensionStarter>();
         services.TryAddSingleton<ExtensionInstaller>();

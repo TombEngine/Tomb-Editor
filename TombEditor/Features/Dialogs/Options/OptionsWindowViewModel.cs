@@ -259,6 +259,7 @@ namespace TombEditor.Features.Dialogs.Options
 
             IReadOnlyList<string> turnedOn = _settings.Get(ExtensionSettings.TurnedOn);
             values.Add(new SettingValue(ExtensionSettings.TurnedOn, Extensions.GetTurnedOn(turnedOn)));
+            values.Add(new SettingValue(ExtensionSettings.HiddenStatusItems, Extensions.GetHiddenStatusItems(_settings.Get(ExtensionSettings.HiddenStatusItems))));
             values.Add(new SettingValue(ExtensionSettings.Options, Extensions.Options.Collect(_settings.Get(ExtensionSettings.Options))));
 
             return values;

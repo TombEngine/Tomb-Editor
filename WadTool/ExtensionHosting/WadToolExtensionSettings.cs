@@ -22,17 +22,35 @@ public sealed class WadToolExtensionSettings : IExtensionSettings
     public WadToolExtensionSettings(WadToolSettingsSession settings)
     {
         _settings = settings;
-        settings.Store.Changed += (_, _) => OptionsChanged?.Invoke();
+        settings.Store.Changed += (_, _) =>
+        {
+            OptionsChanged?.Invoke();
+            HiddenStatusItemsChanged?.Invoke();
+        };
     }
 
     /// <inheritdoc />
     public event Action? OptionsChanged;
 
     /// <inheritdoc />
+    public event Action? HiddenStatusItemsChanged;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> TurnedOn => _settings.Store.Current.ExtensionsTurnedOn;
 
     /// <inheritdoc />
+    public IReadOnlyList<string> HiddenStatusItems => _settings.Store.Current.ExtensionsHiddenInStatusBar;
+
+    /// <inheritdoc />
     public IReadOnlyDictionary<string, string> Options => _settings.Store.Current.ExtensionOptions;
+
+    /// <inheritdoc />
+    public Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
+    {
+        _settings.Store.Update(current => current with { ExtensionsHiddenInStatusBar = ids });
+
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public Task SetTurnedOnAsync(IReadOnlyList<string> ids)

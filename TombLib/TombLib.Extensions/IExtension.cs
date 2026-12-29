@@ -6,7 +6,7 @@ namespace TombLib.Extensions;
 /// <remarks>
 /// <para>
 /// The class has exactly one public constructor. It names the services that the extension uses, and the program passes them in. Every program has <see cref="IProgram"/>, <see cref="IProgramCommands"/>,
-/// <see cref="ICommandStates"/>, <see cref="IExtensionMessages"/>, <see cref="IExtensionLog"/>, <see cref="IExtensionQuestions"/>, <see cref="IExtensionOptions"/>, <see cref="IExtensionTexts"/>, <see cref="IExtensionFiles"/> and
+/// <see cref="ICommandStates"/>, <see cref="IExtensionMessages"/>, <see cref="IExtensionLog"/>, <see cref="IExtensionQuestions"/>, <see cref="IExtensionStatusBar"/>, <see cref="IExtensionOptions"/>, <see cref="IExtensionTexts"/>, <see cref="IExtensionFiles"/> and
 /// <see cref="IEngineCatalog"/>, and the library of a program, such as
 /// <c>TombEditor.Extensions</c>, names the others. So a DLL that uses only this library can serve several programs.
 /// It can also name what another extension offers with <see cref="IExtensionRegistration.Share{T}"/>. A service that is not there ends the start, unless its parameter is nullable or has a

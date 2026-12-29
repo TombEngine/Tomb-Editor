@@ -23,16 +23,27 @@ public sealed class EditorExtensionSettings : IExtensionSettings
     {
         _settings = settings;
         _ = settings.Subscribe(ExtensionSettings.Options, _ => OptionsChanged?.Invoke());
+        _ = settings.Subscribe(ExtensionSettings.HiddenStatusItems, _ => HiddenStatusItemsChanged?.Invoke());
     }
 
     /// <inheritdoc />
     public event Action? OptionsChanged;
 
     /// <inheritdoc />
+    public event Action? HiddenStatusItemsChanged;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> TurnedOn => _settings.Get(ExtensionSettings.TurnedOn);
 
     /// <inheritdoc />
+    public IReadOnlyList<string> HiddenStatusItems => _settings.Get(ExtensionSettings.HiddenStatusItems);
+
+    /// <inheritdoc />
     public IReadOnlyDictionary<string, string> Options => _settings.Get(ExtensionSettings.Options);
+
+    /// <inheritdoc />
+    public Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
+        => _settings.SetAsync(ExtensionSettings.HiddenStatusItems, ids);
 
     /// <inheritdoc />
     public Task SetTurnedOnAsync(IReadOnlyList<string> ids)

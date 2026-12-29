@@ -62,6 +62,7 @@ public partial class OptionsViewModel : DialogViewModel
         {
             AllowMultipleInstances = AllowMultipleInstances,
             ExtensionsTurnedOn = Extensions?.GetTurnedOn(current.ExtensionsTurnedOn) ?? current.ExtensionsTurnedOn,
+            ExtensionsHiddenInStatusBar = Extensions?.GetHiddenStatusItems(current.ExtensionsHiddenInStatusBar) ?? current.ExtensionsHiddenInStatusBar,
             ExtensionOptions = Extensions?.Options.Collect(current.ExtensionOptions) ?? current.ExtensionOptions
         };
 

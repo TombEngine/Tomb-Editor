@@ -112,6 +112,10 @@
                                     Text="{Binding LinksNote}"
                                     TextWrapping="Wrap"
                                     Visibility="{Binding HasLinksNote, Converter={StaticResource BoolToVisConverter}}" />
+                                <CheckBox
+                                    Content="{tomb:Localize ShowInStatusBar}"
+                                    IsChecked="{Binding IsInStatusBar, Mode=TwoWay}"
+                                    Visibility="{Binding HasStatusItem, Converter={StaticResource BoolToVisConverter}}" />
                                 <TextBlock
                                     Text="{Binding OptionsNote}"
                                     TextWrapping="Wrap"

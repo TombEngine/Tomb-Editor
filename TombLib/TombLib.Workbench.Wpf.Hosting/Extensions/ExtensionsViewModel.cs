@@ -26,6 +26,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     private readonly ExtensionHost _host;
     private readonly IExtensionSettings _settings;
     private readonly IUiDispatcher? _dispatcher;
+    private readonly ExtensionStatusItems _statusItems;
     private readonly ILocalizationService _text;
     private readonly ExtensionLinkTexts _linkTexts;
     private readonly ExtensionInstaller _installer;
@@ -49,6 +50,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// </summary>
     /// <param name="host">The extensions of the program.</param>
     /// <param name="program">Names the program in the texts of the page.</param>
+    /// <param name="statusItems">What the extensions show in the status bar.</param>
     /// <param name="settings">Keeps the options of the extensions, which an extension can change while the page is shown.</param>
     /// <param name="buttons">Runs the buttons among the options.</param>
     /// <param name="installer">Installs and removes extensions.</param>
@@ -57,10 +59,11 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to show such a change at once.</param>
     /// <param name="text">An instance of the language service for the page alone, because the page sets its keys, or <see langword="null"/> for a new one.</param>
     public ExtensionsViewModel(
-        ExtensionHost host, ExtensionProgram program, IExtensionSettings settings, ExtensionButtons buttons, ExtensionInstaller installer, ExtensionInstallDialogs installDialogs,
+        ExtensionHost host, ExtensionProgram program, ExtensionStatusItems statusItems, IExtensionSettings settings, ExtensionButtons buttons, ExtensionInstaller installer, ExtensionInstallDialogs installDialogs,
         ExtensionStartMarks marks, IUiDispatcher? dispatcher = null, ILocalizationService? text = null)
     {
         _host = host;
+        _statusItems = statusItems;
         _settings = settings;
         _dispatcher = dispatcher;
         _installer = installer;
@@ -153,6 +156,19 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         IEnumerable<string> absent = stored.Where(id => !installed.Any(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase)));
 
         return [.. absent, .. installed.Where(static item => item.IsTurnedOn).Select(static item => item.Id).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Gets the ids of the extensions whose item in the status bar is hidden, as <see cref="IExtensionSettings.HiddenStatusItems"/> stores them. An extension without a choice on the page keeps its place.
+    /// </summary>
+    /// <param name="stored">The ids that are stored now.</param>
+    /// <returns>The ids.</returns>
+    public IReadOnlyList<string> GetHiddenStatusItems(IReadOnlyList<string> stored)
+    {
+        ExtensionItemViewModel[] choices = [.. Items.Where(static item => item.HasStatusItem)];
+        IEnumerable<string> others = stored.Where(id => !choices.Any(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase)));
+
+        return [.. others, .. choices.Where(static item => !item.IsInStatusBar).Select(static item => item.Id).OfType<string>()];
     }
 
     /// <summary>Looks into the folder of the extensions again. The switches show what is stored.</summary>
@@ -249,15 +265,15 @@ public sealed partial class ExtensionsViewModel : ObservableObject
             Error = _text.Format(failure, exception.Message);
         }
 
-        Dictionary<string, bool> switches = Items.ToDictionary(static item => item.Folder, static item => item.IsTurnedOn);
+        Dictionary<string, (bool IsTurnedOn, bool IsInStatusBar)> switches = Items.ToDictionary(static item => item.Folder, static item => (item.IsTurnedOn, item.IsInStatusBar));
 
         _host.Find();
         Load();
 
         foreach (ExtensionItemViewModel item in Items)
         {
-            if (switches.TryGetValue(item.Folder, out bool isTurnedOn))
-                item.IsTurnedOn = isTurnedOn;
+            if (switches.TryGetValue(item.Folder, out (bool IsTurnedOn, bool IsInStatusBar) old))
+                (item.IsTurnedOn, item.IsInStatusBar) = old;
         }
     }
 
@@ -340,8 +356,12 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         RunningExtension? running = _host.Running.FirstOrDefault(candidate => candidate.Folder == extension.Folder);
         ExtensionOptionForm? options = Options.Groups.FirstOrDefault(group => group.Extension == running)?.Form;
 
+        string? id = extension.Manifest?.Id;
+
         return new ExtensionItemViewModel(extension, _host.IsTurnedOn(extension), FindProblem(extension), running, options, _text)
         {
+            HasStatusItem = id is not null && _statusItems.HasItem(id),
+            IsInStatusBar = id is not null && !_statusItems.IsHidden(id),
             HasLog = _host.HasFailed(extension) && File.Exists(_host.LogFile)
         };
     }

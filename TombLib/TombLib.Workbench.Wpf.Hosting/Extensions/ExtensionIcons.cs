@@ -10,7 +10,7 @@ using TombLib.Icons;
 namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
-/// Loads the icons of the commands of the extensions from their folders.
+/// Loads the icons of the commands and of the status bar items of the extensions from their folders.
 /// </summary>
 /// <param name="commands">The commands of the extensions.</param>
 /// <param name="logger">Takes the icons that could not be read.</param>
@@ -27,9 +27,20 @@ public sealed class ExtensionIcons(ExtensionCommands commands, ILogger<Extension
     /// <param name="commandId">The id of the command.</param>
     /// <returns>The icon, or <see langword="null"/> when the command has none or its file cannot be read, which is logged.</returns>
     public ImageSource? Find(string commandId)
+        => commands.Find(commandId) is { Command.Icon: { } file } entry ? Find(entry.Extension, file) : null;
+
+    /// <summary>
+    /// Finds an icon in the folder of an extension.
+    /// </summary>
+    /// <param name="extension">The extension.</param>
+    /// <param name="file">The path of the file in the folder.</param>
+    /// <returns>The icon, or <see langword="null"/> when the file cannot be read, which is logged once.</returns>
+    public ImageSource? Find(RunningExtension extension, string file)
     {
-        if (!_icons.TryGetValue(commandId, out ImageSource? icon))
-            _icons.Add(commandId, icon = commands.Find(commandId) is { Command.Icon: { } file } entry ? Load(Path.Combine(entry.Extension.Folder, file)) : null);
+        string path = Path.Combine(extension.Folder, file);
+
+        if (!_icons.TryGetValue(path, out ImageSource? icon))
+            _icons.Add(path, icon = Load(path));
 
         return icon;
     }

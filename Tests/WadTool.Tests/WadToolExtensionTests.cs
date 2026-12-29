@@ -508,6 +508,37 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AnItemStandsAtTheRightEndOfTheStatusBar_AndTheStatisticsAtTheLeft()
+        => StaUiThread.Run(static () =>
+        {
+            const string Counter = """
+                public sealed class Entry : IExtension
+                {
+                    public Entry(IExtensionStatusBar statusBar) => statusBar.Show(new StatusItem("3 of 12 checked"));
+
+                    public void Register(IExtensionRegistration registration) { }
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder, folder.AddFor([SuiteUserData.WadTool], "Counter", SuiteUserData.WadTool, Counter));
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            using var shown = new ShownContent(window, 1184.0, 661.0);
+
+            double height = window.statusBar.ActualHeight;
+            double end = window.extensionItems.TranslatePoint(new Point(window.extensionItems.ActualWidth, 0.0), window.statusBar).X;
+
+            Assert.AreEqual(4.0, window.labelStatistics.TranslatePoint(default, window.statusBar).X);
+            Assert.AreEqual(1184.0 - 4.0, end);
+            Assert.IsTrue(LayoutFit.Descendants(window.extensionItems).OfType<TextBlock>().Any(static text => text.IsVisible && text.Text == "3 of 12 checked"));
+
+            window.extensionItems.Visibility = Visibility.Collapsed;
+            window.statusBar.UpdateLayout();
+            Assert.AreEqual(height, window.statusBar.ActualHeight, "An item does not make the bar higher.");
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void ThePageOfTheOptionsStoresSwitchesAndOptions_AndTheSearchFindsThem()
         => StaUiThread.Run(static () =>
         {
@@ -515,22 +546,28 @@ public class WadToolExtensionTests
             string id = folder.AddForBothEditors("Both", SuiteUserData.WadTool, OneCommand);
             using WadToolTestHost host = Create(folder, id, "absent.extension");
             using var themes = ThemingTestHost.Create();
+            var settings = host.Provider.GetRequiredService<IExtensionSettings>();
+
+            _ = settings.SetHiddenStatusItemsAsync([id, "absent.extension"]);
+
             ExtensionsViewModel page = ActivatorUtilities.CreateInstance<ExtensionsViewModel>(host.Provider);
             var options = new OptionsWindowViewModel(host.Session, localizationService: new LocalizationService(), themes: themes, extensions: page);
-
-            var settings = host.Provider.GetRequiredService<IExtensionSettings>();
             bool isTold = false;
 
             settings.OptionsChanged += () => isTold |= settings.Options.ContainsKey(id + "/Loud");
             options.SearchText = "loudly";
             Assert.AreSame(page, options.Tabs.Single(static tab => tab.IsVisible).AllItems.Single().Extensions);
 
+            Assert.AreEqual((true, false), (page.Items.Single().HasStatusItem, page.Items.Single().IsInStatusBar));
+
             page.Items.Single().IsTurnedOn = false;
+            page.Items.Single().IsInStatusBar = true;
             ((SwitchOptionRow)page.Options.Groups.Single().Rows.Single()).IsOn = true;
             options.ApplyCommand.ExecuteAsync(null).GetAwaiter().GetResult();
 
             WadToolSettings stored = host.Session.Store.Current;
             Assert.AreEqual("absent.extension", string.Join(", ", stored.ExtensionsTurnedOn));
+            Assert.AreEqual("absent.extension", string.Join(", ", stored.ExtensionsHiddenInStatusBar));
             Assert.AreEqual("True", stored.ExtensionOptions[id + "/Loud"]);
             Assert.IsTrue(isTold, "An extension that runs hears of it.");
 

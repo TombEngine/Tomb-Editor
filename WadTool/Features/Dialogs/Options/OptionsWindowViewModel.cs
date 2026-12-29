@@ -149,6 +149,7 @@ namespace WadTool.Features.Dialogs.Options
             _settings.Store.Update(current => current with
             {
                 ExtensionsTurnedOn = Extensions.GetTurnedOn(current.ExtensionsTurnedOn),
+                ExtensionsHiddenInStatusBar = Extensions.GetHiddenStatusItems(current.ExtensionsHiddenInStatusBar),
                 ExtensionOptions = Extensions.Options.Collect(current.ExtensionOptions)
             });
         }

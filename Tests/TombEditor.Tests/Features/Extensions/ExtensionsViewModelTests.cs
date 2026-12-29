@@ -39,6 +39,8 @@ public sealed class ExtensionsViewModelTests
         page.Items[0].IsTurnedOn = false;
 
         CollectionAssert.AreEqual(new[] { "Test.Absent" }, page.GetTurnedOn(rig.Settings.Get(ExtensionSettings.TurnedOn)).ToArray());
+        Assert.IsFalse(page.Items.Any(static item => item.HasStatusItem), "None has shown anything in the status bar.");
+        CollectionAssert.AreEqual(new[] { "Test.Absent" }, page.GetHiddenStatusItems(["Test.Absent"]).ToArray());
         Assert.IsFalse(page.NeedsRestart);
     }
 

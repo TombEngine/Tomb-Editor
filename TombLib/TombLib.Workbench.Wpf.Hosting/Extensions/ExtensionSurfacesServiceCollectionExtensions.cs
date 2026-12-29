@@ -12,7 +12,7 @@ using TombLib.WPF.Services.Abstract;
 namespace TombLib.Workbench.Wpf.Extensions;
 
 /// <summary>
-/// Registers what shows the extensions of a program: their menu, their icons, their page in the options and the warning about those that a file misses.
+/// Registers what shows the extensions of a program: their menu, their icons, their items in the status bar, their page in the options and the warning about those that a file misses.
 /// </summary>
 public static class ExtensionSurfacesServiceCollectionExtensions
 {
@@ -37,13 +37,14 @@ public static class ExtensionSurfacesServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers what fills the menu, what asks for the values of a command and the questions of the extensions, and what shows how far a command is.
+    /// Registers what fills the menu, what brings the items to the status bar, what asks for the values of a command and the questions of the extensions, and what shows how far a command is.
     /// </summary>
     /// <param name="services">The service collection, with <see cref="AddExtensionSurfaces"/>, the command host, the texts of the shortcuts and the dialog host with <see cref="AddExtensionDialogs"/>.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddExtensionsMenu(this IServiceCollection services)
     {
         services.TryAddSingleton<ExtensionsMenu>();
+        services.TryAddSingleton<ExtensionStatusBar>();
         services.TryAddSingleton<ICommandValuePrompt>(static provider => new CommandValuePrompt(provider.GetRequiredService<DialogHost>));
         services.TryAddSingleton<IMessageBoxService>(static _ => new WorkbenchMessageBoxService());
         services.TryAddSingleton<IQuestionWindows>(static provider => new QuestionWindows(
