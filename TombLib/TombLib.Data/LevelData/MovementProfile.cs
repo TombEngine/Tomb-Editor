@@ -18,8 +18,8 @@ namespace TombLib.LevelData;
 /// </para>
 /// <para>
 /// The jump gaps are the rules of thumb of the builders, counted as empty sectors between the edge Lara runs off and the edge she reaches: she lands on
-/// her feet across two empty sectors and grabs the edge across three. The exact reach comes from the animations of Lara in the wad and is slightly longer
-/// than three sectors with a grab. The rise limits of a jump are rules of thumb too.
+/// her feet across two empty sectors and grabs the edge across three, each up to a floor one click higher. For another height the flight of her jump says how much
+/// shorter or longer the gap can be (<see cref="Analysis.Spatial.JumpLimits"/>): across three sectors she does not get up two clicks, across two she gets up four.
 /// </para>
 /// <para>
 /// A level keeps its own profile in its settings (<see cref="LevelSettings.MovementProfile"/>, saved with the project), so a builder who wants shorter jumps or the
@@ -33,8 +33,8 @@ namespace TombLib.LevelData;
 /// <param name="SwimHeight">The least room in water that Lara swims through.</param>
 /// <param name="SafeDropHeight">The longest fall that does not hurt Lara.</param>
 /// <param name="WaterExitHeight">The highest floor above the water surface that Lara climbs out onto.</param>
-/// <param name="LandingGap">The longest gap, in sectors, that Lara clears with a running jump and lands on her feet.</param>
-/// <param name="GrabGap">The longest gap, in sectors, that Lara clears with a running jump when she grabs the far edge.</param>
+/// <param name="LandingGap">The longest gap, in sectors, that Lara clears with a running jump and lands on her feet, on a floor one click higher.</param>
+/// <param name="GrabGap">The longest gap, in sectors, that Lara clears with a running jump when she grabs the far edge, one click higher.</param>
 /// <param name="JumpLandingRise">How much higher than the take-off the far floor may be for Lara to land on it.</param>
 /// <param name="JumpGrabRise">How much higher than the take-off the far edge may be for Lara to grab it.</param>
 public sealed record MovementProfile(
@@ -90,7 +90,7 @@ public sealed record MovementProfile(
         LandingGap: 2.0f,
         GrabGap: 3.0f,
         JumpLandingRise: Click,
-        JumpGrabRise: 2 * Click);
+        JumpGrabRise: 4 * Click);
 
     /// <summary>Gets whether Lara can crawl.</summary>
     public bool CanCrawl

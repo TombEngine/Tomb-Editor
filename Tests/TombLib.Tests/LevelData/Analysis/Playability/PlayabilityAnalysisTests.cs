@@ -375,7 +375,7 @@ public class PlayabilityAnalysisTests
 
         Assert.AreEqual(0, PlayabilityAnalysis.Run(level.Level).Items.Single().ReachedAt, "Four clicks are within the climb of the engines.");
 
-        level.Level.Settings.MovementProfile = MovementProfile.Default with { ClimbHeight = 768 };
+        level.Level.Settings.MovementProfile = MovementProfile.Default with { ClimbHeight = 768, JumpGrabRise = 768 };
 
         Assert.IsNull(PlayabilityAnalysis.Run(level.Level).Items.Single().ReachedAt, "The level climbs three clicks at most.");
     }
@@ -389,6 +389,20 @@ public class PlayabilityAnalysisTests
         Assert.IsNotNull(LevelChecks.Find(PlayabilityCheck.CheckId));
         Assert.AreEqual(0, new PlayabilityCheck().Run(level.Level).Count());
         Assert.IsNull(PlayabilityAnalysis.Run(level.Level).Start);
+    }
+
+    [TestMethod]
+    public void ASlantedJumpThroughAShutDoorWaitsForTheDoor()
+    {
+        // The floor behind the doorway is out of reach but for a ledge beside the line of the door.
+        Doorway level = Doorway.Build();
+        level.East.Floor(new RectangleInt2(1, 1, 6, 3), -4096).Floor(new RectangleInt2(2, 3, 2, 3), 0);
+        MoveableInstance door = level.Door();
+        level.SwitchFor(door, level.West, 2, 3);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(1, report.Reached[new RoomCell(level.East.Room, 2, 3)]);
     }
 
     [TestMethod]

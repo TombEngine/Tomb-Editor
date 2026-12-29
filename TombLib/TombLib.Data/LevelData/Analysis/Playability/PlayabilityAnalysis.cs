@@ -53,6 +53,9 @@ public sealed class PlayabilityAnalysis
     private readonly Dictionary<uint, PlayRole> _roles = [];
     private readonly Dictionary<RoomCell, int> _reached = [];
     private readonly Queue<RoomCell> _queue = new();
+    private readonly Queue<RoomCell> _takeOffs = new();
+    private readonly List<RoomCell> _places;
+    private readonly Dictionary<VectorInt2, int> _unreachedAt;
     private readonly List<Spot> _spots = [];
     private readonly Dictionary<TriggerInstance, List<Spot>> _spotsOfTrigger = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<MoveableInstance, List<Spot>> _spotsOfDevice = new(ReferenceEqualityComparer.Instance);
@@ -74,6 +77,8 @@ public sealed class PlayabilityAnalysis
         _maxPlaces = maxPlaces;
         _assumptions = assumptions;
         _links = assumptions.Links.ToLookup(link => _space.Settle(link.From), link => _space.Settle(link.To));
+        _places = [.. AllPlaces()];
+        _unreachedAt = _places.GroupBy(static place => place.WorldSector).ToDictionary(static places => places.Key, static places => places.Count());
     }
 
     /// <summary>Plays a level through from Lara's start.</summary>
@@ -107,8 +112,7 @@ public sealed class PlayabilityAnalysis
 
         if (start is { } from)
         {
-            _reached[from] = 0;
-            _queue.Enqueue(from);
+            Enter(from, 0);
 
             while (true)
             {
@@ -125,42 +129,65 @@ public sealed class PlayabilityAnalysis
         return Report(lara, start, step);
     }
 
-    // Reaches every place that Lara gets to from the queue without opening a door; a move into a shut door waits at the door.
+    // Reaches every place that Lara gets to from the queue without opening a door; a move into a shut door waits at the door. She jumps last, and only toward the sectors with a place that she does not
+    // get to on foot, so that few of the jumps have to be judged.
     private void Flood(int step)
     {
-        while (_queue.TryDequeue(out RoomCell place))
+        while (true)
         {
-            foreach (RouteStep routeStep in _finder.StepsFrom(place))
+            while (_queue.TryDequeue(out RoomCell place))
             {
-                if (routeStep.Move.To is not { } next || _reached.ContainsKey(next))
-                    continue;
+                if (!Take(place, _finder.MovesFrom(place), step))
+                    return;
 
-                if (ShutBy(place, routeStep) is { } door)
+                foreach (RoomCell next in _links[place])
                 {
-                    door.Waiting.Add(next);
-                    continue;
+                    if (!_reached.ContainsKey(next) && !Reach(next, step))
+                        return;
                 }
 
-                if (!Reach(next, step))
-                    return;
+                _takeOffs.Enqueue(place);
             }
 
-            foreach (RoomCell next in _links[place])
-            {
-                if (!_reached.ContainsKey(next) && !Reach(next, step))
-                    return;
-            }
+            if (!_takeOffs.TryDequeue(out RoomCell takeOff))
+                return;
+
+            if (!Take(takeOff, _finder.JumpsFrom(takeOff, sector => _unreachedAt.GetValueOrDefault(sector) > 0), step))
+                return;
         }
+    }
+
+    // Reaches the places that the steps from a place lead to. Answers whether the check may go on.
+    private bool Take(RoomCell place, IEnumerable<RouteStep> steps, int step)
+    {
+        foreach (RouteStep routeStep in steps)
+        {
+            if (routeStep.Move.To is not { } next || _reached.ContainsKey(next))
+                continue;
+
+            if (ShutBy(place, routeStep) is { } door)
+                door.Waiting.Add(next);
+            else if (!Reach(next, step))
+                return false;
+        }
+
+        return true;
     }
 
     // Counts a place as reached, to go on from there. Answers whether the check may go on.
     private bool Reach(RoomCell place, int step)
     {
-        _reached[place] = step;
-        _queue.Enqueue(place);
+        Enter(place, step);
         _exhausted = _reached.Count >= _maxPlaces;
 
         return !_exhausted;
+    }
+
+    private void Enter(RoomCell place, int step)
+    {
+        _reached[place] = step;
+        _queue.Enqueue(place);
+        _unreachedAt[place.WorldSector] = _unreachedAt.GetValueOrDefault(place.WorldSector) - 1;
     }
 
     // Picks up the items and fires the triggers that Lara reaches by a step, over and over, since a trigger can show an item and an item can let a key trigger fire. Answers whether a
@@ -292,16 +319,8 @@ public sealed class PlayabilityAnalysis
 
         foreach (RoomCell waiting in door.Waiting)
         {
-            if (!_reached.TryAdd(waiting, step + 1))
-                continue;
-
-            _queue.Enqueue(waiting);
-
-            if (_reached.Count >= _maxPlaces)
-            {
-                _exhausted = true;
+            if (!_reached.ContainsKey(waiting) && !Reach(waiting, step + 1))
                 break;
-            }
         }
 
         return true;
@@ -317,25 +336,18 @@ public sealed class PlayabilityAnalysis
         if (Shut(next.Room, next.X, next.Z) is { } onTarget)
             return onTarget;
 
-        Move move = routeStep.Move;
-
-        if (move.Direction == SectorEnums.Direction.None)
-            return null;
-
-        VectorInt2 offset = LevelSpace.OffsetOf(move.Direction);
-
-        if (routeStep.Jump is not null)
+        if (routeStep.Jump is { } jump)
         {
-            VectorInt2 delta = next.WorldSector - place.WorldSector;
-            int distance = Math.Max(Math.Abs(delta.X), Math.Abs(delta.Y));
             RoomCell current = place;
 
-            for (int i = 0; i < distance; i++)
+            foreach (SectorEnums.Direction direction in jump.Path)
             {
-                if (Shut(current.Room, current.X + offset.X, current.Z + offset.Y) is { } along)
-                    return along;
+                VectorInt2 along = LevelSpace.OffsetOf(direction);
 
-                if (_space.Step(current, move.Direction) is not { } ahead)
+                if (Shut(current.Room, current.X + along.X, current.Z + along.Y) is { } inTheWay)
+                    return inTheWay;
+
+                if (_space.Step(current, direction) is not { } ahead)
                     return null;
 
                 current = ahead;
@@ -344,6 +356,12 @@ public sealed class PlayabilityAnalysis
             return null;
         }
 
+        Move move = routeStep.Move;
+
+        if (move.Direction == SectorEnums.Direction.None)
+            return null;
+
+        VectorInt2 offset = LevelSpace.OffsetOf(move.Direction);
         DoorState? door = null;
 
         foreach (RoomCell cell in _space.Stack(place))
@@ -516,7 +534,6 @@ public sealed class PlayabilityAnalysis
 
     private PlayabilityReport Report(MoveableInstance? lara, RoomCell? start, int step)
     {
-        List<RoomCell> places = [.. AllPlaces()];
         List<ItemReach> items = [.. _items.Values.Select(static item => item.ToReach())];
         List<LockReach> locks = [.. LocksOf(items)];
 
@@ -524,9 +541,9 @@ public sealed class PlayabilityAnalysis
             lara,
             start,
             _rules.Profile,
-            places,
+            _places,
             _reached,
-            [.. RoomsOf(places, start)],
+            [.. RoomsOf(_places, start)],
             items,
             [.. _doors.Values.Select(DoorOf)],
             locks,
@@ -780,7 +797,7 @@ public sealed class PlayabilityAnalysis
         // What names the door, when no trigger opens it.
         public FindingText? ScriptedIn { get; set; }
 
-        public List<RoomCell> Waiting { get; } = [];
+        public HashSet<RoomCell> Waiting { get; } = [];
     }
 
     private sealed class ItemState(MoveableInstance item, PlayRole role, QuestItem? quest, RoomCell? place, bool visible, bool missing)

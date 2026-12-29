@@ -42,6 +42,9 @@ public sealed class MovementRules(LevelSpace space, MovementProfile profile)
     public MovementProfile Profile
         => profile;
 
+    /// <summary>Gets how far Lara jumps by the movement limits.</summary>
+    public JumpLimits Jumps { get; } = new(profile);
+
     /// <summary>Gets whether a place kills Lara: its floor burns, is lava or is electrified.</summary>
     /// <param name="place">The place.</param>
     /// <returns><see langword="true"/> for a deadly place.</returns>
