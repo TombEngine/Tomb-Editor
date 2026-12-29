@@ -59,6 +59,15 @@ public class LevelScriptViewTests
                     ShownView.Focus(search);
                     Assert.IsTrue(ShownView.Press(search, Key.Down));
                     Assert.AreEqual(other, entry.Function);
+
+                    Assert.IsTrue(ShownView.Press(search, Key.Escape));
+                    viewModel.Reload();
+                    Assert.AreEqual(other, entry.Function, "Reading the script again leaves the event as it is.");
+                    Assert.AreEqual(other, list.SelectedItem);
+
+                    viewModel.UnassignCommand.Execute(null);
+                    Assert.AreEqual(string.Empty, entry.Function);
+                    Assert.IsNull(list.SelectedItem);
                 }
             }
             finally
