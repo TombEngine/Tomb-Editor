@@ -45,7 +45,7 @@ public interface TombIDE.Extensions.IOpenProjects
     event Func<ProjectNotice, Task> Opened
 
 public interface TombIDE.Extensions.IOwnProjectData
-    ExtensionData? Read(ProjectId project)
+    Task<ExtensionData?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectOutcome> WriteAsync(ProjectId project, ExtensionData? data, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombIDE.Extensions.IProjectBuilds

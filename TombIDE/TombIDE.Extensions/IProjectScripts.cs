@@ -9,6 +9,7 @@ namespace TombIDE.Extensions;
 /// <summary>
 /// The script files of the open projects, with what the user has typed in them. An extension can count the words of the texts, look for names that are never used, or show the place in a file that a line of
 /// its report is about. It can be used on any thread.
+/// Only TombIDE implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>

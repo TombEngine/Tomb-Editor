@@ -25,7 +25,7 @@ public class ProjectDataExtensionTests
 
 			public void Register(IExtensionRegistration registration)
 			{
-				Add("Read", _ => Task.FromResult(data.Read(projects.Front!.Id) is { } own ? own.Version + " " + own.ReadText() : "none"));
+				Add("Read", async _ => await data.ReadAsync(projects.Front!.Id) is { } own ? own.Version + " " + own.ReadText() : "none");
 				Add("Settings", _ => WriteAsync(ExtensionData.FromText(2, "{ \"zip\": true }")));
 				Add("Clear", _ => WriteAsync(null));
 				Add("Closed", async _ => (await data.WriteAsync(new ProjectId(Guid.NewGuid()), null)).Refusal.ToString()!);

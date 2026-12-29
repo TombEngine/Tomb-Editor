@@ -7,6 +7,7 @@ namespace TombIDE.Extensions;
 /// <summary>
 /// Changes the script files of the open projects, as one step that the user can undo. An extension can tidy up the texts, rename something in all files, or add the lines of a level from a form. It can be
 /// used on any thread.
+/// Only TombIDE implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>

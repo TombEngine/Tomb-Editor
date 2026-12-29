@@ -9,6 +9,7 @@ namespace TombIDE.Extensions;
 /// <summary>
 /// The Problems list of the script editor. An extension can write a report of it, and add lines of its own, such as names that break a rule or words that are spelled wrong; the user goes to their places as
 /// to those of the languages. It can be used on any thread.
+/// Only TombIDE implements it, and a later version can add members.
 /// </summary>
 public interface IScriptProblems
 {

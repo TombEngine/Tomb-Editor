@@ -27,14 +27,8 @@ namespace TombIDE.ExtensionHosting;
 internal sealed class OwnProjectData(ExtensionManifest extension, ShellViewModel shell, ProjectOpening opening, Localizer text, IUiDispatcher? dispatcher = null) : IOwnProjectData
 {
 	/// <inheritdoc/>
-	public ExtensionData? Read(ProjectId project)
-	{
-		ProjectExtensionData? own = null;
-
-		dispatcher.RunOnUiThread(() => own = shell.Find(project)?.Session.Project.Document.ExtensionData.FirstOrDefault(data => data.IsOf(extension.Id)));
-
-		return own?.GetBytes() is { } bytes ? new ExtensionData(own.Version, bytes) : null;
-	}
+	public Task<ExtensionData?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default)
+		=> dispatcher.RunOnUiThreadAsync(() => shell.Find(project) is { } session ? Read(session.Session.Project.Document) : null, cancellationToken);
 
 	/// <inheritdoc/>
 	public Task<ProjectOutcome> WriteAsync(ProjectId project, ExtensionData? data, CancellationToken cancellationToken = default)
@@ -43,6 +37,9 @@ internal sealed class OwnProjectData(ExtensionManifest extension, ShellViewModel
 
 		return dispatcher.RunAsync(() => WriteOnUiThreadAsync(project, own, cancellationToken), cancellationToken);
 	}
+
+	private ExtensionData? Read(ProjectDocument document)
+		=> document.ExtensionData.FirstOrDefault(data => data.IsOf(extension.Id)) is { } own && own.GetBytes() is { } bytes ? new ExtensionData(own.Version, bytes) : null;
 
 	private async Task<ProjectOutcome> WriteOnUiThreadAsync(ProjectId project, ProjectExtensionData? data, CancellationToken cancellationToken)
 	{
