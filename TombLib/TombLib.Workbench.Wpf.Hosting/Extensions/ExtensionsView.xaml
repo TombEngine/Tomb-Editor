@@ -84,6 +84,13 @@
                                     Visibility="{Binding HasProblem, Converter={StaticResource BoolToVisConverter}}" />
                                 <Button
                                     HorizontalAlignment="Left"
+                                    AutomationProperties.HelpText="{Binding Problem}"
+                                    Command="{Binding DataContext.TryAgainCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ExtensionsView}}}"
+                                    CommandParameter="{Binding}"
+                                    Content="{tomb:Localize TryAgain}"
+                                    Visibility="{Binding Extension.IsBlocked, Converter={StaticResource BoolToVisConverter}}" />
+                                <Button
+                                    HorizontalAlignment="Left"
                                     Command="{Binding DataContext.OpenLogCommand, RelativeSource={RelativeSource AncestorType={x:Type local:ExtensionsView}}}"
                                     Content="{tomb:Localize OpenLog}"
                                     ToolTip="{tomb:Localize OpenLogToolTip}"

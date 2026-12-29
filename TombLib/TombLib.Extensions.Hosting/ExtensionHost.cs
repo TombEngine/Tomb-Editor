@@ -22,8 +22,10 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="logger">Takes what fails.</param>
 /// <param name="logs">Takes what fails in one extension, or <see langword="null"/>.</param>
 /// <param name="installer">Knows what the next start changes, or <see langword="null"/>.</param>
+/// <param name="marks">Notices when the program ends while an extension starts, or <see langword="null"/>.</param>
 public sealed class ExtensionHost(
-    ExtensionEnvironment environment, ExtensionStarter starter, IExtensionSettings settings, ILogger<ExtensionHost>? logger = null, ExtensionLogs? logs = null, ExtensionInstaller? installer = null)
+    ExtensionEnvironment environment, ExtensionStarter starter, IExtensionSettings settings, ILogger<ExtensionHost>? logger = null, ExtensionLogs? logs = null, ExtensionInstaller? installer = null,
+    ExtensionStartMarks? marks = null)
 {
     private readonly List<RunningExtension> _running = [];
     private readonly List<ExtensionFailure> _failures = [];
@@ -61,7 +63,7 @@ public sealed class ExtensionHost(
     {
         try
         {
-            Found = [.. ExtensionFinder.Find(environment).Select(extension => installer?.AddChange(extension) ?? extension)];
+            Found = [.. ExtensionFinder.Find(environment).Select(extension => installer?.AddChange(extension) ?? extension).Select(extension => marks?.AddBlock(extension) ?? extension)];
 
             if (installer?.TakeNew() is { Count: > 0 } added)
                 _ = TurnOffAsync(added);
@@ -78,24 +80,7 @@ public sealed class ExtensionHost(
     /// <returns>A task that ends when the failed ones are turned off in the settings. The extensions run when the call returns.</returns>
     public Task StartAsync()
     {
-        ExtensionLinks links = Links;
-
-        foreach ((FoundExtension extension, IReadOnlyList<FoundExtension> givers) in links.GetGiversFirst().Where(link => IsTurnedOn(link.Extension) && !link.Extension.IsRemoved))
-        {
-            if (extension.Problem is not null)
-            {
-                logger?.LogWarning("The extension {Name} is turned on and cannot be started: {Problem}", extension.Name, extension.Problem);
-                continue;
-            }
-
-            if (links.FindProblems(extension).FirstOrDefault(static problem => problem.KeepsFromStarting) is { } blocking)
-            {
-                logger?.LogWarning("The extension {Name} is turned on and cannot be started because of {Giver}: {Problem}", extension.Name, blocking.Use.Id, blocking.Kind);
-                continue;
-            }
-
-            Start(extension, givers);
-        }
+        StartTurnedOn();
 
         if (_failures.Count == 0)
             return Task.CompletedTask;
@@ -142,6 +127,30 @@ public sealed class ExtensionHost(
             await settings.SetTurnedOnAsync([.. TurnedOn]).ConfigureAwait(true);
 
         _new = [];
+    }
+
+    private void StartTurnedOn()
+    {
+        ExtensionLinks links = Links;
+        using ExtensionStartMarks.StartMark? mark = marks?.Begin();
+
+        foreach ((FoundExtension extension, IReadOnlyList<FoundExtension> givers) in links.GetGiversFirst().Where(link => IsTurnedOn(link.Extension) && !link.Extension.IsRemoved))
+        {
+            if (extension.Problem is not null)
+            {
+                logger?.LogWarning("The extension {Name} is turned on and cannot be started: {Problem}", extension.Name, extension.Problem);
+                continue;
+            }
+
+            if (links.FindProblems(extension).FirstOrDefault(static problem => problem.KeepsFromStarting) is { } blocking)
+            {
+                logger?.LogWarning("The extension {Name} is turned on and cannot be started because of {Giver}: {Problem}", extension.Name, blocking.Use.Id, blocking.Kind);
+                continue;
+            }
+
+            mark?.Set(extension.Manifest!);
+            Start(extension, givers);
+        }
     }
 
     // The code of an extension can throw anything, and the program has to start all the same.

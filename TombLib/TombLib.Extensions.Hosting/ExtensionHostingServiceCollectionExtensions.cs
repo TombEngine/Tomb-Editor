@@ -44,6 +44,7 @@ public static class ExtensionHostingServiceCollectionExtensions
         services.TryAddSingleton<ExtensionServicesFactory>();
         services.TryAddSingleton<ExtensionStarter>();
         services.TryAddSingleton<ExtensionInstaller>();
+        services.TryAddSingleton<ExtensionStartMarks>();
         services.TryAddSingleton<ExtensionHost>();
         services.TryAddSingleton(static provider => new ExtensionCommands(provider.GetRequiredService<ExtensionHost>().Running));
 

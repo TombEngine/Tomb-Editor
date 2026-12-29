@@ -30,6 +30,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     private readonly ExtensionLinkTexts _linkTexts;
     private readonly ExtensionInstaller _installer;
     private readonly ExtensionInstallDialogs _installDialogs;
+    private readonly ExtensionStartMarks _marks;
     private readonly string _programName;
 
     private bool _isFollowing;
@@ -51,17 +52,19 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <param name="buttons">Runs the buttons among the options.</param>
     /// <param name="installer">Installs and removes extensions.</param>
     /// <param name="installDialogs">Asks the user before.</param>
+    /// <param name="marks">Knows which extensions ended the program while they started.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to show such a change at once.</param>
     /// <param name="text">An instance of the language service for the page alone, because the page sets its keys, or <see langword="null"/> for a new one.</param>
     public ExtensionsViewModel(
         ExtensionHost host, ExtensionProgram program, IExtensionSettings settings, ExtensionButtons buttons, ExtensionInstaller installer, ExtensionInstallDialogs installDialogs,
-        IUiDispatcher? dispatcher = null, ILocalizationService? text = null)
+        ExtensionStartMarks marks, IUiDispatcher? dispatcher = null, ILocalizationService? text = null)
     {
         _host = host;
         _settings = settings;
         _dispatcher = dispatcher;
         _installer = installer;
         _installDialogs = installDialogs;
+        _marks = marks;
         _programName = program.Name;
         _text = (text ?? new LocalizationService()).WithKeysFor(this);
         _linkTexts = new ExtensionLinkTexts(_text, program.Name);
@@ -207,6 +210,16 @@ public sealed partial class ExtensionsViewModel : ObservableObject
             Open(file, "OpenLogFailed");
     }
 
+    /// <summary>Has the next start try an extension again that ended the program while it started.</summary>
+    [RelayCommand]
+    private Task TryAgainAsync(ExtensionItemViewModel item)
+        => ChangeAsync("RemoveFailed", () =>
+        {
+            _marks.Unblock(item.Extension);
+
+            return Task.FromResult<string?>(null);
+        });
+
     // The other switches stay as the user has left them, also those that are not stored yet.
     private async Task ChangeAsync(string failure, Func<Task<string?>> change)
     {
@@ -320,7 +333,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
 
     // An extension that failed is turned off, and the page keeps the reason until the next start.
     private string? FindProblem(FoundExtension extension)
-        => extension.Problem ?? _host.Failures.FirstOrDefault(failure => failure.Extension.Folder == extension.Folder)?.Reason;
+        => extension.IsBlocked ? _text.Format("IsBlocked", _programName) : extension.Problem ?? _host.Failures.FirstOrDefault(failure => failure.Extension.Folder == extension.Folder)?.Reason;
 
     private void HandleItemChanged(object? sender, PropertyChangedEventArgs e)
     {

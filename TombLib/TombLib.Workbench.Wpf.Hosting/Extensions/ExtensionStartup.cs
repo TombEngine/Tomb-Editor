@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,10 +18,14 @@ namespace TombLib.Workbench.Wpf.Extensions;
 /// <param name="text">The language service.</param>
 /// <param name="messages">Shows the message.</param>
 /// <param name="installer">Replaces and removes extensions.</param>
-public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram program, ILocalizationService text, IMessageService messages, ExtensionInstaller installer)
+/// <param name="marks">Knows which extensions ended the program while they started.</param>
+public sealed class ExtensionStartup(
+    ExtensionHost extensions, ExtensionProgram program, ILocalizationService text, IMessageService messages, ExtensionInstaller installer, ExtensionStartMarks marks)
 {
     /// <summary>The argument that starts the program without its extensions, for an extension that keeps it from starting. They stay turned on.</summary>
     public const string NoExtensionsSwitch = "--no-extensions";
+
+    private IReadOnlyList<string> _crashed = [];
 
     // How long the UI thread waits for the extensions before it does what they have left for it.
     private static readonly TimeSpan s_step = TimeSpan.FromMilliseconds(10);
@@ -31,6 +36,7 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
     /// <param name="args">The arguments of the program.</param>
     public void Start(string[] args)
     {
+        _crashed = marks.BlockCrashed();
         installer.ApplyChanges();
         extensions.Find();
 
@@ -59,11 +65,19 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
         };
     }
 
-    /// <summary>Tells the user which extensions failed in <see cref="Start"/> and are turned off since, and which others do not start without them. It shows nothing when none failed.</summary>
+    /// <summary>
+    /// Tells the user which extensions failed in <see cref="Start"/> and are turned off since, which others do not start without them, and which ones ended the program the last time. It shows nothing when there are none.
+    /// </summary>
     public void ShowFailures()
     {
-        if (extensions.Failures.Count > 0)
-            messages.ShowError(string.Join("\n\n", extensions.Failures.Select(Describe)), program.Name);
+        IEnumerable<string> crashed = extensions.Found
+            .Where(extension => extension.IsBlocked && _crashed.Contains(extension.Manifest!.Id, StringComparer.OrdinalIgnoreCase))
+            .Select(extension => text.Format("~TombLib.Extensions.StartCrashed", extension.Name, program.Name));
+
+        string message = string.Join("\n\n", extensions.Failures.Select(Describe).Concat(crashed));
+
+        if (message.Length > 0)
+            messages.ShowError(message, program.Name);
     }
 
     // A program can come here before its message loop sets the context, and what an extension awaits has to go on in the UI thread in all programs. The user closes the window with a click, and the priority

@@ -235,6 +235,26 @@ public sealed class ExtensionsViewModelTests
         Assert.AreEqual((false, true, true), (item.HasChange, item.CanSwitch, item.WillStart), "It is turned on as before.");
     }
 
+    [TestMethod]
+    public async Task AnExtensionThatEndedTheProgram_SaysSoAndCanBeTriedAgain()
+    {
+        using var rig = new Rig();
+        rig.Add("First", "\"author\": \"Someone\"");
+        _ = rig.Settings.SetAsync(ExtensionSettings.TurnedOn, ["Test.First"]).Result;
+        string marks = Directory.CreateDirectory(Path.Combine(rig.Folder, ".starts", "TombEditor")).FullName;
+
+        File.WriteAllText(Path.Combine(marks, "1.mark"), "Test.First\n1.2");
+        rig.Marks.BlockCrashed();
+        ExtensionsViewModel page = rig.CreatePage();
+        ExtensionItemViewModel item = page.Items.Single();
+
+        StringAssert.StartsWith(item.Problem, "Tomb Editor ended while this extension started the last time");
+        Assert.AreEqual((true, true, false), (item.IsTurnedOn, item.IsOpen, item.WillStart));
+
+        await page.TryAgainCommand.ExecuteAsync(item);
+        Assert.AreEqual((false, true, true), (page.Items.Single().HasProblem, page.Items.Single().WillStart, page.NeedsRestart));
+    }
+
     private sealed class AnsweredBoxes : IMessageBoxService
     {
         public List<string> Messages { get; } = [];
@@ -281,6 +301,8 @@ public sealed class ExtensionsViewModelTests
         public AnsweredBoxes Boxes { get; } = new();
 
         public string? PickedFile { get; set; }
+
+        public ExtensionStartMarks Marks => _program.GetRequiredService<ExtensionStartMarks>();
 
         public ISettings Settings => _settingsHost.Settings;
 
