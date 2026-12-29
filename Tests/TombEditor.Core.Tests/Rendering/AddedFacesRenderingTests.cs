@@ -186,13 +186,21 @@ public sealed class AddedFacesRenderingTests
             => MemoryMarshal.AsBytes(Write(new RecordingDevice(), level, room, mode).AsSpan()).ToArray();
     }
 
-    // The sides of a block as large as the sector have one line of the texture, which is the edge of it.
+    // The sides of a block as large as the sector have one line of the texture, which is the edge of it. The corners of a part that a group tool cut out are rounded, so the line can be a little outside.
     [TestMethod]
-    public void ASideThatStandsAtTheBorderOfTheSectorShowsTheEdgeOfTheTexture()
+    [DataRow(0.0f)]
+    [DataRow(0.00002f)]
+    public void ASideThatStandsAtTheBorderOfTheSectorShowsTheEdgeOfTheTexture(float rounding)
     {
         Level level = CreateLevel(TRVersion.Game.TombEngine);
         Room room = level.Rooms[0];
         Sector sector = room.Sectors[10, 10];
+        TextureArea part = sector.GetFaceTexture(SectorFace.Floor);
+
+        part.ParentArea = part.GetRect().Inflate(-rounding);
+        sector.SetFaceTexture(SectorFace.Floor, part);
+        room.Rebuild(relight: true);
+
         LevelRenderer.RoomVertex[] floor = Draw();
 
         sector.Looks.AddFaces(new AddedFaceGroup("test.faces", s_floor,

@@ -1089,9 +1089,12 @@ public sealed class LevelRenderer : IDisposable
         if (texture.ParentArea.IsZero)
             return false;
 
+        // The corners of a part that a group tool cut out are rounded, so they can be a little outside.
+        const float margin = 0.01f;
+
         Rectangle2 area = texture.GetRect();
 
-        return !texture.ParentArea.Intersects(area) && !(area.IsZero && texture.ParentArea.Contains(area));
+        return !texture.ParentArea.Intersects(area) && !(area.IsZero && texture.ParentArea.Inflate(margin).Contains(area));
     }
 
     // Double-sided is a texture attribute, so the untextured geometry view shows only the front of every face.
