@@ -429,6 +429,16 @@
         "CopySelectedObjectsToDestination2": "Copy selected objects to destination wad, choosing the slot",
         "AddObjectToDifferentSlot": "Add object to different slot"
     },
+    "ObjectMenu": {
+        "EditAnimations": "Edit animations...",
+        "EditSkeleton": "Edit skeleton...",
+        "EditMeshes": "Edit meshes...",
+        "EditObject": "Edit object...",
+        "EditMesh": "Edit mesh...",
+        "EditProperties": "Edit properties...",
+        "ChangeSlot": "Change slot...",
+        "DeleteObject": "Delete object"
+    },
     "MeshEditor": {
         "OK": "OK",
         "Cancel": "Cancel",
