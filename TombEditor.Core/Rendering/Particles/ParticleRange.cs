@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace TombEditor.Rendering.Particles;
 
 /// <summary>The numbers between which a particle gets one at random.</summary>

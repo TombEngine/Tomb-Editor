@@ -1,5 +1,3 @@
-#nullable enable
-
 namespace TombEditor.Rendering.Particles;
 
 /// <summary>The random numbers of one particle, which are the same each time that it is asked for.</summary>

@@ -1,5 +1,3 @@
-#nullable enable
-
 using System.Numerics;
 
 namespace TombEditor.Rendering.Particles;
