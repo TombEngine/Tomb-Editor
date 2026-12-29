@@ -1,6 +1,8 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace TombLib.LevelData.Analysis.Checks;
 
@@ -23,4 +25,12 @@ public interface ILevelCheck
     /// <param name="level">The level, which the check reads and does not change.</param>
     /// <returns>The findings, each with <see cref="LevelFinding.Check"/> set to <see cref="Id"/>; empty when the level passes.</returns>
     IEnumerable<LevelFinding> Run(Level level);
+
+    /// <summary>Runs the check so that it can be stopped. A check that takes long stops on its own; any other one is stopped at its next finding.</summary>
+    /// <param name="level">The level, which the check reads and does not change.</param>
+    /// <param name="cancellation">Stops the check.</param>
+    /// <exception cref="OperationCanceledException">The check was cancelled with <paramref name="cancellation"/>.</exception>
+    /// <returns>The findings of <see cref="Run(Level)"/>.</returns>
+    IEnumerable<LevelFinding> Run(Level level, CancellationToken cancellation)
+        => Run(level);
 }

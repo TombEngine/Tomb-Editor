@@ -66,7 +66,7 @@ public class PlayabilityAnalysisTests
     }
 
     [TestMethod]
-    public void WhenThePlayStopsAtItsLimit_WhatItDependsOnIsNotJudged_AndTheCheckOnlyWarnsOnce()
+    public void WhenThePlayStopsAtItsLimit_WhatItDependsOnIsNotJudged_AndTheCheckSaysSoOnce()
     {
         Doorway level = Doorway.Build();
         MoveableInstance door = level.Door();
@@ -80,8 +80,8 @@ public class PlayabilityAnalysisTests
         Assert.AreEqual(PlayProblem.NotJudged, report.Doors.Single().Problem, "The play stopped before Lara got to the switch.");
 
         LevelFinding finding = PlayabilityCheck.Findings(report, level.Level).Single();
-        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
-        Assert.IsNull(finding.Room, "The warning is about the level, not about the door, the key or the finish.");
+        Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
+        Assert.IsNull(finding.Room, "The note is about the level, not about the door, the key or the finish.");
     }
 
     [TestMethod]
@@ -239,8 +239,9 @@ public class PlayabilityAnalysisTests
         Assert.AreEqual(1, lockReach.Openers.Single().ReachedSectors, "Lara gets to the hole; she lacks the key.");
         Assert.AreEqual(PlayProblem.ItemNotReached, report.Doors.Single().Problem);
 
-        LevelFinding[] errors = [.. new PlayabilityCheck().Run(level.Level).Where(static finding => finding.Severity == LevelFindingSeverity.Error)];
-        CollectionAssert.AreEquivalent(new VectorInt2?[] { new VectorInt2(2, 3), new VectorInt2(6, 2) }, errors.Select(static finding => finding.Sector).ToArray(), "The hole and the door.");
+        LevelFinding[] told = [.. new PlayabilityCheck().Run(level.Level).Where(static finding => finding.Sector is not null)];
+        CollectionAssert.AreEquivalent(new VectorInt2?[] { new VectorInt2(2, 3), new VectorInt2(6, 2) }, told.Where(static finding => finding.Room?.Name == "West").Select(static finding => finding.Sector).ToArray(), "The hole and the door.");
+        Assert.IsTrue(told.All(static finding => finding.Severity == LevelFindingSeverity.Warning), "They depend on where Lara gets.");
     }
 
     [TestMethod]
@@ -343,9 +344,9 @@ public class PlayabilityAnalysisTests
         Assert.AreEqual((1, (int?)0), (report.Secrets.Single().Number, report.Secrets.Single().FiredAt));
         Assert.IsNull(report.Finishes.Single().FiredAt);
 
-        LevelFinding finish = new PlayabilityCheck().Run(level.Level).Single(static finding => finding.Severity == LevelFindingSeverity.Error);
+        LevelFinding finish = new PlayabilityCheck().Run(level.Level).Single(static finding => finding.Message.ToString().Contains("cannot be finished", StringComparison.Ordinal));
         Assert.AreSame(level.East.Room, finish.Room);
-        StringAssert.Contains(finish.Message.ToString(), "cannot be finished");
+        Assert.AreEqual(LevelFindingSeverity.Warning, finish.Severity);
     }
 
     [TestMethod]
@@ -552,7 +553,7 @@ public class PlayabilityAnalysisTests
 
         LevelFinding finding = new PlayabilityCheck().Run(level.Level).Single();
 
-        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
         StringAssert.Contains(finding.Message.ToString(), "may be opened by a TRNG trigger, a plain trigger with the target type ActionNg in the room 'West' at sector (3, 3)");
     }
 
@@ -786,6 +787,223 @@ public class PlayabilityAnalysisTests
         flipped.Floor(new RectangleInt2(2, 2, 2, 2), 256);
         level.Builder.Build();
         Assert.IsTrue(PlayabilityAnalysis.Run(level.Level).Places.Count > places);
+    }
+
+    [TestMethod]
+    [DataRow("PUSHABLE_OBJECT1", false, true)]
+    [DataRow("RAISING_BLOCK1", false, true)]
+    [DataRow("JEEP", false, true)]
+    [DataRow("RAISING_BLOCK1", true, false, DisplayName = "In a room that she does not get to")]
+    [DataRow("SMALLMEDI_ITEM", false, false)]
+    public void WhereAnObjectThatTheCheckCannotJudgeMayBeTheWay_OneNoteStandsForTheWarnings(string name, bool isFar, bool isLeftOut)
+    {
+        Doorway level = Doorway.Build();
+        level.West.Floor(new RectangleInt2(4, 1, 4, 3), 4096);
+        level.Item("KEY_ITEM1", level.East, 4, 2);
+        level.Item(name, isFar ? level.East : level.West, 2, 3);
+
+        LevelFinding[] findings = [.. new PlayabilityCheck().Run(level.Level)];
+
+        if (!isLeftOut)
+        {
+            Assert.AreEqual(2, findings.Count(static finding => finding.Severity == LevelFindingSeverity.Warning), "The key and the room.");
+            Assert.IsFalse(findings.Any(static finding => finding.Id == "Playability.LeftOut"));
+            return;
+        }
+
+        LevelFinding note = findings.Single();
+        Assert.AreEqual((LevelFindingSeverity.Information, "Playability.LeftOut", (Room?)null), (note.Severity, note.Id, note.Room));
+        StringAssert.StartsWith(note.Message.ToString(), "2 problems are not told");
+        StringAssert.Contains(note.Message.ToString(), "in the room 'West'");
+    }
+
+    [TestMethod]
+    public void ANoteLeavesTheErrorsAndTheWarningsThatNoWayExplains()
+    {
+        Doorway level = Doorway.Build();
+        level.West.Floor(new RectangleInt2(4, 1, 4, 3), 4096);
+        level.Item("RAISING_BLOCK1", level.West, 2, 3);
+        MoveableInstance door = level.Place("DOOR_TYPE1", level.East, 5, 2);
+        level.KeyHoleFor(level.Place("DOOR_TYPE2", level.East, 3, 2), "KEY_HOLE1", level.West, 1, 1);
+
+        LevelFinding[] findings = [.. new PlayabilityCheck().Run(level.Level)];
+
+        Assert.AreEqual("Playability.HoleItemMissing", findings.Single(static finding => finding.Severity == LevelFindingSeverity.Error).Id, "The level has no key, whatever way she takes.");
+        Assert.IsTrue(findings.Any(finding => finding.Severity == LevelFindingSeverity.Warning && finding.Sector == door.SectorPosition), "Nothing opens the door.");
+        Assert.AreEqual(1, findings.Count(static finding => finding.Id == "Playability.LeftOut"));
+    }
+
+    [TestMethod]
+    [DataRow("Lara:SetPosition(TEN.Vec3(0, 0, 0))", true)]
+    [DataRow("-- Lara:SetPosition(TEN.Vec3(0, 0, 0))", false)]
+    [DataRow("print(Lara:GetPosition())", false)]
+    public void AScriptThatMovesLaraMayBeTheWayToEverything(string script, bool isLeftOut)
+    {
+        Doorway level = Doorway.Build();
+        level.West.Floor(new RectangleInt2(4, 1, 4, 3), 4096);
+
+        WithScript(level, script, () =>
+        {
+            LevelFinding finding = new PlayabilityCheck().Run(level.Level).Single();
+            Assert.AreEqual(isLeftOut ? LevelFindingSeverity.Information : LevelFindingSeverity.Warning, finding.Severity);
+            Assert.AreEqual(isLeftOut, finding.Message.ToString().Contains("the level script", StringComparison.Ordinal));
+        });
+    }
+
+    [TestMethod]
+    [DataRow("TEN.Flow.FlipMap(3)", true)]
+    [DataRow("print(TEN.Flow.GetFlipMapStatus(3))", false)]
+    public void AScriptMayTurnTheFlipMaps(string script, bool isLeftOut)
+    {
+        Doorway level = Doorway.Build();
+        FlipAwayTheWall(level);
+
+        WithScript(level, script, () => Assert.AreEqual(isLeftOut, new PlayabilityCheck().Run(level.Level).Single().Severity == LevelFindingSeverity.Information));
+    }
+
+    [TestMethod]
+    [DataRow("LaraHasIt = TEN.Inventory.GiveItem(TEN.Objects.ObjID.KEY_ITEM1)", LevelFindingSeverity.Warning)]
+    [DataRow("LaraHasIt = TEN.Inventory.GiveItem(TEN.Objects.ObjID.KEY_ITEM2)", LevelFindingSeverity.Error)]
+    public void AHoleWhoseItemAScriptMayGiveIsNoError(string script, LevelFindingSeverity severity)
+    {
+        Doorway level = Doorway.Build();
+        level.KeyHoleFor(level.Place("DOOR_TYPE1", level.West, 4, 2), "KEY_HOLE1", level.West, 2, 3);
+
+        WithScript(level, script, () => Assert.AreEqual(severity, new PlayabilityCheck().Run(level.Level).Single(static finding => finding.Id == "Playability.HoleItemMissing").Severity));
+    }
+
+    [TestMethod]
+    [DataRow(79, true)]
+    [DataRow(78, false)]
+    public void ATrngFlipEffectThatMovesLaraMayBeTheWay(int effect, bool isLeftOut)
+    {
+        Doorway level = Doorway.Build(game: TRVersion.Game.TRNG);
+        level.West.Floor(new RectangleInt2(4, 1, 4, 3), 4096);
+        level.West.Add(new TriggerInstance(new RectangleInt2(2, 1, 2, 1)) { TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort((ushort)effect), Timer = new TriggerParameterUshort(0) });
+
+        Assert.AreEqual(isLeftOut, new PlayabilityCheck().Run(level.Level).Single().Severity == LevelFindingSeverity.Information);
+    }
+
+    [TestMethod]
+    public void TheCheckStopsWhenItIsCancelled()
+    {
+        Doorway level = Doorway.Build();
+        ILevelCheck check = new PlayabilityCheck();
+
+        Assert.ThrowsException<OperationCanceledException>(() => check.Run(level.Level, new CancellationToken(canceled: true)).ToArray());
+    }
+
+    /// <summary>Every value of the reachability limits decides whether Lara gets from the west to the east room of a level that is built for it.</summary>
+    [TestMethod]
+    [DataRow("step", 384, 256)]
+    [DataRow("climb", 1792, 1024)]
+    [DataRow("crawl", 400, 600)]
+    [DataRow("headroom", 762, 900)]
+    [DataRow("swim", 256, 400)]
+    [DataRow("drop", 3072, 2560)]
+    [DataRow("exit", 511, 128)]
+    [DataRow("landing gap", 2.0f, 1.5f)]
+    [DataRow("grab gap", 3.0f, 2.0f)]
+    [DataRow("landing rise", 256, 0)]
+    [DataRow("grab rise", 1024, 512)]
+    public void EveryReachabilityLimitDecidesWhatLaraReaches(string limit, float enough, float tooLittle)
+    {
+        Assert.IsTrue(Crosses(enough), "With the value that lets her through.");
+        Assert.IsFalse(Crosses(tooLittle), "With the other one.");
+
+        bool Crosses(float value)
+        {
+            Doorway level = Doorway.Build();
+            var toTheDoorway = new RectangleInt2(4, 1, 6, 3);
+            var east = new RectangleInt2(1, 1, 6, 3);
+            int units = (int)value;
+            MovementProfile profile = MovementProfile.Default;
+
+            switch (limit)
+            {
+                case "step":
+                    level.West.Floor(toTheDoorway, 384);
+                    profile = profile with { StepHeight = units, ClimbHeight = 256, JumpLandingRise = 0, JumpGrabRise = 0 };
+                    break;
+
+                case "climb":
+                    level.West.Floor(toTheDoorway, 1536);
+                    profile = profile with { ClimbHeight = units };
+                    break;
+
+                case "crawl":
+                    level.West.Ceiling(toTheDoorway, 512);
+                    profile = profile with { CrawlHeight = units };
+                    break;
+
+                case "headroom":
+                    level.West.Ceiling(toTheDoorway, 800);
+                    profile = profile with { Headroom = units, CrawlHeight = 0 };
+                    break;
+
+                case "swim":
+                    level.West.Ceiling(toTheDoorway, 300).Room.Properties.Type = RoomType.Water;
+                    level.East.Room.Properties.Type = RoomType.Water;
+                    profile = profile with { SwimHeight = units };
+                    break;
+
+                case "drop":
+                    level.West.Floor(toTheDoorway, -2816);
+                    level.East.Floor(east, -2816);
+                    profile = profile with { SafeDropHeight = units };
+                    break;
+
+                case "exit":
+                    RoomBuilder pool = level.Builder.AddRoom("Pool", 5, 5, new VectorInt3(0, -2048, 0), ceiling: 2048);
+                    pool.Room.Properties.Type = RoomType.Water;
+                    pool.Portal(new RectangleInt2(1, 1, 3, 3), PortalDirection.Ceiling, level.West.Room);
+                    level.West.Floor(toTheDoorway, 256);
+                    profile = profile with { WaterExitHeight = units };
+                    break;
+
+                // It decides only where she cannot grab the edge, since a grab goes farther.
+                case "landing gap":
+                    level.West.Floor(new RectangleInt2(4, 1, 5, 3), -8192).Floor(new RectangleInt2(6, 1, 6, 3), 256);
+                    profile = profile with { LandingGap = value, JumpGrabRise = 0 };
+                    break;
+
+                case "grab gap":
+                    level.West.Floor(toTheDoorway, -8192);
+                    profile = profile with { GrabGap = value };
+                    break;
+
+                case "landing rise":
+                    level.West.Floor(new RectangleInt2(4, 1, 4, 3), -8192).Floor(new RectangleInt2(5, 1, 6, 3), 256);
+                    profile = profile with { JumpLandingRise = units, JumpGrabRise = 0 };
+                    break;
+
+                case "grab rise":
+                    level.West.Floor(new RectangleInt2(4, 1, 4, 3), -8192).Floor(new RectangleInt2(5, 1, 6, 3), 768);
+                    profile = profile with { JumpGrabRise = units };
+                    break;
+            }
+
+            level.Builder.Build();
+            level.Level.Settings.MovementProfile = profile;
+
+            return RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached > 0;
+        }
+    }
+
+    private static void WithScript(Doorway level, string script, Action act)
+    {
+        string path = Path.GetTempFileName();
+
+        try
+        {
+            File.WriteAllText(path, script);
+            level.Level.Settings.TenLuaScriptFile = path;
+            act();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     // A wall across the west room that is gone in its flip room.

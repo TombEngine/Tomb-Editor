@@ -1,0 +1,170 @@
+#nullable enable
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using TombLib.LevelData.Analysis.Spatial;
+
+namespace TombLib.LevelData.Analysis.Playability;
+
+/// <summary>How far a thing that the check cannot judge can take Lara from the room that it is in.</summary>
+internal enum DoubtReach
+{
+    /// <summary>To every place of its room.</summary>
+    Room,
+
+    /// <summary>To every place of its room and of the rooms that portals join to it.</summary>
+    RoomsAround,
+
+    /// <summary>To every place of the level.</summary>
+    Level
+}
+
+/// <summary>A thing in the level that can take Lara where the check does not see a way.</summary>
+/// <param name="Name">The thing, in words.</param>
+/// <param name="Room">The room that she has to be in for it, or <see langword="null"/> when it works from anywhere.</param>
+/// <param name="Reach">How far it can take her.</param>
+internal sealed record LevelDoubt(FindingText Name, Room? Room, DoubtReach Reach);
+
+/// <summary>
+/// What the check cannot judge in a level: objects that move or carry Lara, blocks that she pushes, imported geometry, teleports, and scripts and TRNG triggers that move her, turn flip maps, open doors or show items.
+/// A second run of the check takes all of it as working (<see cref="PlayabilityAnalysis"/>), and what only that run gets to is not told as a problem.
+/// </summary>
+internal sealed class LevelDoubts
+{
+    // The flip effects of TRNG that move Lara to a start position, and those that turn a flip map (NgCatalog.xml).
+    private const int MoveLaraEffect = 79;
+    private static readonly int[] s_flipMapEffects = [124, 125, 126, 333, 334];
+
+    // Moving floors, what carries her along, and blocks that she pushes to climb on them.
+    private static readonly string[] s_movers =
+    [
+        "ONEBLOCK_PLATFORM", "TWOBLOCK_PLATFORM", "RAISING_BLOCK", "EXPANDING_PLATFORM", "SQUISHY_BLOCK", "ZIPLINE_HANDLE", "PARALLEL_BARS", "PUSHABLE_OBJECT"
+    ];
+
+    private static readonly string[] s_carriers = ["LIFT", "SNOWMOBILE", "QUAD", "SPEEDBOAT", "KAYAK", "UPV", "MINECART", "JEEP", "MOTORBIKE", "RUBBER_BOAT"];
+    private static readonly string[] s_teleporters = ["TELEPORTER", "LIFT_TELEPORTER"];
+
+    // The objects of TombEngine that turn a flip map on their own; a flame emitter does with a negative OCB.
+    private static readonly string[] s_flippers = ["BURNING_FLOOR", "WRAITH1", "WRAITH2", "WRAITH3", "WRAITH4", "HIGH_OBJECT", "HIGH_OBJECT1", "HIGH_OBJECT2"];
+
+    private readonly ILookup<Room, DoubtReach> _reaches;
+
+    private LevelDoubts(IReadOnlyList<LevelDoubt> all, ScriptedNames names, bool turnsFlipMaps)
+    {
+        All = all;
+        Names = names;
+        TurnsFlipMaps = turnsFlipMaps;
+        _reaches = all.Where(static doubt => doubt.Room is not null).ToLookup(static doubt => doubt.Room!, static doubt => doubt.Reach);
+    }
+
+    /// <summary>Gets the things that the check cannot judge.</summary>
+    public IReadOnlyList<LevelDoubt> All { get; }
+
+    /// <summary>Gets what the scripts of the level name.</summary>
+    public ScriptedNames Names { get; }
+
+    /// <summary>Gets whether something other than a plain flip map trigger can turn flip maps.</summary>
+    public bool TurnsFlipMaps { get; }
+
+    /// <summary>Gets the things that take part once Lara was in some rooms, in words.</summary>
+    /// <param name="entered">Tells whether she was in a room, in either of its versions.</param>
+    /// <returns>The things.</returns>
+    public IEnumerable<FindingText> NamesFor(Func<Room, bool> entered)
+        => All.Where(doubt => doubt.Room is not { } room || entered(room)).Select(static doubt => doubt.Name);
+
+    /// <summary>Gets whether something can move Lara anywhere at any time.</summary>
+    public bool ReachEverything
+        => All.Any(static doubt => doubt is { Room: null, Reach: DoubtReach.Level });
+
+    /// <summary>Gets how far the things in a room can take Lara once she is in it.</summary>
+    /// <param name="room">The room.</param>
+    /// <returns>The farthest of them, or <see langword="null"/> when there is none.</returns>
+    public DoubtReach? ReachFrom(Room room)
+    {
+        DoubtReach[] reaches = [.. _reaches[LevelSpace.BaseOf(room)]];
+
+        return reaches.Length == 0 ? null : reaches.Max();
+    }
+
+    /// <summary>Reads what the check cannot judge in a level.</summary>
+    /// <param name="level">The level.</param>
+    /// <param name="isIncomplete">Whether there were more sets of flip maps than the check looks at.</param>
+    /// <returns>What it cannot judge.</returns>
+    public static LevelDoubts Of(Level level, bool isIncomplete)
+    {
+        TRVersion.Game game = level.Settings.GameVersion;
+        var names = new ScriptedNames(level.Settings);
+        var doubts = new List<LevelDoubt>();
+        bool hasFlipMaps = new FlipGroups(level).Changing.Count > 0;
+        bool turnsFlipMaps = false;
+
+        // One script can name many objects and is told once.
+        var scripts = new HashSet<FindingText>();
+
+        if (names.PlaceMovingLara(LaraStart.Of(level)?.LuaName) is { } mover)
+            doubts.Add(new LevelDoubt(mover, null, DoubtReach.Level));
+
+        if (hasFlipMaps && names.PlaceTurningFlipMaps is { } flipper)
+        {
+            turnsFlipMaps = true;
+            doubts.Add(new LevelDoubt(flipper, null, DoubtReach.Room));
+        }
+
+        if (isIncomplete)
+            doubts.Add(new LevelDoubt(PlayabilityText.ManyFlipMaps, null, DoubtReach.Level));
+
+        foreach (Room room in level.ExistingRooms)
+        {
+            Room home = LevelSpace.BaseOf(room);
+
+            foreach (MoveableInstance moveable in room.Objects.OfType<MoveableInstance>())
+            {
+                if (MissingObjects.IsMissing(moveable, level.Settings))
+                    continue;
+
+                string slotName = PlayRoles.SlotName(game, moveable.WadObjectId.TypeId).ToUpperInvariant();
+                FindingText Named() => PlayabilityText.InRoom(moveable, game);
+
+                if (s_teleporters.Contains(slotName))
+                    doubts.Add(new LevelDoubt(Named(), home, DoubtReach.Level));
+                else if (s_carriers.Contains(slotName) || s_movers.Any(mover => slotName.StartsWith(mover, StringComparison.Ordinal)))
+                    doubts.Add(new LevelDoubt(Named(), home, DoubtReach.RoomsAround));
+
+                if (hasFlipMaps && (s_flippers.Contains(slotName) || slotName.StartsWith("FLAME_EMITTER", StringComparison.Ordinal) && moveable.Ocb < 0))
+                {
+                    turnsFlipMaps = true;
+                    doubts.Add(new LevelDoubt(Named(), null, DoubtReach.Room));
+                }
+
+                if (names.PlaceOf(moveable.LuaName) is { } script && PlayRoles.Of(game, moveable.WadObjectId.TypeId) is PlayRole.Door or PlayRole.KeyItem or PlayRole.PuzzleItem)
+                    scripts.Add(script);
+            }
+
+            if (room.Objects.OfType<ImportedGeometryInstance>().Any())
+                doubts.Add(new LevelDoubt(PlayabilityText.ImportedGeometryIn(room), home, DoubtReach.Room));
+
+            if (!level.Settings.Engine.Triggers.HasExtraValue)
+                continue;
+
+            foreach (TriggerInstance trigger in room.Triggers.Where(static trigger => trigger.TargetType == TriggerTargetType.FlipEffect))
+            {
+                if (trigger.Target is not TriggerParameterUshort effect)
+                    continue;
+
+                if (effect.Key == MoveLaraEffect)
+                    doubts.Add(new LevelDoubt(PlayabilityText.FlipEffectIn(room, effect.Key), home, DoubtReach.Level));
+
+                if (hasFlipMaps && s_flipMapEffects.Contains(effect.Key))
+                {
+                    turnsFlipMaps = true;
+                    doubts.Add(new LevelDoubt(PlayabilityText.FlipEffectIn(room, effect.Key), null, DoubtReach.Room));
+                }
+            }
+        }
+
+        doubts.AddRange(scripts.Where(script => doubts.All(doubt => doubt.Name != script)).ToArray().Select(static script => new LevelDoubt(script, null, DoubtReach.Room)));
+
+        return new LevelDoubts(doubts, names, turnsFlipMaps);
+    }
+}

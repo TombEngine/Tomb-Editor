@@ -104,6 +104,7 @@ Playability.EventSet
 Playability.FindOut
 Playability.FinishDoubt
 Playability.FinishNotReached
+Playability.FlipEffect
 Playability.HeavyAntiTrigger
 Playability.HeavySwitchTrigger
 Playability.HoleItemMissing
@@ -111,6 +112,7 @@ Playability.HoleItemNotReached
 Playability.HoleNoTrigger + Playability.HoleNoTriggerOrScript
 Playability.HoleNotJudged
 Playability.HoleTriggerNotReached
+Playability.ImportedGeometry
 Playability.InRoom
 Playability.ItemCannotBeReached
 Playability.ItemHidden
@@ -118,10 +120,12 @@ Playability.ItemInWall
 Playability.ItemNotReached
 Playability.ItemsCannotBeReached
 Playability.ItsItem
+Playability.LeftOut + Playability.SeveralLeftOut
 Playability.LevelScript
 Playability.Limits
 Playability.LoadDevice
 Playability.LoadWad
+Playability.ManyFlipMaps
 Playability.Missing
 Playability.MoveDoorItem
 Playability.MoveDoorTrigger
@@ -158,6 +162,7 @@ Playability.TriggerAt
 Playability.TriggerAtSectors
 Playability.TriggerOf
 Playability.TriggerWithTarget
+Playability.TryIt
 Playability.Wall
 PoolEdges.Description
 PoolEdges.FloorSquare + PoolEdges.CeilingSquare

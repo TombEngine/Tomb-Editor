@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Triggers;
 
@@ -35,7 +36,7 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// the check tells whether there is an order in which the level works, not whether the wrong order shuts her in. The objects of a base room are there in both versions. Bridges, trapdoors, drawbridges and floors that break are floors over their
 /// sectors (<see cref="LevelSpace.Lay"/>): a trapdoor and a drawbridge open as a door does, by their code bits, and what a trigger does with them is not told in the report. Lara fires the triggers of a sector
 /// from a bridge over it too. She swings along monkey swings, jumps to ropes and poles and off them again, and walks over tight ropes (<see cref="PlayPlan"/>). Pushable blocks and other moveables that change where Lara can go are not followed, nor are volumes, event sets and scripts that open doors; but a door that no
-/// trigger opens and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A key is
+/// trigger opens and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A second run can take all of that as working (<see cref="LevelDoubts"/>). A key is
 /// taken as kept after use; <see cref="PlayabilityReport.Shortages"/> tells where holes take more items than the level has.
 /// </para>
 /// </remarks>
@@ -51,7 +52,11 @@ public sealed class PlayabilityAnalysis
     private readonly PlayabilityAssumptions _assumptions;
     private readonly List<PlayPlan> _plans = [];
     private readonly FlipGroups _flips;
+    private readonly LevelDoubts? _doubts;
+    private readonly CancellationToken _cancellation;
+    private readonly bool _isShared;
     private StepMemory? _memory;
+    private bool _leftFlipMapsOut;
 
     private readonly Dictionary<uint, (PlayRole Role, string SlotName, DeckKind? Deck)> _roles = [];
     private readonly List<Spot> _spots = [];
@@ -63,7 +68,7 @@ public sealed class PlayabilityAnalysis
     private readonly HashSet<MoveableInstance> _moveables = new(ReferenceEqualityComparer.Instance);
     private IReadOnlyDictionary<RoomCell, int> _reached = new Dictionary<RoomCell, int>();
 
-    private PlayabilityAnalysis(Level level, PlayabilityAssumptions assumptions, int maxPlaces)
+    private PlayabilityAnalysis(Level level, PlayabilityAssumptions assumptions, int maxPlaces, LevelDoubts? doubts = null, StepMemory? memory = null, bool isShared = false, CancellationToken cancellation = default)
     {
         _level = level;
         _game = level.Settings.GameVersion;
@@ -71,6 +76,10 @@ public sealed class PlayabilityAnalysis
         _maxPlaces = maxPlaces;
         _assumptions = assumptions;
         _flips = new FlipGroups(level);
+        _doubts = doubts;
+        _memory = memory;
+        _isShared = isShared;
+        _cancellation = cancellation;
     }
 
     // The most sets of flip maps that the check looks at: four of them that Lara turns one by one, in every combination.
@@ -101,11 +110,28 @@ public sealed class PlayabilityAnalysis
         return new PlayabilityAnalysis(level, assumptions, maxPlaces).Play();
     }
 
+    /// <summary>Plays a level through once by the ways that the check knows, or once more with what it cannot judge taken as working.</summary>
+    /// <param name="level">The level.</param>
+    /// <param name="doubts">What the check cannot judge, or <see langword="null"/> for the first run.</param>
+    /// <param name="memory">The steps that the first run found, which the second one uses.</param>
+    /// <param name="cancellation">Stops the run.</param>
+    /// <exception cref="OperationCanceledException">The run was cancelled with <paramref name="cancellation"/>.</exception>
+    /// <returns>The report.</returns>
+    internal static PlayabilityReport Run(Level level, LevelDoubts? doubts, ref StepMemory? memory, CancellationToken cancellation)
+    {
+        var analysis = new PlayabilityAnalysis(level, PlayabilityAssumptions.None, DefaultMaxPlaces, doubts, memory, isShared: true, cancellation);
+        PlayabilityReport report = analysis.Play();
+        memory = analysis._memory;
+
+        return report;
+    }
+
     private PlayabilityReport Play()
     {
         ReadTriggers();
         AddPlan(_assumptions.FlipMapsOn);
         OpenScriptedDoors();
+        TakeScriptsAsWorking();
 
         MoveableInstance? lara = LaraStart.Of(_level);
         RoomCell? start = lara is null ? null : Start.PlaceOf(lara);
@@ -115,10 +141,13 @@ public sealed class PlayabilityAnalysis
         {
             Start.Reach(from, 0);
 
+            if (_doubts is { ReachEverything: true })
+                Start.ReachAll(0);
+
             while (true)
             {
                 foreach (PlayPlan plan in _plans)
-                    plan.Flood(step);
+                    plan.Flood(step, _cancellation);
 
                 // What Lara reached before the limit still fires, so the report judges it; what she did not reach is not judged.
                 bool goesOn = Settle(step);
@@ -148,7 +177,9 @@ public sealed class PlayabilityAnalysis
         var plan = new PlayPlan(space, _profile, _assumptions.Links, _maxPlaces);
         _plans.Add(plan);
 
-        if (_flips.Changing.Count > 0)
+        plan.Doubts = _doubts;
+
+        if (_isShared || _flips.Changing.Count > 0)
             plan.Memory = _memory ??= new StepMemory(space, _flips.Changing, plan.FarthestStep);
 
         _moveables.UnionWith(moveables);
@@ -194,6 +225,26 @@ public sealed class PlayabilityAnalysis
         }
         while (_flips.BitsSet != bitsBefore);
 
+        return led | (_doubts is { TurnsFlipMaps: true } && FlipAnywhere(step));
+    }
+
+    // Turns every flip map wherever Lara is, for what turns them without a trigger.
+    private bool FlipAnywhere(int step)
+    {
+        bool led = false;
+
+        foreach (PlayPlan plan in _plans.ToArray())
+        {
+            foreach (int group in _flips.Changing)
+            {
+                if ((_flips.With(plan.Flips, group, isOn: true) ?? _flips.With(plan.Flips, group, isOn: false)) is not { } flips || PlanWith(flips) is not { } target)
+                    continue;
+
+                foreach (RoomCell place in plan.Reached.Keys)
+                    led |= target.Arrive(place, step + 1);
+            }
+        }
+
         return led;
     }
 
@@ -202,7 +253,11 @@ public sealed class PlayabilityAnalysis
         if (_plans.Find(plan => plan.Flips.SetEquals(flipMapsOn)) is { } known)
             return known;
 
-        return _plans.Count < MaxPlans ? AddPlan(flipMapsOn) : null;
+        if (_plans.Count < MaxPlans)
+            return AddPlan(flipMapsOn);
+
+        _leftFlipMapsOut = true;
+        return null;
     }
 
     // Picks up the items and fires the triggers that Lara reaches by a step, over and over, since a trigger can show an item and an item can let a key trigger fire. Answers whether a
@@ -454,6 +509,19 @@ public sealed class PlayabilityAnalysis
         }
     }
 
+    // In the second run a script opens every door that it names, and shows every item.
+    private void TakeScriptsAsWorking()
+    {
+        if (_doubts is null)
+            return;
+
+        foreach (PlayDoor door in _doors.Values.Where(door => !door.Missing && door.OpenedAt is null && _doubts.Names.PlaceOf(door.Door.LuaName) is not null))
+            door.Open(0);
+
+        foreach ((MoveableInstance item, ItemState state) in _items)
+            state.Visible |= _doubts.Names.PlaceOf(item.LuaName) is not null;
+    }
+
     private void AddSpot(Room room, int x, int z)
     {
         Sector sector = room.Sectors[x, z];
@@ -518,7 +586,10 @@ public sealed class PlayabilityAnalysis
             [.. TriggersAiming(TriggerTargetType.FinishLevel)],
             [.. Shortages(locks, items)],
             start is null ? 0 : step,
-            IsExhausted);
+            IsExhausted)
+        {
+            LeftFlipMapsOut = _leftFlipMapsOut
+        };
     }
 
     private IEnumerable<RoomReach> RoomsOf(RoomCell? start)

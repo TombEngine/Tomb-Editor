@@ -67,7 +67,7 @@ public static class LevelChecks
             {
                 List<LevelFinding> found = [];
 
-                foreach (LevelFinding finding in check.Run(level))
+                foreach (LevelFinding finding in check.Run(level, cancellation))
                 {
                     cancellation.ThrowIfCancellationRequested();
                     found.Add(finding);

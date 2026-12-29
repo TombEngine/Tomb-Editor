@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.SectorEnums;
 
@@ -27,6 +28,7 @@ internal sealed partial class PlayPlan
     private readonly Dictionary<RoomCell, int> _columns = [];
     private readonly Dictionary<VectorInt2, int> _unreachedAt;
     private readonly Dictionary<RoomSector, PlayDoor> _shut = [];
+    private readonly HashSet<Room> _doubted = [];
 
     // How far from a door a step can start that the door stops, in sectors.
     private readonly int _farthestStep;
@@ -53,6 +55,9 @@ internal sealed partial class PlayPlan
 
     /// <summary>Gets or sets the steps that the plans of a level share, or <see langword="null"/> when there is only this one.</summary>
     public StepMemory? Memory { get; set; }
+
+    /// <summary>Gets or sets what can take Lara where the check sees no way, or <see langword="null"/> to follow only the ways that it knows.</summary>
+    public LevelDoubts? Doubts { get; set; }
 
     /// <summary>Gets how far a step of Lara goes at most, in sectors.</summary>
     public int FarthestStep => _farthestStep;
@@ -121,12 +126,20 @@ internal sealed partial class PlayPlan
     /// Reaches every place that Lara gets to without opening a door. She jumps last, and only toward the sectors with a place that she does not get to on foot, so that few of the jumps have to be judged.
     /// </summary>
     /// <param name="step">The step.</param>
-    public void Flood(int step)
+    /// <param name="cancellation">Stops the search.</param>
+    public void Flood(int step, CancellationToken cancellation)
     {
         while (!IsExhausted)
         {
+            cancellation.ThrowIfCancellationRequested();
+
             while (_queue.TryDequeue(out RoomCell place))
             {
+                cancellation.ThrowIfCancellationRequested();
+
+                if (Doubts is not null && !FollowDoubts(place.Room, step))
+                    return;
+
                 if (!Take(place, Memory?.MovesFrom(_finder, place) ?? _finder.MovesFrom(place), step))
                     return;
 
@@ -249,6 +262,29 @@ internal sealed partial class PlayPlan
         RoomCell[] stood = [.. Space.SupportsOf(column).Where(_reached.ContainsKey)];
 
         return stood.Length > 0 ? stood : [column];
+    }
+
+    /// <summary>Reaches every place.</summary>
+    /// <param name="step">The step.</param>
+    /// <returns>Whether the search may go on.</returns>
+    public bool ReachAll(int step)
+        => Places.All(place => Reach(place, step));
+
+    // Takes the things in a room that the check cannot judge as working, once Lara is in it.
+    private bool FollowDoubts(Room room, int step)
+    {
+        if (!_doubted.Add(room) || Doubts?.ReachFrom(room) is not { } reach)
+            return true;
+
+        if (reach == DoubtReach.Level)
+            return ReachAll(step);
+
+        HashSet<Room> rooms = [room];
+
+        if (reach == DoubtReach.RoomsAround)
+            rooms.UnionWith(room.Portals.Select(portal => Space.VersionOf(portal.AdjoiningRoom)));
+
+        return Places.Where(place => rooms.Contains(place.Room)).All(place => Reach(place, step));
     }
 
     // Whether there is a place at a world sector that Lara has not reached.

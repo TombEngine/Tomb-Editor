@@ -22,7 +22,7 @@ public static class PlayabilityText
     private const int MaxNamedTriggers = 3;
 
     private static readonly FindingFormat s_limits = new("Playability.Limits",
-        "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the reachability limits of the level; monkey swings, ropes, poles, pushable blocks and other moveables are not followed.");
+        "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the reachability limits of the level; she also swings along monkey swings, jumps from ropes and poles, and walks over tight ropes, bridges and trapdoors, and flip maps turn as their triggers say. Pushable blocks, vehicles, moving platforms, teleports and scripts that move her are not followed.");
 
     private static readonly FindingFormat s_noStart = new("Playability.NoStart", "Nothing is reached: the level has no Lara, or she stands in a wall.");
     private static readonly FindingFormat s_placeLara = new("Playability.PlaceLara", "Place Lara (moveable 0) on an open sector where the level starts.");
@@ -30,6 +30,14 @@ public static class PlayabilityText
         "Not judged: the check stopped at its limit of places before it followed the whole level, so it cannot tell whether Lara gets here.");
     private static readonly FindingFormat s_stoppedAfter = new("Playability.StoppedAfter",
         "The check stopped after {0} places, so it did not follow the whole level and did not judge what Lara reaches beyond them.");
+    private static readonly FindingFormat s_leftOut = new("Playability.LeftOut",
+        "1 problem is not told, because Lara may get there on a way that this check cannot judge: {0}.");
+    private static readonly FindingFormat s_severalLeftOut = new("Playability.SeveralLeftOut",
+        "{0} problems are not told, because Lara may get there on a way that this check cannot judge: {1}.") { Kind = "Playability.LeftOut" };
+    private static readonly FindingFormat s_tryIt = new("Playability.TryIt", "Try these ways in the game.");
+    private static readonly FindingFormat s_importedGeometry = new("Playability.ImportedGeometry", "imported geometry in the room '{0}'");
+    private static readonly FindingFormat s_flipEffect = new("Playability.FlipEffect", "the flip effect {0} in the room '{1}'");
+    private static readonly FindingFormat s_manyFlipMaps = new("Playability.ManyFlipMaps", "more flip maps than it looks at together");
     private static readonly FindingFormat s_noFinish = new("Playability.NoFinish", "No trigger finishes the level.");
     private static readonly FindingFormat s_noFinishOrScript = new("Playability.NoFinishOrScript", "No trigger finishes the level. That is fine when a level script or an event ends it.") { Kind = "Playability.NoFinish" };
     private static readonly FindingFormat s_addFinish = new("Playability.AddFinish",
@@ -158,6 +166,40 @@ public static class PlayabilityText
     /// <returns>The text.</returns>
     public static PlayText StoppedAfter(int places)
         => new(s_stoppedAfter.With(places), null);
+
+    /// <summary>Gets the words for flip maps that can be on in more sets than the check looks at.</summary>
+    internal static FindingText ManyFlipMaps => s_manyFlipMaps;
+
+    /// <summary>Tells once for the level that problems are left out, because the check cannot judge every way to them.</summary>
+    /// <param name="count">The number of problems.</param>
+    /// <param name="ways">What the check cannot judge.</param>
+    /// <returns>The text.</returns>
+    public static PlayText LeftOut(int count, IEnumerable<FindingText> ways)
+    {
+        FindingText listed = FindingText.List(ways, MaxNamed);
+
+        return new(count == 1 ? s_leftOut.With(listed) : s_severalLeftOut.With(count, listed), s_tryIt);
+    }
+
+    /// <summary>Names an object and its room.</summary>
+    /// <param name="moveable">The object.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText InRoom(MoveableInstance moveable, TRVersion.Game game)
+        => s_inRoom.With(NameOf(moveable, game), moveable.Room?.Name ?? string.Empty);
+
+    /// <summary>Names the imported geometry of a room.</summary>
+    /// <param name="room">The room.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText ImportedGeometryIn(Room room)
+        => s_importedGeometry.With(room.Name);
+
+    /// <summary>Names a flip effect that a trigger of a room starts.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="effect">The number of the flip effect.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText FlipEffectIn(Room room, int effect)
+        => s_flipEffect.With(effect, room.Name);
 
     /// <summary>Tells that no trigger finishes the level, which is no fault while the level is being built.</summary>
     /// <param name="game">The game version of the level.</param>

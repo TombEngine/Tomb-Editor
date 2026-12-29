@@ -27,6 +27,8 @@ public sealed partial class ScriptedNames
     private readonly Dictionary<string, FindingText> _places = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FindingText> _numberedPlaces = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FindingText> _slotPlaces = new(StringComparer.Ordinal);
+    private readonly List<(string Text, FindingText Place)> _scripts = [];
+    private readonly List<(TriggerNode Node, FindingText Place)> _nodes = [];
 
     /// <summary>Initializes a new instance of the <see cref="ScriptedNames"/> class, which reads the script file of the level.</summary>
     /// <param name="settings">The settings of the level. Nothing is found for an engine without level scripts.</param>
@@ -40,7 +42,31 @@ public sealed partial class ScriptedNames
         AddScript(path, s_levelScript, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
 
         foreach (EventSet set in settings.AllEventSets)
-            Add(TextOf(set), s_eventSet.With(set.Name));
+        {
+            FindingText place = s_eventSet.With(set.Name);
+            Add(TextOf(set), place);
+            _nodes.AddRange(NodesOf(set).Select(node => (node, place)));
+        }
+    }
+
+    /// <summary>Gets what turns a flip map without a trigger, in words, or <see langword="null"/> when no script and no event set does.</summary>
+    public FindingText? PlaceTurningFlipMaps
+        => _scripts.Find(static script => FlipMapCall().IsMatch(script.Text)).Place ?? _nodes.Find(static at => at.Node.Function.EndsWith("ToggleFlipMap", StringComparison.Ordinal)).Place;
+
+    /// <summary>Finds what moves Lara to another place.</summary>
+    /// <param name="luaName">The Lua name of Lara, or <see langword="null"/> when she has none.</param>
+    /// <returns>The script or the event set in words, or <see langword="null"/> when nothing does.</returns>
+    public FindingText? PlaceMovingLara(string? luaName)
+    {
+        if (_scripts.Find(static script => MovedLara().IsMatch(script.Text)).Place is { } script)
+            return script;
+
+        if (string.IsNullOrEmpty(luaName))
+            return null;
+
+        // A node that changes a position and names her, or a script that names her and moves something.
+        return _nodes.Find(at => MovingNode().IsMatch(at.Node.Function) && at.Node.Arguments.Any(argument => argument.Value.Contains($"\"{luaName}\"", StringComparison.Ordinal))).Place
+            ?? _scripts.Find(script => QuotedText().Matches(script.Text).Any(name => name.Groups["name"].Value == luaName) && MovedObject().IsMatch(script.Text)).Place;
     }
 
     /// <summary>Finds what names an object.</summary>
@@ -70,7 +96,9 @@ public sealed partial class ScriptedNames
             return;
 
         string text = ReadScript(path);
-        Add(text, kind.With(Path.GetFileName(path)));
+        FindingText place = kind.With(Path.GetFileName(path));
+        Add(text, place);
+        _scripts.Add((text, place));
 
         foreach (Match match in RequiredModule().Matches(text))
             AddScript(ModuleFile(path, match.Groups["module"].Value), s_scriptModule, read);
@@ -124,6 +152,22 @@ public sealed partial class ScriptedNames
             .SelectMany(static node => node.Arguments)
             .Select(static argument => argument.Value)
             .Append(levelEvent.Argument)));
+
+    private static IEnumerable<TriggerNode> NodesOf(EventSet set)
+        => set.Events.Values.SelectMany(static levelEvent => TriggerNode.LinearizeNodes(levelEvent.Nodes));
+
+    [GeneratedRegex(@"\bFlipMap\s*\(")]
+    private static partial Regex FlipMapCall();
+
+    [GeneratedRegex(@"\bLara\s*:\s*Set(Position|Room)")]
+    private static partial Regex MovedLara();
+
+    [GeneratedRegex(@":\s*Set(Position|Room)")]
+    private static partial Regex MovedObject();
+
+    // The nodes that ask for a position start with Get, Test or Check.
+    [GeneratedRegex(@"\.(?!Get|Test|Check|Is)\w*Position\w*$")]
+    private static partial Regex MovingNode();
 
     [GeneratedRegex("""(?<quote>["'])(?<name>.*?)\k<quote>(?<joined>\s*\.\.)?""")]
     private static partial Regex QuotedText();

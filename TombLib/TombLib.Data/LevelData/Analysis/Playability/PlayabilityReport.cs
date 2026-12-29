@@ -158,4 +158,8 @@ public sealed record PlayabilityReport(
     IReadOnlyList<TriggerReach> Finishes,
     IReadOnlyList<ItemShortage> Shortages,
     int Steps,
-    bool Exhausted);
+    bool Exhausted)
+{
+    /// <summary>Gets whether flip maps can be on in more sets than the check looks at, so that it left some out.</summary>
+    public bool LeftFlipMapsOut { get; init; }
+}
