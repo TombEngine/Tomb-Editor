@@ -404,6 +404,21 @@ public sealed class WadObjectEditsTests
     }
 
     [TestMethod]
+    public async Task OnlyAnotherAreaOfThePictures_IsAChange()
+    {
+        using ToolScope scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        ExtensionMesh mesh = (await CreateWads(scope).ReadModelAsync(WadPlace.Destination, s_static))!.Parts[0].Mesh;
+        ExtensionMesh wide = mesh with { Faces = [.. mesh.Faces.Select(static face => face with { Texture = face.Texture! with { Area = new PictureArea(Vector2.Zero, new Vector2(33, 21)) } })] };
+
+        IReadOnlyList<IWadMesh> made = await CreateModels(scope).CreateAsync([wide]);
+        WadEditOutcome outcome = scope.CreateEdits("Painter").Apply("Widen", new SetStatic(s_static) { Mesh = made[0], KeepBoxes = true });
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.IsTrue(wad.Statics[new WadStaticId(5)].Mesh.Polys.All(static polygon => polygon.Texture.ParentArea.End == new Vector2(33, 21)));
+    }
+
+    [TestMethod]
     public void WhileAnEditorIsOpen_NoObjectChanges()
     {
         using ToolScope scope = Open();
