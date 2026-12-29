@@ -46,8 +46,8 @@ internal partial class Panel3D : IShownView
 
     ExtensionPicture? IShownView.Draw(PictureOrder order)
     {
-        // Without its renderer the view could not start the graphics, or lost them.
-        if (_levelRenderer is null || Camera is null || _selection.Value.Room is not { } selected)
+        // The view could not start the graphics, or lost them. Then it keeps its renderer, which cannot draw any more.
+        if (_levelRenderer is null || RenderingError is not null || Camera is null || _selection.Value.Room is not { } selected)
             return null;
 
         Camera camera = order.Camera is { } given

@@ -1,10 +1,12 @@
 using System.Numerics;
+using System.Reflection;
 using TestSupport;
 using TombEditor.Extensions;
 using TombLib;
 using TombLib.Extensions;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.WPF.Controls.Rendering;
 using static TombEditor.Tests.Controls.Panel3D.ExtensionToolStage;
 
 namespace TombEditor.Tests.Controls.Panel3D;
@@ -37,6 +39,19 @@ public sealed class ViewPictureTests
 
         Assert.IsNull(shown.DrawAsync(good).GetAwaiter().GetResult());
         Assert.ThrowsException<TaskCanceledException>(() => shown.DrawAsync(good, new CancellationToken(true)).GetAwaiter().GetResult());
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void AViewThatLostItsGraphics_HasNoPicture() => WithGraphics((view, shown) =>
+    {
+        var order = new ViewPicture(64, 32);
+
+        Assert.IsNotNull(shown.DrawAsync(order).GetAwaiter().GetResult());
+
+        typeof(RenderingPanel).GetMethod("ReportRenderingError", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(view.Panel, [new InvalidOperationException("The device is lost.")]);
+
+        Assert.IsNull(shown.DrawAsync(order).GetAwaiter().GetResult());
     });
 
     [TestMethod]
