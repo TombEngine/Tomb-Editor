@@ -55,7 +55,7 @@ public sealed class FlybyPreview : IDisposable
     public FlybyPreview(Level level, int sequence, Camera savedCamera)
         : this(
             FlybySequenceCache.Build(
-                FlybySequenceHelper.GetCameras(level, sequence),
+                FlybyPath.GetCameras(level, sequence),
                 useSmoothPause: FlybyConstants.UseSmoothPause(level)),
             savedCamera)
     { }

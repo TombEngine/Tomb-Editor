@@ -17,15 +17,6 @@ namespace TombEditor.Features.FlybyTimeline.Sequence;
 public static class FlybySequenceHelper
 {
     /// <summary>
-    /// Returns all flyby cameras for the given sequence, ordered by camera number.
-    /// </summary>
-    /// <param name="level">The level whose rooms should be scanned.</param>
-    /// <param name="sequence">The flyby sequence id to collect.</param>
-    /// <returns>The ordered flyby cameras that belong to the requested sequence.</returns>
-    public static IReadOnlyList<FlybyCameraInstance> GetCameras(Level level, int sequence)
-        => FlybyPath.GetCameras(level, sequence);
-
-    /// <summary>
     /// Collects all sequence ids currently used by flyby cameras in the level.
     /// </summary>
     /// <param name="level">The level whose rooms should be scanned.</param>
@@ -50,11 +41,11 @@ public static class FlybySequenceHelper
     /// <returns>The freeze duration in seconds, or <c>0.0f</c> when the camera does not freeze.</returns>
     public static float GetFreezeDuration(FlybyCameraInstance camera)
     {
-        if ((camera.Flags & FlybyConstants.FlagFreezeCamera) == 0)
+        if ((camera.Flags & FlybyPath.FlagFreezeCamera) == 0)
             return 0.0f;
 
         // When the cut flag is set, Timer holds the target camera number, not freeze frames.
-        if ((camera.Flags & FlybyConstants.FlagCameraCut) != 0)
+        if ((camera.Flags & FlybyPath.FlagCameraCut) != 0)
             return 0.0f;
 
         int frames = camera.TimerToFrames;
@@ -178,16 +169,6 @@ public static class FlybySequenceHelper
 
         return true;
     }
-
-    /// <summary>
-    /// Resolves the cut target for a camera by matching the camera's Timer value against later camera numbers in the sequence.
-    /// </summary>
-    /// <param name="cameras">Ordered flyby cameras in the active sequence.</param>
-    /// <param name="cutCameraIndex">Index of the cut camera whose Timer value should be resolved.</param>
-    /// <param name="targetIndex">Receives the resolved later camera index when the target is valid and unambiguous.</param>
-    /// <returns><see langword="true"/> when the cut target resolves to exactly one later camera number; otherwise <see langword="false"/>.</returns>
-    public static bool TryResolveCutTargetIndex(IReadOnlyList<FlybyCameraInstance> cameras, int cutCameraIndex, out int targetIndex)
-        => FlybyPath.TryResolveCutTargetIndex(cameras, cutCameraIndex, out targetIndex);
 
     /// <summary>
     /// Solves the segment speed needed to reach a target camera at the requested time.
