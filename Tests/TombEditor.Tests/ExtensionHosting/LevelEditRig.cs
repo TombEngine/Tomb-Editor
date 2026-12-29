@@ -127,11 +127,11 @@ internal sealed class LevelEditRig : IDisposable
         Assert.AreSame(undoBefore, Workspace.Undo.Bridge.NewestUndoStep);
         Assert.AreEqual(Extension.Revision, trial.Revision);
 
-        LevelComparison content = LevelComparison.Read(Extension);
+        LevelComparison content = LevelComparison.Read(this);
         Task<LevelEditOutcome> task = Edits.ApplyAsync(edit);
 
         Assert.IsTrue(task.IsCompletedSuccessfully);
-        content.AssertNamed(Extension);
+        content.AssertNamed(this);
 
         // An edit that fails while it is made has passed its checks.
         if (task.Result.Refusal != RefusalKind.Failed)
@@ -146,9 +146,9 @@ internal sealed class LevelEditRig : IDisposable
         if (ChecksChanges)
         {
             if (_lastRead is { } last && last.Level == Level)
-                last.Content.AssertNamed(Extension);
+                last.Content.AssertNamed(this);
 
-            _lastRead = (Level, LevelComparison.Read(Extension));
+            _lastRead = (Level, LevelComparison.Read(this));
         }
 
         using var stream = new MemoryStream();

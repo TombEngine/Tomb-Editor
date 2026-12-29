@@ -5,6 +5,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// What may have changed in the open level since a revision (<see cref="IOpenLevel.GetChangesSinceAsync"/>). What is not named here is as it was. What is named can also be as it was, for example after an undo or in a room next to one that changed.
+/// <see cref="LevelContent.HasUnsavedChanges"/> does not count.
 /// </summary>
 public sealed record LevelChanges
 {
@@ -30,7 +31,7 @@ public enum LevelParts
     /// <summary>Nothing.</summary>
     None = 0,
 
-    /// <summary>Rooms came or went, or have other numbers.</summary>
+    /// <summary>Rooms came or went, or have other numbers, here or in the compiled level (<see cref="LevelContent.CompiledRooms"/>).</summary>
     RoomList = 1,
 
     /// <summary>The heights and the floors, ceilings and walls of sectors, and with them the size of a room and the textures of the faces that came or went.</summary>

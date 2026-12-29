@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -14,8 +15,9 @@ namespace TombEditor.ExtensionHosting;
 /// </summary>
 /// <param name="ids">Numbers the rooms and the objects.</param>
 /// <remarks>
-/// The editor names each object that gets other values, but not always one that goes or moves with something else, such as the triggers of a deleted object or those of a room that is resized. So the log looks for these itself
-/// when it is asked. Only the UI thread asks and says what changed; work in the background can mark the level as changed too.
+/// The editor names each object that gets other values, but not always one that goes or moves with something else, such as the triggers of a deleted object or those of a room that is resized, and not what shows a name or a
+/// file of the settings, such as the volumes of a renamed event set. So the log looks for these itself when it is asked, and compares the settings too (<see cref="LevelReadings"/>).
+/// Only the UI thread asks and says what changed; work in the background can mark the level as changed too.
 /// </remarks>
 internal sealed class LevelChangeLog(LevelIds ids)
 {
@@ -27,6 +29,8 @@ internal sealed class LevelChangeLog(LevelIds ids)
     // The rooms and the objects of the level when it was looked through last, by their ids, because another instance can take over the id of one.
     private Dictionary<RoomId, Frame> _frames = [];
     private Dictionary<ObjectId, Place> _places = [];
+    private LevelReadings? _readings;
+    private string? _file;
     private TRVersion.Game _engine;
     private long _looked;
 
@@ -46,7 +50,9 @@ internal sealed class LevelChangeLog(LevelIds ids)
             _objects.Clear();
             _parts.Clear();
             _frames = GetFrames(level);
-            _places = GetPlaces(level);
+            _readings = level is null ? null : new LevelReadings(level, ids);
+            _places = GetPlaces(level, _readings);
+            _file = level?.Settings.LevelFilePath;
             _engine = level?.Settings.GameVersion ?? default;
             _first = _looked = Interlocked.Increment(ref _revision);
         }
@@ -111,6 +117,21 @@ internal sealed class LevelChangeLog(LevelIds ids)
         }
     }
 
+    /// <summary>Counts a change when the level was saved to another file, which its paths can be relative to.</summary>
+    /// <param name="level">The level.</param>
+    public void AddSave(Level? level)
+    {
+        lock (_lock)
+        {
+            if (level is null || level.Settings.LevelFilePath == _file)
+                return;
+
+            _file = level.Settings.LevelFilePath;
+            Interlocked.Increment(ref _revision);
+            _parts[LevelParts.Settings] = _revision;
+        }
+    }
+
     /// <summary>Notes how the level is now, because somebody reads it and asks later what changed since then.</summary>
     /// <param name="level">The level.</param>
     public void LookThrough(Level? level)
@@ -160,14 +181,14 @@ internal sealed class LevelChangeLog(LevelIds ids)
         _ => LevelParts.Settings
     };
 
-    private Dictionary<ObjectId, Place> GetPlaces(Level? level)
+    private Dictionary<ObjectId, Place> GetPlaces(Level? level, LevelReadings? readings)
     {
         var places = new Dictionary<ObjectId, Place>();
 
         foreach (Room room in level?.ExistingRooms ?? [])
         {
             foreach (ObjectInstance instance in room.AnyObjects)
-                places.TryAdd(ids.GetId(instance), Place.Of(instance, room, ids.GetId(room)));
+                places.TryAdd(ids.GetId(instance), Place.Of(instance, room, ids.GetId(room), readings));
         }
 
         return places;
@@ -199,7 +220,14 @@ internal sealed class LevelChangeLog(LevelIds ids)
 
         LookThroughRooms(level);
 
-        Dictionary<ObjectId, Place> places = GetPlaces(level);
+        var readings = new LevelReadings(level, ids);
+
+        if (_readings is not null)
+            Add(readings.Compare(_readings));
+
+        _readings = readings;
+
+        Dictionary<ObjectId, Place> places = GetPlaces(level, readings);
 
         // Which values an object and a room have depends on the engine.
         bool hasOtherEngine = _engine != level.Settings.GameVersion;
@@ -227,6 +255,18 @@ internal sealed class LevelChangeLog(LevelIds ids)
         (_places, _looked) = (places, _revision);
     }
 
+    private void Add((LevelParts Parts, IReadOnlyList<Room> Rooms) differences)
+    {
+        foreach (LevelParts part in Enum.GetValues<LevelParts>())
+        {
+            if (part != LevelParts.None && differences.Parts.HasFlag(part))
+                _parts[part] = _revision;
+        }
+
+        foreach (Room room in differences.Rooms)
+            AddRoom(room);
+    }
+
     private void LookThroughRooms(Level? level)
     {
         Dictionary<RoomId, Frame> frames = GetFrames(level);
@@ -250,7 +290,7 @@ internal sealed class LevelChangeLog(LevelIds ids)
     {
         ObjectId id = ids.GetId(instance);
         Place before = _places.GetValueOrDefault(id);
-        Place now = instance.Room is { } room ? Place.Of(instance, room, ids.GetId(room)) : default;
+        Place now = instance.Room is { } room ? Place.Of(instance, room, ids.GetId(room), _readings) : default;
 
         AddObject(id, before, now);
 
@@ -276,13 +316,14 @@ internal sealed class LevelChangeLog(LevelIds ids)
     // What a room can get by a change of another room, or without a word.
     private readonly record struct Frame(int Number, VectorInt3 Position, VectorInt2 Size, short FlipMap, RoomId? FlipRoom);
 
-    // Where an object is, in the level and on the sectors of its room.
-    private readonly record struct Place(RoomId Room, Vector3 Position, Vector3 Rotation, RectangleInt2? Area)
+    // Where an object is, in the level and on the sectors of its room, and what it shows of the settings.
+    private readonly record struct Place(RoomId Room, Vector3 Position, Vector3 Rotation, RectangleInt2? Area, string? Source)
     {
-        public static Place Of(ObjectInstance instance, Room room, RoomId id) => new(
+        public static Place Of(ObjectInstance instance, Room room, RoomId id, LevelReadings? readings) => new(
             id,
             room.WorldPos + ((instance as PositionBasedObjectInstance)?.Position ?? default),
             new Vector3((instance as IRotateableYX)?.RotationX ?? 0.0f, (instance as IRotateableY)?.RotationY ?? 0.0f, (instance as IRotateableYXRoll)?.Roll ?? 0.0f),
-            (instance as SectorBasedObjectInstance)?.Area);
+            (instance as SectorBasedObjectInstance)?.Area,
+            readings?.GetSource(instance));
     }
 }

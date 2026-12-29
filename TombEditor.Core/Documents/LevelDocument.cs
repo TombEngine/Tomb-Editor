@@ -109,10 +109,12 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         LevelSettings previous = level.Settings;
         LevelSettingsChanges changes = LevelSettingsChanges.Between(previous, newSettings);
         var changedObjects = new List<ObjectInstance>();
+        var changedRooms = new List<Room>();
 
-        level.ApplyNewLevelSettings(newSettings, changedObjects.Add);
+        level.ApplyNewLevelSettings(newSettings, changedObjects.Add, changedRooms.Add);
 
         _messenger.SendThroughSession(new LevelSettingsAppliedMessage(previous, level.Settings, changes, changedObjects), _session);
+        changedRooms.ForEach(this.AnnounceRoomTextureChange);
         AnnounceParts(changes, changedObjects);
         MarkChanged();
 

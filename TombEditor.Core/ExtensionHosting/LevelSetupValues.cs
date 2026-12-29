@@ -1,6 +1,7 @@
 #nullable enable
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Extensions;
 using TombLib.Extensions.GameData;
@@ -67,6 +68,13 @@ public static class LevelSetupValues
         LevelPath ReadPath(string? path)
             => new(path ?? string.Empty) { FullPath = settings.MakeAbsolute(path) };
     }
+
+    /// <summary>Tells whether two settings are the same, with the same lists.</summary>
+    /// <param name="first">The first ones.</param>
+    /// <param name="second">The second ones.</param>
+    /// <returns><see langword="true"/> when nothing differs.</returns>
+    public static bool AreSame(LevelSetup first, LevelSetup second)
+        => WithoutLists(first) == WithoutLists(second) && AreSame(first.SampleFolders, second.SampleFolders) && AreSame(first.IncludedSounds, second.IncludedSounds) && AreSame(first.MergedStatics, second.MergedStatics);
 
     /// <summary>Writes the settings that a change gives, which were checked. The engine is written before, by <see cref="WriteEngine"/>.</summary>
     /// <param name="setup">The change.</param>
@@ -173,6 +181,13 @@ public static class LevelSetupValues
         if (setup.TextureDepth is { } depth)
             settings.TrxTextureBitDepth = Convert<TrxTextureBitDepth>(depth);
     }
+
+    // Two records with lists are equal only with the same list.
+    private static LevelSetup WithoutLists(LevelSetup setup)
+        => setup with { SampleFolders = null, IncludedSounds = null, MergedStatics = null };
+
+    private static bool AreSame<T>(IReadOnlyList<T>? first, IReadOnlyList<T>? second)
+        => first is null || second is null ? first == second : first.SequenceEqual(second);
 
     private static void Write(LevelPath? path, Action<string> write)
     {
