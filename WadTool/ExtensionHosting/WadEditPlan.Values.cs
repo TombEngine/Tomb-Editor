@@ -53,9 +53,26 @@ internal sealed partial class WadEditPlan
             edited.Skin = null;
 
         if (change.Skin is { } skin)
-            edited.Skin = GetMesh(index, skin);
+            SetSkin(index, edited, GetMesh(index, skin));
 
         Place(edited);
+    }
+
+    private void SetSkin(int index, WadMoveable edited, WadMesh skin)
+    {
+        int[] missing =
+        [
+            .. skin.VertexWeights
+                .SelectMany(static weight => weight.Index.Where((_, place) => weight.Weight[place] > 0.0f))
+                .Where(bone => bone < 0 || bone >= edited.Bones.Count)
+                .Take(1)
+        ];
+
+        // A skin that the moveable has already can go back to it, whatever its weights are.
+        if (missing.Length > 0 && edited.Skin?.HasSameContent(skin) != true)
+            Fit(index, () => throw new UnfitValueException(nameof(BoneWeight.Bone), missing[0]));
+
+        edited.Skin = skin;
     }
 
     private void SetBones(int index, WadMoveable edited, IReadOnlyList<SkeletonBone> bones)

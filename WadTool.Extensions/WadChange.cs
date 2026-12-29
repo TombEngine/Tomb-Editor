@@ -206,7 +206,7 @@ public sealed record SetMoveable(WadSlot Slot) : WadChange
     /// </summary>
     public IReadOnlyList<SkeletonBone>? Bones { get; init; }
 
-    /// <summary>Gets the new mesh that covers all bones, which only the wads of TombEngine have. The weights of its corners say which bones move them, by their places after the edit.</summary>
+    /// <summary>Gets the new mesh that covers all bones, which only the wads of TombEngine have. The weights of its corners say which bones move them, by their places after the edit. Its weights can name only bones that the moveable has after the edit.</summary>
     public IWadMesh? Skin { get; init; }
 
     /// <summary>Gets whether that mesh is taken away.</summary>
