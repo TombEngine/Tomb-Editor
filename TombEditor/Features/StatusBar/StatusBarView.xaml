@@ -71,7 +71,7 @@
 				ToolTip="{Binding StepHintTooltip}" />
 		</StatusBarItem>
 
-		<!--  The time of the last backup is nothing that the user waits for, so it gives way to everything else.  -->
+		<!--  The time of the last backup is nothing that the user waits for, so it gives way to everything else. That one failed is told before the items of the extensions.  -->
 		<StatusBarItem
 			Padding="0"
 			bars:StatusBarPanel.Place="Center"
@@ -84,6 +84,9 @@
 					<Style.Triggers>
 						<DataTrigger Binding="{Binding AutosaveText}" Value="">
 							<Setter Property="Visibility" Value="Collapsed" />
+						</DataTrigger>
+						<DataTrigger Binding="{Binding AutosaveFailed}" Value="True">
+							<Setter Property="bars:StatusBarPanel.IsUrgent" Value="True" />
 						</DataTrigger>
 					</Style.Triggers>
 				</Style>

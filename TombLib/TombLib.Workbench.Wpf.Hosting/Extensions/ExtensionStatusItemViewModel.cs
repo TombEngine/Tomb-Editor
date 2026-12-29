@@ -95,7 +95,7 @@ public sealed partial class ExtensionStatusItemViewModel(
     /// <returns>The text.</returns>
     public string DescribeToolTip()
     {
-        string? reason = _commandId is not null && !IsAvailable && host.Catalog.TryGetDescriptor(_commandId, out CommandDescriptor? descriptor) ? descriptor.GetUnavailableReason() : null;
+        string? reason = _commandId is not null && !IsAvailable ? host.Runner.GetUnavailableReason(_commandId) : null;
 
         return string.Join(Environment.NewLine, new[] { _item?.Extension.Manifest.Name, Text, _item?.Item.ToolTip, reason }.Where(static line => !string.IsNullOrWhiteSpace(line)));
     }

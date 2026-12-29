@@ -11,7 +11,7 @@ namespace TombLib.Workbench.Wpf.StatusBars;
 /// </summary>
 /// <remarks>
 /// <para>
-/// When the bar gets short, first the text in the middle gives way, then the items, down to their button, and then the texts at the left, the last one first. The parts at the right share the room as in a <see cref="DockPanel"/>.
+/// When the bar gets short, first the text in the middle gives way (unless it is urgent, <see cref="IsUrgentProperty"/>), then the items, down to their button, and then the texts at the left, the last one first. The parts at the right share the room as in a <see cref="DockPanel"/>.
 /// </para>
 /// <para>A text at the left that gets shorter keeps its room for a moment, and as long as the user drags something, so that nothing beside it moves with every number.</para>
 /// </remarks>
@@ -20,6 +20,10 @@ public sealed class StatusBarPanel : Panel
     /// <summary>The place of a part in the bar.</summary>
     public static readonly DependencyProperty PlaceProperty = DependencyProperty.RegisterAttached(
         "Place", typeof(StatusBarPlace), typeof(StatusBarPanel), new FrameworkPropertyMetadata(StatusBarPlace.Left, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
+
+    /// <summary>Tells whether the text in the middle keeps its room before the items of the extensions, as a failure of the program does.</summary>
+    public static readonly DependencyProperty IsUrgentProperty = DependencyProperty.RegisterAttached(
+        "IsUrgent", typeof(bool), typeof(StatusBarPanel), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsParentMeasure));
 
     // The space on both sides of the text in the middle.
     private const double CenterGap = 16.0;
@@ -59,6 +63,22 @@ public sealed class StatusBarPanel : Panel
     public static void SetPlace(DependencyObject element, StatusBarPlace value)
         => element.SetValue(PlaceProperty, value);
 
+    /// <summary>
+    /// Gets whether the text in the middle keeps its room before the items.
+    /// </summary>
+    /// <param name="element">The text.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool GetIsUrgent(DependencyObject element)
+        => (bool)element.GetValue(IsUrgentProperty);
+
+    /// <summary>
+    /// Sets whether the text in the middle keeps its room before the items.
+    /// </summary>
+    /// <param name="element">The text.</param>
+    /// <param name="value">Whether it does.</param>
+    public static void SetIsUrgent(DependencyObject element, bool value)
+        => element.SetValue(IsUrgentProperty, value);
+
     /// <inheritdoc/>
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -68,7 +88,8 @@ public sealed class StatusBarPanel : Panel
         double right = MeasureInTurn(StatusBarPlace.Right, width, height);
         double natural = MeasureInTurn(StatusBarPlace.Left, double.PositiveInfinity, height);
         double left = _left.Hold(natural);
-        double items = MeasureInTurn(StatusBarPlace.Items, Math.Max(SmallestItemsWidth, width - right - left), height);
+        double urgent = MeasureUrgent(width - right - left - SmallestItemsWidth, height);
+        double items = MeasureInTurn(StatusBarPlace.Items, Math.Max(SmallestItemsWidth, width - right - left - urgent), height);
         double leftRoom = Math.Max(0.0, width - right - items);
 
         if (natural > leftRoom)
@@ -121,6 +142,17 @@ public sealed class StatusBarPanel : Panel
         }
 
         return finalSize;
+    }
+
+    // The room of an urgent text in the middle with the space on both sides, or 0 when there is none.
+    private double MeasureUrgent(double room, double height)
+    {
+        if (!Children.Cast<UIElement>().Any(static child => GetPlace(child) is StatusBarPlace.Center && GetIsUrgent(child)))
+            return 0.0;
+
+        double text = MeasureInTurn(StatusBarPlace.Center, Math.Max(0.0, room - (2.0 * CenterGap)), height);
+
+        return text > 0.0 ? text + (2.0 * CenterGap) : 0.0;
     }
 
     // Measures the parts of a place one after the other, each in the room that the ones before it left.

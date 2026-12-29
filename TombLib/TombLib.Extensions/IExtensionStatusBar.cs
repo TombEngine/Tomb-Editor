@@ -9,8 +9,8 @@ namespace TombLib.Extensions;
 /// <remarks>
 /// <para>Both methods can be called at any time and on any thread, also before the main window opens. When changes follow each other quickly, the bar shows only the last one.</para>
 /// <para>
-/// The item stands at the right side of the bar, and the texts of the program come first: where there is no room, the items are behind one button with a menu. The user can hide the item, which the
-/// extension does not see. It goes when the extension stops.
+/// The item stands at the right side of the bar, and the texts of the program come first, except for the time of the last autosave: where there is no room, the items are behind one button with a
+/// menu. The user can hide the item, which the extension does not see. It goes when the extension stops.
 /// </para>
 /// </remarks>
 /// <example>

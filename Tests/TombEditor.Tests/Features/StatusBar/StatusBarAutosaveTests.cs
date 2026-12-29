@@ -74,7 +74,7 @@ public sealed class StatusBarAutosaveTests
 
     [TestMethod]
     [Timeout(120000)]
-    public void AFailureSaysSo_WithTheReasonInTheTooltip() => Run(static (rig, _) =>
+    public void AFailureSaysSo_WithTheReasonInTheTooltip_AndStaysBeforeTheItems() => Run(static (rig, shown) =>
     {
         TextBlock text = FindText(rig);
 
@@ -82,6 +82,16 @@ public sealed class StatusBarAutosaveTests
 
         Assert.AreEqual("Autosave failed!", text.Text);
         Assert.AreEqual("The disk is full." + Environment.NewLine + s_time, ((FrameworkElement)((FrameworkElement)text.Parent).Parent).ToolTip);
+
+        ExtensionStatusItemsView items = rig.Window.statusBarView.ExtensionItems;
+
+        for (double width = 1600.0; !items.HasOverflow() && width > 400.0; width -= 10.0)
+        {
+            shown.Resize(width, 900.0);
+            Assert.AreEqual("Autosave failed!", text.Text, $"At {width}.");
+        }
+
+        Assert.IsTrue(items.HasOverflow());
     });
 
     private static void Run(Action<SurfaceRig, ShownContent> body) => StaUiThread.Run(() =>

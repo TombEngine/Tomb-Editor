@@ -19,6 +19,7 @@ using TestSupport;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Extensions;
 
 namespace SoundTool.Tests;
@@ -59,6 +60,18 @@ public class SoundToolStatusItemTests
             public Entry(IExtensionStatusBar statusBar) => statusBar.Show(new StatusItem("3 loops") { Order = 1, Icon = "missing.png" });
 
             public void Register(IExtensionRegistration registration) { }
+        }
+        """;
+
+    private const string Slow = """
+        public sealed class Entry(IExtensionStatusBar statusBar) : IExtension
+        {
+            public void Register(IExtensionRegistration registration)
+            {
+                var run = new ExtensionCommand("Run", "Back up", _ => Task.Delay(3000));
+                registration.Add(run);
+                statusBar.Show(new StatusItem("Backing up") { Command = run });
+            }
         }
         """;
 
@@ -103,6 +116,36 @@ public class SoundToolStatusItemTests
             Assert.IsTrue(toolTip.IsOpen);
             Assert.AreEqual(string.Join(Environment.NewLine, "Exporter", "Export is old", "Three files", "Nothing changed since the last export."), toolTip.Content);
             Assert.AreEqual(1, messages.Count);
+            toolTip.IsOpen = false;
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AClickWhileTheCommandRunsSaysSo_AndALongTooltipHasSeveralLines()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder, folder.AddFor(["SoundTool"], "Slow", "SoundTool", Slow));
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            using var shown = new ShownContent(window, 1034, 660);
+            ExtensionStatusItemView view = Views(window).Single();
+            Button button = Part<Button>(view);
+
+            Click(button);
+            Click(button);
+
+            var toolTip = (ToolTip)view.ToolTip;
+            string reason = host.Provider.GetRequiredService<CommandHost>().Runner.GetUnavailableReason(host.Provider.GetRequiredService<ExtensionCommands>().All.Single().Id)
+                ?? throw new AssertFailedException("The command runs.");
+
+            StringAssert.EndsWith((string)toolTip.Content, reason);
+            toolTip.IsOpen = false;
+
+            toolTip.Content = string.Join(" ", Enumerable.Repeat("word", 200));
+            toolTip.IsOpen = true;
+            toolTip.UpdateLayout();
+            Assert.IsTrue(toolTip.ActualWidth is > 300.0 and < 600.0, $"It is {toolTip.ActualWidth} wide.");
+            Assert.IsTrue(toolTip.ActualHeight > 30.0, $"It is {toolTip.ActualHeight} high.");
             toolTip.IsOpen = false;
         });
 

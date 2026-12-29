@@ -8,7 +8,7 @@ namespace TombLib.Workbench.Wpf.Extensions;
 /// </summary>
 public partial class ExtensionStatusItemView : ContentControl
 {
-    private readonly ToolTip _toolTip = new();
+    private readonly ToolTip _toolTip = WrappingToolTip.Create();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtensionStatusItemView"/> class.

@@ -37,6 +37,27 @@ public sealed class StatusBarPanelTests
     });
 
     [TestMethod]
+    public void AnUrgentTextInTheMiddleStaysBeforeTheItems() => WpfTestHost.Run(static () =>
+    {
+        var bar = new Bar();
+        StatusBarPanel.SetIsUrgent(bar.Middle, true);
+
+        bar.Lay(700.0);
+        Assert.AreEqual("200 100 | 316 100 | 450 200 | 650 50", bar.Describe());
+
+        bar.Lay(600.0);
+        Assert.AreEqual("200 100 | 316 100 | 432 118 | 550 50", bar.Describe(), "The items get what it leaves.");
+
+        bar.Lay(530.0);
+        Assert.AreEqual("200 100 | - | 300 180 | 480 50", bar.Describe(), "The button of the items and the texts at the left still have their room.");
+
+        // Nobody keeps room for a text that is not there.
+        bar.Middle.Visibility = Visibility.Collapsed;
+        bar.Lay(600.0);
+        Assert.AreEqual("200 100 | - | 350 200 | 550 50", bar.Describe());
+    });
+
+    [TestMethod]
     public void ATextThatGetsShorterKeepsItsRoom_WhileTheUserDragsAndAMomentLonger() => WpfTestHost.Run(static () =>
     {
         var bar = new Bar();

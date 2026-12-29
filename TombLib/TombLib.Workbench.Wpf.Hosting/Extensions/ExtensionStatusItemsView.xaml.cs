@@ -83,7 +83,10 @@ public partial class ExtensionStatusItemsView : StatusBarItem
 
     private static MenuItem CreateMenuItem(ExtensionStatusItemViewModel item)
     {
-        var menuItem = new MenuItem { Header = ExtensionsMenu.EscapeAccessKeys(item.Text), IsEnabled = item.IsAvailable, ToolTip = item.DescribeToolTip() };
+        ToolTip toolTip = WrappingToolTip.Create();
+        toolTip.Content = item.DescribeToolTip();
+
+        var menuItem = new MenuItem { Header = ExtensionsMenu.EscapeAccessKeys(item.Text), IsEnabled = item.IsAvailable, ToolTip = toolTip };
 
         if (item.Icon is { } icon)
             menuItem.Icon = new Image { Source = icon, Width = 16.0, Height = 16.0 };
