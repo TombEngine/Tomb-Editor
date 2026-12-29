@@ -51,14 +51,14 @@ internal sealed class LevelFileLoads
             switch (change)
             {
                 case AddLevelFile { Kind: LevelFileKind.Texture } added when loads.GetStoredPath(added.Path) is { } stored:
-                    var page = new Page(stored, SplitsWidePages: false, IsMagentaTransparent: true);
+                    var page = new Page(stored, SplitsWidePages: false, IsMagentaTransparent: true) { Picture = loads.FindPicture(stored) };
 
                     loads.Add(index, LevelFileKind.Texture, page);
                     loads._pages.Add(page);
                     break;
 
                 case ReplaceLevelFile { Kind: LevelFileKind.Texture } replaced when loads.FindPage(replaced.FileName) is int place && loads.GetStoredPath(replaced.Path) is { } stored:
-                    loads._pages[place] = loads._pages[place] with { Path = stored, Picture = null };
+                    loads._pages[place] = loads._pages[place] with { Path = stored, Picture = loads.FindPicture(stored) };
                     loads.Add(index, LevelFileKind.Texture, loads._pages[place]);
                     break;
 
@@ -123,6 +123,14 @@ internal sealed class LevelFileLoads
     private int? FindPage(string fileName)
         => _pages.FindIndex(page => LevelTextures.IsFile(_settings, page.Path, fileName)) is >= 0 and int index ? index : null;
 
+    // The edit can bring along a file that a texture of the level has already.
+    private ImageC? FindPicture(string stored)
+    {
+        string path = _settings.MakeAbsolute(stored);
+
+        return _settings.Textures.Find(texture => LevelTextures.IsFile(_settings, texture.Path, path))?.Image;
+    }
+
     // The picture is read again only when it changes with the settings.
     private Page Add(int change, TextureSettings settings, Page page)
     {
@@ -176,7 +184,7 @@ internal sealed class LevelFileLoads
     // A file as the level has it: the path that is stored, and how a texture shows its picture.
     private sealed record Page(string? Path, bool SplitsWidePages, bool IsMagentaTransparent)
     {
-        // The picture that the level shows, or none for a file that the edit brings along. After the file was loaded again it is another one, and what was read before is old.
+        // The picture that the level has of the file, or none for a file that it does not have. After the file was loaded again it is another one, and what was read before is old.
         public ImageC? Picture { get; init; }
     }
 

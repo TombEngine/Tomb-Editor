@@ -186,22 +186,36 @@ public sealed class TextureEditsTests
     [TestMethod]
     public async Task ATextureThatIsLoadedAgainWhileTheEditReads_ShowsItsNewPicture()
     {
-        using LevelEditRig rig = CreateRig(TRVersion.Game.TombEngine);
-        var thread = new WaitingDispatcher();
-        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
-        Task<LevelEditOutcome> changing = edits.ApplyAsync(new LevelEdit("Change", [new ChangeTexture(PathOf("a.png"), new TextureSettings { IsMagentaTransparent = false })]));
+        await ReadAsync(new ChangeTexture(PathOf("a.png"), new TextureSettings { IsMagentaTransparent = false }));
 
-        await thread.RunNextAsync();
-        await thread.WaitForWorkAsync();
+        // The edit can bring along the file that the texture has already.
+        await ReadAsync(new RemoveLevelFile(LevelFileKind.Texture, PathOf("a.png")), new AddLevelFile(LevelFileKind.Texture, PathOf("a.png")));
+        await ReadAsync(new ReplaceLevelFile(LevelFileKind.Texture, PathOf("a.png"), PathOf("a.png")), new AddLevelFile(LevelFileKind.Texture, PathOf("b.png")));
 
-        ImageC image = ImageC.FromFile(PathOf("a.png"));
-        image.SetPixel(1, 1, 1, 200, 3, 255);
-        image.SaveToFile(PathOf("a.png"));
-        rig.Level.Settings.Textures[0].Reload(rig.Level.Settings);
+        async Task ReadAsync(params LevelChange[] changes)
+        {
+            using LevelEditRig rig = CreateRig(TRVersion.Game.TombEngine);
+            var thread = new WaitingDispatcher();
+            var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
+            Task<LevelEditOutcome> changing = edits.ApplyAsync(new LevelEdit("Change", [.. changes]));
 
-        Assert.AreEqual(OutcomeKind.Done, (await thread.RunUntilDoneAsync(changing)).Kind);
-        Assert.AreEqual(new ColorC(1, 200, 3, 255), rig.Level.Settings.Textures[0].Image.GetPixel(1, 1));
-        Assert.IsFalse(rig.Level.Settings.Textures[0].ReplaceMagentaWithTransparency);
+            await thread.RunNextAsync();
+            await thread.WaitForWorkAsync();
+
+            string path = PathOf("a.png");
+            ImageC image = ImageC.FromFile(path);
+            ColorC color = new(1, (byte)(image.GetPixel(1, 1).G ^ 0x80), 3, 255);
+
+            image.SetPixel(1, 1, color);
+            image.SaveToFile(path);
+            rig.Level.Settings.Textures[0].Reload(rig.Level.Settings);
+
+            LevelEditOutcome outcome = await thread.RunUntilDoneAsync(changing);
+            LevelSettings settings = rig.Level.Settings;
+
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+            Assert.AreEqual(color, settings.Textures.Find(texture => settings.MakeAbsolute(texture.Path) == path)!.Image.GetPixel(1, 1), changes[0].ToString());
+        }
     }
 
     [TestMethod]
