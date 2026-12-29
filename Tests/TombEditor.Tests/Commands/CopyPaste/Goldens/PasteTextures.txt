@@ -1,0 +1,50 @@
+== an empty clipboard
+  Message Error: Clipboard contains no sector data. Copy sectors first.
+  returns clipboard
+  selected rooms [Room 1] object nothing sectors <2, 2> to <3, 3> action none
+== an object
+  Message Error: Clipboard contains no sector data. Copy sectors first.
+  returns clipboard objects
+  selected rooms [Room 1] object nothing sectors <2, 2> to <3, 3> action none
+== the 2D map
+  Message Error: Textures cannot be pasted in the 2D map. Go to another view and select sectors.
+  returns clipboard sectors 3x3
+  selected rooms [Room 1] object nothing sectors <6, 6> to <6, 6> action none
+== no selection
+  Message Error: Select sectors to paste textures.
+  returns clipboard sectors 3x3
+  selected rooms [Room 1] object nothing sectors none action none
+== on one sector
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  RoomTextureChanged Room 1
+  returns clipboard sectors 3x3
+  undo steps 1, newest 'Change geometry'
+  selected rooms [Room 1] object nothing sectors <6, 6> to <6, 6> action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors fbc2f5ef flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== on another shape
+  UndoStackChanged
+  HasUnsavedChangesChanged
+  RoomTextureChanged Room 1
+  returns clipboard sectors 3x3
+  undo steps 1, newest 'Change geometry'
+  selected rooms [Room 1] object nothing sectors <6, 6> to <7, 7> action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors ab57656f flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== on the border
+  Message Info: Textured faces left out because the room does not draw them: 1.
+  returns clipboard sectors 3x3
+  selected rooms [Room 1] object nothing sectors <19, 19> to <19, 19> action none
+== without textures
+  Message Info: No textures were changed. The copied sectors have none, or the faces have them already.
+  returns clipboard sectors 3x3
+  selected rooms [Room 1] object nothing sectors <6, 6> to <6, 6> action none

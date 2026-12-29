@@ -234,6 +234,7 @@ public sealed class InteractiveCommandStates
         Add(RuleKind.MenuEnabled, () => SelectedObject is not null, s_selectionMessages, "BookmarkObject", "EditObject");
         Add(RuleKind.MenuEnabled, () => SelectedObject is SectorBasedObjectInstance && SelectedSectors.Valid, s_selectionMessages, "SplitSectorObjectOnSelection");
         Add(RuleKind.MenuEnabled, () => _clipboard.CanPaste(_modes.Mode == EditorMode.Map2D, includeSectors: true), s_selectionMessages, "Paste");
+        Add(RuleKind.MenuEnabled, () => _modes.Mode != EditorMode.Map2D && _clipboard.HoldsSectors(), s_selectionMessages, "PasteTextures");
 
         Add(RuleKind.MenuEnabled, () => SelectedSectors.Valid, [typeof(SectorSelectionChangedMessage), typeof(LevelOpenedMessage)], s_sectorCommands);
 

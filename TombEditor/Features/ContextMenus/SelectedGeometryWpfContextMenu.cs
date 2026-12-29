@@ -47,6 +47,10 @@ internal sealed class SelectedGeometryWpfContextMenu(
             () => clipboard.Paste(targetRoom, targetSector),
             enabled: ClipboardHelper.Contains<ObjectClipboardData>()));
 
+        menu.Items.Add(Item("Paste textures only", null,
+            () => actions.GetCommand("PasteTextures").Execute(null),
+            enabled: ClipboardHelper.HoldsSectors()));
+
         menu.Items.Add(Item("Select objects", null,
             () => objects.Value.SelectInArea(selection.Value.Sectors)));
 

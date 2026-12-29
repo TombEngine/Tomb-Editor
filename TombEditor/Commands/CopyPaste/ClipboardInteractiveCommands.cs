@@ -12,12 +12,14 @@ using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 using Clipboard = System.Windows.Clipboard;
 
 namespace TombEditor.Commands.CopyPaste;
 
 /// <summary>
-/// The bodies of the interactive commands of the Clipboard group (<see cref="ClipboardCommandContributor"/>): Cut, Copy and Paste of the Edit menu. Every caller of an interactive id (the menu, the keys,
+/// The bodies of the interactive commands of the Clipboard group (<see cref="ClipboardCommandContributor"/>): Cut, Copy, Paste and Paste textures only of the Edit menu. Every caller of an interactive id (the menu, the keys,
 /// the host) runs the body of its entry, so every path runs the same code.
 /// </summary>
 /// <remarks>
@@ -33,6 +35,7 @@ namespace TombEditor.Commands.CopyPaste;
 /// <param name="sectors">Copies, cuts and pastes sectors.</param>
 /// <param name="selecting">Bookmarks an object that is copied from a menu.</param>
 /// <param name="level">Copies the objects and the rooms of the level and adds copies to it.</param>
+/// <param name="text">The texts of the program, or <see langword="null"/> for the texts of a language service of its own.</param>
 internal sealed class ClipboardInteractiveCommands(
     ISelectionService selection,
     IModeService modes,
@@ -42,8 +45,11 @@ internal sealed class ClipboardInteractiveCommands(
     TriggerPlacing triggers,
     SectorClipboard sectors,
     ObjectSelectionCommands selecting,
-    LevelClipboard level)
+    LevelClipboard level,
+    ILocalizationService? text = null)
 {
+    private readonly ILocalizationService _text = text ?? new LocalizationService();
+
     /// <summary>
     /// Copies the selection, then deletes it: the selected rooms in the 2D map, the selected object when it can be copied, or else the geometry of the selected sectors, which goes back to a
     /// flat floor and ceiling. What the copy refuses is not deleted.
@@ -123,6 +129,19 @@ internal sealed class ClipboardInteractiveCommands(
             else
                 level.PasteRooms(roomClipboardData, args.Window, new VectorInt2());
         }
+    }
+
+    /// <summary>Pastes only the textures of copied sectors over the selected sectors. Without copied sectors or selected ones, and in the 2D map, a message says what is missing.</summary>
+    public void PasteTextures()
+    {
+        if (modes.Mode == EditorMode.Map2D)
+            notifications.NotifyOrClear(_text["~TombEditor.PasteTextures.NotInMap"], PopupType.Error);
+        else if (ClipboardHelper.Get<SectorsClipboardData>() is not { } data)
+            notifications.NotifyOrClear(_text["~TombEditor.PasteTextures.NoSectors"], PopupType.Error);
+        else if (!selection.Sectors.Valid)
+            notifications.NotifyOrClear(_text["~TombEditor.PasteTextures.NoSelection"], PopupType.Error);
+        else
+            sectors.PasteTextures(data);
     }
 
     // Copies the selection and tells whether the clipboard holds it. This is the one check of both commands: Cut deletes only what was copied.

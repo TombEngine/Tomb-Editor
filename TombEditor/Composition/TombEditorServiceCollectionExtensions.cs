@@ -184,7 +184,7 @@ public static class TombEditorServiceCollectionExtensions
         // Objects.
         services.AddCommandGroup<ObjectsCommandContributor>();
 
-        // Clipboard: Cut, Copy and Paste of the Edit menu, over the clipboard of the system.
+        // Clipboard: Cut, Copy and the pastes of the Edit menu, over the clipboard of the system.
         services.AddCommandGroup<ClipboardCommandContributor>();
 
         // Navigation: the search and the widening of a half selection.

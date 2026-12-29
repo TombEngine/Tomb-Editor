@@ -177,6 +177,7 @@ NewRoomRight: -
 NewRoomUp: Ctrl+Shift+U[85]
 OpenLevel: Ctrl+O[79]
 Paste: Ctrl+V[86]
+PasteTextures: -
 PopOut2DMap: -
 PopOut3DView: -
 PreviewCamera: F8[119]
