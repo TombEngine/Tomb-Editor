@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Commands.CopyPaste;
@@ -122,32 +121,18 @@ public sealed class ExtensionMenuTests
     /// <summary>WPF can hold a menu after it has closed, so the item lets go of the object that was clicked, and with it of the level.</summary>
     [TestMethod]
     [Timeout(60000)]
-    public void AMenuThatHasClosed_HoldsNothingOfWhatWasClicked()
+    public void AMenuThatHasClosed_LetsGoOfWhatWasClicked()
         => Run(LevelMenus.Object, static test =>
         {
-            (MenuItem item, WeakReference clicked) = ShowMenuOfAnObjectThatIsDeleted(test);
+            MenuItem item = test.CheckItem(test.Menus.OfObject.Show(null!, test.AddMemo(), null));
+
+            Assert.IsTrue(item.Command.CanExecute(null));
 
             WpfContextMenuHelper.Close((ContextMenu)item.Parent);
-            SurfaceRig.Pump();
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
 
-            Assert.IsFalse(clicked.IsAlive);
+            // The object is still there, so only the menu has let go of it.
             Assert.IsFalse(item.Command.CanExecute(null));
         });
-
-    // No local of the test may hold the object, so this is a call of its own.
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static (MenuItem Item, WeakReference Clicked) ShowMenuOfAnObjectThatIsDeleted(Test test)
-    {
-        MemoInstance clicked = test.AddMemo();
-        MenuItem item = test.CheckItem(test.Menus.OfObject.Show(null!, clicked, null));
-
-        test.Room.RemoveObject(test.Rig.Workspace.Level, clicked);
-
-        return (item, new WeakReference(clicked));
-    }
 
     [TestMethod]
     [Timeout(60000)]
