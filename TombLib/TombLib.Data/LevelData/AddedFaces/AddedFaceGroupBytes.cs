@@ -4,6 +4,7 @@ using System;
 using System.Collections.Immutable;
 using System.IO;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using TombLib.IO;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
@@ -12,11 +13,19 @@ using TombLib.Utils;
 namespace TombLib.LevelData.AddedFaces;
 
 /// <summary>
-/// A group of added faces as bytes, for the project file and the clipboard. A later version may only write more behind the last value, so an older one can always read what it knows.
+/// A group of added faces as bytes, for the project file and the clipboard.
 /// </summary>
+/// <remarks>
+/// A later version writes something new only with a flag of its own (<see cref="GroupFlags"/>), so an older one always knows that it does not know everything. New values stand behind the last one where that is possible,
+/// so that the older one can still show the faces.
+/// </remarks>
 public static class AddedFaceGroupBytes
 {
     private const int NoTexture = -1;
+
+    // The turns of a group are one byte: the quarter turns, and whether it is mirrored.
+    private const int QuarterTurnsMask = 3;
+    private const int MirrorBit = 4;
 
     [Flags]
     private enum GroupFlags : ushort
@@ -27,7 +36,10 @@ public static class AddedFaceGroupBytes
         IsFlat = 4,
         HasColors = 8,
         HasTextures = 16,
-        All = CoversFace | IsNotLitByRoom | IsFlat | HasColors | HasTextures
+        HasName = 32,
+        HasTurn = 64,
+        HasData = 128,
+        All = CoversFace | IsNotLitByRoom | IsFlat | HasColors | HasTextures | HasName | HasTurn | HasData
     }
 
     /// <summary>Writes a group.</summary>
@@ -46,7 +58,8 @@ public static class AddedFaceGroupBytes
 
         GroupFlags flags = (group.CoversFace ? GroupFlags.CoversFace : GroupFlags.None) | (group.IsLitByRoom ? GroupFlags.None : GroupFlags.IsNotLitByRoom)
             | (group.IsSmooth ? GroupFlags.None : GroupFlags.IsFlat) | (hasColors ? GroupFlags.HasColors : GroupFlags.None)
-            | (group.Textures.IsEmpty ? GroupFlags.None : GroupFlags.HasTextures);
+            | (group.Textures.IsEmpty ? GroupFlags.None : GroupFlags.HasTextures) | (group.Name.Length > 0 ? GroupFlags.HasName : GroupFlags.None)
+            | (group.Turn is { MirrorX: false, QuadrantRotation: 0 } ? GroupFlags.None : GroupFlags.HasTurn) | (group.Data is null ? GroupFlags.None : GroupFlags.HasData);
 
         writer.Write((ushort)flags);
         writer.Write((ushort)group.Target.Face);
@@ -81,6 +94,19 @@ public static class AddedFaceGroupBytes
                 WriteTexture(writer, group.Textures[i], face.CornerCount, getNumber);
         }
 
+        if (flags.HasFlag(GroupFlags.HasName))
+            writer.Write(group.Name);
+
+        if (flags.HasFlag(GroupFlags.HasTurn))
+            writer.Write((byte)(group.Turn.QuadrantRotation | (group.Turn.MirrorX ? MirrorBit : 0)));
+
+        if (group.Data is { } data)
+        {
+            writer.Write(data.Version);
+            writer.Write(data.Content.Length);
+            writer.Write(data.Content.AsSpan());
+        }
+
         return stream.ToArray();
     }
 
@@ -88,7 +114,7 @@ public static class AddedFaceGroupBytes
     /// <param name="bytes">The bytes that <see cref="Write"/> made, here or in another version.</param>
     /// <param name="getTexture">Gets the texture that a number stands for, or <see langword="null"/> when there is none, so that the face shows what the face of the sector shows.</param>
     /// <param name="hasUnknownData">Whether a later version wrote something that this one does not know, so that writing the group again would lose it.</param>
-    /// <returns>The group, or <see langword="null"/> when it belongs to a face that this version does not know.</returns>
+    /// <returns>The group, or <see langword="null"/> when this version cannot read what a later one wrote.</returns>
     /// <exception cref="IOException">The bytes end too early.</exception>
     /// <exception cref="ArgumentException">The bytes do not describe a group.</exception>
     /// <exception cref="FormatException">The bytes of a text are damaged.</exception>
@@ -97,11 +123,28 @@ public static class AddedFaceGroupBytes
         using var reader = new BinaryReaderEx(new MemoryStream(bytes));
 
         var flags = (GroupFlags)reader.ReadUInt16();
+        bool isOfLaterVersion = (flags & ~GroupFlags.All) != 0;
+
+        try
+        {
+            AddedFaceGroup? group = Read(reader, flags, getTexture, out hasUnknownData);
+            hasUnknownData |= isOfLaterVersion;
+
+            return group;
+        }
+        catch (Exception exception) when (isOfLaterVersion && exception is IOException or ArgumentException or FormatException)
+        {
+            // Values that are out of their range here are no damage, because the later version can have changed the range.
+            hasUnknownData = true;
+            return null;
+        }
+    }
+
+    private static AddedFaceGroup? Read(BinaryReaderEx reader, GroupFlags flags, Func<int, LevelTexture?> getTexture, out bool hasUnknownData)
+    {
         int faceNumber = reader.ReadUInt16();
         int halfNumber = reader.ReadByte();
         SurfaceHalf? half = halfNumber == 0 ? null : (SurfaceHalf)(halfNumber - 1);
-
-        hasUnknownData = (flags & ~GroupFlags.All) != 0;
 
         // A face has 8 bits in the program, so a higher number would become another face.
         SectorFace face = faceNumber < (int)SectorFace.Count ? (SectorFace)faceNumber : SectorFace.Count;
@@ -135,7 +178,7 @@ public static class AddedFaceGroupBytes
             int cornerCount = reader.ReadByte();
 
             if (cornerCount is not (3 or 4))
-                throw new ArgumentException($"A face has {cornerCount} corners.", nameof(bytes));
+                throw new ArgumentException($"A face has {cornerCount} corners.", nameof(reader));
 
             faces.Add(cornerCount == 3
                 ? new AddedFacePolygon(reader.ReadUInt16(), reader.ReadUInt16(), reader.ReadUInt16())
@@ -145,15 +188,33 @@ public static class AddedFaceGroupBytes
                 textures.Add(ReadTexture(reader, cornerCount, getTexture));
         }
 
-        hasUnknownData |= reader.BaseStream.Position < reader.BaseStream.Length;
+        string groupName = flags.HasFlag(GroupFlags.HasName) ? reader.ReadString() : string.Empty;
+        int turn = flags.HasFlag(GroupFlags.HasTurn) ? reader.ReadByte() : 0;
+        AddedFaceData? data = flags.HasFlag(GroupFlags.HasData) ? ReadData(reader) : null;
+
+        hasUnknownData = turn > (QuarterTurnsMask | MirrorBit) || reader.BaseStream.Position < reader.BaseStream.Length;
 
         return new AddedFaceGroup(extension, new AddedFaceTarget(face, half), corners.ToImmutable(), faces.ToImmutable(), textures.ToImmutable())
         {
             ExtensionName = name,
+            Name = groupName,
+            Turn = new RectTransformation { MirrorX = (turn & MirrorBit) != 0, QuadrantRotation = turn & QuarterTurnsMask },
+            Data = data,
             CoversFace = flags.HasFlag(GroupFlags.CoversFace),
             IsLitByRoom = !flags.HasFlag(GroupFlags.IsNotLitByRoom),
             IsSmooth = !flags.HasFlag(GroupFlags.IsFlat)
         };
+    }
+
+    private static AddedFaceData ReadData(BinaryReaderEx reader)
+    {
+        int version = reader.ReadInt32();
+        int length = reader.ReadInt32();
+
+        if (length < 0 || length > reader.BaseStream.Length - reader.BaseStream.Position)
+            throw new EndOfStreamException();
+
+        return new AddedFaceData(version, ImmutableCollectionsMarshal.AsImmutableArray(reader.ReadBytes(length)));
     }
 
     private static void WriteTexture(BinaryWriterEx writer, in TextureArea area, int cornerCount, Func<LevelTexture, int> getNumber)

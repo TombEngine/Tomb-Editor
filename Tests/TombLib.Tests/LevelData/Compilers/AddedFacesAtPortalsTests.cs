@@ -681,7 +681,7 @@ public sealed class AddedFacesAtPortalsTests
     }
 
     private static AddedFaceGroup Copy(AddedFaceGroup group, ImmutableArray<AddedFaceCorner> corners, bool coversFace)
-        => new(group.ExtensionId, group.Target, corners, group.Faces) { CoversFace = coversFace, IsLitByRoom = group.IsLitByRoom || coversFace, IsSmooth = group.IsSmooth };
+        => new(group.ExtensionId, group.Target, corners, group.Faces) { Name = group.Name, CoversFace = coversFace, IsLitByRoom = group.IsLitByRoom || coversFace, IsSmooth = group.IsSmooth };
 
     private static void AddToAll(Level level, RandomAddedFaces random, Func<AddedFaceGroup, AddedFaceGroup> change)
     {

@@ -28,7 +28,7 @@ public sealed class AddedFaceEditsTests
         => CatalogSetup.EnsureLoaded();
 
     [TestMethod]
-    public void AFaceHasOneGroupOfEachExtension()
+    public void AFaceHasOneGroupOfEachExtensionAndName()
     {
         var looks = new SectorLooks();
         AddedFaceGroup floor = Group("Test", SectorFace.Floor);
@@ -45,6 +45,16 @@ public sealed class AddedFaceEditsTests
 
         looks.RemoveAddedFaces(static group => group.ExtensionId == "Other");
         AssertGroups([newFloor, ceiling], looks);
+
+        // Unlike the ids, the names are compared exactly.
+        AddedFaceGroup stones = Group("Test", SectorFace.Floor, "Stones");
+        AddedFaceGroup small = Group("Test", SectorFace.Floor, "stones");
+        AddedFaceGroup newStones = Group("test", SectorFace.Floor, "Stones");
+
+        looks.AddFaces(stones);
+        looks.AddFaces(small);
+        looks.AddFaces(newStones);
+        AssertGroups([newFloor, ceiling, newStones, small], looks);
     }
 
     [TestMethod]
@@ -224,6 +234,45 @@ public sealed class AddedFaceEditsTests
         withHalf[4] = 3;
         Assert.IsNull(AddedFaceGroupBytes.Read(withHalf, static _ => null, out hasUnknownData));
         Assert.IsTrue(hasUnknownData, "A half");
+
+        byte[] withTurn = AddedFaceGroupBytes.Write(group.Transform(new RectTransformation { QuadrantRotation = 1 }), static _ => 0);
+        Assert.AreEqual(1, withTurn[^1]);
+        withTurn[^1] = 9;
+        Assert.AreEqual(1, AddedFaceGroupBytes.Read(withTurn, static _ => null, out hasUnknownData)?.Turn.QuadrantRotation);
+        Assert.IsTrue(hasUnknownData, "A turn");
+    }
+
+    // A later version can allow more than this one, such as places outside of the face, or write a value in another way. A known flag with such a value is damage, which a user may save away; with an unknown one the level is not to be saved.
+    [TestMethod]
+    public void ValuesThatOnlyALaterVersionCanReadAreUnknownAndNotDamaged()
+    {
+        byte[] bytes = AddedFaceGroupBytes.Write(Group("Test", SectorFace.Floor), static _ => 0);
+
+        // Flags, face and half, two texts with their lengths, and the number of the corners stand before the first place.
+        const int place = 2 + 2 + 1 + 5 + 1 + 2;
+
+        Assert.AreEqual(4, bytes[place - 2]);
+        bytes[place + 1] = 0x7F;
+        Assert.ThrowsException<ArgumentException>(() => AddedFaceGroupBytes.Read(bytes, static _ => null, out _));
+
+        bytes[1] |= 0x01;
+        Assert.IsNull(AddedFaceGroupBytes.Read(bytes, static _ => null, out bool hasUnknownData));
+        Assert.IsTrue(hasUnknownData, "A place");
+
+        Assert.IsNull(AddedFaceGroupBytes.Read(bytes[..^3], static _ => null, out hasUnknownData));
+        Assert.IsTrue(hasUnknownData, "Another order");
+    }
+
+    [TestMethod]
+    public void AGroupWithoutNameDataAndTurnHasNoTraceOfThem()
+    {
+        AddedFaceGroup plain = Group("Test", SectorFace.Floor);
+        AddedFaceGroup full = Group("Test", SectorFace.Floor, "Name", new AddedFaceData(7, [1, 2]));
+        byte[] bytes = AddedFaceGroupBytes.Write(plain, static _ => 0);
+        byte[] more = AddedFaceGroupBytes.Write(full.Transform(new RectTransformation { MirrorX = true, QuadrantRotation = 2 }), static _ => 0);
+
+        Assert.AreEqual(2 + 2 + 1 + 5 + 1 + 2 + (4 * 10) + 2 + 9, bytes.Length);
+        CollectionAssert.AreEqual(new byte[] { 4, (byte)'N', (byte)'a', (byte)'m', (byte)'e', 6, 7, 0, 0, 0, 2, 0, 0, 0, 1, 2 }, more[bytes.Length..]);
     }
 
     // Bytes that are cut or changed give a group or one of the errors that say so, never another one.
@@ -255,8 +304,8 @@ public sealed class AddedFaceEditsTests
         Assert.IsTrue(errors > 1000, $"{errors} errors");
     }
 
-    private static AddedFaceGroup Group(string extension, SectorFace face)
-        => new(extension, new AddedFaceTarget(face), [new(0, 0), new(0, 1024), new(1024, 1024), new(1024, 0)], [new(0, 1, 2, 3)]);
+    private static AddedFaceGroup Group(string extension, SectorFace face, string name = "", AddedFaceData? data = null)
+        => new(extension, new AddedFaceTarget(face), [new(0, 0), new(0, 1024), new(1024, 1024), new(1024, 0)], [new(0, 1, 2, 3)]) { Name = name, Data = data };
 
     private static void AssertGroups(IEnumerable<AddedFaceGroup> expected, SectorLooks looks)
         => CollectionAssert.AreEqual(expected.ToArray(), looks.AddedFaces.ToArray());

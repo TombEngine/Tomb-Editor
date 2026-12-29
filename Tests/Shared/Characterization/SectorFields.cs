@@ -76,7 +76,10 @@ public static class SectorFields
             ExtensionName = "Test wall",
             CoversFace = true,
             IsLitByRoom = false,
-            IsSmooth = false
+            IsSmooth = false,
+            Name = "Ledge",
+            Data = new AddedFaceData(3, [1, 0, 255]),
+            Turn = new RectTransformation { MirrorX = true, QuadrantRotation = 3 }
         });
 
         sector.Looks.AddFaces(new AddedFaceGroup("test.floor", new AddedFaceTarget(SectorFace.Floor, SurfaceHalf.Step), [new(1024, 0), new(1024, 512), new(512, 0)], [new(0, 1, 2)]));
@@ -161,6 +164,8 @@ public static class SectorFields
         ImmutableArray<AddedFacePolygon> faces => string.Join(' ', faces.Select(static face => Text(face))),
         ImmutableArray<TextureArea> textures => string.Join(' ', textures.Select(static texture => Text(texture))),
         AddedFaceTarget target => target.Face + (target.Half is { } half ? "." + half : string.Empty),
+        AddedFaceData data => $"{Text(data.Version)}:{Convert.ToHexString(data.Content.AsSpan())}",
+        RectTransformation turn => $"{(turn.MirrorX ? "mirrored, " : string.Empty)}{Text(turn.QuadrantRotation)} turns",
         Rectangle2 area => $"{Text(area.Start)}-{Text(area.End)}",
         IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
         ICollection list => "count " + Text(list.Count),

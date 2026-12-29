@@ -123,6 +123,28 @@ public sealed class Prj2AddedFacesTests
         Assert.AreEqual(1, savedAgain.Rooms[0]!.Sectors[2, 2].Looks.AddedFaces.Length);
     }
 
+    // A later version writes something new with a flag, also when this version cannot make sense of the rest.
+    [TestMethod]
+    public void AGroupOfALaterVersionIsNeverLostWithoutAWord()
+    {
+        byte[] file = Save(CreateLevel());
+        int place = PlaceOfMarker(file);
+
+        file[place - 5] |= 0x40;
+        Level loaded = Load(file);
+
+        Assert.IsTrue(loaded.Settings.HasUnknownData);
+        Assert.IsFalse(loaded.HasDamagedData);
+        Assert.AreEqual(2, loaded.Rooms[0]!.Sectors[2, 2].Looks.AddedFaces.Length, "What this version knows is shown.");
+
+        file[place + Marker.Length + 1 + 2 + 1] = 0xFF;
+        loaded = Load(file);
+
+        Assert.IsTrue(loaded.Settings.HasUnknownData);
+        Assert.IsFalse(loaded.HasDamagedData);
+        CollectionAssert.AreEqual(new[] { "other.faces" }, loaded.Rooms[0]!.Sectors[2, 2].Looks.AddedFaces.Select(static group => group.ExtensionId).ToArray());
+    }
+
     // A Debug build stops at damaged data, as it does for every other chunk. A Release build opens the level without the group and says that a part was lost.
     [TestMethod]
     public void ADamagedGroupTakesNoOtherWithIt()

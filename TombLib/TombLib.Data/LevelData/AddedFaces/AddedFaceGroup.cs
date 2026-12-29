@@ -22,6 +22,12 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
     /// <summary>The largest number of faces of a group.</summary>
     public const int MaxFaces = 4096;
 
+    /// <summary>The largest number of characters that an extension can name a group with. A file can have a longer name, because a later version may allow it.</summary>
+    public const int MaxNameLength = 64;
+
+    /// <summary>The largest number of bytes that an extension can keep with a group. A file can have more, because a later version may allow it.</summary>
+    public const int MaxDataSize = 64 * 1024;
+
     /// <summary>Initializes a new instance of the <see cref="AddedFaceGroup"/> class.</summary>
     /// <param name="extension">The id of the extension, for which case does not count.</param>
     /// <param name="target">The face of the sector.</param>
@@ -54,6 +60,9 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
     /// <summary>Gets the name of the extension for the user, who may not have it installed.</summary>
     public string ExtensionName { get; init; } = string.Empty;
 
+    /// <summary>Gets the name by which the extension knows the group among its others on the same face, or nothing when it does not name its groups. Case counts.</summary>
+    public string Name { get; init; } = string.Empty;
+
     /// <summary>Gets the face of the sector.</summary>
     public AddedFaceTarget Target { get; }
 
@@ -65,6 +74,12 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
 
     /// <summary>Gets a value indicating whether the light goes round over the edges between the faces, also to those of other groups. Otherwise each face is lit as a flat one.</summary>
     public bool IsSmooth { get; init; } = true;
+
+    /// <summary>Gets what the extension keeps with the group, or <see langword="null"/>.</summary>
+    public AddedFaceData? Data { get; init; }
+
+    /// <summary>Gets how the sector was mirrored and turned since the extension made the group, all changes taken together. <see cref="Data"/> does not follow the sector, so the extension needs it for the directions in there.</summary>
+    public RectTransformation Turn { get; init; }
 
     /// <summary>Gets the corners.</summary>
     public ImmutableArray<AddedFaceCorner> Corners { get; }
@@ -81,11 +96,11 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
     public TextureArea GetTexture(int face)
         => Textures.IsEmpty ? TextureArea.None : Textures[face];
 
-    /// <summary>Tells whether the group takes the place of another one: a face of a sector has one group of each extension.</summary>
+    /// <summary>Tells whether the group takes the place of another one: a face of a sector has one group of each extension and name.</summary>
     /// <param name="other">The other group.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     public bool Replaces(AddedFaceGroup other)
-        => Target == other.Target && string.Equals(ExtensionId, other.ExtensionId, StringComparison.OrdinalIgnoreCase);
+        => Target == other.Target && Name == other.Name && string.Equals(ExtensionId, other.ExtensionId, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Gets the group with other textures.</summary>
     /// <param name="change">Gets the new texture for a texture that a face has of its own. <see cref="TextureArea.None"/> makes the face show what the face of the sector shows.</param>
@@ -103,7 +118,7 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
             changed[i] = texture;
         }
 
-        return changed is null ? this : Copy(Target, Corners, Faces, changed.MoveToImmutable());
+        return changed is null ? this : Copy(Target, Corners, Faces, changed.MoveToImmutable(), Turn);
     }
 
     /// <summary>Turns and mirrors the group with its sector.</summary>
@@ -112,9 +127,10 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
     internal AddedFaceGroup Transform(RectTransformation transformation)
     {
         ImmutableArray<AddedFaceCorner> corners = [.. Convert(Corners, corner => corner.Transform(transformation, Target.IsWall))];
+        RectTransformation turn = Combine(Turn, transformation);
 
         if (!transformation.MirrorX)
-            return Copy(Target.Transform(transformation), corners, Faces, Textures);
+            return Copy(Target.Transform(transformation), corners, Faces, Textures, turn);
 
         ImmutableArray<AddedFacePolygon> faces = [.. Convert(Faces, static face => face.Reverse())];
         ImmutableArray<TextureArea>.Builder textures = Textures.ToBuilder();
@@ -131,7 +147,7 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
             textures[i] = texture;
         }
 
-        return Copy(Target.Transform(transformation), corners, faces, textures.ToImmutable());
+        return Copy(Target.Transform(transformation), corners, faces, textures.ToImmutable(), turn);
     }
 
     /// <inheritdoc/>
@@ -142,6 +158,7 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
 
         return other is not null && Replaces(other) && ExtensionName == other.ExtensionName &&
             CoversFace == other.CoversFace && IsLitByRoom == other.IsLitByRoom && IsSmooth == other.IsSmooth &&
+            Data == other.Data && Turn.MirrorX == other.Turn.MirrorX && Turn.QuadrantRotation == other.Turn.QuadrantRotation &&
             Corners.AsSpan().SequenceEqual(other.Corners.AsSpan()) && Faces.AsSpan().SequenceEqual(other.Faces.AsSpan()) && Textures.AsSpan().SequenceEqual(other.Textures.AsSpan());
     }
 
@@ -151,7 +168,7 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
 
     /// <inheritdoc/>
     public override int GetHashCode()
-        => HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(ExtensionId), Target, Corners.Length, Faces.Length);
+        => HashCode.Combine(StringComparer.OrdinalIgnoreCase.GetHashCode(ExtensionId), Name, Target, Corners.Length, Faces.Length);
 
     // The last coordinate of a triangle is that of its third corner, as in the textures of sectors. Nothing is kept when no face has a texture.
     private static ImmutableArray<TextureArea> Normalize(ImmutableArray<TextureArea> textures, ImmutableArray<AddedFacePolygon> faces)
@@ -184,8 +201,24 @@ public sealed class AddedFaceGroup : IEquatable<AddedFaceGroup>
             yield return convert(value);
     }
 
-    private AddedFaceGroup Copy(AddedFaceTarget target, ImmutableArray<AddedFaceCorner> corners, ImmutableArray<AddedFacePolygon> faces, ImmutableArray<TextureArea> textures)
-        => new(ExtensionId, target, corners, faces, textures) { ExtensionName = ExtensionName, CoversFace = CoversFace, IsLitByRoom = IsLitByRoom, IsSmooth = IsSmooth };
+    // Turns before a mirror go the other way behind it.
+    private static RectTransformation Combine(RectTransformation first, RectTransformation second) => new()
+    {
+        MirrorX = first.MirrorX != second.MirrorX,
+        QuadrantRotation = second.QuadrantRotation + (second.MirrorX ? -first.QuadrantRotation : first.QuadrantRotation)
+    };
+
+    private AddedFaceGroup Copy(AddedFaceTarget target, ImmutableArray<AddedFaceCorner> corners, ImmutableArray<AddedFacePolygon> faces, ImmutableArray<TextureArea> textures, RectTransformation turn)
+        => new(ExtensionId, target, corners, faces, textures)
+        {
+            ExtensionName = ExtensionName,
+            Name = Name,
+            CoversFace = CoversFace,
+            IsLitByRoom = IsLitByRoom,
+            IsSmooth = IsSmooth,
+            Data = Data,
+            Turn = turn
+        };
 
     private void CheckSizes()
     {

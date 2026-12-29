@@ -28,7 +28,7 @@ public sealed class SectorLooks
     /// <summary>Gets the textures of the faces that have one, in their order.</summary>
     public IReadOnlyDictionary<SectorFace, TextureArea> Textures => _faceTextures;
 
-    /// <summary>Gets the faces that extensions added, one group for each extension and face, in the order in which they came.</summary>
+    /// <summary>Gets the faces that extensions added, one group for each extension, face and name, in the order in which they came.</summary>
     public ImmutableArray<AddedFaceGroup> AddedFaces => _addedFaces;
 
     /// <summary>Gets the texture of a face.</summary>
@@ -59,7 +59,7 @@ public sealed class SectorLooks
         return true;
     }
 
-    /// <summary>Adds a group of faces, in the place of the one that the extension has on the same face.</summary>
+    /// <summary>Adds a group of faces, in the place of the one that the extension has under the same name on the same face.</summary>
     /// <param name="group">The group.</param>
     public void AddFaces(AddedFaceGroup group)
     {

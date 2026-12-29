@@ -21,6 +21,9 @@ public sealed class RandomAddedFaces(int seed)
 
     private readonly Random _random = new(seed);
 
+    // Its own numbers, so that the faces do not depend on it.
+    private readonly Random _own = new(~seed);
+
     /// <summary>Adds faces to every face of a sector that can have some with its present shape, also to walls that it does not have.</summary>
     /// <param name="sector">The sector.</param>
     /// <param name="textures">The textures that the added faces can have.</param>
@@ -88,7 +91,10 @@ public sealed class RandomAddedFaces(int seed)
             ExtensionName = "Test",
             CoversFace = _random.Next(2) == 0,
             IsLitByRoom = _random.Next(4) != 0,
-            IsSmooth = _random.Next(3) != 0
+            IsSmooth = _random.Next(3) != 0,
+            Name = _own.Next(2) == 0 ? string.Empty : "Set " + _own.Next(3),
+            Data = _own.Next(2) == 0 ? null : new AddedFaceData(_own.Next(9), [.. Enumerable.Range(0, _own.Next(20)).Select(_ => (byte)_own.Next(256))]),
+            Turn = new RectTransformation { MirrorX = _own.Next(3) == 0, QuadrantRotation = _own.Next(4) }
         };
     }
 

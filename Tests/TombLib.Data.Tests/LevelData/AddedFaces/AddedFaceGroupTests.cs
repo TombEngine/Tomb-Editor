@@ -85,7 +85,15 @@ public sealed class AddedFaceGroupTests
         Assert.AreNotEqual(first, Create(s_corners.SetItem(2, s_corners[2] with { OffsetY = 1 }), [new(0, 1, 2, 3)], [Area(picture)]));
         Assert.AreNotEqual(first, new AddedFaceGroup("Test", s_floor, s_corners, [new(0, 1, 2, 3)], [Area(picture)]) { CoversFace = true });
         Assert.AreNotEqual(first, new AddedFaceGroup("Other", s_floor, s_corners, [new(0, 1, 2, 3)], [Area(picture)]));
+        Assert.AreNotEqual(first, new AddedFaceGroup("Test", s_floor, s_corners, [new(0, 1, 2, 3)], [Area(picture)]) { Name = "Name" });
+        Assert.AreNotEqual(first, new AddedFaceGroup("Test", s_floor, s_corners, [new(0, 1, 2, 3)], [Area(picture)]) { Data = new AddedFaceData(1, []) });
+        Assert.AreNotEqual(first, new AddedFaceGroup("Test", s_floor, s_corners, [new(0, 1, 2, 3)], [Area(picture)]) { Turn = s_mirror });
+        Assert.AreNotEqual(first, new AddedFaceGroup("Test", s_floor, s_corners, [new(0, 1, 2, 3)], [Area(picture)]) { Turn = s_quarter });
+        Assert.AreEqual(new AddedFaceData(1, [2, 3]), new AddedFaceData(1, [2, 3]));
+        Assert.AreNotEqual(new AddedFaceData(1, [2, 3]), new AddedFaceData(1, [2, 4]));
+        Assert.AreNotEqual(new AddedFaceData(1, [2, 3]), new AddedFaceData(2, [2, 3]));
         Assert.IsTrue(first.Replaces(new AddedFaceGroup("TEST", s_floor, [], [])));
+        Assert.IsFalse(first.Replaces(new AddedFaceGroup("TEST", s_floor, [], []) { Name = "Name" }));
         Assert.IsFalse(first.Replaces(new AddedFaceGroup("Test", new AddedFaceTarget(SectorFace.Floor, SurfaceHalf.Main), [], [])));
     }
 
@@ -110,6 +118,26 @@ public sealed class AddedFaceGroupTests
 
             Assert.AreNotEqual(group, mirrored);
             Assert.AreEqual(group, mirrored.Transform(s_mirror), $"Two mirrors of {face}");
+        }
+    }
+
+    // The turn of a group says where an offset of the first group is now, whatever was done in between and in whichever order.
+    [TestMethod]
+    public void TheTurnIsAllThatHappenedToTheGroup()
+    {
+        var random = new Random(4);
+        var data = new AddedFaceData(1, [9]);
+
+        for (int round = 0; round < 200; round++)
+        {
+            AddedFaceGroup group = new("Test", s_floor, [new(100, 200) { OffsetX = 3, OffsetZ = 7 }], []) { Name = "Name", Data = data, ExtensionName = "Extension" };
+
+            for (int step = random.Next(6); step >= 0; step--)
+                group = group.Transform(new RectTransformation { MirrorX = random.Next(2) == 0, QuadrantRotation = random.Next(4) });
+
+            Assert.AreEqual(group.Turn.Transform(new Vector2(3, 7), Vector2.Zero), new Vector2(group.Corners[0].OffsetX, group.Corners[0].OffsetZ));
+            Assert.AreEqual(group.Turn.Transform(new Vector2(100, 200), new Vector2(1024)), new Vector2(group.Corners[0].Along, group.Corners[0].Up));
+            Assert.AreEqual(("Name", "Extension", data), (group.Name, group.ExtensionName, group.Data));
         }
     }
 
