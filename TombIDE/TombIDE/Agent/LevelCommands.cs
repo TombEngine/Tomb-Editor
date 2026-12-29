@@ -82,7 +82,7 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 			.Create<LevelArguments, LevelDeleteResult>(AgentCommandIds.DeleteLevel, CommandKind.Action, DeleteAsync)
 			.WithTitle("Delete Level")
 			.WithCategory(Category)
-			.WithDescription("Deletes a level as Delete Level of the Level Manager does: it leaves the list of the project, and the folder of a level inside the levels folder goes to the recycle bin, where the user can restore it. The files of an external level, or of a level whose folder is gone, are never touched. The script entries stay: remove them with levels.removeScript, before or after.");
+			.WithDescription("Deletes a level as Delete Level of the Level Manager does: it leaves the list of the project, and the folder of a level inside the levels folder goes to the recycle bin, where the user can restore it. The files of an external level are never touched, and nor are those of a level whose folder is a link or has another level of the list in it: such a level only leaves the list. If its folder is in the levels folder, it comes back when the user refreshes the list or opens the project again. The script entries stay: remove them with levels.removeScript, before or after.");
 
 		yield return CommandDescriptor
 			.Create<LevelArguments, LevelScriptResult>(AgentCommandIds.GetLevelScript, CommandKind.Query, GetScriptAsync)
