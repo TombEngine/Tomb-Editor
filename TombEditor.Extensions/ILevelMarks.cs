@@ -25,8 +25,8 @@ namespace TombEditor.Extensions;
 public interface ILevelMarks
 {
     /// <summary>Shows texts in place of those that the extension showed before.</summary>
-    /// <param name="labels">The texts. One in a room that the level does not have is left out.</param>
-    /// <exception cref="ArgumentException">One is missing in the list, or its place is not a number.</exception>
+    /// <param name="labels">The texts, 5000 at most. One in a room that the level does not have is left out.</param>
+    /// <exception cref="ArgumentException">There are too many, one is missing in the list, or its place is not a number.</exception>
     void ShowLabels(IReadOnlyList<LevelLabel> labels);
 
     /// <summary>Shows lines in place of those that the extension showed before.</summary>

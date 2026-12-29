@@ -131,17 +131,22 @@ public sealed class LevelMarksTests
         RoomId room = view.IdOf(view.Room);
         var line = new LevelLine(room, Vector3.Zero, Vector3.One);
         var box = new LevelBox(room, Vector3.Zero, Vector3.One);
+        var label = new LevelLabel(room, Vector3.Zero, "door");
         var nowhere = new Vector3(float.NaN, 0.0f, 0.0f);
 
         marks.ShowLines([line]);
+        marks.ShowLabels([label]);
         Assert.ThrowsException<ArgumentException>(() => marks.ShowLines([.. Enumerable.Repeat(line, 5001)]));
         Assert.ThrowsException<ArgumentException>(() => marks.ShowBoxes([.. Enumerable.Repeat(box, 5001)]));
+        Assert.ThrowsException<ArgumentException>(() => marks.ShowLabels([.. Enumerable.Repeat(label, 5001)]));
         Assert.ThrowsException<ArgumentException>(() => marks.ShowLines([line with { To = nowhere }]));
         Assert.ThrowsException<ArgumentException>(() => marks.ShowBoxes([box with { Corner = nowhere }]));
-        Assert.ThrowsException<ArgumentException>(() => marks.ShowLabels([new LevelLabel(room, nowhere, "door")]));
+        Assert.ThrowsException<ArgumentException>(() => marks.ShowLabels([label with { PositionInRoom = nowhere }]));
         Assert.ThrowsException<ArgumentException>(() => marks.ShowLines([null!]));
-        Assert.AreEqual(1, levelMarks.Lines![view.Room].Length);
+        Assert.AreEqual((1, 1), (levelMarks.Lines![view.Room].Length, levelMarks.Labels[view.Room].Count));
 
+        marks.ShowLabels([.. Enumerable.Repeat(label, 5000)]);
+        Assert.AreEqual(5000, levelMarks.Labels[view.Room].Count);
         marks.ShowBoxes([.. Enumerable.Repeat(box, 5000)]);
         Assert.AreEqual(60001, levelMarks.Lines![view.Room].Length);
     });

@@ -21,8 +21,8 @@ namespace TombEditor.ExtensionHosting;
 /// </summary>
 internal sealed class LevelMarks : IDisposable
 {
-    // More lines would slow down each frame of the 3D view.
-    private const int MostShapes = 5000;
+    // More lines would slow down each frame of the 3D view, and more texts each one of the 2D map.
+    private const int MostMarks = 5000;
 
     private static readonly Vector4 s_white = Vector4.One;
 
@@ -294,13 +294,13 @@ internal sealed class LevelMarks : IDisposable
         public IReadOnlyList<(Room Room, RectangleInt2 Area, Vector4 Color)> Sectors { get; set; } = [];
 
         public void ShowLabels(IReadOnlyList<LevelLabel> labels)
-            => Show(new NewMarks(Labels: [.. Copy(labels, static label => IsPlace(label.PositionInRoom)).Where(static label => !string.IsNullOrEmpty(label.Text))]));
+            => Show(new NewMarks(Labels: [.. Copy(labels, static label => IsPlace(label.PositionInRoom), MostMarks).Where(static label => !string.IsNullOrEmpty(label.Text))]));
 
         public void ShowLines(IReadOnlyList<LevelLine> lines)
-            => Show(new NewMarks(Lines: Copy(lines, static line => IsPlace(line.From) && IsPlace(line.To), MostShapes)));
+            => Show(new NewMarks(Lines: Copy(lines, static line => IsPlace(line.From) && IsPlace(line.To), MostMarks)));
 
         public void ShowBoxes(IReadOnlyList<LevelBox> boxes)
-            => Show(new NewMarks(Boxes: Copy(boxes, static box => IsPlace(box.Corner) && IsPlace(box.Opposite), MostShapes)));
+            => Show(new NewMarks(Boxes: Copy(boxes, static box => IsPlace(box.Corner) && IsPlace(box.Opposite), MostMarks)));
 
         public void ShowSectors(IReadOnlyList<SectorMark> sectors)
             => Show(new NewMarks(Sectors: Copy(sectors, static _ => true)));
