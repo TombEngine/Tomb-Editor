@@ -21,6 +21,8 @@ public sealed class PathfindingSnapshot
     private readonly Room?[] _rooms;
     private readonly Dictionary<Room, Room> _copies = new(ReferenceEqualityComparer.Instance);
     private readonly Queue<Room> _toCopy = new();
+    private readonly Room?[] _roomCopies;
+    private readonly Lazy<ulong> _stamp;
 
     private PathfindingSnapshot(Level level)
     {
@@ -43,6 +45,9 @@ public sealed class PathfindingSnapshot
             copy.AlternateRoom = room.AlternateRoom is null ? null : _copies[room.AlternateRoom];
             copy.AlternateBaseRoom = room.AlternateBaseRoom is null ? null : _copies[room.AlternateBaseRoom];
         }
+
+        _roomCopies = [.. _rooms.Select(room => room is null ? null : _copies[room])];
+        _stamp = new Lazy<ulong>(() => PathfindingInputStamp.Of(_version, _roomCopies));
     }
 
     /// <summary>Copies what the generator reads from a level. Nothing may change the level meanwhile.</summary>
@@ -51,6 +56,12 @@ public sealed class PathfindingSnapshot
     public static PathfindingSnapshot Take(Level level)
         => new(level);
 
+    /// <summary>Tells whether nothing has changed that the generator reads, so a build would give the same boxes. It can run on any thread.</summary>
+    /// <param name="last">The preview that was built before.</param>
+    /// <returns><see langword="true"/> if the boxes of the preview are those of the copy.</returns>
+    public bool HasBoxesOf(PathfindingPreview last)
+        => last.Stamp == _stamp.Value && last.Rooms.SequenceEqual(_rooms, ReferenceEqualityComparer.Instance);
+
     /// <summary>Builds the pathfinding data as the compiler of the engine of the level would build it. It can run on any thread, but once only at a time.</summary>
     /// <param name="last">The preview that was built before, which is given back when nothing changed that the generator reads, or <see langword="null"/>.</param>
     /// <param name="cancellationToken">Ends the build early.</param>
@@ -58,13 +69,10 @@ public sealed class PathfindingSnapshot
     /// <exception cref="OperationCanceledException">The build was ended early.</exception>
     public PathfindingPreview Build(PathfindingPreview? last = null, CancellationToken cancellationToken = default)
     {
-        Room?[] copies = [.. _rooms.Select(room => room is null ? null : _copies[room])];
-        ulong stamp = PathfindingInputStamp.Of(_version, copies);
-
-        if (last is not null && last.Stamp == stamp && last.Rooms.SequenceEqual(_rooms, ReferenceEqualityComparer.Instance))
+        if (last is not null && HasBoxesOf(last))
             return last;
 
-        return PathfindingPreview.Build(_version, stamp, copies, _copies.ToDictionary(static pair => pair.Value, static pair => pair.Key), cancellationToken);
+        return PathfindingPreview.Build(_version, _stamp.Value, _roomCopies, _copies.ToDictionary(static pair => pair.Value, static pair => pair.Key), cancellationToken);
     }
 
     private Room CopyOf(Room room)

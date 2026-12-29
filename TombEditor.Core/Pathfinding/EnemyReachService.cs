@@ -20,11 +20,11 @@ namespace TombEditor.Pathfinding;
 
 /// <summary>
 /// Makes the picture of where the last selected enemy of one level session can get to. After an edit it waits until the user pauses, copies what the boxes are built from on the UI thread and builds
-/// them on a thread of the pool. The search for the enemy, which takes a few milliseconds, runs on the UI thread again.
+/// them on a thread of the pool. The search for the enemy and the shapes of the floor are made on the UI thread again.
 /// </summary>
 /// <remarks>
-/// A copy of 35 rooms of 20 by 20 sectors takes about 2 ms and its boxes 0.2 s, one of 250 such rooms 14 ms and 1.5 s. An edit during a build ends the build. While the switch is off, the service only
-/// remembers the enemy.
+/// A copy of 35 rooms of 20 by 20 sectors takes about 2 ms and its boxes 0.2 s, one of 250 such rooms 14 ms and 1.5 s. An edit during a build ends the build. The search and the shapes take 20 to 35 ms
+/// for the 35 rooms, and 0.1 to 0.2 s for the 250 when the enemy gets to nearly every sector. While the switch is off, the service only remembers the enemy.
 /// </remarks>
 public sealed class EnemyReachService : IEnemyReachService, IDisposable
 {
@@ -81,6 +81,10 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
 
     private bool IsFlipped => _selection.Room?.IsAlternate == true;
 
+    // Whether the picture shows the selected enemy over the boxes that were built last.
+    private bool IsUpToDate
+        => _current is { State: EnemyReachState.Shown, IsOutdated: false } && _current.Enemy == _enemy && _current.IsFlipped == IsFlipped && _current.Preview == _preview;
+
     /// <summary>Ends the service with its session: a build that is still running is dropped.</summary>
     public void Dispose()
     {
@@ -98,8 +102,8 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
         // What the boxes are built from.
         _messenger.RegisterInSession<EnemyReachService, RoomGeometryChangedMessage>(this, _session, static (service, _) => service.OnLevelChanged());
         _messenger.RegisterInSession<EnemyReachService, RoomPositionChangedMessage>(this, _session, static (service, _) => service.OnLevelChanged());
-        _messenger.RegisterInSession<EnemyReachService, RoomPropertiesChangedMessage>(this, _session, static (service, _) => service.OnLevelChanged());
-        _messenger.RegisterInSession<EnemyReachService, RoomSectorPropertiesChangedMessage>(this, _session, static (service, _) => service.OnLevelChanged());
+        _messenger.RegisterInSession<EnemyReachService, RoomPropertiesChangedMessage>(this, _session, static (service, _) => service.OnPropertiesChanged());
+        _messenger.RegisterInSession<EnemyReachService, RoomSectorPropertiesChangedMessage>(this, _session, static (service, _) => service.OnPropertiesChanged());
         _messenger.RegisterInSession<EnemyReachService, RoomListChangedMessage>(this, _session, static (service, _) => service.OnLevelChanged());
         _messenger.RegisterInSession<EnemyReachService, GameVersionChangedMessage>(this, _session, static (service, _) => service.OnLevelChanged());
         _messenger.RegisterInSession<EnemyReachService, LevelSettingsAppliedMessage>(this, _session, static (service, _) => service.OnLevelChanged());
@@ -163,10 +167,20 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
         if (instance is PortalInstance or GhostBlockInstance)
             OnLevelChanged();
         else if (instance is MoveableInstance && (instance == _enemy || instance == _selection.Object))
+        {
+            MarkOutdated();
             WaitForPause();
+        }
     }
 
     private void OnLevelChanged()
+    {
+        MarkOutdated();
+        OnPropertiesChanged();
+    }
+
+    // Most of these changes, a trigger or the name of a room, leave the boxes as they are, so the picture is only marked when the build finds a change.
+    private void OnPropertiesChanged()
     {
         _isStale = true;
         _build?.Cancel();
@@ -174,14 +188,18 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
         WaitForPause();
     }
 
-    // Keeps the old picture, marked as outdated, until nothing has changed for a while.
+    // Keeps the floor that is shown, marked as outdated, until there is a new one. A text without a floor stays as it is.
+    private void MarkOutdated()
+    {
+        if (_current is { State: EnemyReachState.Shown, IsOutdated: false })
+            Show(_current with { IsOutdated = true });
+    }
+
+    // Goes on when nothing has changed for a while.
     private void WaitForPause()
     {
         if (!_isOn || _isDisposed)
             return;
-
-        if (!_current.IsOutdated)
-            Show(_current with { IsOutdated = true });
 
         _pause?.Dispose();
         _pause = null;
@@ -251,22 +269,32 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
             _build = build;
             _isStale = false;
 
-            // The old picture stays while its enemy does.
-            if (!_current.IsOutdated || _current.Enemy != _enemy)
+            // The old picture stays while its enemy does, when it was made from boxes.
+            if (_current.Enemy != _enemy || _current.State is not (EnemyReachState.Shown or EnemyReachState.StartsInNoBox or EnemyReachState.BoxLimitReached))
                 Show(Describe(EnemyReachState.Building));
 
             PathfindingSnapshot snapshot = PathfindingSnapshot.Take(_session.Level);
             PathfindingPreview? last = _preview;
-            PathfindingPreview preview = await Task.Run(() => snapshot.Build(last, build.Token), build.Token);
+            bool hasSameBoxes = last is not null && await Task.Run(() => snapshot.HasBoxesOf(last), build.Token);
 
             if (build.IsCancellationRequested || _isDisposed)
                 return;
 
+            if (!hasSameBoxes)
+            {
+                MarkOutdated();
+                PathfindingPreview preview = await Task.Run(() => snapshot.Build(cancellationToken: build.Token), build.Token);
+
+                if (build.IsCancellationRequested || _isDisposed)
+                    return;
+
+                _preview = preview;
+            }
+
             _build = null;
-            _preview = preview;
 
             // An enemy that was moved during the build is searched for after its own pause.
-            if (_pause is null)
+            if (_pause is null && !(hasSameBoxes && IsUpToDate))
                 Refresh();
         }
         catch (OperationCanceledException) when (build.IsCancellationRequested)
@@ -286,8 +314,10 @@ public sealed class EnemyReachService : IEnemyReachService, IDisposable
         if (preview.BoxLimitReached)
             return picture with { State = EnemyReachState.BoxLimitReached };
 
-        VectorInt2 sector = _enemy!.SectorPosition;
-        EnemyReachArea area = EnemyReach.FindAll(preview, picture.Movement!.Limits!, picture.IsFlipped, new EnemyPlace(_enemy.Room, sector.X, sector.Y));
+        // An enemy that stands in a doorway starts in the room behind it.
+        Room room = PathfindingPreview.RoomIn(_enemy!.Room, picture.IsFlipped);
+        SectorPlace start = new SectorPlace(room, _enemy.SectorPosition).BehindWallPortal(picture.IsFlipped);
+        EnemyReachArea area = EnemyReach.FindAll(preview, picture.Movement!.Limits!, picture.IsFlipped, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
 
         if (area.From.Box == PathfindingData.NoBox)
             return picture with { State = EnemyReachState.StartsInNoBox };

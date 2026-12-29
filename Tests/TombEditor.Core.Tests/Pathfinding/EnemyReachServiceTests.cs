@@ -99,6 +99,71 @@ public sealed class EnemyReachServiceTests
         Assert.AreEqual(0, rig.Picture.Floor.SectorCount);
     }
 
+    [TestMethod]
+    public void ATextWithoutAFloorStaysAsItIsAfterAnEdit()
+    {
+        using var rig = new EnemyReachRig();
+        (Level level, RoomBuilder hall, _) = CreateHall();
+
+        hall.Walls(new RectangleInt2(5, 5, 5, 5));
+        rig.Open(level);
+
+        foreach ((uint slot, int x, EnemyReachState state) in new[] { (Unknown, 2, EnemyReachState.NotKnown), (Walker, 5, EnemyReachState.StartsInNoBox) })
+        {
+            rig.Show(hall.Add(EnemyReachRig.Moveable(slot, x, 5)));
+            Assert.AreEqual(state, rig.Picture.State);
+            rig.Announced.Clear();
+            rig.Document.AnnounceRoomGeometryChange(hall.Room);
+            Assert.AreEqual((state, false), (rig.Picture.State, rig.Picture.IsOutdated));
+            rig.Pauses.End();
+            rig.PumpIdle();
+            Assert.IsTrue(rig.Announced.All(announced => announced == state), string.Join(", ", rig.Announced));
+        }
+    }
+
+    // A trigger, the name of a room and its light are announced like the changes that make other boxes.
+    [TestMethod]
+    public void AChangeThatLeavesTheBoxesAsTheyAreLeavesThePicture()
+    {
+        using var rig = new EnemyReachRig();
+        (Level level, RoomBuilder hall, MoveableInstance enemy) = CreateHall();
+
+        rig.Open(level);
+        EnemyReachPicture before = rig.Show(enemy);
+
+        hall.Room.Name = "Another name";
+        rig.Document.Announce(new RoomPropertiesChangedMessage(hall.Room));
+        rig.Document.Announce(new RoomSectorPropertiesChangedMessage(hall.Room));
+        rig.Pauses.End();
+        rig.PumpIdle();
+        Assert.AreSame(before, rig.Picture);
+
+        // A sector with the Box flag does not.
+        rig.Announced.Clear();
+        hall.Flags(new RectangleInt2(4, 4, 4, 4), SectorFlags.Box);
+        rig.Document.Announce(new RoomSectorPropertiesChangedMessage(hall.Room));
+        rig.Pauses.End();
+        rig.PumpIdle();
+        Assert.AreEqual(1, rig.Picture.Floor.Rooms.Single().Tiles.Count(static tile => tile.HasBoxFlag));
+        Assert.AreEqual(2, rig.Announced.Count, "One picture that is outdated and one that is new.");
+    }
+
+    // Another enemy is selected while the boxes are compared.
+    [TestMethod]
+    public void AnEnemyThatIsSelectedAfterSuchAChangeIsFound()
+    {
+        using var rig = new EnemyReachRig();
+        (Level level, RoomBuilder hall, MoveableInstance enemy) = CreateHall();
+        MoveableInstance other = hall.Add(EnemyReachRig.Moveable(Walker, 7, 7));
+
+        rig.Open(level);
+        rig.Show(enemy);
+        rig.Document.Announce(new RoomPropertiesChangedMessage(hall.Room));
+        rig.Pauses.End();
+        Assert.AreSame(other, rig.Show(other).Enemy);
+        Assert.AreEqual(EnemyReachState.Shown, rig.Picture.State);
+    }
+
     // A damaged level file can hold any number for its game version.
     [TestMethod]
     public void ALevelOfNoKnownGameVersionLetsItsObjectsBeSelected()
@@ -348,6 +413,33 @@ public sealed class EnemyReachServiceTests
         Assert.AreEqual(new EnemyReachCount(1, 0, 0, 0), picture.Count(hall.Room, [new(7, 5)]));
         Assert.AreEqual(new EnemyReachCount(1, 1, 0, 0), picture.Count(hall.Room, [new(0, 0)]));
         Assert.AreEqual(default, EnemyReachPicture.Off.Count(hall.Room, [new(1, 5)]));
+    }
+
+    // The sector of a doorway belongs to the border of one room, and in the game to the room behind it.
+    [TestMethod]
+    public void ADoorwayIsTheSectorBehindIt()
+    {
+        using var rig = new EnemyReachRig();
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder first = builder.AddRoom("First", 6, 6);
+        RoomBuilder second = builder.AddRoom("Second", 6, 6, new VectorInt3(4, 0, 0));
+        PortalInstance portal = first.Portal(new RectangleInt2(5, 2, 5, 3), PortalDirection.WallPositiveX, second.Room);
+        MoveableInstance enemy = first.Add(EnemyReachRig.Moveable(Walker, 1, 1));
+        MoveableInstance inDoorway = first.Add(EnemyReachRig.Moveable(Walker, 5, 2));
+
+        rig.Open(builder.Build());
+        EnemyReachPicture picture = rig.Show(enemy);
+        Assert.AreEqual(new EnemyReachCount(1, 0, 1, 0), picture.Count(second.Room, [new(1, 2)]));
+        Assert.AreEqual(new EnemyReachCount(1, 0, 1, 0), picture.Count(first.Room, [new(5, 2)]));
+        Assert.AreEqual(new EnemyReachCount(4, 2, 2, 0), picture.Count(first.Room, [new(5, 1), new(5, 2), new(5, 3), new(5, 4)]));
+        Assert.AreEqual(new EnemyReachCount(1, 1, 0, 0), picture.Count(first.Room, [new(99, 99)]));
+
+        rig.Selection.SelectObject(inDoorway);
+        Assert.AreEqual((EnemyReachState.Shown, 32), (rig.Picture.State, rig.Picture.Floor.SectorCount));
+
+        portal.Opacity = PortalOpacity.SolidFaces;
+        rig.Document.AnnounceRoomGeometryChange(first.Room);
+        Assert.AreEqual(EnemyReachState.StartsInNoBox, rig.EndPause().State);
     }
 
     // A hall with 8 by 8 sectors of floor and an enemy in a corner.
