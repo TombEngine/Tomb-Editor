@@ -20,6 +20,14 @@ public interface INotificationService
     /// </param>
     void Notify(string text, PopupType type, bool showWhileInactive = false);
 
+    /// <summary>
+    /// Shows the user why something that they asked for is not done: nothing suitable is selected, for example. It looks as with <see cref="Notify"/>; an extension that runs a command learns from
+    /// it that the command did nothing.
+    /// </summary>
+    /// <param name="text">The text; it is not empty.</param>
+    /// <param name="type">The kind of the message.</param>
+    void Refuse(string text, PopupType type);
+
     /// <summary>Removes the message that is shown, if any.</summary>
     void Clear();
 }

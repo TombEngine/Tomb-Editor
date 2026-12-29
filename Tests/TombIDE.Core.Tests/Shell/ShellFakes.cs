@@ -473,6 +473,9 @@ internal sealed class FakeBuildService : IBuildService
 	/// <summary>When set, a build reports its first level and then waits for the gate (or for its cancellation).</summary>
 	public TaskCompletionSource? Gate { get; set; }
 
+	/// <summary>Gets or sets what a canceled build still waits for, such as Tomb Editor to end.</summary>
+	public Task Ending { get; set; } = Task.CompletedTask;
+
 	/// <summary>When set, the build does not run and gives this result.</summary>
 	public BuildResult? Result { get; set; }
 
@@ -506,6 +509,7 @@ internal sealed class FakeBuildService : IBuildService
 				catch (OperationCanceledException)
 				{
 					Canceled++;
+					await Ending;
 
 					return new BuildResult(BuildOutcome.Canceled, ExitCode: null, levels, null);
 				}

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using TestSupport;
 using TombLib;
@@ -22,6 +23,7 @@ namespace WadTool.Tests.ExtensionHosting;
 public sealed class WadModelsTests
 {
     private static readonly WadSlot s_static = new(WadObjectKind.Static, 5);
+    private static readonly WadSlot s_otherStatic = new(WadObjectKind.Static, 6);
     private static readonly WadSlot s_freeStatic = new(WadObjectKind.Static, 40);
     private static readonly WadSlot s_moveable = new(WadObjectKind.Moveable, WadFixture.RichMoveableId);
 
@@ -48,21 +50,23 @@ public sealed class WadModelsTests
         Assert.AreEqual(old.Mesh.Polys.Count, mesh.PolygonCount);
         Assert.AreEqual(before, WadTextDump.Dump(wad), "Neither of the two changes the wad.");
 
-        WadEditOutcome outcome = CreateEdits(scope).Run("Import", edit =>
-        {
-            edit.SetMesh(s_static, mesh);
-            edit.SetMesh(s_freeStatic, mesh);
-        });
+        BoundingBox oldBox = wad.Statics[new WadStaticId(6)].CollisionBox;
+
+        WadEditOutcome outcome = scope.CreateEdits("Importer").Apply(
+            "Import", new SetStatic(s_static) { Mesh = mesh }, new SetStatic(s_freeStatic) { Mesh = mesh, KeepBoxes = true }, new SetStatic(s_otherStatic) { Mesh = mesh, KeepBoxes = true });
 
         WadStatic replaced = wad.Statics[new WadStaticId(5)];
         WadStatic added = wad.Statics[new WadStaticId(40)];
         BoundingBox box = replaced.Mesh.CalculateBoundingBox(System.Numerics.Matrix4x4.Identity);
 
-        Assert.AreEqual(WadEditOutcomeKind.Done, outcome.Kind);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreNotSame(replaced.Mesh, added.Mesh);
         Assert.AreEqual(old.Lights.Count, replaced.Lights.Count);
         Assert.AreEqual(box, replaced.CollisionBox);
         Assert.AreEqual(box, replaced.VisibilityBox);
+        Assert.AreEqual(box, added.CollisionBox, "A new static has no box to keep.");
+        Assert.AreEqual(oldBox, wad.Statics[new WadStaticId(6)].CollisionBox);
+        Assert.AreEqual(mesh.PolygonCount, wad.Statics[new WadStaticId(6)].Mesh.Polys.Count);
 
         _ = WadHistory.Of(scope.Workspace.Destination!).History.UndoAsync().AsTask().GetAwaiter().GetResult();
         Assert.AreEqual(before, WadTextDump.Dump(wad));
@@ -92,9 +96,11 @@ public sealed class WadModelsTests
 
         await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => models.ReadAsync(broken));
         await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ReadAsync(Path.Combine(_folder, "Static.txt")));
-        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ReadAsync(broken, "No such preset"));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ReadAsync(broken, new ModelFileOptions { Preset = "No such preset" }));
         await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ExportAsync(WadPlace.Destination, s_freeStatic, file));
         await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => models.ExportAsync(WadPlace.Source, s_static, file));
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => models.ExportAsync(WadPlace.Destination, s_static, file, cancellationToken: new CancellationToken(canceled: true)));
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => models.ReadAsync(broken, cancellationToken: new CancellationToken(canceled: true)));
         Assert.IsFalse(File.Exists(file));
     }
 
@@ -111,7 +117,9 @@ public sealed class WadModelsTests
 
         scope.Wads.Destination = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
 
-        Assert.ThrowsException<InvalidOperationException>(() => CreateEdits(scope).Run("Import", edit => edit.SetMesh(s_static, mesh)));
+        WadEditOutcome outcome = scope.CreateEdits("Importer").Apply("Import", new SetStatic(s_static) { Mesh = mesh });
+
+        Assert.AreEqual((RefusalKind.NotPossible, "The mesh was read for a wad of another engine. Read it again."), (outcome.Refusal, outcome.Reason));
         Assert.AreEqual(0, scope.Wads.Destination.Statics.Count);
     }
 
@@ -120,7 +128,4 @@ public sealed class WadModelsTests
 
     private static WadModels CreateModels(ToolScope scope)
         => ActivatorUtilities.CreateInstance<WadModels>(scope.Services);
-
-    private static WadEdits CreateEdits(ToolScope scope)
-        => ActivatorUtilities.CreateInstance<WadEdits>(scope.Services, ExtensionServiceAccess.Describe("Importer"));
 }

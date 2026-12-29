@@ -46,7 +46,7 @@ internal sealed class GhostBlockDiagonalCommands(
 
         if (beside.Length == 0)
         {
-            notifications.NotifyOrClear(DrawnWallMessage, PopupType.Info);
+            notifications.Refuse(DrawnWallMessage, PopupType.Info);
             return;
         }
 
@@ -80,7 +80,7 @@ internal sealed class GhostBlockDiagonalCommands(
 
         if (split.Length == 0)
         {
-            notifications.NotifyOrClear($"The {(floor ? "floor" : "ceiling")} of the selected ghost block has no diagonal to remove. To change the sectors, select them first.", PopupType.Info);
+            notifications.Refuse($"The {(floor ? "floor" : "ceiling")} of the selected ghost block has no diagonal to remove. To change the sectors, select them first.", PopupType.Info);
             return;
         }
 

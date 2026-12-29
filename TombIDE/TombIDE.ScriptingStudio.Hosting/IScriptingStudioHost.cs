@@ -44,6 +44,26 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	event EventHandler? EditorFontChanged;
 
 	/// <summary>
+	/// Raised, on the UI thread, when the studio has started: its settings are read and its tabs are restored.
+	/// </summary>
+	event EventHandler? Started;
+
+	/// <summary>
+	/// Raised, on the UI thread, when the menu of a text editor opens, each time.
+	/// </summary>
+	event EventHandler<StudioEditorMenuEventArgs>? EditorMenuOpening;
+
+	/// <summary>
+	/// Raised, on the UI thread, when a build of the script ran to its end, whoever asked for it. A build that was canceled, or that a newer one took over, is not told.
+	/// </summary>
+	event EventHandler<StudioScriptBuiltEventArgs>? ScriptBuilt;
+
+	/// <summary>
+	/// Gets a value indicating whether the studio has started and not stopped.
+	/// </summary>
+	bool HasStarted { get; }
+
+	/// <summary>
 	/// Gets the font of the editors of this studio, for a text of the host that is shown in it (the notes on the Game page). It is the default font until the settings are read. Only ask a studio
 	/// that has not stopped.
 	/// </summary>
@@ -54,6 +74,16 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	/// nobody did, so its answer never depends on what the studio has read yet.
 	/// </summary>
 	IScriptingStudioRequests Requests { get; }
+
+	/// <summary>
+	/// Gets the script files of the project, with what the user is doing in them. Ask for them when the studio has started.
+	/// </summary>
+	IStudioScripts Scripts { get; }
+
+	/// <summary>
+	/// Gets the Problems list of the project. Ask for it when the studio has started.
+	/// </summary>
+	IStudioProblems Problems { get; }
 
 	/// <summary>
 	/// Gets a value indicating whether the studio is mounted into a container now.
@@ -95,6 +125,13 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	/// calling a <c>Mount</c> after it, does not start anything twice.
 	/// </summary>
 	void Start();
+
+	/// <summary>
+	/// Starts the studio when it is not running, and waits until its settings are read and its tabs are restored.
+	/// </summary>
+	/// <param name="cancellationToken">A token that cancels the wait. The studio goes on starting.</param>
+	/// <returns><see langword="false"/> when the studio has stopped.</returns>
+	Task<bool> StartAndWaitAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Mounts the studio into a WPF container of the host window, and starts it when it is not running. A studio that is mounted somewhere else moves: it leaves the old container

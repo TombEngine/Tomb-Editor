@@ -19,6 +19,7 @@ using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Wad;
+using TombLib.Workbench.Commands;
 
 namespace SoundTool.ViewModels;
 
@@ -39,6 +40,8 @@ namespace SoundTool.ViewModels;
 /// </remarks>
 public partial class MainViewModel : ObservableObject
 {
+    private const string NoSound = "No sound is selected.";
+
     private static readonly Logger Logger = LogManager.GetCurrentClassLogger();
     private const string CatalogFilter = "Sound catalogs|*.xml;*.txt;*.sfx|XML sound catalogs|*.xml|Legacy sound catalogs|*.txt|Compiled TRLE sound files|*.sfx";
     private readonly ISoundToolSettingsStore _settings;
@@ -118,45 +121,44 @@ public partial class MainViewModel : ObservableObject
 
     public bool CanClose() => ConfirmDiscard();
 
-    public void New()
+    /// <summary>Starts a new catalog, after the user decided what happens to the unsaved changes of the old one.</summary>
+    /// <returns>How it ended.</returns>
+    public CommandEnd New()
     {
         if (!ConfirmDiscard())
-            return;
+            return CommandEnd.Cancelled;
 
         Clear();
+
+        return CommandEnd.Done;
     }
 
     /// <summary>Opens a catalog.</summary>
     /// <param name="filename">The file to open, or <see langword="null"/> to ask the user.</param>
-    public void Open(string? filename = null)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Open(string? filename = null)
     {
         if (!ConfirmDiscard())
-            return;
+            return CommandEnd.Cancelled;
 
         filename ??= _dialogs.OpenFile("Select archive to open", CatalogFilter, _settings.Current.LastCatalogPath);
-        if (filename is null)
-            return;
-
-        Run(() => Load(filename));
+        return filename is null ? CommandEnd.Cancelled : Run(() => Load(filename));
     }
 
     /// <summary>Saves the catalog to its file, and asks for one when it has none.</summary>
     /// <returns>How it ended.</returns>
-    public SaveResult Save() => SaveArchive(_currentArchive);
+    public CommandEnd Save() => SaveArchive(_currentArchive);
 
     /// <summary>Asks for a file and saves the catalog to it.</summary>
     /// <returns>How it ended.</returns>
-    public SaveResult SaveAs() => SaveArchive(null);
+    public CommandEnd SaveAs() => SaveArchive(null);
 
-    private SaveResult SaveArchive(string? filename)
+    private CommandEnd SaveArchive(string? filename)
     {
         CommitInput?.Invoke();
 
         filename ??= _dialogs.SaveFile("Save sound catalog to XML", "XML sound catalog|*.xml", _currentArchive);
-        if (filename is null)
-            return SaveResult.Cancelled;
-
-        return Run(() => WriteArchive(filename)) ? SaveResult.Saved : SaveResult.Failed;
+        return filename is null ? CommandEnd.Cancelled : Run(() => WriteArchive(filename));
     }
 
     private void WriteArchive(string filename)
@@ -204,7 +206,8 @@ public partial class MainViewModel : ObservableObject
         });
 
     /// <summary>Asks the user for the id of a new sound and adds it.</summary>
-    public void AddSound()
+    /// <returns>How it ended.</returns>
+    public CommandEnd AddSound()
     {
         int nextId = 0;
         while (Sounds.Any(sound => sound.Id == nextId))
@@ -212,23 +215,22 @@ public partial class MainViewModel : ObservableObject
 
         var value = _dialogs.Prompt("Add new sound info", "Insert the ID of the new sound:", nextId.ToString());
         if (value is null)
-            return;
+            return CommandEnd.Cancelled;
 
         if (!int.TryParse(value, out int id) || id < 0)
-        {
-            Warn("Insert a valid non-negative sound ID.");
-            return;
-        }
+            return Refuse("Insert a valid non-negative sound ID.");
 
         var existing = Sounds.FirstOrDefault(sound => sound.Id == id);
         if (existing is not null)
         {
             SelectedSound = existing;
-            Warn("This sound ID is already assigned to " + existing.Name + ".");
-            return;
+
+            return Refuse("This sound ID is already assigned to " + existing.Name + ".");
         }
 
         CreateSound(id);
+
+        return CommandEnd.Done;
     }
 
     /// <summary>Adds a sound with the defaults of a new sound and selects it, without asking the user.</summary>
@@ -296,56 +298,56 @@ public partial class MainViewModel : ObservableObject
 
     /// <summary>Asks the user for a new id of the selected sound and gives it to the sound as one change of the catalog.</summary>
     /// <remarks>An id that is not a non-negative number, or that another sound has, is refused with a message that says why, and nothing changes.</remarks>
-    public void ChangeId()
+    /// <returns>How it ended.</returns>
+    public CommandEnd ChangeId()
     {
         if (SelectedSound is not { } sound)
-            return;
+            return CommandEnd.NotPossible(NoSound);
 
         var value = _dialogs.Prompt(_text["~SoundTool.ChangeId.Title"], _text.Format("~SoundTool.ChangeId.Label", sound.Id, sound.Name), sound.Id.ToString());
         if (value is null)
-            return;
+            return CommandEnd.Cancelled;
 
         if (!int.TryParse(value, out int id) || id < 0)
-        {
-            Warn(_text["~SoundTool.ChangeId.Invalid"]);
-            return;
-        }
+            return Refuse(_text["~SoundTool.ChangeId.Invalid"]);
 
         var existing = Sounds.FirstOrDefault(other => other.Id == id && !ReferenceEquals(other, sound));
         if (existing is not null)
-        {
-            Warn(_text.Format("~SoundTool.ChangeId.Taken", id, existing.Name));
-            return;
-        }
+            return Refuse(_text.Format("~SoundTool.ChangeId.Taken", id, existing.Name));
 
         AssignId(sound.Id, id);
+
+        return CommandEnd.Done;
     }
 
-    public void DeleteSounds()
+    /// <summary>Deletes the chosen sounds, after the user confirms.</summary>
+    /// <returns>How it ended.</returns>
+    public CommandEnd DeleteSounds()
     {
         // Nobody deletes a sound by hand that the list does not show.
         if (SelectedSound is { } hidden && !ShownSounds.IsShown(hidden))
-        {
-            _messages.ShowInformation(_text["~SoundTool.Main.DeleteHidden"], "SoundTool");
-            return;
-        }
+            return Refuse(_text["~SoundTool.Main.DeleteHidden"]);
 
         IReadOnlyList<SoundInfoViewModel> selected = ChosenSounds;
-        if (selected.Count == 0 || !_messages.ShowConfirmation("Do you really want to delete selected sound infos?", "Delete", defaultValue: true))
-            return;
+        if (selected.Count == 0)
+            return CommandEnd.NotPossible(NoSound);
+
+        if (!_messages.ShowConfirmation("Do you really want to delete selected sound infos?", "Delete", defaultValue: true))
+            return CommandEnd.Cancelled;
 
         Remove(selected);
+
+        return CommandEnd.Done;
     }
 
-    public void FindNext()
+    /// <summary>Selects the next sound that matches the search.</summary>
+    /// <returns>How it ended.</returns>
+    public CommandEnd FindNext()
     {
         ApplySearch?.Invoke();
 
         if (Sounds.Count == 0)
-        {
-            _messages.ShowInformation("No sounds present. Nothing to search.", "SoundTool");
-            return;
-        }
+            return Refuse("No sounds present. Nothing to search.");
 
         int start = SelectedSound is null ? -1 : Sounds.IndexOf(SelectedSound);
         for (int offset = 1; offset <= Sounds.Count; offset++)
@@ -354,18 +356,24 @@ public partial class MainViewModel : ObservableObject
             if (IsFound(sound))
             {
                 SelectedSound = sound;
-                return;
+
+                return CommandEnd.Done;
             }
         }
+
+        return CommandEnd.NotPossible("No sound matches the search.");
     }
 
-    public void LoadReference(string? filename = null)
+    /// <summary>Loads the reference project.</summary>
+    /// <param name="filename">The file to load, or <see langword="null"/> to ask the user.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd LoadReference(string? filename = null)
     {
         filename ??= _dialogs.OpenFile("Open Tomb Editor reference project", "Tomb Editor project|*.prj2");
-        if (filename is null || !File.Exists(filename))
-            return;
+        if (filename is null)
+            return CommandEnd.Cancelled;
 
-        Run(() => ReadReference(filename));
+        return File.Exists(filename) ? Run(() => ReadReference(filename)) : CommandEnd.Failed("The file does not exist: " + filename);
     }
 
     private void ReadReference(string filename)
@@ -400,26 +408,32 @@ public partial class MainViewModel : ObservableObject
         ReferenceLevelChanged?.Invoke();
     }
 
-    public void AddSample()
+    /// <summary>Asks the user for the name of a sample and gives it to the selected sound.</summary>
+    /// <returns>How it ended.</returns>
+    public CommandEnd AddSample()
     {
         if (SelectedSound is null)
-            return;
+            return CommandEnd.NotPossible(NoSound);
 
         var name = _dialogs.Prompt("New sample", "Insert the sample filename without the .wav extension:");
-        if (!string.IsNullOrWhiteSpace(name))
-        {
-            var sound = SelectedSound;
-            string fileName = WithWavExtension(name);
+        if (string.IsNullOrWhiteSpace(name))
+            return CommandEnd.Cancelled;
 
-            Edit(() => sound.Samples.Add(new SampleViewModel(fileName)));
-            ResolveSamples();
-        }
+        var sound = SelectedSound;
+        string fileName = WithWavExtension(name);
+
+        Edit(() => sound.Samples.Add(new SampleViewModel(fileName)));
+        ResolveSamples();
+
+        return CommandEnd.Done;
     }
 
-    public void BrowseSamples()
+    /// <summary>Asks the user for sample files and gives them to the selected sound.</summary>
+    /// <returns>How it ended.</returns>
+    public CommandEnd BrowseSamples()
     {
         if (SelectedSound is null)
-            return;
+            return CommandEnd.NotPossible(NoSound);
 
         var sound = SelectedSound;
         string[] files = _dialogs.OpenSamples(GetFirstReferenceSamplePath());
@@ -429,6 +443,8 @@ public partial class MainViewModel : ObservableObject
         ResolveSamples();
         if (FindSamplesOutsideReference(sound) is { Length: > 0 })
             Warn("Some samples are outside the reference project's sample paths. Copy them to a sample path or update the reference project.");
+
+        return files.Length == 0 ? CommandEnd.Cancelled : CommandEnd.Done;
     }
 
     // A sample is named by the file name of its file, and a name that the sound has already is not added again.
@@ -458,19 +474,20 @@ public partial class MainViewModel : ObservableObject
         return settings is null || firstPath is null ? null : settings.MakeAbsolute(firstPath.Path);
     }
 
-    public void DeleteSample()
+    public CommandEnd DeleteSample()
     {
-        if (SelectedSound is null)
-            return;
-
         SampleViewModel[] selected = SelectedSamples.Count > 0 ? [.. SelectedSamples] : SelectedSample is null ? [] : [SelectedSample];
-        var sound = SelectedSound;
+
+        if (SelectedSound is not { } sound || selected.Length == 0)
+            return CommandEnd.NotPossible("No sample is selected.");
 
         Edit(() =>
         {
             foreach (var sample in selected)
                 sound.Samples.Remove(sample);
         });
+
+        return CommandEnd.Done;
     }
 
     /// <summary>Puts the selected sound on the clipboard. It throws when the clipboard cannot be used, and shows nothing.</summary>
@@ -485,17 +502,20 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Replaces the selected sound with the one on the clipboard, keeping its id. It throws when the clipboard cannot be used or holds no valid sound, and shows nothing.</summary>
-    public void Paste()
+    /// <returns>How it ended.</returns>
+    public CommandEnd Paste()
     {
         if (SelectedSound is null || _clipboard.GetSound() is not { } data)
-            return;
+            return CommandEnd.NotPossible("The clipboard has no sound.");
 
         using var stream = new MemoryStream(data, false);
-        if (new XmlSerializer(typeof(WadSoundInfo)).Deserialize(stream) is WadSoundInfo sound)
-        {
-            sound.Id = SelectedSound.Id;
-            ReplaceSelected(sound);
-        }
+        if (new XmlSerializer(typeof(WadSoundInfo)).Deserialize(stream) is not WadSoundInfo sound)
+            return CommandEnd.NotPossible("The clipboard has no sound.");
+
+        sound.Id = SelectedSound.Id;
+        ReplaceSelected(sound);
+
+        return CommandEnd.Done;
     }
 
     public void Reset()
@@ -521,11 +541,11 @@ public partial class MainViewModel : ObservableObject
         RefreshRecentFiles();
     }
 
-    public void ShowOptions() => _dialogs.ShowOptions();
+    public CommandEnd ShowOptions() => CommandEnd.FromWindow(_dialogs.ShowOptions());
 
     public void ShowAbout() => _dialogs.ShowAbout();
 
-    public void Exit() => _dialogs.Close();
+    public CommandEnd Exit() => CommandEnd.FromWindow(_dialogs.Close());
 
     // A sound that is renamed so that the search no longer finds it stays in the list until the text of the search changes.
     private bool IsFound(SoundInfoViewModel sound)
@@ -559,7 +579,7 @@ public partial class MainViewModel : ObservableObject
             return true;
 
         var result = _messages.ShowConfirmation("Save changes to the current catalog?", "Unsaved changes", 1, 0, -1, 1);
-        return result == 0 || result == 1 && SaveArchive(_currentArchive) is SaveResult.Saved;
+        return result == 0 || result == 1 && SaveArchive(_currentArchive).IsDone;
     }
 
     private WadSounds CreateArchive()
@@ -694,19 +714,30 @@ public partial class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasRecentFiles));
     }
 
-    private bool Run(Action action)
+    // Runs the work of a command and tells the user when it failed.
+    private CommandEnd Run(Action action)
     {
         try
         {
             action();
-            return true;
+
+            return CommandEnd.Done;
         }
         catch (Exception exception)
         {
             Logger.Error(exception, "SoundTool operation failed.");
             _messages.ShowError(exception.Message, "SoundTool");
-            return false;
+
+            return CommandEnd.Failed(exception.Message);
         }
+    }
+
+    // Tells the user why a command does nothing.
+    private CommandEnd Refuse(string message)
+    {
+        Warn(message);
+
+        return CommandEnd.NotPossible(message);
     }
 
     private void Warn(string message)

@@ -4,6 +4,7 @@ namespace TombLib.Extensions;
 /// The entry of an extension. The DLL that the description file names for a program has exactly one public class that implements it.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The class has exactly one public constructor. It names the services that the extension uses, and the program passes them in. Every program has <see cref="IProgram"/>, <see cref="IProgramCommands"/>,
 /// <see cref="ICommandStates"/>, <see cref="IExtensionMessages"/>, <see cref="IExtensionOptions"/>, <see cref="IExtensionTexts"/>, <see cref="IExtensionFiles"/> and
 /// <see cref="IEngineCatalog"/>, and the library of a program, such as
@@ -11,6 +12,12 @@ namespace TombLib.Extensions;
 /// It can also name what another extension offers with <see cref="IExtensionRegistration.Share{T}"/>. A service that is not there ends the start, unless its parameter is nullable or has a
 /// default: then the class gets <see langword="null"/> or the default. The DLL with the type has to be there all the same, so an extension that can also work with another one keeps a copy of
 /// the shared DLL in its own folder.
+/// </para>
+/// <para>
+/// This is the one interface of the extension libraries that extensions implement. It never gets a member without a body of its own, so a class for this version keeps working; more parts of the life of an
+/// extension come as further interfaces that the class can have too. Only the program implements the other interfaces, and a later version can add members to them.
+/// </para>
+/// <para>Two records with lists are equal only when they hold the same list object, unless the record says otherwise.</para>
 /// </remarks>
 public interface IExtension
 {

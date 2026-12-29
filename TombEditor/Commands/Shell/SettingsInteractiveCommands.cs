@@ -11,6 +11,7 @@ using TombLib.Utils;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Commands.Shell;
 
@@ -79,10 +80,10 @@ internal sealed class SettingsInteractiveCommands(LevelSession session, INotific
 
         if (ServiceLocator.GetService<WorkbenchKeyBindingsFactory>()?.GetAsync() is not { IsCompletedSuccessfully: true } keys)
         {
-            notifications.NotifyOrClear("The keyboard shortcuts are not available.", PopupType.Error);
+            notifications.Refuse("The keyboard shortcuts are not available.", PopupType.Error);
             return;
         }
 
-        _ = KeyboardDialogLauncher.ShowAsync(notifications, args.Window, keys.Result, extensionCommands.All, messages, localization);
+        args.End = CommandEnd.InBackground(KeyboardDialogLauncher.ShowAsync(notifications, args.Window, keys.Result, extensionCommands.All, messages, localization));
     }
 }

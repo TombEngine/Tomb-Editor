@@ -114,7 +114,7 @@ internal sealed class ViewInteractiveCommands(
 
         if (viewport.FlyMode)
         {
-            notifications.NotifyOrClear("Cannot preview camera or flyby sequence while in fly mode.", PopupType.Info);
+            notifications.Refuse("Cannot preview camera or flyby sequence while in fly mode.", PopupType.Info);
             return;
         }
 
@@ -129,7 +129,7 @@ internal sealed class ViewInteractiveCommands(
         }
         else
         {
-            notifications.NotifyOrClear("Select a camera or flyby sequence first to preview.", PopupType.Info);
+            notifications.Refuse("Select a camera or flyby sequence first to preview.", PopupType.Info);
         }
     }
 }

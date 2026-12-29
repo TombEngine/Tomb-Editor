@@ -66,16 +66,16 @@ public class ToolBarLayoutWindowViewModelTests
         => Run(
             static (viewModel, tokens) =>
             {
-                Assert.AreEqual("AddItem | extension.Test.A.One | Redo", tokens());
+                Assert.AreEqual("AddItem | extension.test.a.one | Redo", tokens());
 
                 viewModel.SelectedCurrent = viewModel.Current[2];
                 viewModel.MoveUpCommand.Execute(null);
-                Assert.AreEqual("AddItem extension.Test.A.One | | Redo", tokens());
+                Assert.AreEqual("AddItem extension.test.a.one | | Redo", tokens());
 
                 viewModel.RemoveCommand.Execute(null);
                 Assert.AreEqual("AddItem | | Redo", tokens());
             },
-            "AddItem", "|", "extension.Test.A.One", "|", "OldButton", "Redo");
+            "AddItem", "|", "extension.test.a.one", "|", "OldButton", "Redo");
 
     // The second separator is picked in the shown list.
     private static void Run(Action<ToolBarLayoutWindowViewModel, Func<string>> body, params string[] stored)

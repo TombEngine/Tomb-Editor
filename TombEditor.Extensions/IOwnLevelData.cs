@@ -1,7 +1,12 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
 namespace TombEditor.Extensions;
 
 /// <summary>
 /// Reads what the extension keeps in the file of the open level, such as groups and notes of the rooms, or the settings of a generator that can run again. It can be used on any thread.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -20,6 +25,8 @@ namespace TombEditor.Extensions;
 public interface IOwnLevelData
 {
     /// <summary>Reads the data.</summary>
-    /// <returns>The data, or <see langword="null"/> when the extension keeps nothing in the level or no level is open.</returns>
-    OwnLevelData? Read();
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The data as it is then, or <see langword="null"/> when the extension keeps nothing in the level or no level is open.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
+    Task<OwnLevelData?> ReadAsync(CancellationToken cancellationToken = default);
 }

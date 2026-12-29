@@ -16,11 +16,15 @@ namespace TombLib.Extensions.Hosting;
 /// objects by its constructor. The version is that of the giver in its description file: the same major version fits, from the minor version on that is asked for. So the author of a giver
 /// raises the major version when a change of the shared DLL breaks those that use it. An extension that also works without the giver says <c>"optional": true</c> and keeps a copy of the shared
 /// DLL in its own folder, which is used while the giver does not run.
+/// What else the file holds is ignored, because a later version of the program can know more of it.
 /// </remarks>
 public static class ExtensionManifestReader
 {
     /// <summary>The name of the description file in the folder of an extension.</summary>
     public const string FileName = "extension.json";
+
+    // The names of all programs of the suite, so that each of them can tell a program that it is not from one that does not exist.
+    private static readonly string[] s_programs = ["TombEditor", "WadTool", "SoundTool", "TombIDE"];
 
     private static readonly JsonDocumentOptions s_options = new() { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip };
 
@@ -72,13 +76,24 @@ public static class ExtensionManifestReader
             throw new InvalidDataException($"\"programs\" in {FileName} does not name the programs of the extension and their DLLs.");
 
         if (!programs.TryGetProperty(programId, out _))
-            return null;
+        {
+            // The program looks into the folder and finds nothing for it, which the author of the file may not have wanted.
+            return programs.EnumerateObject().FirstOrDefault(static program => !s_programs.Contains(program.Name)) is { Value.ValueKind: not JsonValueKind.Undefined } unknown
+                ? throw new InvalidDataException($"\"programs\" in {FileName} names \"{unknown.Name}\", which is none of {string.Join(", ", s_programs)}.")
+                : null;
+        }
 
         string assembly = Require(programs, programId);
 
         CheckFileName(programId, assembly);
 
-        var manifest = new ExtensionManifest(id, Require(root, "name"), Require(root, "version"), Find(root, "author"), Find(root, "description"), assembly);
+        string version = Require(root, "version");
+
+        // Whatever compares two versions needs numbers, and a file that is out in the world keeps its version for good.
+        if (!Version.TryParse(version, out _))
+            throw new InvalidDataException($"The \"version\" in {FileName} is made of two to four numbers, such as 1.2, and it is \"{version}\".");
+
+        var manifest = new ExtensionManifest(id, Require(root, "name"), version, Find(root, "author"), Find(root, "description"), assembly);
 
         return ReadLinks(root, manifest);
     }
@@ -88,9 +103,6 @@ public static class ExtensionManifestReader
         if (Find(root, "shares") is { Length: > 0 } sharedFile)
         {
             CheckFileName("shares", sharedFile);
-
-            if (!Version.TryParse(manifest.Version, out _))
-                throw new InvalidDataException($"The \"version\" of an extension that shares something is made of numbers, such as 1.2, and in {FileName} it is \"{manifest.Version}\".");
 
             manifest = manifest with { SharedFile = sharedFile };
         }

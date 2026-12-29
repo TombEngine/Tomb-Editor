@@ -1,5 +1,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
 using TombLib.Extensions.GameData;
@@ -19,14 +21,8 @@ namespace TombEditor.ExtensionHosting;
 public sealed class OwnLevelDataReader(ExtensionManifest extension, ILevelSessionHost sessions, LevelIds ids, IUiDispatcher? dispatcher = null) : IOwnLevelData
 {
     /// <inheritdoc />
-    public OwnLevelData? Read()
-    {
-        OwnLevelData? data = null;
-
-        dispatcher.RunOnUiThread(() => data = sessions.Current is { } session ? Read(session.Level) : null);
-
-        return data;
-    }
+    public Task<OwnLevelData?> ReadAsync(CancellationToken cancellationToken = default)
+        => dispatcher.RunOnUiThreadAsync(() => sessions.Current is { } session ? Read(session.Level) : null, cancellationToken);
 
     private OwnLevelData? Read(Level level)
     {

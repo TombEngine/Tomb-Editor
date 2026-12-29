@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -33,10 +34,11 @@ public sealed record BuildRequest(IReadOnlyList<string> Prj2Files, string? Outpu
 	/// Makes the request that rebuilds every level of a project in the order of the list. A level that is not there (its folder or its <c>.prj2</c> file is missing) is left out.
 	/// </summary>
 	/// <param name="project">The project.</param>
-	/// <returns>The request, or <see langword="null"/> when the project has no level that can be built.</returns>
-	public static BuildRequest? ForProject(Project project)
+	/// <param name="filter">Tells which levels are built, or <see langword="null"/> for every one.</param>
+	/// <returns>The request, or <see langword="null"/> when there is no level that can be built.</returns>
+	public static BuildRequest? ForProject(Project project, Func<ProjectLevel, bool>? filter = null)
 	{
-		(ProjectLevel Level, string File)[] buildable = [.. ListBuildable(project)];
+		(ProjectLevel Level, string File)[] buildable = [.. ListBuildable(project).Where(pair => filter?.Invoke(pair.Level) ?? true)];
 
 		return buildable.Length == 0 ? null : new([.. buildable.Select(static pair => pair.File)]) { Levels = [.. buildable.Select(static pair => pair.Level)] };
 	}

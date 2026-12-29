@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using TombIDE.ScriptingStudio.Commands;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.Workbench.Palette;
@@ -51,6 +52,11 @@ internal sealed class EditorContextMenus(DocumentSession documents) : IStudioEdi
 	private readonly List<Group> _groups = [];
 
 	private Func<Func<IReadOnlyList<ContextMenuEntry>>, ContextMenu>? _create;
+
+	/// <summary>
+	/// Raised when the menu of an editor opens, after its entries were written.
+	/// </summary>
+	public event EventHandler<StudioEditorMenuEventArgs>? Opening;
 
 	/// <summary>
 	/// Starts giving every text editor its context menu.
@@ -121,7 +127,10 @@ internal sealed class EditorContextMenus(DocumentSession documents) : IStudioEdi
 		if (_create is null)
 			return;
 
-		view.Editor.ContextMenu = _create(() => EntriesOf(view));
+		ContextMenu menu = _create(() => EntriesOf(view));
+
+		menu.Opened += (_, _) => Opening?.Invoke(this, new StudioEditorMenuEventArgs(menu));
+		view.Editor.ContextMenu = menu;
 		view.Editor.TextArea.PreviewMouseRightButtonDown += (_, e) => MoveCaretToMouse(view, e);
 	}
 

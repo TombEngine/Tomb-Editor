@@ -5,6 +5,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// Tells what happened to the open level since it was opened: the changes in the words of the undo list, what was undone and redone, and the saves between them.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 public interface ILevelHistory
 {

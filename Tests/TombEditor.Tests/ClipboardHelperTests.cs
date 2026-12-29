@@ -1,7 +1,10 @@
 using System.IO;
+using System.Windows;
 using Moq;
 using TestSupport;
 using TombEditor.Notifications;
+using TombLib;
+using TombLib.LevelData;
 using TombLib.Utils;
 
 namespace TombEditor.Tests;
@@ -21,6 +24,35 @@ public class ClipboardHelperTests
         Assert.AreEqual(copied, ClipboardHelper.TryCopyText(notifications.Object, "text", _ => copied));
         notifications.Verify(static service => service.Notify(It.IsAny<string>(), PopupType.Warning, false), Times.Exactly(warnings));
         notifications.VerifyNoOtherCalls();
+    }
+
+    // Another program has the clipboard open: the data is there, but the system does not give it. After a moment it does, or the program never lets go.
+    [TestMethod]
+    [DataRow(0, true, true)]
+    [DataRow(2, true, true)]
+    [DataRow(1000, true, false)]
+    [DataRow(1000, false, false)]
+    public void DataThatTheClipboardHolds_IsReadAgainForAMoment(int busyReads, bool isPresent, bool isRead)
+    {
+        Room room = Level.CreateSimpleLevel().Rooms[0];
+        byte[] bytes = ClipboardHelper.ToBytes(new SectorsClipboardData(room, new RectangleInt2(1, 1, 3, 2)));
+        string format = typeof(SectorsClipboardData).FullName!;
+        int reads = 0;
+        var clipboard = new Mock<IDataObject>();
+
+        clipboard.Setup(data => data.GetData(format)).Returns(() => ++reads > busyReads ? bytes : null!);
+        clipboard.Setup(data => data.GetDataPresent(format)).Returns(isPresent);
+
+        SectorsClipboardData? data = ClipboardHelper.Get<SectorsClipboardData>(() => clipboard.Object);
+
+        Assert.AreEqual(isRead, data is not null);
+
+        if (isRead)
+            Assert.AreEqual((3, 2), (data!.Width, data.Height));
+
+        // Nothing to paste is told at once.
+        if (!isPresent)
+            Assert.AreEqual(1, reads);
     }
 
     [TestMethod]

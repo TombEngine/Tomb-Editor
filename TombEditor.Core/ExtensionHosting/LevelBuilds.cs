@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,19 +8,29 @@ using TombEditor.Extensions;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.ExtensionHosting;
 
 /// <summary>
-/// Runs the work of the extensions before a build, and tells them when a level was built.
+/// Runs the work of the extensions before a build, tells them how it ended, and starts the builds that they ask for.
 /// </summary>
 /// <param name="notices">Calls the extensions.</param>
 /// <param name="runs">Marks the work before a build, which may not change the level, or <see langword="null"/> when nothing asks for it.</param>
-public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = null)
+/// <param name="getCommands">Gets what runs the commands of the program for extensions, or <see langword="null"/> when they start no builds.</param>
+/// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
+public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = null, Func<IProgramCommands>? getCommands = null, IUiDispatcher? dispatcher = null)
 {
+    private const string BuildCommand = "BuildLevel";
+
     private readonly List<(string Extension, Func<LevelBuildRun, Task> Step)> _steps = [];
 
-    private event Action<BuiltLevel>? Finished;
+    // The command that builds the level takes it when it begins, on the UI thread.
+    private LevelBuildRequest? _request;
+
+    private event Func<BuiltLevel, Task>? Finished;
+
+    private event Func<LevelBuildOutcome, Task>? Ended;
 
     /// <summary>
     /// Gets the builds as an extension knows them.
@@ -80,11 +91,73 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
     }
 
     /// <summary>
-    /// Tells the extensions that a level was built, and waits for them.
+    /// Tells the extensions that a level was built, and waits for them on a thread that can wait.
     /// </summary>
     /// <param name="level">The level that was built.</param>
-    public void AnnounceFinished(BuiltLevel level)
-        => notices.Raise(Finished, handler => handler(level));
+    /// <param name="cancellationToken">Ends the wait.</param>
+    public void AnnounceFinished(BuiltLevel level, CancellationToken cancellationToken = default)
+        => notices.RaiseAsync(Finished, _ => level).WaitAsync(cancellationToken).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Begins to follow a build, on the UI thread.
+    /// </summary>
+    /// <param name="fileName">The full path of the level file for the game.</param>
+    /// <param name="isPreview">Whether it is the fast build for a preview.</param>
+    /// <returns>The log to give to <see cref="End"/>.</returns>
+    public LevelBuildLog Begin(string fileName, bool isPreview)
+    {
+        var log = new LevelBuildLog(fileName, isPreview, _request);
+        _request = null;
+
+        return log;
+    }
+
+    /// <summary>
+    /// Tells the extensions how a build ended, on the UI thread, once its window is closed. They hear of it in a turn after the one that ends the command.
+    /// </summary>
+    /// <param name="log">The build.</param>
+    /// <param name="end">How it ended.</param>
+    /// <param name="reason">Why it failed, or <see langword="null"/>.</param>
+    public void End(LevelBuildLog log, BuildEnd end, string? reason = null)
+    {
+        LevelBuildOutcome outcome = log.Complete(end, reason);
+
+        if (dispatcher is null)
+            notices.Raise(Ended, outcome);
+        else
+            dispatcher.PostNotice(() => notices.Raise(Ended, outcome));
+    }
+
+    // It is the command of the user, so it asks the same and runs beside no other one.
+    private async Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress, CancellationToken cancellationToken)
+    {
+        IProgramCommands commands = getCommands?.Invoke() ?? throw new InvalidOperationException("The program builds no levels.");
+        var request = new LevelBuildRequest(progress, cancellationToken);
+
+        if (cancellationToken.IsCancellationRequested)
+            return new LevelBuildOutcome(BuildEnd.Cancelled);
+
+        Task<CommandOutcome> run = await dispatcher.RunOnUiThreadAsync(() => RunAsync(commands, request), CancellationToken.None).ConfigureAwait(false);
+        CommandOutcome outcome = await run.ConfigureAwait(false);
+
+        return request.Outcome ?? new LevelBuildOutcome(outcome.Kind is CommandOutcomeKind.Failed ? BuildEnd.Failed : BuildEnd.Refused) { Reason = outcome.Reason };
+    }
+
+    private async Task<CommandOutcome> RunAsync(IProgramCommands commands, LevelBuildRequest request)
+    {
+        _request = request;
+
+        try
+        {
+            return await commands.RunAsync(BuildCommand, cancellationToken: CancellationToken.None);
+        }
+        finally
+        {
+            // The program was busy, so the next build of the user must not be taken for this one.
+            if (_request == request)
+                _request = null;
+        }
+    }
 
     // The mark lasts as long as the step, which goes on when the user has ended the build and the level can be changed again.
     private async Task WorkAsync(Func<LevelBuildRun, Task> step, LevelBuildRun run)
@@ -96,11 +169,20 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
 
     private sealed class ExtensionBuilds(LevelBuilds builds, string extension) : ILevelBuilds
     {
-        public event Action<BuiltLevel> Finished
+        public event Func<BuiltLevel, Task> Finished
         {
             add => builds.Finished += value;
             remove => builds.Finished -= value;
         }
+
+        public event Func<LevelBuildOutcome, Task> Ended
+        {
+            add => builds.Ended += value;
+            remove => builds.Ended -= value;
+        }
+
+        public Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default)
+            => builds.BuildAsync(progress, cancellationToken);
 
         public void AddStep(Func<LevelBuildRun, Task> step)
         {

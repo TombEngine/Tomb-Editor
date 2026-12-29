@@ -6,6 +6,7 @@ using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.Undo;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -19,6 +20,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -68,6 +70,62 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AFileCommandOfWadTool_TellsAnExtensionHowItEnded()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using var host = new WadToolTestHost();
+            string file = Path.Combine(folder.Path, "saved.wad2");
+            string broken = Path.Combine(folder.Path, "broken.wad2");
+            var commands = host.Provider.GetRequiredService<IProgramCommands>();
+
+            host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+            File.WriteAllText(broken, "This is no wad.");
+            host.Wads.Destination = WadFixture.Create();
+
+            Assert.AreEqual(CommandOutcomeKind.Cancelled, Run(WadToolCommandIds.FileSaveAs).Kind);
+
+            host.Dialogs.SavePath = Path.Combine(folder.Path, "missing", "saved.wad2");
+            AssertHasReason(CommandOutcomeKind.Failed, Run(WadToolCommandIds.FileSaveAs));
+
+            host.Dialogs.SavePath = file;
+            Assert.AreEqual(CommandOutcomeKind.Done, Run(WadToolCommandIds.FileSaveAs).Kind);
+            Assert.IsTrue(File.Exists(file));
+
+            Assert.AreEqual(CommandOutcomeKind.Cancelled, Run(WadToolCommandIds.FileOpenDestination).Kind);
+            AssertHasReason(CommandOutcomeKind.Failed, Open(broken));
+            Assert.AreEqual(file, host.Wads.Destination.FileName);
+
+            int calls = host.Dialogs.Calls;
+
+            Assert.AreEqual(CommandOutcomeKind.Done, Open(file).Kind);
+            Assert.AreEqual(calls, host.Dialogs.Calls, "A command with its value asks nothing.");
+            CollectionAssert.AreEqual(
+                new[] { "file.openDestination path", "file.openSource path", "reference.load path" },
+                commands.GetAll().Where(static command => command.Values.Count > 0).Select(static command => command.Id + " " + command.Values.Single().Name).Order().ToArray());
+
+            CommandOutcome Open(string path)
+                => Run(WadToolCommandIds.FileOpenDestination, new Dictionary<string, object> { ["path"] = path });
+
+            CommandOutcome Run(string id, IReadOnlyDictionary<string, object>? values = null)
+            {
+                Task<CommandOutcome> run = commands.RunAsync(id, values);
+
+                while (!run.IsCompleted)
+                    Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+
+                return run.Result;
+            }
+
+            static void AssertHasReason(CommandOutcomeKind kind, CommandOutcome outcome)
+            {
+                Assert.AreEqual(kind, outcome.Kind, outcome.Reason);
+                Assert.IsFalse(string.IsNullOrEmpty(outcome.Reason));
+            }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void AnExtensionForBothEditors_HasItsCommandsInTheMenuAndUnderFreeKeys()
         => StaUiThread.Run(static () =>
         {
@@ -94,7 +152,7 @@ public class WadToolExtensionTests
             Assert.AreEqual(1, Count("Function"));
 
             int Count(string command)
-                => keys.Single(key => key.CommandId == "extension.test.Both." + command).DefaultBindings.Count;
+                => keys.Single(key => key.CommandId == "extension.test.both." + command.ToLowerInvariant()).DefaultBindings.Count;
         });
 
     [TestMethod]
@@ -215,12 +273,12 @@ public class WadToolExtensionTests
                 {
                     public Entry(WadTool.Extensions.IOpenWads wads, IExtensionMessages messages)
                     {
-                        wads.Opened += place => Show("Opened", place);
-                        wads.Saved += place => Show("Saved", place);
+                        wads.Opened += notice => ShowAsync("Opened", notice.Place);
+                        wads.Saved += notice => ShowAsync("Saved", notice.Place);
 
-                        void Show(string what, WadTool.Extensions.WadPlace place)
+                        async Task ShowAsync(string what, WadTool.Extensions.WadPlace place)
                         {
-                            WadTool.Extensions.OpenWad wad = wads.Get(place);
+                            WadTool.Extensions.OpenWad wad = await wads.ReadAsync(place);
                             messages.Show($"{what} {System.IO.Path.GetFileName(wad.FileName)} {wad.Objects.Count} {wad.HasUnsavedChanges}");
                         }
                     }
@@ -262,12 +320,10 @@ public class WadToolExtensionTests
                 public sealed class Entry(IWadEdits edits, IOpenWads wads) : IExtension
                 {
                     public void Register(IExtensionRegistration registration)
-                        => registration.Add(new ExtensionCommand("Clear", "Clear the wad", _ =>
+                        => registration.Add(new ExtensionCommand("Clear", "Clear the wad", async _ =>
                         {
-                            foreach (WadObject wadObject in wads.Get(WadPlace.Destination).Objects)
-                                edits.Run("Delete one", edit => edit.Delete(wadObject.Slot));
-
-                            return Task.CompletedTask;
+                            foreach (WadObject wadObject in (await wads.ReadAsync(WadPlace.Destination)).Objects)
+                                await edits.ApplyAsync(new WadEdit("Delete one", [new DeleteObject(wadObject.Slot)]));
                         }));
                 }
                 """;
@@ -284,6 +340,60 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void WorkFromTheBackgroundForAnOldStateOfTheWad_ChangesNothing()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                using WadTool.Extensions;
+
+                public sealed class Entry(IWadEdits edits, IOpenWads wads) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                        => registration.Add(new ExtensionCommand("Clear", "Clear the wad", run => Task.Run(async () =>
+                        {
+                            OpenWad wad = await wads.ReadAsync(WadPlace.Destination, run.CancellationToken);
+
+                            // The user does something meanwhile.
+                            while (wads.GetRevision(WadPlace.Destination) == wad.Revision)
+                                await Task.Delay(5, run.CancellationToken);
+
+                            WadEditOutcome late = await edits.ApplyAsync(new WadEdit("Clear", [new DeleteObject(wad.Objects[0].Slot)]) { ExpectedRevision = wad.Revision });
+
+                            wad = await wads.ReadAsync(WadPlace.Destination);
+
+                            WadEditOutcome again = await edits.ApplyAsync(new WadEdit("Clear", [new DeleteObject(wad.Objects[0].Slot)]) { ExpectedRevision = wad.Revision });
+
+                            run.Answer = late.Refusal + " " + again.Kind;
+                        })));
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder, folder.AddForBothEditors("Both", SuiteUserData.WadTool, Code, typeof(IOpenWads).Assembly.Location));
+
+            host.Wads.Destination = WadFixture.Create();
+            host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+
+            int objects = host.Wads.Destination.Moveables.Count;
+            Task<CommandOutcome> run = host.Provider.GetRequiredService<IProgramCommands>().RunAsync("extension.test.both.clear");
+            var watch = Stopwatch.StartNew();
+
+            // The work in the background needs this thread to read the wad.
+            while (watch.ElapsedMilliseconds < 200)
+                Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+
+            Assert.IsFalse(run.IsCompleted);
+            host.RemoveObjects(new WadStaticId(6));
+
+            while (!run.IsCompleted)
+                Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+
+            Assert.AreEqual("Changed Done", run.Result.Answer, run.Result.Reason);
+            Assert.AreEqual(objects - 1, host.Wads.Destination.Moveables.Count);
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void ACommandThatWorksWithAnotherExtension_LeavesStepsWithTheTitlesOfTheCommands()
         => StaUiThread.Run(static () =>
         {
@@ -291,19 +401,19 @@ public class WadToolExtensionTests
             string program = typeof(IOpenWads).Assembly.Location;
             string library = Path.Combine(folder.Path, "Sorter.Shared.dll");
 
-            ExtensionFolder.Compile(library, "public interface ISorter { void Sort(); }");
+            ExtensionFolder.Compile(library, "public interface ISorter { System.Threading.Tasks.Task SortAsync(); }");
 
             string sorter = folder.AddForBothEditors("Sorter", SuiteUserData.WadTool, """
                 using WadTool.Extensions;
 
                 public sealed class Entry(IWadEdits edits) : IExtension, ISorter
                 {
-                    public void Sort() => edits.Run("Sort", edit => edit.Move(new WadSlot(WadObjectKind.Static, 5), new WadSlot(WadObjectKind.Static, 40)));
+                    public Task SortAsync() => edits.ApplyAsync(new WadEdit("Sort", [new MoveObject(new WadSlot(WadObjectKind.Static, 5), new WadSlot(WadObjectKind.Static, 40))]));
 
                     public void Register(IExtensionRegistration registration)
                     {
                         registration.Share<ISorter>(this);
-                        registration.Add(new ExtensionCommand("Clean", "Clean the wad...", _ => { edits.Run("Clean", edit => edit.Delete(new WadSlot(WadObjectKind.Static, 6))); return Task.CompletedTask; }));
+                        registration.Add(new ExtensionCommand("Clean", "Clean the wad...", _ => edits.ApplyAsync(new WadEdit("Clean", [new DeleteObject(new WadSlot(WadObjectKind.Static, 6))]))));
                     }
                 }
                 """, program, library);
@@ -315,10 +425,10 @@ public class WadToolExtensionTests
                     public void Register(IExtensionRegistration registration)
                         => registration.Add(new ExtensionCommand("Prepare", "Prepare the wad", async _ =>
                         {
-                            edits.Run("Light", edit => edit.SetLighting(new WadSlot(WadObjectKind.Static, 5), WadLighting.Dynamic));
-                            sorter.Sort();
-                            await commands.RunAsync("extension.test.Sorter.Clean");
-                            edits.Run("Move", edit => edit.Move(new WadSlot(WadObjectKind.Static, 40), new WadSlot(WadObjectKind.Static, 41)));
+                            await edits.ApplyAsync(new WadEdit("Light", [new SetLighting(new WadSlot(WadObjectKind.Static, 5), WadLighting.Normals)]));
+                            await sorter.SortAsync();
+                            await commands.RunAsync("extension.test.sorter.clean");
+                            await edits.ApplyAsync(new WadEdit("Move", [new MoveObject(new WadSlot(WadObjectKind.Static, 40), new WadSlot(WadObjectKind.Static, 41))]));
                         }));
                 }
                 """, program, library);
@@ -333,7 +443,7 @@ public class WadToolExtensionTests
             host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
 
             string before = WadTextDump.Dump(host.Wads.Destination);
-            Task<CommandRunResult> run = host.Host.RunAsync(new CommandRunRequest("extension.test.User.Prepare"));
+            Task<CommandRunResult> run = host.Host.RunAsync(new CommandRunRequest("extension.test.user.prepare"));
 
             while (!run.IsCompleted)
                 Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
@@ -360,11 +470,7 @@ public class WadToolExtensionTests
                 public sealed class Entry(IWadEdits edits, IWadSelection selection) : IExtension
                 {
                     public void Register(IExtensionRegistration registration)
-                        => registration.Add(new ExtensionCommand("Remove", "Remove quietly", _ =>
-                        {
-                            edits.Run("Remove", edit => edit.Delete(selection.Get(WadPlace.Destination)[0]));
-                            return Task.CompletedTask;
-                        })
+                        => registration.Add(new ExtensionCommand("Remove", "Remove quietly", _ => edits.ApplyAsync(new WadEdit("Remove", [new DeleteObject(selection.Get(WadPlace.Destination)[0])])))
                         {
                             ContextMenus = [WadMenus.DestinationStatic, WadMenus.Source, new ContextMenuPlace("unknown")]
                         });
@@ -601,8 +707,8 @@ public class WadToolExtensionTests
                 {
                     public void Register(IExtensionRegistration registration)
                     {
-                        registration.Add(new ExtensionCommand("Keep", "Keep", _ => { edits.Run("Keep", static edit => edit.SetOwnData(ExtensionData.FromText(1, "By me"))); return Task.CompletedTask; }));
-                        registration.Add(new ExtensionCommand("Show", "Show", _ => { messages.Show(own.Read(WadTool.Extensions.WadPlace.Destination)?.ReadText() ?? "Nothing"); return Task.CompletedTask; }));
+                        registration.Add(new ExtensionCommand("Keep", "Keep", async _ => await edits.ApplyAsync(new WadTool.Extensions.WadEdit("Keep", [new WadTool.Extensions.SetOwnData(ExtensionData.FromText(1, "By me"))]))));
+                        registration.Add(new ExtensionCommand("Show", "Show", async _ => messages.Show((await own.ReadAsync(WadTool.Extensions.WadPlace.Destination))?.ReadText() ?? "Nothing")));
                     }
                 }
                 """, typeof(IOpenWads).Assembly.Location);
@@ -656,7 +762,7 @@ public class WadToolExtensionTests
             }
 
             static void Run(WadToolTestHost host, string command)
-                => Assert.AreEqual(CommandRunOutcome.Completed, host.Host.RunAsync(new CommandRunRequest("extension.test.Credits." + command)).GetAwaiter().GetResult().Outcome);
+                => Assert.AreEqual(CommandRunOutcome.Completed, host.Host.RunAsync(new CommandRunRequest("extension.test.credits." + command.ToLowerInvariant())).GetAwaiter().GetResult().Outcome);
         });
 
     private static WadToolTestHost Create(ExtensionFolder folder, params string[] turnedOn)
