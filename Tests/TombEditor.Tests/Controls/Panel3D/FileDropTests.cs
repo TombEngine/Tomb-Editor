@@ -85,6 +85,22 @@ public sealed class FileDropTests
         Assert.AreEqual(TransferEffects.None, Drop(view, [@"C:\a.csv"], 2, 2), "A refused call takes none of its kinds.");
     });
 
+    [TestMethod]
+    [Timeout(Patience)]
+    public void AKindThatOnlyEndsLikeOneOfTheEditor_CanBeTaken() => WithDrops((view, drops) =>
+    {
+        var taken = new List<string>();
+
+        drops.Add([".xlsx", ".tmx", ".flac"], drop =>
+        {
+            taken.AddRange(drop.Files);
+            return Task.CompletedTask;
+        });
+
+        Assert.AreNotEqual(TransferEffects.None, Drop(view, [@"C:\rooms.xlsx"], 2, 2));
+        CollectionAssert.AreEqual(new[] { @"C:\rooms.xlsx" }, taken);
+    });
+
     private static void WithDrops(Action<TestView, ILevelDrops> test)
         => WithTools([], view => test(view, view.Rig.Provider.GetForExtension<ILevelDrops>()));
 
