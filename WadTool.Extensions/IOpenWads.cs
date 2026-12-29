@@ -87,6 +87,26 @@ public interface IOpenWads
     /// <returns>The sprites, or <see langword="null"/> when no wad is open there, or it has no sprite sequence in the slot.</returns>
     /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
     Task<IReadOnlyList<SpriteImage>?> ReadSpritesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the bones of a moveable. <see cref="SetMoveable"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The bones in their order, or <see langword="null"/> when no wad is open there, or it has no moveable in the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<SkeletonBone>?> ReadSkeletonAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads all animations of a moveable with their key frames. WadTool stays usable meanwhile. <see cref="SetAnimations"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The animations in their order, or <see langword="null"/> when no wad is open there, or it has no moveable in the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<MoveableAnimation>?> ReadAnimationsAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

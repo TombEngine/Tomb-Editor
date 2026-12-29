@@ -37,6 +37,94 @@ internal sealed partial class WadEditPlan
         Place(edited);
     }
 
+    private void Change(int index, SetMoveable change)
+    {
+        WadMoveableId target = PrepareTarget<SetMoveable, WadMoveableId>(index, change.Slot, change.Bones is null ? "NoBones" : null);
+        WadMoveable edited = _next.Moveables.GetValueOrDefault(target) is { } old ? WadObjectEdits.CopyMoveable(old) : new WadMoveable(target);
+
+        if (change.Skin is not null && !_rules.HasSkinnedMeshes)
+            throw Refuse(index, "NotInEngine", nameof(change.Skin));
+
+        if (change.Bones is { } bones)
+            Fit(index, () => SetBones(index, edited, bones));
+
+        if (change.RemoveSkin)
+            edited.Skin = null;
+
+        if (change.Skin is { } skin)
+            edited.Skin = GetMesh(index, skin);
+
+        Place(edited);
+    }
+
+    private void SetBones(int index, WadMoveable edited, IReadOnlyList<SkeletonBone> bones)
+    {
+        SkeletonChanges.Check(bones, edited.Bones.Count);
+
+        string? oldProblem = WadSkeletonCheck.FindProblem(edited.Bones.ConvertAll(static bone => bone.OpCode));
+
+        SkeletonChanges.Apply(edited, bones);
+
+        if (WadSkeletonCheck.FindProblem(edited.Bones.ConvertAll(static bone => bone.OpCode)) is { } problem && problem != oldProblem)
+            _warnings.Add(_text.Format("~WadToolCommands.ExtensionEditUnbalanced", edited.Id.ToString(_wad.GameVersion), problem));
+
+        List<WadMesh> oldMeshes = edited.Meshes;
+
+        for (int i = 0; i < bones.Count; i++)
+        {
+            if (bones[i].Mesh is not { } mesh)
+                continue;
+
+            edited.Bones[i].Mesh = GetMesh(index, mesh);
+
+            // A new bone has no mesh to compare with.
+            if (bones[i].Origin is null)
+                oldMeshes[i] = edited.Bones[i].Mesh;
+            else
+                _oldMeshes[edited.Id] = oldMeshes;
+        }
+    }
+
+    private void Change(int index, SetAnimations change)
+    {
+        // The slot is empty before an edit that makes the moveable.
+        WadMoveableId target = WadSlots.GetId(change.Slot) is WadMoveableId id && _done.Contains((typeof(SetMoveable), id)) && !_wad.Moveables.ContainsKey(id)
+            ? _done.Add((typeof(SetAnimations), id)) ? id : throw Refuse(index, "NamedTwice", id)
+            : PrepareTarget<SetAnimations, WadMoveableId>(index, change.Slot, "NoObject");
+
+        WadMoveable edited = WadObjectEdits.CopyMoveable(_next.Moveables[target]);
+        var writer = new AnimationWriter(edited.Bones.Count, _wad.GameVersion);
+
+        CheckNumbers(index, change, edited.Animations.Count);
+
+        Fit(index, () =>
+        {
+            foreach ((int number, MoveableAnimation animation) in change.Changed)
+                edited.Animations[number] = writer.Create(animation, edited.Animations[number]);
+
+            edited.Animations.AddRange(change.Added.Select(animation => writer.Create(animation, null)));
+        });
+
+        if (change.Deleted.Count > 0)
+            WadAnimationEdits.Delete(edited.Animations, change.Deleted);
+
+        Place(edited);
+    }
+
+    private void CheckNumbers(int index, SetAnimations change, int count)
+    {
+        var numbers = new HashSet<int>();
+
+        foreach (int number in change.Changed.Keys.Concat(change.Deleted))
+        {
+            if (number < 0 || number >= count)
+                throw Refuse(index, "NoAnimation", number.ToString());
+
+            if (!numbers.Add(number))
+                throw Refuse(index, "AnimationTwice", number.ToString());
+        }
+    }
+
     // Gives the slot after the edit of an object that gets values or that is new, which it can be only when it has all that it needs.
     private TId PrepareTarget<TChange, TId>(int index, WadSlot slot, string? missing = null)
         where TChange : WadChange

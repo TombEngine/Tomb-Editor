@@ -38,6 +38,14 @@ internal static class WadValues
     public static Vector3 RequireFinite(Vector3 value, string name)
         => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z) ? value : throw new UnfitValueException(name, value);
 
+    /// <summary>Requires a vector of numbers.</summary>
+    /// <param name="value">The vector.</param>
+    /// <param name="name">The name of the value.</param>
+    /// <returns>The vector.</returns>
+    /// <exception cref="UnfitValueException">One of them is infinite or none at all.</exception>
+    public static Vector2 RequireFinite(Vector2 value, string name)
+        => float.IsFinite(value.X) && float.IsFinite(value.Y) ? value : throw new UnfitValueException(name, value);
+
     /// <summary>Makes a box with the same corners.</summary>
     /// <param name="box">The box.</param>
     /// <param name="name">The name of the value.</param>

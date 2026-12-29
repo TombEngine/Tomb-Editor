@@ -1,5 +1,32 @@
 WadTool.Extensions 1.0.0
 
+public abstract record WadTool.Extensions.AnimationCommand
+
+public sealed record WadTool.Extensions.AnimationStateChange
+    public AnimationStateChange(int State, int FirstFrame, int LastFrame, int NextAnimation, int NextFrame)
+    public int BlendFrames { get; init; }
+    public BlendCurve Blending { get; init; }
+    public int FirstFrame { get; init; }
+    public int LastFrame { get; init; }
+    public int NextAnimation { get; init; }
+    public int NextFrame { get; init; }
+    public int? NextLastFrame { get; init; }
+    public int State { get; init; }
+
+public sealed record WadTool.Extensions.BlendCurve
+    public BlendCurve(Vector2 StartHandle, Vector2 EndHandle)
+    public Vector2 End { get; init; }
+    public Vector2 EndHandle { get; init; }
+    public static BlendCurve Linear { get; }
+    public Vector2 Start { get; init; }
+    public Vector2 StartHandle { get; init; }
+
+public enum WadTool.Extensions.BoneLink : int
+    Previous = 0
+    Pop = 1
+    Push = 2
+    Read = 3
+
 public sealed record WadTool.Extensions.CopyObjects : WadChange
     public CopyObjects(WadPlace From, IReadOnlyList<WadCopy> Copies)
     public IReadOnlyList<WadCopy> Copies { get; init; }
@@ -11,10 +38,24 @@ public sealed record WadTool.Extensions.DeleteObject : WadChange
     public DeleteObject(WadSlot Slot)
     public WadSlot Slot { get; init; }
 
+public sealed record WadTool.Extensions.EffectCommand : AnimationCommand
+    public EffectCommand(int Frame, int Effect)
+    public int Effect { get; init; }
+    public EffectFoot Foot { get; init; }
+    public int Frame { get; init; }
+
+public enum WadTool.Extensions.EffectFoot : int
+    Any = 0
+    Left = 1
+    Right = 2
+
 public sealed record WadTool.Extensions.ExportedModel
     public ExportedModel(int AnimationCount)
     public int AnimationCount { get; init; }
     public string? Note { get; init; }
+
+public sealed record WadTool.Extensions.FreeHandsCommand : AnimationCommand
+    public FreeHandsCommand()
 
 public interface WadTool.Extensions.IOpenWads
     event Func<WadNotice, Task> Changed
@@ -23,8 +64,10 @@ public interface WadTool.Extensions.IOpenWads
     long GetRevision(WadPlace place)
     bool IsOpen(WadPlace place)
     event Func<WadNotice, Task> Opened
+    Task<IReadOnlyList<MoveableAnimation>?> ReadAnimationsAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
     Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<SkeletonBone>?> ReadSkeletonAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<SpriteImage>?> ReadSpritesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<StaticValues?> ReadStaticAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     event Func<WadNotice, Task> Saved
@@ -68,6 +111,18 @@ public interface WadTool.Extensions.IWadSelection
     IReadOnlyList<WadSlot> Get(WadPlace place)
     void Select(WadPlace place, IReadOnlyList<WadSlot> slots)
 
+public sealed record WadTool.Extensions.JumpCommand : AnimationCommand
+    public JumpCommand(int Horizontal, int Vertical)
+    public int Horizontal { get; init; }
+    public int Vertical { get; init; }
+
+public sealed record WadTool.Extensions.JumpToFrameCommand : AnimationCommand
+    public JumpToFrameCommand(int Frame)
+    public int Frame { get; init; }
+
+public sealed record WadTool.Extensions.KillCommand : AnimationCommand
+    public KillCommand()
+
 public sealed record WadTool.Extensions.MeshPlacement
     public MeshPlacement()
     public Vector3 Position { get; init; }
@@ -78,10 +133,41 @@ public sealed record WadTool.Extensions.ModelFileOptions
     public ModelFileOptions()
     public string? Preset { get; init; }
 
+public sealed record WadTool.Extensions.MoveCommand : AnimationCommand
+    public MoveCommand(int X, int Y, int Z)
+    public int X { get; init; }
+    public int Y { get; init; }
+    public int Z { get; init; }
+
 public sealed record WadTool.Extensions.MoveObject : WadChange
     public MoveObject(WadSlot From, WadSlot To)
     public WadSlot From { get; init; }
     public WadSlot To { get; init; }
+
+public sealed record WadTool.Extensions.MoveableAnimation
+    public MoveableAnimation(string Name, IReadOnlyList<MoveableFrame> Frames)
+    public int BlendFrames { get; init; }
+    public BlendCurve Blending { get; init; }
+    public IReadOnlyList<AnimationCommand> Commands { get; init; }
+    public int? EndFrame { get; init; }
+    public float EndSideSpeed { get; init; }
+    public float EndSpeed { get; init; }
+    public int FrameRate { get; init; }
+    public IReadOnlyList<MoveableFrame> Frames { get; init; }
+    public string Name { get; init; }
+    public int NextAnimation { get; init; }
+    public int NextFrame { get; init; }
+    public RootMotion RootMotion { get; init; }
+    public float StartSideSpeed { get; init; }
+    public float StartSpeed { get; init; }
+    public int State { get; init; }
+    public IReadOnlyList<AnimationStateChange> StateChanges { get; init; }
+
+public sealed record WadTool.Extensions.MoveableFrame
+    public MoveableFrame(Vector3 Position, IReadOnlyList<Vector3> Rotations)
+    public WadBox CollisionBox { get; init; }
+    public Vector3 Position { get; init; }
+    public IReadOnlyList<Vector3> Rotations { get; init; }
 
 public sealed record WadTool.Extensions.OpenWad
     public OpenWad()
@@ -114,9 +200,32 @@ public sealed record WadTool.Extensions.ReferenceSound
     public int Number { get; init; }
     public int SampleCount { get; init; }
 
+[Flags] public enum WadTool.Extensions.RootMotion : int
+    None = 0
+    MoveX = 1
+    MoveY = 2
+    MoveZ = 4
+    TurnX = 8
+    TurnY = 16
+    TurnZ = 32
+
+public sealed record WadTool.Extensions.SetAnimations : WadChange
+    public SetAnimations(WadSlot Slot)
+    public IReadOnlyList<MoveableAnimation> Added { get; init; }
+    public IReadOnlyDictionary<int, MoveableAnimation> Changed { get; init; }
+    public IReadOnlyList<int> Deleted { get; init; }
+    public WadSlot Slot { get; init; }
+
 public sealed record WadTool.Extensions.SetLighting : WadChange
     public SetLighting(WadSlot Slot, WadLighting Lighting)
     public WadLighting Lighting { get; init; }
+    public WadSlot Slot { get; init; }
+
+public sealed record WadTool.Extensions.SetMoveable : WadChange
+    public SetMoveable(WadSlot Slot)
+    public IReadOnlyList<SkeletonBone>? Bones { get; init; }
+    public bool RemoveSkin { get; init; }
+    public IWadMesh? Skin { get; init; }
     public WadSlot Slot { get; init; }
 
 public sealed record WadTool.Extensions.SetOwnData : WadChange
@@ -142,6 +251,27 @@ public sealed record WadTool.Extensions.SetStatic : WadChange
     public bool? Shatters { get; init; }
     public WadSlot Slot { get; init; }
     public WadBox? VisibilityBox { get; init; }
+
+public sealed record WadTool.Extensions.SkeletonBone
+    public SkeletonBone(string Name, Vector3 Offset)
+    public BoneLink Link { get; init; }
+    public IWadMesh? Mesh { get; init; }
+    public string Name { get; init; }
+    public Vector3 Offset { get; init; }
+    public int? Origin { get; init; }
+
+public sealed record WadTool.Extensions.SoundCommand : AnimationCommand
+    public SoundCommand(int Frame, int Sound)
+    public int Frame { get; init; }
+    public int Sound { get; init; }
+    public SoundSurroundings Surroundings { get; init; }
+
+public enum WadTool.Extensions.SoundSurroundings : int
+    Any = 0
+    Land = 1
+    Water = 2
+    Quicksand = 3
+    Underwater = 4
 
 public readonly struct WadTool.Extensions.SpriteEdges : IEquatable<SpriteEdges>
     public SpriteEdges()
@@ -173,6 +303,13 @@ public sealed record WadTool.Extensions.StaticValues
     public bool Shatters { get; init; }
     public WadBox VisibilityBox { get; init; }
 
+public sealed record WadTool.Extensions.UnknownCommand : AnimationCommand
+    public UnknownCommand(int Type, int First, int Second, int Third)
+    public int First { get; init; }
+    public int Second { get; init; }
+    public int Third { get; init; }
+    public int Type { get; init; }
+
 public readonly struct WadTool.Extensions.WadBox : IEquatable<WadBox>
     public WadBox()
     public WadBox(Vector3 Lowest, Vector3 Highest)
@@ -196,6 +333,7 @@ public sealed record WadTool.Extensions.WadEdit
 public sealed record WadTool.Extensions.WadEditOutcome : EditOutcome
     public WadEditOutcome(OutcomeKind Kind, long Revision)
     public IReadOnlyList<WadSlot> Copied { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; }
 
 public sealed record WadTool.Extensions.WadFileOutcome : Outcome
     public WadFileOutcome(OutcomeKind Kind)

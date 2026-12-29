@@ -138,6 +138,16 @@ public sealed class OpenWads : IOpenWads, IDisposable
             ? await Task.Run(() => WadObjectReader.Read(sprites), cancellationToken).ConfigureAwait(false)
             : null;
 
+    /// <inheritdoc />
+    public Task<IReadOnlyList<SkeletonBone>?> ReadSkeletonAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+        => ReadObjectAsync(place, slot, static wadObject => wadObject is WadMoveable moveable ? WadObjectReader.Read(moveable.Bones) : null, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MoveableAnimation>?> ReadAnimationsAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+        => await ReadObjectAsync(place, slot, static wadObject => (wadObject as WadMoveable)?.Animations.ConvertAll(static animation => animation.Clone()), cancellationToken).ConfigureAwait(false) is { } animations
+            ? await Task.Run(() => animations.ConvertAll(WadObjectReader.Read), cancellationToken).ConfigureAwait(false)
+            : null;
+
     /// <summary>
     /// Stops listening.
     /// </summary>

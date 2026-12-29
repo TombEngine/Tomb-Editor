@@ -5,6 +5,7 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using WadTool.Documents;
@@ -74,6 +75,34 @@ public sealed class OpenWadsTests
         Assert.AreEqual((TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0), 2, 3), (model.Name, model.Parts.Count, model.Parts.Sum(static part => part.Mesh.Faces.Count)));
         Assert.IsNull(await wads.ReadModelAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Moveable, 1)));
         Assert.IsNull(await wads.ReadModelAsync(WadPlace.Source, new WadSlot(WadObjectKind.Moveable, 0)));
+    }
+
+    [TestMethod]
+    public async Task TheValuesOfAnObjectAreCopies()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        using OpenWads wads = Create(services, dispatcher: null);
+        Wad2 wad = CreateWad();
+        services.GetRequiredService<IWadWorkspace>().Open(WadArea.Destination, wad);
+
+        var moveable = new WadSlot(WadObjectKind.Moveable, 0);
+        Task<IReadOnlyList<SkeletonBone>?> bones = wads.ReadSkeletonAsync(WadPlace.Destination, moveable);
+        Task<IReadOnlyList<MoveableAnimation>?> animations = wads.ReadAnimationsAsync(WadPlace.Destination, moveable);
+        Task<StaticValues?> values = wads.ReadStaticAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Static, 5));
+        Task<IReadOnlyList<SpriteImage>?> sprites = wads.ReadSpritesAsync(WadPlace.Destination, new WadSlot(WadObjectKind.SpriteSequence, 463));
+
+        wad.Moveables.Values[0].Bones.Clear();
+        wad.Moveables.Values[0].Animations.Clear();
+        wad.Statics.Clear();
+        wad.SpriteSequences.Clear();
+
+        CollectionAssert.AreEqual(new int?[] { 0, 1 }, (await bones)!.Select(static bone => bone.Origin).ToArray());
+        Assert.AreEqual(1, (await animations)!.Count);
+        Assert.IsNotNull(await values);
+        Assert.AreEqual(1, (await sprites)!.Count);
+        Assert.AreEqual(0, (await wads.ReadSkeletonAsync(WadPlace.Destination, moveable))!.Count);
+        Assert.IsNull(await wads.ReadStaticAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Static, 5)));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => wads.ReadAnimationsAsync(new WadPlace("shelf"), moveable));
     }
 
     [TestMethod]
@@ -152,7 +181,7 @@ public sealed class OpenWadsTests
         moveable.Bones.Add(new WadBone { Name = "Hips", Mesh = mesh });
         moveable.Bones.Add(new WadBone { Name = "Leg", Mesh = new WadMesh() });
         moveable.Animations.Add(new WadAnimation());
-        sequence.Sprites.Add(new WadSprite());
+        sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.CreateNew(2, 2)) });
 
         wad.Moveables.Add(moveable.Id, moveable);
         wad.Statics.Add(new WadStaticId(5), new WadStatic(new WadStaticId(5)));

@@ -58,7 +58,7 @@ internal sealed class WadEdits(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
 
-        return CallAsync((_, _) => Try(edit, plan => new WadEditOutcome(plan.IsChange() ? OutcomeKind.Done : OutcomeKind.Unchanged, GetRevision()) { Copied = plan.Copied }), edit.ExpectedRevision, cancellationToken);
+        return CallAsync((_, _) => Try(edit, plan => new WadEditOutcome(plan.IsChange() ? OutcomeKind.Done : OutcomeKind.Unchanged, GetRevision()) { Copied = plan.Copied, Warnings = plan.Warnings }), edit.ExpectedRevision, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -122,7 +122,7 @@ internal sealed class WadEdits(
             string title = run is { IsGroup: false } ? run.Title : extension.Name + ": " + (run?.Title ?? edit.Title);
             bool isChanged = notices.ChangeAs(extension.Id, () => WadHistory.Of(destination).RunWhole(title, plan.Apply, () => Announce(plan), plan.Lit, WadMeshParts.Lighting, run, run?.ExtensionId ?? extension.Id));
 
-            return new WadEditOutcome(isChanged ? OutcomeKind.Done : OutcomeKind.Unchanged, GetRevision()) { Copied = plan.Copied };
+            return new WadEditOutcome(isChanged ? OutcomeKind.Done : OutcomeKind.Unchanged, GetRevision()) { Copied = plan.Copied, Warnings = plan.Warnings };
         });
 
         void Announce(WadEditPlan plan)

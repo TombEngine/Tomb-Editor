@@ -110,6 +110,66 @@ public sealed record SetStatic(WadSlot Slot) : WadChange
 public sealed record SetSprites(WadSlot Slot, IReadOnlyList<SpriteImage> Sprites) : WadChange;
 
 /// <summary>
+/// Gives a moveable another skeleton, other meshes or another skin, or makes a new one in an empty slot. What is not set stays as it is.
+/// </summary>
+/// <param name="Slot">The slot of the moveable.</param>
+/// <example>
+/// Replaces the mesh of the second bone:
+/// <code>
+/// IReadOnlyList&lt;SkeletonBone&gt;? bones = await wads.ReadSkeletonAsync(WadPlace.Destination, slot);
+///
+/// await edits.ApplyAsync(new WadEdit("Replace the head", [new SetMoveable(slot)
+/// {
+///     Bones = [.. bones!.Select((bone, i) =&gt; i == 1 ? bone with { Mesh = mesh } : bone)]
+/// }]));
+/// </code>
+/// </example>
+public sealed record SetMoveable(WadSlot Slot) : WadChange
+{
+    /// <summary>
+    /// Gets all bones after the edit in their order, or <see langword="null"/> to leave them. A bone that is not in the list any more is deleted, with its turns in all key frames, and the corners of a skin that
+    /// it moved go to its parent. <see cref="WadEditOutcome.Warnings"/> tells when the links do not make one tree. A new moveable needs at least one bone.
+    /// </summary>
+    public IReadOnlyList<SkeletonBone>? Bones { get; init; }
+
+    /// <summary>Gets the new mesh that covers all bones, which only the wads of TombEngine have. The weights of its corners say which bones move them, by their places after the edit.</summary>
+    public IWadMesh? Skin { get; init; }
+
+    /// <summary>Gets whether that mesh is taken away.</summary>
+    public bool RemoveSkin { get; init; }
+}
+
+/// <summary>
+/// Changes, adds and deletes animations of a moveable, also of one that the same edit makes. The key frames need a turn for each bone that the moveable has after the edit.
+/// </summary>
+/// <param name="Slot">The slot of the moveable.</param>
+/// <example>
+/// Makes all animations end with their last key frame:
+/// <code>
+/// IReadOnlyList&lt;MoveableAnimation&gt;? animations = await wads.ReadAnimationsAsync(WadPlace.Destination, slot);
+///
+/// await edits.ApplyAsync(new WadEdit("Correct the ends", [new SetAnimations(slot)
+/// {
+///     Changed = animations!.Select((animation, i) =&gt; (Number: i, Animation: animation with { EndFrame = null })).ToDictionary(item =&gt; item.Number, item =&gt; item.Animation)
+/// }]));
+/// </code>
+/// </example>
+public sealed record SetAnimations(WadSlot Slot) : WadChange
+{
+    /// <summary>Gets the animations that take the place of others, by the numbers of those.</summary>
+    public IReadOnlyDictionary<int, MoveableAnimation> Changed { get; init; } = new Dictionary<int, MoveableAnimation>();
+
+    /// <summary>Gets the animations that come to the end of the list. The first one gets the number that the list had animations before the edit, unless some are deleted.</summary>
+    public IReadOnlyList<MoveableAnimation> Added { get; init; } = [];
+
+    /// <summary>
+    /// Gets the numbers of the animations to delete. Everything in this change names the animations by the numbers before that. The later ones move up, and the links to them follow, as when the user deletes
+    /// some; a link to one that is gone keeps its number.
+    /// </summary>
+    public IReadOnlyList<int> Deleted { get; init; } = [];
+}
+
+/// <summary>
 /// Changes what the extension keeps in the file of the wad, which <see cref="IOwnWadData"/> reads. An edit can do it once.
 /// </summary>
 /// <param name="Data">The data, which replaces what was there, or <see langword="null"/> to keep nothing any more.</param>

@@ -38,6 +38,9 @@ internal sealed partial class WadEditPlan
     private readonly Dictionary<IWadObjectId, WadMeshLightingType> _lighting = [];
     private readonly List<WadSlot> _copied = [];
 
+    // The meshes that the bones of a moveable had before some of them got others, in the order of the bones after the edit.
+    private readonly Dictionary<WadMoveableId, IReadOnlyList<WadMesh>> _oldMeshes = [];
+    private readonly List<string> _warnings = [];
     private bool _ownDataIsSet;
 
     /// <summary>
@@ -65,13 +68,25 @@ internal sealed partial class WadEditPlan
         ForEach<MoveObject>(changes, Move);
         ForEach<SetStatic>(changes, Change);
         ForEach<SetSprites>(changes, Change);
+        ForEach<SetMoveable>(changes, Change);
+        ForEach<SetAnimations>(changes, Change);
         ForEach<SetLighting>(changes, Light);
         ForEach<CopyObjects>(changes, Copy);
         ForEach<SetOwnData>(changes, (index, change) => Set(index, change, extension));
+
+        // The boxes are compared with the animations as they are after the edit.
+        foreach ((WadMoveableId id, IReadOnlyList<WadMesh> meshes) in _oldMeshes)
+        {
+            if (AnimationBoxFit.Describe(_next, _next.Moveables[id], meshes) is { } warning)
+                _warnings.Add(warning);
+        }
     }
 
     /// <summary>Gets the slots of the copies.</summary>
     public IReadOnlyList<WadSlot> Copied => _copied;
+
+    /// <summary>Gets what the editors would tell the user after the same work.</summary>
+    public IReadOnlyList<string> Warnings => _warnings;
 
     /// <summary>Gets the meshes that <see cref="Apply"/> changes in place.</summary>
     public IReadOnlyList<WadMesh> Lit => WadObjectOperations.GatherObjectMeshes(_next, _lighting.Keys, out _);
