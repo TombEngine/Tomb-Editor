@@ -61,7 +61,7 @@ internal sealed class LevelClipboard(
     /// <summary>Tells the user that <see cref="MakeObject"/> made no object.</summary>
     /// <param name="notifications">Shows the message.</param>
     public static void TellNoObject(INotificationService notifications)
-        => notifications.NotifyOrClear("The copied object is not supported in current game version.", PopupType.Info);
+        => notifications.Refuse("The copied object is not supported in current game version.", PopupType.Info);
 
     /// <summary>Adds the rooms of a copy to the level, as one undo step.</summary>
     /// <param name="data">The copy.</param>

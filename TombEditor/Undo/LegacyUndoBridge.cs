@@ -153,6 +153,15 @@ public sealed class LegacyUndoBridge
         => ExecuteAsync(redo: false, cancellationToken);
 
     /// <summary>
+    /// Undoes the newest step for the extension that made it, and no other step. A refusal is only answered, because the user has not asked for the undo.
+    /// </summary>
+    /// <param name="author">The id of the extension.</param>
+    /// <param name="cancellationToken">The token of the run.</param>
+    /// <returns>What the history did.</returns>
+    internal ValueTask<UndoResult> UndoOwnAsync(string author, CancellationToken cancellationToken = default)
+        => ExecuteAsync(redo: false, cancellationToken, author);
+
+    /// <summary>
     /// Does the newest undone step again, as <see cref="UndoAsync"/> undoes.
     /// </summary>
     /// <param name="cancellationToken">The token of the run.</param>
@@ -191,8 +200,9 @@ public sealed class LegacyUndoBridge
     /// What the change is a part of, such as one run of a command that goes on while the user works, or <see langword="null"/>. The change joins the newest step when that has the same owner and
     /// nothing else came after it: no other step, no undo or redo, and no save. The changes of a <see cref="HeldUndoStep"/> stay in that step, which has to be open.
     /// </param>
+    /// <param name="author">The id of the extension that makes the change, or <see langword="null"/> for the user. Changes of two authors do not become one step, except in an open run or a held step, which then has no author.</param>
     /// <returns><see langword="true"/> when the change pushed a step.</returns>
-    internal bool RunWhole(string title, Action change, object? owner = null)
+    internal bool RunWhole(string title, Action change, object? owner = null, string? author = null)
     {
         LegacyRun? outer = _run;
         var held = owner as HeldUndoStep;
@@ -217,11 +227,11 @@ public sealed class LegacyUndoBridge
         _run = outer;
 
         if (held is not null)
-            Hold(held, run.Steps);
+            Hold(held, run.Steps, author);
         else if (outer?.ThreadId == run.ThreadId)
             outer.Steps.AddRange(run.Steps);
-        else if (owner is null || !TryJoinNewest(run.Steps, owner))
-            RecordRun(run, owner);
+        else if (owner is null || !TryJoinNewest(run.Steps, owner, author))
+            RecordRun(run, owner, author);
 
         return run.Steps.Count > 0;
     }
@@ -234,7 +244,7 @@ public sealed class LegacyUndoBridge
     internal void Release(HeldUndoStep step)
     {
         if (End(step) is { Count: > 0 } steps)
-            Record(new LegacyStepEntry(this, CreateName(step.Title), steps));
+            Record(new LegacyStepEntry(this, CreateName(step.Title), steps, author: step.Author));
     }
 
     /// <summary>
@@ -273,6 +283,16 @@ public sealed class LegacyUndoBridge
         string? reason = _owner.CurrentBlockReason;
 
         return reason is null ? null : string.IsNullOrWhiteSpace(reason) ? Texts.Get("Blocked") : reason;
+    }
+
+    /// <summary>Tells why nothing can be undone while a step is made or played.</summary>
+    /// <returns>The reason for the user, or <see langword="null"/>.</returns>
+    internal string? GetOpenReason()
+    {
+        if (_run is not null || _playing > 0)
+            return Texts.Get("RunOpen");
+
+        return _held is { } held ? Texts.Format("StepHeld", CreateName(held.Title)) : null;
     }
 
     /// <summary>
@@ -469,7 +489,7 @@ public sealed class LegacyUndoBridge
         }
     }
 
-    private void Hold(HeldUndoStep held, List<List<UndoRedoInstance>> steps)
+    private void Hold(HeldUndoStep held, List<List<UndoRedoInstance>> steps, string? author)
     {
         if (steps.Count == 0)
             return;
@@ -477,7 +497,7 @@ public sealed class LegacyUndoBridge
         if (_held is { } other && other != held)
             Release(other);
 
-        held.Add(steps);
+        held.Add(steps, author);
         _held = held;
     }
 
@@ -492,9 +512,9 @@ public sealed class LegacyUndoBridge
     }
 
     // The history refuses when something waits to be redone. It does not know the saves of the editor: a change that joined a saved step would be missing in the notes since the save.
-    private bool TryJoinNewest(List<List<UndoRedoInstance>> steps, object owner)
+    private bool TryJoinNewest(List<List<UndoRedoInstance>> steps, object owner, string? author)
     {
-        if (steps.Count == 0 || _undoEntries is not [.., var newest] || newest.Owner != owner || _log.EndsWithSave)
+        if (steps.Count == 0 || _undoEntries is not [.., var newest] || newest.Owner != owner || newest.Author != author || _log.EndsWithSave)
             return false;
 
         BeginQuiet();
@@ -515,12 +535,12 @@ public sealed class LegacyUndoBridge
         }
     }
 
-    private void RecordRun(LegacyRun run, object? owner = null)
+    private void RecordRun(LegacyRun run, object? owner = null, string? author = null)
     {
         if (run.Steps.Count == 0)
             return;
 
-        Record(new LegacyStepEntry(this, CreateName(run.Title), run.Steps, owner));
+        Record(new LegacyStepEntry(this, CreateName(run.Title), run.Steps, owner, author));
     }
 
     // The dots of a title announce a window, which is nothing for a list of steps.
@@ -565,22 +585,22 @@ public sealed class LegacyUndoBridge
         _owner.ShowWarning(Texts.Format("HistoryEnded", failure.Message));
     }
 
-    private async ValueTask<UndoResult> ExecuteAsync(bool redo, CancellationToken cancellationToken)
+    private async ValueTask<UndoResult> ExecuteAsync(bool redo, CancellationToken cancellationToken, string? author = null)
     {
         if (GetBlockReason() is { } reason)
         {
-            _owner.ShowWarning(reason);
+            if (author is null)
+                _owner.ShowWarning(reason);
 
             return new UndoResult(UndoOutcome.Refused, null, reason);
         }
 
         // The run holds steps that the history does not know yet; an undo now would take a step from underneath them (and the record of the run would end the redo list). A play that is
         // running must not be entered again either: an undo action that pumps messages could deliver a second undo, which would wait for the first one to finish on the thread that holds it.
-        if (_run is not null || _held is not null || _playing > 0)
+        if (GetOpenReason() is { } openReason)
         {
-            string openReason = _run is null && _playing == 0 && _held is { } held ? Texts.Format("StepHeld", CreateName(held.Title)) : Texts.Get("RunOpen");
-
-            _owner.ShowWarning(openReason);
+            if (author is null)
+                _owner.ShowWarning(openReason);
 
             return new UndoResult(UndoOutcome.Refused, null, openReason);
         }
@@ -595,7 +615,9 @@ public sealed class LegacyUndoBridge
             // to be incomplete is a second undo inside a play, which is refused above.
             _endUndoListAfterPlay = false;
 
-            result = redo ? await History.RedoAsync(cancellationToken) : await History.UndoAsync(cancellationToken);
+            result = redo ? await History.RedoAsync(cancellationToken)
+                : author is null ? await History.UndoAsync(cancellationToken)
+                : await History.UndoIfAuthorAsync(author, cancellationToken);
 
             if (_endUndoListAfterPlay)
             {
@@ -608,7 +630,7 @@ public sealed class LegacyUndoBridge
             EndQuiet();
         }
 
-        if (result.Outcome is UndoOutcome.Refused && result.Message is { Length: > 0 } message)
+        if (author is null && result.Outcome is UndoOutcome.Refused && result.Message is { Length: > 0 } message)
             Warn(message);
 
         // The Toolkit has ended the history with a barrier (both lists are empty): the user learns it from the editor, and the exception goes on to the caller.

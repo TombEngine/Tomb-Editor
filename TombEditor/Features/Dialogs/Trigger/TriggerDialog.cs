@@ -37,7 +37,8 @@ internal sealed class TriggerDialog(
     /// <param name="area">The sectors of the room.</param>
     /// <param name="target">The object, or <see langword="null"/> for none.</param>
     /// <param name="owner">The window that owns the dialog.</param>
-    public void Add(RectangleInt2 area, ObjectInstance? target, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Add(RectangleInt2 area, ObjectInstance? target, IWindowOwner? owner)
     {
         // The room that is selected now, whatever a link of the window shows.
         Room room = selection.Room;
@@ -46,14 +47,19 @@ internal sealed class TriggerDialog(
 
         windows.Show(viewModel, owner);
 
-        if (viewModel.DialogResult == true)
-            placing.Place(room, area, triggers.Complete());
+        if (viewModel.DialogResult != true)
+            return false;
+
+        placing.Place(room, area, triggers.Complete());
+
+        return true;
     }
 
     /// <summary>Lets the user edit a trigger of the level.</summary>
     /// <param name="trigger">The trigger.</param>
     /// <param name="owner">The window that owns the dialog.</param>
-    public void Edit(TriggerInstance trigger, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Edit(TriggerInstance trigger, IWindowOwner? owner)
         => editing.Edit(trigger, CreateViewModel(trigger), owner);
 
     // The links of the window to objects and rooms show them in the editor.

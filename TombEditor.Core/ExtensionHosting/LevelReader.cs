@@ -6,6 +6,8 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.LevelData;
+using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.ObjectProperties;
 using TombLib.Wad;
 
 namespace TombEditor.ExtensionHosting;
@@ -30,6 +32,7 @@ public sealed class LevelReader(LevelIds ids)
         HasUnsavedChanges = hasUnsavedChanges,
         Revision = revision,
         Rooms = [.. level.Rooms.Index().Where(static room => room.Item is not null).Select(room => ReadRoom(room.Item, room.Index))],
+        CompiledRooms = [.. FindCompiledRooms(level).Select(ids.GetId)],
         Objects = [.. level.ExistingRooms.SelectMany(static room => room.AnyObjects).Select(instance => ReadObject(level.Settings, instance))],
         Files = [.. ReadFiles(level.Settings)]
     };
@@ -41,6 +44,10 @@ public sealed class LevelReader(LevelIds ids)
     /// <returns>The sectors.</returns>
     public static SectorArea GetArea(RectangleInt2 area)
         => new(area.X0, area.Y0, area.Width + 1, area.Height + 1);
+
+    // As the two compilers number them. The one that keeps the order has no use for the option.
+    private static IEnumerable<Room> FindCompiledRooms(Level level)
+        => level.Settings.Engine.Options.IsUsed(LevelOption.RearrangeVerticalRooms) ? level.GetRearrangedRooms().Where(static room => room is not null) : level.ExistingRooms;
 
     private static IEnumerable<LevelFile> ReadFiles(LevelSettings settings)
     {
@@ -102,7 +109,12 @@ public sealed class LevelReader(LevelIds ids)
         _ => null
     };
 
-    private static string? GetType(ObjectInstance instance) => instance switch
+    /// <summary>
+    /// Gets the type of a light or a trigger, or the shape of a volume.
+    /// </summary>
+    /// <param name="instance">The object.</param>
+    /// <returns>The name, or <see langword="null"/> for an object of another kind.</returns>
+    public static string? GetType(ObjectInstance instance) => instance switch
     {
         TriggerInstance trigger => trigger.TriggerType.ToString(),
         LightInstance light => light.Type.ToString(),
@@ -150,8 +162,10 @@ public sealed class LevelReader(LevelIds ids)
             LuaName = instance is IHasLuaName { LuaName: { Length: > 0 } name } ? name : null,
             ScriptId = (instance as IHasScriptID)?.ScriptId,
             Type = GetType(instance),
+            LuaProperties = settings.Engine.Objects.HasLuaProperties && instance is ItemInstance item ? ItemLuaProperties.ValuesOf(item)?.GetAll().ToDictionary() : null,
             Text = (instance as MemoInstance)?.Text,
             Sound = instance is SoundSourceInstance { SoundId: >= 0 } source ? source.SoundId : null,
+            Settings = ObjectSettingValues.Read(instance, settings),
             TargetObject = trigger?.Target is ObjectInstance target ? ids.GetId(target) : null,
             TargetRoom = GetRoom((instance as PortalInstance)?.AdjoiningRoom ?? trigger?.Target as Room),
             Trigger = trigger is null ? null : TriggerValues.Read(trigger, settings.Engine.Triggers, ids),

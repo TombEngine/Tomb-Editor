@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Numerics;
 using TombLib.Extensions;
 
@@ -125,11 +126,17 @@ public sealed record LevelObject
     /// <summary>Gets the type of a light or of a trigger, such as <c>Point</c> or <c>Switch</c>, or the shape of a volume, <c>Box</c> or <c>Sphere</c>.</summary>
     public string? Type { get; init; }
 
+    /// <summary>Gets the Lua properties that a moveable or a static mesh has of its own, by the names that the scripts use, with the values as Lua writes them. The others follow the wad or the engine. It is <see langword="null"/> in an engine without them.</summary>
+    public IReadOnlyDictionary<string, string>? LuaProperties { get; init; }
+
     /// <summary>Gets the text of a memo.</summary>
     public string? Text { get; init; }
 
     /// <summary>Gets the number of the sound that a sound source plays.</summary>
     public int? Sound { get; init; }
+
+    /// <summary>Gets what only the kind of the object has, such as <see cref="LightSettings"/> for a light, or <see langword="null"/> for a kind that has nothing more.</summary>
+    public ObjectSettings? Settings { get; init; }
 
     /// <summary>Gets the object that a trigger works on. <see cref="Trigger"/> has all that it points at.</summary>
     public ObjectId? TargetObject { get; init; }

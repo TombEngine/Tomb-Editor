@@ -21,9 +21,6 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="refusals">Says why a change is refused.</param>
 internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusals)
 {
-    // Far beyond every level, and small enough for the heights to be added up and to be exact as the coordinates of a vertex.
-    private const int MaxHeight = 1 << 20;
-
     /// <summary>Makes the change.</summary>
     /// <param name="change">The change.</param>
     /// <exception cref="LevelEditRefusedException">The change is not possible.</exception>
@@ -154,7 +151,7 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
             throw refusals.Create("TooManySplits", Sector.MAX_EXTRA_SPLITS);
 
         foreach (CornerHeights split in given)
-            CheckHeights(split);
+            refusals.CheckHeights(split);
 
         splits.Clear();
         splits.AddRange(given.Select(SectorShapes.CreateSplit));
@@ -164,7 +161,7 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
 
     private void SetHeights(ref SectorSurface surface, CornerHeights heights)
     {
-        CheckHeights(heights);
+        refusals.CheckHeights(heights);
         (surface.XnZp, surface.XpZp, surface.XpZn, surface.XnZn) = (heights.NorthWest, heights.NorthEast, heights.SouthEast, heights.SouthWest);
     }
 
@@ -185,7 +182,7 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
         if (surface.DiagonalSplit == DiagonalSplit.None)
             throw refusals.Create("StepWithoutDiagonal");
 
-        CheckHeights(new CornerHeights(step.West, step.East, step.East, step.West));
+        refusals.CheckHeights(new CornerHeights(step.West, step.East, step.East, step.West));
 
         int corner = surface.GetHeight(surface.DiagonalSplit.GetApex());
 
@@ -261,9 +258,4 @@ internal sealed class SectorShapeChange(Sector sector, LevelEditRefusals refusal
         surface.SplitDirectionIsXEqualsZ = given == SurfaceFold.SouthWestToNorthEast;
     }
 
-    private void CheckHeights(CornerHeights heights)
-    {
-        if (heights.Highest > MaxHeight || heights.Lowest < -MaxHeight)
-            throw refusals.Create("HeightRange", -MaxHeight, MaxHeight);
-    }
 }

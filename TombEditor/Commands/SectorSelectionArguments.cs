@@ -51,7 +51,7 @@ internal sealed class SectorSelectionArguments(ISelectionService selection, INot
         if (region.IsWholeRectangle || region.ToRectangles().Count is var count && count <= MaxCells)
             return true;
 
-        notifications.NotifyOrClear($"The selection splits into {count} rectangles, and the sector commands take at most {MaxCells}. Select a simpler shape, or change it in parts.", PopupType.Info);
+        notifications.Refuse($"The selection splits into {count} rectangles, and the sector commands take at most {MaxCells}. Select a simpler shape, or change it in parts.", PopupType.Info);
         return false;
     }
 }

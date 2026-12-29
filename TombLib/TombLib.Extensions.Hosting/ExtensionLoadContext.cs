@@ -23,13 +23,14 @@ internal sealed class ExtensionLoadContext : AssemblyLoadContext
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtensionLoadContext"/> class.
     /// </summary>
-    /// <param name="id">The id of the extension, which names the context in a debugger.</param>
+    /// <param name="manifest">The description of the extension, whose id names the context in a debugger.</param>
     /// <param name="assemblyFile">The full path of the DLL of the extension.</param>
     /// <param name="programLibraries">The libraries through which the program and the extension pass objects to each other.</param>
     /// <param name="givenLibraries">The libraries that other extensions share with this one, as they were loaded for them.</param>
-    public ExtensionLoadContext(string id, string assemblyFile, IEnumerable<AssemblyName> programLibraries, IEnumerable<Assembly> givenLibraries)
-        : base(id)
+    public ExtensionLoadContext(ExtensionManifest manifest, string assemblyFile, IEnumerable<AssemblyName> programLibraries, IEnumerable<Assembly> givenLibraries)
+        : base(manifest.Id)
     {
+        Manifest = manifest;
         _resolver = new(assemblyFile);
         _programLibraries = programLibraries.Select(static library => library.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         _givenLibraries = givenLibraries.ToDictionary(static library => library.GetName().Name!, StringComparer.OrdinalIgnoreCase);
@@ -38,6 +39,9 @@ internal sealed class ExtensionLoadContext : AssemblyLoadContext
         // have the library either, so a file that was left over in the folder replaces none of the program.
         Resolving += (_, library) => LoadFromFolder(Path.GetDirectoryName(assemblyFile) ?? string.Empty, library);
     }
+
+    /// <summary>Gets the description of the extension.</summary>
+    public ExtensionManifest Manifest { get; }
 
     /// <summary>Gets or sets a value indicating whether the extension has started. What it registered before counts from then on.</summary>
     public bool IsRunning { get; set; }

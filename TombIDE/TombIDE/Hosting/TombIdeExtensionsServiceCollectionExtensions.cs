@@ -50,8 +50,18 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<GameSteps>();
 		services.AddSingleton<IOpenProjects, OpenProjects>();
 		services.AddSingleton<IProjectGame, ProjectGame>();
+		services.AddSingleton<OpenStudios>();
+		services.AddSingleton<IProjectScripts, ProjectScripts>();
+		services.AddSingleton<IProjectBuilds, ProjectBuilds>();
+		services.AddSingleton<ScriptProblemLists>();
+		services.AddSingleton<MissingProjectExtensions>();
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenProjects>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectGame>()));
+		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectScripts>()));
+		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectBuilds>()));
+		services.AddSingleton(static provider => ExtensionService.CreateForEach<IScriptEdits>(extension => ActivatorUtilities.CreateInstance<ScriptEdits>(provider, extension)));
+		services.AddSingleton(static provider => ExtensionService.CreateForEach<IScriptProblems>(extension => new ExtensionScriptProblems(extension, provider.GetRequiredService<ScriptProblemLists>())));
+		services.AddSingleton(static provider => ExtensionService.CreateForEach<IOwnProjectData>(extension => ActivatorUtilities.CreateInstance<OwnProjectData>(provider, extension)));
 		services.AddSingleton<IExtensionMessages, TombIdeExtensionMessages>();
 		services.AddSingleton<TombIdeExtensionSettings>();
 		services.AddSingleton<IExtensionSettings>(static provider => provider.GetRequiredService<TombIdeExtensionSettings>());

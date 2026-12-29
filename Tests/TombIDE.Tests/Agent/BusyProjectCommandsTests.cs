@@ -1,3 +1,4 @@
+using Nickelony.Toolkit.Commands;
 using TombIDE.Agent;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
@@ -56,6 +57,18 @@ public class BusyProjectCommandsTests
 		Assert.AreEqual("Glass Observatory", created.Level.Name);
 		CollectionAssert.Contains(_scripts.Calls, "register Glass Observatory");
 		Assert.IsFalse(session.HasOperation);
+	}
+
+	[TestMethod]
+	public async Task AProjectThatCannotOpenBecauseTheProgramEndsSaysSo()
+	{
+		string file = _parts.CreateProject("Verdant Temple");
+
+		Assert.IsTrue(await _parts.Shell.CloseAllToEndAsync());
+
+		CommandUnavailableException refused = await Assert.ThrowsExceptionAsync<CommandUnavailableException>(() => ProjectCommands.OpenAsync(_parts.Shell, file, CancellationToken.None));
+
+		Assert.AreEqual("TombIDE is being closed, so no project can be opened now.", refused.Message);
 	}
 
 	[TestMethod]

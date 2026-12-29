@@ -135,7 +135,9 @@ public class WadToolCommandTests
                 "StepResizeModel", "StepEditAnimatedTextures",
                 "BarrierEditObject", "BarrierEditSkeleton", "BarrierEditProperties", "BarrierEditMeshes",
                 "UndoRefusedSlot", "RedoRefusedSlot", "UndoRefusedMesh", "RedoRefusedMesh", "UndoRefusedAnimatedTextures", "RedoRefusedAnimatedTextures",
-                "ExtensionEditRunning", "ExtensionEditWindowOpen"
+                "ExtensionEditRunning", "ExtensionEditWindowOpen", "ExtensionEditWadChanged", "ExtensionEditOtherWad", "ExtensionEditNotOwnStep", "ExtensionEditFailed",
+                "ExtensionEditNoObject", "ExtensionEditNamedTwice", "ExtensionEditOccupied",
+                "ExtensionEditOtherKind", "ExtensionEditNoMesh", "ExtensionEditForeignMesh", "ExtensionEditOtherEngine", "ExtensionEditNoSource", "ExtensionEditOwnDataTwice", "ValuePath"
             ];
 
             foreach (string key in textsOfOtherParts)
@@ -257,6 +259,9 @@ public class WadToolCommandTests
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.ToolsOptions).Outcome);
             Assert.AreEqual(CommandRunOutcome.Completed, Run(host, WadToolCommandIds.FileExit).Outcome);
             CollectionAssert.AreEqual(new[] { "ShowAbout", "ShowOptions", "RequestClose" }, host.Dialogs.Requests.ToArray());
+
+            host.Dialogs.ClosesOnRequest = false;
+            Assert.IsInstanceOfType(Run(host, WadToolCommandIds.FileExit).Exception, typeof(OperationCanceledException), "The user kept the program open.");
         });
     }
 
@@ -274,7 +279,8 @@ public class WadToolCommandTests
 
             var result = Run(host, WadToolCommandIds.FileNew);
 
-            Assert.AreEqual(CommandRunOutcome.Completed, result.Outcome, result.Message);
+            Assert.AreEqual(CommandRunOutcome.Unavailable, result.Outcome, result.Message);
+            Assert.IsInstanceOfType(result.Exception, typeof(OperationCanceledException));
             CollectionAssert.AreEqual(new[] { "AskToSaveChanges" }, host.Dialogs.Requests.ToArray(), "The user was asked, and cancelled.");
             Assert.AreSame(wad, host.Wads.Destination, "The open wad stays.");
         });

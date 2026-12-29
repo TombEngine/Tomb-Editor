@@ -128,13 +128,13 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
                 CommandKind.Interactive,
                 "FileSave",
                 "CategoryFile",
-                () => RequireSaved(_viewModel.Save()),
+                _viewModel.Save,
                 () => _viewModel.CanSave ? null : Text("NothingToSave")),
             KeyScope.Global,
             static primary => [primary.Stroke(KeyCode.S)]);
 
         yield return new(
-            Command(SoundToolCommandIds.FileSaveAs, CommandKind.Interactive, "FileSaveAs", "CategoryFile", () => RequireSaved(_viewModel.SaveAs())),
+            Command(SoundToolCommandIds.FileSaveAs, CommandKind.Interactive, "FileSaveAs", "CategoryFile", _viewModel.SaveAs),
             KeyScope.Global,
             static primary => [primary.Stroke(KeyCode.S, KeyModifiers.Shift)]);
 
@@ -143,10 +143,7 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
             KeyScope.Global);
 
         // Loading a reference project asks for a file, so it is Interactive; unloading it needs no one.
-        yield return new(
-            Command(
-                SoundToolCommandIds.ReferenceLoad, CommandKind.Interactive, "ReferenceLoad", "CategoryReference", () => _viewModel.LoadReference()),
-            KeyScope.Global);
+        yield return new(CreateLoadReference(), KeyScope.Global);
 
         yield return new(
             Command(
@@ -254,12 +251,36 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
                 CommandKind.Interactive,
                 (arguments, _, _) =>
                 {
-                    _viewModel.Open(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path);
+                    _viewModel.Open(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path).EndRun();
 
                     return Task.FromResult(_viewModel.CurrentArchive);
                 })
             .WithTitle(Text("FileOpen"))
             .WithCategory(Text("CategoryFile"));
+
+    // The result tells whether a reference project is loaded after the run.
+    private CommandDescriptor CreateLoadReference()
+        => CommandDescriptor.Create<LoadReferenceArguments, bool>(
+                SoundToolCommandIds.ReferenceLoad,
+                CommandKind.Interactive,
+                (arguments, _, _) =>
+                {
+                    _viewModel.LoadReference(string.IsNullOrWhiteSpace(arguments.Path) ? null : arguments.Path).EndRun();
+
+                    return Task.FromResult(_viewModel.HasReferenceLevel);
+                })
+            .WithTitle(Text("ReferenceLoad"))
+            .WithCategory(Text("CategoryReference"));
+
+    // The user knows how the command ended. An extension that runs it learns it from how the run ended.
+    private CommandDescriptor Command(
+        string id,
+        CommandKind kind,
+        string titleKey,
+        string categoryKey,
+        Func<CommandEnd> run,
+        Func<string?>? getUnavailableReason = null)
+        => Command(id, kind, titleKey, categoryKey, () => run().EndRun(), getUnavailableReason);
 
     private CommandDescriptor Command(
         string id,
@@ -286,14 +307,6 @@ public sealed class SoundToolCommandContributor : ICommandContributor, IKeyBindi
             descriptor = descriptor.WithDescription(description);
 
         return getUnavailableReason is null ? descriptor : descriptor.WithAvailability(getUnavailableReason);
-    }
-
-    // The user knows that nothing was saved: they cancelled, or a message told them why. An extension that runs the command learns it from how the run ended, and the inner exception tells it
-    // that the user cancelled.
-    private void RequireSaved(SaveResult result)
-    {
-        if (result is not SaveResult.Saved)
-            throw new CommandUnavailableException(Text("NotSaved"), result is SaveResult.Cancelled ? new OperationCanceledException() : null);
     }
 
     private string? NeedsSelection()

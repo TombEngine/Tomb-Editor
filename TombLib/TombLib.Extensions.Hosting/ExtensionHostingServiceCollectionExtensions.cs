@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.KeyBindings;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Keys;
@@ -20,7 +21,8 @@ public static class ExtensionHostingServiceCollectionExtensions
     /// </summary>
     /// <param name="services">
     /// The service collection. The program registers beside it its <see cref="ExtensionEnvironment"/>, <see cref="IExtensionMessages"/> and <see cref="IExtensionSettings"/>, an
-    /// <see cref="IProgramActivity"/> when it can be busy, and an <see cref="ExtensionService"/> for each service that only it has.
+    /// <see cref="IProgramActivity"/> when it can be busy, an <see cref="ExtensionService"/> for each service that only it has, and
+    /// the values of its commands with <see cref="AddProgramCommandValues"/>.
     /// </param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddExtensionHosting(this IServiceCollection services)
@@ -32,7 +34,8 @@ public static class ExtensionHostingServiceCollectionExtensions
         services.TryAddSingleton<IProgramCommands>(static provider => new ProgramCommands(
             provider.GetRequiredService<ExtensionProgram>(), provider.GetRequiredService<CommandHost>, provider.GetRequiredService<ExtensionCommands>,
             provider.GetService<ILogger<ProgramCommands>>(), provider.GetRequiredService<ExtensionRuns>(), provider.GetService<IProgramActivity>(),
-            provider.GetRequiredService<ExtensionEnvironment>().OffersCommand));
+            provider.GetRequiredService<ExtensionEnvironment>().OffersCommand,
+            provider.GetServices<CommandValuesSource>().SelectMany(source => source.Get(provider))));
         services.TryAddSingleton<CommandStateRequests>();
         services.TryAddSingleton<ICommandStates>(static provider => provider.GetRequiredService<CommandStateRequests>());
         services.TryAddSingleton<ExtensionServicesFactory>();
@@ -42,6 +45,15 @@ public static class ExtensionHostingServiceCollectionExtensions
 
         return services;
     }
+
+    /// <summary>
+    /// Registers the values that commands of the program take from an extension.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="getValues">Gets them, once.</param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddProgramCommandValues(this IServiceCollection services, Func<IServiceProvider, IEnumerable<ProgramCommandValues>> getValues)
+        => services.AddSingleton(new CommandValuesSource(getValues));
 
     /// <summary>
     /// Registers what brings the commands of the extensions to the command host and to the key bindings.
@@ -58,4 +70,6 @@ public static class ExtensionHostingServiceCollectionExtensions
 
         return services;
     }
+
+    private sealed record CommandValuesSource(Func<IServiceProvider, IEnumerable<ProgramCommandValues>> Get);
 }

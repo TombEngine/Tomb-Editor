@@ -40,12 +40,19 @@ public class OpenProjectsTests
 
 	private OpenProjects Listen(OpenProjects projects)
 	{
-		projects.Opened += project => _heard.Add("opened " + project.Name);
-		projects.Changed += project => _heard.Add("changed " + project.Name);
-		projects.Closed += _ => _heard.Add("closed");
-		projects.FrontChanged += () => _heard.Add("front " + (projects.Front?.Name ?? "none"));
+		projects.Opened += notice => Hear("opened " + notice.Project.Name);
+		projects.Changed += notice => Hear("changed " + notice.Project.Name);
+		projects.Closed += notice => Hear("closed " + notice.Project.Name);
+		projects.FrontChanged += notice => Hear("front " + (notice.Project?.Name ?? "none"));
 
 		return projects;
+
+		Task Hear(string what)
+		{
+			_heard.Add(what);
+
+			return Task.CompletedTask;
+		}
 	}
 
 	private string TakeHeard()
@@ -77,6 +84,7 @@ public class OpenProjectsTests
 
 		Assert.AreEqual((first.ProjectFile, "First", project.Engine.Id, first.Root), (front.FileName, front.Name, front.EngineId, front.Folder));
 		Assert.AreEqual((project.EngineRoot, project.LevelsDirectory, project.ScriptDirectory), (front.EngineFolder, front.LevelsFolder, front.ScriptFolder));
+		Assert.IsTrue(new TombLib.Extensions.GameData.EngineCatalog().Engines.Any(engine => engine.Name == front.Engine && engine.Name == project.Engine.LevelFormat), front.Engine);
 		Assert.AreEqual("First, Second", string.Join(", ", projects.GetAll().Select(static each => each.Name)));
 		Assert.AreEqual(front, projects.GetAll()[0]);
 
@@ -137,7 +145,7 @@ public class OpenProjectsTests
 		Assert.AreEqual("front First", TakeHeard());
 
 		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseSessionAsync(first)));
-		Assert.AreEqual("closed", TakeHeard().Split(", ")[0]);
+		Assert.AreEqual("closed First", TakeHeard().Split(", ")[0]);
 		Assert.AreEqual("Second", projects.Front?.Name);
 	});
 
@@ -174,7 +182,7 @@ public class OpenProjectsTests
 		string file = _parts.CreateProject("First");
 		ProjectOutcome opened = WpfTestHost.Await(projects.OpenAsync(file));
 
-		Assert.AreEqual((ProjectOutcomeKind.Done, string.Empty), (opened.Kind, opened.Reason));
+		Assert.AreEqual((OutcomeKind.Done, null), (opened.Kind, opened.Reason));
 		Assert.AreEqual(projects.Front, opened.Project);
 		Assert.IsFalse(_parts.Shell.ActiveSession!.IsStarting);
 		Assert.AreEqual(opened.Project!.FileName, WpfTestHost.Await(_parts.Recents.LoadAsync()).Single().ProjectFile, "It is in the list of the start page.");
@@ -183,16 +191,16 @@ public class OpenProjectsTests
 
 		ProjectOutcome again = WpfTestHost.Await(projects.OpenAsync(opened.Project.FileName));
 
-		Assert.AreEqual((ProjectOutcomeKind.Unchanged, opened.Project), (again.Kind, again.Project));
+		Assert.AreEqual((OutcomeKind.Unchanged, opened.Project), (again.Kind, again.Project));
 		Assert.AreEqual("First", projects.Front?.Name, "It came to the front.");
 
 		ProjectId id = opened.Project.Id;
 		FakeStudio studio = _parts.Studios.Studios["First"];
 
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.CloseAsync(id)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.CloseAsync(id)).Kind);
 		Assert.AreEqual((1, 1), (studio.CloseRequests, studio.Stops));
 		Assert.AreEqual("Second", projects.GetAll().Single().Name);
-		Assert.AreEqual(ProjectOutcomeKind.Unchanged, WpfTestHost.Await(projects.CloseAsync(id)).Kind, "It is not open any more.");
+		Assert.AreEqual(OutcomeKind.Unchanged, WpfTestHost.Await(projects.CloseAsync(id)).Kind, "It is not open any more.");
 		Assert.AreNotEqual(id, WpfTestHost.Await(projects.OpenAsync(opened.Project.FileName)).Project!.Id, "A project that is opened again is another one.");
 	});
 
@@ -214,17 +222,19 @@ public class OpenProjectsTests
 
 		ProjectOutcome kept = WpfTestHost.Await(projects.CloseAsync(id));
 
-		Assert.AreEqual(ProjectOutcomeKind.Refused, kept.Kind);
+		Assert.AreEqual(OutcomeKind.Refused, kept.Kind);
 		StringAssert.Contains(kept.Reason, "KeptOpen");
+		Assert.AreEqual(RefusalKind.Declined, kept.Refusal);
 		Assert.AreEqual(projects.Front, kept.Project);
 		Assert.AreEqual(1, studio.CloseRequests);
-		Assert.AreEqual(ProjectOutcomeKind.Refused, second?.Kind);
+		Assert.AreEqual(OutcomeKind.Refused, second?.Kind);
 		StringAssert.Contains(second!.Reason, "Closing");
+		Assert.AreEqual(RefusalKind.Busy, second.Refusal);
 		CollectionAssert.Contains(_parts.Shell.Sessions, first);
 
 		studio.WhenAsked = null;
 		studio.AgreesToClose = true;
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.CloseAsync(id)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.CloseAsync(id)).Kind);
 	});
 
 	[TestMethod]
@@ -254,7 +264,7 @@ public class OpenProjectsTests
 	{
 		ProjectOutcome outcome = WpfTestHost.Await(refused);
 
-		Assert.AreEqual(ProjectOutcomeKind.Refused, outcome.Kind);
+		Assert.AreEqual(OutcomeKind.Refused, outcome.Kind);
 		StringAssert.Contains(outcome.Reason, reason);
 	}
 
@@ -267,11 +277,16 @@ public class OpenProjectsTests
 		ProjectOutcome? outcome = null;
 
 		// An extension that works on one project after another opens the next one when it hears that the last one closed.
-		projects.Closed += _ => outcome = WpfTestHost.Await(projects.OpenAsync(next));
+		projects.Closed += _ =>
+		{
+			outcome = WpfTestHost.Await(projects.OpenAsync(next));
+
+			return Task.CompletedTask;
+		};
 		_ = WpfTestHost.Await(_parts.OpenAsync("First"));
 
 		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseAllAsync()));
-		Assert.AreEqual(ProjectOutcomeKind.Refused, outcome?.Kind);
+		Assert.AreEqual(OutcomeKind.Refused, outcome?.Kind);
 		StringAssert.Contains(outcome!.Reason, "ProgramCloses");
 		Assert.AreEqual(0, projects.GetAll().Count);
 	});
@@ -321,11 +336,11 @@ public class OpenProjectsTests
 		_parts.Studios.Studios["First"].HasUnsavedWork = true;
 		_parts.Studios.Studios["First"].AgreesToClose = false;
 		Assert.IsFalse(WpfTestHost.Await(_parts.Shell.CloseAllToEndAsync()), "The user keeps it open.");
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
 
 		_parts.Studios.Studios["First"].AgreesToClose = true;
 		Assert.IsTrue(WpfTestHost.Await(_parts.Shell.CloseAllAsync()), "An update closes the projects first and may not be installed.");
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(first.ProjectFile)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(first.ProjectFile)).Kind);
 	});
 
 	// Another tool installs an update and asks TombIDE to close. It gives up before the answer comes, so the projects close and TombIDE stays.
@@ -351,7 +366,7 @@ public class OpenProjectsTests
 		}
 
 		Assert.IsTrue(window.IsVisible);
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.OpenAsync(next)).Kind);
 		window.Close();
 	});
 
@@ -383,7 +398,7 @@ public class OpenProjectsTests
 
 		Assert.IsFalse(closing.IsCompleted);
 		gate.SetResult();
-		Assert.AreEqual(ProjectOutcomeKind.Done, WpfTestHost.Await(closing).Kind);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(closing).Kind);
 	});
 
 	[TestMethod]
@@ -403,8 +418,9 @@ public class OpenProjectsTests
 
 		ProjectOutcome outcome = WpfTestHost.Await(opening);
 
-		Assert.AreEqual((ProjectOutcomeKind.Refused, null), (outcome.Kind, outcome.Project));
+		Assert.AreEqual((OutcomeKind.Refused, null), (outcome.Kind, outcome.Project));
 		StringAssert.Contains(outcome.Reason, "OpenCanceled");
+		Assert.AreEqual(RefusalKind.Declined, outcome.Refusal);
 	});
 
 	[TestMethod]
@@ -415,7 +431,12 @@ public class OpenProjectsTests
 		string file = _parts.CreateProject("First");
 		int thread = 0;
 
-		projects.Opened += _ => thread = Environment.CurrentManagedThreadId;
+		projects.Opened += _ =>
+		{
+			thread = Environment.CurrentManagedThreadId;
+
+			return Task.CompletedTask;
+		};
 
 		string names = WpfTestHost.Await(Task.Run(async () =>
 		{
@@ -431,7 +452,7 @@ public class OpenProjectsTests
 		Assert.AreEqual(Environment.CurrentManagedThreadId, thread);
 	});
 
-	private sealed class RecordedMessages : IExtensionMessages
+	internal sealed class RecordedMessages : IExtensionMessages
 	{
 		public List<string> Shown { get; } = [];
 

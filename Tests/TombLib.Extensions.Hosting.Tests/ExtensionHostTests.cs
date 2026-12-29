@@ -67,7 +67,7 @@ public sealed class ExtensionHostTests
             {
                 public void Register(IExtensionRegistration registration)
                 {
-                    program.Ready += () => messages.Show("Ready");
+                    program.Ready += async _ => messages.Show("Ready");
                     {{end}}
                 }
             }

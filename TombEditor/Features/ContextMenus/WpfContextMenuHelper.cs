@@ -29,6 +29,16 @@ internal static class WpfContextMenuHelper
     private static readonly DependencyProperty ActionProperty
         = DependencyProperty.RegisterAttached("Action", typeof(Action), typeof(WpfContextMenuHelper));
 
+    // What makes the items that are not of this class let go of what was clicked.
+    private static readonly DependencyProperty ForgetProperty
+        = DependencyProperty.RegisterAttached("Forget", typeof(Action), typeof(WpfContextMenuHelper));
+
+    /// <summary>Sets what the menu calls when it lets go of what was clicked: after it has closed, or when its level is closed.</summary>
+    /// <param name="menu">The menu.</param>
+    /// <param name="forget">Lets go of what was clicked.</param>
+    public static void SetForget(ContextMenu menu, Action forget)
+        => menu.SetValue(ForgetProperty, forget);
+
     /// <summary>
     /// Build a <see cref="MenuItem"/> with the supplied header, optional
     /// icon path (e.g. <c>"General/paste"</c>), click handler,
@@ -116,6 +126,8 @@ internal static class WpfContextMenuHelper
     {
         foreach (MenuItem item in menu.Items.OfType<MenuItem>())
             item.ClearValue(ActionProperty);
+
+        (menu.GetValue(ForgetProperty) as Action)?.Invoke();
     }
 
     private static void ApplyImplicitStyle(FrameworkElement element)

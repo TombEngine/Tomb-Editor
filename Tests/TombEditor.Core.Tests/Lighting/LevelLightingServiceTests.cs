@@ -122,6 +122,64 @@ public sealed class LevelLightingServiceTests
         CollectionAssert.AreEquivalent(new[] { room, other }, rig.Announced[1].Rooms.ToArray());
     }
 
+    // Extensions read a level room by room, and each room needs the light of those beside it.
+    [TestMethod]
+    public void TheLightOfAWaitingRoomIsCalculatedOnce_UntilTheRoomIsOutdatedAgain()
+    {
+        using var rig = new Rig();
+        Room room = rig.Level.Rooms[0];
+        var light = new LightInstance(LightType.Point) { Position = new Vector3(5 * 1024, 1024, 5 * 1024), Quality = LightQuality.High, Intensity = 1, InnerRange = 1, OuterRange = 5 };
+
+        room.Sectors[4, 4].Floor.SetHeight(768);
+        room.Rebuild(relight: false);
+        AssertIsNew(null);
+
+        Action[] changes =
+        [
+            () => room.AddObject(rig.Level, light),
+            () =>
+            {
+                light.Color = new Vector3(0.5f, 1, 2);
+                rig.Lighting.UpdateRoom(room);
+            },
+            () =>
+            {
+                room.Properties.AmbientLight = new Vector3(0.1f, 0.2f, 0.3f);
+                rig.Lighting.UpdateRooms([room]);
+            },
+            () =>
+            {
+                room.Sectors[6, 6].Floor.SetHeight(512);
+                room.Rebuild(relight: false);
+            },
+            () => rig.SetHighQualityPreview(true),
+            () => room.RemoveObject(rig.Level, light)
+        ];
+
+        foreach (Action change in changes)
+        {
+            IReadOnlyList<Vector3> old = rig.Lighting.GetLight(room);
+
+            change();
+            AssertIsNew(old);
+        }
+
+        rig.Modes.SwitchMode(EditorMode.Lighting);
+        Assert.AreSame(room.Drawn.Colors, rig.Lighting.GetLight(room));
+
+        void AssertIsNew(IReadOnlyList<Vector3>? old)
+        {
+            var expected = new Vector3[room.Drawn.Positions.Count];
+            IReadOnlyList<Vector3> read = rig.Lighting.GetLight(room);
+
+            room.RoomLight.CalculateVertexColors(room, rig.IsHighQualityPreview, expected);
+            CollectionAssert.AreEqual(expected, read.ToArray());
+            Assert.IsFalse(old is not null && old.SequenceEqual(read), "The change is seen.");
+            Assert.AreSame(read, rig.Lighting.GetLight(room), "Nothing changed since.");
+            Assert.IsTrue(room.PendingRelight);
+        }
+    }
+
     [TestMethod]
     public void ALightingWhoseSessionEndedChangesNoRoom_AndAnnouncesNothing()
     {
@@ -187,6 +245,9 @@ public sealed class LevelLightingServiceTests
 
             return room;
         }
+
+        public bool IsHighQualityPreview
+            => _settingsHost.Settings.Get(ViewportSettings.HighQualityLightPreview);
 
         public void SetHighQualityPreview(bool value)
             => _ = _settingsHost.Settings.SetAsync(ViewportSettings.HighQualityLightPreview, value).Result;
