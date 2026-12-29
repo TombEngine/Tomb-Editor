@@ -3,6 +3,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Seams;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombLib.Tests.LevelData.Analysis.Seams;
@@ -117,7 +118,7 @@ public class SeamCheckTests
         IReadOnlyList<SeamFinding> first = cache.Get(west);
 
         Assert.AreSame(first, cache.Get(west), "Unchanged geometry is not checked again.");
-        Assert.IsTrue(cache.FacesOf(east).Contains(new(1, 0, SectorFace.Wall_PositiveZ_Middle)), "A face of the east room that meets a junction of the west room is tinted.");
+        Assert.IsTrue(cache.FacesOf(west).SetEquals(first.Select(static finding => new SectorFaceIdentity(finding.Sector.X, finding.Sector.Y, finding.Face))), "Only the faces whose edge is split are marked, not those that meet it.");
 
         // Flatten the raised column of the east room: the junctions on the plane of the portal go away.
         foreach (Sector sector in Enumerable.Range(1, 3).Select(z => east.Sectors[1, z]))
