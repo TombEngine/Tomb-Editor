@@ -470,7 +470,7 @@ public class SoundToolExtensionTests
 
             using (SoundToolTestHost safe = Build(folder, ids))
             {
-                Start(safe, ExtensionStartup.NoExtensionsSwitch);
+                Start(safe, ExtensionArguments.NoExtensionsSwitch);
                 Assert.AreEqual(0, safe.Provider.GetRequiredService<ExtensionHost>().Running.Count);
                 Assert.AreEqual(2, safe.Settings.Current.ExtensionsTurnedOn.Count);
             }
@@ -489,6 +489,44 @@ public class SoundToolExtensionTests
                 startup.Start(args);
                 startup.ShowFailures();
             }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnExtensionOfTheCommandLine_RunsBesideTheInstalledOnes_AndThePageStoresNothingOfIt()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using var work = new ExtensionFolder();
+            string id = folder.AddFor(["SoundTool"], "Hello", "SoundTool", Commands);
+            work.AddFor(["SoundTool"], "Hello", "SoundTool", Commands);
+            work.AddDescription("Broken", "{");
+            using SoundToolTestHost host = Build(folder, id);
+            ExtensionStartup startup = ActivatorUtilities.CreateInstance<ExtensionStartup>(host.Provider);
+
+            startup.Start([ExtensionArguments.ExtensionSwitch, Path.Combine(work.Path, "Hello"), ExtensionArguments.ExtensionSwitch, Path.Combine(work.Path, "Broken")]);
+            startup.ShowFailures();
+            StringAssert.StartsWith(host.Messages.Errors.Single(), "The extension \"Broken\" of the command line failed to start:\nextension.json is damaged");
+
+            RunningExtension running = host.Provider.GetRequiredService<ExtensionHost>().Running.Single();
+            Assert.AreEqual(Path.Combine(work.Path, "Hello"), running.Folder);
+
+            ExtensionsViewModel page = host.Provider.GetRequiredService<Func<ExtensionsViewModel>>()();
+            var themes = host.Provider.GetRequiredService<AppThemeService>();
+            var options = new OptionsViewModel(host.Settings.Current, new ThemePickerViewModel(themes, new LocalizationService()), extensions: page);
+            ExtensionItemViewModel item = page.Items.First(static item => item.Name == "Hello");
+
+            Assert.AreEqual((2, true, false, false, false), (page.Items.Count, item.IsTurnedOn, item.CanSwitch, item.CanRemove, page.NeedsRestart));
+
+            page.BeginFollow();
+            ((SwitchOptionRow)page.Options.Groups.Single().Rows.Single()).IsOn = true;
+            SoundToolSettings stored = options.WriteTo(host.Settings.Current);
+
+            Assert.AreEqual((id, 0), (string.Join(", ", stored.ExtensionsTurnedOn), stored.ExtensionOptions.Count));
+            Assert.AreEqual("True", running.RunSettings!.Options[id + "/Loud"]);
+            Assert.AreEqual(0, page.Options.GetChanges().Count);
+            page.EndFollow();
+            options.OnClosed();
         });
 
     [TestMethod]

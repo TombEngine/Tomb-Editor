@@ -22,9 +22,6 @@ namespace TombLib.Workbench.Wpf.Extensions;
 public sealed class ExtensionStartup(
     ExtensionHost extensions, ExtensionProgram program, ILocalizationService text, IMessageService messages, ExtensionInstaller installer, ExtensionStartMarks marks)
 {
-    /// <summary>The argument that starts the program without its extensions, for an extension that keeps it from starting. They stay turned on.</summary>
-    public const string NoExtensionsSwitch = "--no-extensions";
-
     private IReadOnlyList<string> _crashed = [];
 
     // How long the UI thread waits for the extensions before it does what they have left for it.
@@ -38,10 +35,9 @@ public sealed class ExtensionStartup(
     {
         _crashed = marks.BlockCrashed();
         installer.ApplyChanges();
+        extensions.Use(ExtensionArguments.Parse(args));
         extensions.Find();
-
-        if (!args.Contains(NoExtensionsSwitch))
-            RunWithUiContext(() => _ = extensions.StartAsync());
+        RunWithUiContext(() => _ = extensions.StartAsync());
     }
 
     /// <summary>
@@ -74,7 +70,7 @@ public sealed class ExtensionStartup(
             .Where(extension => extension.IsBlocked && _crashed.Contains(extension.Manifest!.Id, StringComparer.OrdinalIgnoreCase))
             .Select(extension => text.Format("~TombLib.Extensions.StartCrashed", extension.Name, program.Name));
 
-        string message = string.Join("\n\n", extensions.Failures.Select(Describe).Concat(crashed));
+        string message = string.Join("\n\n", extensions.Failures.Select(Describe).Concat(crashed).Concat(extensions.Found.Where(static extension => extension.IsForThisRun).Select(DescribeProblem).OfType<string>()));
 
         if (message.Length > 0)
             messages.ShowError(message, program.Name);
@@ -108,10 +104,18 @@ public sealed class ExtensionStartup(
             Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Normal);
     }
 
+    // Whoever starts an extension from the command line waits for it, and the page of the options is far away.
+    private string? DescribeProblem(FoundExtension extension)
+    {
+        string problem = extension.Problem ?? new ExtensionLinkTexts(text, program.Name).Describe(extensions.Links.FindProblems(extension).Where(static problem => problem.KeepsFromStarting));
+
+        return problem.Length > 0 ? text.Format("~TombLib.Extensions.StartFailedForThisRun", extension.Name, problem) : null;
+    }
+
     // Those that need the failed one did not start either, and they stay turned on.
     private string Describe(ExtensionFailure failure)
     {
-        string reason = text.Format("~TombLib.Extensions.StartFailed", failure.Extension.Name, failure.Reason);
+        string reason = text.Format(failure.Extension.IsForThisRun ? "~TombLib.Extensions.StartFailedForThisRun" : "~TombLib.Extensions.StartFailed", failure.Extension.Name, failure.Reason);
         string users = new ExtensionLinkTexts(text, program.Name).DescribeUsers(failure.Extension, extensions.Links.FindThoseThatNeed(failure.Extension));
 
         return users.Length > 0 ? $"{reason}\n{users}" : reason;

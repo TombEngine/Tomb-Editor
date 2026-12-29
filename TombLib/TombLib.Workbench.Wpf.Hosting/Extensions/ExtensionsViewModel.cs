@@ -100,13 +100,18 @@ public sealed partial class ExtensionsViewModel : ObservableObject
 
     /// <summary>Gets a value indicating whether the next start makes a difference: other extensions would start than those that run, or one is replaced or removed.</summary>
     public bool NeedsRestart
-        => Items.Any(item => item.HasChange || item.WillStart != _host.Running.Any(running => running.Manifest.Id == item.Id));
+        => Items.Where(static item => !item.Extension.IsForThisRun).Any(item => item.HasChange || item.WillStart != _host.Running.Any(running => running.Manifest.Id == item.Id));
+
+    private IEnumerable<IExtensionSettings> AllSettings => _host.Running.Select(static extension => extension.RunSettings).OfType<IExtensionSettings>().Prepend(_settings);
 
     /// <summary>Shows the options as they are now, and follows the extensions that change them until <see cref="EndFollow"/>. It is called when the page comes into view.</summary>
     public void BeginFollow()
     {
         if (!_isFollowing)
-            _settings.OptionsChanged += HandleOptionsChanged;
+        {
+            foreach (IExtensionSettings settings in AllSettings)
+                settings.OptionsChanged += HandleOptionsChanged;
+        }
 
         _isFollowing = true;
         Options.Show(_settings.Options);
@@ -116,7 +121,9 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <summary>Follows the extensions no longer. It is called when the page goes out of view.</summary>
     public void EndFollow()
     {
-        _settings.OptionsChanged -= HandleOptionsChanged;
+        foreach (IExtensionSettings settings in AllSettings)
+            settings.OptionsChanged -= HandleOptionsChanged;
+
         _isFollowing = false;
     }
 
@@ -135,9 +142,11 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <returns>The ids.</returns>
     public IReadOnlyList<string> GetTurnedOn(IReadOnlyList<string> stored)
     {
-        IEnumerable<string> absent = stored.Where(id => !Items.Any(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase)));
+        // One of the command line stands in for the installed one, whose switch stays as it is.
+        ExtensionItemViewModel[] installed = [.. Items.Where(static item => !item.Extension.IsForThisRun)];
+        IEnumerable<string> absent = stored.Where(id => !installed.Any(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase)));
 
-        return [.. absent, .. Items.Where(static item => item.IsTurnedOn).Select(static item => item.Id).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
+        return [.. absent, .. installed.Where(static item => item.IsTurnedOn).Select(static item => item.Id).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
     }
 
     /// <summary>Looks into the folder of the extensions again. The switches show what is stored.</summary>

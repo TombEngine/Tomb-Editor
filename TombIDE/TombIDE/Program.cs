@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
@@ -21,6 +22,7 @@ using TombIDE.Hosting;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Updates;
 using TombIDE.Views;
+using TombLib.Extensions.Hosting;
 using TombLib.Theming.Wpf;
 using TombLib.Updates;
 using TombLib.Utils;
@@ -126,7 +128,16 @@ internal static class Program
 		using SingleInstanceGate? ownedGate = gate;
 
 		if (start is InstanceStart.HandedOver)
-			return 0;
+		{
+			if (options.Extensions.Count == 0)
+				return 0;
+
+			// The running IDE cannot take an extension in, and two of them never share a configuration folder.
+			_ = AppLocalization.Instance.LoadLanguage("en");
+			_ = MessageBox.Show(string.Format(CultureInfo.CurrentCulture, AppLocalization.Instance["TombIDE.Shell.Instance.ExtensionNotStarted"], CommandLineOptions.ConfigDirectorySwitch), "TombIDE", MessageBoxButton.OK, MessageBoxImage.Warning);
+
+			return 1;
+		}
 
 		if (start is InstanceStart.NoAnswer)
 		{
@@ -275,7 +286,7 @@ internal static class Program
 		// The extensions start before the command host is made, which takes their commands. A start that handed its command line over has ended before this.
 		var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(provider);
 
-		extensions.Start(options.NoExtensions ? [ExtensionStartup.NoExtensionsSwitch] : []);
+		extensions.Start([.. options.NoExtensions ? [ExtensionArguments.NoExtensionsSwitch] : Array.Empty<string>(), .. options.Extensions.SelectMany(static folder => new[] { ExtensionArguments.ExtensionSwitch, folder })]);
 
 		var window = provider.GetRequiredService<ShellWindow>();
 		var handler = provider.GetRequiredService<ShellCommandHandler>();

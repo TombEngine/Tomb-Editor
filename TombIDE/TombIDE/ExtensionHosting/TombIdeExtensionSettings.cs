@@ -73,6 +73,8 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 		IReadOnlyList<string> turnedOn = page.GetTurnedOn(stored.ExtensionsTurnedOn ?? []);
 		IReadOnlyList<(string, ExtensionOption, object)> options = page.Options.GetChanges();
 
+		page.Options.ApplyForThisRun();
+
 		await UpdateAsync(current => current with
 		{
 			ExtensionsTurnedOn = turnedOn,

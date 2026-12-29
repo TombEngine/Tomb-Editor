@@ -428,8 +428,8 @@ public class TombIdeExtensionTests
 	});
 
 	[TestMethod]
-	public void CoreAndTheSharedStartSpellTheSwitchTheSame()
-		=> Assert.AreEqual(ExtensionStartup.NoExtensionsSwitch, CommandLineOptions.NoExtensionsSwitch);
+	public void CoreAndTheSharedStartSpellTheSwitchesTheSame()
+		=> Assert.AreEqual((ExtensionArguments.NoExtensionsSwitch, ExtensionArguments.ExtensionSwitch), (CommandLineOptions.NoExtensionsSwitch, CommandLineOptions.ExtensionSwitch));
 
 	[TestMethod]
 	public void TheFoldersAreThoseOfTheSuite_AndANamedConfigurationFolderKeepsItsOwn()

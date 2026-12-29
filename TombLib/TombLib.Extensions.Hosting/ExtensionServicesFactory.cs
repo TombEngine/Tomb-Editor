@@ -31,8 +31,9 @@ public sealed class ExtensionServicesFactory(
     /// <param name="folder">The full path of the folder of the extension.</param>
     /// <param name="manifest">What the description file of the extension says.</param>
     /// <param name="shares">What the extensions that it uses share.</param>
+    /// <param name="runSettings">What keeps its options when they are not stored (<see cref="CreateRunSettings"/>), or <see langword="null"/>.</param>
     /// <returns>The services.</returns>
-    public IServiceProvider Create(string folder, ExtensionManifest manifest, IEnumerable<ExtensionShare> shares)
+    public IServiceProvider Create(string folder, ExtensionManifest manifest, IEnumerable<ExtensionShare> shares, RunSettings? runSettings = null)
     {
         var services = new Dictionary<Type, object>
         {
@@ -42,7 +43,7 @@ public sealed class ExtensionServicesFactory(
             [typeof(IExtensionLog)] = logs.For(manifest.Id),
             [typeof(IExtensionMessages)] = new ExtensionMessages(messages, manifest.Name),
             [typeof(IExtensionQuestions)] = questions.For(manifest.Name),
-            [typeof(IExtensionOptions)] = new ExtensionOptions(settings, manifest.Id, notices, dispatcher),
+            [typeof(IExtensionOptions)] = new ExtensionOptions(runSettings ?? settings, manifest.Id, notices, dispatcher),
             [typeof(IExtensionTexts)] = new ExtensionTexts(folder, environment.GetLanguage),
             [typeof(IExtensionFiles)] = new ExtensionFiles(folder, Path.Combine(environment.DataFolder, manifest.Id))
         };
@@ -55,6 +56,13 @@ public sealed class ExtensionServicesFactory(
 
         return new Services(services);
     }
+
+    /// <summary>
+    /// Makes what keeps the options of an extension of the command line.
+    /// </summary>
+    /// <returns>The settings.</returns>
+    public RunSettings CreateRunSettings()
+        => new(settings);
 
     private sealed class Services(IReadOnlyDictionary<Type, object> services) : IServiceProvider
     {

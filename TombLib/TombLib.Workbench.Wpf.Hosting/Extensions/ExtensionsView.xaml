@@ -104,6 +104,10 @@
                                     Severity="Warning"
                                     Visibility="{Binding HasUsersNote, Converter={StaticResource BoolToVisConverter}}" />
                                 <TextBlock
+                                    Text="{tomb:Localize ForThisRun}"
+                                    TextWrapping="Wrap"
+                                    Visibility="{Binding Extension.IsForThisRun, Converter={StaticResource BoolToVisConverter}}" />
+                                <TextBlock
                                     Style="{StaticResource MutedText}"
                                     Text="{Binding LinksNote}"
                                     TextWrapping="Wrap"

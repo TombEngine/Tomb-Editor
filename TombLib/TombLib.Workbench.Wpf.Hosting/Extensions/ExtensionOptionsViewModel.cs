@@ -40,8 +40,8 @@ public sealed class ExtensionOptionsViewModel(IEnumerable<RunningExtension> runn
     /// <param name="stored">The texts of <see cref="IExtensionSettings.Options"/>.</param>
     public void Show(IReadOnlyDictionary<string, string> stored)
     {
-        foreach ((string extensionId, ExtensionOptionRow row) in GetRows())
-            row.ShowStored(ExtensionOptionValues.Read(stored, extensionId, row.Option));
+        foreach ((RunningExtension extension, ExtensionOptionRow row) in GetRows())
+            row.ShowStored(ExtensionOptionValues.Read(extension.RunSettings?.Options ?? stored, extension.Manifest.Id, row.Option));
     }
 
     /// <summary>Shows the defaults, which count when they are stored.</summary>
@@ -52,9 +52,16 @@ public sealed class ExtensionOptionsViewModel(IEnumerable<RunningExtension> runn
     }
 
     /// <summary>Gets the values that the user has changed and not stored, for <see cref="ExtensionOptionValues.Write"/>. An extension can have changed the others meanwhile, so they are left alone.</summary>
-    /// <returns>The options with the ids of their extensions and their values.</returns>
+    /// <returns>The options with the ids of their extensions and their values. Those of an extension of the command line are left out, because they are not stored.</returns>
     public IReadOnlyList<(string ExtensionId, ExtensionOption Option, object Value)> GetChanges()
-        => [.. GetRows().Where(static item => item.Row.IsChanged).Select(static item => (item.ExtensionId, item.Row.Option, item.Row.Value))];
+        => [.. GetRows().Where(static item => item.Row.IsChanged && item.Extension.RunSettings is null).Select(static item => (item.Extension.Manifest.Id, item.Row.Option, item.Row.Value))];
+
+    /// <summary>Gives the extensions of the command line the values that the user has changed. The program calls it when it stores the others.</summary>
+    public void ApplyForThisRun()
+    {
+        foreach (var changes in GetRows().Where(static item => item.Row.IsChanged && item.Extension.RunSettings is not null).ToLookup(static item => item.Extension, static item => item.Row))
+            _ = changes.Key.RunSettings!.ChangeOptionsAsync(stored => ExtensionOptionValues.Write(stored, [.. changes.Select(row => (changes.Key.Manifest.Id, row.Option, row.Value))]));
+    }
 
     /// <summary>
     /// Puts what the user has changed into the stored values.
@@ -62,8 +69,12 @@ public sealed class ExtensionOptionsViewModel(IEnumerable<RunningExtension> runn
     /// <param name="stored">The texts that are stored now.</param>
     /// <returns>The texts to store.</returns>
     public IReadOnlyDictionary<string, string> Collect(IReadOnlyDictionary<string, string> stored)
-        => ExtensionOptionValues.Write(stored, GetChanges());
+    {
+        ApplyForThisRun();
 
-    private IEnumerable<(string ExtensionId, ExtensionOptionRow Row)> GetRows()
-        => Groups.SelectMany(static group => group.Rows.Where(static row => row is not ButtonOptionRow).Select(row => (group.Extension.Manifest.Id, row)));
+        return ExtensionOptionValues.Write(stored, GetChanges());
+    }
+
+    private IEnumerable<(RunningExtension Extension, ExtensionOptionRow Row)> GetRows()
+        => Groups.SelectMany(static group => group.Rows.Where(static row => row is not ButtonOptionRow).Select(row => (group.Extension, row)));
 }

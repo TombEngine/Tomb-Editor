@@ -67,6 +67,7 @@ Tomb Editor - new features:
    They can ask the user a question, for a text, for an entry of a list or for a file, in windows with the look of the program.
    The page of the extensions installs one from a file with the ending .tombext, replaces it with a newer version and removes it.
    An extension that ends the program while it starts is left out the next time, and the page says why.
+   Authors can start one from its own folder for a single run with --extension <folder>.
    They can write to the log of the program, where each of their lines has their name. The page of the extensions leads there when one of them failed.
    They can run the commands of the program, some with values, such as the level to open, and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.

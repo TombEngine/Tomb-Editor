@@ -115,7 +115,7 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     public bool HasChange => ChangeNote.Length > 0;
 
     /// <summary>Gets a value indicating whether the user can remove it.</summary>
-    public bool CanRemove => !Extension.IsRemoved;
+    public bool CanRemove => !Extension.IsRemoved && !Extension.IsForThisRun;
 
     /// <summary>Gets a value indicating whether it runs after the next start of the program.</summary>
     public bool WillStart => IsTurnedOn && !HasProblem && !Extension.IsRemoved;
@@ -124,7 +124,7 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     public bool HasDescription => Description.Length > 0;
 
     /// <summary>Gets a value indicating whether the user can turn it on or off. One with a problem can still be turned off.</summary>
-    public bool CanSwitch => Id is not null && !Extension.IsRemoved;
+    public bool CanSwitch => Id is not null && !Extension.IsRemoved && !Extension.IsForThisRun;
 
     /// <summary>
     /// Shows how it depends on the other extensions, as they are switched now. The section opens for a new warning, so it is in sight.

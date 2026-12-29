@@ -368,6 +368,8 @@
         "OptionsWhileRunning": "The options of this extension are shown here while it runs.",
         "NeedsRestart": "The change takes effect the next time {0} starts.",
         "StartFailed": "The extension \"{0}\" failed to start and was turned off:\n{1}",
+        "StartFailedForThisRun": "The extension \"{0}\" of the command line failed to start:\n{1}",
+        "ForThisRun": "This extension comes from the command line and runs until the program ends. Its switch and its options are not stored.",
         "StartCrashed": "The extension \"{0}\" was not started, because {1} ended while it started the last time. You can try it again on the page of the extensions in the options.",
         "IsBlocked": "{0} ended while this extension started the last time, so it is not started any more. Ask its author for a new version, or try it again.",
         "TryAgain": "Try again",

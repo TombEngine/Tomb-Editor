@@ -30,6 +30,9 @@ public sealed class ExtensionHost(
     private readonly List<RunningExtension> _running = [];
     private readonly List<ExtensionFailure> _failures = [];
 
+    private IReadOnlyList<string> _runFolders = [];
+    private bool _isWithoutInstalled;
+
     // The extensions that were just installed. The settings can still name them from an earlier time, until they are written.
     private IReadOnlyList<string> _new = [];
 
@@ -57,13 +60,29 @@ public sealed class ExtensionHost(
     public ExtensionLinks Links => new(Found, GetState);
 
     /// <summary>
+    /// Takes what the command line says. It comes before <see cref="Find"/>.
+    /// </summary>
+    /// <param name="arguments">What the command line says.</param>
+    public void Use(ExtensionArguments arguments)
+    {
+        _runFolders = arguments.Folders;
+        _isWithoutInstalled = arguments.NoExtensions;
+    }
+
+    /// <summary>
     /// Looks for the extensions, without running code of them. One that was installed since the last time is turned off, whatever the settings say.
     /// </summary>
     public void Find()
     {
         try
         {
-            Found = [.. ExtensionFinder.Find(environment).Select(extension => installer?.AddChange(extension) ?? extension).Select(extension => marks?.AddBlock(extension) ?? extension)];
+            FoundExtension[] ofRun = [.. _runFolders.Select(folder => ExtensionFinder.FindOne(folder, environment) with { IsForThisRun = true })];
+            IEnumerable<FoundExtension> installed = ExtensionFinder.Find(environment)
+                .Where(extension => extension.Manifest is not { } manifest || !ofRun.Any(other => IsSame(other.Manifest?.Id, manifest.Id)))
+                .Select(extension => installer?.AddChange(extension) ?? extension)
+                .Select(extension => marks?.AddBlock(extension) ?? extension);
+
+            Found = [.. ofRun.DistinctBy(static extension => extension.Manifest?.Id ?? extension.Folder, StringComparer.OrdinalIgnoreCase), .. installed];
 
             if (installer?.TakeNew() is { Count: > 0 } added)
                 _ = TurnOffAsync(added);
@@ -82,21 +101,18 @@ public sealed class ExtensionHost(
     {
         StartTurnedOn();
 
-        if (_failures.Count == 0)
-            return Task.CompletedTask;
+        HashSet<string> failed = _failures.Where(static failure => !failure.Extension.IsForThisRun).Select(static failure => failure.Extension.Manifest!.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        HashSet<string> failed = _failures.Select(static failure => failure.Extension.Manifest!.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        return settings.SetTurnedOnAsync([.. TurnedOn.Where(id => !failed.Contains(id))]);
+        return failed.Count == 0 ? Task.CompletedTask : settings.SetTurnedOnAsync([.. TurnedOn.Where(id => !failed.Contains(id))]);
     }
 
     /// <summary>
     /// Tells whether the user turned an extension on, which counts from the next start on.
     /// </summary>
     /// <param name="extension">The extension.</param>
-    /// <returns><see langword="true"/> when it is turned on, also when a problem keeps it from starting.</returns>
+    /// <returns><see langword="true"/> when it is turned on, also when a problem keeps it from starting. One of the command line always is.</returns>
     public bool IsTurnedOn(FoundExtension extension)
-        => extension.Manifest is { } manifest && TurnedOn.Contains(manifest.Id, StringComparer.OrdinalIgnoreCase);
+        => extension.IsForThisRun || (extension.Manifest is { } manifest && TurnedOn.Contains(manifest.Id, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>
     /// Tells whether an extension has failed in this run of the program, while it started or later.
@@ -119,6 +135,9 @@ public sealed class ExtensionHost(
         return IsTurnedOn(extension) && !extension.IsRemoved ? ExtensionState.TurnedOn : ExtensionState.TurnedOff;
     }
 
+    private static bool IsSame(string? id, string other)
+        => string.Equals(id, other, StringComparison.OrdinalIgnoreCase);
+
     private async Task TurnOffAsync(IReadOnlyList<string> added)
     {
         _new = added;
@@ -134,7 +153,7 @@ public sealed class ExtensionHost(
         ExtensionLinks links = Links;
         using ExtensionStartMarks.StartMark? mark = marks?.Begin();
 
-        foreach ((FoundExtension extension, IReadOnlyList<FoundExtension> givers) in links.GetGiversFirst().Where(link => IsTurnedOn(link.Extension) && !link.Extension.IsRemoved))
+        foreach ((FoundExtension extension, IReadOnlyList<FoundExtension> givers) in links.GetGiversFirst().Where(link => link.Extension.IsForThisRun || (!_isWithoutInstalled && IsTurnedOn(link.Extension) && !link.Extension.IsRemoved)))
         {
             if (extension.Problem is not null)
             {
@@ -148,7 +167,10 @@ public sealed class ExtensionHost(
                 continue;
             }
 
-            mark?.Set(extension.Manifest!);
+            // The author of an extension ends the program from the debugger, and starts it again to see why it failed.
+            if (!extension.IsForThisRun)
+                mark?.Set(extension.Manifest!);
+
             Start(extension, givers);
         }
     }
