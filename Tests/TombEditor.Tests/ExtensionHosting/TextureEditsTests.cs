@@ -234,6 +234,23 @@ public sealed class TextureEditsTests
     }
 
     [TestMethod]
+    public void AChangeWithoutValues_IsRefusedAndNothingChanges()
+    {
+        using LevelEditRig rig = CreateRig(TRVersion.Game.TR4);
+        string before = rig.Save();
+
+        LevelChange[] changes = [new ChangeTexture(PathOf("a.png"), null!), new AddLevelFile(LevelFileKind.Texture, null!), new ReplaceLevelFile(LevelFileKind.Texture, PathOf("a.png"), null!), new ChangeAnimatedTextures(null!)];
+
+        foreach (LevelChange change in changes)
+        {
+            Assert.AreEqual((OutcomeKind.Refused, RefusalKind.Failed), (rig.Apply(change).Kind, rig.Apply(change).Refusal), change.ToString());
+            Assert.AreEqual(before, rig.Save());
+        }
+
+        Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+    }
+
+    [TestMethod]
     public void ATextureThatIsAnotherFileInTheNewGameFolder_IsRefused()
     {
         using LevelEditRig rig = CreateRig(TRVersion.Game.TombEngine);

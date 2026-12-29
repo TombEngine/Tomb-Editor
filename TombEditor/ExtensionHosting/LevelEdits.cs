@@ -100,7 +100,16 @@ internal sealed class LevelEdits(
                 if (loads?.IsFor(current) == false)
                     return CreateRefusal(RefusalKind.NothingOpen, refusals.Describe("GroupOfOtherLevel"));
 
-                LevelFileLoads? needed = LevelFileLoads.Find(edit, current, loads);
+                LevelFileLoads? needed;
+
+                try
+                {
+                    needed = LevelFileLoads.Find(edit, current, loads);
+                }
+                catch (Exception exception)
+                {
+                    return CreateFailure(edit, exception);
+                }
 
                 if (needed is null || needed == loads)
                     return call(run, stroke, needed);
