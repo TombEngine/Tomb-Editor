@@ -61,6 +61,7 @@ DisableHiddenRoomPicking | Global | -
 DrawAllRooms | Global | -
 DrawBoundingBoxes | Global | -
 DrawCardinalDirections | Global | -
+DrawEnemyReach | Global | -
 DrawExtraBlendingModes | Global | -
 DrawFlyModeCrosshair | Global | -
 DrawGhostBlocks | Global | -

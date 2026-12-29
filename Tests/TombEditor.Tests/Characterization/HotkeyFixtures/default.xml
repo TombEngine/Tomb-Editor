@@ -65,6 +65,7 @@
     <HotkeySet CommandName="DrawAllRooms" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawBoundingBoxes" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawCardinalDirections" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="DrawEnemyReach" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawExtraBlendingModes" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawFlyModeCrosshair" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawGhostBlocks" Hotkeys="UseDefault" />

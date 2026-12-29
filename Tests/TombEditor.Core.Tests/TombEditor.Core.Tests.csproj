@@ -11,8 +11,11 @@
     <Compile Include="../Shared/Characterization/CatalogSetup.cs" Link="Shared/CatalogSetup.cs" />
     <Compile Include="../Shared/Characterization/EngineTable.cs" Link="Shared/EngineTable.cs" />
     <Compile Include="../Shared/Characterization/Golden.cs" Link="Shared/Golden.cs" />
+    <Compile Include="../Shared/Characterization/LevelBuilder.cs" Link="Shared/LevelBuilder.cs" />
+    <Compile Include="../Shared/Characterization/PathfindingLevels.cs" Link="Shared/PathfindingLevels.cs" />
     <Compile Include="../Shared/Characterization/RandomAddedFaces.cs" Link="Shared/RandomAddedFaces.cs" />
     <Compile Include="../Shared/Characterization/RandomRooms.cs" Link="Shared/RandomRooms.cs" />
+    <Compile Include="../Shared/Characterization/RoomBuilder.cs" Link="Shared/RoomBuilder.cs" />
     <Compile Include="../Shared/Characterization/SectorText.cs" Link="Shared/SectorText.cs" />
     <Compile Include="../Shared/Characterization/TextChecksum.cs" Link="Shared/TextChecksum.cs" />
     <Compile Include="../Shared/AnimatedLevel.cs" Link="Shared/AnimatedLevel.cs" />

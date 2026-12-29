@@ -104,6 +104,7 @@
                 <MenuItem editor:EditorMenu.Command="DrawWhiteTextureLightingOnly" />
                 <MenuItem editor:EditorMenu.Command="ShowRealTintForObjects" />
                 <MenuItem editor:EditorMenu.Command="AnimateTextures" />
+                <MenuItem editor:EditorMenu.Command="DrawEnemyReach" />
                 <MenuItem editor:EditorMenu.Command="ShowRoomLightsOnObjects" />
                 <MenuItem editor:EditorMenu.Command="ShowFogBulbs" />
                 <MenuItem editor:EditorMenu.Command="ShowDistanceFog" />
