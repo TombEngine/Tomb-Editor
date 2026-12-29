@@ -9,6 +9,7 @@ using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
+using TombEditor.Pathfinding;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -184,6 +185,21 @@ public static class TombEditorCoreServiceCollectionExtensions
         services.TryAddScoped<ILevelStatistics, LevelStatisticsService>();
 
         return services.AddStartedWithLevelSession<ILevelStatistics>();
+    }
+
+    /// <summary>
+    /// Registers the picture of where the enemies of a level can get to (<see cref="IEnemyReachService"/>, one per level session): it follows the selection and the changes of the level of its session.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger and the level session services of <see cref="AddTombEditorMessenger"/> and <see cref="AddLevelSessionServices"/>, the state of the 3D view and the
+    /// settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorEnemyReach(this IServiceCollection services)
+    {
+        services.TryAddScoped<IEnemyReachService, EnemyReachService>();
+
+        return services.AddStartedWithLevelSession<IEnemyReachService>();
     }
 
     /// <summary>

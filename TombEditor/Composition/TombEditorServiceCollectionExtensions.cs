@@ -107,6 +107,7 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorLevelFileWatcher()
             .AddTombEditorUndo()
             .AddTombEditorStatistics()
+            .AddTombEditorEnemyReach()
             .AddTombEditorLighting()
             .AddTombEditorSettingsAnnouncer()
             .AddTombEditorExtensions()
