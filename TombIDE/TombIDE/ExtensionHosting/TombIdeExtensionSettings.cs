@@ -2,8 +2,10 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Settings;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Wpf.Extensions;
 
@@ -19,13 +21,22 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 
 	private static readonly IReadOnlyDictionary<string, string> s_noOptions = new Dictionary<string, string>();
 
+	// One change after the other, so the settings that are kept are always the newest.
+	private readonly SemaphoreSlim _turn = new(1, 1);
+
 	private volatile IdeSettings? _current;
 
 	/// <inheritdoc/>
 	public event Action? OptionsChanged;
 
 	/// <inheritdoc/>
+	public event Action? HiddenStatusItemsChanged;
+
+	/// <inheritdoc/>
 	public IReadOnlyList<string> TurnedOn => Current.ExtensionsTurnedOn ?? [];
+
+	/// <inheritdoc/>
+	public IReadOnlyList<string> HiddenStatusItems => Current.ExtensionsHiddenInStatusBar ?? [];
 
 	/// <inheritdoc/>
 	public IReadOnlyDictionary<string, string> Options => Current.ExtensionOptions ?? s_noOptions;
@@ -35,16 +46,34 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 
 	/// <inheritdoc/>
 	/// <remarks>Nobody waits for this while the IDE starts, so a failure is logged: the extension that failed is then tried again with the next start.</remarks>
-	public async Task SetTurnedOnAsync(IReadOnlyList<string> ids)
+	public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
+		=> TryUpdateAsync(current => current with { ExtensionsTurnedOn = ids });
+
+	/// <inheritdoc/>
+	/// <remarks>Nobody waits for this either: after a failure, which is logged, the item is as it was.</remarks>
+	public async Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
+	{
+		await TryUpdateAsync(current => current with { ExtensionsHiddenInStatusBar = ids }).ConfigureAwait(false);
+		HiddenStatusItemsChanged?.Invoke();
+	}
+
+	private async Task TryUpdateAsync(Func<IdeSettings, IdeSettings> change)
 	{
 		try
 		{
-			_current = await settings.UpdateAsync(current => current with { ExtensionsTurnedOn = ids }).ConfigureAwait(false);
+			await UpdateAsync(change).ConfigureAwait(false);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			s_logger.Warn(exception, "The choice of the extensions could not be saved.");
 		}
+	}
+
+	/// <inheritdoc/>
+	public async Task ChangeOptionsAsync(Func<IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>> change)
+	{
+		await UpdateAsync(current => current with { ExtensionOptions = change(current.ExtensionOptions ?? s_noOptions) }).ConfigureAwait(false);
+		OptionsChanged?.Invoke();
 	}
 
 	/// <summary>
@@ -59,9 +88,33 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 		// The page belongs to the UI thread and the change runs on another one, so the page is read before.
 		IdeSettings stored = await settings.LoadAsync().ConfigureAwait(true);
 		IReadOnlyList<string> turnedOn = page.GetTurnedOn(stored.ExtensionsTurnedOn ?? []);
-		IReadOnlyDictionary<string, string> options = page.Options.Collect(stored.ExtensionOptions ?? s_noOptions);
+		IReadOnlyList<string> hidden = page.GetHiddenStatusItems(stored.ExtensionsHiddenInStatusBar ?? []);
+		IReadOnlyList<(string, ExtensionOption, object)> options = page.Options.GetChanges();
 
-		_current = await settings.UpdateAsync(current => current with { ExtensionsTurnedOn = turnedOn, ExtensionOptions = options }).ConfigureAwait(false);
+		page.Options.ApplyForThisRun();
+
+		await UpdateAsync(current => current with
+		{
+			ExtensionsTurnedOn = turnedOn,
+			ExtensionsHiddenInStatusBar = hidden,
+			ExtensionOptions = ExtensionOptionValues.Write(current.ExtensionOptions ?? s_noOptions, options)
+		}).ConfigureAwait(false);
+
 		OptionsChanged?.Invoke();
+		HiddenStatusItemsChanged?.Invoke();
+	}
+
+	private async Task UpdateAsync(Func<IdeSettings, IdeSettings> change)
+	{
+		await _turn.WaitAsync().ConfigureAwait(false);
+
+		try
+		{
+			_current = await settings.UpdateAsync(change).ConfigureAwait(false);
+		}
+		finally
+		{
+			_turn.Release();
+		}
 	}
 }

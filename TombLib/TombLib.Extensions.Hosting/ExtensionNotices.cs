@@ -14,9 +14,11 @@ namespace TombLib.Extensions.Hosting;
 /// </summary>
 /// <param name="messages">Shows the user what an extension failed with.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to call the handlers on the thread of the caller.</param>
-/// <param name="logger">Logs the handlers that failed.</param>
+/// <param name="logger">Logs the handlers of the program itself that failed.</param>
 /// <param name="runs">Knows the runs of the commands, to which the handlers do not belong, or <see langword="null"/> when no extension has a command.</param>
-public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher? dispatcher = null, ILogger<ExtensionNotices>? logger = null, ExtensionRuns? runs = null)
+/// <param name="logs">Logs the handlers of the extensions that failed, or <see langword="null"/>.</param>
+public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher? dispatcher = null, ILogger<ExtensionNotices>? logger = null, ExtensionRuns? runs = null,
+    ExtensionLogs? logs = null)
 {
     /// <summary>Gets the id of the extension that changes the open file at this moment (<see cref="ChangeAs"/>), or <see langword="null"/> when it is the user or the program.</summary>
     public string? Author { get; private set; }
@@ -123,7 +125,11 @@ public sealed class ExtensionNotices(IExtensionMessages messages, IUiDispatcher?
         {
             string name = extension?.Name ?? handler.Method.Module.Assembly.GetName().Name!;
 
-            logger?.LogError(exception, "The extension {Extension} failed in a notice.", name);
+            if (extension is null)
+                logger?.LogError(exception, "{Name} failed in a notice.", name);
+            else
+                logs?.For(extension.Id).Fail($"The extension {name} failed in a notice ({typeof(TNotice).Name}).", exception);
+
             messages.Show($"The extension {name} failed: {exception.Message}", MessageKind.Error);
         }
     }

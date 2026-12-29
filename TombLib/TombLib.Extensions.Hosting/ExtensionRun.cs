@@ -13,6 +13,7 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="file">The open file that a group of edits belongs to, or <see langword="null"/> for other work.</param>
 public sealed class ExtensionRun(string title, bool isReadOnly, ExtensionRun? parent = null, string? extensionId = null, object? owner = null, WeakReference<object>? file = null) : IDisposable
 {
+    private volatile object? _owner = owner;
     private volatile bool _isEnded;
 
     /// <summary>Gets the title of the command as the undo list shows it, or the name of the other work.</summary>
@@ -29,7 +30,7 @@ public sealed class ExtensionRun(string title, bool isReadOnly, ExtensionRun? pa
     /// <summary>
     /// Gets what the program runs the work for, such as one stroke of a tool, or <see langword="null"/>. The runs that begin inside this one have the same.
     /// </summary>
-    public object? Owner { get; } = owner ?? parent?.Owner;
+    public object? Owner => _owner ?? parent?.Owner;
 
     /// <summary>Gets a value indicating whether the run is a group of edits that an extension made itself (<see cref="ExtensionRuns.RunGroupAsync"/>).</summary>
     public bool IsGroup => file is not null;
@@ -44,6 +45,11 @@ public sealed class ExtensionRun(string title, bool isReadOnly, ExtensionRun? pa
 
     /// <summary>Gets the run itself while it goes on, and after that the nearest one around it that goes on, or <see langword="null"/>.</summary>
     internal ExtensionRun? Open => _isEnded ? parent?.Open : this;
+
+    /// <summary>Goes on with the work for another owner, such as the next window of the options.</summary>
+    /// <param name="next">The other owner.</param>
+    internal void MoveTo(object next)
+        => _owner = next;
 
     /// <summary>Ends the run.</summary>
     public void Dispose()

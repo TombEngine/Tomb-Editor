@@ -3,6 +3,7 @@ namespace TombLib.Extensions;
 /// <summary>
 /// An option of an extension, described as plain data. The program shows it in the options, in the section of the extension, and stores its value. The kinds are
 /// <see cref="SwitchOption"/>, <see cref="NumberOption"/>, <see cref="TextOption"/>, <see cref="ChoiceOption"/>, <see cref="CheckListOption"/> and <see cref="FileOption"/>.
+/// A <see cref="ButtonOption"/> has no value and runs code of the extension.
 /// </summary>
 /// <example>
 /// The options of an exporter, which the program draws in the order in which they are added:
