@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.Extensions;
 
 namespace WadTool.Extensions;
@@ -17,6 +18,13 @@ public abstract record WadChange
 /// </summary>
 /// <param name="Slot">The slot of the object.</param>
 public sealed record DeleteObject(WadSlot Slot) : WadChange;
+
+/// <summary>
+/// Makes the object that a new slot of the main window starts with: a moveable with one bone, a static without corners, or a sprite sequence without sprites. <see cref="SetStatic"/>, <see cref="SetMoveable"/>
+/// and <see cref="SetSprites"/> make one with content.
+/// </summary>
+/// <param name="Slot">The slot, which is empty after the edit.</param>
+public sealed record CreateObject(WadSlot Slot) : WadChange;
 
 /// <summary>
 /// Moves an object to another slot.
@@ -54,6 +62,56 @@ public readonly record struct WadCopy(WadSlot From, WadSlot? To = null);
 /// <param name="Slot">The slot of the object.</param>
 /// <param name="Lighting">The lighting.</param>
 public sealed record SetLighting(WadSlot Slot, WadLighting Lighting) : WadChange;
+
+/// <summary>
+/// Resizes a moveable with all of its key frames, or a static, as the window for it does. WadTool remembers the original size, so a later resize can start from there without a loss.
+/// </summary>
+/// <param name="Slot">The slot of the object.</param>
+/// <param name="Factors">The factors along the three axes, each above 0. The object may not leave the range of the files of the games.</param>
+/// <remarks><see cref="WadEditOutcome.Warnings"/> has what the window would tell, such as a skin that is a moveable of its own.</remarks>
+/// <example>
+/// Gives an object its original size back:
+/// <code>
+/// new ResizeObject(slot, Vector3.One) { FromOriginal = true, ResizesMovement = true }
+/// </code>
+/// </example>
+public sealed record ResizeObject(WadSlot Slot, Vector3 Factors) : WadChange
+{
+    /// <summary>
+    /// Gets whether the factors count from the original size (<see cref="WadObject.Scale"/>) and not from the present one. The window always does so. The movement then is the original one too, unless
+    /// <see cref="ResizesMovement"/> is set.
+    /// </summary>
+    public bool FromOriginal { get; init; }
+
+    /// <summary>Gets whether the speeds, the jumps and the moves of the animations get the factors too.</summary>
+    public bool ResizesMovement { get; init; }
+}
+
+/// <summary>
+/// Sets how much of their pictures the meshes of an object bring into a level, as the commands of the main window for it do. A sprite sequence has none, so nothing happens to it.
+/// </summary>
+/// <param name="Slot">The slot of the object.</param>
+/// <param name="Mapping">The mapping.</param>
+public sealed record SetTextureMapping(WadSlot Slot, TextureMapping Mapping) : WadChange;
+
+/// <summary>
+/// How much of a picture the faces of a mesh bring into a level.
+/// </summary>
+public enum TextureMapping
+{
+    /// <summary>Each face brings only what it shows. This fits tiles of a picture that has more than the mesh needs.</summary>
+    Tiles,
+
+    /// <summary>The faces share whole pages of the picture, so nothing shows at the seams of a mesh that is unwrapped on one picture.</summary>
+    Pages
+}
+
+/// <summary>
+/// Packs what the meshes of some objects show of their pictures into few shared ones, as Consolidate textures does. Nothing happens to objects with a texture that is too large for that.
+/// </summary>
+/// <param name="Slots">The slots of the objects, which share the new pictures. Sprite sequences have none to pack.</param>
+/// <remarks>A trial of it (<see cref="IWadEdits.CheckAsync"/>) takes as long as the edit.</remarks>
+public sealed record PackTextures(IReadOnlyList<WadSlot> Slots) : WadChange;
 
 /// <summary>
 /// Gives a static other values, or makes a new one in an empty slot. What is not set stays as it is. <see cref="StaticValues"/> says what the values mean, and <see cref="IOpenWads.ReadStaticAsync"/> reads

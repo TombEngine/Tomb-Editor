@@ -3,6 +3,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib;
@@ -201,6 +202,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
                     MeshCount = moveable.Bones.Count,
                     PolygonCount = moveable.Bones.Sum(static bone => bone.Mesh?.Polys.Count ?? 0),
                     Lighting = GetLighting(moveable.Bones.Select(static bone => bone.Mesh).OfType<WadMesh>()),
+                    Scale = moveable.ScaleNote?.Factors ?? Vector3.One,
                     AnimationCount = moveable.Animations.Count
                 }),
                 .. wad.Statics.Values.Select(wadStatic => new WadObject
@@ -209,7 +211,8 @@ public sealed class OpenWads : IOpenWads, IDisposable
                     Name = TrCatalog.GetStaticName(wad.GameVersion, wadStatic.Id.TypeId),
                     MeshCount = 1,
                     PolygonCount = wadStatic.Mesh.Polys.Count,
-                    Lighting = GetLighting([wadStatic.Mesh])
+                    Lighting = GetLighting([wadStatic.Mesh]),
+                    Scale = wadStatic.ScaleNote?.Factors ?? Vector3.One
                 }),
                 .. wad.SpriteSequences.Values.Select(sequence => new WadObject
                 {

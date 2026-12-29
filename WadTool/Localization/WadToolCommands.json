@@ -90,6 +90,8 @@
   "ExtensionEditAnimatedTexturesTwice": "The edit changes the animated textures twice.",
   "ExtensionEditOwnDataTwice": "The edit changes the data of the extension twice.",
   "ExtensionFileDeclined": "The user did not want it.",
+  "ExtensionFileIsTombEngine": "The wad is one for TombEngine already.",
+  "ExtensionFileLosses": "A wad for TombEngine cannot hold all of this wad.",
   "ExtensionFileNoName": "The wad has no file yet. Save it under a name first.",
   "ValuePath": "File",
   "BarrierEditObject": "Edit object",

@@ -111,6 +111,28 @@ internal sealed partial class WadEditPlan
         Place(edited);
     }
 
+    private void Resize(int index, ResizeObject change)
+    {
+        IWadObjectId id = WadSlots.GetId(change.Slot);
+
+        Require(index, id);
+
+        IWadObject old = _next.TryGet(RequireOnce<ResizeObject>(index, id))!;
+
+        try
+        {
+            if (WadModelResize.Resize(_next, old, change.Factors, change.ResizesMovement, change.FromOriginal) is not { } resized)
+                return;
+
+            _warnings.AddRange(WadModelResize.Describe(_next, old, change.Factors, change.FromOriginal));
+            WadObjectEdits.Replace(_next, resized);
+        }
+        catch (ArgumentException exception)
+        {
+            throw new WadEditRefusedException(index, exception.Message);
+        }
+    }
+
     private void Change(int index, SetAnimatedTextures change)
     {
         if (_animatedTexturesAreSet)

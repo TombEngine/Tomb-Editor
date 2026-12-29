@@ -52,17 +52,22 @@ public sealed class WadFilesByPath(WadToolShell shell, IWadWorkspace workspace, 
     public Task<WadFileOutcome> SaveAsync(string? file = null, long? expectedRevision = null, CancellationToken cancellationToken = default)
     {
         if (file is not null)
-        {
-            WadFileRuns.CheckPath(file);
-
-            if (!WadFiles.IsWad2(file))
-                throw new ArgumentException($"\"{file}\" does not end with .wad2.", nameof(file));
-        }
+            CheckNewFile(file);
 
         // The UI thread need not know who asked it.
         ExtensionRun? run = runs.Current;
 
         return files.RunAsync(() => Save(file, expectedRevision, run), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<WadFileOutcome> ConvertToTombEngineAsync(string file, bool acceptsLosses = false, long? expectedRevision = null, CancellationToken cancellationToken = default)
+    {
+        CheckNewFile(file);
+
+        ExtensionRun? run = runs.Current;
+
+        return files.RunAsync(() => Convert(file, acceptsLosses, expectedRevision, run), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -90,12 +95,46 @@ public sealed class WadFilesByPath(WadToolShell shell, IWadWorkspace workspace, 
         return file is null && !document.NeedsSave ? new WadFileOutcome(OutcomeKind.Unchanged) : files.GetOutcome(shell.SaveTo(Path.ChangeExtension(target, WadFiles.Wad2Extension)));
     }
 
+    private WadFileOutcome Convert(string file, bool acceptsLosses, long? expectedRevision, ExtensionRun? run)
+    {
+        if (workspace.Destination is not { Wad: { } wad })
+            return files.Refuse(RefusalKind.NothingOpen, "NoDestinationWad");
+
+        if (Check(WadArea.Destination, expectedRevision, run) is { } refused)
+            return refused;
+
+        if (wad.GameVersion.Native() is TRVersion.Game.TombEngine)
+            return files.Refuse(RefusalKind.NotPossible, "ExtensionFileIsTombEngine");
+
+        WadConversionLosses found = WadEngineConversion.FindLosses(wad);
+
+        ConversionLosses? losses = found.IsEmpty ? null : new ConversionLosses
+        {
+            WithoutSlot = [.. found.WithoutSlot.Select(WadSlots.GetSlot)],
+            Overwritten = [.. found.Overwritten.Select(WadSlots.GetSlot)],
+            AnimatedTextures = found.AnimatedTextures,
+            Notes = found.Notes
+        };
+
+        WadFileOutcome outcome = losses is not null && !acceptsLosses ? files.Refuse(RefusalKind.NotPossible, "ExtensionFileLosses") : files.GetOutcome(shell.ConvertToTombEngine(file));
+
+        return outcome with { Losses = losses };
+    }
+
     private WadFileOutcome Close(WadArea area, long? expectedRevision, ExtensionRun? run)
     {
         if (workspace.Get(area) is null)
             return new WadFileOutcome(OutcomeKind.Unchanged);
 
         return Check(area, expectedRevision, run) ?? files.GetOutcome(shell.Close(area));
+    }
+
+    private static void CheckNewFile(string file)
+    {
+        WadFileRuns.CheckPath(file);
+
+        if (!WadFiles.IsWad2(file))
+            throw new ArgumentException($"\"{file}\" does not end with .wad2.", nameof(file));
     }
 
     private WadFileOutcome? Check(WadArea area, long? expectedRevision, ExtensionRun? run)

@@ -27,12 +27,23 @@ public enum WadTool.Extensions.BoneLink : int
     Push = 2
     Read = 3
 
+public sealed record WadTool.Extensions.ConversionLosses
+    public ConversionLosses()
+    public required int AnimatedTextures { get; init; }
+    public required bool Notes { get; init; }
+    public required IReadOnlyList<WadSlot> Overwritten { get; init; }
+    public required IReadOnlyList<WadSlot> WithoutSlot { get; init; }
+
 public sealed record WadTool.Extensions.CopyObjects : WadChange
     public CopyObjects(WadPlace From, IReadOnlyList<WadCopy> Copies)
     public IReadOnlyList<WadCopy> Copies { get; init; }
     public WadPlace From { get; init; }
     public bool Replace { get; init; }
     public bool UseShippedLara { get; init; }
+
+public sealed record WadTool.Extensions.CreateObject : WadChange
+    public CreateObject(WadSlot Slot)
+    public WadSlot Slot { get; init; }
 
 public sealed record WadTool.Extensions.DeleteObject : WadChange
     public DeleteObject(WadSlot Slot)
@@ -91,6 +102,7 @@ public interface WadTool.Extensions.IWadEdits
 
 public interface WadTool.Extensions.IWadFiles
     Task<WadFileOutcome> CloseAsync(WadPlace place, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadFileOutcome> ConvertToTombEngineAsync(string file, bool acceptsLosses = false, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
     Task<WadFileOutcome> CreateAsync(string engine, CancellationToken cancellationToken = default(CancellationToken))
     Task<WadFileOutcome> OpenAsync(WadPlace place, string file, CancellationToken cancellationToken = default(CancellationToken))
     Task<WadFileOutcome> SaveAsync(string? file = null, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
@@ -179,6 +191,10 @@ public sealed record WadTool.Extensions.OpenWad
     public required IReadOnlyList<WadObject> Objects { get; init; }
     public required long Revision { get; init; }
 
+public sealed record WadTool.Extensions.PackTextures : WadChange
+    public PackTextures(IReadOnlyList<WadSlot> Slots)
+    public IReadOnlyList<WadSlot> Slots { get; init; }
+
 public sealed record WadTool.Extensions.ReferenceLevel
     public ReferenceLevel()
     public required string Engine { get; init; }
@@ -200,6 +216,13 @@ public sealed record WadTool.Extensions.ReferenceSound
     public string Name { get; init; }
     public int Number { get; init; }
     public int SampleCount { get; init; }
+
+public sealed record WadTool.Extensions.ResizeObject : WadChange
+    public ResizeObject(WadSlot Slot, Vector3 Factors)
+    public Vector3 Factors { get; init; }
+    public bool FromOriginal { get; init; }
+    public bool ResizesMovement { get; init; }
+    public WadSlot Slot { get; init; }
 
 [Flags] public enum WadTool.Extensions.RootMotion : int
     None = 0
@@ -257,6 +280,11 @@ public sealed record WadTool.Extensions.SetStatic : WadChange
     public WadSlot Slot { get; init; }
     public WadBox? VisibilityBox { get; init; }
 
+public sealed record WadTool.Extensions.SetTextureMapping : WadChange
+    public SetTextureMapping(WadSlot Slot, TextureMapping Mapping)
+    public TextureMapping Mapping { get; init; }
+    public WadSlot Slot { get; init; }
+
 public sealed record WadTool.Extensions.SkeletonBone
     public SkeletonBone(string Name, Vector3 Offset)
     public BoneLink Link { get; init; }
@@ -307,6 +335,10 @@ public sealed record WadTool.Extensions.StaticValues
     public int ShatterSound { get; init; }
     public bool Shatters { get; init; }
     public WadBox VisibilityBox { get; init; }
+
+public enum WadTool.Extensions.TextureMapping : int
+    Tiles = 0
+    Pages = 1
 
 public sealed record WadTool.Extensions.UnknownCommand : AnimationCommand
     public UnknownCommand(int Type, int First, int Second, int Third)
@@ -361,6 +393,7 @@ public sealed record WadTool.Extensions.WadEditOutcome : EditOutcome
 
 public sealed record WadTool.Extensions.WadFileOutcome : Outcome
     public WadFileOutcome(OutcomeKind Kind)
+    public ConversionLosses? Losses { get; init; }
 
 public enum WadTool.Extensions.WadLighting : int
     Normals = 0
@@ -385,6 +418,7 @@ public sealed record WadTool.Extensions.WadObject
     public int MeshCount { get; init; }
     public required string Name { get; init; }
     public int PolygonCount { get; init; }
+    public Vector3 Scale { get; init; }
     public required WadSlot Slot { get; init; }
     public int SpriteCount { get; init; }
 

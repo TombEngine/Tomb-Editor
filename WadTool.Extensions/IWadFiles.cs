@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -72,6 +73,22 @@ public interface IWadFiles
     Task<WadFileOutcome> SaveAsync(string? file = null, long? expectedRevision = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Converts the destination wad to one for TombEngine, saves that and opens it instead. The file of the older wad stays as it is.
+    /// </summary>
+    /// <param name="file">The full path of a wad2 to save it as, which is replaced when it exists.</param>
+    /// <param name="acceptsLosses">Whether to convert the wad also when the new one cannot hold all of it.</param>
+    /// <param name="expectedRevision">The revision that the wad must have, or <see langword="null"/>.</param>
+    /// <param name="cancellationToken">Cancels a call that has not begun yet.</param>
+    /// <returns>
+    /// What became of it, with <see cref="WadFileOutcome.Losses"/>. <see cref="RefusalKind.NotPossible"/> means that something would be lost and that was not accepted, or that the wad is one for TombEngine
+    /// already, and <see cref="RefusalKind.Declined"/> that the user kept the wad with its unsaved changes.
+    /// </returns>
+    /// <exception cref="ArgumentException">The path is not a full path that ends with <c>.wad2</c>.</exception>
+    /// <exception cref="OperationCanceledException">The call was canceled, or WadTool has ended.</exception>
+    /// <remarks>Each object gets the slot that belongs to it in TombEngine, and Lara is replaced by the one that comes with WadTool. <see cref="CopyObjects"/> converts single objects.</remarks>
+    Task<WadFileOutcome> ConvertToTombEngineAsync(string file, bool acceptsLosses = false, long? expectedRevision = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Closes the wad in a place.
     /// </summary>
     /// <param name="place">The place.</param>
@@ -86,4 +103,26 @@ public interface IWadFiles
 /// What became of a work with the file of a wad or of the reference level.
 /// </summary>
 /// <param name="Kind">How it ended.</param>
-public sealed record WadFileOutcome(OutcomeKind Kind) : Outcome(Kind);
+public sealed record WadFileOutcome(OutcomeKind Kind) : Outcome(Kind)
+{
+    /// <summary>Gets what a conversion has lost, or would lose if it was accepted, or <see langword="null"/> when that is nothing.</summary>
+    public ConversionLosses? Losses { get; init; }
+}
+
+/// <summary>
+/// What a wad for TombEngine cannot hold of an older one (<see cref="IWadFiles.ConvertToTombEngineAsync"/>).
+/// </summary>
+public sealed record ConversionLosses
+{
+    /// <summary>Gets the slots of the older wad for which TombEngine has none.</summary>
+    public required IReadOnlyList<WadSlot> WithoutSlot { get; init; }
+
+    /// <summary>Gets the slots of the older wad whose object is gone because another one takes the same slot in TombEngine.</summary>
+    public required IReadOnlyList<WadSlot> Overwritten { get; init; }
+
+    /// <summary>Gets the number of animated textures.</summary>
+    public required int AnimatedTextures { get; init; }
+
+    /// <summary>Gets whether the older wad has notes, which are lost too.</summary>
+    public required bool Notes { get; init; }
+}
