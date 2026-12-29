@@ -165,8 +165,7 @@ internal sealed class LevelEditCheck(
             Room home = targets.FindRoom(change.Room);
             Room resized = drafts?.Get(home) ?? home;
 
-            if (resized.CoordinateInvalid(change.X, change.Z))
-                throw refusals.Create("SectorOutside", resized.NumXSectors, resized.NumZSectors);
+            refusals.CheckArea(new SectorArea(change.X, change.Z, 1, 1), resized);
 
             Sector sector = resized.Sectors[change.X, change.Z];
 
