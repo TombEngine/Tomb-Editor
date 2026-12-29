@@ -1,5 +1,6 @@
 using System.Numerics;
 using TombEditor.Features.Dialogs.Transform;
+using TombEditor.Lighting;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 
@@ -99,5 +100,99 @@ public sealed class TransformWindowViewModelTests
         Assert.AreEqual(3.0f, sphere.Scale);
         Assert.AreEqual(3m, viewModel.ScaleY);
         Assert.AreEqual(3m, viewModel.ScaleZ);
+    }
+
+    // An extension reads the light at each notice of a change, also of a room that is not lit yet, and the light that it read once is kept.
+    [TestMethod]
+    [DataRow(true, true)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    [DataRow(false, false)]
+    public void TheLightOfAWaitingRoom_FollowsEachNumberAndTheEnd(bool ok, bool isReadBefore)
+    {
+        using var services = new DialogServiceScope();
+        using var workspace = Workspace.Create();
+        LightInstance light = AddLight(workspace);
+        Vector3[] before = CalculateLight(workspace.Room);
+
+        Assert.IsTrue(workspace.Room.PendingRelight);
+
+        if (isReadBefore)
+            AssertLightIsNew(workspace);
+
+        var viewModel = workspace.MakeWindow<TransformWindowViewModel>(light);
+
+        viewModel.TranslationX += 1024;
+        AssertLightIsNew(workspace);
+        viewModel.TranslationX += 1024;
+        AssertLightIsNew(workspace);
+        CollectionAssert.AreNotEqual(before, CalculateLight(workspace.Room));
+
+        if (ok)
+            viewModel.ConfirmCommand.Execute(null);
+        else
+            viewModel.CancelCommand.Execute(null);
+
+        viewModel.OnClosed();
+        AssertLightIsNew(workspace);
+        Assert.AreEqual(!ok, before.SequenceEqual(workspace.Lighting.GetLight(workspace.Room)));
+        Assert.IsTrue(workspace.Room.PendingRelight);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void InTheLightingMode_EachNumberLightsTheRoomOnce(bool ok)
+    {
+        using var services = new DialogServiceScope();
+        using var workspace = Workspace.Create();
+        LightInstance light = AddLight(workspace);
+
+        workspace.Modes.SwitchMode(EditorMode.Lighting);
+        Assert.IsFalse(workspace.Room.PendingRelight);
+
+        int relit = 0;
+        using IDisposable heard = workspace.Hear(message => relit += message is RoomsRelitMessage ? 1 : 0);
+        var viewModel = workspace.MakeWindow<TransformWindowViewModel>(light);
+
+        for (int number = 1; number <= 3; number++)
+        {
+            viewModel.TranslationX += 1024;
+            Assert.AreEqual((number, false), (relit, workspace.Room.PendingRelight));
+            AssertLightIsNew(workspace);
+        }
+
+        if (ok)
+            viewModel.ConfirmCommand.Execute(null);
+        else
+            viewModel.CancelCommand.Execute(null);
+
+        viewModel.OnClosed();
+
+        // The room is lit for the last number already, and a cancel lights it for the place that comes back.
+        Assert.AreEqual((ok ? 3 : 4, false), (relit, workspace.Room.PendingRelight));
+        Assert.AreSame(workspace.Room.Drawn.Colors, workspace.Lighting.GetLight(workspace.Room));
+        AssertLightIsNew(workspace);
+    }
+
+    private static LightInstance AddLight(Workspace workspace)
+    {
+        var light = new LightInstance(LightType.Point) { Position = new Vector3(3072.0f, 512.0f, 3072.0f), Intensity = 1.0f, InnerRange = 1.0f, OuterRange = 5.0f };
+
+        _ = workspace.Room.AddObject(workspace.Level, light);
+
+        return light;
+    }
+
+    private static void AssertLightIsNew(Workspace workspace)
+        => CollectionAssert.AreEqual(CalculateLight(workspace.Room), workspace.Lighting.GetLight(workspace.Room).ToArray());
+
+    private static Vector3[] CalculateLight(Room room)
+    {
+        var light = new Vector3[room.Drawn.Positions.Count];
+
+        room.RoomLight.CalculateVertexColors(room, highQuality: false, light);
+
+        return light;
     }
 }
