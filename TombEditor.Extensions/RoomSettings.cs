@@ -115,7 +115,7 @@ public enum LevelRoomFlags
     /// <summary>The wind moves hair and other things.</summary>
     Wind = 1 << 1,
 
-    /// <summary>Cold water hurts Lara.</summary>
+    /// <summary>The room is cold: the breath of Lara can be seen. In TRNG and Tomb Engine, cold water also hurts her.</summary>
     Cold = 1 << 2,
 
     /// <summary>The room hurts Lara.</summary>
@@ -124,7 +124,7 @@ public enum LevelRoomFlags
     /// <summary>Enemies do not look for a way through the room.</summary>
     NoPathfinding = 1 << 4,
 
-    /// <summary>The room shows no lens flare.</summary>
+    /// <summary>The room shows no lens flare. In TR5 and Tomb Engine, some enemies of TR5 also take it for a room with gas.</summary>
     NoLensFlare = 1 << 5,
 
     /// <summary>A water room shows no caustics.</summary>

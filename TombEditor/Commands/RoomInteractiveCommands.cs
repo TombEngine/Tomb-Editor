@@ -99,9 +99,9 @@ internal sealed class RoomInteractiveCommands(
         table.Add("SetRoomSkybox", "Set skybox", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.Skybox));
         table.Add("SetRoomNoLensflare", "Disable global lensflare", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.NoLensflare));
         table.Add("SetRoomNoPathfinding", "Exclude from pathfinding", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.NoPathfinding));
-        table.Add("SetRoomCold", "Set room to cold (TRNG only)", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.Cold));
+        table.Add("SetRoomCold", "Set room to cold", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.Cold));
         table.Add("SetRoomNoCaustics", "Disable caustics in water rooms", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.NoCaustics));
-        table.Add("SetRoomDamage", "Set room to damage (TRNG only)", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.Damage));
+        table.Add("SetRoomDamage", "Set room to damage", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.Damage));
         table.Add("SelectSkyRooms", "Select sky rooms", CommandType.Rooms, static (rooms, _) => rooms.SelectWhere(RoomSelectionKind.Sky));
         table.Add("SelectWaterRooms", "Select water rooms", CommandType.Rooms, static (rooms, _) => rooms.SelectWhere(RoomSelectionKind.Water));
         table.Add("SelectOutsideRooms", "Select outside rooms", CommandType.Rooms, static (rooms, _) => rooms.SelectWhere(RoomSelectionKind.Outside));

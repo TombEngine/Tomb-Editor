@@ -310,7 +310,7 @@ public sealed class RoomEditsTests
     [TestMethod]
     public void OnlyTheSettingsOfTheEngine_AreTaken()
     {
-        foreach (TRVersion.Game version in new[] { TRVersion.Game.TR2, TRVersion.Game.TR4, TRVersion.Game.TRNG, TRVersion.Game.TombEngine })
+        foreach (TRVersion.Game version in new[] { TRVersion.Game.TR1, TRVersion.Game.TR2, TRVersion.Game.TR4, TRVersion.Game.TRNG, TRVersion.Game.TombEngine })
         {
             using var rig = new RoomEditRig(version);
             RoomId hall = rig.IdOf(rig.Hall);
@@ -333,8 +333,9 @@ public sealed class RoomEditsTests
             foreach ((RoomSettings settings, string reason) in wrong)
                 Assert.AreEqual((LevelEditOutcomeKind.Refused, reason), GetEnd(rig.Apply(new ChangeRoom(hall) { Settings = settings })), $"{version}: {settings}");
 
-            Assert.AreEqual(version == TRVersion.Game.TR2, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { AmbientLight = new Vector3(0, 0, 1) } }).Reason == "The engine of the level has only gray light for a room, from 0 to 1.");
+            Assert.AreEqual(version is TRVersion.Game.TR1 or TRVersion.Game.TR2, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { AmbientLight = new Vector3(0, 0, 1) } }).Reason == "The engine of the level has only gray light for a room, from 0 to 1.");
             Assert.AreEqual(version == TRVersion.Game.TombEngine, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { Flags = LevelRoomFlags.NoCaustics } }).Kind == LevelEditOutcomeKind.Applied);
+            Assert.AreEqual(version == TRVersion.Game.TR1, rig.Apply(new ChangeRoom(hall) { Settings = new RoomSettings { Flags = LevelRoomFlags.Sky } }).Reason == "The engine of the level does not have these room flags: Sky.");
 
             while (rig.Undo.UndoPossible)
                 rig.Undo.Undo();

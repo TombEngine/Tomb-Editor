@@ -356,11 +356,32 @@ internal partial class RoomOptionsViewModel : ObservableObject
         }
     }
 
-    public string? ReverbTooltip => Level.Settings.GameEnableExtraReverbPresets &&
-        SelectedReverb > 0 &&
-        SelectedReverb < ReverbValues.Count
-            ? ReverbValues[SelectedReverb]
-            : null;
+    /// <summary>Gets the name of an extra reverb, which can be longer than the box, and a note where the game does not simply play it, or <see langword="null"/>.</summary>
+    public string? ReverbTooltip
+    {
+        get
+        {
+            string? name = Level.Settings.GameEnableExtraReverbPresets && SelectedReverb > 0 && SelectedReverb < ReverbValues.Count ? ReverbValues[SelectedReverb] : null;
+            EngineSpec engine = Level.Settings.Engine;
+
+            string? note = engine.Rooms.HasReverb ? engine.Rooms.Reverb switch
+            {
+                ReverbSupport.NotInOriginal => _localizationService.Format("ReverbNotInOriginalTooltip", engine.Name),
+                ReverbSupport.WithPatch => _localizationService.Format("ReverbNeedsPatchTooltip", engine.Name),
+                _ => null
+            } : null;
+
+            return name is not null && note is not null ? $"{name}\n{note}" : name ?? note;
+        }
+    }
+
+    /// <summary>Gets what rain and snow need besides the type of the room, or <see langword="null"/> in an engine without such rooms.</summary>
+    public string? RoomTypeTooltip => Rules.Types.Contains(RoomType.Rain) ? _localizationService["WeatherNeedsScriptTooltip"] : null;
+
+    /// <summary>Gets what the light effect is, or that the engine uses only its strength.</summary>
+    public string EffectTooltip => Rules.HasLightEffect && !Rules.UsesLightEffectKind
+        ? _localizationService.Format("EffectOnlyStrengthTooltip", Level.Settings.Engine.Name)
+        : _localizationService["EffectTooltip"];
 
     public int SelectedPortalShade
     {
@@ -405,12 +426,17 @@ internal partial class RoomOptionsViewModel : ObservableObject
 
     public Color AmbientLightColor => (Room.Properties.AmbientLight * 0.5f).ToWPFColor();
 
-    [ObservableProperty] private bool supportsHorizon;
-    [ObservableProperty] private bool supportsFlagOutside;
-    [ObservableProperty] private bool supportsFlagCold;
-    [ObservableProperty] private bool supportsFlagDamage;
-    [ObservableProperty] private bool supportsNoLensflare;
-    [ObservableProperty] private bool supportsNoCaustics;
+    /// <summary>Gets what the rooms of the engine of the level can have.</summary>
+    public RoomRules Rules => Level.Settings.Engine.Rooms;
+
+    // A room can have a flag from another engine. It can still be taken off, but not be set again.
+    public bool CanChangeSkybox => Rules.HasSkyAndOutside || Skybox;
+    public bool CanChangeWind => Rules.HasSkyAndOutside || Wind;
+    public bool CanChangeDamage => Rules.HasDamage || Damage;
+    public bool CanChangeCold => Rules.HasCold || Cold;
+    public bool CanChangeNoLensflare => Rules.HasLensFlareSwitch || NoLensflare;
+    public bool CanChangeNoCaustics => Rules.HasCausticsSwitch || NoCaustics;
+
     [ObservableProperty] private bool supportsReverb;
     [ObservableProperty] private bool supportsLightEffect;
     [ObservableProperty] private bool supportsLightEffectStrength;
@@ -544,12 +570,18 @@ internal partial class RoomOptionsViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(Tags));
         OnPropertyChanged(nameof(Skybox));
+        OnPropertyChanged(nameof(CanChangeSkybox));
         OnPropertyChanged(nameof(Wind));
+        OnPropertyChanged(nameof(CanChangeWind));
         OnPropertyChanged(nameof(Damage));
+        OnPropertyChanged(nameof(CanChangeDamage));
         OnPropertyChanged(nameof(Cold));
+        OnPropertyChanged(nameof(CanChangeCold));
         OnPropertyChanged(nameof(NoPathfinding));
         OnPropertyChanged(nameof(NoLensflare));
+        OnPropertyChanged(nameof(CanChangeNoLensflare));
         OnPropertyChanged(nameof(NoCaustics));
+        OnPropertyChanged(nameof(CanChangeNoCaustics));
         OnPropertyChanged(nameof(SelectedRoomType));
         OnPropertyChanged(nameof(SelectedFlipMap));
         OnPropertyChanged(nameof(SelectedReverb));
@@ -594,12 +626,6 @@ internal partial class RoomOptionsViewModel : ObservableObject
         LevelSettings settings = Level.Settings;
         RoomRules rules = settings.Engine.Rooms;
 
-        SupportsHorizon = rules.HasSkyAndOutsideInRoomPanel;
-        SupportsFlagOutside = rules.HasSkyAndOutsideInRoomPanel;
-        SupportsFlagCold = rules.HasCold;
-        SupportsFlagDamage = rules.HasDamage;
-        SupportsNoLensflare = rules.HasLensFlareSwitch;
-        SupportsNoCaustics = rules.HasCausticsSwitch;
         SupportsReverb = rules.HasReverb;
         SupportsLightEffect = rules.HasLightEffect;
         SupportsLightEffectStrength = rules.HasLightEffect;
@@ -779,6 +805,9 @@ internal partial class RoomOptionsViewModel : ObservableObject
     {
         RefreshVersionSpecificState();
         ShowEntries(nameof(RoomTypes), nameof(ReverbValues), nameof(Effects), nameof(PortalShades));
+        OnPropertyChanged(nameof(Rules));
+        OnPropertyChanged(nameof(RoomTypeTooltip));
+        OnPropertyChanged(nameof(EffectTooltip));
         RepopulateFlipMaps();
     }
 
