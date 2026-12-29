@@ -7,6 +7,7 @@ Highlights:
  * Added animated textures that play in the 3D view.
  * Added "Draw seam cracks", which marks each spot where light or gaps can show between walls, and the height at which a split closes it.
  * Added a "Check level" command and a list of problems: missing objects, broken triggers, sounds that nothing plays. A double click takes you there.
+ * Added "Draw enemy reach": select an enemy, and the 3D view marks the floor that it can get to, over all rooms.
  * Improved building and opening large levels, which are much faster now.
  * Added extensions: anyone can add their own commands and tools to all four programs.
  * Added sector selections of any shape, also of only one half of a split sector.
