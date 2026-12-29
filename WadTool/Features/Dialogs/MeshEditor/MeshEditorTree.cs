@@ -39,6 +39,9 @@ public sealed partial class MeshEditorTree : ObservableObject
     /// <summary>Gets or sets the node of the mesh that the editor shows, or <see langword="null"/> before the first mesh is selected.</summary>
     public MeshEditorTreeNode? CurrentNode { get; set; }
 
+    /// <summary>Gets the moveable of the wad that has the mesh of the current node, or <see langword="null"/> for a static and without a node.</summary>
+    public WadMoveable? CurrentMoveable => CurrentNode?.ObjectId is WadMoveableId id && _wad.Moveables.TryGetValue(id, out var moveable) ? moveable : null;
+
     /// <summary>Gets the nodes of the meshes, in the order of the list.</summary>
     public IEnumerable<MeshEditorTreeNode> Leaves
     {
