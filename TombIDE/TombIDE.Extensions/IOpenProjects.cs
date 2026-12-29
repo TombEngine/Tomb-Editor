@@ -71,6 +71,44 @@ public interface IOpenProjects
 	/// <returns>The outcome; it is <see cref="OutcomeKind.Unchanged"/> when the project is not open.</returns>
 	/// <remarks>A project whose levels are being built, or that TombIDE works on in another way, is not closed.</remarks>
 	Task<ProjectOutcome> CloseAsync(ProjectId project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Renames a project with its <c>.trproj</c> file, and its folder when the extension wants it. The project stays open and keeps its id.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="rename">The new name, and what goes with it.</param>
+	/// <param name="cancellationToken">Cancels the work before the files are renamed.</param>
+	/// <returns>The outcome, with the project as it is now; it is refused with <see cref="RefusalKind.Declined"/> when the user was asked about unsaved work and did not agree.</returns>
+	/// <remarks>
+	/// It is refused while the levels are being built. When the folder is renamed, the script editor starts again, so TombIDE asks the user first when something is not saved; and it is refused while the game runs
+	/// or Tomb Editor has a level of the folder open.
+	/// </remarks>
+	Task<ProjectOutcome> RenameAsync(ProjectId project, ProjectRename rename, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Reads which version of the engine a project has, and whether TombIDE has an update for it. Nothing is changed.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="cancellationToken">Cancels the wait.</param>
+	/// <returns>The version, or <see langword="null"/> when the project is not open or it cannot be read.</returns>
+	Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Reads the list of the start page, which has the open projects too.
+	/// </summary>
+	/// <param name="cancellationToken">Cancels the reading.</param>
+	/// <returns>The projects, in the order of the list.</returns>
+	Task<IReadOnlyList<RecentProject>> GetRecentAsync(CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// A new name for a project.
+/// </summary>
+/// <param name="Name">The name. The <c>.trproj</c> file gets it without the characters that a file cannot have.</param>
+public sealed record ProjectRename(string Name)
+{
+	/// <summary>Gets a value indicating whether the folder of the project gets the name too, which changes the path of every file in it.</summary>
+	public bool RenamesFolder { get; init; }
 }
 
 /// <summary>

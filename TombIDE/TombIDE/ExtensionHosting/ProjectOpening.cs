@@ -1,13 +1,17 @@
 using Nickelony.Toolkit.Localization;
+using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Interop;
+using TombIDE.Core.LevelManager;
 using TombIDE.Extensions;
 using TombIDE.Presentation.Shell;
 using TombLib.Extensions;
+using TombLib.Workbench.LevelFiles;
 
 namespace TombIDE.ExtensionHosting;
 
@@ -18,6 +22,8 @@ namespace TombIDE.ExtensionHosting;
 /// <param name="text">The texts.</param>
 internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 	// The user is asked about one project once, whoever wants to close it.
 	private readonly HashSet<ProjectId> _closing = [];
 
@@ -184,6 +190,32 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{
 			return new ProjectRefusal(RefusalKind.Failed, text.Format("TombIDE.Shell.Extensions.ProjectFileFailed", file, exception.Message));
+		}
+	}
+
+	/// <summary>
+	/// Tells whether Tomb Editor has a level of some folders open. It would go on with a level whose folder is gone, and its next save would make the old folder again.
+	/// </summary>
+	/// <param name="folders">The folders of the levels.</param>
+	/// <returns>The reason to wait, or <see langword="null"/> when there is none.</returns>
+	public async Task<ProjectRefusal?> FindEditorRefusalAsync(IReadOnlyList<string> folders)
+	{
+		string? open = await Task.Run(() => folders.SelectMany(Prj2Files.ListAll).FirstOrDefault(IsOpenInEditor)).ConfigureAwait(true);
+
+		return open is null ? null : new ProjectRefusal(RefusalKind.Busy, text.Format("TombIDE.Shell.Extensions.OpenInEditor", Path.GetFileName(open)));
+	}
+
+	private static bool IsOpenInEditor(string file)
+	{
+		try
+		{
+			return OpenLevelFiles.IsOpen(file);
+		}
+		catch (IOException exception)
+		{
+			s_logger.Warn(exception, "It is unknown whether Tomb Editor has {0} open.", file);
+
+			return false;
 		}
 	}
 

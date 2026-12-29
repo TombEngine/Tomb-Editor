@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TombIDE.Core.Engines;
+using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
 using TombIDE.Extensions;
 using TombIDE.Presentation.Shell;
 using ProjectLevel = TombIDE.Extensions.ProjectLevel;
+using RecentProject = TombIDE.Extensions.RecentProject;
 
 namespace TombIDE.ExtensionHosting;
 
@@ -71,6 +73,40 @@ internal static class ProjectCopies
 		IsMissing = !Directory.Exists(level.Directory),
 		IsOutside = level.IsExternal
 	};
+
+	/// <summary>
+	/// Copies the state of an engine.
+	/// </summary>
+	/// <param name="status">The state.</param>
+	/// <returns>The copy.</returns>
+	public static ProjectEngineStatus Copy(EngineUpdateStatus status)
+		=> new(status.State switch
+		{
+			EngineUpdateState.UpToDate => EngineUpdate.UpToDate,
+			EngineUpdateState.Available => EngineUpdate.Available,
+			EngineUpdateState.Blocked => EngineUpdate.ByHandOnly,
+			EngineUpdateState.NewerThanPackage => EngineUpdate.NewerInstalled,
+			EngineUpdateState.NotSupported => EngineUpdate.NotSupported,
+			_ => EngineUpdate.Unknown
+		})
+		{
+			EngineName = status.Engine.DisplayName,
+			Installed = status.Installed == InstalledVersionReader.Unknown ? null : status.Installed.ToString(),
+			Latest = status.Latest?.ToString()
+		};
+
+	/// <summary>
+	/// Copies a project of the start page.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <returns>The copy.</returns>
+	public static RecentProject Copy(ListedProject project)
+		=> new(project.Entry.ProjectFile, project.Summary?.Name ?? Path.GetFileNameWithoutExtension(project.Entry.ProjectFile))
+		{
+			EngineId = project.Summary?.EngineId,
+			LastOpened = project.Entry.LastOpenedUtc is { } time ? new DateTimeOffset(DateTime.SpecifyKind(time, DateTimeKind.Utc)) : null,
+			IsMissing = project.IsMissing
+		};
 
 	private static string? FindFile(Core.Projects.ProjectLevel level)
 	{

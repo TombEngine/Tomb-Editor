@@ -16,7 +16,6 @@ using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Studio;
 using TombLib.Extensions;
-using TombLib.Workbench.LevelFiles;
 using ProjectLevel = TombIDE.Core.Projects.ProjectLevel;
 
 namespace TombIDE.ExtensionHosting;
@@ -204,7 +203,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 		bool changesInPlace = level is { StaysInPlace: true, ChangesFilesInPlace: true };
 
-		if (changesInPlace && Path.GetDirectoryName(level.FileName) is { } folder && await FindOpenFileAsync(folder).ConfigureAwait(true) is { } open)
+		if (changesInPlace && Path.GetDirectoryName(level.FileName) is { } folder && await opening.FindEditorRefusalAsync([folder]).ConfigureAwait(true) is { } open)
 			return Refuse(open);
 
 		LevelScriptSection section = LevelScriptSection.For(session.Session.Project.Engine);
@@ -241,7 +240,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		bool renamesFolder = !rename.KeepsFolder && choices.CanRenameFolder;
 		bool lacksEntry = !rename.KeepsScriptEntry && (choices.ShowScriptError || choices.ShowLanguageError);
 
-		if (renamesFolder && await FindOpenFileAsync(level.Directory).ConfigureAwait(true) is { } open)
+		if (renamesFolder && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
 			return Refuse(open, level);
 
 		var request = new LevelRenameRequest(rename.Name, renamesFolder, !rename.KeepsScriptEntry && choices.CanRenameScript);
@@ -299,7 +298,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 	{
 		bool recycles = LevelSteps.RecyclesFolder(level);
 
-		if (recycles && await FindOpenFileAsync(level.Directory).ConfigureAwait(true) is { } open)
+		if (recycles && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
 			return Refuse(open, level);
 
 		if ((opening.FindChangeRefusal(session) ?? opening.BringToFront(session)) is { } refusal)
@@ -315,7 +314,7 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		bool recycles = LevelSteps.RecyclesFolder(level);
 
 		// The user can have opened the level while the question was there.
-		if (recycles && await FindOpenFileAsync(level.Directory).ConfigureAwait(true) is { } open)
+		if (recycles && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
 			return Refuse(open, level);
 
 		Extensions.ProjectLevel before = await Task.Run(() => ProjectCopies.Copy(level), CancellationToken.None).ConfigureAwait(true);
@@ -424,28 +423,6 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		return () => Directory.Exists(level.Directory)
 			? null
 			: text.Format(Texts + "LeftMoved", Directory.Exists(folder) ? folder : Directory.EnumerateDirectories(parent, cleaned + "_TEMP*").FirstOrDefault() ?? folder);
-	}
-
-	// Tomb Editor would go on with a level whose folder has gone, and its next save would make the old folder again.
-	private async Task<ProjectRefusal?> FindOpenFileAsync(string folder)
-	{
-		string? open = await Task.Run(() => Prj2Files.ListAll(folder).FirstOrDefault(IsOpen)).ConfigureAwait(true);
-
-		return open is null ? null : new ProjectRefusal(RefusalKind.Busy, text.Format(Texts + "OpenInEditor", Path.GetFileName(open)));
-	}
-
-	private static bool IsOpen(string file)
-	{
-		try
-		{
-			return OpenLevelFiles.IsOpen(file);
-		}
-		catch (IOException exception)
-		{
-			s_logger.Warn(exception, "It is unknown whether Tomb Editor has {0} open.", file);
-
-			return false;
-		}
 	}
 
 	private ProjectRefusal? FindEntryRefusal(LevelScriptEntry? entry, string? wanted, string levelName, out string dataFileName)

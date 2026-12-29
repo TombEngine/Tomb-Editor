@@ -9,6 +9,7 @@ using TombIDE.Extensions;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Publish;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombLib.Extensions;
@@ -49,6 +50,8 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 			OffersCommand = id => provider.GetRequiredService<ShellViewModel>().Commands.Find(id) is not null
 		});
 		services.AddSingleton<ProjectOpening>();
+		services.AddSingleton<ProjectRenameSteps>();
+		services.AddSingleton<ProjectRenaming>();
 		services.AddSingleton<GameSteps>();
 		services.AddSingleton<IOpenProjects, OpenProjects>();
 		services.AddSingleton<IProjectGame, ProjectGame>();
