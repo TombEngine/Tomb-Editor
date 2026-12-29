@@ -154,6 +154,7 @@ no menu
 SectorSelectionChangedMessage
 (a frame) x2
 menu: Paste object, disabled
+menu: Paste textures only, disabled
 menu: Select objects
 menu: Move Lara
 menu: Move Object, disabled
