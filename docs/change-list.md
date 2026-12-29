@@ -120,9 +120,9 @@ is here; changes that only an agent sees are summed up at the end.
 | new | A diagonal step that the collision of the engine cannot hold gave a warning only when the level was compiled | The status bar says so while a sector with such a step is selected. The step can still be built. TombEngine holds the heights of every step; there the hint is only for a floor whose halves cross exactly in the middle, which the engine can miss as a step |
 | new | - | Previous and Next in the flyby camera window |
 | new | - | "Copy internal name" in the menu of an item property (WadTool too) |
-| new | - | One line with the jump heights below the player movement values in the level settings |
-| new | Whether Lara crawls in your game was fixed for each engine: never in TR1, TR2, TR1X and TR2X | The box "Lara can crawl" on the Gameplay page of the level settings decides it. TR1 and TR2 have no crawling, so the box is grayed out there |
-| behaves differently | The lowest swim height of the player movement values started at 400 units | It starts at one click (256), as in TR2 to TR5, TRX and Tomb Engine. A level whose values you changed keeps its numbers. Only the first TR1, without TRX, wants 400: set it there |
+| new | - | One line with the jump heights on the "Reachability limits" page of the level settings |
+| new | Whether Lara crawls in your game was fixed for each engine: never in TR1, TR2, TR1X and TR2X | The box "Lara can crawl" on the "Reachability limits" page of the level settings decides it. TR1 and TR2 have no crawling, so the box is grayed out there |
+| behaves differently | The lowest swim height of the reachability limits started at 400 units | It starts at one click (256), as in TR2 to TR5, TRX and Tomb Engine. A level whose values you changed keeps its numbers. Only the first TR1, without TRX, wants 400: set it there |
 | looks different | "New room up" and "New room down" had no icon | They have one |
 | looks different | "Move room up", "Move room down", "Add portal" and "Add trigger" had an icon on their button but not in the menu | They have it in the menu too |
 | fix | In the level settings and in the options of all programs, Tab after the last field of a page went to the first page and opened it | It goes to the buttons and then around, and the page stays. The list of the pages is one stop; the arrow keys change the page. Shift+Tab goes the other way |

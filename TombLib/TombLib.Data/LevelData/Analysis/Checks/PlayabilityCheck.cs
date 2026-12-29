@@ -40,7 +40,7 @@ public sealed class PlayabilityCheck : ILevelCheck
 
     /// <inheritdoc />
     public FindingText Description
-        => "Playability: from Lara's start, by her moves (walking, climbing, jumping, swimming, by the movement setting of the level), whether every door that a trigger opens and every "
+        => "Playability: from Lara's start, by her moves (walking, climbing, jumping, swimming, by the reachability limits of the level), whether every door that a trigger opens and every "
             + "key hole and puzzle hole has its switch, trigger, key or puzzle item within her reach before it, whether she reaches a trigger that finishes the level, and whether she gets every key, "
             + "puzzle item and secret and gets into every room that portals join to hers. A door that no trigger names but the level script or an event set does counts as open. "
             + "Monkey swings, ropes, poles, pushable blocks and flip maps are not followed. Without a placed Lara it finds nothing.";
