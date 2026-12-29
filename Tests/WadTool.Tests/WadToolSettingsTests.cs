@@ -1318,6 +1318,7 @@ public class WadToolSettingsTests
         {
             RecentFiles = Entries("x.wad2", "y.wad2"),
             ExtensionsTurnedOn = ["someone.first", "someone.second"],
+            ExtensionsHiddenInStatusBar = ["someone.second"],
             ExtensionOptions = new Dictionary<string, string> { ["someone.first/size"] = "7" }
         };
     }
@@ -1361,6 +1362,12 @@ public class WadToolSettingsTests
 
                 case nameof(WadToolSettings.ExtensionsTurnedOn):
                     if (!first.ExtensionsTurnedOn.SequenceEqual(second.ExtensionsTurnedOn))
+                        names.Add(property.Name);
+
+                    break;
+
+                case nameof(WadToolSettings.ExtensionsHiddenInStatusBar):
+                    if (!first.ExtensionsHiddenInStatusBar.SequenceEqual(second.ExtensionsHiddenInStatusBar))
                         names.Add(property.Name);
 
                     break;

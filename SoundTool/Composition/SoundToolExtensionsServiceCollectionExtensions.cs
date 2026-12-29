@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SoundTool.Commands;
 using SoundTool.ExtensionHosting;
 using SoundTool.Extensions;
-using System;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
@@ -32,7 +31,8 @@ public static class SoundToolExtensionsServiceCollectionExtensions
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.SoundTool, "SoundTool", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
-            ProgramLibrary = typeof(IOpenCatalog).Assembly
+            ProgramLibrary = typeof(IOpenCatalog).Assembly,
+            LogFile = Logging.LogFileName
         });
         services.TryAddSingleton<IOpenCatalog, OpenCatalog>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenCatalog>()));
@@ -54,9 +54,6 @@ public static class SoundToolExtensionsServiceCollectionExtensions
             [provider.GetRequiredService<SoundToolCommandContributor>(), provider.GetRequiredService<SoundToolUndoContributor>()], TextFieldKeys.LeaveFree);
         services.AddExtensionSurfaces();
         services.AddExtensionsMenu();
-
-        // The dialogs make the page when the options open: the extensions know the view model of the main window, which has the dialogs.
-        services.AddSingleton<Func<ExtensionsViewModel>>(static provider => provider.GetRequiredService<ExtensionsViewModel>);
 
         return services;
     }

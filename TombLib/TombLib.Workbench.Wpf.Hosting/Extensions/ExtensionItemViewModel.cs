@@ -17,6 +17,9 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     private bool _isOpen;
 
     [ObservableProperty]
+    private bool _isInStatusBar;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProblem), nameof(HasOptionsNote))]
     private string _problem;
 
@@ -54,6 +57,11 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
         if (options is null)
             OptionsNote = text[running is null ? "OptionsWhileRunning" : "NoOptions"];
 
+        if (extension.IsRemoved)
+            ChangeNote = text["IsRemoved"];
+        else if (extension.NextVersion is { } version)
+            ChangeNote = text.Format("IsReplaced", version);
+
         if (extension.Manifest is { } manifest)
         {
             Details = manifest.Author.Length > 0 ? text.Format("VersionAndAuthor", manifest.Version, manifest.Author) : text.Format("Version", manifest.Version);
@@ -85,6 +93,9 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     /// <summary>Gets why there are no options to show; empty when there are some.</summary>
     public string OptionsNote { get; } = string.Empty;
 
+    /// <summary>Gets a value indicating whether the user can choose about its item in the status bar: it has shown one, or the user has hidden it.</summary>
+    public bool HasStatusItem { get; init; }
+
     /// <summary>Gets a value indicating whether <see cref="OptionsNote"/> has something to say. A problem already says why there is nothing to set.</summary>
     public bool HasOptionsNote => OptionsNote.Length > 0 && !HasProblem;
 
@@ -94,20 +105,32 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     /// <summary>Gets a value indicating whether <see cref="Problem"/> has something to say: why it does not run, or would not when it is turned on.</summary>
     public bool HasProblem => Problem.Length > 0;
 
+    /// <summary>Gets a value indicating whether the log of the program says more about a failure of it in this run.</summary>
+    public bool HasLog { get; init; }
+
     /// <summary>Gets a value indicating whether <see cref="UsersNote"/> has something to say: which extensions do not start because this one does not.</summary>
     public bool HasUsersNote => UsersNote.Length > 0;
 
     /// <summary>Gets a value indicating whether <see cref="LinksNote"/> has something to say: which others it could work with, but does not need.</summary>
     public bool HasLinksNote => LinksNote.Length > 0;
 
+    /// <summary>Gets what the next start does with it: replace it by another version or remove it. Empty when nothing waits.</summary>
+    public string ChangeNote { get; } = string.Empty;
+
+    /// <summary>Gets a value indicating whether <see cref="ChangeNote"/> has something to say.</summary>
+    public bool HasChange => ChangeNote.Length > 0;
+
+    /// <summary>Gets a value indicating whether the user can remove it.</summary>
+    public bool CanRemove => !Extension.IsRemoved && !Extension.IsForThisRun;
+
     /// <summary>Gets a value indicating whether it runs after the next start of the program.</summary>
-    public bool WillStart => IsTurnedOn && !HasProblem;
+    public bool WillStart => IsTurnedOn && !HasProblem && !Extension.IsRemoved;
 
     /// <summary>Gets a value indicating whether <see cref="Description"/> has something to say.</summary>
     public bool HasDescription => Description.Length > 0;
 
     /// <summary>Gets a value indicating whether the user can turn it on or off. One with a problem can still be turned off.</summary>
-    public bool CanSwitch => Id is not null;
+    public bool CanSwitch => Id is not null && !Extension.IsRemoved && !Extension.IsForThisRun;
 
     /// <summary>
     /// Shows how it depends on the other extensions, as they are switched now. The section opens for a new warning, so it is in sight.
