@@ -59,7 +59,7 @@ internal sealed class AddedFaceSteps(LevelIds ids)
     /// <summary>Takes back the new groups that the rooms, which are built now, do not show.</summary>
     /// <param name="changed">What <see cref="Run"/> changed.</param>
     /// <param name="missing">Gets the faces that the sectors do not have.</param>
-    /// <returns>The rooms that have to be built again, because the added faces of before are back.</returns>
+    /// <returns>The rooms that have to be built again, because their sectors have the added faces of before.</returns>
     public IReadOnlySet<Room> TakeBackMissing(IReadOnlyList<(AddedFacesPlan Plan, AddedFaceGroup? Before)> changed, List<MissingFace> missing)
     {
         HashSet<Room> unbuilt = [];
@@ -72,15 +72,11 @@ internal sealed class AddedFaceSteps(LevelIds ids)
             SectorLooks looks = plan.Room.GetSector(plan.Position).Looks;
 
             if (before is null)
-            {
                 looks.RemoveAddedFaces(plan.IsMeant);
-            }
             else
-            {
                 looks.AddFaces(before);
-                unbuilt.Add(plan.Room);
-            }
 
+            unbuilt.Add(plan.Room);
             missing.Add(GetMissing(plan));
         }
 

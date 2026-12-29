@@ -373,6 +373,21 @@ public sealed class AddedFaceEditsTests
         AssertSame(without, Show(rig), "All are gone.");
     }
 
+    // The edit itself takes the face away, and nothing was on it before.
+    [TestMethod]
+    public void FacesThatWereMissing_LeaveNothingToRemove()
+    {
+        using var rig = new SectorEditRig();
+        var states = ActivatorUtilities.CreateInstance<InteractiveCommandStates>(rig.Base.Services, new SurfaceRig.FakeClipboard());
+        LevelFace wall = LevelFace.Wall(SectorSide.North, WallPart.BelowFloor);
+
+        LevelEditOutcome outcome = rig.Apply(rig.Change(Slope) with { Floor = new SurfaceChange { Heights = new CornerHeights(0) } }, Change(rig, Flat, wall, CreateHill()));
+
+        Assert.AreEqual((LevelEditOutcomeKind.Applied, wall), (outcome.Kind, outcome.MissingFaces.Single().Face));
+        Assert.IsNull(rig.Hall.Added);
+        Assert.IsFalse(states.IsVisible("RemoveAddedFaces"));
+    }
+
     [TestMethod]
     public void AnEditOfAnotherLevelDoesNotReachThisOne_AndACancelledReadGivesNothing()
     {
