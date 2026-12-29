@@ -37,15 +37,17 @@ public class UntexturedCheckTests
         Assert.IsTrue(untextured.Length > 0, "The raised floor has new sides.");
         AssertNames(finding, untextured);
 
-        // A second place of the room is named in the same finding, and the finding is at the first one.
+        // Another sector of the room is a place of the same finding, and the finding is at the first one.
+        Assert.AreEqual(0, finding.Places.Count, "One sector needs no list.");
         room.Room.Sectors[1, 1].SetFaceTexture(SectorFace.Floor, TextureArea.None);
         room.Room.Sectors[3, 3].SetFaceTexture(SectorFace.Ceiling, TextureArea.None);
         finding = new UntexturedCheck().Run(level).Single();
 
         Assert.AreEqual(new VectorInt2(1, 1), finding.Sector);
         StringAssert.StartsWith(finding.Message.ToString(), $"{untextured.Length + 2} faces of the room have no texture, so the game draws nothing there.");
-        StringAssert.Contains(finding.Message.ToString(), "(1, 1), ");
-        StringAssert.Contains(finding.Message.ToString(), "(3, 3)");
+        CollectionAssert.AreEqual(new[] { new VectorInt2(1, 1), new VectorInt2(2, 2), new VectorInt2(3, 3) }, finding.Places.Select(static place => place.Sector).ToArray());
+        Assert.AreEqual("floor", finding.Places[0].Text.ToString());
+        Assert.AreEqual("ceiling", finding.Places[2].Text.ToString());
     }
 
     [TestMethod]
@@ -108,6 +110,7 @@ public class UntexturedCheckTests
 
         Assert.AreSame(room.Room, finding.Room);
         Assert.IsNull(finding.Sector);
+        Assert.AreEqual(0, finding.Places.Count, "Hundreds of faces are no list for anybody.");
         StringAssert.Contains(finding.Message.ToString(), room.Room.Drawn.Faces.Count + " faces");
 
         room.Room.Properties.Hidden = true;

@@ -73,7 +73,7 @@ public sealed class PlacementCheck : ILevelCheck
             };
 
             yield return new LevelFinding(CheckId, isCamera ? LevelFindingSeverity.Information : LevelFindingSeverity.Warning, room, objects[0].SectorPosition,
-                message, isCamera ? s_lookFromCamera : s_moveIn) { Object = objects[0] };
+                message, isCamera ? s_lookFromCamera : s_moveIn) { Object = objects[0], Places = PlacedObjects.Places(objects) };
         }
 
         foreach (IGrouping<(uint, Vector3), MoveableInstance> pile in room.Objects.OfType<MoveableInstance>().Where(IsItem).GroupBy(static item => (item.WadObjectId.TypeId, item.Position)))

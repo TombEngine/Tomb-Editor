@@ -180,6 +180,12 @@ public sealed class DockPanelsTests
             panel.SelectedRow = panel.Rows.First(static row => row.Finding?.Room is not null);
             Click(problems.ProblemsGrid, panel.SelectedRow);
             panel.GoToCommand.Execute(null);
+
+            // A place of a problem is a row that the grid can keep as well.
+            LevelProblemRow several = panel.Rows.First(static row => row.HasPlaces);
+            panel.ToggleExpansionCommand.Execute(several);
+            panel.SelectedRow = several.Places[0];
+            Click(problems.ProblemsGrid, panel.SelectedRow);
         }
 
         foreach (ObjectInstance instance in new ObjectInstance[] { handles.Door, handles.Light, handles.SwitchTrigger, handles.WallPortal })

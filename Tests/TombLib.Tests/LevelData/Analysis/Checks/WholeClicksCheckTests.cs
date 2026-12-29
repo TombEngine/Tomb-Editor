@@ -31,7 +31,7 @@ public class WholeClicksCheckTests
         Assert.AreSame(snow.Room, findings[0].Room);
         Assert.AreEqual(LevelFindingSeverity.Warning, findings[0].Severity);
         StringAssert.Contains(findings[0].Message.ToString(), "3 sectors");
-        StringAssert.Contains(findings[0].Message.ToString(), "(1, 1), (2, 1), (4, 4)");
+        CollectionAssert.AreEqual(new[] { new VectorInt2(1, 1), new VectorInt2(2, 1), new VectorInt2(4, 4) }, findings[0].Places.Select(static place => place.Sector).ToArray());
     }
 
     [TestMethod]

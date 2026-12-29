@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TombLib.LevelData.Analysis.Portals;
 using TombLib.LevelData.Analysis.Spatial;
 
@@ -27,6 +28,8 @@ public sealed class PortalCheck : ILevelCheck
 {
     private static readonly FindingFormat s_floorAbove = new("Portals.FloorAbove", "One floor corner at the {0} portal to the room '{1}' stands {2:0} units above the floor of that room, so Lara slides there or cannot pass. Sectors like this at the portal: {3}.");
     private static readonly FindingFormat s_floorBelow = new("Portals.FloorBelow", "One floor corner at the {0} portal to the room '{1}' stands {2:0} units below the floor of that room, so Lara slides there or cannot pass. Sectors like this at the portal: {3}.");
+    private static readonly FindingFormat s_unitsAbove = new("Portals.UnitsAbove", "corner {0:0} units above the other floor");
+    private static readonly FindingFormat s_unitsBelow = new("Portals.UnitsBelow", "corner {0:0} units below the other floor");
     private static readonly FindingFormat s_setCorner = new("Portals.SetCorner", "Set the corner to the height that the other room has there.");
     private static readonly FindingFormat s_roomIsGone = new("Portals.RoomIsGone", "The {0} portal leads to the room '{1}', which is no longer in the level.");
     private static readonly FindingFormat s_remake = new("Portals.Remake", "Delete the portal and add it again where the two rooms meet.");
@@ -81,7 +84,11 @@ public sealed class PortalCheck : ILevelCheck
         FindingFormat format = torn[0].Gap > 0 ? s_floorAbove : s_floorBelow;
 
         findings.Add(new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, torn[0].Sector,
-            format.With(PlaceTexts.Side(portal.Direction), portal.AdjoiningRoom.Name, MathF.Abs(torn[0].Gap), torn.Length), s_setCorner) { Object = portal });
+            format.With(PlaceTexts.Side(portal.Direction), portal.AdjoiningRoom.Name, MathF.Abs(torn[0].Gap), torn.Length), s_setCorner)
+            {
+                Object = portal,
+                Places = LevelFindingPlace.OfSectors(torn.Select(static corner => (corner.Sector, (corner.Gap > 0 ? s_unitsAbove : s_unitsBelow).With(MathF.Abs(corner.Gap)))))
+            });
     }
 
     private static void Check(Level level, Room room, PortalInstance portal, List<LevelFinding> findings)

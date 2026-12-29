@@ -1,24 +1,75 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.Generic;
+using TombLib;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.WPF.Controls.Problems;
 
 namespace TombEditor.Features.LevelProblems;
 
-/// <summary>One row of the list of the level problems.</summary>
-/// <param name="finding">The problem.</param>
-/// <param name="severityName">How bad it is, in words.</param>
-/// <param name="message">What is wrong.</param>
-/// <param name="suggestion">How to fix it, or <see langword="null"/>.</param>
-/// <param name="room">The room, as the lists of rooms name it, or an empty text for a problem of the whole level.</param>
-/// <param name="checkName">The name of the check that found it.</param>
-internal sealed class LevelProblemRow(LevelFinding finding, string severityName, string message, string? suggestion, string room, string checkName)
+/// <summary>One row of the list of the level problems: a problem, or one of the places of the problem whose row is above.</summary>
+internal sealed partial class LevelProblemRow : ObservableObject
 {
+    [ObservableProperty] private bool _isExpanded;
+
+    /// <summary>Initializes a new instance of the <see cref="LevelProblemRow"/> class for a problem.</summary>
+    /// <param name="finding">The problem.</param>
+    /// <param name="severityName">How bad it is, in words.</param>
+    /// <param name="message">What is wrong.</param>
+    /// <param name="suggestion">How to fix it, or <see langword="null"/>.</param>
+    /// <param name="room">The room, as the lists of rooms name it, or an empty text for a problem of the whole level.</param>
+    /// <param name="checkName">The name of the check that found it.</param>
+    public LevelProblemRow(LevelFinding finding, string severityName, string message, string? suggestion, string room, string checkName)
+        : this(finding, finding.Sector, message)
+    {
+        SeverityName = severityName;
+        Suggestion = suggestion;
+        Room = room;
+        CheckName = checkName;
+        HasPlaces = finding.Places.Count > 0;
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="LevelProblemRow"/> class for a place of a problem.</summary>
+    /// <param name="parent">The row of the problem, before it forgets the problem.</param>
+    /// <param name="place">The place.</param>
+    /// <param name="message">What is there.</param>
+    public LevelProblemRow(LevelProblemRow parent, LevelFindingPlace place, string message)
+        : this(parent.Finding!, place.Sector, message)
+    {
+        Parent = parent;
+        Place = place;
+    }
+
+    private LevelProblemRow(LevelFinding finding, VectorInt2? sector, string message)
+    {
+        Finding = finding;
+        Severity = finding.Severity;
+        Message = message;
+        Sector = sector is { } position ? $"{position.X}, {position.Y}" : string.Empty;
+        SectorOrder = sector is { } order ? order.X * 1000 + order.Y : -1;
+    }
+
     /// <summary>Gets the problem, or <see langword="null"/> after <see cref="Forget"/>.</summary>
-    public LevelFinding? Finding { get; private set; } = finding;
+    public LevelFinding? Finding { get; private set; }
+
+    /// <summary>Gets the place, or <see langword="null"/> in the row of a problem and after <see cref="Forget"/>.</summary>
+    public LevelFindingPlace? Place { get; private set; }
+
+    /// <summary>Gets the row of the problem, or <see langword="null"/> when this is one.</summary>
+    public LevelProblemRow? Parent { get; }
+
+    /// <summary>Gets whether this is the row of a place.</summary>
+    public bool IsPlace => Parent is not null;
+
+    /// <summary>Gets whether the row can be expanded to a row for each place.</summary>
+    public bool HasPlaces { get; }
+
+    /// <summary>Gets or sets the rows of the places, which are made when the row is expanded.</summary>
+    public IReadOnlyList<LevelProblemRow> Places { get; set; } = [];
 
     /// <summary>Gets how bad the problem is.</summary>
-    public LevelFindingSeverity Severity { get; } = finding.Severity;
+    public LevelFindingSeverity Severity { get; }
 
     /// <summary>Gets the severity whose icon the row shows.</summary>
     public ProblemSeverity Icon => Severity switch
@@ -28,28 +79,40 @@ internal sealed class LevelProblemRow(LevelFinding finding, string severityName,
         _ => ProblemSeverity.Information
     };
 
-    /// <summary>Gets how bad the problem is, in words.</summary>
-    public string SeverityName { get; } = severityName;
+    /// <summary>Gets how bad the problem is, in words, or an empty text in the row of a place.</summary>
+    public string SeverityName { get; } = string.Empty;
 
-    /// <summary>Gets what is wrong.</summary>
-    public string Message { get; } = message;
+    /// <summary>Gets what is wrong, or what is at the place.</summary>
+    public string Message { get; }
 
     /// <summary>Gets how to fix the problem, or <see langword="null"/>.</summary>
-    public string? Suggestion { get; } = suggestion;
+    public string? Suggestion { get; }
 
-    /// <summary>Gets the room, or an empty text for a problem of the whole level.</summary>
-    public string Room { get; } = room;
+    /// <summary>Gets the room, or an empty text for a problem of the whole level and in the row of a place.</summary>
+    public string Room { get; } = string.Empty;
 
     /// <summary>Gets the sector in the room, or an empty text.</summary>
-    public string Sector { get; } = finding.Sector is { } sector ? $"{sector.X}, {sector.Y}" : string.Empty;
+    public string Sector { get; }
 
     /// <summary>Gets a value by which the rows are sorted by their sectors.</summary>
-    public int SectorOrder { get; } = finding.Sector is { } sector ? sector.X * 1000 + sector.Y : -1;
+    public int SectorOrder { get; }
 
-    /// <summary>Gets the name of the check that found the problem.</summary>
-    public string CheckName { get; } = checkName;
+    /// <summary>Gets the name of the check that found the problem, or an empty text in the row of a place.</summary>
+    public string CheckName { get; } = string.Empty;
 
-    /// <summary>Lets go of the problem, and with it of the level. A grid keeps the cell that was clicked last, and so its row, also after it got other rows.</summary>
+    /// <summary>Lets go of the problem and its places, and with them of the level. A grid keeps the cell that was clicked last, and so its row, also after it got other rows.</summary>
     public void Forget()
-        => Finding = null;
+    {
+        Finding = null;
+        Place = null;
+
+        foreach (LevelProblemRow place in Places)
+            place.Forget();
+
+        Places = [];
+    }
+
+    /// <summary>Gets the name of the row for a screen reader.</summary>
+    public override string ToString()
+        => IsPlace ? $"{Sector}: {Message}" : $"{SeverityName}: {Message}";
 }

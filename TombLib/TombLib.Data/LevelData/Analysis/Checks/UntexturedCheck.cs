@@ -30,10 +30,10 @@ public sealed class UntexturedCheck : ILevelCheck
     private static readonly FindingFormat s_textureRoom = new("Untextured.TextureRoom", "Texture the floors, the ceilings and the walls of the room.");
     private static readonly FindingFormat s_face = new("Untextured.Face", "The {2} of sector ({0}, {1}) has no texture, so the game draws nothing there.");
     private static readonly FindingFormat s_faces = new("Untextured.Faces", "{3} faces of sector ({0}, {1}) have no texture, so the game draws nothing there: {2}.");
-    private static readonly FindingFormat s_roomFaces = new("Untextured.RoomFaces", "{0} faces of the room have no texture, so the game draws nothing there. They are at {1}.");
+    private static readonly FindingFormat s_roomFaces = new("Untextured.RoomFaces", "{0} faces of the room have no texture, so the game draws nothing there.");
     private static readonly FindingFormat s_blankFace = new("Untextured.BlankFace", "The {2} of sector ({0}, {1}) still has the white placeholder {4} that a new face gets.");
     private static readonly FindingFormat s_blankFaces = new("Untextured.BlankFaces", "{3} faces of sector ({0}, {1}) still have the white placeholder {4} that a new face gets: {2}.");
-    private static readonly FindingFormat s_blankRoomFaces = new("Untextured.BlankRoomFaces", "{0} faces of the room still have the white placeholder {2} that a new face gets. They are at {1}.");
+    private static readonly FindingFormat s_blankRoomFaces = new("Untextured.BlankRoomFaces", "{0} faces of the room still have the white placeholder {1} that a new face gets.");
     private static readonly FindingFormat s_textureFace = new("Untextured.TextureFace", "Give each face a texture, or make it invisible if nothing should be seen there.");
     private static readonly FindingFormat s_default = new("Untextured.DefaultTexture", "{0} faces have the default texture of the level in rooms that mostly have other textures. A new face gets it by itself, so nobody may have chosen it there: {1}.");
     private static readonly FindingFormat s_roomWithCount = new("Untextured.RoomWithCount", "{0} ({1})");
@@ -43,7 +43,6 @@ public sealed class UntexturedCheck : ILevelCheck
     public const string CheckId = "untextured";
 
     private const int MaxNamedRooms = 10;
-    private const int MaxSectors = 10;
 
     /// <inheritdoc />
     public string Id => CheckId;
@@ -230,14 +229,14 @@ public sealed class UntexturedCheck : ILevelCheck
 
     private static LevelFinding Finding(Room room, IReadOnlyList<(VectorInt2 Sector, SectorFace Face)> faces, LevelFindingSeverity severity, bool isBlank)
     {
-        VectorInt2[] sectors = [.. faces.Select(static entry => entry.Sector).Distinct().OrderBy(static sector => sector.X).ThenBy(static sector => sector.Y)];
-        VectorInt2 first = sectors[0];
+        IReadOnlyList<LevelFindingPlace> places = LevelFindingPlace.OfSectors(faces.OrderBy(static entry => entry.Face).Select(static entry => (entry.Sector, PlaceTexts.Face(entry.Face))));
+        VectorInt2 first = places.Count == 0 ? faces[0].Sector : places[0].Sector;
 
-        FindingText problem = sectors.Length == 1
+        FindingText problem = places.Count == 0
             ? OfOneSector(faces.Count == 1, isBlank).With(first.X, first.Y, PlaceTexts.Faces(faces.Select(static entry => entry.Face).Order()), faces.Count, PlaceholderTexture.FileName)
-            : (isBlank ? s_blankRoomFaces : s_roomFaces).With(faces.Count, PlaceTexts.Sectors(sectors, MaxSectors), PlaceholderTexture.FileName);
+            : (isBlank ? s_blankRoomFaces : s_roomFaces).With(faces.Count, PlaceholderTexture.FileName);
 
-        return new LevelFinding(CheckId, severity, room, first, problem, s_textureFace);
+        return new LevelFinding(CheckId, severity, room, first, problem, s_textureFace) { Places = places };
     }
 
     private static FindingFormat OfOneSector(bool isOneFace, bool isBlank) => (isBlank, isOneFace) switch

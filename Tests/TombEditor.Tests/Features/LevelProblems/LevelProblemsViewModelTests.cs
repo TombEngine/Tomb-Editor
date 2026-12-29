@@ -194,6 +194,161 @@ public class LevelProblemsViewModelTests
     });
 
     [TestMethod]
+    public void APlaceIsARowBelowItsProblem_AndGoesToItsSector_AndTheNumbersCountProblems() => WithWorkspace(static workspace =>
+    {
+        var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), Finding("few", LevelFindingSeverity.Error)]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+
+        LevelProblemRow parent = panel.Rows[1];
+        Assert.AreEqual(2, panel.Rows.Count, "The rows are collapsed at first.");
+        Assert.IsTrue(parent is { HasPlaces: true, IsExpanded: false } && !panel.Rows[0].HasPlaces);
+
+        panel.ToggleExpansionCommand.Execute(parent);
+
+        CollectionAssert.AreEqual(new[] { ": Something is wrong.", "2, 3: Something is wrong.", "2, 3: Part of 2", "4, 1: Part of 4" }, panel.Rows.Select(static row => $"{row.Sector}: {row.Message}").ToArray());
+        Assert.AreEqual((1, 1), (panel.ErrorCount, panel.WarningCount));
+        Assert.AreEqual("Name of few (2)", panel.Checks[1].Label);
+
+        LevelProblemRow place = panel.Rows[3];
+        panel.SelectedRow = place;
+        panel.GoToCommand.Execute(null);
+
+        Assert.AreEqual(new VectorInt2(4, 1), workspace.Selection.Sectors.Start);
+
+        // Collapsed by its arrow, the list has the problem selected instead of the row that is gone.
+        panel.ToggleExpansionCommand.Execute(parent);
+
+        Assert.AreEqual(2, panel.Rows.Count);
+        Assert.AreSame(parent, panel.SelectedRow);
+        Assert.IsTrue(place.Finding is null && place.Place is null, "A grid can keep a row that was clicked, and the row would keep the level.");
+
+        panel.GoToCommand.Execute(null);
+
+        Assert.AreEqual(new VectorInt2(2, 3), workspace.Selection.Sectors.Start, "The problem itself goes to its first place.");
+        panel.Cleanup();
+    });
+
+    [TestMethod]
+    public void TheArrowKeysMoveThroughTheRowsAsInATree() => WithWorkspace(static workspace =>
+    {
+        var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), Finding("few", LevelFindingSeverity.Warning)]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        LevelProblemRow parent = panel.Rows[0];
+
+        Assert.IsFalse(panel.ExpandOrDescendCommand.CanExecute(null) || panel.CollapseOrAscendCommand.CanExecute(null));
+
+        panel.SelectedRow = parent;
+        panel.ExpandOrDescendCommand.Execute(null);
+
+        Assert.IsTrue(parent.IsExpanded);
+        Assert.AreSame(parent, panel.SelectedRow);
+
+        panel.ExpandOrDescendCommand.Execute(null);
+
+        Assert.AreSame(parent.Places[0], panel.SelectedRow);
+        Assert.IsFalse(panel.ExpandOrDescendCommand.CanExecute(null));
+
+        panel.CollapseOrAscendCommand.Execute(null);
+
+        Assert.AreSame(parent, panel.SelectedRow);
+        Assert.IsTrue(parent.IsExpanded);
+
+        panel.CollapseOrAscendCommand.Execute(null);
+
+        Assert.IsFalse(parent.IsExpanded);
+        Assert.AreEqual(2, panel.Rows.Count);
+
+        // A problem with one place has nothing to expand.
+        panel.SelectedRow = panel.Rows[1];
+
+        Assert.IsFalse(panel.ExpandOrDescendCommand.CanExecute(null) || panel.CollapseOrAscendCommand.CanExecute(null));
+        panel.Cleanup();
+    });
+
+    [TestMethod]
+    public void WhatIsExpandedStaysSo_OverAFilterAndAnotherCheck_AsLongAsTheProblemOfTheRoomIsThere() => WithWorkspace(static workspace =>
+    {
+        var other = new Room(workspace.Level, 8, 8, workspace.Room.Properties.AmbientLight, "Cellar");
+        workspace.Level.AssignRoomToFree(other);
+        var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), AtPlaces("few", other, (1, 1), (1, 2))]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        panel.ToggleExpansionCommand.Execute(panel.Rows[1]);
+
+        panel.ShowWarnings = false;
+        Assert.AreEqual(0, panel.Rows.Count, "The places follow the filter of their problem.");
+        panel.ShowWarnings = true;
+        AssertExpanded(false, true);
+
+        // One place was repaired, and another was added.
+        list.Findings = [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), AtPlaces("few", other, (1, 2), (3, 3), (3, 4))];
+        list.Announce();
+        AssertExpanded(false, true);
+        Assert.AreEqual(5, panel.Rows.Count);
+
+        list.Findings = [AtPlaces("few", workspace.Room, (2, 3), (4, 1))];
+        list.Announce();
+        AssertExpanded(false);
+
+        list.Findings = [AtPlaces("few", other, (1, 2), (3, 3))];
+        list.Announce();
+        AssertExpanded(false);
+        panel.Cleanup();
+
+        void AssertExpanded(params bool[] expected)
+            => CollectionAssert.AreEqual(expected, panel.Rows.Where(static row => !row.IsPlace).Select(static row => row.IsExpanded).ToArray());
+    });
+
+    [TestMethod]
+    public void AnOrderOfTheProblemsKeepsThePlacesBelowThem_AndStaysForTheNextRows() => WithWorkspace(static workspace =>
+    {
+        var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), AtPlaces("many", workspace.Room, (3, 1), (1, 2))]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+        panel.SelectedRow = panel.Rows[2];
+        LevelProblemRow selected = panel.SelectedRow;
+
+        panel.SortBy(nameof(LevelProblemRow.SectorOrder));
+        AssertSectors("2, 3", "2, 3", "4, 1", "3, 1");
+        Assert.AreSame(selected, panel.SelectedRow);
+
+        panel.SortBy(nameof(LevelProblemRow.SectorOrder));
+        AssertSectors("3, 1", "2, 3", "2, 3", "4, 1");
+
+        panel.ShowErrors = false;
+        AssertSectors("3, 1", "2, 3", "2, 3", "4, 1");
+
+        // Another column begins with its lowest value.
+        panel.SortBy(nameof(LevelProblemRow.CheckName));
+        AssertSectors("2, 3", "2, 3", "4, 1", "3, 1");
+        Assert.IsFalse(panel.IsSortedDescending);
+        panel.Cleanup();
+
+        void AssertSectors(params string[] expected)
+            => CollectionAssert.AreEqual(expected, panel.Rows.Select(static row => row.Sector).ToArray());
+    });
+
+    [TestMethod]
+    public void AnotherLevelForgetsTheRowsOfThePlaces() => WithWorkspace(static workspace =>
+    {
+        var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1))]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+        LevelProblemRow[] rows = [.. panel.Rows];
+
+        list.Findings = null;
+        workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TR4));
+
+        Assert.AreEqual(0, panel.Rows.Count);
+        Assert.IsTrue(rows.All(static row => row is { Finding: null, Place: null, Places.Count: 0 }));
+        panel.Cleanup();
+    });
+
+    [TestMethod]
     public void TheStatusBarCountsAfterACheck_OpensThePanel_AndForgetsWithAnotherLevel() => WithWorkspace(static workspace =>
     {
         var list = new StubProblems(workspace, null);
@@ -229,7 +384,10 @@ public class LevelProblemsViewModelTests
     });
 
     private static LevelFinding Finding(string check, LevelFindingSeverity severity)
-        => new(check, severity, null, null, "Something is wrong.", "Do it again.");
+        => StubProblems.Finding(check, severity);
+
+    private static LevelFinding AtPlaces(string check, Room room, params (int X, int Z)[] sectors)
+        => StubProblems.AtPlaces(check, room, sectors);
 
     private static void WithWorkspace(Action<Workspace> body)
     {
@@ -237,34 +395,5 @@ public class LevelProblemsViewModelTests
         using var workspace = new Workspace(TestSettings.Quiet(), Level.CreateSimpleLevel(TRVersion.Game.TR4));
 
         body(workspace);
-    }
-
-    private sealed class StubProblems(Workspace workspace, IReadOnlyList<LevelFinding>? findings) : ILevelProblemList, ICurrent<ILevelProblemList>
-    {
-        public IReadOnlyList<ILevelCheck> Checks { get; } = [new StubCheck("many"), new StubCheck("few")];
-
-        public IReadOnlyList<LevelFinding>? Findings { get; set; } = findings;
-
-        public bool IsOutdated { get; set; }
-
-        public ILevelProblemList Value => this;
-
-        public void Check(Action<ILevelCheck>? starting = null, CancellationToken cancellation = default)
-        { }
-
-        public void Announce()
-            => workspace.Get<IMessenger>().Send(new LevelProblemsChangedMessage());
-    }
-
-    private sealed class StubCheck(string id) : ILevelCheck
-    {
-        public string Id => id;
-
-        public FindingText Name => "Name of " + id;
-
-        public FindingText Description => "Looks for " + id;
-
-        public IEnumerable<LevelFinding> Run(Level level)
-            => [];
     }
 }

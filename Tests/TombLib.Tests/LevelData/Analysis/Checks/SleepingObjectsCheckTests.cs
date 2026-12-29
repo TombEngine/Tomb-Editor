@@ -30,7 +30,8 @@ public class SleepingObjectsCheckTests
         Assert.AreSame(room.Room, finding.Room);
         Assert.AreEqual(new VectorInt2(1, 1), finding.Sector);
         StringAssert.Contains(finding.Message.ToString(), "TEETH_SPIKES");
-        StringAssert.Contains(finding.Message.ToString(), "2 times in the room, at (1, 1), (2, 1)");
+        StringAssert.Contains(finding.Message.ToString(), "2 times in the room.");
+        CollectionAssert.AreEqual(new[] { new VectorInt2(1, 1), new VectorInt2(2, 1) }, finding.Places.Select(static place => place.Sector).ToArray());
     }
 
     [TestMethod]

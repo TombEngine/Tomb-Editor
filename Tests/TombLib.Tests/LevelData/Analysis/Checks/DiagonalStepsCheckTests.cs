@@ -38,7 +38,9 @@ public class DiagonalStepsCheckTests
         Assert.AreSame(room, findings[0].Room);
         Assert.AreEqual(LevelFindingSeverity.Warning, findings[0].Severity);
         StringAssert.Contains(findings[0].Message.ToString(), expected);
-        Assert.IsNull(findings[0].Sector, "More than one sector is listed in the text.");
+        Assert.AreEqual(new VectorInt2(2, 2), findings[0].Sector);
+        CollectionAssert.AreEqual(expected.Contains("(4, 4)") ? new[] { "2,2 floor", "3,3 ceiling", "4,4 floor" } : ["2,2 floor", "3,3 ceiling"],
+            findings[0].Places.Select(static place => $"{place.Sector.X},{place.Sector.Y} {place.Text}").ToArray());
     }
 
     [TestMethod]

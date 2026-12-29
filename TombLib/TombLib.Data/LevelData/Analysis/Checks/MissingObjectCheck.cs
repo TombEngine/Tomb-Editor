@@ -82,7 +82,8 @@ public sealed class MissingObjectCheck : ILevelCheck
 
         return new LevelFinding(CheckId, LevelFindingSeverity.Error, room, objects[0].SectorPosition, message, objects[0] is ImportedGeometryInstance ? s_giveModel : s_loadWad)
         {
-            Object = objects[0]
+            Object = objects[0],
+            Places = PlacedObjects.Places(objects)
         };
     }
 }

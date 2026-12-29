@@ -1668,6 +1668,7 @@
         "CheckTip": "Show the problems of one check only",
         "AllChecks": "All checks",
         "CheckChoice": "{0} ({1})",
+        "Places": "Show or hide the places of this problem",
         "Outdated": "The level was changed after this check.",
         "LimitNote": "Only the first {0} of a check are listed. Choose the check above to see all: {1}",
         "NotChecked": "The level was not checked yet.",
@@ -1702,6 +1703,8 @@
             "Description": "Looks for portals that do not work: they lead to a room that is gone, stand away from their wall, lie outside the other room, have no way back, or have a floor corner that does not meet the floor of the other room.",
             "FloorAbove": "One floor corner at the {0} portal to the room '{1}' stands {2:0} units above the floor of that room, so Lara slides there or cannot pass. Sectors like this at the portal: {3}.",
             "FloorBelow": "One floor corner at the {0} portal to the room '{1}' stands {2:0} units below the floor of that room, so Lara slides there or cannot pass. Sectors like this at the portal: {3}.",
+            "UnitsAbove": "corner {0:0} units above the other floor",
+            "UnitsBelow": "corner {0:0} units below the other floor",
             "SetCorner": "Set the corner to the height that the other room has there.",
             "RoomIsGone": "The {0} portal leads to the room '{1}', which is no longer in the level.",
             "Remake": "Delete the portal and add it again where the two rooms meet.",
@@ -1827,8 +1830,8 @@
             "Name": "Heights between clicks",
             "Description": "Looks for floors, ceilings and rooms that are not at whole clicks, in the engines whose collision knows whole clicks only.",
             "Room": "The room stands at the height {0}, which is not a whole number of clicks ({1} units).",
-            "Sector": "The floor or the ceiling of one sector is not at a whole number of clicks ({0} units): {1}.",
-            "Sectors": "The floor or the ceiling of {2} sectors is not at a whole number of clicks ({0} units): {1}.",
+            "Sector": "Sector ({1}, {2}) is not at a whole number of clicks ({0} units): {3}.",
+            "Sectors": "The floor or the ceiling of {1} sectors is not at a whole number of clicks ({0} units).",
             "Effect": "It is drawn there, but Lara collides with it at whole clicks, so she sinks in or floats.",
             "Move": "Move the heights to whole clicks, unless the offset is meant for looks, such as deep snow."
         },
@@ -1881,10 +1884,10 @@
             "TextureRoom": "Texture the floors, the ceilings and the walls of the room.",
             "Face": "The {2} of sector ({0}, {1}) has no texture, so the game draws nothing there.",
             "Faces": "{3} faces of sector ({0}, {1}) have no texture, so the game draws nothing there: {2}.",
-            "RoomFaces": "{0} faces of the room have no texture, so the game draws nothing there. They are at {1}.",
+            "RoomFaces": "{0} faces of the room have no texture, so the game draws nothing there.",
             "BlankFace": "The {2} of sector ({0}, {1}) still has the white placeholder {4} that a new face gets.",
             "BlankFaces": "{3} faces of sector ({0}, {1}) still have the white placeholder {4} that a new face gets: {2}.",
-            "BlankRoomFaces": "{0} faces of the room still have the white placeholder {2} that a new face gets. They are at {1}.",
+            "BlankRoomFaces": "{0} faces of the room still have the white placeholder {1} that a new face gets.",
             "TextureFace": "Give each face a texture, or make it invisible if nothing should be seen there.",
             "DefaultTexture": "{0} faces have the default texture of the level in rooms that mostly have other textures. A new face gets it by itself, so nobody may have chosen it there: {1}.",
             "RoomWithCount": "{0} ({1})",
@@ -1913,7 +1916,7 @@
         "CheckFailed": "This check failed, so its problems are not in the list: {0}",
         "PlacedObjects": {
             "Once": "It is placed at {0}.",
-            "Several": "It is placed {0} times in the room, at {1}."
+            "Several": "It is placed {0} times in the room."
         },
         "More": "{0} and {1} more",
         "ObjectReach": {

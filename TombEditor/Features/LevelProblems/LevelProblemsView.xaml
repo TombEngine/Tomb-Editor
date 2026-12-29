@@ -28,6 +28,27 @@
 				<Setter Property="TextTrimming" Value="CharacterEllipsis" />
 			</Style>
 
+			<!--  The faces or the object of a place stand further in than the text of the problem above.  -->
+			<Style x:Key="ProblemText" BasedOn="{StaticResource CellText}" TargetType="TextBlock">
+				<Style.Triggers>
+					<DataTrigger Binding="{Binding IsPlace}" Value="True">
+						<Setter Property="Margin" Value="19,0,0,0" />
+						<Setter Property="ToolTip" Value="{Binding Message}" />
+					</DataTrigger>
+				</Style.Triggers>
+			</Style>
+
+			<!--  The arrow of the trees, in front of a problem with several places.  -->
+			<Style x:Key="PlacesArrow" BasedOn="{StaticResource ExpandCollapseToggleStyle}" TargetType="ToggleButton">
+				<Setter Property="VerticalAlignment" Value="Center" />
+				<Setter Property="Visibility" Value="Hidden" />
+				<Style.Triggers>
+					<DataTrigger Binding="{Binding HasPlaces}" Value="True">
+						<Setter Property="Visibility" Value="Visible" />
+					</DataTrigger>
+				</Style.Triggers>
+			</Style>
+
 			<!--  A line of the panel that is shown only while it has a text.  -->
 			<Style x:Key="NoteText" BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="TextBlock">
 				<Setter Property="Foreground" Value="{DynamicResource Brush_Text_Muted}" />
@@ -41,7 +62,10 @@
 		</ResourceDictionary>
 	</UserControl.Resources>
 
-	<!--  The bar of the check and the filters, then the rows, of which the selected one shows its whole text below itself; Enter or a double click goes to its place.  -->
+	<!--
+		The bar of the check and the filters, then the rows, of which the selected one shows its whole text below itself; Enter or a double click goes to its place.
+		The left and right arrow keys collapse and expand a problem with several places.
+	-->
 	<Grid RowDefinitions="Auto,*,Auto">
 		<spaced:SpacedWrapPanel
 			Grid.Row="0"
@@ -98,27 +122,46 @@
 			x:Name="ProblemsGrid"
 			Grid.Row="1"
 			tombLib:RowDoubleClick.Command="{Binding GoToCommand}"
-			ItemsSource="{Binding Rows}"
+			ItemsSource="{Binding Rows, NotifyOnTargetUpdated=True}"
 			RowDetailsVisibilityMode="VisibleWhenSelected"
 			SelectedItem="{Binding SelectedRow, Mode=TwoWay}"
-			Style="{StaticResource ProblemListGrid}">
+			Sorting="HandleSorting"
+			Style="{StaticResource ProblemListGrid}"
+			TargetUpdated="HandleTargetUpdated">
 			<DataGrid.InputBindings>
 				<KeyBinding Key="Enter" Command="{Binding GoToCommand}" />
+				<KeyBinding Key="Right" Command="{Binding ExpandOrDescendCommand}" />
+				<KeyBinding Key="Left" Command="{Binding CollapseOrAscendCommand}" />
 			</DataGrid.InputBindings>
 			<DataGrid.Columns>
 				<DataGridTemplateColumn
-					Width="28"
+					Width="44"
 					CanUserResize="False"
 					ClipboardContentBinding="{Binding SeverityName}"
 					SortMemberPath="Severity">
 					<DataGridTemplateColumn.CellTemplate>
 						<DataTemplate>
-							<problems:SeverityIcon
-								HorizontalAlignment="Center"
-								VerticalAlignment="Center"
-								AutomationProperties.Name="{Binding SeverityName}"
-								Severity="{Binding Icon}"
-								ToolTip="{Binding SeverityName}" />
+							<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_SmallThicknessWidth}">
+								<ToggleButton
+									AutomationProperties.Name="{tombLib:Localize ~TombEditor.LevelProblems.Places}"
+									Command="{Binding DataContext.ToggleExpansionCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
+									CommandParameter="{Binding}"
+									IsChecked="{Binding IsExpanded, Mode=OneWay}"
+									Style="{StaticResource PlacesArrow}"
+									ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.Places}" />
+								<problems:SeverityIcon
+									x:Name="Icon"
+									VerticalAlignment="Center"
+									AutomationProperties.Name="{Binding SeverityName}"
+									Severity="{Binding Icon}"
+									ToolTip="{Binding SeverityName}" />
+							</spaced:SpacedStackPanel>
+
+							<DataTemplate.Triggers>
+								<DataTrigger Binding="{Binding IsPlace}" Value="True">
+									<Setter TargetName="Icon" Property="Visibility" Value="Collapsed" />
+								</DataTrigger>
+							</DataTemplate.Triggers>
 						</DataTemplate>
 					</DataGridTemplateColumn.CellTemplate>
 				</DataGridTemplateColumn>
@@ -126,7 +169,7 @@
 					Width="*"
 					MinWidth="120"
 					Binding="{Binding Message}"
-					ElementStyle="{StaticResource CellText}"
+					ElementStyle="{StaticResource ProblemText}"
 					Header="{tombLib:Localize ~TombEditor.LevelProblems.Columns.Problem}" />
 				<DataGridTextColumn
 					Width="110"
@@ -147,12 +190,19 @@
 			</DataGrid.Columns>
 			<DataGrid.RowDetailsTemplate>
 				<DataTemplate>
-					<Border MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}" Padding="32,0,8,8">
+					<Border x:Name="Details" MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ScrollContentPresenter}}" Padding="48,0,8,8">
 						<spaced:SpacedStackPanel Spacing="{StaticResource Metric_SmallThicknessWidth}">
 							<TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
 							<TextBlock Style="{StaticResource NoteText}" Text="{Binding Suggestion, TargetNullValue=''}" />
 						</spaced:SpacedStackPanel>
 					</Border>
+
+					<!--  The row of a place says all that there is to say.  -->
+					<DataTemplate.Triggers>
+						<DataTrigger Binding="{Binding IsPlace}" Value="True">
+							<Setter TargetName="Details" Property="Visibility" Value="Collapsed" />
+						</DataTrigger>
+					</DataTemplate.Triggers>
 				</DataTemplate>
 			</DataGrid.RowDetailsTemplate>
 		</DataGrid>

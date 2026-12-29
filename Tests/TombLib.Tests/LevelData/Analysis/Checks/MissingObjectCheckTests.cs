@@ -31,7 +31,7 @@ public class MissingObjectCheckTests
     }
 
     [TestMethod]
-    public void ManyObjectsOfOneKindAreOneFindingWithTheirNumber_AndALongListOfSectorsIsCut()
+    public void ManyObjectsOfOneKindAreOneFindingWithTheirNumber_AndHasAPlaceForEach()
     {
         LevelBuilder builder = Level(out RoomBuilder room);
 
@@ -41,8 +41,8 @@ public class MissingObjectCheckTests
         LevelFinding finding = new MissingObjectCheck().Run(builder.Build()).Single();
 
         StringAssert.Contains(finding.Message.ToString(), "12 times");
-        StringAssert.Contains(finding.Message.ToString(), "(1, 1), (2, 1)");
-        StringAssert.Contains(finding.Message.ToString(), "and 2 more");
+        CollectionAssert.AreEqual(room.Room.Objects.ToArray(), finding.Places.Select(static place => place.Object).ToArray());
+        Assert.AreEqual(new VectorInt2(2, 1), finding.Places[1].Sector);
     }
 
     [TestMethod]

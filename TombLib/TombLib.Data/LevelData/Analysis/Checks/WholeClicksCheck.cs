@@ -18,13 +18,11 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </remarks>
 public sealed class WholeClicksCheck : ILevelCheck
 {
-    private const int MaxListed = 16;
-
     private static readonly SectorEdge[] s_corners = [SectorEdge.XnZp, SectorEdge.XpZp, SectorEdge.XpZn, SectorEdge.XnZn];
 
     private static readonly FindingFormat s_room = new("WholeClicks.Room", "The room stands at the height {0}, which is not a whole number of clicks ({1} units).");
-    private static readonly FindingFormat s_sector = new("WholeClicks.Sector", "The floor or the ceiling of one sector is not at a whole number of clicks ({0} units): {1}.");
-    private static readonly FindingFormat s_sectors = new("WholeClicks.Sectors", "The floor or the ceiling of {2} sectors is not at a whole number of clicks ({0} units): {1}.");
+    private static readonly FindingFormat s_sector = new("WholeClicks.Sector", "Sector ({1}, {2}) is not at a whole number of clicks ({0} units): {3}.");
+    private static readonly FindingFormat s_sectors = new("WholeClicks.Sectors", "The floor or the ceiling of {1} sectors is not at a whole number of clicks ({0} units).");
     private static readonly FindingFormat s_effect = new("WholeClicks.Effect", "It is drawn there, but Lara collides with it at whole clicks, so she sinks in or floats.");
     private static readonly FindingFormat s_move = new("WholeClicks.Move", "Move the heights to whole clicks, unless the offset is meant for looks, such as deep snow.");
 
@@ -54,34 +52,40 @@ public sealed class WholeClicksCheck : ILevelCheck
 
     private static LevelFinding? Check(Room room, int grain)
     {
-        var sectors = new List<VectorInt2>();
+        var surfaces = new List<(VectorInt2 Sector, FindingText Text)>();
 
         for (int x = 1; x < room.NumXSectors - 1; x++)
         {
             for (int z = 1; z < room.NumZSectors - 1; z++)
             {
-                if (!IsWhole(room, x, z, floor: true, grain) || !IsWhole(room, x, z, floor: false, grain))
-                    sectors.Add(new VectorInt2(x, z));
+                foreach (bool floor in (bool[])[true, false])
+                {
+                    if (!IsWhole(room, x, z, floor, grain))
+                        surfaces.Add((new VectorInt2(x, z), PlaceTexts.Surface(floor)));
+                }
             }
         }
 
         bool roomIsWhole = room.Position.Y % grain == 0;
 
-        if (sectors.Count == 0 && roomIsWhole)
+        if (surfaces.Count == 0 && roomIsWhole)
             return null;
 
+        IReadOnlyList<LevelFindingPlace> places = LevelFindingPlace.OfSectors(surfaces);
         List<FindingText> sentences = [];
 
         if (!roomIsWhole)
             sentences.Add(s_room.With(room.Position.Y, grain));
 
-        if (sectors.Count > 0)
-            sentences.Add((sectors.Count == 1 ? s_sector : s_sectors).With(grain, PlaceTexts.Sectors(sectors, MaxListed), sectors.Count));
+        if (places.Count > 0)
+            sentences.Add(s_sectors.With(grain, places.Count));
+        else if (surfaces.Count > 0)
+            sentences.Add(s_sector.With(grain, surfaces[0].Sector.X, surfaces[0].Sector.Y, FindingText.List(surfaces.Select(static surface => surface.Text))));
 
         sentences.Add(s_effect);
 
-        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors.Count == 1 ? sectors[0] : null,
-            FindingText.List(sentences, separator: " "), s_move);
+        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, surfaces.Count > 0 ? surfaces[0].Sector : null,
+            FindingText.List(sentences, separator: " "), s_move) { Places = places };
     }
 
     private static bool IsWhole(Room room, int x, int z, bool floor, int grain)

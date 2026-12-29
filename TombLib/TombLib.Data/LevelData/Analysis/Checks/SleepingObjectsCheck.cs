@@ -105,6 +105,6 @@ public sealed class SleepingObjectsCheck : ILevelCheck
         };
 
         return new LevelFinding(CheckId, idle ? LevelFindingSeverity.Warning : LevelFindingSeverity.Information, objects[0].Room, objects[0].SectorPosition,
-            format.With(objects[0].ItemType, PlacedObjects.Describe(objects)), s_setOff) { Object = objects[0] };
+            format.With(objects[0].ItemType, PlacedObjects.Describe(objects)), s_setOff) { Object = objects[0], Places = PlacedObjects.Places(objects) };
     }
 }

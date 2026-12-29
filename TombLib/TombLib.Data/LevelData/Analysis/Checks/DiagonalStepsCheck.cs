@@ -15,7 +15,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <remarks>The editor draws and compiles such a step in every engine, and it can be out of the reach of Lara, so a finding is a warning, one for each room and issue.</remarks>
 public sealed class DiagonalStepsCheck : ILevelCheck
 {
-    private const int MaxListed = 16;
+    private const int MaxListed = 3;
 
     private static readonly FindingFormat s_fixUneven = new("DiagonalSteps.FixUneven", "Give the step the same height at both ends of the diagonal, or keep Lara away from it.");
     private static readonly FindingFormat s_fixOneSlopeStep = new("DiagonalSteps.FixOneSlopeStep", "Make both halves flat, or keep Lara away from it.");
@@ -60,7 +60,10 @@ public sealed class DiagonalStepsCheck : ILevelCheck
         {
             FindingText message = DiagonalStepTexts.Describe(steps.Key, [.. steps.Select(static step => (step.Position, step.Floor))], MaxListed, room.Level.Settings.Engine.Name);
 
-            return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, found.Count == 1 ? found[0].Position : null, message, Advise(steps.Key));
+            return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, steps.First().Position, message, Advise(steps.Key))
+            {
+                Places = LevelFindingPlace.OfSectors(steps.Select(static step => (step.Position, PlaceTexts.Surface(step.Floor))))
+            };
         });
 
         void Add(VectorInt2 position, bool floor)

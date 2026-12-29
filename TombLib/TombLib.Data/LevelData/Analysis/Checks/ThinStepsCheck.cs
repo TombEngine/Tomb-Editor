@@ -25,7 +25,7 @@ public sealed class ThinStepsCheck : ILevelCheck
     /// <summary>The id of the check.</summary>
     public const string CheckId = "thinSteps";
 
-    private const int MaxListed = 10;
+    private const int MaxListed = 3;
     private const float LowestStep = Level.FullClickHeight / 4.0f;
 
     /// <inheritdoc />
@@ -50,20 +50,23 @@ public sealed class ThinStepsCheck : ILevelCheck
 
     private static LevelFinding? Check(Room room)
     {
-        VectorInt2[] sectors = [.. FindThinSteps(room).Distinct()];
+        SectorFaceIdentity[] steps = [.. FindThinSteps(room)];
 
-        if (sectors.Length == 0)
+        if (steps.Length == 0)
             return null;
 
-        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0], s_found.With(PlaceTexts.Sectors(sectors, MaxListed)), s_level);
+        IReadOnlyList<LevelFindingPlace> places = LevelFindingPlace.OfSectors(steps.Select(static step => (step.Position, PlaceTexts.Face(step.Face))));
+        VectorInt2[] sectors = places.Count == 0 ? [steps[0].Position] : [.. places.Select(static place => place.Sector)];
+
+        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0], s_found.With(PlaceTexts.Sectors(sectors, MaxListed)), s_level) { Places = places };
     }
 
-    private static IEnumerable<VectorInt2> FindThinSteps(Room room)
+    private static IEnumerable<SectorFaceIdentity> FindThinSteps(Room room)
     {
         foreach (RoomFace step in room.Plain.SortedFaces)
         {
             if (step.Id.TryGetSector(out SectorFaceIdentity face) && IsThinStep(room, face, step))
-                yield return face.Position;
+                yield return face;
         }
     }
 

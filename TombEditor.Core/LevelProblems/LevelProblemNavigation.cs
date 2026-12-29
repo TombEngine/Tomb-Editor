@@ -21,18 +21,19 @@ public sealed class LevelProblemNavigation(LevelSession session, ISelectionServi
     /// that is gone the room. The camera looks at the height of the object, or between the floor and the ceiling of the sector. An object that was selected before is no longer selected.
     /// </summary>
     /// <param name="finding">The problem.</param>
+    /// <param name="place">One of its places (<see cref="LevelFinding.Places"/>), or <see langword="null"/> to go to the problem itself.</param>
     /// <returns><see langword="false"/> when the problem has no room, or a room that is no longer in the level; nothing is selected then.</returns>
-    public bool GoTo(LevelFinding finding)
+    public bool GoTo(LevelFinding finding, LevelFindingPlace? place = null)
     {
         if (finding.Room is not { } room || !session.Level.Rooms.Contains(room))
             return false;
 
         navigation.SelectRoom(room);
 
-        VectorInt2? sector = finding.Sector;
+        VectorInt2? sector = place is null ? finding.Sector : place.Sector;
         float? height = null;
 
-        if (finding.Object is { } instance && instance.Room == room)
+        if ((place is null ? finding.Object : place.Object) is { } instance && instance.Room == room)
         {
             selection.SelectObject(instance);
 
