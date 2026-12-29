@@ -1,0 +1,315 @@
+using Nickelony.Toolkit.Commands;
+using System.Numerics;
+using TestSupport;
+using TombEditor.Extensions;
+using TombLib;
+using TombLib.Extensions;
+using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
+using static TombEditor.Tests.Controls.Panel3D.ExtensionToolStage;
+using static TombEditor.Tests.Controls.Panel3D.ViewportStage;
+
+namespace TombEditor.Tests.Controls.Panel3D;
+
+/// <summary>
+/// The surface that a tool of an extension finds under the mouse: the faces of the sectors and those that extensions added, as they are drawn.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class ViewportToolSurfaceTests
+{
+    private const int Cameras = 24;
+    private const int Presses = 40;
+
+    private static readonly string s_own = ExtensionServiceAccess.Describe("Test").Id;
+
+    // The reading of the drawn faces does not go through the search of the view, so it can judge it.
+    [TestMethod]
+    [Timeout(5 * Patience)]
+    public void APress_HitsTheFirstFaceThatIsDrawnThere_AndTellsWhatItShows()
+    {
+        ToolPoint? pressed = null;
+        LevelTool[] tools =
+        [
+            Tool("Surface", Work),
+            Tool("Everything", Work) with { Targets = ToolTargets.Sectors | ToolTargets.AddedFaces },
+            Tool("Things", Work) with { Targets = ToolTargets.AddedFaces }
+        ];
+
+        WithTools(tools, view =>
+        {
+            var random = new Random(4);
+            Room room = view.Room;
+            int covering = 0, loose = 0, plain = 0, nothing = 0;
+
+            ViewportToolFaceTests.Shape(room, random);
+            AddFaces(room, view.Workspace.Level.Settings.Textures[0]);
+            view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
+
+            ILookup<(int, int, LevelFace, AddedFaceHit?), DrawnFace> drawn = ReadDrawn(view).Faces.ToLookup(static face => (face.X, face.Z, face.Face, face.Added));
+
+            for (int camera = 0; camera < Cameras; camera++)
+            {
+                ViewportToolFaceTests.Aim(view, camera, random);
+
+                for (int press = 0; press < Presses; press++)
+                {
+                    var place = new Vector2(random.Next(view.Panel.ClientSize.Width), random.Next(view.Panel.ClientSize.Height));
+                    LevelTool tool = tools[press % tools.Length];
+                    Ray ray = view.Panel.GetRay(place.X, place.Y);
+                    (float Distance, AddedFaceGroup? Group)? expected = FindNearest(room, ray, tool.Targets.HasFlag(ToolTargets.AddedFaces));
+
+                    // The first thing hides what is behind it, also when the tool does not work on it.
+                    if (expected is { } hit && !tool.Targets.HasFlag(hit.Group is { CoversFace: false } ? ToolTargets.AddedFaces : ToolTargets.Sectors))
+                        expected = null;
+
+                    pressed = null;
+                    view.Choose(tool);
+                    Send(view.Panel, LeftDown, 1, ((nint)place.Y << 16) | (nint)place.X);
+                    Send(view.Panel, LeftUp, 0, ((nint)place.Y << 16) | (nint)place.X);
+                    view.WaitForWork();
+
+                    if (expected is not { } first)
+                    {
+                        Assert.IsNull(pressed, $"{tool.Name}: {pressed}");
+                        nothing++;
+                        continue;
+                    }
+
+                    Assert.IsNotNull(pressed, $"{tool.Name}: {first}");
+                    Assert.AreEqual(first.Distance, Vector3.Distance(ray.Position, pressed.Position), 1.0f, $"{tool.Name}: {pressed}");
+                    Assert.AreEqual(first.Group?.Name, pressed.Added?.Set);
+                    Assert.IsTrue(drawn[(pressed.SectorX, pressed.SectorZ, pressed.Face!, pressed.Added)].Any(face => Shows(face, pressed)), pressed.ToString());
+                    Assert.IsTrue(Vector3.Dot(pressed.Normal!.Value, pressed.Ray.Direction) <= 0.0f, "It looks at the viewer.");
+                    Assert.IsTrue(pressed.Place is { Along: >= 0.0f and <= 1024.0f, Up: >= 0.0f and <= 1024.0f });
+
+                    covering += first.Group is { CoversFace: true } ? 1 : 0;
+                    loose += first.Group is { CoversFace: false } ? 1 : 0;
+                    plain += first.Group is null ? 1 : 0;
+                }
+            }
+
+            Console.WriteLine($"{covering} covering, {loose} loose, {plain} plain, {nothing} nothing");
+            Assert.IsTrue(covering > 50 && loose > 20 && plain > 100 && nothing > 20);
+            Assert.AreEqual(0, view.Errors.Count, string.Join(" ", view.Errors));
+        });
+
+        Task Work(ToolStroke stroke)
+        {
+            pressed = stroke.Press;
+
+            return Task.CompletedTask;
+        }
+    }
+
+    // Over a sector lies a covering hill of the extension itself, and a leaf of another one floats over it.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void ALooseSet_IsOnlyThereForAToolThatAsksForIt()
+    {
+        List<ToolPoint> points = [];
+        LevelTool[] tools =
+        [
+            Tool("Surface", Work), Tool("Everything", Work) with { Targets = ToolTargets.Sectors | ToolTargets.AddedFaces },
+            Tool("Things", Work) with { Targets = ToolTargets.AddedFaces }
+        ];
+
+        WithTools(tools, view =>
+        {
+            Room room = view.Room;
+            var hill = new AddedFaceHit("Mine", "Hill", 0) { IsOwn = true };
+            var leaf = new AddedFaceHit("Other", "Leaf", 0);
+
+            room.Sectors[6, 3].Looks.AddFaces(CreateFlat(s_own, 100, coversFace: true, name: "Hill", extensionName: "Mine"));
+            room.Sectors[6, 3].Looks.AddFaces(CreateFlat("other.leaves", 300, name: "Leaf", extensionName: "Other"));
+            room.BuildGeometry();
+            view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
+
+            Press(view, "Surface", 6, 3);
+            Press(view, "Everything", 6, 3);
+            Press(view, "Things", 6, 3);
+            Press(view, "Things", 7, 4);
+
+            CollectionAssert.AreEqual(new[] { hill, leaf, leaf }, points.Select(static point => point.Added).ToArray());
+            CollectionAssert.AreEqual(new[] { 100.0f, 300.0f, 300.0f }, points.Select(static point => MathF.Round(point.PositionInRoom.Y, 2)).ToArray());
+            Assert.IsTrue(points.All(static point => point is { SectorX: 6, SectorZ: 3 } && point.Face == LevelFace.Floor && point.Normal == Vector3.UnitY));
+
+            // The geometry mode shows what collides, so nothing else is hit there.
+            points.Clear();
+            view.Workspace.Modes.SwitchMode(EditorMode.Geometry);
+            Press(view, "Everything", 6, 3);
+
+            Assert.AreEqual((0.0f, (AddedFaceHit?)null), (MathF.Round(points.Single().PositionInRoom.Y, 2), points[0].Added));
+
+            // The search of an extension follows the same rules, and tells its own faces by the extension that asks.
+            view.Workspace.Modes.SwitchMode(EditorMode.Lighting);
+
+            var above = new ViewRay(room.WorldPos + new Vector3(6.5f * 1024, 900, 3.5f * 1024), -Vector3.UnitY);
+            ILevelView shown = view.Rig.Provider.GetForExtension<ILevelView>();
+            ILevelView others = view.Rig.Provider.GetForExtension<ILevelView>("Other");
+
+            Assert.AreEqual(hill, shown.Find(above.Position, above.Direction)?.Added);
+            Assert.AreEqual(hill with { IsOwn = false }, others.Find(above.Position, above.Direction)?.Added);
+            Assert.AreEqual(leaf, shown.Find(above.Position, above.Direction, null, ToolTargets.AddedFaces)?.Added);
+            Assert.IsNull(shown.Find(above.Position, above.Direction, null, ToolTargets.Objects), "The floor hides what is below it.");
+        });
+
+        Task Work(ToolStroke stroke)
+            => AddAsync(stroke, points);
+
+        static void Press(TestView view, string tool, int x, int z)
+        {
+            view.Choose(tool);
+            view.Press(x, z);
+            view.Release(x, z);
+            view.WaitForWork();
+        }
+    }
+
+    // A brush lies on the ground as it is drawn. From the side of a step it lies on the floor above, of which only the height is known.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void ABrush_LiesOnTheSetThatCoversTheFloor()
+    {
+        List<ToolPoint> points = [];
+
+        WithTools([Tool("Brush", stroke => AddAsync(stroke, points)) with { Shape = new FloorBrush(500.0f) }], view =>
+        {
+            view.Room.Sectors[6, 3].Looks.AddFaces(CreateFlat(s_own, 200, coversFace: true));
+            view.Room.BuildGeometry();
+            view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
+            view.Choose("Brush");
+            view.Move(6, 3, buttons: 0);
+            Assert.AreEqual(view.Room.WorldPos.Y + 200.0f, view.Overlay!.Value.Center.Y, 0.1f);
+            view.Press(6, 3);
+            view.Move(7, 4);
+            view.Release(7, 4);
+            view.WaitForWork();
+
+            Assert.AreEqual(2, points.Count);
+            Assert.AreEqual((200.0f, true, LevelFace.Floor, Vector3.UnitY), (MathF.Round(points[0].PositionInRoom.Y, 2), points[0].Added?.IsOwn, points[0].Face, points[0].Normal));
+            Assert.AreEqual((0.0f, null, LevelFace.Floor, Vector3.UnitY), (MathF.Round(points[1].PositionInRoom.Y, 2), points[1].Added, points[1].Face, points[1].Normal));
+        });
+    }
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void APoint_TellsTheKeysThatAreHeld()
+    {
+        List<ToolPoint> points = [];
+
+        WithTool(stroke => AddAsync(stroke, points), view =>
+        {
+            view.Keys.Hold(shift: true);
+            view.Press(2, 2);
+            view.Keys.Hold(control: true, alt: true);
+            view.Move(3, 2);
+            view.Keys.Hold();
+            view.Move(4, 2);
+            view.Release(4, 2);
+            view.WaitForWork();
+
+            CollectionAssert.AreEqual(new[] { HeldKeys.Shift, HeldKeys.Control | HeldKeys.Alt, HeldKeys.None }, points.Select(static point => point.HeldKeys).ToArray());
+        });
+    }
+
+    private static async Task AddAsync(ToolStroke stroke, List<ToolPoint> points)
+    {
+        await foreach (ToolPoint point in stroke.ReadAllAsync())
+            points.Add(point);
+    }
+
+    // A square that lies over the whole floor.
+    private static AddedFaceGroup CreateFlat(string extension, short height, bool coversFace = false, string name = "", string extensionName = "")
+        => new(extension, new AddedFaceTarget(SectorFace.Floor), [new(0, 0) { OffsetY = height }, new(0, 1024) { OffsetY = height }, new(1024, 1024) { OffsetY = height }, new(1024, 0) { OffsetY = height }], [new(0, 1, 2, 3)])
+        {
+            CoversFace = coversFace,
+            Name = name,
+            ExtensionName = extensionName
+        };
+
+    private static void AddFaces(Room room, LevelTexture texture)
+    {
+        var faces = new RandomAddedFaces(4);
+
+        for (int x = 0; x < room.NumXSectors; x++)
+        {
+            for (int z = x % 2; z < room.NumZSectors; z += 2)
+                faces.Fill(room.Sectors[x, z], [texture]);
+        }
+
+        room.Rebuild(relight: false);
+    }
+
+    private static DrawnRoom ReadDrawn(TestView view)
+    {
+        Task<DrawnRoom?> reading = view.Rig.Provider.GetForExtension<IOpenLevel>().ReadDrawnAsync(view.IdOf(view.Room));
+
+        view.WaitUntil(() => reading.IsCompleted, "The drawn faces.");
+
+        return reading.Result!;
+    }
+
+    private static (float Distance, AddedFaceGroup? Group)? FindNearest(Room room, Ray ray, bool withLoose)
+    {
+        // An added face that lies flat on a face of a sector is in front of it.
+        const float flat = 0.5f;
+
+        var local = new Ray(ray.Position - room.WorldPos, ray.Direction);
+        RoomFaces drawn = room.Drawn;
+        AddedRoomFaces added = room.Added!;
+        (float Distance, AddedFaceGroup? Group)? plain = null;
+        (float Distance, AddedFaceGroup? Group)? other = null;
+
+        foreach ((RoomFace face, int vertex) in drawn.GetTriangles())
+        {
+            if (!added.Covers(face.Id))
+                Consider(ref plain, drawn.Positions[vertex], drawn.Positions[vertex + 1], drawn.Positions[vertex + 2], null, isDoubleSided: false);
+        }
+
+        foreach (AddedRoomTriangle triangle in added.GetTriangles())
+        {
+            AddedFaceGroup group = triangle.Face.Group;
+
+            if (withLoose || group.CoversFace)
+                Consider(ref other, added.Corners[triangle.Corner1].Position, added.Corners[triangle.Corner2].Position, added.Corners[triangle.Corner3].Position, group, added.TextureOf(triangle.Face).DoubleSided);
+        }
+
+        return other is { } nearest && nearest.Distance - flat <= (plain?.Distance ?? float.PositiveInfinity) ? other : plain;
+
+        void Consider(ref (float Distance, AddedFaceGroup? Group)? best, Vector3 first, Vector3 second, Vector3 third, AddedFaceGroup? group, bool isDoubleSided)
+        {
+            bool isFront = Vector3.Dot(Vector3.Cross(second - first, third - first), local.Direction) <= 0.0f;
+
+            if ((isFront || isDoubleSided) && Collision.RayIntersectsTriangle(local, first, second, third, true, out float distance) && distance < (best?.Distance ?? float.PositiveInfinity))
+                best = (distance, group);
+        }
+    }
+
+    // Whether one of the triangles of a drawn face has the place of a point, with the same direction and the same pixel.
+    private static bool Shows(DrawnFace face, ToolPoint point)
+    {
+        if (face.Texture != point.Texture?.Texture)
+            return false;
+
+        for (int first = 0; first < face.Corners.Count; first += 3)
+        {
+            (DrawnCorner a, DrawnCorner b, DrawnCorner c) = (face.Corners[first], face.Corners[first + 1], face.Corners[first + 2]);
+            var start = new Ray(point.Ray.Position, point.Ray.Direction);
+
+            if (!Collision.RayIntersectsTriangle(start, a.Position, b.Position, c.Position, true, out _, out Vector3 shares))
+                continue;
+
+            var normal = Vector3.Normalize(Vector3.Cross(b.Position - a.Position, c.Position - a.Position));
+            Vector2 pixel = (a.Texture * shares.X) + (b.Texture * shares.Y) + (c.Texture * shares.Z);
+
+            if (MathF.Abs(Vector3.Dot(normal, point.Normal!.Value)) > 0.999f && (point.Texture?.Texture.File is null || Vector2.Distance(pixel, point.Texture.Pixel) < 0.5f))
+                return true;
+        }
+
+        return false;
+    }
+}

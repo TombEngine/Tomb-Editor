@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 
@@ -61,8 +62,9 @@ public interface ILevelView
 
     /// <summary>Tells what the user sees at a point of the view.</summary>
     /// <param name="point">The point: 0, 0 is the upper left corner of the view and 1, 1 the lower right one.</param>
+    /// <param name="targets">What to look for. Something else can hide it.</param>
     /// <returns>What lies there, or <see langword="null"/> for nothing, outside of the view, and while no level is open or the view has no size.</returns>
-    ToolPoint? FindAt(Vector2 point);
+    ToolPoint? FindAt(Vector2 point, ToolTargets targets = ToolTargets.Sectors | ToolTargets.Objects);
 
     /// <summary>
     /// Tells what a ray hits first, for example the floor below an object. What the settings of the view hide is not hit, and a surface is hit only from the side that it is seen from.
@@ -70,7 +72,19 @@ public interface ILevelView
     /// <param name="origin">Where the ray starts in the level, in units.</param>
     /// <param name="direction">Where it goes, in any length but 0.</param>
     /// <param name="room">The only room to look in, which need not be shown, or <see langword="null"/> for those that the view shows, also behind the camera.</param>
+    /// <param name="targets">What to look for. Something else can hide it.</param>
     /// <returns>What it hits, or <see langword="null"/> for nothing, and while no level is open.</returns>
     /// <exception cref="ArgumentException">The ray has no direction, a number is not finite, or the level does not have the room.</exception>
-    ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null);
+    ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null, ToolTargets targets = ToolTargets.Sectors | ToolTargets.Objects);
+
+    /// <summary>
+    /// Tells what each of many rays hits first, as <see cref="Find"/> does for one. All of them see the same level, and it is much faster than one after the other. The view stands still meanwhile, so a
+    /// tool asks for some thousands at once at most.
+    /// </summary>
+    /// <param name="rays">The rays.</param>
+    /// <param name="room">The only room to look in, or <see langword="null"/> for those that the view shows.</param>
+    /// <param name="targets">What to look for. Something else can hide it.</param>
+    /// <returns>What each ray hits, in the order of the rays, with <see langword="null"/> for one that hits nothing, and for all while no level is open.</returns>
+    /// <exception cref="ArgumentException">A ray has no direction, a number is not finite, or the level does not have the room.</exception>
+    IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room = null, ToolTargets targets = ToolTargets.Sectors | ToolTargets.Objects);
 }

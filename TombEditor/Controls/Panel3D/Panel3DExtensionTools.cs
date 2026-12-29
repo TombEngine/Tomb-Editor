@@ -7,10 +7,13 @@ using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.Panel3D.ObjectBrush;
+using TombEditor.Rendering;
 using TombEditor.Selection;
 using TombEditor.Settings;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.Graphics;
+using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums.Extensions;
 
@@ -39,7 +42,7 @@ internal partial class Panel3D
             HighlightPatch(SectorSelection.None);
 
         Ray ray = GetRay(location.X, location.Y);
-        PickingResult? picking = PickForTool(tool.Tool, ray, allRooms || _settings.Get(ViewportSettings.SelectObjectsInAnyRoom));
+        PickingResult? picking = PickTargets(tool.Tool.Targets, ray, allRooms || _settings.Get(ViewportSettings.SelectObjectsInAnyRoom));
 
         if (picking is null)
         {
@@ -49,7 +52,7 @@ internal partial class Panel3D
             return;
         }
 
-        if (CreateToolPoint(tool.Tool, shape, ray, picking) is not { } point)
+        if (CreateToolPoint(tool, shape, ray, picking) is not { } point)
             return;
 
         Room room = GetRoom(picking);
@@ -63,7 +66,11 @@ internal partial class Panel3D
         }
 
         ToolPoint? FindPoint(Point next)
-            => PickToolPoint(tool.Tool, shape, next);
+        {
+            Ray way = GetRay(next.X, next.Y);
+
+            return PickTargets(tool.Tool.Targets, way, allRooms) is { } pointed ? CreateToolPoint(tool, shape, way, pointed) : null;
+        }
 
         bool IsChosen()
             => _modes.Tool.ExtensionTool == tool && (allRooms || _selection.Value.Room == room);
@@ -81,11 +88,14 @@ internal partial class Panel3D
 
         _shownToolShape = shape;
 
-        ToolPoint? point = shape is null ? null : PickToolPoint(tool.Tool, shape, location);
+        Ray ray = shape is null ? default : GetRay(location.X, location.Y);
+        var sector = shape is null ? null : PickTargets(tool.Tool.Targets, ray, tool.Tool.AllRooms) as PickingResultSector;
 
-        HighlightPatch(shape is SectorPatch patch && point is not null ? SectorPatchGesture.GetBlock(patch, point, point) : SectorSelection.None);
+        HighlightPatch(shape is SectorPatch patch && sector is not null ? SectorPatchGesture.GetBlock(patch, sector.Pos, sector.Pos) : SectorSelection.None);
 
-        if (isChanged || (shape is FloorBrush && point is not null))
+        bool isPlaced = shape is FloorBrush && sector is not null && PlaceToolBrush(ray, sector) is not null;
+
+        if (isChanged || isPlaced)
             Invalidate();
     }
 
@@ -110,35 +120,43 @@ internal partial class Panel3D
         return ((int)shape + 1, new Vector4(cursor, brush.Radius), new Vector4(Vector3.One, ToolBrushDensity), -1.0f);
     }
 
-    private ToolPoint? PickToolPoint(LevelTool tool, ToolShape? shape, Point location)
+    // What a ray hits first of what a tool or a search does not work through.
+    private PickingResult? PickTargets(ToolTargets targets, Ray ray, bool anyRoom, Room[]? rooms = null)
     {
-        Ray ray = GetRay(location.X, location.Y);
+        AddedFacePicking addedFaces = RenderScene.GetDrawKind(_modes.Mode, View.Brush.ShowTextures) == RenderScene.RoomDrawKind.Geometry
+            ? AddedFacePicking.None
+            : targets.HasFlag(ToolTargets.AddedFaces) ? AddedFacePicking.All : AddedFacePicking.Covering;
 
-        return PickForTool(tool, ray, tool.AllRooms) is { } picking ? CreateToolPoint(tool, shape, ray, picking) : null;
+        return DoPicking(ray, anyRoom, skipObjects: !targets.HasFlag(ToolTargets.Objects), onlyLooks: true, rooms, addedFaces);
     }
 
-    private PickingResult? PickForTool(LevelTool tool, Ray ray, bool anyRoom)
-        => DoPicking(ray, anyRoom, skipObjects: !tool.Targets.HasFlag(ToolTargets.Objects), onlyLooks: true);
-
-    private ToolPoint? CreateToolPoint(LevelTool tool, ToolShape? shape, Ray ray, PickingResult picking)
+    private static bool IsTarget(ToolTargets targets, PickingResult picking) => picking switch
     {
-        if (picking is PickingResultSector && !tool.Targets.HasFlag(ToolTargets.Sectors))
+        PickingResultAddedFace { Added.Group.CoversFace: false } => targets.HasFlag(ToolTargets.AddedFaces),
+        PickingResultSector => targets.HasFlag(ToolTargets.Sectors),
+        _ => targets.HasFlag(ToolTargets.Objects)
+    };
+
+    private ToolPoint? CreateToolPoint(ExtensionTool tool, ToolShape? shape, Ray ray, PickingResult picking)
+    {
+        if (!IsTarget(tool.Tool.Targets, picking))
             return null;
 
-        if (shape is FloorBrush)
-            return PlaceToolBrush(ray, picking);
+        ToolPoint? point = shape is not FloorBrush
+            ? DescribePoint(ray, picking, tool.ExtensionId)
+            : picking is PickingResultSector sector && PlaceToolBrush(ray, sector) is { } position ? DescribeBrushPoint(ray, sector, position, tool.ExtensionId) : null;
 
-        return DescribePoint(ray, picking);
+        return point is null ? null : point with { HeldKeys = GetHeldKeys() };
     }
 
-    private ToolPoint DescribePoint(Ray ray, PickingResult picking)
+    private ToolPoint DescribePoint(Ray ray, PickingResult picking, string extension)
     {
         Room room = GetRoom(picking);
         Vector3 position = ray.Position + (ray.Direction * picking.Distance);
         Vector3 inRoom = position - room.WorldPos;
         var sector = picking as PickingResultSector;
 
-        return new ToolPoint
+        var point = new ToolPoint
         {
             Room = _ids.GetId(room),
             Position = position,
@@ -146,38 +164,82 @@ internal partial class Panel3D
             SectorX = sector?.Pos.X ?? (int)MathF.Floor(inRoom.X / Level.SectorSizeUnit),
             SectorZ = sector?.Pos.Y ?? (int)MathF.Floor(inRoom.Z / Level.SectorSizeUnit),
             Face = sector is null ? null : GetFaceName(sector),
-            Object = picking is PickingResultObject { ObjectInstance: { } instance } ? _ids.GetId(instance) : null
+            Object = picking is PickingResultObject { ObjectInstance: { } instance } ? _ids.GetId(instance) : null,
+            Normal = picking is PickingResultObject { ObjectInstance: { } model } ? GetModelNormal(model, ray) : null,
+            Ray = new ViewRay(ray.Position, ray.Direction)
         };
+
+        return sector is null ? point : DescribeFace(point, sector, ray, extension);
     }
 
-    // Lays the brush of a tool on the floor, as the one for objects: also from the side of a step.
-    private ToolPoint? PlaceToolBrush(Ray ray, PickingResult picking)
+    private ToolPoint DescribeBrushPoint(Ray ray, PickingResultSector sector, Vector3 position, string extension)
     {
-        if (picking is not PickingResultSector { BelongsToFloor: true } sector)
+        Vector3 inRoom = position - sector.Room.WorldPos;
+        bool isOnFloor = sector.Face.IsFloor();
+
+        var point = new ToolPoint
+        {
+            Room = _ids.GetId(sector.Room),
+            Position = position,
+            PositionInRoom = inRoom,
+            SectorX = isOnFloor ? sector.Pos.X : (int)MathF.Floor(inRoom.X / Level.SectorSizeUnit),
+            SectorZ = isOnFloor ? sector.Pos.Y : (int)MathF.Floor(inRoom.Z / Level.SectorSizeUnit),
+            Face = LevelFace.Floor,
+            Ray = new ViewRay(ray.Position, ray.Direction)
+        };
+
+        return isOnFloor ? DescribeFace(point, sector, ray, extension) : point;
+    }
+
+    private static ToolPoint DescribeFace(ToolPoint point, PickingResultSector sector, Ray ray, string extension)
+        => PointedFace.Describe(point, sector.Room, new FaceId(sector.Pos.X, sector.Pos.Y, sector.Face), (sector as PickingResultAddedFace)?.Added, ray.Direction, extension);
+
+    // Lays the brush of a tool on the floor, as the one for objects: also from the side of a step. Gives its middle in the level.
+    private Vector3? PlaceToolBrush(Ray ray, PickingResultSector sector)
+    {
+        if (!sector.BelongsToFloor)
             return null;
 
         Room room = sector.Room;
-        Vector3 inRoom = ray.Position + (ray.Direction * picking.Distance) - room.WorldPos;
+        Vector3 position = ray.Position + (ray.Direction * sector.Distance);
 
         if (!sector.Face.IsFloor())
         {
-            if (BrushFloor.GetHeight(room, new Vector2(inRoom.X, inRoom.Z)) is not { } height)
+            if (BrushFloor.GetHeight(room, new Vector2(position.X - room.WorldPos.X, position.Z - room.WorldPos.Z)) is not { } height)
                 return null;
 
-            inRoom.Y = height;
+            position.Y = height + room.WorldPos.Y;
         }
 
-        SetBrushCursor(inRoom + room.WorldPos, room);
+        _brushCursorPosition = position;
+        _brushCursorRoom = room;
 
-        return new ToolPoint
+        return position;
+    }
+
+    // Only for the object that was found, because the search needs just the distances.
+    private Vector3? GetModelNormal(ObjectInstance instance, Ray ray)
+    {
+        LevelSettings settings = _document.Value.Level.Settings;
+        float nearest = float.PositiveInfinity;
+
+        return instance switch
         {
-            Room = _ids.GetId(room),
-            Position = inRoom + room.WorldPos,
-            PositionInRoom = inRoom,
-            SectorX = (int)MathF.Floor(inRoom.X / Level.SectorSizeUnit),
-            SectorZ = (int)MathF.Floor(inRoom.Z / Level.SectorSizeUnit),
-            Face = LevelFace.Floor
+            StaticInstance model when settings.WadTryGetStatic(model.WadObjectId) is { } wadStatic
+                && _wadGeometry.Picker.TryPick(wadStatic.Mesh, model.ObjectMatrix, ray, ref nearest, out Vector3 normal, HideTransparentFaces, BilinearFilter) => normal,
+            ImportedGeometryInstance { Hidden: false, Model.LoadedModel: { } geometry } placed
+                when geometry.TryPick(placed.ObjectMatrix, ray, ref nearest, out Vector3 normal, UsesAlphaTest(placed), BilinearFilter, HideTransparentFaces) => normal,
+            _ => null
         };
+    }
+
+    private static HeldKeys GetHeldKeys()
+    {
+        EditorKey keys = ModifierKeys;
+
+        return (keys.HasFlag(EditorKey.Shift) ? HeldKeys.Shift : HeldKeys.None)
+            | (keys.HasFlag(EditorKey.Control) ? HeldKeys.Control : HeldKeys.None)
+            | (keys.HasFlag(EditorKey.Alt) ? HeldKeys.Alt : HeldKeys.None);
     }
 
     private static LevelFace? GetFaceName(PickingResultSector picking)

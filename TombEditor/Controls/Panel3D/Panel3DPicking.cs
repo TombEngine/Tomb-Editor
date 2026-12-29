@@ -7,6 +7,7 @@ using TombEditor.Selection;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -40,6 +41,13 @@ namespace TombEditor.Controls.Panel3D
             }
         }
 
+        // An added face, with the sector and the face that it belongs to.
+        private sealed class PickingResultAddedFace(float distance, float verticalCoord, SectorFaceIdentity plain, Room room, AddedRoomFace added)
+            : PickingResultSector(distance, verticalCoord, plain.Position, room, plain.Face)
+        {
+            public AddedRoomFace Added { get; } = added;
+        }
+
         private class PickingResultObject : PickingResult
         {
             public ObjectInstance ObjectInstance { get; set; }
@@ -55,6 +63,9 @@ namespace TombEditor.Controls.Panel3D
                 ObjectInstance = objectPtr;
             }
         }
+
+        // The most that the distances of two faces at one place differ by rounding.
+        private const float FlatAddedFaceGap = 0.5f;
 
         internal Ray GetRay(float x, float y)
         {
@@ -94,8 +105,18 @@ namespace TombEditor.Controls.Panel3D
             return picked;
         }
 
+        // Which added faces are picked. The editor itself works on the faces of the sectors.
+        private enum AddedFacePicking
+        {
+            None,
+
+            // Those that cover a face, which is not picked then.
+            Covering,
+            All
+        }
+
         // Picking a ghost block also chooses which part of it the gizmo moves. A caller that only looks leaves that as it is, and finds no gizmo.
-        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false, Room[]? rooms = null)
+        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false, Room[]? rooms = null, AddedFacePicking addedFaces = AddedFacePicking.None)
         {
             // The gizmo has the priority because it always drawn on top
             PickingResult? result = !onlyLooks && CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
@@ -173,7 +194,18 @@ namespace TombEditor.Controls.Panel3D
                 {
                     // Check room geometry
                     var localRay = new Ray(ray.Position - room.WorldPos, ray.Direction);
-                    var roomIntersectInfo = room.RoomPicker.RayIntersectsGeometry(localRay, result?.Distance ?? float.PositiveInfinity);
+                    AddedRoomFaces? added = addedFaces == AddedFacePicking.None ? null : room.Added;
+                    float limit = result?.Distance ?? float.PositiveInfinity;
+
+                    if (added?.Pick(localRay, limit, addedFaces == AddedFacePicking.All) is { } addedHit && addedHit.Face.Plain.TryGetSector(out SectorFaceIdentity plain))
+                    {
+                        result = new PickingResultAddedFace(addedHit.Distance, localRay.Position.Y + (localRay.Direction.Y * addedHit.Distance), plain, room, addedHit.Face);
+
+                        // An added face that lies flat on a face of a sector is drawn over it.
+                        limit = addedHit.Distance - FlatAddedFaceGap;
+                    }
+
+                    var roomIntersectInfo = room.RoomPicker.RayIntersectsGeometry(localRay, limit, added);
                     if (roomIntersectInfo is { } hit && (result == null || hit.Distance < result.Distance) && hit.Face.TryGetSector(out SectorFaceIdentity face))
                         result = new PickingResultSector(hit.Distance, hit.VerticalCoord, face.Position, room, face.Face);
                 }
@@ -227,16 +259,17 @@ namespace TombEditor.Controls.Panel3D
                     if (geometry.Hidden || geometry.Model?.LoadedModel is not { Meshes.Count: > 0 } model)
                         return ModelPick.NoModel;
 
-                    bool alphaTest = HideTransparentFaces && settings.Engine.Objects.HasAlphaTestOfImportedGeometry &&
-                        geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
-
-                    return model.TryPick(geometry.ObjectMatrix, ray, ref nearest, alphaTest, BilinearFilter, HideTransparentFaces) ? ModelPick.Hit : ModelPick.Miss;
+                    return model.TryPick(geometry.ObjectMatrix, ray, ref nearest, UsesAlphaTest(geometry), BilinearFilter, HideTransparentFaces) ? ModelPick.Hit : ModelPick.Miss;
                 }
 
                 default:
                     return ModelPick.NoModel;
             }
         }
+
+        private bool UsesAlphaTest(ImportedGeometryInstance geometry)
+            => HideTransparentFaces && _document.Value.Level.Settings.Engine.Objects.HasAlphaTestOfImportedGeometry &&
+                geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
 
         private bool TryPickIcon(PositionBasedObjectInstance instance, Level level, in BillboardProjection projection, Ray ray, out float distance)
         {
