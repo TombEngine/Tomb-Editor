@@ -252,6 +252,26 @@ public class ProjectLevelsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void AFolderThatComesBackDuringTheQuestionAboutTheListStays() => WpfTestHost.Run(() =>
+	{
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string folder = FolderOf(session, "Moss Garden");
+		string away = Path.Combine(_parts.Workspace.Root, "Away");
+
+		Directory.Move(folder, away);
+		_parts.Prompts.WhenAsked = () => Directory.Move(away, folder);
+
+		LevelOutcome deleted = WpfTestHost.Await(CreateLevels().DeleteAsync(id, folder));
+
+		Assert.AreEqual(OutcomeKind.Done, deleted.Kind, deleted.Reason);
+		StringAssert.Contains(_parts.Prompts.Confirmations.Single(), "Delete.List");
+		Assert.IsTrue(Directory.Exists(folder));
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+		Assert.AreEqual("Salt Cellar, Harbor Vault", Names(session));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void ADeletedLevelGoesIntoTheRecycleBin_AfterTheUserAgreed() => WpfTestHost.Run(() =>
 	{
 		ProjectLevels levels = CreateLevels();

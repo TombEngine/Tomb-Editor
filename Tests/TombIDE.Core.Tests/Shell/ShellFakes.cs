@@ -158,6 +158,9 @@ internal sealed class RecordingPrompts : IShellPrompts
 
 	public List<string> Information { get; } = [];
 
+	/// <summary>Gets or sets what happens while a question is there, before it is answered.</summary>
+	public Action? WhenAsked { get; set; }
+
 	public Task ShowErrorAsync(string title, string message)
 	{
 		Errors.Add(message);
@@ -187,6 +190,7 @@ internal sealed class RecordingPrompts : IShellPrompts
 	public Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText)
 	{
 		Confirmations.Add(message);
+		WhenAsked?.Invoke();
 
 		return Task.FromResult(ConfirmAnswer);
 	}

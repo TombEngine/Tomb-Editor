@@ -67,12 +67,17 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 	/// <inheritdoc/>
 	public Task<LevelOutcome> DeleteAsync(ProjectId project, string folder, CancellationToken cancellationToken = default)
-		=> ChangeAsync(
+	{
+		// A folder that comes back while the question is there stays: the user agreed to what the question said.
+		LevelRemovalPlan? asked = null;
+
+		return ChangeAsync(
 			project,
 			"TombIDE.Shell.LevelManager.Delete.Title",
-			session => WithLevelAsync(session, folder, level => DeleteAsync(session, level, cancellationToken)),
+			session => WithLevelAsync(session, folder, level => DeleteAsync(session, level, asked is { RecyclesFolder: true }, cancellationToken)),
 			cancellationToken,
-			session => WithLevelAsync(session, folder, level => AskToDeleteAsync(session, level)));
+			session => WithLevelAsync(session, folder, level => AskToDeleteAsync(session, level, asked = LevelRemovalPlan.For(session.Session.Project, level))));
+	}
 
 	/// <inheritdoc/>
 	public Task<LevelScriptState?> ReadScriptEntryAsync(ProjectId project, string levelName, CancellationToken cancellationToken = default)
@@ -294,10 +299,8 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 		}, level).ConfigureAwait(true);
 	}
 
-	private async Task<LevelOutcome> AskToDeleteAsync(ProjectSessionViewModel session, ProjectLevel level)
+	private async Task<LevelOutcome> AskToDeleteAsync(ProjectSessionViewModel session, ProjectLevel level, LevelRemovalPlan plan)
 	{
-		LevelRemovalPlan plan = LevelRemovalPlan.For(session.Session.Project, level);
-
 		if (plan.RecyclesFolder && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
 			return Refuse(open, level);
 
@@ -309,10 +312,10 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 			: Refuse(new ProjectRefusal(RefusalKind.Declined, text.Format(Texts + "Kept", level.Name)), level);
 	}
 
-	private async Task<LevelOutcome> DeleteAsync(ProjectSessionViewModel session, ProjectLevel level, CancellationToken cancellationToken)
+	private async Task<LevelOutcome> DeleteAsync(ProjectSessionViewModel session, ProjectLevel level, bool mayRecycle, CancellationToken cancellationToken)
 	{
 		LevelRemovalPlan plan = LevelRemovalPlan.For(session.Session.Project, level);
-		bool recycles = plan.RecyclesFolder;
+		bool recycles = mayRecycle && plan.RecyclesFolder;
 
 		// The user can have opened the level while the question was there.
 		if (recycles && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
