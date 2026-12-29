@@ -3,6 +3,7 @@ using System.Numerics;
 using TestSupport;
 using TombEditor.Extensions;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
@@ -81,7 +82,7 @@ public sealed class ViewportToolFaceTests
 
                     string message = $"{pressed}: {outcome}";
 
-                    Assert.AreEqual((LevelEditOutcomeKind.Applied, 0), (outcome!.Kind, outcome.MissingFaces.Count), message);
+                    Assert.AreEqual((OutcomeKind.Done, 0), (outcome!.Kind, outcome.MissingFaces.Count), message);
 
                     // Exactly one face shows it, and that is the one under the mouse.
                     KeyValuePair<FaceId, TextureArea>[] changed = [.. GetTextures(room).Except(before)];

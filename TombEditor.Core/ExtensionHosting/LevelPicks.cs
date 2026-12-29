@@ -3,6 +3,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.Picks;
@@ -41,7 +42,7 @@ public sealed class LevelPicks : ILevelPicks, IDisposable
         _picks = picks;
         _messenger = messenger;
         _dispatcher = dispatcher;
-        _queue = new NoticeQueue<Pick>(dispatcher, pick => notices.Raise(pick is Pick.Texture ? TextureChanged : ItemsChanged, static handler => handler()));
+        _queue = new NoticeQueue<Pick>(dispatcher, (pick, _) => notices.Raise(pick is Pick.Texture ? TextureChanged : ItemsChanged, new LevelPicksNotice()));
 
         messenger.Register<LevelPicks, SelectedTextureChangedMessage>(this, static (levelPicks, _) => levelPicks._queue.Add(Pick.Texture));
         messenger.Register<LevelPicks, ChosenItemsChangedMessage>(this, static (levelPicks, _) => levelPicks._queue.Add(Pick.Items));
@@ -53,10 +54,10 @@ public sealed class LevelPicks : ILevelPicks, IDisposable
     }
 
     /// <inheritdoc />
-    public event Action? TextureChanged;
+    public event Func<LevelPicksNotice, Task>? TextureChanged;
 
     /// <inheritdoc />
-    public event Action? ItemsChanged;
+    public event Func<LevelPicksNotice, Task>? ItemsChanged;
 
     private enum Pick
     {

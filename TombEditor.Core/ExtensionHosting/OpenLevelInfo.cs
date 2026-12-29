@@ -2,8 +2,10 @@ using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Threading;
+using System.Threading.Tasks;
 using TombEditor.Documents;
 using TombEditor.Extensions;
+using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Threading;
@@ -19,8 +21,11 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     private readonly ICurrent<ILevelDocument> _document;
     private readonly LevelReader _reader;
     private readonly SectorReader _sectors;
+    private readonly DrawnRoomReader _drawn;
+    private readonly ICurrent<ILevelLighting> _lighting;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
+    private readonly ExtensionNotices _notices;
     private readonly NoticeQueue<Notice> _queue;
 
     private long _revision;
@@ -32,19 +37,24 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     /// <param name="document">Knows whether the open level has unsaved changes.</param>
     /// <param name="reader">Copies the level.</param>
     /// <param name="sectors">Copies the sectors of its rooms.</param>
+    /// <param name="drawn">Copies the faces that its rooms draw.</param>
+    /// <param name="lighting">Gives the light of those faces.</param>
     /// <param name="messenger">The messenger of the program.</param>
     /// <param name="notices">Calls the extensions.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-    public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, SectorReader sectors, IMessenger messenger, ExtensionNotices notices,
-        IUiDispatcher? dispatcher = null)
+    public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, SectorReader sectors, DrawnRoomReader drawn,
+        ICurrent<ILevelLighting> lighting, IMessenger messenger, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
     {
         _sessions = sessions;
         _document = document;
         _reader = reader;
         _sectors = sectors;
+        _drawn = drawn;
+        _lighting = lighting;
         _messenger = messenger;
         _dispatcher = dispatcher;
-        _queue = new NoticeQueue<Notice>(dispatcher, notice => notices.Raise(GetHandlers(notice), static handler => handler()));
+        _notices = notices;
+        _queue = new NoticeQueue<Notice>(dispatcher, Raise, notices);
 
         messenger.Register<OpenLevelInfo, LevelOpenedMessage>(this, static (level, _) => level.AddRevision(Notice.Opened));
         messenger.Register<OpenLevelInfo, LevelChangedMessage>(this, static (level, _) => level.AddRevision(Notice.Changed));
@@ -52,13 +62,13 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     }
 
     /// <inheritdoc />
-    public event Action? Opened;
+    public event Func<LevelNotice, Task>? Opened;
 
     /// <inheritdoc />
-    public event Action? Changed;
+    public event Func<LevelNotice, Task>? Changed;
 
     /// <inheritdoc />
-    public event Action? Saved;
+    public event Func<LevelNotice, Task>? Saved;
 
     // In the order in which they are told.
     private enum Notice
@@ -75,32 +85,16 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     public long Revision => Interlocked.Read(ref _revision);
 
     /// <inheritdoc />
-    public LevelContent? Read()
-    {
-        LevelContent? content = null;
-
-        _dispatcher.RunOnUiThread(() =>
-        {
-            if (_sessions.Current is { } session)
-                content = _reader.Read(session.Level, _document.Value.HasUnsavedChanges, Revision);
-        });
-
-        return content;
-    }
+    public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _reader.Read(session.Level, _document.Value.HasUnsavedChanges, Revision) : null, cancellationToken);
 
     /// <inheritdoc />
-    public RoomSectors? ReadSectors(RoomId room)
-    {
-        RoomSectors? content = null;
+    public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _sectors.Read(session.Level, room, Revision) : null, cancellationToken);
 
-        _dispatcher.RunOnUiThread(() =>
-        {
-            if (_sessions.Current is { } session)
-                content = _sectors.Read(session.Level, room, Revision);
-        });
-
-        return content;
-    }
+    /// <inheritdoc />
+    public Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _drawn.Read(session.Level, room, Revision, _lighting.Value) : null, cancellationToken);
 
     /// <summary>
     /// Stops listening.
@@ -108,12 +102,15 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     public void Dispose()
         => _messenger.UnregisterAll(this);
 
-    private Action? GetHandlers(Notice notice) => notice switch
+    private Func<LevelNotice, Task>? GetHandlers(Notice notice) => notice switch
     {
         Notice.Opened => Opened,
         Notice.Changed => Changed,
         _ => Saved
     };
+
+    private void Raise(Notice notice, string? author)
+        => _ = _notices.RaiseAsync(GetHandlers(notice), extension => new LevelNotice(Revision) { IsOwn = author is not null && author == extension });
 
     private void AddRevision(Notice notice)
     {

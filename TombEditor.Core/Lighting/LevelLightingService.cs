@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using TombEditor.Modes;
 using TombEditor.Sessions;
@@ -82,6 +83,10 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
         foreach (Room room in distinct)
             room.InvalidateLighting();
     }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<Vector3> GetLight(Room room)
+        => room.PendingRelight ? room.RoomLight.GetWaitingColors(room, _settings.Get(ViewportSettings.HighQualityLightPreview)) : room.Drawn.Colors;
 
     /// <inheritdoc/>
     public void FollowPreviewQuality()

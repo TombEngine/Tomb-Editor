@@ -1,5 +1,7 @@
 using System;
+using TombLib.LevelData;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 
 namespace TombLib.Extensions.GameData;
 
@@ -29,5 +31,16 @@ public static class WadSlots
         WadObjectKind.Static => new WadStaticId(slot.Number),
         WadObjectKind.SpriteSequence => new WadSpriteSequenceId(slot.Number),
         _ => throw new ArgumentException("A wad has no slots of the kind " + slot.Kind + ".", nameof(slot))
+    };
+
+    /// <summary>Gets the name that an engine gives a slot.</summary>
+    /// <param name="slot">The slot.</param>
+    /// <param name="version">The engine.</param>
+    /// <returns>The name. A slot that the engine has no name for gets one with its number.</returns>
+    public static string GetName(WadSlot slot, TRVersion.Game version) => slot.Kind switch
+    {
+        WadObjectKind.Moveable => TrCatalog.GetMoveableName(version, slot.Number),
+        WadObjectKind.Static => TrCatalog.GetStaticName(version, slot.Number),
+        _ => TrCatalog.GetSpriteSequenceName(version, slot.Number)
     };
 }

@@ -1,6 +1,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace TombLib.Extensions.Hosting;
 
@@ -10,10 +11,12 @@ namespace TombLib.Extensions.Hosting;
 /// </summary>
 /// <typeparam name="T">The kind of the things.</typeparam>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to tell each thing at once.</param>
-/// <param name="raise">Tells the extensions of one thing.</param>
-public sealed class NoticeQueue<T>(IUiDispatcher? dispatcher, Action<T> raise)
+/// <param name="raise">Tells the extensions of one thing, with the id of the extension that alone has done it, or <see langword="null"/> when the user or several did.</param>
+/// <param name="notices">Knows which extension does something, or <see langword="null"/> when that does not matter.</param>
+public sealed class NoticeQueue<T>(IUiDispatcher? dispatcher, Action<T, string?> raise, ExtensionNotices? notices = null)
+    where T : notnull
 {
-    private readonly SortedSet<T> _waiting = [];
+    private readonly SortedDictionary<T, string?> _waiting = [];
 
     /// <summary>
     /// Adds a thing that happened, on the UI thread.
@@ -23,7 +26,7 @@ public sealed class NoticeQueue<T>(IUiDispatcher? dispatcher, Action<T> raise)
     {
         bool isPosted = _waiting.Count > 0;
 
-        _waiting.Add(happened);
+        _waiting[happened] = !_waiting.TryGetValue(happened, out string? author) || author == notices?.Author ? notices?.Author : null;
 
         if (isPosted)
             return;
@@ -31,16 +34,17 @@ public sealed class NoticeQueue<T>(IUiDispatcher? dispatcher, Action<T> raise)
         if (dispatcher is null)
             RaiseAll();
         else
-            dispatcher.Post(RaiseAll);
+            dispatcher.PostNotice(RaiseAll);
     }
 
     private void RaiseAll()
     {
-        T[] happened = [.. _waiting];
+        KeyValuePair<T, string?>[] happened = [.. _waiting];
 
         // What the handlers do is told in a turn after this one.
         _waiting.Clear();
 
-        Array.ForEach(happened, raise);
+        foreach ((T thing, string? author) in happened)
+            raise(thing, author);
     }
 }

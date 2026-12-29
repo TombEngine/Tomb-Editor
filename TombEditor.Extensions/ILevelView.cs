@@ -1,0 +1,76 @@
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
+
+namespace TombEditor.Extensions;
+
+/// <summary>
+/// The 3D view: shows a place of the open level, moves the camera, and tells what lies at a point of the view or in the way of a ray. Nothing of it changes the level. It can be used on any thread.
+/// Only Tomb Editor implements it, and a later version can add members.
+/// </summary>
+/// <remarks>
+/// While the user flies through the level or watches the preview of a camera, the view is theirs: nothing is shown or moved then, and the methods that do so answer <see langword="false"/>.
+/// </remarks>
+/// <example>
+/// <code>
+/// // Puts an object on the floor below it.
+/// if (view.Find(position, -Vector3.UnitY, room) is { } floor)
+///     await edits.ApplyAsync(new LevelEdit("Put on the floor", [new ChangeObject(id) { Position = floor.Position }]));
+/// </code>
+/// </example>
+[Experimental(ExperimentalTypes.Tools)]
+public interface ILevelView
+{
+    /// <summary>
+    /// Gets the camera as it is now, also in a flight or a preview, or <see langword="null"/> when no level is open. While the view glides to a place that was shown, it is somewhere on the way.
+    /// </summary>
+    ViewCamera? Camera { get; }
+
+    /// <summary>
+    /// Moves the camera at once, for example back to where it was, and selects its room when that is another one than the first selected.
+    /// </summary>
+    /// <param name="camera">The camera. The distance is kept between 100 and 1000000 units.</param>
+    /// <returns><see langword="false"/> when the view is the user's at the moment.</returns>
+    /// <exception cref="ArgumentException">A number is not finite, the tilt is beyond straight up or down, or the level does not have the room.</exception>
+    /// <exception cref="InvalidOperationException">No level is open.</exception>
+    bool SetCamera(ViewCamera camera);
+
+    /// <summary>Selects a room and shows the whole of it, as the command that resets the camera does.</summary>
+    /// <param name="room">The room.</param>
+    /// <returns><see langword="false"/> when the view is the user's at the moment.</returns>
+    /// <exception cref="ArgumentException">The level does not have the room.</exception>
+    /// <exception cref="InvalidOperationException">No level is open.</exception>
+    bool ShowRoom(RoomId room);
+
+    /// <summary>Selects sectors and aims the camera at their middle, halfway between the floor and the ceiling of the room. The camera keeps its angles and its distance.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="sectors">The sectors.</param>
+    /// <returns><see langword="false"/> when the view is the user's at the moment.</returns>
+    /// <exception cref="ArgumentException">The level does not have the room, or some of the sectors are outside of it.</exception>
+    /// <exception cref="InvalidOperationException">No level is open.</exception>
+    bool ShowSectors(RoomId room, SectorArea sectors);
+
+    /// <summary>
+    /// Selects an object and aims the camera at it, at its own height. One that lies on sectors, such as a trigger, is shown as they are. The camera keeps its angles and its distance.
+    /// </summary>
+    /// <param name="instance">The object.</param>
+    /// <returns><see langword="false"/> when the view is the user's at the moment.</returns>
+    /// <exception cref="ArgumentException">The level does not have the object.</exception>
+    /// <exception cref="InvalidOperationException">No level is open.</exception>
+    bool ShowObject(ObjectId instance);
+
+    /// <summary>Tells what the user sees at a point of the view.</summary>
+    /// <param name="point">The point: 0, 0 is the upper left corner of the view and 1, 1 the lower right one.</param>
+    /// <returns>What lies there, or <see langword="null"/> for nothing, outside of the view, and while no level is open or the view has no size.</returns>
+    ToolPoint? FindAt(Vector2 point);
+
+    /// <summary>
+    /// Tells what a ray hits first, for example the floor below an object. What the settings of the view hide is not hit, and a surface is hit only from the side that it is seen from.
+    /// </summary>
+    /// <param name="origin">Where the ray starts in the level, in units.</param>
+    /// <param name="direction">Where it goes, in any length but 0.</param>
+    /// <param name="room">The only room to look in, which need not be shown, or <see langword="null"/> for those that the view shows, also behind the camera.</param>
+    /// <returns>What it hits, or <see langword="null"/> for nothing, and while no level is open.</returns>
+    /// <exception cref="ArgumentException">The ray has no direction, a number is not finite, or the level does not have the room.</exception>
+    ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null);
+}

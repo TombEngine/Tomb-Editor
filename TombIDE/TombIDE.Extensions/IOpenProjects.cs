@@ -2,16 +2,18 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Extensions;
 
 namespace TombIDE.Extensions;
 
 /// <summary>
 /// The projects that are open in TombIDE, with their levels. An extension can list them for a report or a check, follow them, and open and close them for work on many projects. It can be used on any
 /// thread.
+/// Only TombIDE implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Everything that it gives is a copy that does not follow later changes. The events are raised on the UI thread in a turn after the change, so <see cref="GetAll"/> has the new state by then; several
+/// Everything that it gives is a copy that does not follow later changes. The events are raised on the UI thread in a turn after the change (<see cref="TombLib.Extensions.IProgram"/> says how handlers work), so <see cref="GetAll"/> has the new state by then; several
 /// changes that come together can be told as one.
 /// </para>
 /// <para>
@@ -22,16 +24,16 @@ namespace TombIDE.Extensions;
 public interface IOpenProjects
 {
 	/// <summary>Raised when a project was opened. TombIDE can still be making its missing files then; <see cref="OpenAsync"/> waits for them.</summary>
-	event Action<GameProject>? Opened;
+	event Func<ProjectNotice, Task> Opened;
 
 	/// <summary>Raised with the new state when an open project changed: its name, one of its folders, or its list of levels. The files of the project are not watched.</summary>
-	event Action<GameProject>? Changed;
+	event Func<ProjectNotice, Task> Changed;
 
-	/// <summary>Raised when a project was closed.</summary>
-	event Action<ProjectId>? Closed;
+	/// <summary>Raised with the last state when a project was closed.</summary>
+	event Func<ProjectNotice, Task> Closed;
 
 	/// <summary>Raised when another project, or the start page, came to the front.</summary>
-	event Action? FrontChanged;
+	event Func<FrontProjectNotice, Task> FrontChanged;
 
 	/// <summary>Gets the project that is in front, or <see langword="null"/> while the start page is. Ask each time, because the user can go to another project.</summary>
 	GameProject? Front { get; }
@@ -56,17 +58,29 @@ public interface IOpenProjects
 	/// <param name="fileName">The full path of the <c>.trproj</c> file. A project of an earlier version of TombIDE is converted, as when the user opens it.</param>
 	/// <param name="cancellationToken">Cancels the work. A project that is in the list by then stays open.</param>
 	/// <returns>
-	/// The outcome, with the project; it is <see cref="ProjectOutcomeKind.Unchanged"/> when the project was open already and only came to the front.
+	/// The outcome, with the project; it is <see cref="OutcomeKind.Unchanged"/> when the project was open already and only came to the front.
 	/// </returns>
 	/// <exception cref="ArgumentException"><paramref name="fileName"/> is not a full path.</exception>
 	Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Closes a project as the user does. When something in it is not saved, TombIDE asks the user, who can keep the project open; the outcome is then <see cref="ProjectOutcomeKind.Refused"/>.
+	/// Closes a project as the user does. When something in it is not saved, TombIDE asks the user, who can keep the project open; the outcome is then <see cref="OutcomeKind.Refused"/>.
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <param name="cancellationToken">Cancels the wait for a project that is still being opened. Once TombIDE asks the user, the answer counts.</param>
-	/// <returns>The outcome; it is <see cref="ProjectOutcomeKind.Unchanged"/> when the project is not open.</returns>
+	/// <returns>The outcome; it is <see cref="OutcomeKind.Unchanged"/> when the project is not open.</returns>
 	/// <remarks>A project whose levels are being built, or that TombIDE works on in another way, is not closed.</remarks>
 	Task<ProjectOutcome> CloseAsync(ProjectId project, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Tells that something happened to a project.
+/// </summary>
+/// <param name="Project">The project.</param>
+public sealed record ProjectNotice(GameProject Project);
+
+/// <summary>
+/// Tells what is in front now.
+/// </summary>
+/// <param name="Project">The project, or <see langword="null"/> for the start page.</param>
+public sealed record FrontProjectNotice(GameProject? Project);

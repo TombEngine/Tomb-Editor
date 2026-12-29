@@ -19,10 +19,10 @@ public sealed class ExtensionCommands(IEnumerable<RunningExtension> running)
     /// <summary>
     /// Finds a command by its id.
     /// </summary>
-    /// <param name="commandId">The id.</param>
+    /// <param name="commandId">The id, in any case.</param>
     /// <returns>The command, or <see langword="null"/> when no extension that runs has it.</returns>
     public ExtensionCommandEntry? Find(string commandId)
-        => All.FirstOrDefault(entry => string.Equals(entry.Id, commandId, StringComparison.Ordinal));
+        => All.FirstOrDefault(entry => string.Equals(entry.Id, commandId, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Tells whether an id has the form of the ones of the commands of extensions.
@@ -30,9 +30,9 @@ public sealed class ExtensionCommands(IEnumerable<RunningExtension> running)
     /// <param name="commandId">The id.</param>
     /// <returns><see langword="true"/> when it has.</returns>
     public static bool IsExtensionCommand(string commandId)
-        => commandId.StartsWith(Prefix, StringComparison.Ordinal);
+        => commandId.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase);
 
-    // The user's keys are stored under the id, so it is made of what an extension keeps from one version to the next.
+    // The user's keys are stored under the id, so it is made of what an extension keeps from one version to the next. The case of an id does not count, so it cannot be a part of it.
     private static string CreateId(RunningExtension extension, ExtensionCommand command)
-        => $"{Prefix}{extension.Manifest.Id}.{command.Name}";
+        => $"{Prefix}{extension.Manifest.Id}.{command.Name}".ToLowerInvariant();
 }

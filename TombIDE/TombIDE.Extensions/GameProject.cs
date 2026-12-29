@@ -1,4 +1,5 @@
 using System;
+using TombLib.Extensions;
 
 namespace TombIDE.Extensions;
 
@@ -26,6 +27,11 @@ public sealed record GameProject
 	/// Gets the engine: <c>ten</c>, <c>trle</c>, <c>trng</c>, <c>trngce</c>, <c>tr1x</c>, <c>tr2x</c>, <c>tr3x</c>, <c>tr2main</c> or <c>tomb3</c>. A later version of TombIDE can have more of them.
 	/// </summary>
 	public required string EngineId { get; init; }
+
+	/// <summary>
+	/// Gets the name of the engine that the levels of the project are for, as levels and wads give it (<see cref="EngineInfo.Name"/>). Several engines of projects can have the same one.
+	/// </summary>
+	public required string Engine { get; init; }
 
 	/// <summary>Gets the full path of the folder of the project.</summary>
 	public required string Folder { get; init; }

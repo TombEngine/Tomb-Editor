@@ -128,6 +128,11 @@ internal partial class Panel3D
         if (shape is FloorBrush)
             return PlaceToolBrush(ray, picking);
 
+        return DescribePoint(ray, picking);
+    }
+
+    private ToolPoint DescribePoint(Ray ray, PickingResult picking)
+    {
         Room room = GetRoom(picking);
         Vector3 position = ray.Position + (ray.Direction * picking.Distance);
         Vector3 inRoom = position - room.WorldPos;

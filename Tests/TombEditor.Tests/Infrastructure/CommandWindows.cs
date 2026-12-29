@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Threading;
@@ -80,7 +81,15 @@ internal sealed class CommandWindows : IDisposable
     public void Run(string command)
     {
         Owner.Activate();
-        _rig.Provider.GetRequiredService<InteractiveCommandRunner>().Run(CommandHandler.GetCommand(command));
+
+        try
+        {
+            _rig.Provider.GetRequiredService<InteractiveCommandRunner>().Run(CommandHandler.GetCommand(command));
+        }
+        catch (CommandUnavailableException)
+        {
+            // The test closed the window without accepting it.
+        }
     }
 
     /// <summary>Closes the window of a view as its close button does.</summary>

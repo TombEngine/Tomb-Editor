@@ -1,0 +1,179 @@
+#nullable enable
+
+using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System;
+using System.Linq;
+using System.Numerics;
+using TombEditor.Extensions;
+using TombEditor.Selection;
+using TombEditor.Sessions;
+using TombEditor.Viewport;
+using TombLib;
+using TombLib.Graphics;
+using TombLib.LevelData;
+using TombLib.Workbench.Threading;
+
+namespace TombEditor.ExtensionHosting;
+
+/// <summary>
+/// Gives the extensions the 3D view of the main window, which attaches itself. Without a view there is no camera, and nothing is shown.
+/// </summary>
+/// <param name="sessions">Gives the open level.</param>
+/// <param name="current">The selection in the open level.</param>
+/// <param name="selection">Selects what is shown.</param>
+/// <param name="ids">Numbers the rooms and the objects.</param>
+/// <param name="requests">Shows whole rooms.</param>
+/// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
+internal sealed class LevelView(
+    ILevelSessionHost sessions, ICurrent<ISelectionService> current, ILevelSelection selection, LevelIds ids, ICameraRequests requests, IUiDispatcher? dispatcher = null) : ILevelView
+{
+    private readonly RequestTarget<IShownView> _view = new();
+
+    /// <inheritdoc />
+    public ViewCamera? Camera
+        => Read(view => view.Camera is { } camera ? Describe(camera) with { Room = current.Value.Room is { } room ? ids.GetId(room) : null } : null);
+
+    /// <summary>Makes a 3D view the one that the extensions use.</summary>
+    /// <param name="view">The view.</param>
+    /// <returns>What detaches the view.</returns>
+    public IDisposable Attach(IShownView view)
+        => _view.Attach(view);
+
+    /// <inheritdoc />
+    public bool SetCamera(ViewCamera camera)
+    {
+        if (!IsFinite(camera.Target) || !float.IsFinite(camera.RotationY) || !float.IsFinite(camera.Distance) || !(MathF.Abs(camera.RotationX) <= 90.0f))
+            throw new ArgumentException("The camera has a number that no camera can have.", nameof(camera));
+
+        return Move(view =>
+        {
+            if (camera.Room is { } room)
+                SelectRoom(room);
+
+            // The camera of the view is told by the way from its target to itself.
+            view.PlaceCamera(camera.Target, new Vector2(-float.DegreesToRadians(camera.RotationX), float.DegreesToRadians(camera.RotationY) + MathF.PI), camera.Distance);
+        });
+    }
+
+    /// <inheritdoc />
+    public bool ShowRoom(RoomId room)
+        => Move(_ =>
+        {
+            SelectRoom(room);
+            requests.ResetCamera(room: current.Value.Room);
+        });
+
+    /// <inheritdoc />
+    public bool ShowSectors(RoomId room, SectorArea sectors)
+        => Move(view =>
+        {
+            Room instance = FindRoom(room);
+
+            // Before anything is selected, as the selection looks at the sectors only after the room.
+            if (sectors.X < 0 || sectors.Z < 0 || sectors.Width < 1 || sectors.Length < 1
+                || sectors.X > instance.NumXSectors - sectors.Width || sectors.Z > instance.NumZSectors - sectors.Length)
+            {
+                throw new ArgumentException("Some of the sectors are outside of the room.", nameof(sectors));
+            }
+
+            SelectRoom(room);
+            selection.SelectSectors([sectors]);
+            view.AimCamera(GetMiddle(instance, new Vector2(sectors.X + (sectors.Width / 2.0f), sectors.Z + (sectors.Length / 2.0f))));
+        });
+
+    /// <inheritdoc />
+    public bool ShowObject(ObjectId instance)
+        => Move(view =>
+        {
+            selection.SelectObjects([instance]);
+
+            if (current.Value.GetSingleObjects() is not [var shown, ..])
+                return;
+
+            view.AimCamera(shown switch
+            {
+                PositionBasedObjectInstance placed => placed.WorldPosition,
+                SectorBasedObjectInstance { Area: var area } => GetMiddle(shown.Room, new Vector2(area.X0 + area.X1 + 1, area.Y0 + area.Y1 + 1) / 2.0f),
+                _ => shown.Room.WorldPos + shown.Room.GetLocalCenter()
+            });
+        });
+
+    /// <inheritdoc />
+    public ToolPoint? FindAt(Vector2 point)
+        => point is { X: >= 0.0f and <= 1.0f, Y: >= 0.0f and <= 1.0f } ? Read(view => view.FindAt(point)) : null;
+
+    /// <inheritdoc />
+    public ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null)
+    {
+        // The length of a very long or a very short direction is no number any more.
+        Vector3 way = direction / MathF.Max(MathF.Abs(direction.X), MathF.Max(MathF.Abs(direction.Y), MathF.Abs(direction.Z)));
+
+        if (!IsFinite(origin) || !IsFinite(way))
+            throw new ArgumentException("The ray has no direction, or a number that is not finite.", nameof(direction));
+
+        return Read(view => view.Find(new Ray(origin, Vector3.Normalize(way)), room is { } id ? FindRoom(id) : null));
+    }
+
+    private static ViewCamera Describe(Camera camera)
+    {
+        Vector3 position = camera.GetPosition();
+
+        // The camera of a flight has a direction and turns around nothing. After the flight, the view goes on from one sector before it.
+        Vector3 way = camera is FreeCamera ? camera.GetDirection() * Level.SectorSizeUnit : camera.GetTarget() - position;
+        float distance = way.Length();
+
+        return new ViewCamera(
+            position + way,
+            float.RadiansToDegrees(MathF.IEEERemainder(camera.RotationY + (camera is FreeCamera ? 0.0f : MathF.PI), MathF.Tau)),
+            Math.Clamp(-float.RadiansToDegrees(camera.RotationX), -90.0f, 90.0f),
+            distance);
+    }
+
+    private static bool IsFinite(Vector3 value)
+        => float.IsFinite(value.X) && float.IsFinite(value.Y) && float.IsFinite(value.Z);
+
+    // The place in the level over a place in sectors, at the height that the editor aims at to show a sector.
+    private static Vector3 GetMiddle(Room room, Vector2 sectors)
+        => room.WorldPos + new Vector3(sectors.X * Level.SectorSizeUnit, room.GetLocalCenter().Y, sectors.Y * Level.SectorSizeUnit);
+
+    private void SelectRoom(RoomId room)
+    {
+        if (current.Value.Room != FindRoom(room))
+            selection.SelectRooms([room]);
+    }
+
+    private Room FindRoom(RoomId room)
+        => sessions.Current?.Level.ExistingRooms.FirstOrDefault(instance => ids.GetId(instance) == room) ?? throw new ArgumentException($"The level does not have {room}.", nameof(room));
+
+    private T? Read<T>(Func<IShownView, T?> read) where T : class
+    {
+        T? value = null;
+
+        dispatcher.RunOnUiThread(() =>
+        {
+            if (sessions.Current is not null && _view.Current is { } view)
+                value = read(view);
+        });
+
+        return value;
+    }
+
+    private bool Move(Action<IShownView> move)
+    {
+        bool isMoved = false;
+
+        dispatcher.RunOnUiThread(() =>
+        {
+            if (sessions.Current is null)
+                throw new InvalidOperationException("No level is open.");
+
+            if (_view.Current is not { CanMoveCamera: true } view)
+                return;
+
+            move(view);
+            isMoved = true;
+        });
+
+        return isMoved;
+    }
+}

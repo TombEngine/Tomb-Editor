@@ -34,7 +34,7 @@ namespace TombEditor.Tests.ExtensionHosting;
 [DoNotParallelize]
 public sealed class CommandUndoTests
 {
-    private const string Other = "extension.Test.B.Name";
+    private const string Other = "extension.test.b.name";
 
     [TestMethod]
     public void TheWorkOfTheUser_IsUndoneAtOnce_AndACommandThatChangesNothingLeavesNoStep()
@@ -138,12 +138,12 @@ public sealed class CommandUndoTests
             work.Edit("One");
             work.Do(() =>
             {
-                Assert.AreEqual(LevelEditOutcomeKind.Applied, new SharedNames(work).NameAsync("Shared").Result.Kind);
+                Assert.AreEqual(OutcomeKind.Done, new SharedNames(work).NameAsync("Shared").Result.Kind);
 
                 Task<CommandOutcome> other = work.Rig.Provider.GetRequiredService<IProgramCommands>().RunAsync(Other);
 
                 Assert.IsTrue(other.IsCompletedSuccessfully);
-                Assert.AreEqual("Applied: ", other.Result.Answer);
+                Assert.AreEqual("Done: ", other.Result.Answer);
             });
             work.Edit("Two");
 
@@ -222,7 +222,7 @@ public sealed class CommandUndoTests
             int rooms = level.ExistingRooms.Count;
 
             using (work.Undo.Bridge.BeginRun("Build level"))
-                Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Another command is still running: Build level"), RunCommand());
+                Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Another command is still running: Build level" }, RunCommand());
 
             Assert.AreEqual(rooms, level.ExistingRooms.Count);
             Assert.IsFalse(work.Undo.Bridge.CanUndo);
@@ -295,7 +295,7 @@ public sealed class CommandUndoTests
         }, DispatcherPriority.ApplicationIdle);
         open();
 
-        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Close the window that is open over the main window first."), outcome);
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Close the window that is open over the main window first." }, outcome);
         Assert.AreEqual(CommandOutcomeKind.Done, work.RunForAnExtension("Undo").Kind);
     }
 
@@ -309,12 +309,19 @@ public sealed class CommandUndoTests
             work.Do(() =>
             {
                 work.Edit("One", isInCommand: false);
-                notices.Raise<Action>(() => work.Edit("Answer", isInCommand: false), static handler => handler());
+                notices.Raise(AnswerAsync, true);
             });
 
             Assert.AreEqual("Rename", work.Undo.Bridge.NextUndoDescription);
             work.Undo.Undo();
             Assert.AreEqual("One", work.Room.Name);
+
+            Task AnswerAsync(bool notice)
+            {
+                work.Edit("Answer", isInCommand: false);
+
+                return Task.CompletedTask;
+            }
         });
 
     /// <summary>An object that an extension shares, which changes the level when another extension calls it.</summary>
@@ -357,7 +364,7 @@ public sealed class CommandUndoTests
             Rig = rig;
             NameBefore = Room.Name;
             _command = command;
-            _run = rig.Host.RunAsync(new CommandRunRequest("extension.Test.A.Long"));
+            _run = rig.Host.RunAsync(new CommandRunRequest("extension.test.a.long"));
         }
 
         public SurfaceRig Rig { get; }
@@ -398,7 +405,7 @@ public sealed class CommandUndoTests
             else
                 Apply();
 
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome?.Kind, outcome?.Reason);
+            Assert.AreEqual(OutcomeKind.Done, outcome?.Kind, outcome?.Reason);
 
             void Apply()
                 => outcome = ApplyAsync(name).Result;

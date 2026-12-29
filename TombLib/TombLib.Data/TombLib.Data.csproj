@@ -24,6 +24,7 @@
     <InternalsVisibleTo Include="TombIDE.Core" />
     <InternalsVisibleTo Include="TombLib.Compilers" />
     <InternalsVisibleTo Include="TombLib.Data.Tests" />
+    <InternalsVisibleTo Include="TombLib.Extensions.GameData" />
     <InternalsVisibleTo Include="TombLib.Tests" />
   </ItemGroup>
   <!-- The catalog files stay in the catalog folder of TombLib, which an external team curates, and are copied next to the executable from here, so that every program that reads

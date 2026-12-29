@@ -38,18 +38,20 @@ internal sealed class RoomStructureCommands(
     /// Deletes the selected rooms in the 2D map, or the selected room in the other modes, after a question.
     /// </summary>
     /// <param name="owner">The window that asks.</param>
-    public void DeleteSelected(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool DeleteSelected(IWindowOwner? owner)
     {
         if (modes.Mode == EditorMode.Map2D)
-            Delete(selection.Rooms, owner);
-        else if (selection.Room is { } room)
-            Delete([room], owner);
+            return Delete(selection.Rooms, owner);
+
+        return selection.Room is { } room && Delete([room], owner);
     }
 
     /// <summary>Deletes rooms after a question that says how many triggers go with them.</summary>
     /// <param name="rooms">The rooms.</param>
     /// <param name="owner">The window that asks, or <see langword="null"/> to delete without a question.</param>
-    public void Delete(IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Delete(IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
         => deletion.Delete(rooms, confirm: owner is null ? null
             : question => UserDialogs.Show(owner, question, "Delete rooms?", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == MessageBoxOutcome.Yes);
 
@@ -68,22 +70,28 @@ internal sealed class RoomStructureCommands(
     /// <summary>Turns or mirrors the selected rooms and selects the new ones, after a question when portals lead to other rooms.</summary>
     /// <param name="transformation">The turn or the mirror.</param>
     /// <param name="owner">The window that asks.</param>
-    public void Transform(RectTransformation transformation, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Transform(RectTransformation transformation, IWindowOwner? owner)
         => transforms.Transform(selection.Rooms, transformation, portals => UserDialogs.Show(
             owner,
             "The rooms can't have portals to the outside. Do you want to continue by removing all portals to the outside?  Portals to remove: " + string.Join("\n", portals),
-            "Outside portals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes);
+            "Outside portals", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes) is not null;
 
     /// <summary>Merges the selected rooms side by side (<see cref="Merge"/>).</summary>
     /// <param name="owner">The window that asks.</param>
-    public void MergeSelected(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool MergeSelected(IWindowOwner? owner)
         => Merge(selection.Rooms, owner);
 
     /// <summary>Merges rooms side by side, after a question when they overlap and another when the merged room is bigger than the engine allows.</summary>
     /// <param name="rooms">The rooms.</param>
     /// <param name="owner">The window that asks.</param>
-    public void Merge(IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
-        => CommandRefusedException.ReportOn(notifications, () => merging.Merge(
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Merge(IReadOnlyCollection<Room> rooms, IWindowOwner? owner)
+    {
+        Room? merged = null;
+
+        CommandRefusedException.ReportOn(notifications, () => merged = merging.Merge(
             rooms,
             priority => UserDialogs.Show(
                 owner,
@@ -95,4 +103,7 @@ internal sealed class RoomStructureCommands(
                 $"After merging all rooms, the new room will have size {size.X} by {size.Y}. It is bigger than {limit} by {limit} which is maximum size for the engine. " +
                     "You can continue anyway, but in game there will be issues with rendering. Are you sure?",
                 "Room too big", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes));
+
+        return merged is not null;
+    }
 }

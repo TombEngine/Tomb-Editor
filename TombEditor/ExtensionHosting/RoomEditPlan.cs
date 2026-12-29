@@ -88,7 +88,11 @@ internal sealed class RoomEditPlan
 /// <summary>A room to add.</summary>
 /// <param name="Room">The room with its sectors and its place, but without objects. It is not in the level yet.</param>
 /// <param name="Name">The name, or <see langword="null"/> for the usual one.</param>
-internal record RoomAdditionPlan(Room Room, string? Name);
+internal record RoomAdditionPlan(Room Room, string? Name)
+{
+    /// <summary>Gets the slot that the room gets, or <see langword="null"/> for a free one.</summary>
+    public int? Number { get; init; }
+}
 
 /// <summary>A copy of a room to add.</summary>
 /// <param name="Room">The copy, without objects.</param>

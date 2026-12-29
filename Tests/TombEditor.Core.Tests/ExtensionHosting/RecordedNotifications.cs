@@ -16,5 +16,9 @@ internal sealed class RecordedNotifications : INotificationService
         => All.Add((type, text));
 
     /// <inheritdoc />
+    public void Refuse(string text, PopupType type)
+        => All.Add((type, text));
+
+    /// <inheritdoc />
     public void Clear() { }
 }
