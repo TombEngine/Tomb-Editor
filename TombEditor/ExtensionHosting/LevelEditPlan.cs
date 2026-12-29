@@ -106,15 +106,16 @@ internal sealed record SectorChangePlan(Room Room, VectorInt2 Position, Sector? 
 /// <param name="Position">The place of the sector in the room.</param>
 /// <param name="Face">The face, as the extension names it.</param>
 /// <param name="Extension">The id of the extension, whose groups alone change.</param>
+/// <param name="Set">The name of the groups.</param>
 /// <param name="Targets">The faces that the name means. A new group belongs to the only one.</param>
 /// <param name="Group">The group that the sector gets, or <see langword="null"/> to remove those of the faces.</param>
-internal sealed record AddedFacesPlan(Room Room, VectorInt2 Position, LevelFace Face, string Extension, IReadOnlyList<AddedFaceTarget> Targets, AddedFaceGroup? Group)
+internal sealed record AddedFacesPlan(Room Room, VectorInt2 Position, LevelFace Face, string Extension, string Set, IReadOnlyList<AddedFaceTarget> Targets, AddedFaceGroup? Group)
 {
     /// <summary>Tells whether the change is for a group.</summary>
     /// <param name="group">The group.</param>
-    /// <returns><see langword="true"/> when the extension added it to one of the faces.</returns>
+    /// <returns><see langword="true"/> when the extension added it to one of the faces under the name.</returns>
     public bool IsMeant(AddedFaceGroup group)
-        => string.Equals(group.ExtensionId, Extension, StringComparison.OrdinalIgnoreCase) && Targets.Contains(group.Target);
+        => string.Equals(group.ExtensionId, Extension, StringComparison.OrdinalIgnoreCase) && group.Name == Set && Targets.Contains(group.Target);
 }
 
 /// <summary>A texture for a face.</summary>

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using TombLib.Extensions;
 
 namespace TombEditor.Extensions;
 
@@ -15,20 +16,27 @@ namespace TombEditor.Extensions;
 /// player does not have to touch.
 /// </para>
 /// <para>
-/// A face of a sector has one set of added faces of each extension, so a change replaces the set as a whole. An extension cannot change those of another one. When the sector does not have the face after the edit, or not all of the
-/// places of the corners, the change is left out and the face is in <see cref="LevelEditOutcome.MissingFaces"/>.
+/// A face of a sector can have several sets of added faces of an extension, each with a name of its own (<see cref="Set"/>), and a change replaces one set as a whole. An extension cannot change those of another one. An edit can change
+/// each set once. When the sector does not have the face after the edit, or not all of the places of the corners, the change is left out and the face is in <see cref="LevelEditOutcome.MissingFaces"/>.
 /// </para>
 /// </remarks>
 /// <param name="Room">The room.</param>
 /// <param name="X">The place of the sector along X, from 0.</param>
 /// <param name="Z">The place of the sector along Z, from 0.</param>
 /// <param name="Face">
-/// The face that they belong to. A floor or a ceiling with a diagonal step has two halves (<see cref="LevelFace.FloorHalf"/>, <see cref="LevelFace.CeilingHalf"/>), and every other one, also a folded one, is a whole
-/// (<see cref="LevelFace.Floor"/>, <see cref="LevelFace.Ceiling"/>). The other name is refused.
+/// The face that they belong to. A floor or a ceiling with a diagonal step has two halves (<see cref="LevelFace.FloorHalf"/>, <see cref="LevelFace.CeilingHalf"/>), and its whole is refused. Every other one, also a folded one,
+/// is a whole (<see cref="LevelFace.Floor"/>, <see cref="LevelFace.Ceiling"/>). A half that is only folded can be named too, as <see cref="ToolPoint.Face"/> does, and means the whole floor or ceiling, with all of its places.
 /// </param>
-/// <param name="Faces">The added faces, or <see langword="null"/> to remove those that <see cref="ILevelAddedFaces"/> reads under this name.</param>
+/// <param name="Faces">The added faces, or <see langword="null"/> to remove the set that <see cref="ILevelAddedFaces"/> reads under these names.</param>
 [Experimental(ExperimentalTypes.AddedFaces)]
-public sealed record ChangeAddedFaces(RoomId Room, int X, int Z, LevelFace Face, AddedFaces? Faces) : LevelChange;
+public sealed record ChangeAddedFaces(RoomId Room, int X, int Z, LevelFace Face, AddedFaces? Faces) : LevelChange
+{
+    /// <summary>
+    /// Gets the name of the set, up to 64 characters, so that the extension can have several sets on one face, such as the ground and the stones on it, and finds each of them again. Upper and lower case are different names.
+    /// The names are in the level files of the users, so do not change them in a later version of the extension.
+    /// </summary>
+    public string Set { get; init; } = string.Empty;
+}
 
 /// <summary>
 /// Faces without collision that an extension adds to a face of a sector: triangles and quads between corners. A set can have 4096 corners and 4096 faces.
@@ -41,6 +49,7 @@ public sealed record AddedFaces(IReadOnlyList<AddedCorner> Corners, IReadOnlyLis
     /// <summary>
     /// Gets whether they are drawn instead of the face of the sector, such as ground that is divided more finely. Otherwise both are drawn, such as stones on the ground. Corners at the outer edge of the face
     /// that have no offset keep the light of the edge, so nothing shows where the neighbors begin. It needs at least one face, and while none of them has an area the face of the sector is drawn.
+    /// When several sets cover a face, all of them are drawn; a later version can draw only one of them.
     /// </summary>
     public bool CoversFace { get; init; }
 
@@ -49,6 +58,44 @@ public sealed record AddedFaces(IReadOnlyList<AddedCorner> Corners, IReadOnlyLis
 
     /// <summary>Gets whether the light goes round over the edges between the faces, as on a rounded surface. Otherwise each face is lit as a flat one.</summary>
     public bool IsSmooth { get; init; } = true;
+
+    /// <summary>
+    /// Gets what the extension wants to find again with the set, 64 KB at most, such as the height of a dune or the seed of its stones, or <see langword="null"/> for nothing. The editor keeps it in the level file and copies it
+    /// with the sector, and does not look into it.
+    /// </summary>
+    public ExtensionData? Data { get; init; }
+
+    /// <summary>
+    /// Gets how the sector was turned and mirrored since the set was made, for the directions in <see cref="Data"/>, which stay as they were. The editor counts on from the value that a change gives. So a set that is read, changed with
+    /// <c>with</c> and written keeps it with its data, and one that is made anew has none.
+    /// </summary>
+    public SetTurn Turn { get; init; }
+}
+
+/// <summary>
+/// How a sector was turned and mirrored since something was made for it: first mirrored along X or not, then turned by quarters.
+/// </summary>
+/// <param name="QuarterTurns">The quarter turns against the clock as seen from above, from east to north. What the editor gives is from 0 to 3.</param>
+/// <param name="IsMirrored">Whether it was mirrored along X, so that west and east changed places, before the quarter turns.</param>
+[Experimental(ExperimentalTypes.AddedFaces)]
+public readonly record struct SetTurn(int QuarterTurns, bool IsMirrored)
+{
+    /// <summary>Turns a direction, or an offset from the middle of the sector, as the sector was turned.</summary>
+    /// <param name="direction">The direction when the thing was made.</param>
+    /// <returns>The direction now.</returns>
+    public Vector3 Apply(Vector3 direction)
+    {
+        if (IsMirrored)
+            direction.X = -direction.X;
+
+        return (QuarterTurns & 3) switch
+        {
+            1 => new Vector3(-direction.Z, direction.Y, direction.X),
+            2 => new Vector3(-direction.X, direction.Y, -direction.Z),
+            3 => new Vector3(direction.Z, direction.Y, -direction.X),
+            _ => direction
+        };
+    }
 }
 
 /// <summary>

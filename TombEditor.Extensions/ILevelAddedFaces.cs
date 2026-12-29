@@ -33,7 +33,7 @@ public interface ILevelAddedFaces
 public sealed record RoomAddedFaces(RoomId Room, long Revision, IReadOnlyList<SectorAddedFaces> Sectors);
 
 /// <summary>
-/// The faces that one extension added to a face of a sector.
+/// A set of faces that an extension added to a face of a sector.
 /// </summary>
 /// <param name="X">The place of the sector along X, from 0.</param>
 /// <param name="Z">The place of the sector along Z, from 0.</param>
@@ -44,6 +44,9 @@ public sealed record SectorAddedFaces(int X, int Z, LevelFace Face, AddedFaces F
 {
     /// <summary>Gets the name of the extension that added them.</summary>
     public required string Extension { get; init; }
+
+    /// <summary>Gets the name that the extension gave the set (<see cref="ChangeAddedFaces.Set"/>).</summary>
+    public string Set { get; init; } = string.Empty;
 
     /// <summary>Gets whether the extension that reads them added them. Only those can be changed.</summary>
     public bool IsOwn { get; init; }

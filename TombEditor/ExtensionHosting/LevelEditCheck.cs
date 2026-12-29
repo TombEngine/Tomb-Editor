@@ -169,16 +169,19 @@ internal sealed class LevelEditCheck(
 
             Sector sector = resized.Sectors[change.X, change.Z];
 
+            bool isDrawn = resized == home && SectorFaces.Find(home.Drawn, change.X, change.Z, change.Face, isOne: false).Count > 0;
+
             if (shapes.TryGetValue((home, new VectorInt2(change.X, change.Z)), out Sector? shape))
             {
+                isDrawn = false;
                 sector = sector.Clone();
                 sector.CopyShapeFrom(shape);
             }
 
-            AddedFacesPlan next = addedFaces.Check(change, extension, home, sector, textures);
+            AddedFacesPlan next = addedFaces.Check(change, extension, home, sector, isDrawn, textures);
 
-            if (!next.Targets.All(target => targets.Take((home, change.X, change.Z, target))))
-                throw refusals.Create("AddedTwice");
+            if (!next.Targets.All(target => targets.Take((home, change.X, change.Z, target, change.Set))))
+                throw refusals.Create(change.Face.Half != SectorCorner.None && !AddedFaceNames.HasHalves(sector, change.Face) ? "AddedTwiceOnFold" : "AddedTwice");
 
             plan.AddedFaces.Add(next);
         });

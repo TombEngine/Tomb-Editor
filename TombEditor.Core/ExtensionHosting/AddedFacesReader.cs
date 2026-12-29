@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.LevelData.AddedFaces;
@@ -41,8 +42,17 @@ public sealed class AddedFacesReader(ExtensionManifest extension, ILevelSessionH
     {
         CoversFace = group.CoversFace,
         IsLitByRoom = group.IsLitByRoom,
-        IsSmooth = group.IsSmooth
+        IsSmooth = group.IsSmooth,
+        Data = group.Data is { } data ? new ExtensionData(data.Version, data.Content.AsMemory()) : null,
+        Turn = new SetTurn(group.Turn.QuadrantRotation, group.Turn.MirrorX)
     };
+
+    // An older version of an extension can have had no name.
+    private static string GetExtensionName(AddedFaceGroup group)
+        => group.ExtensionName.Length > 0 ? group.ExtensionName : group.ExtensionId;
+
+    private static bool IsOf(AddedFaceGroup group, string extension)
+        => string.Equals(group.ExtensionId, extension, StringComparison.OrdinalIgnoreCase);
 
     private RoomAddedFaces? Read(RoomId id)
     {
@@ -62,8 +72,9 @@ public sealed class AddedFacesReader(ExtensionManifest extension, ILevelSessionH
                 {
                     sectors.Add(new SectorAddedFaces(x, z, AddedFaceNames.GetName(sector, group.Target), Create(group, files))
                     {
-                        Extension = group.ExtensionName.Length > 0 ? group.ExtensionName : group.ExtensionId,
-                        IsOwn = string.Equals(group.ExtensionId, extension.Id, StringComparison.OrdinalIgnoreCase),
+                        Extension = GetExtensionName(group),
+                        Set = group.Name,
+                        IsOwn = IsOf(group, extension.Id),
                         IsShown = AddedRoomFaces.IsShown(room, x, z, group)
                     });
                 }

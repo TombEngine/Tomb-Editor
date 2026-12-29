@@ -11,6 +11,7 @@ using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
+using RectTransformation = TombLib.Utils.RectTransformation;
 using static TombEditor.Tests.ExtensionHosting.SectorEditRig;
 
 namespace TombEditor.Tests.ExtensionHosting;
@@ -145,6 +146,143 @@ public sealed class AddedFaceEditsTests
     }
 
     [TestMethod]
+    public void AnExtensionFindsEachOfItsSets_AndChangesOneAlone()
+    {
+        using var rig = new SectorEditRig();
+        ExtensionData seed = ExtensionData.FromText(2, "seed 7");
+
+        LevelEditOutcome outcome = rig.Apply(
+            Change(rig, Flat, LevelFace.Floor, CreateHill()) with { Set = "Ground" },
+            Change(rig, Flat, LevelFace.Floor, CreateHill() with { CoversFace = false, Data = seed }) with { Set = "Stones" },
+            Change(rig, Flat, LevelFace.Floor, CreateHill() with { CoversFace = false }) with { Set = "stones" },
+            Change(rig, Flat, LevelFace.Floor, CreateHill() with { CoversFace = false }));
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        AssertSets("Ground", "Stones", "stones", "");
+        Assert.AreEqual(16, rig.Hall.Added!.Faces.Count);
+
+        AddedFaces stones = Read(rig).Sectors[1].Faces;
+        Assert.AreEqual(seed, stones.Data);
+        Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply(Change(rig, Flat, LevelFace.Floor, stones) with { Set = "Stones" }).Kind);
+        Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply(Change(rig, Flat, LevelFace.Floor, null) with { Set = "Rubble" }).Kind);
+
+        string before = Show(rig);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(Change(rig, Flat, LevelFace.Floor, stones with { Data = ExtensionData.FromText(2, "seed 8") }) with { Set = "Stones" }).Kind, "The data alone is a change.");
+        Assert.AreEqual("seed 8", Read(rig).Sectors[1].Faces.Data!.ReadText());
+        AssertSets("Ground", "Stones", "stones", "");
+
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(Change(rig, Flat, LevelFace.Floor, null)).Kind);
+        AssertSets("Ground", "Stones", "stones");
+
+        rig.Base.Workspace.Undo.Undo();
+        rig.Base.Workspace.Undo.Undo();
+        AssertSame(before, Show(rig), "undone");
+
+        void AssertSets(params string[] names)
+            => CollectionAssert.AreEqual(names, Read(rig).Sectors.Select(static sector => sector.Set).ToArray());
+    }
+
+    // What an extension wrote about a direction is wrong once the room is turned, and the turn says how.
+    [TestMethod]
+    public void TheTurnGoesAlongWithTheData()
+    {
+        using var rig = new SectorEditRig();
+        var direction = new Vector3(3, 5, 7);
+        AddedFaces hill = CreateHill() with { Data = ExtensionData.FromText(1, "3 5 7") };
+
+        hill = hill with { Corners = [.. hill.Corners.Take(4), hill.Corners[4] with { OffsetX = 3, OffsetY = 5, OffsetZ = 7 }] };
+        rig.Apply(Change(rig, Flat, LevelFace.Floor, hill), Change(rig, Pillar, LevelFace.Wall(SectorSide.West, WallPart.BelowFloor), hill));
+
+        Room room = rig.Hall;
+        RoomTransforms transforms = rig.Base.Workspace.Get<RoomTransforms>();
+
+        foreach ((RectTransformation change, SetTurn turn) in new[]
+        {
+            (new RectTransformation { QuadrantRotation = 1 }, new SetTurn(1, false)), (new RectTransformation { MirrorX = true }, new SetTurn(3, true)),
+            (new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, new SetTurn(3, false)), (new RectTransformation { QuadrantRotation = 1 }, new SetTurn(0, false)),
+            (new RectTransformation { MirrorX = true, QuadrantRotation = 3 }, new SetTurn(3, true))
+        })
+        {
+            room = transforms.Transform([room], change, static _ => true)![0];
+            SectorAddedFaces[] read = [.. rig.Base.Services.GetForExtension<ILevelAddedFaces>().ReadAsync(rig.Base.IdOf(room)).Result!.Sectors];
+
+            Assert.AreEqual(2, read.Length);
+
+            foreach (AddedFaces faces in read.Select(static sector => sector.Faces))
+            {
+                AddedCorner corner = faces.Corners[4];
+
+                Assert.AreEqual((turn, "3 5 7"), (faces.Turn, faces.Data!.ReadText()));
+                Assert.AreEqual(new Vector3(corner.OffsetX, corner.OffsetY, corner.OffsetZ), turn.Apply(direction));
+            }
+        }
+
+        // A small change keeps it, and a new set begins anew.
+        RoomId id = rig.Base.IdOf(room);
+        SectorAddedFaces floor = Read(id).Single(static sector => sector.Face == LevelFace.Floor);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeAddedFaces(id, floor.X, floor.Z, floor.Face, floor.Faces with { IsSmooth = false })).Kind);
+        Assert.AreEqual(new SetTurn(3, true), Read(id).Single(static sector => sector.Face == LevelFace.Floor).Faces.Turn);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ChangeAddedFaces(id, floor.X, floor.Z, floor.Face, hill)).Kind);
+        Assert.AreEqual(default, Read(id).Single(static sector => sector.Face == LevelFace.Floor).Faces.Turn);
+        Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply(new ChangeAddedFaces(id, floor.X, floor.Z, floor.Face, hill with { Turn = new SetTurn(-4, false) })).Kind);
+
+        IReadOnlyList<SectorAddedFaces> Read(RoomId room)
+            => rig.Base.Services.GetForExtension<ILevelAddedFaces>().ReadAsync(room).Result!.Sectors;
+    }
+
+    // A tool names the half under the mouse, also of a floor that is only folded.
+    [TestMethod]
+    public void AHalfOfAFoldMeansTheWhole()
+    {
+        using var rig = new SectorEditRig();
+        using var whole = new SectorEditRig();
+
+        whole.Apply(Change(whole, Saddle, LevelFace.Floor, CreateHill()));
+
+        foreach (LevelFace half in GetHalves(rig))
+        {
+            LevelEditOutcome outcome = rig.Apply(Change(rig, Saddle, half, CreateHill()));
+
+            Assert.AreEqual((OutcomeKind.Done, 0), (outcome.Kind, outcome.MissingFaces.Count), outcome.Reason);
+            AssertSame(Show(whole), Show(rig), half.ToString());
+            Assert.AreEqual(LevelFace.Floor, Read(rig).Sectors.Single().Face);
+            Assert.AreEqual(OutcomeKind.Done, rig.Apply(Change(rig, Saddle, half, null)).Kind);
+            Assert.IsNull(rig.Hall.Added);
+        }
+
+        // The shape of the edit counts, not the one of before.
+        LevelChange flat = rig.Change(Saddle) with { Floor = new SurfaceChange { Heights = new CornerHeights(0) } };
+        LevelChange folded = rig.Change(Flat) with { Floor = new SurfaceChange { Heights = new CornerHeights(Click, 0, 0, 0), Fold = SurfaceFold.SouthWestToNorthEast } };
+
+        Assert.AreEqual(OutcomeKind.Refused, rig.Apply(flat, Change(rig, Saddle, GetHalves(rig)[0], CreateHill())).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(folded, Change(rig, Flat, LevelFace.FloorHalf(SectorCorner.NorthWest), CreateHill())).Kind);
+    }
+
+    // The upper room meets the ceiling with one half, so the other half is all that is drawn of a ceiling that is flat.
+    [TestMethod]
+    public void AHalfBesideAPortalCanBeNamedAsItIsDrawn()
+    {
+        using var rig = new SectorEditRig();
+        Room above = rig.Level.Rooms[3] = new Room(rig.Level, 20, 20, Vector3.One, "Above") { Position = rig.Hall.Position + new VectorInt3(0, SectorEditRig.Height, 0) };
+
+        rig.Hall.AddObject(rig.Level, new PortalInstance(new RectangleInt2(Flat.X, Flat.Y, Flat.X, Flat.Y), PortalDirection.Ceiling, above));
+        above.GetSector(Flat).Floor.SetHeight(SectorEdge.XnZp, 2 * Click);
+        rig.Rebuild();
+
+        DrawnFace drawn = rig.Base.Extension.ReadDrawnAsync(rig.Base.IdOf(rig.Hall)).Result!.Faces.Single(static face => (face.X, face.Z) == (Flat.X, Flat.Y) && face.Face.Kind == LevelFaceKind.Ceiling);
+        AddedFaces triangle = CreateTriangle(new(0, 1024), new(0, 0), new(1024, 1024));
+
+        Assert.AreEqual(LevelFace.CeilingHalf(SectorCorner.NorthWest), drawn.Face);
+
+        LevelEditOutcome outcome = rig.Apply(Change(rig, Flat, drawn.Face, triangle));
+        Assert.AreEqual((OutcomeKind.Done, 0), (outcome.Kind, outcome.MissingFaces.Count), outcome.Reason);
+        Assert.AreEqual(1, rig.Hall.Added!.Faces.Count);
+
+        outcome = rig.Apply(Change(rig, Flat, LevelFace.CeilingHalf(SectorCorner.SouthEast), triangle));
+        Assert.AreEqual(OutcomeKind.Refused, outcome.Kind, "The open half.");
+    }
+
+    [TestMethod]
     public void EachHalfOfADiagonalStepHasItsOwn()
     {
         using var rig = new SectorEditRig();
@@ -222,9 +360,14 @@ public sealed class AddedFaceEditsTests
             ("room gone", [new ChangeAddedFaces(RoomId.CreateNew(), 1, 1, LevelFace.Floor, hill)], "The level does not have this room any more."),
             ("twice", [Change(rig, Flat, LevelFace.Floor, hill), Change(rig, Flat, LevelFace.Floor, null)], "The added faces of a face are changed twice."),
             ("whole of a step", [Change(rig, FloorStep, LevelFace.Floor, hill)], "The surface has a diagonal step, so added faces belong to one of its halves."),
-            ("half of a whole", [Change(rig, Flat, half, hill)], "The surface has no such half, because it has no diagonal step or another one."),
-            ("half of a fold", [Change(rig, Saddle, half, hill)], "The surface has no such half, because it has no diagonal step or another one."),
-            ("half of another step", [Change(rig, FloorStep, LevelFace.FloorHalf(SectorCorner.NorthEast), hill)], "The surface has no such half, because it has no diagonal step or another one."),
+            ("half of a whole", [Change(rig, Flat, half, hill)], "The surface has no such half, because it is flat or its diagonal goes the other way."),
+            ("half of another fold", [Change(rig, Saddle, GetOtherHalf(rig), hill)], "The surface has no such half, because it is flat or its diagonal goes the other way."),
+            ("half of another step", [Change(rig, FloorStep, LevelFace.FloorHalf(SectorCorner.NorthEast), hill)], "The surface has no such half, because it is flat or its diagonal goes the other way."),
+            ("halves of a fold", [.. GetHalves(rig).Select(name => Change(rig, Saddle, name, hill))], "Both halves of a folded floor or ceiling have their added faces together, and these are changed twice."),
+            ("a set twice", [Change(rig, Flat, LevelFace.Floor, hill) with { Set = "Stones" }, Change(rig, Flat, LevelFace.Floor, hill), Change(rig, Flat, LevelFace.Floor, null) with { Set = "Stones" }], "The added faces of a face are changed twice."),
+            ("long name", [Change(rig, Flat, LevelFace.Floor, hill) with { Set = new string('a', 65) }], "The name of a set of added faces can have 64 characters."),
+            ("long name, nothing to do", [Change(rig, Flat, LevelFace.Floor, null) with { Set = new string('a', 65) }], "The name of a set of added faces can have 64 characters."),
+            ("much data", [Change(rig, Flat, LevelFace.Floor, hill with { Data = new ExtensionData(1, new byte[(64 * 1024) + 1]) })], "What an extension keeps with a set of added faces can be up to 64 KB large."),
             ("too many corners", [Change(rig, Flat, LevelFace.Floor, new AddedFaces(new AddedCorner[4097], []))], "A face of a sector can have 4096 added corners and 4096 added faces."),
             ("too many faces", [Change(rig, Flat, LevelFace.Floor, hill with { Faces = [.. Enumerable.Repeat(hill.Faces[0], 4097)] })], "A face of a sector can have 4096 added corners and 4096 added faces."),
             ("place", [WithCorner(new AddedCorner(1025, 0))], "The place of an added corner has to be from 0 to 1024."),
@@ -416,6 +559,12 @@ public sealed class AddedFaceEditsTests
 
     private static RoomAddedFaces Read(SectorEditRig rig)
         => rig.Base.Services.GetForExtension<ILevelAddedFaces>().ReadAsync(rig.Base.IdOf(rig.Hall)).Result!;
+
+    private static LevelFace[] GetHalves(SectorEditRig rig)
+        => [.. rig.Read(Saddle).Faces.Select(static face => face.Face).Where(static face => face is { Kind: LevelFaceKind.Floor, Half: not SectorCorner.None })];
+
+    private static LevelFace GetOtherHalf(SectorEditRig rig)
+        => LevelFace.FloorHalf(GetHalves(rig).Any(static half => half.Half is SectorCorner.NorthWest) ? SectorCorner.NorthEast : SectorCorner.NorthWest);
 
     // A pyramid on the whole face.
     private static AddedFaces CreateHill(int height = 300) => new(

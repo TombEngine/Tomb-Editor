@@ -25,13 +25,17 @@ internal sealed class AddedFaceCheck(FaceTextureCheck textures, LevelEditRefusal
     /// <param name="extension">The extension that it comes from.</param>
     /// <param name="room">The room.</param>
     /// <param name="sector">The sector, with the shape that it has after the edit and the added faces that it has before.</param>
+    /// <param name="isDrawn">Whether the room draws the face under the name of the change now, and the edit does not shape the sector.</param>
     /// <param name="files">The textures of the level, which all changes of an edit share.</param>
     /// <returns>What to do.</returns>
     /// <exception cref="LevelEditRefusedException">The change is not possible.</exception>
-    public AddedFacesPlan Check(ChangeAddedFaces change, ExtensionManifest extension, Room room, Sector sector, LevelTextures files)
+    public AddedFacesPlan Check(ChangeAddedFaces change, ExtensionManifest extension, Room room, Sector sector, bool isDrawn, LevelTextures files)
     {
-        IReadOnlyList<AddedFaceTarget> targets = AddedFaceNames.Find(sector, change.Face);
-        var plan = new AddedFacesPlan(room, new VectorInt2(change.X, change.Z), change.Face, extension.Id, targets, null);
+        IReadOnlyList<AddedFaceTarget> targets = AddedFaceNames.Find(sector, change.Face, isDrawn);
+        var plan = new AddedFacesPlan(room, new VectorInt2(change.X, change.Z), change.Face, extension.Id, change.Set, targets, null);
+
+        if (change.Set.Length > AddedFaceGroup.MaxNameLength)
+            throw refusals.Create("AddedSetName", AddedFaceGroup.MaxNameLength);
 
         if (change.Faces is not { } given)
             return plan;
@@ -41,17 +45,17 @@ internal sealed class AddedFaceCheck(FaceTextureCheck textures, LevelEditRefusal
         if (hasHalves && change.Face.Half == SectorCorner.None)
             throw refusals.Create("AddedToHalves");
 
-        // A half that the diagonal does not have, and a half without a diagonal.
+        // A half that the diagonal does not have, and a half of a flat surface.
         if (targets.Count == 0)
             throw refusals.Create("AddedToWhole");
 
         AddedFaceTarget target = targets[0];
         AddedFaceGroup? before = sector.Looks.AddedFaces.FirstOrDefault(group => plan.IsMeant(group) && group.Target == target);
 
-        return plan with { Targets = [target], Group = Create(given, extension, target, change.Face.Half, before, files) };
+        return plan with { Targets = [target], Group = Create(given, extension, change.Set, target, hasHalves ? change.Face.Half : SectorCorner.None, before, files) };
     }
 
-    private AddedFaceGroup Create(AddedFaces given, ExtensionManifest extension, AddedFaceTarget target, SectorCorner half, AddedFaceGroup? before, LevelTextures files)
+    private AddedFaceGroup Create(AddedFaces given, ExtensionManifest extension, string set, AddedFaceTarget target, SectorCorner half, AddedFaceGroup? before, LevelTextures files)
     {
         if (given.Corners.Count > AddedFaceGroup.MaxCorners || given.Faces.Count > AddedFaceGroup.MaxFaces)
             throw refusals.Create("AddedTooMany", AddedFaceGroup.MaxCorners, AddedFaceGroup.MaxFaces);
@@ -59,15 +63,21 @@ internal sealed class AddedFaceCheck(FaceTextureCheck textures, LevelEditRefusal
         if (given.CoversFace && given.Faces.Count == 0)
             throw refusals.Create("AddedNone");
 
+        if (given.Data is { Bytes.Length: > AddedFaceGroup.MaxDataSize })
+            throw refusals.Create("AddedData", AddedFaceGroup.MaxDataSize / 1024);
+
         ImmutableArray<AddedFaceCorner> corners = [.. given.Corners.Select(corner => Create(corner, half))];
         ImmutableArray<AddedFacePolygon> faces = [.. given.Faces.Select(face => Create(face, corners.Length))];
 
         return new AddedFaceGroup(extension.Id, target, corners, faces, Create(given.Faces, before, files))
         {
             ExtensionName = extension.Name,
+            Name = set,
             CoversFace = given.CoversFace,
             IsLitByRoom = given.IsLitByRoom,
-            IsSmooth = given.IsSmooth
+            IsSmooth = given.IsSmooth,
+            Data = given.Data is { } data ? new AddedFaceData(data.Version, [.. data.Bytes.Span]) : null,
+            Turn = new RectTransformation { MirrorX = given.Turn.IsMirrored, QuadrantRotation = given.Turn.QuarterTurns }
         };
     }
 

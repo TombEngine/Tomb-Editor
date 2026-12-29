@@ -63,9 +63,11 @@ public sealed record TombEditor.Extensions.AddTrigger : LevelChange
     public AddedFaces(IReadOnlyList<AddedCorner> Corners, IReadOnlyList<AddedFace> Faces)
     public IReadOnlyList<AddedCorner> Corners { get; init; }
     public bool CoversFace { get; init; }
+    public ExtensionData? Data { get; init; }
     public IReadOnlyList<AddedFace> Faces { get; init; }
     public bool IsLitByRoom { get; init; }
     public bool IsSmooth { get; init; }
+    public SetTurn Turn { get; init; }
 
 public sealed record TombEditor.Extensions.BuiltLevel
     public BuiltLevel(string FileName, bool IsPreview)
@@ -83,6 +85,7 @@ public sealed record TombEditor.Extensions.CameraSettings : ObjectSettings
     public LevelFace Face { get; init; }
     public AddedFaces? Faces { get; init; }
     public RoomId Room { get; init; }
+    public string Set { get; init; }
     public int X { get; init; }
     public int Z { get; init; }
 
@@ -885,6 +888,7 @@ public sealed record TombEditor.Extensions.RoomSettings
     public AddedFaces Faces { get; init; }
     public bool IsOwn { get; init; }
     public bool IsShown { get; init; }
+    public string Set { get; init; }
     public int X { get; init; }
     public int Z { get; init; }
 
@@ -921,6 +925,13 @@ public enum TombEditor.Extensions.SectorSide : int
     West = 3
     Diagonal = 4
     DiagonalBack = 5
+
+[Experimental] public readonly struct TombEditor.Extensions.SetTurn : IEquatable<SetTurn>
+    public SetTurn()
+    public SetTurn(int QuarterTurns, bool IsMirrored)
+    public Vector3 Apply(Vector3 direction)
+    public bool IsMirrored { get; init; }
+    public int QuarterTurns { get; init; }
 
 public sealed record TombEditor.Extensions.SinkSettings : ObjectSettings
     public SinkSettings()

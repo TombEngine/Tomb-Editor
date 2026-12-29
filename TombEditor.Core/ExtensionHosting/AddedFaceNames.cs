@@ -4,6 +4,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -35,24 +36,26 @@ public static class AddedFaceNames
     /// <summary>Finds the faces that have a name, whether they are drawn or not.</summary>
     /// <param name="sector">The sector.</param>
     /// <param name="name">The name.</param>
-    /// <returns>The faces. The first one is the one that new faces can belong to.</returns>
-    public static IReadOnlyList<AddedFaceTarget> Find(Sector sector, LevelFace name)
+    /// <param name="isDrawn">Whether the room draws a face of this name now. A flat floor beside a portal can be one half without a fold.</param>
+    /// <returns>The faces. The first one is the one that new faces can belong to. A half of a surface that is only folded is the whole of it.</returns>
+    public static IReadOnlyList<AddedFaceTarget> Find(Sector sector, LevelFace name, bool isDrawn = false)
     {
         if (name.Kind == LevelFaceKind.Wall)
             return SectorFaces.FindWall(name) is { } wall ? [new AddedFaceTarget(wall)] : [];
 
         SectorFace face = name.Kind == LevelFaceKind.Floor ? SectorFace.Floor : SectorFace.Ceiling;
-        DiagonalSplit split = GetSplit(sector, name.Kind == LevelFaceKind.Floor);
-
-        if (name.Half == SectorCorner.None)
-        {
-            return split == DiagonalSplit.None
-                ? [new AddedFaceTarget(face), new AddedFaceTarget(face, SurfaceHalf.Main), new AddedFaceTarget(face, SurfaceHalf.Step)]
-                : [new AddedFaceTarget(face)];
-        }
+        SectorSurface surface = name.Kind == LevelFaceKind.Floor ? sector.Floor : sector.Ceiling;
+        DiagonalSplit split = surface.DiagonalSplit;
 
         if (split == DiagonalSplit.None)
-            return [];
+        {
+            return name.Half == SectorCorner.None || isDrawn || IsHalfOfFold(surface, name.Half)
+                ? [new AddedFaceTarget(face), new AddedFaceTarget(face, SurfaceHalf.Main), new AddedFaceTarget(face, SurfaceHalf.Step)]
+                : [];
+        }
+
+        if (name.Half == SectorCorner.None)
+            return [new AddedFaceTarget(face)];
 
         foreach (SurfaceHalf half in (SurfaceHalf[])[SurfaceHalf.Main, SurfaceHalf.Step])
         {
@@ -72,6 +75,10 @@ public static class AddedFaceNames
 
     private static DiagonalSplit GetSplit(Sector sector, bool isFloor)
         => (isFloor ? sector.Floor : sector.Ceiling).DiagonalSplit;
+
+    // The fold runs from the south-west to the north-east, or across.
+    private static bool IsHalfOfFold(SectorSurface surface, SectorCorner corner)
+        => !surface.IsQuad && (corner is SectorCorner.NorthWest or SectorCorner.SouthEast) == surface.SplitDirectionIsXEqualsZ;
 
     // Both count the corners from the north-west clockwise, the names after none.
     private static SectorCorner GetCorner(DiagonalSplit split, SurfaceHalf half)
