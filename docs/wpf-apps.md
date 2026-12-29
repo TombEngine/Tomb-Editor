@@ -112,9 +112,14 @@ How it is stored is in `docs/tomblib.md`. Rules that follow from it:
   goes on; Tomb Editor 2.0.2 warns the same when such a wad is added to a level, uses it, and leaves the file as it is. TombIDE 2.0.2 changes the game settings in the levels of a project that it imports or opens, and writes them without the data and without a warning. A file without such data is no different from before.
 
 **Faces of extensions.** An extension of Tomb Editor can give a floor, a ceiling or a wall faces that are only drawn, lit and compiled (`ChangeAddedFaces`, read with `ILevelAddedFaces`), such as rounded ground or stones. Nothing collides with them.
-They belong to the sector (`SectorLooks.AddedFaces`, one `AddedFaceGroup` for each extension and face) and not to the extension: the editor stores them in the `.prj2`, moves, turns, mirrors, resizes and copies them with the sector, and draws and
-builds them without the extension too. `Room.Added` has them as they are drawn now. Rules that follow from it:
+They belong to the sector (`SectorLooks.AddedFaces`, one `AddedFaceGroup` for each set of an extension on a face) and not to the extension: the editor stores them in the `.prj2`, moves, turns, mirrors, resizes and copies them with the sector, and draws and
+builds them without the extension too. `Room.Added` has them as they are drawn now. The types for extensions are experimental (`TESUITE003`), so they can still change with a minor version. Rules that follow from it:
 
+- **Sets.** An extension can have several sets on one face, each with a name (`ChangeAddedFaces.Set`), and a change replaces one of them. The names are compared exactly. When two sets cover the same face, both are drawn, which flickers; a later version can draw only one of them, so an extension covers a face
+  once and looks for the sets of others first.
+- **Data.** A set can hold up to 64 KB of the extension (`AddedFaces.Data`), so that a command can find its own work again and change it, such as the seed of its stones or the ends of a cable. The editor cannot turn what is in there. `AddedFaces.Turn` says how the sector was mirrored and turned since the set was
+  made, and `SetTurn.Apply` turns a direction the same way. A set that is read and written with a change keeps both.
+- **Halves.** Only a diagonal step gives a surface two halves with added faces of their own. A floor that is folded is one face for them, and a name of one of its halves means all of it.
 - **A corner is a place on the face of the sector and an offset.** So the faces follow when the user moves the corners of the sector. While the sector does not have the face, for example after a diagonal step was removed, the group rests: it is
   stored and not drawn, and comes back with the face.
 - **The light and the texture come from the face of the sector** where the extension gives nothing else. A corner at the outer edge without an offset has exactly the light of the edge, so a covered floor shows no edge to the next one. A part of a sector that has a
@@ -126,9 +131,12 @@ builds them without the extension too. `Room.Added` has them as they are drawn n
   room is not in view. `AddedFacesCheck` names such sectors in the list of the problems of the level.
 - **Animated textures.** The frames play on the parts of a divided face, but they are dear in the classic engines: every different part is an animation of its own. A floor in 256 parts with an animation of 3 frames takes 6 texture pages and 1,536 texture infos in TR4. A texture that
   scrolls or plays a video stands still on a part, because the engines move only a whole picture; `AddedFacesCheck` names these too.
+- **Drawn faces.** `ReadDrawnAsync` has the added faces and leaves out those that they cover. `DrawnFace.Added` tells the extension, the set and the place of the face in it, so an extension that exports or measures a room can leave them out.
+- **Copies.** Copied sectors and rooms have their added faces, with the data. Sectors that a newer version of the editor copied with something unknown are not pasted, and for such rooms the user is told that something was lost.
 - **Export.** Rooms that are exported as a 3D model have the added faces, without the faces that they cover.
 - **The user** can take them all away with "Remove added faces" in the Rooms menu, which is there while a selected room has some.
 - **Older programs.** Tomb Editor 2.0.2 does not know the faces, so it opens such a level only read-only and without them. A level without added faces is no different from before.
+- **Newer programs.** Whatever a later version adds to a set gets a flag of its own in `AddedFaceGroupBytes`, also a value that only leaves its old range. A version that does not know the flag opens the level read-only, and never takes the set for a damaged one, which a save would lose.
 
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette
