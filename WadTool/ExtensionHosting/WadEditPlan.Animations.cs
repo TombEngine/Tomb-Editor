@@ -177,8 +177,7 @@ internal sealed partial class WadEditPlan
         if (change.Source.Animation.Frames.Count == 0)
             throw new UnfitValueException(nameof(MoveableAnimation.Frames), 0);
 
-        // Nothing but the key frames goes over, so the rest cannot be wrong for this wad.
-        WadAnimation source = new AnimationWriter(edited.Bones.Count, _wad.GameVersion, []).Create(change.Source.Animation with { StateChanges = [], Commands = [] }, null);
+        WadAnimation source = new AnimationWriter(edited.Bones.Count, _wad.GameVersion, []).Create(GetTaken(change.Source, keepsBoxes: !hasTiming && animation.KeyFrames.Count > 0), null);
 
         WadAnimationImport.RequireLength(animation, source, hasTiming);
 
@@ -187,6 +186,15 @@ internal sealed partial class WadEditPlan
 
         foreach (string note in WadAnimationImport.Describe(report, linksMoved))
             Warn(note);
+    }
+
+    // What an import takes over of an animation: the key frames, and from a whole animation also the timing. The rest cannot be wrong for this wad.
+    private static MoveableAnimation GetTaken(FileAnimation source, bool keepsBoxes)
+    {
+        MoveableAnimation animation = source.Animation;
+        var taken = new MoveableAnimation(string.Empty, keepsBoxes ? [.. animation.Frames.Select(static frame => frame with { CollisionBox = default })] : animation.Frames);
+
+        return source.IsComplete ? taken with { FrameRate = animation.FrameRate, EndFrame = animation.EndFrame } : taken;
     }
 
     private void Repair(int index, WadMoveable edited, FixAnimations change)

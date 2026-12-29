@@ -140,6 +140,45 @@ public sealed class AnimationToolEditsTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void WhatAnImportOfFramesDoesNotTakeOver_CanBeAnything(bool isComplete)
+    {
+        using ToolScope scope = Open(), plainScope = Open();
+        MoveableAnimation plain = WadObjectReader.Read(scope.Wads.Destination.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Animations[0]);
+
+        // A shipped wad has an animation with such a next frame.
+        MoveableAnimation odd = plain with
+        {
+            Name = null!, State = -1, NextAnimation = 70000, NextFrame = 52822, BlendFrames = -1, StartSpeed = float.NaN, EndSpeed = float.PositiveInfinity, StartSideSpeed = float.NaN, EndSideSpeed = float.NaN,
+            Blending = new BlendCurve(new Vector2(float.NaN), Vector2.One), RootMotion = (RootMotion)0x4000, StateChanges = [new AnimationStateChange(-1, -1, -1, -1, -1)], Commands = [new UnknownCommand(99, 1, 2, 3)]
+        };
+
+        // A file with nothing but the movement has no timing and no boxes that count.
+        if (!isComplete)
+        {
+            var nowhere = new WadBox(new Vector3(float.NaN), new Vector3(float.NaN));
+
+            odd = odd with { FrameRate = 0, EndFrame = -5, Frames = [.. odd.Frames.Select(frame => frame with { CollisionBox = nowhere })] };
+        }
+
+        string before = WadTextDump.Dump(scope.Wads.Destination);
+        WadEditOutcome outcome = Apply(scope, new ImportFrames(2, new FileAnimation(odd) { IsComplete = isComplete }));
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, Apply(plainScope, new ImportFrames(2, new FileAnimation(plain) { IsComplete = isComplete })).Kind);
+        Assert.AreEqual(WadTextDump.Dump(plainScope.Wads.Destination), WadTextDump.Dump(scope.Wads.Destination));
+        UndoRedo.AssertExact(scope, before);
+
+        // The timing of a whole animation goes over, so it has to fit.
+        if (isComplete)
+        {
+            Assert.AreEqual(RefusalKind.NotPossible, Apply(scope, new ImportFrames(1, new FileAnimation(plain with { FrameRate = 0 }) { IsComplete = true })).Refusal);
+            Assert.AreEqual(RefusalKind.NotPossible, Apply(scope, new ImportFrames(1, new FileAnimation(plain with { EndFrame = -1 }) { IsComplete = true })).Refusal);
+        }
+    }
+
+    [TestMethod]
     public void WhatTheToolsCannotDo_IsRefusedAndNothingIsDone()
     {
         using ToolScope scope = Open();
