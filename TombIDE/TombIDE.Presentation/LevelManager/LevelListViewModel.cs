@@ -64,6 +64,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	private bool _reportRequested;
 	private IReadOnlyList<Prj2Repair> _repairs = [];
 	private IReadOnlyList<LevelEntry> _keptSettings = [];
+	private IReadOnlyList<Prj2UpdateFailure> _failures = [];
 	private int _running;
 	private bool _isLoaded;
 	private bool _isBuildRunning;
@@ -176,7 +177,6 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		return found;
 	}
 
-	private static bool IsSame(ProjectLevel one, ProjectLevel other)
 	/// <summary>
 	/// Makes the row of a level that the list has not read yet. The list takes it over when it reads the level, so that a level that is being built is marked, and keeps its folder and its files.
 	/// </summary>
@@ -191,6 +191,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		return row;
 	}
 
+	private static bool IsSame(ProjectLevel one, ProjectLevel other)
 		=> IsSameFolder(one, other) && one.Name == other.Name;
 
 	private static bool IsSameFolder(ProjectLevel one, ProjectLevel other)
@@ -425,17 +426,38 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		}
 
 		// The list does not wait for the user to close the boxes.
-		(IReadOnlyList<Prj2Repair> repairs, IReadOnlyList<LevelEntry> keptSettings) = (_repairs, _keptSettings);
-		(_repairs, _keptSettings) = ([], []);
-		_ = ShowScanNoticesAsync(repairs, keptSettings);
+		(IReadOnlyList<Prj2Repair> repairs, string settings) = (_repairs, DescribeSettingsNotSet());
+		(_repairs, _keptSettings, _failures) = ([], [], []);
+		_ = ShowScanNoticesAsync(repairs, settings);
 	}
 
-	private async Task ShowScanNoticesAsync(IReadOnlyList<Prj2Repair> repairs, IReadOnlyList<LevelEntry> keptSettings)
+	private async Task ShowScanNoticesAsync(IReadOnlyList<Prj2Repair> repairs, string settings)
 	{
 		await Prj2RepairNotice.ShowAsync(_services.Prompts, _text["TombIDE.Shell.Title"], repairs);
 
-		if (keptSettings.Count > 0)
-			await _services.Prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], _text.Format("TombIDE.Shell.LevelManager.Scan.KeptSettings", string.Join(", ", keptSettings.Select(static level => level.Name))));
+		if (settings.Length > 0)
+			await _services.Prompts.ShowInformationAsync(_text["TombIDE.Shell.Title"], settings);
+	}
+
+	// The new levels that a build could make for another game, or an empty text when there is none.
+	private string DescribeSettingsNotSet()
+	{
+		List<string> parts = [];
+
+		if (_keptSettings.Count > 0)
+			parts.Add(_text.Format("TombIDE.Shell.LevelManager.Scan.KeptSettings", string.Join(", ", _keptSettings.Select(static level => level.Name))));
+
+		if (_failures.Count > 0)
+		{
+			string levelsFolder = CurrentProject().LevelsDirectory;
+
+			parts.Add(_text.Format("TombIDE.Shell.LevelManager.Scan.SettingsFailed", _failures.Count, string.Join(Environment.NewLine, _failures.Take(10).Select(failure => Path.GetRelativePath(levelsFolder, failure.FilePath) + ": " + failure.Message))));
+		}
+
+		if (parts.Count > 0)
+			parts.Add(_text["TombIDE.Shell.LevelManager.Scan.CheckSettings"]);
+
+		return string.Join(Environment.NewLine + Environment.NewLine, parts);
 	}
 
 	private async Task ReloadCoreAsync(int load)
@@ -569,6 +591,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 
 			_repairs = [.. _repairs, .. result.Repairs];
 			_keptSettings = [.. _keptSettings, .. result.KeptSettings];
+			_failures = [.. _failures, .. result.Failures];
 
 			if (result.AddedLevels.Count > 0)
 				_services.Status.Report(_text.Format(result.AddedLevels.Count == 1 ? "TombIDE.Shell.LevelManager.Scan.AddedOne" : "TombIDE.Shell.LevelManager.Scan.Added", result.AddedLevels.Count));
@@ -598,6 +621,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		IReadOnlyList<LevelRowViewModel?> wanted = FindRows([.. fresh.Select(static row => row.Level)]);
 
 		_all.Clear();
+		_ = _ahead.RemoveAll(row => wanted.Contains(row));
 
 		for (int index = 0; index < fresh.Length; index++)
 		{
@@ -621,7 +645,6 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 
 	private void Apply()
 	{
-		_ = _ahead.RemoveAll(row => wanted.Contains(row));
 		string filter = _searchText.Trim();
 		LevelRowViewModel[] shown = filter.Length == 0 ? [.. _all] : [.. _all.Where(row => row.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase))];
 

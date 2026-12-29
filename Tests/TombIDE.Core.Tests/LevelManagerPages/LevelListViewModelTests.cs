@@ -92,7 +92,7 @@ public class LevelListViewModelTests
 	}
 
 	[TestMethod]
-	public async Task ANewLevelThatKeepsItsGameSettingsIsToldOnce()
+	public async Task ANewLevelWithoutTheGameSettingsOfTheProjectIsToldOnce()
 	{
 		using var parts = new ShellParts(static self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = new KeepingScanner(self.LevelServices.Scanner) })]);
 		ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple");
@@ -106,7 +106,29 @@ public class LevelListViewModelTests
 		await page.List.ReloadAsync(scan: true);
 		await page.List.ReloadAsync(scan: true);
 
-		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Scan.KeptSettings(Fresh Cave)" }, parts.Prompts.Information);
+		string fresh = parts.Prompts.Information.Single();
+
+		StringAssert.StartsWith(fresh, "TombIDE.Shell.LevelManager.Scan.KeptSettings(Fresh Cave)");
+		StringAssert.EndsWith(fresh, "TombIDE.Shell.LevelManager.Scan.CheckSettings");
+
+		// A file that could not be set is in the same box, with its reason.
+		string readOnly = Prj2Fixtures.Write(Path.Combine(session.Session.Project.LevelsDirectory, "Old Cave", "Main.prj2"));
+
+		File.SetAttributes(readOnly, FileAttributes.ReadOnly);
+
+		try
+		{
+			await page.List.ReloadAsync(scan: true);
+			await page.List.ReloadAsync(scan: true);
+		}
+		finally
+		{
+			File.SetAttributes(readOnly, FileAttributes.Normal);
+		}
+
+		Assert.AreEqual(2, parts.Prompts.Information.Count);
+		StringAssert.Contains(parts.Prompts.Information[1], "KeptSettings(Old Cave)");
+		StringAssert.Contains(parts.Prompts.Information[1], "TombIDE.Shell.LevelManager.Scan.SettingsFailed(1|" + Path.Combine("Old Cave", "Main.prj2") + ": The file Main.prj2 is read-only.)");
 	}
 
 	// Says of every new level what the scan says of one behind a link that is set for another game. A link cannot be made everywhere.

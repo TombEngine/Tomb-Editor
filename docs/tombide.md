@@ -150,7 +150,7 @@ the two comes last (`DeferredStudioMount`).
   relocates a custom script or plugins folder, adds the music pack and original audio where the engine has them, applies the quirks, writes the launcher with
   its icon, and writes the `.trproj`. Import (`ProjectImporter`) detects the engine and suggests a levels folder, backs the `.prj2` files up and sets their game
   settings from the engine's level defaults. Opening a project with a missing folder offers browsing and the nearest existing folder.
-- **Level Manager.** The list of levels (reorder, remove to the recycle bin only inside the levels folder and never a link, a folder behind one or a folder that another level is in too (`LevelRemovalPlan`; the scan of the levels folder lists such a level again, which the question says; it sets the game settings of a new level, but only tells of one behind a link), choose the main `.prj2`), the details of a
+- **Level Manager.** The list of levels (reorder, remove to the recycle bin only inside the levels folder and never a link, a folder behind one or a folder that another level is in too (`LevelRemovalPlan`; the scan of the levels folder lists such a level again, which the question says; it sets the game settings of a new level, and tells which files could not be set or are behind a link), choose the main `.prj2`), the details of a
   level (files, latest file, health, resources of the main `.prj2`), New Level (folder, `.prj2` from a template, project entry; a failed or
   canceled creation is undone), Import Level (copy with progress, or keep in place), Rename Level (the folder, the file and the entry, with the script
   rename for the studio), the build output and log cleaning.
