@@ -87,6 +87,7 @@ public partial class PlayabilityAnalysisTests
         RoomBuilder hallFlipped = builder.AddFlipRoom(hall.Room, 3);
         builder.AddFlipRoom(pit.Room, 3).Walls(new RectangleInt2(1, 1, 9, 3));
         hall.Walls(new RectangleInt2(8, 1, 8, 3));
+        pit.Walls(new RectangleInt2(5, 1, 5, 3));
         FlipTrigger(level, 3, 2, type, TriggerTargetType.FlipMap, 3, AllBits, pit);
 
         // The way back: another wall stands in the flip room, and a trigger before it turns the flip map off, where she hangs over the pit again.
