@@ -4,6 +4,7 @@ using Cursors = System.Windows.Input.Cursors;
 using System;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
+using TombEditor.Features.ContextMenus;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Selection;
@@ -73,6 +74,7 @@ internal partial class Panel3D
     private void OnLevelOpened()
     {
         InvalidateLevel();
+        ForgetClosedLevel();
 
         // Stop camera animation if level is changing
         ExitFlyMode(centerCursor: false);
@@ -80,6 +82,21 @@ internal partial class Panel3D
 
         if (_viewport.CameraPreview != CameraPreviewType.None)
             ToggleCameraPreview(false);
+    }
+
+    // The view stays while levels come and go. A room, or the menu of an object, would keep the closed level with all of its wads and textures in memory.
+    private void ForgetClosedLevel()
+    {
+        _gesture = null;
+        _brushCursorPosition = null;
+        _brushCursorRoom = null;
+        _pointedVolume = null;
+        _pressedVolume = null;
+
+        if (_currentWpfContextMenu is not null)
+            WpfContextMenuHelper.Close(_currentWpfContextMenu);
+
+        _currentWpfContextMenu = null;
     }
 
     private void OnRoomGeometryChanged(Room room)

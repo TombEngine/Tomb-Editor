@@ -961,6 +961,8 @@ public sealed class LevelRenderer : IDisposable
         _atlas?.Dispose();
         _atlas = null;
         _atlasLevel = null;
+        _selectionMaskRegion = null;
+        _selectionMaskRoom = null;
         _objects?.InvalidateAll();
     }
 

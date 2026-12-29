@@ -143,7 +143,7 @@ public sealed class ViewportGestureStateTests
     });
 
     [TestMethod]
-    public void AStrokeOfTheObjectBrushGoesOnInALevelThatOpensInItsMiddle() => WithView(static (workspace, panel, _) =>
+    public void AStrokeOfTheObjectBrushEndsWhenAnotherLevelOpens() => WithView(static (workspace, panel, _) =>
     {
         StartPencilStroke(workspace, panel);
 
@@ -159,16 +159,12 @@ public sealed class ViewportGestureStateTests
 
         int inNew = CountObjects(workspace.Level);
 
-        AssertHoldsThePointer(panel, "after the level opened");
+        Assert.IsFalse(panel.IsGestureRunning);
         Send(panel, MouseMove, 1, At(panel, workspace.Room, 2, 5));
-        AssertHoldsThePointer(panel, "after the move");
         Send(panel, LeftUp, 0, At(panel, workspace.Room, 2, 5));
 
         Assert.IsFalse(panel.IsGestureRunning);
         Assert.AreEqual(inOld, CountObjects(old));
-        Assert.AreEqual(inNew + 1, CountObjects(workspace.Level));
-
-        workspace.Undo.Undo();
         Assert.AreEqual(inNew, CountObjects(workspace.Level));
         Assert.IsFalse(workspace.Undo.UndoPossible);
     });
