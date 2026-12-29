@@ -20,7 +20,7 @@ namespace TombEditor.Controls.Panel3D
             ISelectionService selection = _selection.Value;
             EditorToolType tool = _modes.Tool.Tool;
 
-            if (_modes.Mode == EditorMode.Geometry && _modes.Tool.ExtensionTool is null && !_gizmoEnabled && !_objectPlaced)
+            if (_modes.Mode == EditorMode.Geometry && _modes.Tool.ExtensionTool is null && !_gizmoEnabled && !_objectPlaced && _pressedVolume is null)
             {
                 var newSectorPicking = DoPicking(GetRay(location.X, location.Y)) as PickingResultSector;
                 if (newSectorPicking != null && _gesture is not SteppedDragGesture { HasMoved: true })
@@ -80,7 +80,7 @@ namespace TombEditor.Controls.Panel3D
                 _currentWpfContextMenu = null;
             }
 
-            PickingResult? newPicking = DoPicking(GetRay(location.X, location.Y), true);
+            PickingResult? newPicking = PickForClick(location, pickAnyRoom: true);
 
             // A menu opened while the mouse-up message is still being processed is dismissed
             // right away by the host window, so it is shown once the message has been handled.

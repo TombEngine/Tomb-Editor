@@ -29,7 +29,10 @@ public enum ShellOpenStatus
 	NotFoundInFolder,
 
 	/// <summary>The project is open in this process without a window of its own (the rename of a project that is only on the list); it can be opened when that is done.</summary>
-	Busy
+	Busy,
+
+	/// <summary>The IDE is ending (<see cref="ShellViewModel.IsEnding"/>), so no project opens any more.</summary>
+	Ending
 }
 
 /// <summary>
@@ -37,7 +40,7 @@ public enum ShellOpenStatus
 /// </summary>
 /// <param name="Status">How opening ended.</param>
 /// <param name="Session">The session that is in front now, for <see cref="ShellOpenStatus.Opened"/> and <see cref="ShellOpenStatus.AlreadyOpen"/>.</param>
-/// <param name="Result">What Core said, for the statuses that Core decided; <see langword="null"/> for <see cref="ShellOpenStatus.InvalidFileType"/>.</param>
+/// <param name="Result">What Core said, for the statuses that Core decided; <see langword="null"/> for the others.</param>
 public sealed record ShellOpenOutcome(ShellOpenStatus Status, ProjectSessionViewModel? Session, SessionOpenResult? Result)
 {
 	/// <summary>Gets a value indicating whether a session is open for the project now.</summary>

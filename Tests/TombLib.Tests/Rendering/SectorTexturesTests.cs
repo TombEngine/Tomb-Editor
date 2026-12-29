@@ -11,7 +11,7 @@ namespace TombLib.Tests.Rendering;
 public class SectorTexturesTests
 {
     [TestMethod]
-    public void TheFacesNextToAJunctionTakeTheSeamCrackColor_OnlyWhileSeamCracksAreDrawn()
+    public void OnlyTheFaceWhoseEdgeAJunctionSplitsTakesATint_WhileSeamCracksAreDrawn()
     {
         var builder = new LevelBuilder(TRVersion.Game.TR4);
         RoomBuilder corridor = builder.AddRoom("Corridor", 12, 3);
@@ -30,8 +30,8 @@ public class SectorTexturesTests
 
         textures.DrawSeamCracks = false;
 
-        Assert.AreEqual(scheme.ColorSeamCrack, beside, "The wall whose edge the step splits.");
-        Assert.AreEqual(scheme.ColorSeamCrack, step, "The step that meets the split edge.");
+        Assert.AreEqual(Vector4.Lerp(scheme.ColorWall, scheme.ColorSeamCrack, 0.35f), beside, "The wall whose edge the step splits.");
+        Assert.AreEqual(scheme.ColorWallLower, step, "The step that meets the split edge has no fault.");
         Assert.AreEqual(scheme.ColorWall, far);
         Assert.AreEqual(scheme.ColorWall, textures.Get(room, 2, 0, SectorFace.Wall_PositiveZ_Middle).Color);
         Assert.AreEqual(SectorTexture.None, textures.Get(room, 2, 0, SectorFace.Wall_PositiveZ_Middle).SectorTexture, "The tint draws no icon.");

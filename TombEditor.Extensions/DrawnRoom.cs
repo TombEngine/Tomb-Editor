@@ -36,5 +36,5 @@ public sealed record DrawnFace(int X, int Z, LevelFace Face, IReadOnlyList<Drawn
 /// </summary>
 /// <param name="Position">The place in the level.</param>
 /// <param name="Texture">The place in the file of the texture, in pixels from the top left.</param>
-/// <param name="Light">Red, green and blue of the light there, where 1 is the usual brightness, as the 3D view shows them with the lighting on.</param>
+/// <param name="Light">Red, green and blue of the light there, where 1 is the usual brightness, as the 3D view shows them with the lighting on, whether it is on or not.</param>
 public readonly record struct DrawnCorner(Vector3 Position, Vector2 Texture, Vector3 Light);

@@ -86,6 +86,38 @@ public sealed class EditorCommandRunTests
             Assert.AreEqual(byHand, room.Sectors[2, 2].Floor);
         });
 
+    // What the text about the selected halves says.
+    [TestMethod]
+    [DataRow("RaiseQA1Click", true)]
+    [DataRow("LowerWS1Click", true)]
+    [DataRow("RaiseQA1ClickSmooth", false)]
+    [DataRow("FlattenFloor", false)]
+    [DataRow("RaiseED1Click", false)]
+    public void OnlyARaiseOrALowering_TakesTheSelectedHalf(string id, bool takesHalf)
+        => Run(rig =>
+        {
+            Room room = rig.Workspace.Level.Rooms[0];
+            Sector sector = room.Sectors[2, 2];
+            LevelFace half = id.Contains("WS") ? LevelFace.CeilingHalf(SectorCorner.NorthEast) : LevelFace.FloorHalf(SectorCorner.NorthEast);
+
+            sector.Floor.DiagonalSplit = sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZn;
+            sector.Floor.XpZp = 256;
+
+            (SectorSurface, SectorSurface) ofHalf = Execute([], [new HalfSector(2, 2, half)]);
+            rig.Workspace.Undo.Undo();
+            (SectorSurface, SectorSurface) ofSector = Execute([new SectorArea(2, 2, 1, 1)], []);
+
+            Assert.AreEqual(!takesHalf, ofHalf.Equals(ofSector));
+
+            (SectorSurface, SectorSurface) Execute(IReadOnlyList<SectorArea> sectors, IReadOnlyList<HalfSector> halves)
+            {
+                rig.Provider.GetForExtension<ILevelSelection>().SelectSectors(sectors, halves);
+                AssertDone(EditorCommandRunTests.Execute(rig, id));
+
+                return (sector.Floor, sector.Ceiling);
+            }
+        });
+
     [TestMethod]
     public void ACommandWithTheStepHeight_TakesTheOneThatIsGiven()
         => Run(static rig =>

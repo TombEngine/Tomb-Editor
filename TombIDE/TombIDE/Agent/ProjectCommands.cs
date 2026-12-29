@@ -322,6 +322,7 @@ internal sealed class ProjectCommands(
 			ShellOpenStatus.LockedByAnotherProcess => $"Another TombIDE has the project open ({outcome.Result?.Holder?.ToString() ?? "unknown process"}). Close it there first.",
 			ShellOpenStatus.NotFoundInFolder => $"No single project file was found for '{projectFile}'.",
 			ShellOpenStatus.Busy => "The project is being renamed. Try again when the rename is done.",
+			ShellOpenStatus.Ending => "TombIDE is being closed, so no project can be opened now.",
 			_ => $"The project '{projectFile}' could not be opened."
 		};
 

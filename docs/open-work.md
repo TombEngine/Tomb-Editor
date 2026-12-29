@@ -233,8 +233,6 @@ The numbers are the points of the seventh Windows run, unless another run is nam
   more than 256 rectangles; the smooth edit of a shape ignores the arrow.
 - **Smart raise** ([diagonal-halves.md](diagonal-halves.md), section 12). Should a main half that cannot move alone take
   the whole sector with it, as the step half does? Should the hidden half of a diagonal wall rise with its floor?
-- **Seam cracks**: the toggle shares the icon `Misc/wireframe`, and its tint was chosen without seeing it on a real
-  level.
 - **Taskbar**: after a compile in the background the button flashes until the window is brought forward; it used to
   flash once.
 - **Old event sets with nodes outside the grid** (#882): is a command that resets their positions wanted?

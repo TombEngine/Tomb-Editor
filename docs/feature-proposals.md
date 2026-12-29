@@ -2,7 +2,7 @@
 
 Ideas that are not built yet, with their design. The ideas come from the owner and from level designers. The facts were checked against the code of this repository
 and the `develop` branch of TombEngine (`6e77ecb`) on 2026-12-22. When each one comes is in [work-plan.md](work-plan.md), and only there. An idea that is
-built leaves this page, except 4 and 5, which say how the data is stored; [change-list.md](change-list.md) then says what it does. The numbers stay as they were, since other documents name them.
+built leaves this page, except 4 and 5, which say how the data is stored, and 6, which says where the numbers come from; [change-list.md](change-list.md) then says what it does. The numbers stay as they were, since other documents name them.
 
 Sizes: **small** is one contained change, **medium** touches several areas or needs a new file format field, **large** needs
 phases and a design that the owner approves first.
@@ -15,13 +15,13 @@ phases and a design that the owner approves first.
 | 2 | Export of animations and whole models from WadTool | medium | built, except the skin of TombEngine models |
 | 3 | A panel with the problems of the level | medium | open |
 | 4, 5 | Ghost blocks on diagonal walls, and with a diagonal of their own | - | built |
-| 6 | Fog in the 3D view | medium | open |
+| 6 | Fog in the 3D view | - | built |
 | 7 | Animated textures in the 3D view | - | built, for the faces of rooms |
 | 8 | Position key frames for every mesh | medium here, small in the engine | waits for TombEngine |
 | 9 | Rebuilding only a part of the room geometry | large | not worth it now |
 | 10 | Hide and show objects, one by one or as a named group | small, then medium | open, with two questions |
 | 11 | Lights in the 3D view as the engine shows them | medium | planned |
-| 12 | The gizmo: world and local axes, size on the screen, two axes | small to medium | the first part is built, the rest is only noted |
+| 12 | The gizmo: two axes at once | medium | only noted |
 | 13 | Slide directions and illegal slopes as each engine has them | small to medium | the directions are built, the illegal slopes are open |
 
 ## 2. Export of animations and models
@@ -83,16 +83,31 @@ warning. TR1 and TR2 have one slope for a whole surface and no solid half, so th
 
 ## 6. Fog (#42, #702)
 
-**Fog bulbs** have everything they need in the level: position, range, strength and color. TombEngine calculates them with a
-short formula per vertex (`ShaderLight.hlsli`, up to 32 bulbs per view), which can be copied as it is, so the preview can be
-close to the game. The shaders of rooms, objects, sprites and the sky all need it.
+Built. "Show fog bulbs" and "Show distance fog" draw the fog of the engine in the lighting mode, the distance fog only while the camera flies or is previewed: the camera of the editor
+is usually so far away that everything would be gone. `FogRules` in the spec of each engine says what the engine does, `Fog.hlsli` draws it per pixel, and `LevelFogReader` finds the values in the
+script of the game without running it.
 
-**Distance fog** of TombEngine is set in the level script (`Flow.Level`), which the editor does not read. Give the 3D view
-values of its own at first (color, start, end). Reading them from the script is a separate, later step.
+| Engine | Fog bulbs | Distance fog, in sectors | Read from |
+|---|---|---|---|
+| TR1, TR2, TR3 | none | 12 to 20, black. TR2 takes light away instead of mixing in black, so bright faces stay visible longer | nothing, the values are fixed |
+| TR1X, TR2X, TR3X | none | the values of the script, otherwise 22 to 30, black | `*gameflow.json5` below `cfg` or `games`: `fog_start`, `fog_end` and `fog_color` of the level, then of the game |
+| TR4 | in the color of `FOG=`, 5 at a time, within 20 sectors | 12 to 20 | `script.dat` beside the program |
+| TRNG | as TR4, 32 at a time | `FogRange=`, otherwise from 12 to the far view | the same, with the block of TRNG at its end |
+| TR5 | in their own color, 16 at a time | not shown | nothing |
+| TombEngine | in their own color, 32 at a time, also on the sky | the values of the script, otherwise none | `Scripts/Gameflow.lua`: `level.fog = Flow.Fog(Color.new(r, g, b), start, end)` with plain numbers |
 
-Classic engines treat bulbs differently (TR4 ignores the color).
-
-**Cost:** four shaders in three forms each. Vulkan can be tested on Linux; DirectX 11 needs a build and a look on Windows.
+- **TR4 and TRNG** show either the bulbs with black in the distance, or no bulbs and the color of `FOG=` in the distance. The player chooses with "Volumetric FX", and the switch of the bulbs stands for
+  that choice. `ForceVolumetricFX=` of the script goes first.
+- **The far view of TRNG:** `LevelFarView=` counts when it is not larger than `WorldFarView=`, which is 20 when it is missing. Otherwise the fog ends at `WorldFarView=`. The view of the editor only
+  gets the fog and is not cut off there.
+- **Options of the player** do not count. When the script is missing, does not name the level or works out its values, the engine's default is shown, and a line at the top of the view says so. The script is
+  read again when the user comes back to the editor.
+- **Not proven:** that TR1 has 12 to 20 (only TRX says so); where the fog of TRNG ends without `FogRange=`, above all with `WorldFarView=` alone (the help says "20 or LevelFarView", and the code for it is
+  not published). TR5 has no distance fog that could be proven, so its switch is grey.
+- **Not exact:** the games work out the fog at the corners of a face, so a small bulb in a large face can be missing there. TR4 loads 20 bulbs of a level and leaves the others out, which the preview does not
+  do. `LevelFarView=` also changes how far TRNG shows bulbs. `fog_transparency` of TRX, which fades into the sky, shows the color instead. Subtractive faces of TombEngine are not told apart.
+  A script that TRNG encrypts (`Settings= SET_CRYPT_SCRIPT`) cannot be read, so the view shows the default of the engine and says that it could not read the script.
+- **In TR4 a bulb also fogs what is between it and the camera**, in a tube as wide as the bulb. That is the formula of the game and not a fault of the preview.
 
 ## 8. Position keyframes for every mesh
 
@@ -199,7 +214,7 @@ once more on top, which adds the rest.
   | Engine | Lights that count | How |
   |---|---|---|
   | TR1, TR2 (TRX) | the brightest bulb of the room | measured at the center of the object, gray, half strength at half of the outer range, soft around the object |
-  | TR3 (TRX) | the last sun and the brightest bulb; every other bulb in reach raises the ambient light | a bulb reaches twice its range; TR3X shows the light of the room, the sun and the brightest bulb at half, as the PlayStation game does (the default of its "Lighting model"), TR3 on the PC in full; in both, the bulbs raise the ambient light by half of their strength; before that, the bulb is cut at 2.0 |
+  | TR3 (TRX) | the last sun and the brightest bulb; every bulb in reach, the brightest too, raises the ambient light | a bulb reaches twice its range; TR3X shows the light of the room, the sun and the brightest bulb at half, as the PlayStation game does (the default of its "Lighting model"), TR3 on the PC in full; before that, the ray of the bulb is cut at 2.0; in both, the bulbs raise the ambient light by half of their strength, without that cut |
   | TR4, TRNG | all of the room that reach the object | for each vertex, as if each mesh stood at the center of the object; a point light counts twice; the cone has a hard edge at the outer angle; from slot 108 (`GAME_PIECE1`) on, spotlights count twice too and point lights also raise the ambient light |
   | TR5 | as TR4 | once for each mesh; the file has no intensity but for shadow bulbs; point lights are soft around the object, the sun has 3/4 |
   | TombEngine | the strongest eight of the room and of the rooms up to two portals away, the sun of the own room only | the intensity counts twice, one light gives 2.0 at most; tint and vertex colors multiply all of it |
@@ -218,11 +233,9 @@ once more on top, which adds the rest.
 
 ## 12. The gizmo
 
-The switch between the axes of the world and those of the object is built. **Only noted, because both change how it feels for everybody:**
+The switch between the axes of the world and those of the object is built, and so is the same size on the screen from any distance. **Only noted, because it changes how the
+gizmo feels for everybody:**
 
-- **The same size on the screen from any distance.** Today it has a fixed size in the level and shrinks with the distance, so it is hard to grab from
-  far away. Small to medium: `Size` in `BaseGizmo` and its users, the tolerance of the picking, and the settings for its size, which are
-  in units of the level.
 - **Moving along two axes at once**, with a small square between two arrows, for example to drag an object over the floor. Medium: new modes in
   `BaseGizmo`, drawing, picking and the snapping for two axes.
 

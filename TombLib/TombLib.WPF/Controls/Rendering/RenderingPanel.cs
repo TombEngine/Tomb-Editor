@@ -215,7 +215,7 @@ public partial class RenderingPanel : HwndHost
     /// Queues one frame for the next composition tick, combining repeated invalidations. Native mouse input is delivered
     /// after dispatcher work, so rendering at a dispatcher priority would draw a frame per mouse event with no frame cap.
     /// </summary>
-    public void Invalidate()
+    public virtual void Invalidate()
     {
         _retryAllowed = true;
         QueueFrame();

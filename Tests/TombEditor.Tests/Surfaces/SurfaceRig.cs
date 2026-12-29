@@ -207,5 +207,8 @@ internal sealed class SurfaceRig : IDisposable
 
         public bool CanPaste(bool roomMode, bool includeSectors)
             => roomMode ? Rooms : Objects || (includeSectors && Sectors);
+
+        public bool HoldsSectors()
+            => Sectors;
     }
 }

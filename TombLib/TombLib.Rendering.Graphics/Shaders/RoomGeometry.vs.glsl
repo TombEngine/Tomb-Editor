@@ -24,6 +24,18 @@ layout(binding = 0, std140) uniform type_ViewParams
     ivec4 HighlightArea;
     uvec4 Arrows[60];
     uint SelectionMasked;
+    uint RoomPadding0;
+    uint RoomPadding1;
+    uint RoomPadding2;
+    vec3 FogEye;
+    int FogBulbCount;
+    vec3 FogColor;
+    int FogDistanceFormula;
+    float FogStart;
+    float FogEnd;
+    int FogBulbFormula;
+    int FogFaceKind;
+    vec4 FogBulbs[64];
 } ViewParams;
 
 layout(binding = 3, std430) readonly buffer type_StructuredBuffer_uint
@@ -52,290 +64,317 @@ mat4 spvWorkaroundRowMajor(mat4 wrap) { return wrap; }
 
 void main()
 {
-    uint _129 = uint((in_var_COLOR.w * 255.0) + 0.5);
-    bool _131 = (in_var_TEXCOORD2 & 128u) == 0u;
-    bool _133 = (in_var_TEXCOORD2 & 192u) == 192u;
-    bool _134 = !_133;
-    bool _139;
-    if (_134)
+    uint _133 = uint((in_var_COLOR.w * 255.0) + 0.5);
+    bool _135 = (in_var_TEXCOORD2 & 128u) == 0u;
+    bool _137 = (in_var_TEXCOORD2 & 192u) == 192u;
+    bool _138 = !_137;
+    bool _143;
+    if (_138)
     {
-        _139 = (in_var_TEXCOORD2 & 64u) != 0u;
+        _143 = (in_var_TEXCOORD2 & 64u) != 0u;
     }
     else
     {
-        _139 = false;
+        _143 = false;
     }
-    bool _146;
+    bool _150;
     if (ViewParams.RoomLightMode >= 0)
     {
-        _146 = !_131;
+        _150 = !_135;
     }
     else
     {
-        _146 = false;
+        _150 = false;
     }
-    vec4 _166;
-    if (_146)
+    vec4 _170;
+    if (_150)
     {
-        vec3 _150 = in_var_COLOR.xyz * 2.0;
-        vec3 _164;
+        vec3 _154 = in_var_COLOR.xyz * 2.0;
+        vec3 _168;
         if (ViewParams.RoomLightMode == 1)
         {
-            _164 = floor(_150 * 32.0) * vec3(0.03125);
+            _168 = floor(_154 * 32.0) * vec3(0.03125);
         }
         else
         {
-            vec3 _163;
+            vec3 _167;
             if (ViewParams.RoomLightMode == 2)
             {
-                _163 = vec3(dot(_150, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)));
+                _167 = vec3(dot(_154, vec3(0.2125999927520751953125, 0.715200006961822509765625, 0.072200000286102294921875)));
             }
             else
             {
-                _163 = _150;
+                _167 = _154;
             }
-            _164 = _163;
+            _168 = _167;
         }
-        _166 = vec4(_164.x, _164.y, _164.z, in_var_COLOR.w);
+        _170 = vec4(_168.x, _168.y, _168.z, in_var_COLOR.w);
     }
     else
     {
-        _166 = in_var_COLOR;
+        _170 = in_var_COLOR;
     }
-    uint _173 = (((in_var_TEXCOORD2 & 63u) | (_131 ? 256u : 0u)) | (_139 ? 512u : 0u)) | (_133 ? 1024u : 0u);
-    vec4 _179;
-    if (_131)
+    uint _177 = (((in_var_TEXCOORD2 & 63u) | (_135 ? 256u : 0u)) | (_143 ? 512u : 0u)) | (_137 ? 1024u : 0u);
+    bool _182;
+    if (_137)
     {
-        vec4 _178 = _166;
-        _178.w = float(_129 & 1u);
-        _179 = _178;
+        _182 = (in_var_TEXCOORD2 & 4294967040u) == 4294967040u;
     }
     else
     {
-        _179 = _166;
+        _182 = false;
     }
-    vec4 _379;
-    vec2 _380;
-    uint _381;
-    uvec3 _382;
+    bool _186;
+    if (_182)
+    {
+        _186 = _133 > 15u;
+    }
+    else
+    {
+        _186 = false;
+    }
+    uint _190;
+    if (_186)
+    {
+        _190 = _177 | 2048u;
+    }
+    else
+    {
+        _190 = _177;
+    }
+    vec4 _196;
+    if (_135)
+    {
+        vec4 _195 = _170;
+        _195.w = float(_133 & 1u);
+        _196 = _195;
+    }
+    else
+    {
+        _196 = _170;
+    }
+    vec4 _396;
+    vec2 _397;
+    uint _398;
+    uvec3 _399;
     if (uint((gl_InstanceID + SPIRV_Cross_BaseInstance)) != 0u)
     {
-        ivec2 _188 = ivec2(int((in_var_TEXCOORD2 >> 8u) & 4095u), int(in_var_TEXCOORD2 >> 20u));
-        bool _196;
-        if (_134)
+        ivec2 _205 = ivec2(int((in_var_TEXCOORD2 >> 8u) & 4095u), int(in_var_TEXCOORD2 >> 20u));
+        bool _213;
+        if (_138)
         {
-            _196 = all(greaterThanEqual(_188, ViewParams.HighlightArea.xy));
+            _213 = all(greaterThanEqual(_205, ViewParams.HighlightArea.xy));
         }
         else
         {
-            _196 = false;
+            _213 = false;
         }
-        bool _204;
-        if (_196)
+        bool _221;
+        if (_213)
         {
-            _204 = all(lessThanEqual(_188, ViewParams.HighlightArea.zw));
+            _221 = all(lessThanEqual(_205, ViewParams.HighlightArea.zw));
         }
         else
         {
-            _204 = false;
+            _221 = false;
         }
-        uint _208;
-        if (_204)
+        uint _225;
+        if (_221)
         {
-            _208 = _173 | 64u;
+            _225 = _190 | 64u;
         }
         else
         {
-            _208 = _173;
+            _225 = _190;
         }
-        uint _250;
+        uint _267;
         do
         {
-            bool _222;
-            if (!any(lessThan(_188, ViewParams.SelectionArea.xy)))
+            bool _239;
+            if (!any(lessThan(_205, ViewParams.SelectionArea.xy)))
             {
-                _222 = any(greaterThan(_188, ViewParams.SelectionArea.zw));
+                _239 = any(greaterThan(_205, ViewParams.SelectionArea.zw));
             }
             else
             {
-                _222 = true;
+                _239 = true;
             }
-            if (_222)
+            if (_239)
             {
-                _250 = 0u;
+                _267 = 0u;
                 break;
             }
             if (ViewParams.SelectionMasked == 0u)
             {
-                _250 = 1u;
+                _267 = 1u;
                 break;
             }
-            ivec2 _230 = _188 - ViewParams.SelectionArea.xy;
-            uint _241 = uint((_230.y * ((ViewParams.SelectionArea.z - ViewParams.SelectionArea.x) + 1)) + _230.x);
-            _250 = (SelectionMask._m0[_241 >> 2u] >> (((_241 & 3u) * 8u) & 31u)) & 255u;
+            ivec2 _247 = _205 - ViewParams.SelectionArea.xy;
+            uint _258 = uint((_247.y * ((ViewParams.SelectionArea.z - ViewParams.SelectionArea.x) + 1)) + _247.x);
+            _267 = (SelectionMask._m0[_258 >> 2u] >> (((_258 & 3u) * 8u) & 31u)) & 255u;
             break;
         } while(false);
-        bool _314;
-        if (_250 != 0u)
+        bool _331;
+        if (_267 != 0u)
         {
-            bool _313;
+            bool _330;
             do
             {
-                if ((_250 & 2u) == 0u)
+                if ((_267 & 2u) == 0u)
                 {
-                    _313 = true;
+                    _330 = true;
                     break;
                 }
-                uint _299;
-                if (_131)
+                uint _316;
+                if (_135)
                 {
-                    uint _263 = _129 >> 2u;
-                    uint _264 = _263 - 28u;
-                    uint _266 = (_264 >> 2u) & 3u;
-                    uint _274;
-                    if ((_263 & 2u) != 0u)
+                    uint _280 = _133 >> 2u;
+                    uint _281 = _280 - 28u;
+                    uint _283 = (_281 >> 2u) & 3u;
+                    uint _291;
+                    if ((_280 & 2u) != 0u)
                     {
-                        _274 = _266;
+                        _291 = _283;
                     }
                     else
                     {
-                        _274 = (_266 + 2u) & 3u;
+                        _291 = (_283 + 2u) & 3u;
                     }
-                    uint _285;
-                    if (_263 >= 28u)
+                    uint _302;
+                    if (_280 >= 28u)
                     {
-                        _285 = (8u | (_264 >> 4u)) | (_274 << 1u);
+                        _302 = (8u | (_281 >> 4u)) | (_291 << 1u);
                     }
                     else
                     {
-                        _285 = (_263 >= 13u) ? 16u : 0u;
+                        _302 = (_280 >= 13u) ? 16u : 0u;
                     }
-                    _299 = _285;
+                    _316 = _302;
                 }
                 else
                 {
-                    uint _286 = _129 >> 4u;
-                    uint _298;
-                    if (_286 == 9u)
+                    uint _303 = _133 >> 4u;
+                    uint _315;
+                    if (_303 == 9u)
                     {
-                        _298 = 16u;
+                        _315 = 16u;
                     }
                     else
                     {
-                        uint _297;
-                        if (_286 != 0u)
+                        uint _314;
+                        if (_303 != 0u)
                         {
-                            _297 = 8u | (_286 - 1u);
+                            _314 = 8u | (_303 - 1u);
                         }
                         else
                         {
-                            _297 = 0u;
+                            _314 = 0u;
                         }
-                        _298 = _297;
+                        _315 = _314;
                     }
-                    _299 = _298;
+                    _316 = _315;
                 }
-                bool _312;
-                if (_299 != (8u | ((_250 >> 2u) & 7u)))
+                bool _329;
+                if (_316 != (8u | ((_267 >> 2u) & 7u)))
                 {
-                    bool _311;
-                    if (_299 == 16u)
+                    bool _328;
+                    if (_316 == 16u)
                     {
-                        _311 = (_250 & 32u) != 0u;
+                        _328 = (_267 & 32u) != 0u;
                     }
                     else
                     {
-                        _311 = false;
+                        _328 = false;
                     }
-                    _312 = _311;
+                    _329 = _328;
                 }
                 else
                 {
-                    _312 = true;
+                    _329 = true;
                 }
-                _313 = _312;
+                _330 = _329;
                 break;
             } while(false);
-            _314 = _313;
+            _331 = _330;
         }
         else
         {
-            _314 = false;
+            _331 = false;
         }
-        vec4 _375;
-        vec2 _376;
-        uint _377;
-        uvec3 _378;
-        if (_314)
+        vec4 _392;
+        vec2 _393;
+        uint _394;
+        uvec3 _395;
+        if (_331)
         {
-            bool _320;
-            if (_131)
+            bool _337;
+            if (_135)
             {
-                _320 = !_139;
+                _337 = !_143;
             }
             else
             {
-                _320 = false;
+                _337 = false;
             }
-            vec4 _371;
-            vec2 _372;
-            uint _373;
-            uvec3 _374;
-            if (_320)
+            vec4 _388;
+            vec2 _389;
+            uint _390;
+            uvec3 _391;
+            if (_337)
             {
-                uint _330;
-                if ((_250 & 64u) != 0u)
+                uint _347;
+                if ((_267 & 64u) != 0u)
                 {
-                    _330 = 0u;
+                    _347 = 0u;
                 }
                 else
                 {
-                    _330 = _129 >> 2u;
+                    _347 = _133 >> 2u;
                 }
-                vec3 _362 = floor((clamp(ViewParams.LightingAndOutline.yzw * (((_129 & 2u) != 0u) ? 0.699999988079071044921875 : 1.0), vec3(0.0), vec3(1.0)) * 255.0) + vec3(0.5)) * vec3(0.0039215688593685626983642578125);
-                vec4 _363 = vec4(_362.x, _362.y, _362.z, _179.w);
-                _363.w = float(ViewParams.Arrows[_330].w & 1u);
-                _371 = _363;
-                _372 = mix(vec2(float(ViewParams.Arrows[_330].x & 65535u), float(ViewParams.Arrows[_330].x >> 16u)), vec2(float(ViewParams.Arrows[_330].y & 65535u), float(ViewParams.Arrows[_330].y >> 16u)), abs(in_var_TEXCOORD1)) * vec2(1.525902189314365386962890625e-05);
-                _373 = (_208 & 4294967232u) | ViewParams.Arrows[_330].z;
-                _374 = uvec3(ViewParams.Arrows[_330].xy, ViewParams.Arrows[_330].w >> 1u);
+                vec3 _379 = floor((clamp(ViewParams.LightingAndOutline.yzw * (((_133 & 2u) != 0u) ? 0.699999988079071044921875 : 1.0), vec3(0.0), vec3(1.0)) * 255.0) + vec3(0.5)) * vec3(0.0039215688593685626983642578125);
+                vec4 _380 = vec4(_379.x, _379.y, _379.z, _196.w);
+                _380.w = float(ViewParams.Arrows[_347].w & 1u);
+                _388 = _380;
+                _389 = mix(vec2(float(ViewParams.Arrows[_347].x & 65535u), float(ViewParams.Arrows[_347].x >> 16u)), vec2(float(ViewParams.Arrows[_347].y & 65535u), float(ViewParams.Arrows[_347].y >> 16u)), abs(in_var_TEXCOORD1)) * vec2(1.525902189314365386962890625e-05);
+                _390 = (_225 & 4294967232u) | ViewParams.Arrows[_347].z;
+                _391 = uvec3(ViewParams.Arrows[_347].xy, ViewParams.Arrows[_347].w >> 1u);
             }
             else
             {
-                _371 = _179;
-                _372 = in_var_TEXCOORD0;
-                _373 = _208 | 128u;
-                _374 = uvec3(0u);
+                _388 = _196;
+                _389 = in_var_TEXCOORD0;
+                _390 = _225 | 128u;
+                _391 = uvec3(0u);
             }
-            _375 = _371;
-            _376 = _372;
-            _377 = _373;
-            _378 = _374;
+            _392 = _388;
+            _393 = _389;
+            _394 = _390;
+            _395 = _391;
         }
         else
         {
-            _375 = _179;
-            _376 = in_var_TEXCOORD0;
-            _377 = _208;
-            _378 = uvec3(0u);
+            _392 = _196;
+            _393 = in_var_TEXCOORD0;
+            _394 = _225;
+            _395 = uvec3(0u);
         }
-        _379 = _375;
-        _380 = _376;
-        _381 = _377;
-        _382 = _378;
+        _396 = _392;
+        _397 = _393;
+        _398 = _394;
+        _399 = _395;
     }
     else
     {
-        _379 = _179;
-        _380 = in_var_TEXCOORD0;
-        _381 = _173;
-        _382 = uvec3(0u);
+        _396 = _196;
+        _397 = in_var_TEXCOORD0;
+        _398 = _190;
+        _399 = uvec3(0u);
     }
     gl_Position = vec4(in_var_POSITION, 1.0) * spvWorkaroundRowMajor(ViewParams.ViewProjection);
-    out_var_COLOR = _379;
-    out_var_TEXCOORD0 = _380;
+    out_var_COLOR = _396;
+    out_var_TEXCOORD0 = _397;
     out_var_TEXCOORD1 = in_var_TEXCOORD1;
     out_var_TEXCOORD2 = in_var_POSITION;
-    out_var_TEXCOORD3 = _381;
-    out_var_TEXCOORD4 = _382;
+    out_var_TEXCOORD3 = _398;
+    out_var_TEXCOORD4 = _399;
 }
