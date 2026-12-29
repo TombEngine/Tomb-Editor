@@ -43,14 +43,15 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
     /// <summary>Ignores the messages of problems. The ones that cannot be ignored are left out (<see cref="CanIgnore"/>).</summary>
     /// <param name="findings">The problems.</param>
     /// <param name="inRoom">Whether to ignore each in its rooms only, or else in the whole level.</param>
-    /// <param name="note">Why, or an empty text, which leaves a room the note that it has already. It is put on one line of at most <see cref="IgnoredFindings.MaxNoteLength"/> characters.</param>
-    public void Ignore(IEnumerable<LevelFinding> findings, bool inRoom, string note)
+    /// <param name="note">Why, or an empty text for no note. It is put on one line of at most <see cref="IgnoredFindings.MaxNoteLength"/> characters.</param>
+    /// <param name="shownNote">The note that the user was shown before (<see cref="FindNoteInRooms"/>). When <paramref name="note"/> is still the same, a room that has a note keeps its own.</param>
+    public void Ignore(IEnumerable<LevelFinding> findings, bool inRoom, string note, string shownNote = "")
     {
         string line = Clean(note);
         var draft = new Draft(session.Level);
 
         foreach (LevelFinding finding in findings.Where(finding => CanIgnore(finding, inRoom)))
-            draft.Set(PlacesOf(finding, inRoom), finding.Id!, line, keepsNote: line.Length == 0);
+            draft.Set(PlacesOf(finding, inRoom), finding.Id!, line, keepsNote: note == shownNote);
 
         Apply(draft);
     }
@@ -129,7 +130,7 @@ internal sealed class IgnoredFindingEdits(LevelSession session, ILevelProblemLis
         {
             foreach (Room? room in places)
             {
-                if (!keepsNote || !ListOf(room).ContainsKey(id))
+                if (!keepsNote || ListOf(room).GetValueOrDefault(id, string.Empty).Length == 0)
                     Replace(room, ListOf(room).SetItem(id, note));
             }
         }

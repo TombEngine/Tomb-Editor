@@ -109,6 +109,27 @@ public sealed class IgnoredFindingEditsTests
     }
 
     [TestMethod]
+    public void ANoteThatTheUserLeftStaysWhole_AndOneThatTheUserEmptiedIsGone()
+    {
+        using Workspace workspace = CreateWorkspace(out Room other);
+        var edits = workspace.Get<IgnoredFindingEdits>();
+        LevelFinding both = Finding("A.One", workspace.Room) with { OtherRooms = [other] };
+        string longNote = new('x', IgnoredFindings.MaxNoteLength + 50);
+        workspace.Room.IgnoredFindings = IgnoredFindings.None.Add("A.One", longNote);
+
+        edits.Ignore([both], inRoom: true, longNote, edits.FindNoteInRooms([both]));
+
+        Assert.AreEqual(longNote, workspace.Room.IgnoredFindings["A.One"]);
+        Assert.AreEqual(IgnoredFindings.MaxNoteLength, other.IgnoredFindings["A.One"].Length);
+
+        workspace.Undo.Undo();
+        edits.Ignore([both], inRoom: true, string.Empty, edits.FindNoteInRooms([both]));
+
+        Assert.AreEqual(string.Empty, workspace.Room.IgnoredFindings["A.One"]);
+        Assert.AreEqual(string.Empty, other.IgnoredFindings["A.One"]);
+    }
+
+    [TestMethod]
     public void ANoteIsWrittenWhereTheRoomsAreStillInTheLevel()
     {
         using Workspace workspace = CreateWorkspace(out Room other);
