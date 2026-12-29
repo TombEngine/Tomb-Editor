@@ -9,7 +9,7 @@ using TombLib.Utils;
 namespace TombLib.LevelData.Lighting.Objects;
 
 /// <summary>
-/// The lights of a room on the objects of TR3, as TRX lights them: the sun and the brightest bulb, while the other bulbs in reach only raise the ambient light.
+/// The lights of a room on the objects of TR3, as TRX lights them: the last sun and the brightest bulb give a ray each, and every bulb in reach, the brightest too, raises the ambient light.
 /// </summary>
 /// <param name="shareOfRoomLight">
 /// How much of the ambient light of the room, of the sun and of the brightest bulb an object gets: 1.0 is as much as the room.

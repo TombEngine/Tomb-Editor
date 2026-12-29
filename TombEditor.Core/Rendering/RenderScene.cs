@@ -115,6 +115,8 @@ public readonly struct RenderScene
     public readonly float PointedVolumeLineWidth;
     // The time that the animated textures have been running; null shows every face as it is painted.
     public readonly TimeSpan? AnimationTime;
+    // The fog of the game over the textures; null shows none.
+    public readonly SceneFog? Fog;
 
     public RenderScene(
         Level             level,
@@ -172,6 +174,7 @@ public readonly struct RenderScene
         float crosshairScale = 0.0f,
         TimeSpan? animationTime = null,
         bool showRoomLightsOnObjects = false,
+        SceneFog? fog = null,
         float selectedVolumeIconSize = 0.0f,
         VolumeInstance? pointedVolume = null,
         float pointedVolumeLineWidth = 2.0f)
@@ -225,6 +228,7 @@ public readonly struct RenderScene
         ScaleFigure                   = scaleFigure;
         CrosshairScale                = crosshairScale;
         AnimationTime                 = animationTime;
+        Fog                           = fog;
         SelectedVolumeIconSize        = selectedVolumeIconSize;
         PointedVolume                 = pointedVolume;
         PointedVolumeLineWidth        = pointedVolumeLineWidth;

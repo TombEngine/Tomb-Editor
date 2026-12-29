@@ -125,6 +125,8 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         // The switch of the animated textures came after the old program. It shows its setting, as the two above do.
         SetChecked("AnimateTextures", _workspace.Settings.Get(ViewportSettings.AnimateTextures));
         SetChecked("ShowRoomLightsOnObjects", _workspace.Settings.Get(ViewportSettings.ShowRoomLightsOnObjects));
+        SetChecked("ShowFogBulbs", _workspace.Settings.Get(ViewportSettings.ShowFogBulbs));
+        SetChecked("ShowDistanceFog", _workspace.Settings.Get(ViewportSettings.ShowDistanceFog));
     }
 
     /// <summary>The Window menu opened: the check mark of each panel, read by the function of the test (null for a command that is no panel).</summary>
@@ -174,6 +176,10 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         bool stepHeight = tombEngine || _workspace.Settings.Get(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines);
 
         SetVisible(level.Settings.GameVersion.Native() <= TRVersion.Game.TR2, "AddSprite");
+
+        // The switches of the fog came after the old program too.
+        SetEnabled(level.Settings.GameVersion.Native() >= TRVersion.Game.TR4, "ShowFogBulbs");
+        SetEnabled(level.Settings.GameVersion != TRVersion.Game.TR5, "ShowDistanceFog");
         SetVisible(level.IsNG, "MakeQuickItemGroup");
         SetVisible(tombEngine, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
         SetVisible(tombEngine || level.IsTRX, "GenerateObjectNames");

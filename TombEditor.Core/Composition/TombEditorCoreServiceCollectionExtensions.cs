@@ -203,6 +203,20 @@ public static class TombEditorCoreServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers the reading of the fog of a level (<see cref="ILevelFogReading"/>, one per level session), which the 3D view shows.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger and the level session services of <see cref="AddTombEditorMessenger"/> and <see cref="AddLevelSessionServices"/>, and the settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorLevelFog(this IServiceCollection services)
+    {
+        services.TryAddScoped<ILevelFogReading, LevelFogReading>();
+
+        return services.AddStartedWithLevelSession<ILevelFogReading>();
+    }
+
+    /// <summary>
     /// Registers the announcer of applied settings (<see cref="ISettingsAnnouncer"/>, one for the program).
     /// </summary>
     /// <param name="services">

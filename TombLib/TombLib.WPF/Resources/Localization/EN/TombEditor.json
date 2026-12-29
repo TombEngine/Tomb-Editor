@@ -113,7 +113,9 @@
             "ToggleFlyMode": "Toggle fly mode",
             "DrawWhiteTextureLightingOnly": "Draw untextured in lighting mode",
             "ShowRealTintForObjects": "Show real tint for objects",
-            "ShowRoomLightsOnObjects": "Show room lights on objects"
+            "ShowRoomLightsOnObjects": "Show room lights on objects",
+            "ShowFogBulbs": "Show fog bulbs",
+            "ShowDistanceFog": "Show distance fog"
         },
 
         "RoomsMenu": {
@@ -1531,6 +1533,12 @@
         "CounterFailed": "The step was removed from the undo history because it cannot be played back: {0}",
         "CheckFailed": "The step was removed from the undo history because it could not be checked against the level: {0}",
         "HistoryEnded": "The undo history was cleared because a step could not be played back: {0}"
+    },
+    "Viewport": {
+        "FogNoScript": "Fog: the script of the game was not found or cannot be read. This is the default of the engine.",
+        "FogNoLevel": "Fog: the script of the game does not have this level. This is the default of the engine.",
+        "FogNotPlain": "Fog: the script of the game works out the fog of this level while the game runs. This is the default of the engine.",
+        "FogNoBulbs": "Fog: the script of the game turns Volumetric FX off for this level, so there are no fog bulbs."
     },
     "ExtensionTools": {
         "NotOnMap": "Switch from the 2D map to a mode with the 3D view first.",

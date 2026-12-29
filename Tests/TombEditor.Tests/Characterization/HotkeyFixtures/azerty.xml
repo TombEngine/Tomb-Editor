@@ -286,7 +286,9 @@
     <HotkeySet CommandName="SharpRandomFloorUp" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowCommandPalette" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowContentBrowser" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowDistanceFog" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowFlybyTimeline" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowFogBulbs" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowImportedGeometryBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowItemBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowItemProperties" Hotkeys="UseDefault" />

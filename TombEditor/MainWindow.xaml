@@ -103,6 +103,8 @@
                 <MenuItem editor:EditorMenu.Command="ShowRealTintForObjects" />
                 <MenuItem editor:EditorMenu.Command="AnimateTextures" />
                 <MenuItem editor:EditorMenu.Command="ShowRoomLightsOnObjects" />
+                <MenuItem editor:EditorMenu.Command="ShowFogBulbs" />
+                <MenuItem editor:EditorMenu.Command="ShowDistanceFog" />
             </MenuItem>
 
             <MenuItem Header="Rooms">

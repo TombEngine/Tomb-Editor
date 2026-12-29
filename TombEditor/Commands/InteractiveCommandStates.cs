@@ -247,6 +247,10 @@ public sealed class InteractiveCommandStates
 
         // The dropdown of the toolbar that draws objects is a menu: the volumes only exist in levels of the new engine.
         Add(RuleKind.MenuEnabled, () => Level.Settings.Engine.Objects.HasVolumes, s_versionMessages, "DrawVolumes");
+
+        // Not every engine has bulbs, and the fog in the distance of TR5 is not known.
+        Add(RuleKind.MenuEnabled, () => Level.Settings.Engine.Fog.HasBulbs, s_versionMessages, "ShowFogBulbs");
+        Add(RuleKind.MenuEnabled, () => Level.Settings.Engine.Fog.HasDistance, s_versionMessages, "ShowDistanceFog");
     }
 
     private void AddToolbarRules()
@@ -263,6 +267,8 @@ public sealed class InteractiveCommandStates
 
         Add(RuleKind.ToolbarEnabled, () => Level.Settings.Engine.Objects.HasVolumes, s_versionMessages, "AddBoxVolume", "AddSphereVolume");
         Add(RuleKind.ToolbarEnabled, () => Level.Settings.Engine.Objects.HasRoomSprites, s_versionMessages, "AddSprite");
+        Add(RuleKind.ToolbarEnabled, () => Level.Settings.Engine.Fog.HasBulbs, s_versionMessages, "ShowFogBulbs");
+        Add(RuleKind.ToolbarEnabled, () => Level.Settings.Engine.Fog.HasDistance, s_versionMessages, "ShowDistanceFog");
 
         // The buttons of the portal: they act on the selected portal, and the mirror only exists where the engine has one.
         foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs)
@@ -293,6 +299,9 @@ public sealed class InteractiveCommandStates
             if (spec.Flag is { } flag)
                 Add(RuleKind.Checked, CreateFlagRule(flag), settingsMessages, spec.Command);
 
+            foreach ((string command, SettingDescriptor<bool> itemFlag) in spec.Menu?.Items ?? [])
+                Add(RuleKind.Checked, CreateFlagRule(itemFlag), settingsMessages, command);
+
             if (spec.ActiveMode is { } mode)
                 Add(RuleKind.Checked, () => _modes.Mode == mode, [typeof(ModeChangedMessage)], spec.Command);
 
@@ -302,9 +311,6 @@ public sealed class InteractiveCommandStates
             if (spec.PortalEffect is { } effect)
                 Add(RuleKind.Checked, () => SelectedObject is PortalInstance portal && portal.Effect == effect, [.. s_portalMessages, .. s_versionMessages], spec.Command);
         }
-
-        foreach ((string command, SettingDescriptor<bool> flag) in ToolbarButtonRegistry.DrawObjectsItems)
-            Add(RuleKind.Checked, CreateFlagRule(flag), settingsMessages, command);
 
         Add(RuleKind.Checked, () => SelectedRoom.AlternateBaseRoom is not null, s_roomMessages, "ToggleFlipMap");
 
