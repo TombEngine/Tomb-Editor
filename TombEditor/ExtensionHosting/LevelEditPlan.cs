@@ -28,13 +28,16 @@ internal sealed class LevelEditPlan
     public RoomEditPlan Structure { get; } = new();
 
     /// <summary>Gets the objects to delete.</summary>
-    public List<PositionBasedObjectInstance> Deletions { get; } = [];
+    public List<ObjectInstance> Deletions { get; } = [];
 
     /// <summary>Gets the changes of objects.</summary>
     public List<ObjectChangePlan> Changes { get; } = [];
 
     /// <summary>Gets the objects to add.</summary>
     public List<ObjectAdditionPlan> Additions { get; } = [];
+
+    /// <summary>Gets what happens to ghost blocks, but for the ones to delete.</summary>
+    public GhostBlockEditPlan GhostBlocks { get; } = new();
 
     /// <summary>Gets what happens to triggers.</summary>
     public TriggerEditPlan Triggers { get; } = new();

@@ -6,6 +6,7 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.LevelData;
+using TombLib.LevelData.ObjectProperties;
 using TombLib.Wad;
 
 namespace TombEditor.ExtensionHosting;
@@ -102,7 +103,12 @@ public sealed class LevelReader(LevelIds ids)
         _ => null
     };
 
-    private static string? GetType(ObjectInstance instance) => instance switch
+    /// <summary>
+    /// Gets the type of a light or a trigger, or the shape of a volume.
+    /// </summary>
+    /// <param name="instance">The object.</param>
+    /// <returns>The name, or <see langword="null"/> for an object of another kind.</returns>
+    public static string? GetType(ObjectInstance instance) => instance switch
     {
         TriggerInstance trigger => trigger.TriggerType.ToString(),
         LightInstance light => light.Type.ToString(),
@@ -150,8 +156,10 @@ public sealed class LevelReader(LevelIds ids)
             LuaName = instance is IHasLuaName { LuaName: { Length: > 0 } name } ? name : null,
             ScriptId = (instance as IHasScriptID)?.ScriptId,
             Type = GetType(instance),
+            LuaProperties = settings.Engine.Objects.HasLuaProperties && instance is ItemInstance item ? ItemLuaProperties.ValuesOf(item)?.GetAll().ToDictionary() : null,
             Text = (instance as MemoInstance)?.Text,
             Sound = instance is SoundSourceInstance { SoundId: >= 0 } source ? source.SoundId : null,
+            Settings = ObjectSettingValues.Read(instance, settings),
             TargetObject = trigger?.Target is ObjectInstance target ? ids.GetId(target) : null,
             TargetRoom = GetRoom((instance as PortalInstance)?.AdjoiningRoom ?? trigger?.Target as Room),
             Trigger = trigger is null ? null : TriggerValues.Read(trigger, settings.Engine.Triggers, ids),

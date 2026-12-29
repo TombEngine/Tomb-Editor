@@ -48,7 +48,7 @@ public sealed class LevelEditsTests
         [
             ("object gone", static _ => new DeleteObject(new ObjectId(-1)), "The level does not have this object any more."),
             ("object twice", static rig => new DeleteObject(rig.IdOf(rig.Memo)), "The object is named by two changes."),
-            ("trigger", static rig => new DeleteObject(rig.IdOf(rig.Hall.Triggers.Single())), "Portals and triggers have changes of their own, and ghost blocks cannot be changed."),
+            ("trigger", static rig => new DeleteObject(rig.IdOf(rig.Hall.Triggers.Single())), "Portals and triggers have changes of their own."),
             ("room gone", static _ => new ChangeRoom(new RoomId(-1)), "The level does not have this room any more."),
             ("room twice", static rig => new ChangeRoom(rig.IdOf(rig.Hall)), "The room is named by two changes."),
             ("room without a name", static rig => new ChangeRoom(rig.IdOf(rig.Attic)) { Name = " " }, "A room needs a name."),
@@ -77,7 +77,7 @@ public sealed class LevelEditsTests
             ("new volume", static rig => new AddObject(LevelObjectKind.Volume, rig.IdOf(rig.Hall), default), "The engine of the level has no volumes."),
             ("type of a light", static rig => new AddObject(LevelObjectKind.Light, rig.IdOf(rig.Hall), default) { Type = "2" }, "There is no type '2' for this kind of object."),
             ("type of a camera", static rig => new AddObject(LevelObjectKind.Camera, rig.IdOf(rig.Hall), default) { Type = "Point" }, "There is no type 'Point' for this kind of object."),
-            ("new object without a slot", static rig => new AddObject(LevelObjectKind.Static, rig.IdOf(rig.Hall), default), "A moveable or a static mesh needs a slot."),
+            ("new object without a slot", static rig => new AddObject(LevelObjectKind.Static, rig.IdOf(rig.Hall), default), "A moveable, a static mesh and a sprite need a slot."),
             ("new object with a missing slot", static rig => new AddObject(LevelObjectKind.Static, rig.IdOf(rig.Hall), default) { Slot = new WadSlot(WadObjectKind.Static, 0) }, "No wad of the level has something in slot 0.")
         ];
 

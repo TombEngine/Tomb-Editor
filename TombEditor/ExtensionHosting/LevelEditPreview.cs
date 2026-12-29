@@ -20,12 +20,13 @@ internal sealed class LevelEditPreview(LevelSession session)
     public bool IsChange(LevelEditPlan plan)
         => plan.Structure.ChangesStructure || plan.Structure.LosesObjects || plan.Structure.PortalChanges.Count > 0
             || plan.Additions.Count > 0 || plan.Deletions.Count > 0 || plan.Changes.Exists(IsChange)
+            || plan.GhostBlocks.Additions.Count > 0 || plan.GhostBlocks.Changes.Count > 0
             || plan.Triggers.Additions.Count > 0 || plan.Triggers.Deletions.Count > 0 || plan.Triggers.Changes.Count > 0
             || plan.Rooms.Exists(static change => !change.IsEmpty)
             || (plan.ExtensionParts is { } parts && parts != session.Level.ExtensionParts)
             || plan.Sectors.Exists(static change => change.Shape is not null) || plan.Sectors.Exists(HasNewTexture);
 
-    private static bool IsChange(ObjectChangePlan change)
+    private bool IsChange(ObjectChangePlan change)
     {
         PositionBasedObjectInstance instance = change.Instance;
 
@@ -42,7 +43,7 @@ internal sealed class LevelEditPreview(LevelSession session)
         // An object can keep another value than the given one, such as an angle within one turn, so a copy of it takes the values.
         var copy = (PositionBasedObjectInstance)instance.Clone();
 
-        ObjectValues.Write(change.Values, copy);
+        ObjectValues.Write(change.Values, copy, session.Level.Settings);
 
         return change.Values.LuaName is not null || !ObjectValues.AreSame(instance, copy);
     }

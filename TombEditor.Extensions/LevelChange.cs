@@ -40,7 +40,13 @@ public abstract record ObjectChange : LevelChange
     /// <summary>Gets red, green and blue, where 1 is the usual brightness and 2 the highest.</summary>
     public Vector3? Color { get; init; }
 
-    /// <summary>Gets the slot that a moveable or a static mesh shows. It is of the kind of the object, and a wad of the level has it.</summary>
+    /// <summary>
+    /// Gets the type of a light (<c>Point</c>, <c>Shadow</c>, <c>Spot</c>, <c>Effect</c>, <c>Sun</c> or <c>FogBulb</c>), or the shape of a volume (<c>Box</c> or <c>Sphere</c>), which only a new one can get. Without it, a new light is a
+    /// <c>Point</c> and a new volume a <c>Box</c>. A light that gets another type keeps all other values.
+    /// </summary>
+    public string? Type { get; init; }
+
+    /// <summary>Gets the slot that a moveable, a static mesh or a sprite shows. It is of the kind of the object, and a wad of the level has it. That of a sprite is its sequence.</summary>
     public WadSlot? Slot { get; init; }
 
     /// <summary>Gets the OCB.</summary>
@@ -49,15 +55,27 @@ public abstract record ObjectChange : LevelChange
     /// <summary>Gets the name for Lua scripts, which no other object may have. An empty text removes it.</summary>
     public string? LuaName { get; init; }
 
+    /// <summary>
+    /// Gets Lua properties for a moveable or a static mesh, by the names that the scripts use, with the values as Lua writes them: <c>true</c>, <c>12.5</c>, <c>"text"</c> or <c>TEN.Vec3(1,2,3)</c>. A <see langword="null"/> takes the own
+    /// value away, and so does the value that the object would have without one. Properties that are not named stay. The slot of the object has to have them.
+    /// </summary>
+    public IReadOnlyDictionary<string, string?>? LuaProperties { get; init; }
+
+    /// <summary>Gets the full path of the file for an imported geometry, or an empty text for none. The level has the file already; when it has it twice, the first one counts.</summary>
+    public string? GeometryFile { get; init; }
+
     /// <summary>Gets the text of a memo.</summary>
     public string? Text { get; init; }
 
     /// <summary>Gets the number of the sound that a sound source plays. The sound catalogs of the level need not have it.</summary>
     public int? Sound { get; init; }
+
+    /// <summary>Gets what only the kind of the object has, such as <see cref="LightSettings"/> for a light. What is <see langword="null"/> in it stays too.</summary>
+    public ObjectSettings? Settings { get; init; }
 }
 
 /// <summary>
-/// Changes an object. Ghost blocks cannot be changed, and <see cref="ChangePortal"/> and <see cref="ChangeTrigger"/> are for portals and triggers.
+/// Changes an object. A ghost block has nothing but its <see cref="GhostBlockSettings"/> and stays on its sector, and <see cref="ChangePortal"/> and <see cref="ChangeTrigger"/> are for portals and triggers.
 /// </summary>
 /// <param name="Object">The object.</param>
 public sealed record ChangeObject(ObjectId Object) : ObjectChange
@@ -72,23 +90,20 @@ public sealed record ChangeObject(ObjectId Object) : ObjectChange
 /// <summary>
 /// Adds an object. In an engine whose objects have script numbers or names, it gets one as every new object does.
 /// </summary>
-/// <param name="Kind">The kind: a moveable or a static mesh, which need a <see cref="ObjectChange.Slot"/>, or a light, a camera, a sink, a sound source, a volume or a memo.</param>
+/// <remarks>
+/// A ghost block goes on the sector that the position is over, whatever its height. The sector has no ghost block yet and is no whole wall.
+/// </remarks>
+/// <param name="Kind">The kind. A moveable, a static mesh and a sprite need a <see cref="ObjectChange.Slot"/>. <see cref="AddPortal"/> and <see cref="AddTrigger"/> are for portals and triggers.</param>
 /// <param name="Room">The room.</param>
 /// <param name="Position">The place in the level, in units.</param>
 public sealed record AddObject(LevelObjectKind Kind, RoomId Room, Vector3 Position) : ObjectChange
 {
-    /// <summary>
-    /// Gets the type of a light (<c>Point</c>, <c>Shadow</c>, <c>Spot</c>, <c>Effect</c>, <c>Sun</c> or <c>FogBulb</c>) or the shape of a volume (<c>Box</c> or <c>Sphere</c>). Without it, the light is a
-    /// <c>Point</c> and the volume a <c>Box</c>.
-    /// </summary>
-    public string? Type { get; init; }
-
     /// <summary>Gets the id for the object, made with <see cref="ObjectId.CreateNew"/>, by which the other changes of the edit name it. Without it, the editor gives one.</summary>
     public ObjectId? Id { get; init; }
 }
 
 /// <summary>
-/// Deletes an object and the triggers that point at it, except those that a <see cref="ChangeTrigger"/> of the same edit gives another target. Ghost blocks cannot be deleted, and <see cref="DeletePortal"/> and <see cref="DeleteTrigger"/> are for portals and triggers.
+/// Deletes an object and the triggers that point at it, except those that a <see cref="ChangeTrigger"/> of the same edit gives another target. <see cref="DeletePortal"/> and <see cref="DeleteTrigger"/> are for portals and triggers.
 /// </summary>
 /// <param name="Object">The object.</param>
 public sealed record DeleteObject(ObjectId Object) : LevelChange;

@@ -114,6 +114,38 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void WhatTheTypeOrTheEngineDoesNotHave_IsReadAsNull()
+    {
+        using var rig = new Rig();
+        var wolf = new MoveableInstance { WadObjectId = new WadMoveableId(35), CodeBits = 5, ClearBody = true };
+
+        wolf.LuaProperties.SetValue("health", "7");
+        rig.Hall.AddObject(rig.Level, wolf);
+        rig.Hall.AddObject(rig.Level, new LightInstance(LightType.Point) { Intensity = 2, OuterRange = 7 });
+        rig.Hall.AddObject(rig.Level, new LightInstance(LightType.Spot) { InnerAngle = 11 });
+        rig.Hall.AddObject(rig.Level, new FlybyCameraInstance { Sequence = 3, Fov = 70 });
+        rig.Hall.AddObject(rig.Level, new SinkInstance { Strength = 4 });
+
+        ObjectSettings?[] old = Read();
+        Assert.AreEqual(new MoveableSettings { CodeBits = 5, IsInvisible = false, ClearsBody = true }, old[0]);
+        Assert.AreEqual((2.0f, 7.0f, null), (((LightSettings)old[1]!).Intensity, ((LightSettings)old[1]!).OuterRange, ((LightSettings)old[1]!).InnerAngle));
+        Assert.AreEqual(11.0f, ((LightSettings)old[2]!).InnerAngle);
+        Assert.AreEqual((3, 70.0f, null, null), (((FlybyCameraSettings)old[3]!).Sequence, ((FlybyCameraSettings)old[3]!).FieldOfView, ((FlybyCameraSettings)old[3]!).Focus, ((FlybyCameraSettings)old[3]!).FocusDistance));
+        Assert.AreEqual(new SinkSettings { Strength = 5 }, old[4]);
+        Assert.IsNull(rig.Extension.Read()!.Objects[0].LuaProperties);
+
+        rig.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+
+        ObjectSettings?[] now = Read();
+        Assert.AreEqual(new MoveableSettings { CodeBits = 5, IsInvisible = false, HasNoReflection = true }, now[0]);
+        Assert.IsNotNull(((FlybyCameraSettings)now[3]!).Focus);
+        Assert.AreEqual("7", rig.Extension.Read()!.Objects[0].LuaProperties!["health"]);
+
+        ObjectSettings?[] Read()
+            => [.. rig.Extension.Read()!.Objects.Select(static instance => instance.Settings)];
+    }
+
+    [TestMethod]
     public void AnExtensionReadsWhatOnlyOneKindOfObjectHas()
     {
         using var rig = new Rig();

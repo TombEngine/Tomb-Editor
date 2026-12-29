@@ -24,6 +24,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="rooms">Adds, moves, resizes, connects and deletes rooms.</param>
 /// <param name="sectors">Makes the changes of sectors.</param>
 /// <param name="triggers">Changes and adds triggers.</param>
+/// <param name="ghostBlocks">Changes and adds ghost blocks.</param>
 internal sealed class LevelEditSteps(
     LevelSession session,
     ILevelDocument document,
@@ -32,7 +33,8 @@ internal sealed class LevelEditSteps(
     LevelIds ids,
     RoomEditSteps rooms,
     SectorChangeSteps sectors,
-    TriggerEditSteps triggers)
+    TriggerEditSteps triggers,
+    GhostBlockEditSteps ghostBlocks)
 {
     /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
     /// <param name="title">The name of the step.</param>
@@ -54,10 +56,11 @@ internal sealed class LevelEditSteps(
 
             // The deleted objects go first, because the others can get their names and script ids.
             triggers.Detach(plan);
-            Delete([.. GetDeletedTriggers(plan).Where(static trigger => trigger.Room is not null), .. plan.Deletions], unlit);
+            Delete([.. GetDeletedTriggers(plan).Concat(plan.Deletions.Select(plan.Structure.GetCurrent)).Where(static instance => instance.Room is not null)], unlit);
             Change(plan.Changes, unlit);
             Rename(plan.Changes);
             Add(plan.Additions, unlit);
+            ghostBlocks.Run(plan);
             triggers.Run(plan);
             Change(plan.Rooms, unlit);
 
@@ -93,12 +96,12 @@ internal sealed class LevelEditSteps(
         HashSet<ObjectId> left = [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects).Select(ids.GetId)];
 
         plan.Copied.RemoveAll(copy => !left.Contains(copy.Copy));
-        left.UnionWith(plan.Deletions.Concat<ObjectInstance>(plan.Structure.NamedPortals).Concat(GetDeletedTriggers(plan)).Select(ids.GetId));
+        left.UnionWith(plan.Deletions.Concat(plan.Structure.NamedPortals).Concat(GetDeletedTriggers(plan)).Select(ids.GetId));
         plan.AlsoDeleted.AddRange(before.Select(ids.GetId).Distinct().Where(id => !left.Contains(id)));
     }
 
     // One that lost all its sectors is in no room any more.
-    private static IEnumerable<TriggerInstance> GetDeletedTriggers(LevelEditPlan plan)
+    private static IEnumerable<ObjectInstance> GetDeletedTriggers(LevelEditPlan plan)
         => plan.Triggers.Deletions.Select(plan.Structure.GetCurrent);
 
     private void Delete(List<ObjectInstance> objects, HashSet<Room> unlit)
@@ -122,7 +125,7 @@ internal sealed class LevelEditSteps(
         foreach (ObjectChangePlan change in changes)
         {
             Room room = change.Instance.Room;
-            EditorUndoRedoInstance[] before = [history.CreateObjectTransformed(change.Instance), new ChangeObjectPropertyUndoInstance(history, change.Instance)];
+            EditorUndoRedoInstance[] before = [history.CreateObjectTransformed(change.Instance), new ChangeObjectPropertyUndoInstance(history, change.Instance), .. GetOwnSteps(change.Instance)];
 
             try
             {
@@ -154,6 +157,14 @@ internal sealed class LevelEditSteps(
         document.AnnounceObjectChange(changed, ObjectChangeType.Change);
     }
 
+    // What the step of the properties does not hold, because the editor changes it in panels and windows of their own.
+    private ObjectStateUndoInstance[] GetOwnSteps(PositionBasedObjectInstance instance) => instance switch
+    {
+        ItemInstance item => [new ObjectStateUndoInstance(history, item, ObjectStateCaptures.LuaProperties(item))],
+        VolumeInstance volume => [new ObjectStateUndoInstance(history, volume, ObjectStateCaptures.Volume(volume))],
+        _ => []
+    };
+
     private void Write(ObjectChangePlan change)
     {
         PositionBasedObjectInstance instance = change.Instance;
@@ -167,7 +178,7 @@ internal sealed class LevelEditSteps(
         if (isMoved && change.Position is { } position)
             instance.Position = position - instance.Room.WorldPos;
 
-        ObjectValues.Write(change.Values, instance);
+        ObjectValues.Write(change.Values, instance, session.Level.Settings);
 
         // The place of a selected group is that of its root.
         if (history.Selection.Object is ObjectGroup group && group.RootObject == instance)
@@ -211,7 +222,7 @@ internal sealed class LevelEditSteps(
             PositionBasedObjectInstance instance = addition.Instance;
 
             instance.Position = addition.Position - addition.Room.WorldPos;
-            ObjectValues.Write(addition.Values, instance);
+            ObjectValues.Write(addition.Values, instance, session.Level.Settings);
 
             if (addition.Values.LuaName is { } name && instance is PositionAndScriptBasedObjectInstance named)
                 named.LuaName = name;
