@@ -138,6 +138,51 @@ public class LevelBuildTests
 		await follow;
 
 		CollectionAssert.AreEqual(new[] { "Moss Garden", "Pepper", "Harbor Vault" }, page.List.Items.Select(static row => row.Name).ToArray());
+		Assert.AreEqual(LevelBuildState.Succeeded, Row(page, "Pepper").BuildState);
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public async Task ALevelThatIsBuiltBeforeTheListHasReadItIsMarkedOnceItIsThere(bool isFirstRead)
+	{
+		var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		GatedScanner? scanner = null;
+		using var parts = new ShellParts(self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = scanner = new GatedScanner(self.LevelServices.Scanner) { Gate = isFirstRead ? gate.Task : Task.CompletedTask } })]);
+		ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+		var page = (LevelManagerPageViewModel)session.CurrentPage!;
+		Task read = page.Loaded;
+
+		// A level that joins the project while Refresh List reads.
+		if (!isFirstRead)
+		{
+			await page.Loaded;
+
+			scanner!.Gate = gate.Task;
+			read = page.List.RefreshCommand.ExecuteAsync(null);
+			_ = Directory.CreateDirectory(Path.Combine(session.Session.Project.LevelsDirectory, "Fern"));
+			File.Copy(Path.Combine(Row(page, "Moss Garden").Level.Directory, "Moss Garden.prj2"), Path.Combine(session.Session.Project.LevelsDirectory, "Fern", "Fern.prj2"));
+			_ = await session.Session.UpdateDocumentAsync(static document => document with { Levels = [new LevelEntry("Fern", "Levels/Fern", null), .. document.Levels] });
+		}
+
+		parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		await page.RebuildAllLevelsCommand.ExecuteAsync(null);
+		gate.SetResult();
+		await read;
+		await page.List.ReloadAsync();
+
+		Assert.AreEqual(isFirstRead ? 3 : 4, page.List.AllRows.Count);
+		Assert.IsTrue(page.List.AllRows.All(static row => row.IsBuilding));
+
+		page.List.SelectedRow = page.List.AllRows[0];
+
+		Assert.AreEqual((false, false, false), (page.List.DeleteCommand.CanExecute(null), page.List.RenameCommand.CanExecute(null), page.List.RebuildCommand.CanExecute(null)));
+
+		parts.Builder.Gate.SetResult();
+		_ = await page.Build.WhenIdleAsync();
+
+		Assert.IsTrue(page.List.AllRows.All(static row => row.BuildState == LevelBuildState.Succeeded));
+		Assert.IsTrue(page.List.DeleteCommand.CanExecute(null));
 	}
 
 	// Starts the scan when the gate opens.

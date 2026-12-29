@@ -364,9 +364,9 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 
 	private Task<BuildResult> BuildListed(Project project, BuildRequest request, string title, CancellationToken cancellationToken)
 	{
-		// The list can still be reading what the project has already. A level that has no row in it yet is built all the same, and only the Output pane shows it.
+		// The list can still be reading what the project has already. A level that has no row in it yet is built all the same, and the list shows the row of the build once it has read the level.
 		IReadOnlyList<LevelRowViewModel?> listed = _list.FindRows(project.ListLevels());
-		LevelRowViewModel[] rows = [.. request.Levels.Select(level => listed[project.IndexOf(level)] ?? LevelRowViewModel.Describe(level, _text))];
+		LevelRowViewModel[] rows = [.. request.Levels.Select(level => listed[project.IndexOf(level)] ?? _list.AddAhead(level))];
 
 		return Enqueue(new BuildJob(title, request, rows, IsAll: true) { Cancellation = cancellationToken });
 	}

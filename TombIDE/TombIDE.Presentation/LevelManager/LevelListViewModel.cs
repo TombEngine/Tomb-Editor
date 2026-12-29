@@ -48,6 +48,9 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	private readonly LevelErrorText _errors;
 	private readonly ObservableCollection<LevelRowViewModel> _items = [];
 	private readonly List<LevelRowViewModel> _all = [];
+
+	// The rows that a build made for levels that the list has not read yet.
+	private readonly List<LevelRowViewModel> _ahead = [];
 	private readonly SemaphoreSlim _reloading = new(1, 1);
 
 	private Func<LevelRowViewModel, Task>? _rename;
@@ -152,10 +155,10 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	/// kept theirs, because two levels can be in one folder.
 	/// </summary>
 	/// <param name="levels">All levels of the project.</param>
-	/// <returns>The row of each level, or <see langword="null"/> for a level that the list does not have yet.</returns>
+	/// <returns>The row of each level, also one that <see cref="AddAhead"/> made, or <see langword="null"/> for a level that has none.</returns>
 	public IReadOnlyList<LevelRowViewModel?> FindRows(IReadOnlyList<ProjectLevel> levels)
 	{
-		List<LevelRowViewModel> left = [.. _all];
+		List<LevelRowViewModel> left = [.. _all, .. _ahead];
 		var found = new LevelRowViewModel?[levels.Count];
 
 		foreach (Func<ProjectLevel, ProjectLevel, bool> isSame in new Func<ProjectLevel, ProjectLevel, bool>[] { IsSame, IsSameFolder })
@@ -174,6 +177,20 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	}
 
 	private static bool IsSame(ProjectLevel one, ProjectLevel other)
+	/// <summary>
+	/// Makes the row of a level that the list has not read yet. The list takes it over when it reads the level, so that a level that is being built is marked, and keeps its folder and its files.
+	/// </summary>
+	/// <param name="level">The level, which has no row (<see cref="FindRows"/>).</param>
+	/// <returns>The row.</returns>
+	internal LevelRowViewModel AddAhead(ProjectLevel level)
+	{
+		var row = LevelRowViewModel.Describe(level, _text);
+
+		_ahead.Add(row);
+
+		return row;
+	}
+
 		=> IsSameFolder(one, other) && one.Name == other.Name;
 
 	private static bool IsSameFolder(ProjectLevel one, ProjectLevel other)
@@ -604,6 +621,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 
 	private void Apply()
 	{
+		_ = _ahead.RemoveAll(row => wanted.Contains(row));
 		string filter = _searchText.Trim();
 		LevelRowViewModel[] shown = filter.Length == 0 ? [.. _all] : [.. _all.Where(row => row.Name.Contains(filter, StringComparison.CurrentCultureIgnoreCase))];
 
