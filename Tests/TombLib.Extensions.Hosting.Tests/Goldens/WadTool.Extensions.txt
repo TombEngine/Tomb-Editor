@@ -64,6 +64,7 @@ public interface WadTool.Extensions.IOpenWads
     long GetRevision(WadPlace place)
     bool IsOpen(WadPlace place)
     event Func<WadNotice, Task> Opened
+    Task<IReadOnlyList<WadAnimatedTexture>?> ReadAnimatedTexturesAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<MoveableAnimation>?> ReadAnimationsAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
     Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
@@ -209,6 +210,10 @@ public sealed record WadTool.Extensions.ReferenceSound
     TurnY = 16
     TurnZ = 32
 
+public sealed record WadTool.Extensions.SetAnimatedTextures : WadChange
+    public SetAnimatedTextures(IReadOnlyList<WadAnimatedTexture> Textures)
+    public IReadOnlyList<WadAnimatedTexture> Textures { get; init; }
+
 public sealed record WadTool.Extensions.SetAnimations : WadChange
     public SetAnimations(WadSlot Slot)
     public IReadOnlyList<MoveableAnimation> Added { get; init; }
@@ -309,6 +314,25 @@ public sealed record WadTool.Extensions.UnknownCommand : AnimationCommand
     public int Second { get; init; }
     public int Third { get; init; }
     public int Type { get; init; }
+
+public sealed record WadTool.Extensions.WadAnimatedFrame
+    public WadAnimatedFrame(ExtensionPicture Picture, Vector2 Corner1, Vector2 Corner2, Vector2 Corner3, Vector2 Corner4)
+    public Vector2 Corner1 { get; init; }
+    public Vector2 Corner2 { get; init; }
+    public Vector2 Corner3 { get; init; }
+    public Vector2 Corner4 { get; init; }
+    public ExtensionPicture Picture { get; init; }
+    public int Repeat { get; init; }
+
+public sealed record WadTool.Extensions.WadAnimatedTexture
+    public WadAnimatedTexture(IReadOnlyList<WadAnimatedFrame> Frames)
+    public float CyclesPerSecond { get; init; }
+    public float Direction { get; init; }
+    public IReadOnlyList<WadAnimatedFrame> Frames { get; init; }
+    public float FramesPerSecond { get; init; }
+    public AnimatedTextureKind Kind { get; init; }
+    public string Name { get; init; }
+    public int Rotation { get; init; }
 
 public readonly struct WadTool.Extensions.WadBox : IEquatable<WadBox>
     public WadBox()

@@ -170,6 +170,20 @@ public sealed record SetAnimations(WadSlot Slot) : WadChange
 }
 
 /// <summary>
+/// Changes the animated textures of the wad. The list replaces the present one, so give the ones that stay too, as <see cref="IOpenWads.ReadAnimatedTexturesAsync"/> reads them. Those are not checked again. An edit
+/// can do it once.
+/// </summary>
+/// <param name="Textures">All animated textures that the wad has afterwards.</param>
+/// <example>
+/// Makes all of them twice as fast:
+/// <code>
+/// if (await wads.ReadAnimatedTexturesAsync(WadPlace.Destination) is { } textures)
+///     await edits.ApplyAsync(new WadEdit("Speed up", [new SetAnimatedTextures([.. textures.Select(texture =&gt; texture with { FramesPerSecond = Math.Min(texture.FramesPerSecond * 2, 120) })])]));
+/// </code>
+/// </example>
+public sealed record SetAnimatedTextures(IReadOnlyList<WadAnimatedTexture> Textures) : WadChange;
+
+/// <summary>
 /// Changes what the extension keeps in the file of the wad, which <see cref="IOwnWadData"/> reads. An edit can do it once.
 /// </summary>
 /// <param name="Data">The data, which replaces what was there, or <see langword="null"/> to keep nothing any more.</param>

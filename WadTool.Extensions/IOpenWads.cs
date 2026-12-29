@@ -107,6 +107,15 @@ public interface IOpenWads
     /// <returns>The animations in their order, or <see langword="null"/> when no wad is open there, or it has no moveable in the slot.</returns>
     /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
     Task<IReadOnlyList<MoveableAnimation>?> ReadAnimationsAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the animated textures of a wad with their pictures. <see cref="SetAnimatedTextures"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The animated textures in their order, or <see langword="null"/> when no wad is open there.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<WadAnimatedTexture>?> ReadAnimatedTexturesAsync(WadPlace place, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

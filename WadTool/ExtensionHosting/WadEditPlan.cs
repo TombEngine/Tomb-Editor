@@ -6,6 +6,7 @@ using System.Linq;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
+using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.Wad;
 using TombLib.WPF.Services.Abstract;
@@ -41,6 +42,7 @@ internal sealed partial class WadEditPlan
     // The meshes that the bones of a moveable had before some of them got others, in the order of the bones after the edit.
     private readonly Dictionary<WadMoveableId, IReadOnlyList<WadMesh>> _oldMeshes = [];
     private readonly List<string> _warnings = [];
+    private bool _animatedTexturesAreSet;
     private bool _ownDataIsSet;
 
     /// <summary>
@@ -72,6 +74,7 @@ internal sealed partial class WadEditPlan
         ForEach<SetAnimations>(changes, Change);
         ForEach<SetLighting>(changes, Light);
         ForEach<CopyObjects>(changes, Copy);
+        ForEach<SetAnimatedTextures>(changes, Change);
         ForEach<SetOwnData>(changes, (index, change) => Set(index, change, extension));
 
         // The boxes are compared with the animations as they are after the edit.
@@ -96,6 +99,7 @@ internal sealed partial class WadEditPlan
     public bool IsChange()
         => !AreSame(_wad.Moveables, _next.Moveables) || !AreSame(_wad.Statics, _next.Statics) || !AreSame(_wad.SpriteSequences, _next.SpriteSequences)
             || _wad.ExtensionParts != _next.ExtensionParts
+            || !AnimatedTextureSet.AreSame(_wad.AnimatedTextureSets, _next.AnimatedTextureSets)
             || _lighting.Any(change => WadObjectOperations.GatherObjectMeshes(_next, [change.Key], out _).Any(mesh => mesh.LightingType != change.Value));
 
     /// <summary>Finds the slot of an object after the edit.</summary>
@@ -111,6 +115,12 @@ internal sealed partial class WadEditPlan
         Fill(_wad.Statics, _next.Statics);
         Fill(_wad.SpriteSequences, _next.SpriteSequences);
         _wad.ExtensionParts = _next.ExtensionParts;
+
+        if (_animatedTexturesAreSet)
+        {
+            _wad.AnimatedTextureSets.Clear();
+            _wad.AnimatedTextureSets.AddRange(_next.AnimatedTextureSets);
+        }
 
         foreach ((IWadObjectId id, WadMeshLightingType lighting) in _lighting)
             WadObjectOperations.ConvertLighting(_wad, [id], lighting);

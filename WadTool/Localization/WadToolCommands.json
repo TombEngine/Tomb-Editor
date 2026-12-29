@@ -87,6 +87,7 @@
   "ExtensionEditAnimationTwice": "The edit changes or deletes the animation {0} twice.",
   "ExtensionEditUnbalanced": "The mesh tree of {0} is unbalanced: {1}.",
   "ExtensionEditNoSource": "No wad is open in the place to copy from.",
+  "ExtensionEditAnimatedTexturesTwice": "The edit changes the animated textures twice.",
   "ExtensionEditOwnDataTwice": "The edit changes the data of the extension twice.",
   "ExtensionFileDeclined": "The user did not want it.",
   "ExtensionFileNoName": "The wad has no file yet. Save it under a name first.",

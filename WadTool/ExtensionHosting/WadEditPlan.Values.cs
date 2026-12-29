@@ -111,6 +111,24 @@ internal sealed partial class WadEditPlan
         Place(edited);
     }
 
+    private void Change(int index, SetAnimatedTextures change)
+    {
+        if (_animatedTexturesAreSet)
+            throw Refuse(index, "AnimatedTexturesTwice");
+
+        _animatedTexturesAreSet = true;
+
+        try
+        {
+            // The objects have their new textures by now, which the frames can show.
+            Fit(index, () => _next.AnimatedTextureSets = new AnimatedTextureWriter(_next).Create(change.Textures));
+        }
+        catch (ArgumentException exception)
+        {
+            throw new WadEditRefusedException(index, exception.Message);
+        }
+    }
+
     private void CheckNumbers(int index, SetAnimations change, int count)
     {
         var numbers = new HashSet<int>();

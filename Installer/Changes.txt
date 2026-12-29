@@ -276,7 +276,7 @@ Tomb Editor - TombEngine and TRX:
 
 WadTool:
  * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
-   They can keep data of their own in the wad file, such as whose work a model is, open and save wads, read the reference level, and read and change meshes, statics, sprites, skeletons and animations.
+   They can keep data of their own in the wad file, such as whose work a model is, open and save wads, read the reference level, and read and change meshes, statics, sprites, skeletons, animations and animated textures.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.

@@ -148,6 +148,16 @@ public sealed class OpenWads : IOpenWads, IDisposable
             ? await Task.Run(() => animations.ConvertAll(WadObjectReader.Read), cancellationToken).ConfigureAwait(false)
             : null;
 
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<WadAnimatedTexture>?> ReadAnimatedTexturesAsync(WadPlace place, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        return await _dispatcher.RunOnUiThreadAsync(() => _workspace.Get(area)?.Wad.AnimatedTextureSets.ConvertAll(static set => set.Clone()), cancellationToken).ConfigureAwait(false) is { } sets
+            ? await Task.Run(() => WadObjectReader.Read(sets), cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
     /// <summary>
     /// Stops listening.
     /// </summary>

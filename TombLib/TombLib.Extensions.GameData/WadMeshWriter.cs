@@ -95,6 +95,26 @@ public sealed class WadMeshWriter
         return ImageC.FromByteArray(pixels, picture.Width, picture.Height);
     }
 
+    /// <summary>
+    /// Gets the texture of a picture.
+    /// </summary>
+    /// <param name="picture">The picture.</param>
+    /// <returns>The one of the wad when it has the picture already, or a new one.</returns>
+    public WadTexture GetTexture(ExtensionPicture picture)
+    {
+        if (_known.TryGetValue(picture, out WadTexture? known))
+            return known;
+
+        var texture = new WadTexture(CreateImage(picture));
+
+        if (!_textures.TryAdd(texture.Hash, texture))
+            texture = _textures[texture.Hash];
+
+        _known.Add(picture, texture);
+
+        return texture;
+    }
+
     // A wad mesh has directions and colors for all of its vertices or for none.
     private static List<Vector3> GetAll(IReadOnlyList<MeshCorner> corners, Func<MeshCorner, Vector3?> get, string name)
     {
@@ -175,20 +195,5 @@ public sealed class WadMeshWriter
         area.ClampToBounds();
 
         return area;
-    }
-
-    private WadTexture GetTexture(ExtensionPicture picture)
-    {
-        if (_known.TryGetValue(picture, out WadTexture? known))
-            return known;
-
-        var texture = new WadTexture(CreateImage(picture));
-
-        if (!_textures.TryAdd(texture.Hash, texture))
-            texture = _textures[texture.Hash];
-
-        _known.Add(picture, texture);
-
-        return texture;
     }
 }

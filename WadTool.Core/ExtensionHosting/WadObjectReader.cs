@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.Extensions.GameData;
+using TombLib.LevelData;
 using TombLib.Types;
 using TombLib.Wad;
 using WadTool.Extensions;
@@ -90,6 +92,37 @@ internal static class WadObjectReader
         WadAnimCommandType.DisableInterpolation => new JumpToFrameCommand(command.Parameter1),
         _ => new UnknownCommand((int)command.Type, command.Parameter1, command.Parameter2, command.Parameter3)
     };
+
+    /// <summary>Reads the animated textures of a wad. Frames of the same picture get the same instance.</summary>
+    /// <param name="sets">The animated texture sets, which nobody changes meanwhile.</param>
+    /// <returns>The copies.</returns>
+    public static IReadOnlyList<WadAnimatedTexture> Read(IEnumerable<AnimatedTextureSet> sets)
+    {
+        var pictures = new Dictionary<WadTexture, ExtensionPicture>();
+
+        return
+        [
+            .. sets.Select(set => new WadAnimatedTexture([.. set.Frames.Where(static frame => frame.Texture is WadTexture).Select(Read)])
+            {
+                Name = set.Name ?? string.Empty,
+                Kind = AnimatedTextureKinds.GetKind(set.AnimationType),
+                FramesPerSecond = set.Fps,
+                Rotation = set.UvRotate,
+                Direction = set.TenUvRotateDirection,
+                CyclesPerSecond = set.TenUvRotateSpeed
+            })
+        ];
+
+        WadAnimatedFrame Read(AnimatedTextureFrame frame)
+        {
+            var texture = (WadTexture)frame.Texture!;
+
+            if (!pictures.TryGetValue(texture, out ExtensionPicture? picture))
+                pictures.Add(texture, picture = WadModelReader.ReadPicture(texture.Image));
+
+            return new WadAnimatedFrame(picture, frame.TexCoord0, frame.TexCoord1, frame.TexCoord2, frame.TexCoord3) { Repeat = frame.Repeat };
+        }
+    }
 
     private static MoveableFrame Read(WadKeyFrame keyFrame)
         => new(keyFrame.Offset, [.. keyFrame.Angles.Select(static angle => angle.Rotations)]) { CollisionBox = new WadBox(keyFrame.BoundingBox.Minimum, keyFrame.BoundingBox.Maximum) };
