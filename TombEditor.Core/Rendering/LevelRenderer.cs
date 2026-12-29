@@ -1022,6 +1022,7 @@ public sealed class LevelRenderer : IDisposable
     {
         _sprites?.ClearDisplayedSprites();
         DropRoomMeshes();
+        _animations = null;
         _portalLight = null;
         _atlas?.Dispose();
         _atlas = null;
