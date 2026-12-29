@@ -1,5 +1,6 @@
 #nullable enable
 
+using Nickelony.Toolkit.AtomicFiles;
 using System;
 using System.IO;
 
@@ -21,7 +22,8 @@ public sealed record DiskFileStamp(string Path, DateTime LastWriteTimeUtc, long 
     /// <exception cref="FileNotFoundException">There is no such file.</exception>
     public static DiskFileStamp Read(string path)
     {
-        var file = new FileInfo(path);
+        // The time and the size of a link are its own, not those of the file behind it.
+        var file = new FileInfo(SymbolicLinkResolver.Resolve(path));
 
         return new(path, file.LastWriteTimeUtc, file.Length);
     }
