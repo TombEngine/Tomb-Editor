@@ -108,6 +108,33 @@ public sealed record LaraJump(int RiseSpeed, int ForwardSpeed, int StartDistance
     }
 
     /// <summary>
+    /// Gets the longest gap before a sector with a monkey swing that she catches in the jump: she does when her head touches the ceiling there while she reaches (<c>CanGrabMonkeySwing</c> in
+    /// <c>Game/Lara/PlayerContext.cpp</c> of TombEngine, <c>LaraTestHangJump</c> of TR3 and TR4).
+    /// </summary>
+    /// <param name="ceiling">How high the ceiling of the sector is above the take-off, in units; negative when lower.</param>
+    /// <returns>The gap, in sectors, or <see langword="null"/> when her head does not get up to the ceiling.</returns>
+    public float? LongestGapToSwing(int ceiling)
+    {
+        float distance = StartDistance;
+        float? farthest = null;
+        int height = 0;
+
+        for (int speed = RiseSpeed; speed > -FreeFall;)
+        {
+            speed -= speed > -FastFall ? Gravity : 1;
+            height += speed;
+            distance += ForwardSpeed;
+
+            if (height + BodyHeight >= ceiling)
+                farthest = distance / Level.SectorSizeUnit;
+            else if (speed < 0)
+                break;
+        }
+
+        return farthest;
+    }
+
+    /// <summary>
     /// Tells whether the jump crosses a gap under ceilings that change along the way, started at the edge or up to a sector before it.
     /// </summary>
     /// <param name="gap">The gap, in sectors.</param>

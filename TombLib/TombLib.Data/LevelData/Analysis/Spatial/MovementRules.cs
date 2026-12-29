@@ -32,6 +32,12 @@ namespace TombLib.LevelData.Analysis.Spatial;
 /// <param name="profile">The movement limits.</param>
 public sealed class MovementRules(LevelSpace space, MovementProfile profile)
 {
+    /// <summary>
+    /// The longest fall that Lara survives with full health, in world units. The speed of a fall grows by 6 a frame up to 128 and by 1 after it; a landing takes health above a speed of 140, more with every unit, and all of
+    /// it from 154 on. That is the same in every engine (<c>LaraLandedBad</c> of TR2 to TR5, <c>game/lara/col/jump.c</c> of TRX, <c>DoLaraFallDamage</c> of TombEngine), and 4521 units is the way to the speed of 153.
+    /// </summary>
+    public const int SurvivedFall = 4521;
+
     private static readonly Vector2 s_center = new(0.5f, 0.5f);
     private static readonly Vector2[] s_samples = [new(0.5f, 0.5f), new(0.0f, 0.0f), new(1.0f, 0.0f), new(0.0f, 1.0f), new(1.0f, 1.0f)];
 

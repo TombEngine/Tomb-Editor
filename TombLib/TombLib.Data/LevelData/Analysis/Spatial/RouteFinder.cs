@@ -43,6 +43,9 @@ public sealed record RouteResult(
 /// <param name="rules">The movement rules, with the space of the level and the profile.</param>
 public sealed class RouteFinder(MovementRules rules)
 {
+    // A jump falls from its highest point.
+    private static readonly int s_survivedJump = MovementRules.SurvivedFall - LaraJump.Running.Rise;
+
     private readonly VectorInt2[] _jumpTargets = [.. TargetsWithin(rules.Jumps.Longest)];
 
     /// <summary>
@@ -120,14 +123,15 @@ public sealed class RouteFinder(MovementRules rules)
 
     /// <summary>Gets the moves that Lara can make from a place without a jump: across the sides of its sector, and up and down through water.</summary>
     /// <param name="place">The place.</param>
+    /// <param name="withHurtingFalls">Whether to give the falls too that hurt her but that she survives (<see cref="MovementRules.SurvivedFall"/>), as moves of <see cref="MoveKind.Fall"/>.</param>
     /// <returns>The moves, each with the place it gets to.</returns>
-    public IEnumerable<RouteStep> MovesFrom(RoomCell place)
+    public IEnumerable<RouteStep> MovesFrom(RoomCell place, bool withHurtingFalls = false)
     {
         foreach (Direction direction in LevelSpace.AxisDirections)
         {
             foreach (Move move in rules.MovesToward(place, direction))
             {
-                if (move.Kind.IsPassable())
+                if (move.Kind.IsPassable() || withHurtingFalls && move.Kind == MoveKind.Fall && -move.Rise <= MovementRules.SurvivedFall)
                     yield return new RouteStep(move, null);
             }
         }
@@ -139,8 +143,9 @@ public sealed class RouteFinder(MovementRules rules)
     /// <summary>Gets the running jumps from a place, in every direction, that land or grab without hurting Lara.</summary>
     /// <param name="place">The place.</param>
     /// <param name="isWanted">Tells whether a jump to a world sector is of interest; the others are not judged, which takes most of the time.</param>
+    /// <param name="withHurtingFalls">Whether to give the jumps too that end in a fall that hurts her but that she survives.</param>
     /// <returns>The jumps, each with the place it gets to.</returns>
-    public IEnumerable<RouteStep> JumpsFrom(RoomCell place, Func<VectorInt2, bool> isWanted)
+    public IEnumerable<RouteStep> JumpsFrom(RoomCell place, Func<VectorInt2, bool> isWanted, bool withHurtingFalls = false)
     {
         if (place.IsWater)
             yield break;
@@ -154,7 +159,7 @@ public sealed class RouteFinder(MovementRules rules)
 
             foreach (JumpResult jump in JumpReach.JudgeEach(rules, place, from + offset))
             {
-                if (jump is { Outcome: not JumpOutcome.CannotReach, Hurts: false, Target: { } landing } && !MovementRules.IsDeadly(landing))
+                if (jump is { Outcome: not JumpOutcome.CannotReach, Target: { } landing } && !MovementRules.IsDeadly(landing) && (!jump.Hurts || withHurtingFalls && -jump.Rise <= s_survivedJump))
                     yield return new RouteStep(new Move(place, landing, Direction.None, MoveKind.Jump, jump.Rise, 0.0f), jump);
             }
         }

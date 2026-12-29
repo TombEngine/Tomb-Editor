@@ -19,10 +19,16 @@ public sealed class JumpLimits(MovementProfile profile)
     /// <summary>The height above the take-off, in world units, for which the gaps of a profile are meant.</summary>
     public const int ReferenceRise = Level.FullClickHeight;
 
+    /// <summary>
+    /// How much higher than the take-off the ceiling of a monkey swing may be for Lara to catch it in a running jump, in world units. By the numbers of the jump her head gets up to six clicks, but with a few units to spare
+    /// only.
+    /// </summary>
+    public const int SwingRise = 5 * Level.FullClickHeight;
+
     private static readonly float s_landing = LaraJump.Running.LongestGap(ReferenceRise, grab: false)!.Value;
     private static readonly float s_grab = LaraJump.Running.LongestGap(ReferenceRise, grab: true)!.Value;
 
-    private readonly Dictionary<int, (float? Landing, float? Grab)> _flights = [];
+    private readonly Dictionary<int, (float? Landing, float? Grab, float? Swing)> _flights = [];
 
     /// <summary>Gets the longest gap to any floor that Lara jumps to without harm: to the lowest one.</summary>
     public float Longest
@@ -40,6 +46,12 @@ public sealed class JumpLimits(MovementProfile profile)
     public float? Grab(float rise)
         => rise <= profile.JumpGrabRise && FlightTo(rise).Grab is { } gap ? profile.GrabGap + gap - s_grab : null;
 
+    /// <summary>Gets the longest gap that she clears when she catches a monkey swing.</summary>
+    /// <param name="rise">How much higher the ceiling with the swing is than the take-off, in world units.</param>
+    /// <returns>The gap in sectors, or <see langword="null"/> when she does not get to a ceiling of this height.</returns>
+    public float? Swing(float rise)
+        => rise <= SwingRise && FlightTo(rise).Swing is { } gap ? profile.GrabGap + gap - s_grab : null;
+
     /// <summary>
     /// Gets the longest gap to a floor that she reaches in any way: to one that is too low to grab its edge she jumps as far as she can and falls onto it.
     /// </summary>
@@ -48,12 +60,12 @@ public sealed class JumpLimits(MovementProfile profile)
     public float? Reach(float rise)
         => Grab(rise) ?? (rise < 0.0f && FlightTo(rise).Landing is { } gap ? profile.GrabGap + gap - s_grab : Landing(rise));
 
-    private (float? Landing, float? Grab) FlightTo(float rise)
+    private (float? Landing, float? Grab, float? Swing) FlightTo(float rise)
     {
         int height = (int)MathF.Ceiling(rise);
 
-        if (!_flights.TryGetValue(height, out (float?, float?) gaps))
-            _flights[height] = gaps = (LaraJump.Running.LongestGap(height, grab: false), LaraJump.Running.LongestGap(height, grab: true));
+        if (!_flights.TryGetValue(height, out (float?, float?, float?) gaps))
+            _flights[height] = gaps = (LaraJump.Running.LongestGap(height, grab: false), LaraJump.Running.LongestGap(height, grab: true), LaraJump.Running.LongestGapToSwing(height));
 
         return gaps;
     }

@@ -106,6 +106,39 @@ public class LaraJumpTests
         Assert.IsFalse(LaraJump.Running.Crosses(2.5f, 0, grab: false, static distance => distance is > 1200.0f and < 1500.0f ? 4 * Click : 8 * Click));
     }
 
+    [TestMethod]
+    public void HerHeadGetsUpToSixClicksButTheCheckCountsOnFive()
+    {
+        Assert.IsNotNull(LaraJump.Running.LongestGapToSwing(6 * Click));
+        Assert.IsNull(LaraJump.Running.LongestGapToSwing(6 * Click + 32));
+
+        float five = LaraJump.Running.LongestGapToSwing(5 * Click)!.Value;
+        Assert.IsTrue(five > LaraJump.Running.LongestGapToSwing(6 * Click) && five < LaraJump.Running.LongestGapToSwing(3 * Click), "The lower the swing, the farther.");
+
+        var limits = new JumpLimits(MovementProfile.Default);
+        Assert.IsNotNull(limits.Swing(5 * Click));
+        Assert.IsNull(limits.Swing(5 * Click + 1));
+    }
+
+    [TestMethod]
+    public void TheLongestFallThatSheSurvivesEndsBeforeTheDeadlySpeed()
+    {
+        const int DeadlySpeed = 154;
+        int fallen = 0;
+
+        for (int speed = 0; ;)
+        {
+            speed += speed < 128 ? 6 : 1;
+
+            if (speed >= DeadlySpeed)
+                break;
+
+            fallen += speed;
+        }
+
+        Assert.AreEqual(MovementRules.SurvivedFall, fallen);
+    }
+
     private static void AssertGap(float? expected, float? actual)
     {
         Assert.AreEqual(expected is null, actual is null);
