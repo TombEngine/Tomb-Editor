@@ -84,6 +84,15 @@ namespace TombLib.LevelData
             LoadException = other.LoadException;
         }
 
+        /// <summary>
+        /// Takes over the file of another wad, its path and what was read from it, and stays the same one for everything that uses it.
+        /// </summary>
+        public void AssignFile(ReferencedWad other)
+        {
+            Path = other.Path;
+            AssignContent(other);
+        }
+
         public ReferencedWad Clone() => (ReferencedWad)MemberwiseClone(); // Don't copy the data pointer
         object ICloneable.Clone() => Clone();
 

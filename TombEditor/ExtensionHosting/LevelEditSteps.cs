@@ -5,7 +5,9 @@ using System.Linq;
 using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.Lighting;
+using TombEditor.Notifications;
 using TombEditor.Objects;
+using TombEditor.Picks;
 using TombEditor.Sessions;
 using TombLib.IO;
 using TombLib.LevelData;
@@ -21,6 +23,8 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="history">The undo history of the level.</param>
 /// <param name="lighting">Lights the rooms of changed lights again.</param>
 /// <param name="ids">Numbers the objects.</param>
+/// <param name="picks">Holds the texture that the user paints with.</param>
+/// <param name="notifications">Shows messages to the user.</param>
 /// <param name="rooms">Adds, moves, resizes, connects and deletes rooms.</param>
 /// <param name="sectors">Makes the changes of sectors.</param>
 /// <param name="triggers">Changes and adds triggers.</param>
@@ -31,6 +35,8 @@ internal sealed class LevelEditSteps(
     EditorUndoManager history,
     ILevelLighting lighting,
     LevelIds ids,
+    IPickService picks,
+    INotificationService notifications,
     RoomEditSteps rooms,
     SectorChangeSteps sectors,
     TriggerEditSteps triggers,
@@ -75,7 +81,7 @@ internal sealed class LevelEditSteps(
                 lighting.UpdateRooms(unlit);
 
             FindDeleted(before, plan);
-            Change(plan.Settings);
+            Change(plan.Settings, plan.Notices);
         }, owner, author);
 
     private void Change(ExtensionParts? parts)
@@ -89,10 +95,17 @@ internal sealed class LevelEditSteps(
     }
 
     // Last, because everything before was checked with the settings that the level has. The same settings are no change of the level.
-    private void Change(LevelSettings? settings)
+    private void Change(LevelSettings? settings, List<EditNotice> notices)
     {
-        if (settings is not null && !LevelSettingsSnapshot.Capture(session.Level, settings).IsSameAs(settings))
-            history.UpdateLevelSettingsWithUndo(settings);
+        if (settings is null || LevelSettingsSnapshot.Capture(session.Level, settings).IsSameAs(settings))
+            return;
+
+        // A texture that goes cannot be painted with.
+        if (picks.Texture.Texture is LevelTexture picked && session.Level.Settings.Textures.Contains(picked) && !settings.Textures.Exists(texture => texture.UniqueID == picked.UniqueID))
+            picks.SelectTexture(TextureArea.None);
+
+        history.UpdateLevelSettingsWithUndo(settings);
+        notices.ForEach(notice => notifications.NotifyOrClear(notice.Text, notice.Type));
     }
 
     // A copy that took the place of an object that was cut has its id.

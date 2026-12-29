@@ -67,6 +67,7 @@ Tomb Editor - new features:
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
    They can select sectors, and one half of a split floor or ceiling alone.
    They can read and change the settings of the level, such as its paths, its engine and how it is built.
+   They can add, replace, move and remove the textures, wads and sound catalogs of the level.
    They can tell the number of a room in the compiled level, and give a new room a number of their choice.
    They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them.
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
@@ -146,6 +147,7 @@ Tomb Editor - fixes:
  * Fixed levels that could not be saved when an object or event set has a very long name.
  * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.
  * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
+ * Fixed the sound catalog beside a wad not being added with the wad in a level that has a file already.
  * Fixed missing files not being found when folder names repeat in their path.
  * Fixed pasting sectors near portals leaving missing faces in the room behind the portal.
  * Fixed pasting a trigger whose target is gone pasting nothing at all.

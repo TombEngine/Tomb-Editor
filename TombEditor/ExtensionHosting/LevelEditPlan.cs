@@ -54,6 +54,9 @@ internal sealed class LevelEditPlan
     /// <summary>Gets or sets the settings that the level gets, or <see langword="null"/> when they stay. They are a copy that no other change of the edit sees.</summary>
     public LevelSettings? Settings { get; set; }
 
+    /// <summary>Gets what the user is told once the changes were made.</summary>
+    public List<EditNotice> Notices { get; } = [];
+
     /// <summary>Gets the faces that turned out to be missing for their textures, once the changes were made.</summary>
     public List<MissingFace> MissingFaces { get; } = [];
 

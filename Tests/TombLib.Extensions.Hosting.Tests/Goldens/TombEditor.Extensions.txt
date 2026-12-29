@@ -6,6 +6,12 @@ public sealed record TombEditor.Extensions.AddFlipRoom : LevelChange
     public RoomId? Id { get; init; }
     public RoomId Room { get; init; }
 
+public sealed record TombEditor.Extensions.AddLevelFile : LevelChange
+    public AddLevelFile(LevelFileKind Kind, string Path)
+    public int? Index { get; init; }
+    public LevelFileKind Kind { get; init; }
+    public string Path { get; init; }
+
 public sealed record TombEditor.Extensions.AddObject : ObjectChange
     public AddObject(LevelObjectKind Kind, RoomId Room, Vector3 Position)
     public ObjectId? Id { get; init; }
@@ -809,6 +815,12 @@ public sealed record TombEditor.Extensions.MissingFace
     public int X { get; init; }
     public int Z { get; init; }
 
+public sealed record TombEditor.Extensions.MoveLevelFile : LevelChange
+    public MoveLevelFile(LevelFileKind Kind, string FileName, int Index)
+    public string FileName { get; init; }
+    public int Index { get; init; }
+    public LevelFileKind Kind { get; init; }
+
 public sealed record TombEditor.Extensions.MoveRoom : LevelChange
     public MoveRoom(RoomId Room, Vector3 Position)
     public Vector3 Position { get; init; }
@@ -884,6 +896,17 @@ public enum TombEditor.Extensions.PortalSide : int
     East = 3
     South = 4
     West = 5
+
+public sealed record TombEditor.Extensions.RemoveLevelFile : LevelChange
+    public RemoveLevelFile(LevelFileKind Kind, string FileName)
+    public string FileName { get; init; }
+    public LevelFileKind Kind { get; init; }
+
+public sealed record TombEditor.Extensions.ReplaceLevelFile : LevelChange
+    public ReplaceLevelFile(LevelFileKind Kind, string FileName, string Path)
+    public string FileName { get; init; }
+    public LevelFileKind Kind { get; init; }
+    public string Path { get; init; }
 
 public sealed record TombEditor.Extensions.ResizeRoom : LevelChange
     public ResizeRoom(RoomId Room, SectorArea Area)

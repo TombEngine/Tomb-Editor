@@ -24,6 +24,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="structure">Checks what adds, moves, resizes, connects and deletes rooms.</param>
 /// <param name="settings">Checks the settings of rooms.</param>
 /// <param name="setup">Checks the settings of the level.</param>
+/// <param name="files">Checks the changes of the files of the level.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
 /// <param name="triggers">Checks the changes of triggers.</param>
 /// <param name="refusals">Says why a change is refused.</param>
@@ -35,6 +36,7 @@ internal sealed class LevelEditCheck(
     RoomEditCheck structure,
     RoomSettingsCheck settings,
     LevelSetupCheck setup,
+    LevelFileCheck files,
     SectorChangeCheck sectors,
     TriggerEditCheck triggers,
     LevelEditRefusals refusals)
@@ -42,9 +44,10 @@ internal sealed class LevelEditCheck(
     /// <summary>Checks an edit. The level does not change.</summary>
     /// <param name="edit">The edit.</param>
     /// <param name="extension">The extension that it comes from.</param>
+    /// <param name="loads">The files that it brings along, or <see langword="null"/> for none.</param>
     /// <returns>What to do.</returns>
     /// <exception cref="LevelEditRefusedException">One of the changes is not possible.</exception>
-    public LevelEditPlan Check(LevelEdit edit, ExtensionManifest extension)
+    public LevelEditPlan Check(LevelEdit edit, ExtensionManifest extension, LevelFileLoads? loads = null)
     {
         var targets = new EditTargets(session.Level, ids, refusals);
         var plan = new LevelEditPlan { NewNumbers = targets.NewNumbers };
@@ -67,6 +70,8 @@ internal sealed class LevelEditCheck(
 
         triggers.Check(edit, targets, plan, drafts, lost);
         structure.CheckLostTriggers(edit, targets, plan, lost);
+
+        edit.ForEach<LevelChange>((change, index) => CheckSettings(change, loads?.Get(index), targets, plan));
 
         // It can name everything that the edit adds.
         edit.ForEach<ChangeOwnData>(change => plan.ExtensionParts = targets.Take(typeof(ChangeOwnData)) ? Check(change, targets, extension) : throw refusals.Create("OwnDataTwice"));
@@ -142,19 +147,34 @@ internal sealed class LevelEditCheck(
                 plan.Sectors.Add(sectors.Check(sector, home, drafts?.Get(home) ?? home, textures));
                 break;
 
-            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData:
-                break;
-
-            case ChangeSetup changed:
-                if (!targets.Take(typeof(ChangeSetup)))
-                    throw refusals.Create("LevelSetupTwice");
-
-                setup.Apply(changed.Setup, plan.Settings ??= session.Level.Settings.Clone());
+            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData
+                or ChangeSetup or AddLevelFile or ReplaceLevelFile or MoveLevelFile or RemoveLevelFile:
                 break;
 
             default:
                 throw new ArgumentException("The edit has a change of an unknown kind: " + change + ".", nameof(change));
         }
+    }
+
+    // What changes the settings of the level is made in a copy of them, one after the other.
+    private void CheckSettings(LevelChange change, LoadedFile? file, EditTargets targets, LevelEditPlan plan)
+    {
+        switch (change)
+        {
+            case ChangeSetup changed:
+                if (!targets.Take(typeof(ChangeSetup)))
+                    throw refusals.Create("LevelSetupTwice");
+
+                setup.Apply(changed.Setup, GetNext());
+                break;
+
+            case AddLevelFile or ReplaceLevelFile or MoveLevelFile or RemoveLevelFile:
+                files.Apply(change, file, GetNext(), plan.Notices);
+                break;
+        }
+
+        LevelSettings GetNext()
+            => plan.Settings ??= session.Level.Settings.Clone();
     }
 
     private ExtensionParts Check(ChangeOwnData change, EditTargets targets, ExtensionManifest extension)
