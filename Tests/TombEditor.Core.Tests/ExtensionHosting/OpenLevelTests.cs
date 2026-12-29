@@ -222,7 +222,9 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1X)]
     [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TRNG)]
     [DataRow(TRVersion.Game.TombEngine)]
     public void TheRooms_AreInTheOrderOfTheBuild(TRVersion.Game version)
     {
@@ -243,7 +245,7 @@ public sealed class OpenLevelTests
         upper.Position = lower.Position + new VectorInt3(0, lower.GetHighestCorner(), 0);
         lower.AddObject(level, new PortalInstance(new RectangleInt2(1, 1, 1, 1), PortalDirection.Ceiling, upper));
 
-        AssertOrder(version is TRVersion.Game.TR4 ? [lower, upper, .. level.ExistingRooms.Except([lower, upper])] : level.ExistingRooms);
+        AssertOrder(version is not TRVersion.Game.TombEngine ? [lower, upper, .. level.ExistingRooms.Except([lower, upper])] : level.ExistingRooms);
 
         void AssertOrder(IEnumerable<Room> rooms)
             => CollectionAssert.AreEqual(rooms.Select(ids.GetId).ToArray(), new LevelReader(ids).Read(level, false, 0).CompiledRooms.ToArray());
