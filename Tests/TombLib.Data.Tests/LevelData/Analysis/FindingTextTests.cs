@@ -13,7 +13,7 @@ using TombLib.LevelData.SectorEnums.Extensions;
 
 namespace TombLib.Data.Tests.LevelData.Analysis;
 
-/// <summary>The texts of the level checks: how they are written with their values and in another language, and that the English language file has every one of them.</summary>
+/// <summary>The texts of the level checks: how they are written with their values and in another language, and that the English language file has every one of them, and that their keys stay.</summary>
 [TestClass]
 public sealed class FindingTextTests
 {
@@ -82,6 +82,21 @@ public sealed class FindingTextTests
 
         Assert.IsTrue(formats.Count > 100, $"Only {formats.Count} texts were found.");
         CollectionAssert.AreEqual(Lines(formats), Lines(texts), "The section LevelChecks of TombEditor.json and the FindingFormat fields have the same keys and texts.");
+    }
+
+    // A level keeps the kinds of the messages that its builder ignores, so a renamed one would come back in every level.
+    [TestMethod]
+    public void TheIdsOfTheMessagesStayTheSame()
+    {
+        string folder = Path.Combine(RepositoryLocator.FindRoot(), "Tests", "TombLib.Data.Tests", "LevelData", "Analysis", "Goldens");
+        FindingFormat[] formats = [.. Formats().DistinctBy(static format => format.Key)];
+        IEnumerable<string> kinds = formats.GroupBy(static format => format.Kind).OrderBy(static kind => kind.Key, StringComparer.Ordinal)
+            .Select(static kind => string.Join(" + ", kind.Select(static format => format.Key).Where(key => key != kind.Key).Order(StringComparer.Ordinal).Prepend(kind.Key)));
+
+        Assert.IsTrue(formats.All(format => formats.Any(other => other.Key == format.Kind && other.Kind == other.Key)), "The kind of a text is the key of one that has it for its own.");
+        Golden.Verify(folder, "FindingIds",
+            "# The first key of a line is the id of the kind, by which a message is ignored; the others are texts of the same kind. A released id never changes and is never given to another kind.\n"
+            + string.Join('\n', kinds) + '\n');
     }
 
     private static string[] Lines(Dictionary<string, string> texts)

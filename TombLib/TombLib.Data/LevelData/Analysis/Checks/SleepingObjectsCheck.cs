@@ -19,9 +19,9 @@ namespace TombLib.LevelData.Analysis.Checks;
 public sealed class SleepingObjectsCheck : ILevelCheck
 {
     private static readonly FindingFormat s_idle = new("Sleeping.Idle", "The moveable {0} sleeps until something sets it off, and nothing does, so it does nothing in the game. {1}");
-    private static readonly FindingFormat s_idleOrScript = new("Sleeping.IdleOrScript", "The moveable {0} sleeps until something sets it off, and nothing does, so it does nothing in the game, unless the script of the level sets it off. {1}");
+    private static readonly FindingFormat s_idleOrScript = new("Sleeping.IdleOrScript", "The moveable {0} sleeps until something sets it off, and nothing does, so it does nothing in the game, unless the script of the level sets it off. {1}") { Kind = "Sleeping.Idle" };
     private static readonly FindingFormat s_still = new("Sleeping.Still", "The moveable {0} sleeps until something sets it off, and nothing does, so it stands still in the game. {1}");
-    private static readonly FindingFormat s_stillOrScript = new("Sleeping.StillOrScript", "The moveable {0} sleeps until something sets it off, and nothing does, so it stands still in the game, unless the script of the level sets it off. {1}");
+    private static readonly FindingFormat s_stillOrScript = new("Sleeping.StillOrScript", "The moveable {0} sleeps until something sets it off, and nothing does, so it stands still in the game, unless the script of the level sets it off. {1}") { Kind = "Sleeping.Still" };
     private static readonly FindingFormat s_setOff = new("Sleeping.SetOff", "Add a trigger that names the object, or set all five activation code bits of the object, which set it off when the level starts.");
 
     /// <summary>The id of the check.</summary>

@@ -48,7 +48,7 @@ public sealed class StaticMeshCheck : ILevelCheck
             if (ObjectReach.ProblemOf(wadStatic, settings.Engine) is { } problem)
             {
                 yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, instances[0].Room, instances[0].SectorPosition,
-                    s_tooFar.With(instances[0].ItemType, problem), s_splitIt) { Object = instances[0] };
+                    s_tooFar.With(instances[0].ItemType, problem), s_splitIt) { Object = instances[0], OtherRooms = OtherRoomsOf(instances) };
             }
         }
 
@@ -61,17 +61,23 @@ public sealed class StaticMeshCheck : ILevelCheck
 
         foreach ((WadStatic wadStatic, List<StaticInstance> instances, float volume) in passable)
         {
-            StaticInstance? found = instances.Find(instance
-                => volume * instance.Scale * instance.Scale * instance.Scale >= WalkThroughStatics.LeastVolume && walkThrough.IsInTheWay(instance, wadStatic.Mesh));
+            // The first one in each room is enough, since looking at a large mesh takes time.
+            List<StaticInstance> inTheWay = [.. instances.GroupBy(static instance => instance.Room).Select(inRoom => inRoom.FirstOrDefault(IsInTheWay)).OfType<StaticInstance>()];
 
-            if (found is null)
+            if (inTheWay is not [StaticInstance found, ..])
                 continue;
 
             Vector3 size = wadStatic.Mesh.CalculateBoundingBox().Size * found.Scale;
             string name = string.IsNullOrEmpty(wadStatic.Mesh.Name) ? found.ItemType.ToString() : $"{found.ItemType} ({wadStatic.Mesh.Name})";
 
             yield return new LevelFinding(CheckId, LevelFindingSeverity.Information, found.Room, found.SectorPosition,
-                s_noCollision.With(name, size.X, size.Y, size.Z), s_giveBox) { Object = found };
+                s_noCollision.With(name, size.X, size.Y, size.Z), s_giveBox) { Object = found, OtherRooms = OtherRoomsOf(inTheWay) };
+
+            bool IsInTheWay(StaticInstance instance)
+                => volume * instance.Scale * instance.Scale * instance.Scale >= WalkThroughStatics.LeastVolume && walkThrough.IsInTheWay(instance, wadStatic.Mesh);
         }
     }
+
+    private static IReadOnlyList<Room> OtherRoomsOf(IEnumerable<StaticInstance> instances)
+        => [.. instances.Select(static instance => instance.Room).Distinct().Skip(1)];
 }

@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using System.Windows.Input;
+using TestSupport;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.WPF.CustomControls;
