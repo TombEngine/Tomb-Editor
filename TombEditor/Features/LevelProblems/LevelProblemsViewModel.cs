@@ -426,9 +426,10 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     private void Ignore(bool inRoom, string titleKey)
     {
         LevelFinding[] findings = GetSelectedFindings();
+        string shownNote = inRoom ? _edits.Value.FindNoteInRooms(findings) : string.Empty;
 
-        if (AskForNote(titleKey, string.Empty) is { } note)
-            _edits.Value.Ignore(findings, inRoom, note);
+        if (AskForNote(titleKey, shownNote) is { } note)
+            _edits.Value.Ignore(findings, inRoom, note, shownNote);
     }
 
     // The selected problems can be ignored for different reasons. One text in the box would hide that and replace them all.
