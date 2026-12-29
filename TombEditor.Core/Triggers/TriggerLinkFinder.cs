@@ -60,7 +60,8 @@ public sealed class TriggerLinkFinder
                 _selectedSequences.Add(camera.Sequence);
         }
 
-        if (_selected.Any(static instance => instance is PositionBasedObjectInstance))
+        // Nothing leads to a light, for example, so the rooms are not searched for it. A volume is no target of a trigger, but the nodes of an event can name it.
+        if (_selected.Any(static instance => Level.IsTriggerTarget(instance) || instance is VolumeInstance))
             AddLinksToSelected();
 
         return _links;

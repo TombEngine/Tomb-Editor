@@ -6,12 +6,14 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorStructs;
 using TombLib.LevelData.VisualScripting;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace TombEditor.Tests.Triggers;
 
 /// <summary>Which links the selected objects have, and where they start and end.</summary>
 [TestClass]
+[DoNotParallelize]
 public sealed class TriggerLinkFinderTests
 {
     private static readonly Vector3 s_place = new(4608.0f, 256.0f, 2560.0f);
@@ -157,6 +159,10 @@ public sealed class TriggerLinkFinderTests
         MoveableInstance lamp = Place(level, new MoveableInstance { LuaName = "lamp_1" }, x: 7000.0f);
         MoveableInstance last = Place(level, new MoveableInstance { LuaName = "last_1" }, x: 8000.0f);
 
+        using var functions = new KnownFunctions(
+            Function("Test"),
+            Function("Any", ArgumentType.Moveables, ArgumentType.Statics, ArgumentType.Moveables));
+
         var set = new VolumeEventSet { Name = "Set" };
         var condition = new TriggerNodeCondition { Function = "Test", Else = Node("\"lamp_1\"") };
         condition.Next = Node("5", "\"door_1\"");
@@ -179,10 +185,79 @@ public sealed class TriggerLinkFinderTests
         Assert.AreEqual(0, TriggerLinkFinder.Find(level, [trigger]).Count, "What a script does is not known.");
     }
 
+    [TestMethod]
+    [DataRow(ArgumentType.Moveables, 1)]
+    [DataRow(ArgumentType.Statics, 1)]
+    [DataRow(ArgumentType.Cameras, 1)]
+    [DataRow(ArgumentType.Sinks, 1)]
+    [DataRow(ArgumentType.FlybyCameras, 1)]
+    [DataRow(ArgumentType.Volumes, 1)]
+    [DataRow(ArgumentType.VolumeEventSets, 0)]
+    [DataRow(ArgumentType.String, 0)]
+    [DataRow(ArgumentType.LuaScript, 0)]
+    [DataRow(null, 0, DisplayName = "A function that is not in the catalog")]
+    public void OnlyAnArgumentThatNamesAnObjectHasALink(ArgumentType? type, int expected)
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        MoveableInstance door = Place(level, new MoveableInstance { LuaName = "door_1" });
+        var set = new VolumeEventSet { Name = "door_1" };
+
+        set.Events[EventType.OnVolumeEnter].Mode = EventSetMode.NodeEditor;
+        set.Events[EventType.OnVolumeEnter].Nodes = [Node("1", "\"door_1\"", "\"door_1\"")];
+        level.Settings.VolumeEventSets.Add(set);
+
+        BoxVolumeInstance volume = Place(level, new BoxVolumeInstance { EventSet = set, Size = new Vector3(1024.0f) }, x: 3000.0f);
+
+        // The third argument of the node is one more than the function has.
+        using var functions = new KnownFunctions(type is { } known ? [Function("Any", ArgumentType.Numerical, known)] : []);
+
+        Assert.AreEqual(expected, TriggerLinkFinder.Find(level, [volume]).Count);
+        Assert.AreEqual(expected, TriggerLinkFinder.Find(level, [door]).Count);
+    }
+
+    [TestMethod]
+    public void AVolumeThatAnEventNamesHasALink()
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+        BoxVolumeInstance named = Place(level, new BoxVolumeInstance { LuaName = "volume_1", Size = new Vector3(1024.0f) });
+        var set = new VolumeEventSet { Name = "Set" };
+
+        set.Events[EventType.OnVolumeEnter].Mode = EventSetMode.NodeEditor;
+        set.Events[EventType.OnVolumeEnter].Nodes = [Node("\"volume_1\"")];
+        level.Settings.VolumeEventSets.Add(set);
+
+        BoxVolumeInstance volume = Place(level, new BoxVolumeInstance { EventSet = set, Size = new Vector3(1024.0f) }, x: 3000.0f);
+        using var functions = new KnownFunctions(Function("Any", ArgumentType.Volumes));
+
+        AssertEnds(TriggerLinkFinder.Find(level, [named]), volume.WorldPosition, named);
+    }
+
+    [TestMethod]
+    public void TheRoomsAreNotSearchedForALight()
+    {
+        Level level = Level.CreateSimpleLevel();
+        LightInstance light = Place(level, new LightInstance(LightType.Point));
+
+        // The editor makes no trigger with such a target. A search of the rooms would find it.
+        TriggerInstance trigger = Trigger(level, new RectangleInt2(1, 1, 1, 1), light);
+
+        Assert.AreEqual(0, TriggerLinkFinder.Find(level, [light]).Count);
+        Assert.AreEqual(1, TriggerLinkFinder.Find(level, [light, trigger]).Count, "The trigger itself is selected.");
+    }
+
     private static void AssertEnds(IReadOnlyList<TriggerLink> links, Vector3 from, params PositionBasedObjectInstance[] targets)
     {
         Assert.IsTrue(links.All(link => link.From == from));
         CollectionAssert.AreEquivalent(targets.Select(static target => target.WorldPosition).ToArray(), links.Select(static link => link.To).ToArray());
+    }
+
+    private static NodeFunction Function(string signature, params ArgumentType[] arguments)
+    {
+        var function = new NodeFunction { Signature = signature };
+
+        function.Arguments.AddRange(arguments.Select(static type => new ArgumentLayout { Type = type }));
+
+        return function;
     }
 
     private static TriggerNodeAction Node(params string[] arguments)
@@ -204,5 +279,20 @@ public sealed class TriggerLinkFinderTests
         var trigger = new TriggerInstance(area) { Target = target };
         level.Rooms[0].AddObject(level, trigger);
         return trigger;
+    }
+
+    // The catalog of the nodes holds these functions until the end of a test.
+    private sealed class KnownFunctions : IDisposable
+    {
+        private readonly NodeFunction[] _functions;
+
+        public KnownFunctions(params NodeFunction[] functions)
+        {
+            _functions = functions;
+            ScriptingUtils.NodeFunctions.AddRange(functions);
+        }
+
+        public void Dispose()
+            => ScriptingUtils.NodeFunctions.RemoveAll(_functions.Contains);
     }
 }
