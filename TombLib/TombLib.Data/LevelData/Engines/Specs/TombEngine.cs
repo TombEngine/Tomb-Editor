@@ -36,6 +36,7 @@ internal static class TombEngine
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 254,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 254,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = true,

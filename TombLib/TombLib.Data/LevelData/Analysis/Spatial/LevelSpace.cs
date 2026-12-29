@@ -45,6 +45,10 @@ public sealed class LevelSpace
     /// <summary>Gets the level.</summary>
     public Level Level { get; }
 
+    /// <summary>Gets the flip groups whose flip map is on.</summary>
+    public IReadOnlySet<int> FlipMapsOn
+        => _flipMapsOn;
+
     /// <summary>Gets the rooms of the space: every room of the level that is not a flip room, and the flip room instead where the flip map is on.</summary>
     public IReadOnlyList<Room> Rooms { get; }
 

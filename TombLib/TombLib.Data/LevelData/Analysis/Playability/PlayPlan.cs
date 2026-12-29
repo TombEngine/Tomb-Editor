@@ -42,7 +42,7 @@ internal sealed partial class PlayPlan
         _rules = new MovementRules(space, profile);
         _finder = new RouteFinder(_rules);
         _maxPlaces = maxPlaces;
-        _links = links.ToLookup(link => space.Settle(link.From), link => space.Settle(link.To));
+        _links = links.ToLookup(link => space.Settle(Here(link.From)), link => space.Settle(Here(link.To)));
         Places = [.. AllPlaces()];
         _unreachedAt = Places.GroupBy(static place => place.WorldSector).ToDictionary(static places => places.Key, static places => places.Count());
         _farthestStep = (int)MathF.Ceiling(_rules.Jumps.Longest) + 1;
@@ -51,8 +51,18 @@ internal sealed partial class PlayPlan
             FindSwings();
     }
 
+    /// <summary>Gets or sets the steps that the plans of a level share, or <see langword="null"/> when there is only this one.</summary>
+    public StepMemory? Memory { get; set; }
+
+    /// <summary>Gets how far a step of Lara goes at most, in sectors.</summary>
+    public int FarthestStep => _farthestStep;
+
     /// <summary>Gets the open space of the plan.</summary>
     public LevelSpace Space { get; }
+
+    /// <summary>Gets the flip groups that are on in it.</summary>
+    public IReadOnlySet<int> Flips
+        => Space.FlipMapsOn;
 
     /// <summary>Gets every place where Lara can stand or swim, by room and then by sector, those on bridges and trapdoors last.</summary>
     public IReadOnlyList<RoomCell> Places { get; }
@@ -117,7 +127,7 @@ internal sealed partial class PlayPlan
         {
             while (_queue.TryDequeue(out RoomCell place))
             {
-                if (!Take(place, _finder.MovesFrom(place), step))
+                if (!Take(place, Memory?.MovesFrom(_finder, place) ?? _finder.MovesFrom(place), step))
                     return;
 
                 foreach (RoomCell next in _links[place])
@@ -141,7 +151,7 @@ internal sealed partial class PlayPlan
             }
             else if (_takeOffs.TryDequeue(out RoomCell takeOff))
             {
-                if (Take(takeOff, _finder.JumpsFrom(takeOff, sector => _unreachedAt.GetValueOrDefault(sector) > 0), step))
+                if (Take(takeOff, Memory?.JumpsFrom(_finder, takeOff, IsWanted) ?? _finder.JumpsFrom(takeOff, IsWanted), step))
                     JumpToWays(takeOff, step);
             }
             else
@@ -210,6 +220,44 @@ internal sealed partial class PlayPlan
 
         return below.Length == 0 ? supports[0] : below.MaxBy(static place => place.FloorAt(0.5f, 0.5f));
     }
+
+    /// <summary>Lets Lara go on in this plan from where she stood in another one, when a flip map turned the rooms around her.</summary>
+    /// <param name="from">The place in the other plan.</param>
+    /// <param name="step">The step.</param>
+    /// <returns>Whether that led to a new place.</returns>
+    public bool Arrive(RoomCell from, int step)
+    {
+        Room room = Space.VersionOf(from.Room);
+
+        if (IsExhausted || Space.CellOf(room, from.X, from.Z) is not { } cell)
+            return false;
+
+        RoomCell place = SupportBelow(cell, from.FloorAt(0.5f, 0.5f) + ItemTolerance) ?? Space.Settle(cell);
+
+        if (_reached.ContainsKey(place))
+            return false;
+
+        Reach(place, step);
+        return true;
+    }
+
+    /// <summary>Gets the places in the column of a sector where Lara stood, or its floor when she only hung or walked over it.</summary>
+    /// <param name="column">The place on the floor of the sector.</param>
+    /// <returns>The places.</returns>
+    public IReadOnlyList<RoomCell> StoodOver(RoomCell column)
+    {
+        RoomCell[] stood = [.. Space.SupportsOf(column).Where(_reached.ContainsKey)];
+
+        return stood.Length > 0 ? stood : [column];
+    }
+
+    // Whether there is a place at a world sector that Lara has not reached.
+    private bool IsWanted(VectorInt2 sector)
+        => _unreachedAt.GetValueOrDefault(sector) > 0;
+
+    // A sector that a caller names in the base room, in the version of the room that the plan has.
+    private RoomCell Here(RoomCell cell)
+        => cell with { Room = Space.VersionOf(cell.Room) };
 
     private RoomCell ColumnOf(RoomCell place)
         => place.Deck is null ? place : Space.Settle(place with { Deck = null });

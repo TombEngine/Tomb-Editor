@@ -125,6 +125,7 @@ smallest step of a height, in units                                       | 256 
 is a floor at half a click reported                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 does Lara slide in quicksand                                              | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | no
 does the engine let Lara crawl                                            | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does a flip map turn all rooms                                            | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
 are there ropes and poles to jump off                                     | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 can Lara crawl                                                            | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
 lowest passage that Lara gets through, in units                           | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400

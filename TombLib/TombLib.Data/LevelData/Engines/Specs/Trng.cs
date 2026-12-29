@@ -34,6 +34,7 @@ internal static class Trng
             HasCold = true,
             HasDamage = true,
             MaxFlipGroup = static _ => 14,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 14
         },
 

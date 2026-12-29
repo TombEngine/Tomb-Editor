@@ -30,8 +30,9 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// never reached, opened or used, shuts no doorway, and no trigger that waits for it fires.
 /// </para>
 /// <para>
-/// The check reads the level with every flip map off, as the spatial queries do, or with those on that the caller names (<see cref="PlayabilityAssumptions"/>): the other version of a
-/// room, and its triggers and objects, are not followed. Bridges, trapdoors, drawbridges and floors that break are floors over their
+/// The check starts with every flip map off, or with those on that the caller names (<see cref="PlayabilityAssumptions"/>). Where Lara sets off a trigger that turns a flip map (<see cref="FlipGroups"/>), she goes on from
+/// there in the level with the other version of its rooms, a plan of its own (<see cref="PlayPlan"/>), and back again where a trigger turns it back. Doors that are open and items that she holds stay so in all of them, so
+/// the check tells whether there is an order in which the level works, not whether the wrong order shuts her in. The objects of a base room are there in both versions. Bridges, trapdoors, drawbridges and floors that break are floors over their
 /// sectors (<see cref="LevelSpace.Lay"/>): a trapdoor and a drawbridge open as a door does, by their code bits, and what a trigger does with them is not told in the report. Lara fires the triggers of a sector
 /// from a bridge over it too. She swings along monkey swings, jumps to ropes and poles and off them again, and walks over tight ropes (<see cref="PlayPlan"/>). Pushable blocks and other moveables that change where Lara can go are not followed, nor are volumes, event sets and scripts that open doors; but a door that no
 /// trigger opens and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A key is
@@ -48,7 +49,9 @@ public sealed class PlayabilityAnalysis
     private readonly MovementProfile _profile;
     private readonly int _maxPlaces;
     private readonly PlayabilityAssumptions _assumptions;
-    private readonly PlayPlan _plan;
+    private readonly List<PlayPlan> _plans = [];
+    private readonly FlipGroups _flips;
+    private StepMemory? _memory;
 
     private readonly Dictionary<uint, (PlayRole Role, string SlotName, DeckKind? Deck)> _roles = [];
     private readonly List<Spot> _spots = [];
@@ -57,6 +60,8 @@ public sealed class PlayabilityAnalysis
     private readonly Dictionary<MoveableInstance, PlayDoor> _doors = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<MoveableInstance, ItemState> _items = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<QuestItem, int> _held = [];
+    private readonly HashSet<MoveableInstance> _moveables = new(ReferenceEqualityComparer.Instance);
+    private IReadOnlyDictionary<RoomCell, int> _reached = new Dictionary<RoomCell, int>();
 
     private PlayabilityAnalysis(Level level, PlayabilityAssumptions assumptions, int maxPlaces)
     {
@@ -65,8 +70,17 @@ public sealed class PlayabilityAnalysis
         _profile = MovementProfile.Of(level.Settings);
         _maxPlaces = maxPlaces;
         _assumptions = assumptions;
-        _plan = MakePlan(assumptions.FlipMapsOn);
+        _flips = new FlipGroups(level);
     }
+
+    // The most sets of flip maps that the check looks at: four of them that Lara turns one by one, in every combination.
+    private const int MaxPlans = 16;
+
+    // The plan that Lara starts in.
+    private PlayPlan Start => _plans[0];
+
+    private bool IsExhausted
+        => _plans.Any(static plan => plan.IsExhausted);
 
     /// <summary>Plays a level through from Lara's start.</summary>
     /// <param name="level">The level, which the check reads and does not change. Its reachability limits decide the moves.</param>
@@ -90,22 +104,27 @@ public sealed class PlayabilityAnalysis
     private PlayabilityReport Play()
     {
         ReadTriggers();
+        AddPlan(_assumptions.FlipMapsOn);
         OpenScriptedDoors();
 
         MoveableInstance? lara = LaraStart.Of(_level);
-        RoomCell? start = lara is null ? null : _plan.PlaceOf(lara);
+        RoomCell? start = lara is null ? null : Start.PlaceOf(lara);
         int step = 0;
 
         if (start is { } from)
         {
-            _plan.Reach(from, 0);
+            Start.Reach(from, 0);
 
             while (true)
             {
-                _plan.Flood(step);
+                foreach (PlayPlan plan in _plans)
+                    plan.Flood(step);
 
                 // What Lara reached before the limit still fires, so the report judges it; what she did not reach is not judged.
-                if (!Settle(step) || _plan.IsExhausted || !_plan.HasMore)
+                bool goesOn = Settle(step);
+                goesOn |= Flip(step);
+
+                if (!goesOn || IsExhausted || !_plans.Any(static plan => plan.HasMore))
                     break;
 
                 step++;
@@ -116,22 +135,74 @@ public sealed class PlayabilityAnalysis
     }
 
     // The level with a set of flip maps on: its bridges and trapdoors lie in the space, and its doors stand in their doorways.
-    private PlayPlan MakePlan(IReadOnlySet<int> flipMapsOn)
+    private PlayPlan AddPlan(IReadOnlySet<int> flipMapsOn)
     {
         var space = new LevelSpace(_level, flipMapsOn);
-        MoveableInstance[] moveables = [.. space.Rooms.SelectMany(static room => room.Objects.OfType<MoveableInstance>())];
+
+        // The objects of a base room stay when it turns.
+        MoveableInstance[] moveables = [.. space.Rooms.SelectMany(static room => new[] { LevelSpace.BaseOf(room), room }.Distinct()).SelectMany(static room => room.Objects.OfType<MoveableInstance>())];
 
         foreach (MoveableInstance moveable in moveables)
             LayDecks(space, moveable);
 
         var plan = new PlayPlan(space, _profile, _assumptions.Links, _maxPlaces);
+        _plans.Add(plan);
+
+        if (_flips.Changing.Count > 0)
+            plan.Memory = _memory ??= new StepMemory(space, _flips.Changing, plan.FarthestStep);
+
+        _moveables.UnionWith(moveables);
 
         plan.AddWays([.. moveables.Where(moveable => !IsMissing(moveable)).Select(moveable => (moveable, RoleOf(moveable).SlotName))]);
 
         foreach (MoveableInstance moveable in moveables)
             ReadObject(plan, moveable);
 
+        foreach (Spot spot in _spots)
+        {
+            if (space.VersionOf(spot.Sector.Room) == spot.Sector.Room && plan.TriggerPlaceOf(spot.Sector) is { } place)
+                spot.Places.Add((plan, place));
+        }
+
         return plan;
+    }
+
+    // Turns the flip maps whose triggers Lara set off by a step: she goes on in the next one from the sector of the trigger, in the plan with the other versions of the rooms. Answers whether that led anywhere new.
+    private bool Flip(int step)
+    {
+        bool led = false;
+        int bitsBefore;
+
+        do
+        {
+            bitsBefore = _flips.BitsSet;
+
+            foreach (Spot spot in _spots.Where(static spot => spot.Type != TriggerType.Dummy && spot.Actions.Any(static action => action.NamesFlipMap())))
+            {
+                if (!DeviceWorks(spot))
+                    continue;
+
+                foreach ((PlayPlan plan, RoomCell place) in spot.Places.Where(at => SetsOff(at.Plan, spot.Type, at.Place, step)).ToArray())
+                {
+                    foreach (TriggerInstance action in spot.Actions)
+                    {
+                        if (_flips.After(action, spot.Setup, plan.Flips) is { } flips && PlanWith(flips) is { } target)
+                            led |= plan.StoodOver(place).Aggregate(false, (any, from) => target.Arrive(from, step + 1) || any);
+                    }
+                }
+            }
+        }
+        while (_flips.BitsSet != bitsBefore);
+
+        return led;
+    }
+
+    private PlayPlan? PlanWith(IReadOnlySet<int> flipMapsOn)
+    {
+        if (_plans.Find(plan => plan.Flips.SetEquals(flipMapsOn)) is { } known)
+            return known;
+
+        return _plans.Count < MaxPlans ? AddPlan(flipMapsOn) : null;
     }
 
     // Picks up the items and fires the triggers that Lara reaches by a step, over and over, since a trigger can show an item and an item can let a key trigger fire. Answers whether a
@@ -147,7 +218,7 @@ public sealed class PlayabilityAnalysis
 
             foreach (ItemState item in _items.Values)
             {
-                if (item.ReachedAt is null && !item.Missing && item.Visible && item.Place is { } place && _plan.IsReached(place, step))
+                if (item.ReachedAt is null && !item.Missing && item.Visible && item.Places.Any(at => at.Plan.IsReached(at.Place, step)))
                 {
                     item.ReachedAt = step;
                     changed = true;
@@ -174,10 +245,13 @@ public sealed class PlayabilityAnalysis
 
     private bool CanFire(Spot spot, int step)
     {
-        if (spot.Place is not { } place || !SetsOff(spot, place, step))
-            return false;
+        return SetsOff(spot, step) && (OpensThings(spot) || ActsOnThings(spot)) && DeviceWorks(spot);
+    }
 
-        if (!(OpensThings(spot) || ActsOnThings(spot)) || (spot.Device is { } device && IsMissing(device)))
+    // Whether the object that a trigger waits for lets it fire: the game has it, and Lara holds what a hole takes.
+    private bool DeviceWorks(Spot spot)
+    {
+        if (spot.Device is { } device && IsMissing(device))
             return false;
 
         if (spot.Type == TriggerType.Key && spot.Device is { } hole && QuestItem.Of(_game, hole.WadObjectId.TypeId) is { Role: QuestRole.Hole } quest)
@@ -188,12 +262,15 @@ public sealed class PlayabilityAnalysis
 
     // Whether Lara was where the trigger of a sector needs her. A pad wants her on the floor, and the triggers of a swing and a tight rope want her there (M_TestSectorTrigger of TRX); any other one takes her
     // hanging over the sector too.
-    private bool SetsOff(Spot spot, RoomCell place, int step = int.MaxValue) => spot.Type switch
+    private static bool SetsOff(PlayPlan plan, TriggerType type, RoomCell place, int step) => type switch
     {
-        TriggerType.Monkey or TriggerType.TightRope => _plan.IsPassed(place, step),
-        TriggerType.Pad or TriggerType.Antipad => _plan.IsOver(place, step),
-        _ => _plan.IsOver(place, step) || _plan.IsPassed(place, step)
+        TriggerType.Monkey or TriggerType.TightRope => plan.IsPassed(place, step),
+        TriggerType.Pad or TriggerType.Antipad => plan.IsOver(place, step),
+        _ => plan.IsOver(place, step) || plan.IsPassed(place, step)
     };
+
+    private static bool SetsOff(Spot spot, int step = int.MaxValue)
+        => spot.Places.Any(at => SetsOff(at.Plan, spot.Type, at.Place, step));
 
     private static bool OpensThings(Spot spot)
         => spot.Type is not (TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy);
@@ -266,7 +343,9 @@ public sealed class PlayabilityAnalysis
             return false;
 
         door.Open(step + 1);
-        _plan.Revisit(door);
+
+        foreach (PlayPlan plan in _plans)
+            plan.Revisit(door);
 
         return true;
     }
@@ -309,7 +388,12 @@ public sealed class PlayabilityAnalysis
         switch (role)
         {
             case PlayRole.Pickup or PlayRole.KeyItem or PlayRole.PuzzleItem:
-                _items[moveable] = new ItemState(moveable, role, QuestItem.Of(_game, moveable.WadObjectId.TypeId), plan.PlaceOf(moveable), !moveable.Invisible, IsMissing(moveable));
+                if (!_items.TryGetValue(moveable, out ItemState? item))
+                    _items[moveable] = item = new ItemState(moveable, role, QuestItem.Of(_game, moveable.WadObjectId.TypeId), !moveable.Invisible, IsMissing(moveable));
+
+                if (plan.PlaceOf(moveable) is { } place)
+                    item.Places.Add((plan, place));
+
                 break;
 
             case PlayRole.Door or PlayRole.InteractiveDoor:
@@ -320,14 +404,17 @@ public sealed class PlayabilityAnalysis
 
     private void AddDoor(PlayPlan plan, MoveableInstance moveable, PlayRole role)
     {
-        var door = new PlayDoor(moveable, role, IsMissing(moveable));
-        _doors[moveable] = door;
+        if (!_doors.TryGetValue(moveable, out PlayDoor? door))
+            _doors[moveable] = door = new PlayDoor(moveable, role, IsMissing(moveable));
 
         // The game does not have the door, so nothing stands in the doorway.
         if (door.Missing)
             return;
 
         // A door that starts open, that Lara opens herself, or that the caller says is open, never stands in her way.
+        if (door.OpenedAt is not null)
+            return;
+
         if (door.StartsOpen || role == PlayRole.InteractiveDoor || _assumptions.OpenDoors.Contains(moveable))
             door.Open(0);
         else
@@ -336,7 +423,7 @@ public sealed class PlayabilityAnalysis
 
     private void ReadTriggers()
     {
-        foreach (Room room in _plan.Space.Rooms)
+        foreach (Room room in _level.ExistingRooms)
         {
             for (int x = 0; x < room.NumXSectors; x++)
             {
@@ -378,7 +465,7 @@ public sealed class PlayabilityAnalysis
         // A switch, key or pickup trigger spends its target on the object it waits for; alone it has nothing to fire, and the compilers leave it out.
         MoveableInstance? device = chain.WaitsForObject ? setup.Target as MoveableInstance : null;
         IReadOnlyList<TriggerInstance> actions = [.. chain.Actions];
-        var spot = new Spot(new VectorInt2(x, z), _plan.TriggerPlaceOf(new RoomSector(room, x, z)), setup, device, actions);
+        var spot = new Spot(new RoomSector(room, x, z), setup, device, actions);
         _spots.Add(spot);
 
         foreach (TriggerInstance trigger in chain.Triggers)
@@ -414,14 +501,15 @@ public sealed class PlayabilityAnalysis
     private PlayabilityReport Report(MoveableInstance? lara, RoomCell? start, int step)
     {
         List<ItemReach> items = [.. _items.Values.Select(static item => item.ToReach())];
+        _reached = _plans.Count == 1 ? Start.Reached : _plans.SelectMany(static plan => plan.Reached).GroupBy(static at => at.Key).ToDictionary(static at => at.Key, static at => at.Min(static step => step.Value));
         List<LockReach> locks = [.. LocksOf(items)];
 
         return new PlayabilityReport(
             lara,
             start,
             _profile,
-            _plan.Places,
-            _plan.Reached,
+            _plans.Count == 1 ? Start.Places : [.. _plans.SelectMany(static plan => plan.Places).Distinct()],
+            _reached,
             [.. RoomsOf(start)],
             items,
             [.. _doors.Values.Where(static door => door.Role != PlayRole.None).Select(DoorOf)],
@@ -430,16 +518,19 @@ public sealed class PlayabilityAnalysis
             [.. TriggersAiming(TriggerTargetType.FinishLevel)],
             [.. Shortages(locks, items)],
             start is null ? 0 : step,
-            _plan.IsExhausted);
+            IsExhausted);
     }
 
     private IEnumerable<RoomReach> RoomsOf(RoomCell? start)
     {
         HashSet<Room> joined = start is { } from ? RoomConnections.JoinedTo(from.Room, passableOnly: true) : [];
 
-        foreach (IGrouping<Room, RoomCell> room in _plan.Places.GroupBy(static place => place.Room))
+        ILookup<Room, int> reached = _reached.ToLookup(static at => at.Key.Room, static at => at.Value);
+
+        foreach (IGrouping<Room, RoomCell> room in Start.Places.GroupBy(static place => place.Room))
         {
-            int[] steps = [.. room.Where(_plan.Reached.ContainsKey).Select(place => _plan.Reached[place])];
+            // She was in the room when she was in one of its versions.
+            int[] steps = [.. new[] { room.Key, room.Key.AlternateOpposite }.OfType<Room>().Select(version => reached[version].ToArray()).FirstOrDefault(static steps => steps.Length > 0) ?? []];
 
             yield return new RoomReach(room.Key, room.Count(), steps.Length, steps.Length > 0 ? steps.Min() : null, joined.Contains(room.Key));
         }
@@ -458,7 +549,7 @@ public sealed class PlayabilityAnalysis
         if (openers.Count == 0)
             return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.NoTrigger, null, Mentions: [.. TriggersNaming(door.Door, static (_, _) => true)]);
 
-        if (_plan.IsExhausted)
+        if (IsExhausted)
             return new DoorReach(door.Door, door.Role, false, openers, null, PlayProblem.NotJudged, null);
 
         if (openers.Any(static opener => opener.FiredAt is not null))
@@ -517,21 +608,18 @@ public sealed class PlayabilityAnalysis
             spots[0].Type,
             spots[0].Device,
             spots.Count,
-            spots.Count(spot => spot.Place is { } place && SetsOff(spot, place)),
+            spots.Count(static spot => SetsOff(spot)),
             fired.Length > 0 ? fired.Min() : null);
     }
 
     private IEnumerable<LockReach> LocksOf(List<ItemReach> items)
     {
-        foreach (Room room in _plan.Space.Rooms)
+        foreach (MoveableInstance hole in _moveables)
         {
-            foreach (MoveableInstance hole in room.Objects.OfType<MoveableInstance>())
-            {
-                PlayRole role = RoleOf(hole).Role;
+            PlayRole role = RoleOf(hole).Role;
 
-                if (role is PlayRole.KeyHole or PlayRole.PuzzleHole)
-                    yield return LockOf(hole, role, items);
-            }
+            if (role is PlayRole.KeyHole or PlayRole.PuzzleHole)
+                yield return LockOf(hole, role, items);
         }
     }
 
@@ -560,7 +648,7 @@ public sealed class PlayabilityAnalysis
             problem = PlayProblem.None;
         else if (takes is not null && CountOf(takes, taken.Select(static item => item.Quest)) == 0)
             problem = PlayProblem.ItemMissing;
-        else if (_plan.IsExhausted)
+        else if (IsExhausted)
             problem = PlayProblem.NotJudged;
         else if (openers.All(static opener => opener.ReachedSectors == 0))
             problem = PlayProblem.TriggerNotReached;
@@ -585,7 +673,7 @@ public sealed class PlayabilityAnalysis
             Spot? first = acting.Where(static spot => spot.FiredAt is not null).MinBy(static spot => spot.FiredAt);
             int? number = targetType == TriggerTargetType.Secret && trigger.Target is TriggerParameterUshort secret ? secret.Key : null;
 
-            yield return new TriggerReach(trigger, number, first?.FiredAt, (first ?? acting[0]).Sector);
+            yield return new TriggerReach(trigger, number, first?.FiredAt, (first ?? acting[0]).Position);
         }
     }
 
@@ -615,11 +703,14 @@ public sealed class PlayabilityAnalysis
     }
 
     // A sector with triggers: the trigger that sets it up, the object it waits for, and the triggers that it fires.
-    private sealed class Spot(VectorInt2 sector, RoomCell? place, TriggerInstance setup, MoveableInstance? device, IReadOnlyList<TriggerInstance> actions)
+    private sealed class Spot(RoomSector sector, TriggerInstance setup, MoveableInstance? device, IReadOnlyList<TriggerInstance> actions)
     {
-        public VectorInt2 Sector { get; } = sector;
+        public RoomSector Sector { get; } = sector;
 
-        public RoomCell? Place { get; } = place;
+        public VectorInt2 Position => new(Sector.X, Sector.Z);
+
+        // The sector in each plan that has its version of the room.
+        public List<(PlayPlan Plan, RoomCell Place)> Places { get; } = [];
 
         public TriggerInstance Setup { get; } = setup;
 
@@ -633,7 +724,7 @@ public sealed class PlayabilityAnalysis
         public int? FiredAt { get; set; }
     }
 
-    private sealed class ItemState(MoveableInstance item, PlayRole role, QuestItem? quest, RoomCell? place, bool visible, bool missing)
+    private sealed class ItemState(MoveableInstance item, PlayRole role, QuestItem? quest, bool visible, bool missing)
     {
         public bool Missing { get; } = missing;
 
@@ -641,13 +732,14 @@ public sealed class PlayabilityAnalysis
 
         public QuestItem? Quest { get; } = quest;
 
-        public RoomCell? Place { get; } = place;
+        // Where it lies in each plan.
+        public List<(PlayPlan Plan, RoomCell Place)> Places { get; } = [];
 
         public bool Visible { get; set; } = visible;
 
         public int? ReachedAt { get; set; }
 
         public ItemReach ToReach()
-            => new(item, role, Quest, Place, StartsHidden, ReachedAt, Missing);
+            => new(item, role, Quest, Places.Count > 0 ? Places[0].Place : null, StartsHidden, ReachedAt, Missing);
     }
 }

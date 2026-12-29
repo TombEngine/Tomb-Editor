@@ -42,6 +42,7 @@ internal static class Tr4
             ReverbCount = static settings => (settings.GameEnableExtraReverbPresets ? StringEnums.ExtraReverberationTypes : StringEnums.ReverberationTypes).Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 9,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 9,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = true,

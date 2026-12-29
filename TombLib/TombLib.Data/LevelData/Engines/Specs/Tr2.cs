@@ -33,6 +33,7 @@ internal static class Tr2
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 0,
+            FlipsAllRooms = static _ => true,
             MaxFlipGroupInRoomPanel = 0,
             HasSkyAndOutsideInRoomPanel = true,
             HasLensFlareSwitch = false,

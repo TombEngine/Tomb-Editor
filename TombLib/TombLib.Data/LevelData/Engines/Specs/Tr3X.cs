@@ -20,6 +20,7 @@ internal static class Tr3X
         Rooms = Tr3.Spec.Rooms with
         {
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
+            FlipsAllRooms = static settings => !settings.TrxUseAlternateGroups,
             MaxFlipGroupInRoomPanel = 14,
             HasCold = true,
             HasDamage = true,

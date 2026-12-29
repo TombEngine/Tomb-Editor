@@ -674,6 +674,152 @@ public class PlayabilityAnalysisTests
     }
 
     [TestMethod]
+    [DataRow(TriggerType.Trigger, TriggerTargetType.FlipMap, 3, 0x1F, true)]
+    [DataRow(TriggerType.Antitrigger, TriggerTargetType.FlipMap, 3, 0x1F, true, DisplayName = "The type of the trigger does not count")]
+    [DataRow(TriggerType.Trigger, TriggerTargetType.FlipMap, 3, 0x0F, false, DisplayName = "A code bit is missing")]
+    [DataRow(TriggerType.Trigger, TriggerTargetType.FlipMap, 2, 0x1F, false, DisplayName = "Another flip map")]
+    [DataRow(TriggerType.Trigger, TriggerTargetType.FlipOn, 3, 0x1F, false, DisplayName = "Flip on needs the code bits of a flip map trigger")]
+    [DataRow(TriggerType.Dummy, TriggerTargetType.FlipMap, 3, 0x1F, false)]
+    public void ATriggerForAFlipMapLetsLaraGoOnInTheOtherVersionOfTheRoom(TriggerType type, TriggerTargetType target, int map, int bits, bool crosses)
+    {
+        Doorway level = Doorway.Build();
+        FlipAwayTheWall(level);
+        FlipTrigger(level, 2, 1, type, target, map, bits);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(crosses ? 1 : null, RoomOf(report, level.East).FirstReachedAt);
+    }
+
+    [TestMethod]
+    public void TwoTriggersSetTheCodeBitsOfAFlipMapTogether_AndTheOneForFlipOnWaitsForThem()
+    {
+        Doorway level = Doorway.Build();
+        FlipAwayTheWall(level);
+        FlipTrigger(level, 2, 1, TriggerType.Trigger, TriggerTargetType.FlipMap, 3, 0x0F);
+        FlipTrigger(level, 3, 1, TriggerType.Trigger, TriggerTargetType.FlipMap, 3, 0x10);
+
+        Assert.AreEqual(1, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).FirstReachedAt);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR2, true)]
+    [DataRow(TRVersion.Game.TR4, false)]
+    public void InTheFirstGamesEveryFlipMapTurnsAllRooms(TRVersion.Game game, bool crosses)
+    {
+        Doorway level = Doorway.Build(game: game);
+        FlipAwayTheWall(level, group: 0);
+        FlipTrigger(level, 2, 1, TriggerType.Trigger, TriggerTargetType.FlipMap, 5, 0x1F);
+
+        Assert.AreEqual(crosses, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached > 0);
+    }
+
+    [TestMethod]
+    [DataRow(TriggerTargetType.FlipOff, TriggerType.Trigger, true)]
+    [DataRow(TriggerTargetType.FlipMap, TriggerType.Trigger, false)]
+    public void WhatLiesBehindAWallOfTheFlippedRoomIsReachedOnlyAfterItIsTurnedBack(TriggerTargetType back, TriggerType type, bool getsThere)
+    {
+        // The wall at x = 4 is gone in the flip room, but there the sectors at x = 6 are walls. The secret needs both: out over x = 4 with the flip map on, then back off.
+        Doorway level = Doorway.Build();
+        RoomBuilder flipped = FlipAwayTheWall(level);
+        flipped.Walls(new RectangleInt2(6, 1, 6, 3));
+        level.Builder.Build();
+        FlipTrigger(level, 2, 1, TriggerType.Trigger, TriggerTargetType.FlipMap, 3, 0x1F);
+        TriggerInstance turnBack = FlipTrigger(level, 5, 2, type, back, 3, 0x1F);
+        flipped.Add(Copy(turnBack));
+
+        Assert.AreEqual(getsThere, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached > 0);
+    }
+
+    [TestMethod]
+    public void ADoorThatIsOpenAndAnItemThatSheHoldsStaySoWhenTheRoomsTurn()
+    {
+        Doorway level = Doorway.Build();
+        FlipAwayTheWall(level);
+        FlipTrigger(level, 2, 1, TriggerType.Trigger, TriggerTargetType.FlipMap, 3, 0x1F);
+        level.SwitchFor(level.Door(), level.West, 1, 1);
+        MoveableInstance item = level.Item("PUZZLE_ITEM1", level.West, 5, 1);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.IsTrue(RoomOf(report, level.East).Reached > 0, "The door was opened before the rooms turned.");
+        Assert.IsNotNull(report.Items.Single(reach => reach.Item == item).ReachedAt, "The item of the base room is there in the flip room too.");
+    }
+
+    [TestMethod]
+    [DataRow(0, true)]
+    [DataRow(-2048, false)]
+    public void LaraGetsBackToTheRoomThatTurnedFromFarAway_OverTheWaysThatSheCame(int farSide, bool getsBack)
+    {
+        // She jumps over a pit far from the flip room, turns the flip map behind it, and must jump back to the sectors that only the flip room has open. From a far side that lies too low she does not get back.
+        Doorway level = Doorway.Build();
+        level.West.Walls(new RectangleInt2(1, 1, 1, 3));
+        RoomBuilder far = level.Builder.AddRoom("Far", 14, 5, level.East.Room.Position + new VectorInt3(6, 0, 0));
+        level.East.Portal(new RectangleInt2(7, 1, 7, 3), PortalDirection.WallPositiveX, far.Room);
+        far.Floor(new RectangleInt2(7, 1, 8, 3), -8192).Floor(new RectangleInt2(9, 1, 12, 3), farSide);
+
+        RoomBuilder flipped = level.Builder.AddFlipRoom(level.West.Room, 3);
+
+        foreach (Sector sector in Enumerable.Range(1, 3).Select(z => flipped.Room.Sectors[1, z]))
+            sector.Type = SectorType.Floor;
+
+        level.Builder.Build();
+        FlipTrigger(level, 11, 2, TriggerType.Trigger, TriggerTargetType.FlipMap, 3, 0x1F, far);
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.IsTrue(report.Reached.ContainsKey(new RoomCell(far.Room, 11, 2)));
+        Assert.AreEqual(getsBack, report.Reached.ContainsKey(new RoomCell(flipped.Room, 1, 2)));
+    }
+
+    [TestMethod]
+    public void AFlipRoomThatChangesNothingForLaraIsNoPlanOfItsOwn()
+    {
+        Doorway level = Doorway.Build();
+        FlipTrigger(level, 2, 1, TriggerType.Trigger, TriggerTargetType.FlipMap, 3, 0x1F);
+        int places = PlayabilityAnalysis.Run(level.Level).Places.Count;
+
+        RoomBuilder flipped = level.Builder.AddFlipRoom(level.West.Room, 3);
+        level.Builder.Build();
+        Assert.AreEqual(places, PlayabilityAnalysis.Run(level.Level).Places.Count);
+
+        flipped.Floor(new RectangleInt2(2, 2, 2, 2), 256);
+        level.Builder.Build();
+        Assert.IsTrue(PlayabilityAnalysis.Run(level.Level).Places.Count > places);
+    }
+
+    // A wall across the west room that is gone in its flip room.
+    private static RoomBuilder FlipAwayTheWall(Doorway level, short group = 3)
+    {
+        level.West.Walls(new RectangleInt2(4, 1, 4, 3));
+        RoomBuilder flipped = level.Builder.AddFlipRoom(level.West.Room, group);
+
+        foreach (Sector sector in Enumerable.Range(1, 3).Select(z => flipped.Room.Sectors[4, z]))
+            sector.Type = SectorType.Floor;
+
+        level.Builder.Build();
+        return flipped;
+    }
+
+    private static TriggerInstance FlipTrigger(Doorway level, int x, int z, TriggerType type, TriggerTargetType target, int map, int bits, RoomBuilder? room = null)
+    {
+        var trigger = new TriggerInstance(new RectangleInt2(x, z, x, z))
+        {
+            TriggerType = type,
+            TargetType = target,
+            Target = new TriggerParameterUshort((ushort)map),
+            Timer = new TriggerParameterUshort(0),
+            CodeBits = (byte)bits
+        };
+
+        (room ?? level.West).Add(trigger);
+        return trigger;
+    }
+
+    private static TriggerInstance Copy(TriggerInstance trigger)
+        => (TriggerInstance)trigger.Clone();
+
+    [TestMethod]
     [DataRow("ROPE", 4, 4.0f, true)]
     [DataRow("ROPE", 4, 3.0f, false)]
     [DataRow("POLEROPE", 5, 3.0f, true)]

@@ -24,6 +24,7 @@ internal static class UnknownEngine
         {
             HasLightEffect = true,
             MaxFlipGroup = static _ => 14,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutsideInRoomPanel = true
         },
