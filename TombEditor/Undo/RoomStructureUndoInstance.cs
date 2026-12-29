@@ -237,8 +237,8 @@ public sealed class RoomStructureUndoInstance : EditorUndoRedoInstance, IDisposa
             RestoreObject();
         }
 
-        // A trigger or a portal can be selected while the last kind is still that of the spatial object before it.
-        if (_lastKind == LastSelectionType.SpatialObject && selectionService.Object is not null)
+        // A trigger or a portal can be selected while the last kind is still that of the spatial object before it. An object that was picked after the step does not count.
+        if (_lastKind == LastSelectionType.SpatialObject && _selectedObject is not null && ReferenceEquals(selectionService.Object, _selectedObject))
             selectionService.NoteObjectSelected();
 
         void RestoreObject()

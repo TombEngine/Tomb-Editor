@@ -1,6 +1,7 @@
 using System.Numerics;
 using TombEditor.Commands;
 using TombEditor.Commands.Objects;
+using TombEditor.Documents;
 using TombEditor.Notifications;
 using TombEditor.Rooms;
 using TombEditor.Selection;
@@ -264,6 +265,101 @@ public class RoomStructureUndoTests
             Assert.AreEqual(sectors, selection.Sectors);
             Assert.AreEqual(lastKind, selection.LastKind);
         }
+    }
+
+    [TestMethod]
+    [DataRow(false, false, DisplayName = "A camera, flip room")]
+    [DataRow(true, false, DisplayName = "A trigger, flip room")]
+    [DataRow(false, true, DisplayName = "A camera, crop")]
+    [DataRow(true, true, DisplayName = "A trigger, crop")]
+    public void AnObjectPickedAfterTheStepIsNotSelectedLast_WhenTheOneBeforeTheStepWasDeleted(bool isTrigger, bool isCrop)
+    {
+        using var scenario = new RoomStructureScenario();
+        ISelectionService selection = scenario.Workspace.Selection;
+        ObjectInstance deleted = isTrigger ? scenario.TriggerInRoom1 : scenario.Camera;
+        var sectors = new SectorSelection { Region = new RectangleInt2(4, 4, 12, 12) };
+
+        selection.SelectSectors(sectors);
+        selection.SelectObject(deleted);
+        scenario.Room1.RemoveObject(scenario.Level, deleted);
+        scenario.Workspace.Document.AnnounceObjectChange(deleted, ObjectChangeType.Remove, scenario.Room1);
+        Assert.IsNull(selection.Object);
+
+        if (isCrop)
+            scenario.Workspace.Get<RoomCropping>().Crop(scenario.Room1, new RectangleInt2(2, 2, 14, 14), false);
+        else
+            scenario.Workspace.Get<FlipRooms>().Make(scenario.Room1, 1);
+
+        selection.SelectObject(scenario.Light);
+        LastSelectionType afterStep = selection.LastKind;
+
+        scenario.Workspace.Undo.Undo();
+        Assert.AreEqual(sectors, selection.Sectors);
+        Assert.AreEqual(LastSelectionType.Sector, selection.LastKind);
+
+        // The redo brings back the light, which was selected last when the step was undone.
+        scenario.Workspace.Undo.Redo();
+        Assert.AreSame(scenario.Light, selection.Object);
+        Assert.AreEqual(afterStep, selection.LastKind);
+    }
+
+    [TestMethod]
+    public void SectorsSelectedAfterTheStepStaySelectedLast_WhenNothingWasSelectedBeforeIt()
+    {
+        using var scenario = new RoomStructureScenario();
+        ISelectionService selection = scenario.Workspace.Selection;
+
+        selection.SelectObject(scenario.Camera);
+        selection.SelectObject(null);
+        scenario.Workspace.Get<FlipRooms>().Make(scenario.Room1, 1);
+        selection.SelectObject(scenario.Light);
+        selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(4, 4, 12, 12) });
+
+        scenario.Workspace.Undo.Undo();
+        Assert.AreEqual(LastSelectionType.Sector, selection.LastKind);
+    }
+
+    [TestMethod]
+    public void AnObjectPickedAfterTheStepIsNotSelectedLast_WhenTheOneOfTheStepIsGone()
+    {
+        using var scenario = new RoomStructureScenario();
+        ISelectionService selection = scenario.Workspace.Selection;
+        var sectors = new SectorSelection { Region = new RectangleInt2(4, 4, 12, 12) };
+
+        // The step does not touch this room, so its undo does not bring back the camera.
+        Room apart = scenario.Level.Rooms[4] = new Room(scenario.Level, 6, 6, Vector3.One, "Apart") { WorldPos = new VectorInt3(0, 0, 102400) };
+        var camera = new CameraInstance { Position = new Vector3(2048.0f, 0.0f, 2048.0f) };
+        apart.AddObject(scenario.Level, camera);
+
+        selection.SelectSectors(sectors);
+        selection.SelectObject(camera);
+        scenario.Workspace.Get<FlipRooms>().Make(scenario.Room1, 1);
+
+        apart.RemoveObject(scenario.Level, camera);
+        scenario.Workspace.Document.AnnounceObjectChange(camera, ObjectChangeType.Remove, apart);
+        selection.SelectObject(scenario.Light);
+
+        scenario.Workspace.Undo.Undo();
+        Assert.IsNull(camera.Room);
+        Assert.AreEqual(sectors, selection.Sectors);
+        Assert.AreEqual(LastSelectionType.Sector, selection.LastKind);
+    }
+
+    [TestMethod]
+    public void AGroupThatStaysSelectedIsStillSelectedLastAfterTheUndo()
+    {
+        using var scenario = new RoomStructureScenario();
+        ISelectionService selection = scenario.Workspace.Selection;
+
+        selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(4, 4, 12, 12) });
+        selection.SelectObjects([scenario.Camera, scenario.Light]);
+        ObjectInstance? group = selection.Object;
+
+        scenario.Workspace.Get<FlipRooms>().Make(scenario.Room1, 1);
+        scenario.Workspace.Undo.Undo();
+
+        Assert.AreSame(group, selection.Object);
+        Assert.AreEqual(LastSelectionType.SpatialObject, selection.LastKind);
     }
 
     [TestMethod]
