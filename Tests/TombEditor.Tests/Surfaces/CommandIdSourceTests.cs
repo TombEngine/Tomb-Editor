@@ -133,5 +133,8 @@ public partial class CommandIdSourceTests
     {
         public bool CanPaste(bool roomMode, bool includeSectors)
             => false;
+
+        public bool HoldsSectors()
+            => false;
     }
 }

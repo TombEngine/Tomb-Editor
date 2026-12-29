@@ -1,4 +1,4 @@
-commands: 352
+commands: 353
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -183,6 +183,7 @@ NewRoomRight | Rooms | New room right | -
 NewRoomUp | Rooms | New room up | Ctrl+Shift+U[85]
 OpenLevel | File | Open existing level... | Ctrl+O[79]
 Paste | Edit | Paste | Ctrl+V[86]
+PasteTextures | Edit | Paste textures only | -
 PopOut2DMap | Windows | Pop out 2D map | -
 PopOut3DView | Windows | Pop out 3D view | -
 PreviewCamera | View | Preview camera or flyby sequence | F8[119]
@@ -392,6 +393,7 @@ Edit > Redo [Redo]
 Edit > Cut [Cut]
 Edit > Copy [Copy]
 Edit > Paste [Paste]
+Edit > Paste textures only [PasteTextures]
 Edit > Stamp object [StampObject]
 Edit > Delete [Delete]
 Edit > Select all [SelectAll]
@@ -602,7 +604,7 @@ default toolbar: 2D 3D FaceEdit ObjectPlacement LightingMode DrawWhiteLighting |
 
 # commands that the code names (file: commands), found by a scan of GetCommand("Name") in TombEditor
 Features/ContextMenus/MaterialObjectWpfContextMenu.cs: AssignAndClipboardScriptId, EditObjectTransform
-Features/ContextMenus/SelectedGeometryWpfContextMenu.cs: AddPortal, AddTrigger, DetachCeilingHalves, DetachFloorHalves, JoinCeilingHalves, JoinFloorHalves
+Features/ContextMenus/SelectedGeometryWpfContextMenu.cs: AddPortal, AddTrigger, DetachCeilingHalves, DetachFloorHalves, JoinCeilingHalves, JoinFloorHalves, PasteTextures
 Features/DockableViews/ImportedGeometryBrowser/ImportedGeometryBrowserViewModel.cs: AddImportedGeometry
 Features/DockableViews/ItemBrowser/ItemBrowserViewModel.cs: AddItem, LocateItem
 Features/DockableViews/PalettePanel/PaletteViewModel.cs: EditObjectColor, ResetPalette, SamplePaletteFromTextures

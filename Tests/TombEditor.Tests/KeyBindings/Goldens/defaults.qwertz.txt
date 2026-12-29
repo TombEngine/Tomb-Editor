@@ -178,6 +178,7 @@ NewRoomRight | Global | -
 NewRoomUp | Global | Control+Shift+U
 OpenLevel | Global | Control+O
 Paste | Global | Control+V
+PasteTextures | Global | -
 PopOut2DMap | Global | -
 PopOut3DView | Global | -
 PreviewCamera | Global | F8

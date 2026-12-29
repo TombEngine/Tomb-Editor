@@ -72,6 +72,8 @@ Tomb Editor - new features:
  * Added a question before a level is opened that another window of Tomb Editor has open already.
  * Added sector selections of any shape in the 2D grid and the 3D view (Ctrl+click and drag in the grid, Ctrl+Shift in the 3D view).
  * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
+ * Added "Paste textures only" to the Edit menu and the right-click menu of selected sectors: it gives them the textures of copied sectors and leaves their heights as they are,
+   for example from a room to its flip room. A message tells how many textures had no face to go to.
  * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.
  * Added diagonal steps whose two halves cross in the middle of the sector. The new wall beyond the crossing has a texture of its own.
  * Added ghost blocks on diagonal walls. They move the floor and ceiling in front of the wall.
@@ -142,6 +144,7 @@ Tomb Editor - fixes:
  * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
  * Fixed missing files not being found when folder names repeat in their path.
  * Fixed pasting sectors near portals leaving missing faces in the room behind the portal.
+ * Fixed faces losing their texture when sectors are pasted into a level that does not have the copied one.
  * Fixed pasting a trigger whose target is gone pasting nothing at all.
  * Fixed copying many objects at once sometimes losing one of them, or pointing a pasted trigger at another object. A trigger that is pasted in another running Tomb Editor, or after a restart, comes without the object it pointed at.
  * Fixed new, copied and pasted event sets getting the name of an existing one, so that nodes could not find them.

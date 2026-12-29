@@ -109,7 +109,12 @@ internal sealed class LegacyMenuStateOracle : IDisposable
 
     /// <summary>The Edit menu opened: the paste item is read again.</summary>
     public void UpdatePaste()
-        => SetEnabled(_clipboard.CanPaste(_workspace.Modes.Mode == EditorMode.Map2D, includeSectors: true), "Paste");
+    {
+        SetEnabled(_clipboard.CanPaste(_workspace.Modes.Mode == EditorMode.Map2D, includeSectors: true), "Paste");
+
+        // The paste of textures came after the old program. It takes only copied sectors, for which the 2D map has no place.
+        SetEnabled(_workspace.Modes.Mode != EditorMode.Map2D && _clipboard.HoldsSectors(), "PasteTextures");
+    }
 
     /// <summary>The View menu opened: the check marks of its three toggles.</summary>
     public void OpenViewMenu()
