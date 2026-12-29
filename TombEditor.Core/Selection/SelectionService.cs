@@ -248,7 +248,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
         Volatile.Write(ref _state, previous with { Object = instance, UngroupedObjects = ungrouped, LastKind = lastKind });
 
         if (!isSameSelection)
-            _messenger.Send(new ObjectSelectionChangedMessage(previous.Object, instance));
+            _messenger.SendThroughSession(new ObjectSelectionChangedMessage(previous.Object, instance), _session);
         else
             _messenger.Send(new LastSelectionKindChangedMessage(lastKind));
     }

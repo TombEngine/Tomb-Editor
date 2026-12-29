@@ -26,6 +26,7 @@ using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Navigation;
 using TombEditor.Notifications;
+using TombEditor.Pathfinding;
 using TombEditor.Picks;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -182,10 +183,13 @@ namespace TombEditor.Controls.Panel3D
         private readonly ToolStrokes _strokes;
         private readonly LevelIds _ids;
         private readonly LevelMarks _marks;
+        private readonly ICurrent<IEnemyReachService> _enemyReach;
+        private readonly EnemyReachText _enemyReachText = new();
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
         private readonly DroppedFiles _droppedFiles;
         private readonly ILocalizationService _localization;
         private readonly IDisposable? _cameraAttachment;
+        private readonly IDisposable? _gestureWatch;
         private readonly IDisposable? _extensionAttachment;
         private Vector3? _currentRoomLastPos;
 
@@ -258,6 +262,7 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="strokes">Runs the strokes of the tools of extensions.</param>
         /// <param name="ids">Numbers the rooms and the objects for the extensions.</param>
         /// <param name="marks">The texts that extensions show.</param>
+        /// <param name="enemyReach">Tells where the last selected enemy of the open level can get to.</param>
         /// <param name="levelView">Hands the view to the extensions.</param>
         /// <param name="createGizmo">Makes the gizmo, which reads the settings of the view.</param>
         /// <param name="droppedFiles">Opens files that were dropped on the view.</param>
@@ -284,6 +289,7 @@ namespace TombEditor.Controls.Panel3D
             ToolStrokes strokes,
             LevelIds ids,
             LevelMarks marks,
+            ICurrent<IEnemyReachService> enemyReach,
             LevelView levelView,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
             DroppedFiles droppedFiles,
@@ -311,6 +317,7 @@ namespace TombEditor.Controls.Panel3D
             _strokes = strokes;
             _ids = ids;
             _marks = marks;
+            _enemyReach = enemyReach;
             _createGizmo = createGizmo;
             _droppedFiles = droppedFiles;
             _localization = localization;
@@ -320,6 +327,7 @@ namespace TombEditor.Controls.Panel3D
             RenderingFailed += (_, _) => StoreSafeModeAfterFailure();
             Listen();
             _cameraAttachment = cameraRequests.Attach(this);
+            _gestureWatch = viewport.WatchGestures(() => IsGestureRunning);
             _extensionAttachment = levelView.Attach(this);
 
             _textureAnimation = new TextureAnimationTimer(CanAnimate, RedrawLevel);
@@ -346,6 +354,7 @@ namespace TombEditor.Controls.Panel3D
                 _messages.Stop(this);
                 _view.Dispose();
                 _cameraAttachment?.Dispose();
+                _gestureWatch?.Dispose();
                 _extensionAttachment?.Dispose();
 
                 _textureAnimation.Dispose();

@@ -20,6 +20,7 @@ public class RoomStructureSnapshotTests
             "Room.AlternateGroup: Value",
             "Room.AlternateRoom: Reference",
             "Room.DeletedEvent: Delegate",
+            "Room.IgnoredFindings: Reference",
             "Room.Level: Reference",
             "Room.Name: Value",
             "Room.PendingRelight: Skipped",

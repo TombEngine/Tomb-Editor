@@ -78,6 +78,7 @@ public sealed class LevelRenderer : IDisposable
     private readonly Dictionary<Room, GhostBlockInstance[]> _roomGhosts = [];
     private readonly List<GhostBlockInstance> _visibleGhosts = [];
     private EditorGeometryRenderer?             _editorGeo;
+    private EnemyReachRenderer?                 _enemyReach;
     private TriggerLinkRenderer?                _triggerLinks;
 
     // Reusable per-frame scratch arrays. Keeping these as fields avoids
@@ -292,6 +293,7 @@ public sealed class LevelRenderer : IDisposable
         _crosshair = new CrosshairRenderer(_device);
         _sprites   = new SpriteRenderer(_device);
         _editorGeo = new EditorGeometryRenderer(_device, _sectorTextures.SeamCracks);
+        _enemyReach = new EnemyReachRenderer(_device);
     }
 
     private BufferHandle CreateViewBuffer(string name)
@@ -479,6 +481,8 @@ public sealed class LevelRenderer : IDisposable
             }
 
             var ghosts = CollectionsMarshal.AsSpan(_visibleGhosts);
+
+            _enemyReach?.Render(cl, scene, visibleRooms);
 
             // Editor overlay - room / object bounding boxes, volumes, ghost blocks,
             // flyby paths, height line. Depth-tested so it sits naturally in the
@@ -1015,6 +1019,7 @@ public sealed class LevelRenderer : IDisposable
         _selectionMaskRegion = null;
         _selectionMaskRoom = null;
         _objects?.InvalidateAll();
+        _enemyReach?.Forget();
     }
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)
@@ -1343,6 +1348,7 @@ public sealed class LevelRenderer : IDisposable
         _crosshair?.Dispose();
         _sprites?.Dispose();
         _editorGeo?.Dispose();
+        _enemyReach?.Dispose();
         _triggerLinks?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);

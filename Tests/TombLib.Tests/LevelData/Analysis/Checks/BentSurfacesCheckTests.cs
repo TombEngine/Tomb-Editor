@@ -59,12 +59,14 @@ public class BentSurfacesCheckTests
 
         LevelFinding finding = new BentSurfacesCheck().Run(level).Single();
         Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
+        Assert.AreEqual("BentSurfaces.Bent", finding.Id);
         Assert.AreEqual("The ceiling of sector (2, 3) is bent. TR2 writes one slope for the whole ceiling, so Lara does not collide with it as it is drawn.", finding.Message.ToString());
 
         room.Sectors[3, 3].Ceiling = bent;
         finding = new BentSurfacesCheck().Run(level).Single();
         Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
         StringAssert.StartsWith(finding.Message.ToString(), "2 ceilings of the room are not one plane.");
+        Assert.AreEqual("BentSurfaces.Bent", finding.Id, "Whoever ignores the message of one ceiling ignores that of several too.");
 
         room.Sectors[1, 1].Floor = new SectorSurface { XpZp = Click };
         finding = new BentSurfacesCheck().Run(level).Single();

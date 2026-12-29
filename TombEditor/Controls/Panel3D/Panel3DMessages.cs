@@ -7,6 +7,7 @@ using TombEditor.ExtensionHosting;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Lighting;
 using TombEditor.Modes;
+using TombEditor.Pathfinding;
 using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Shell;
@@ -57,6 +58,7 @@ internal partial class Panel3D
             .On<FlyModeToggledMessage>(static (view, _) => view._brushWheelRemainder = 0)
             .On<SelectionHiddenChangedMessage>(static (view, _) => view.RedrawLevel())
             .On<SectorColoringChangedMessage>(static (view, _) => view.OnSectorColoringChanged())
+            .On<EnemyReachChangedMessage>(static (view, _) => view.RedrawLevel())
             .On<LevelLabelsChangedMessage>(static (view, _) => view.RedrawLevel())
             .On<ShellActivatedMessage>(static (view, _) => view.RedrawLevel());
 

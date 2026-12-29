@@ -20,9 +20,13 @@ public sealed partial class ScriptedNames
     // The game looks for a module from its Scripts folder, and the script of a level is in it or a folder or two below.
     private const int MaxFoldersUp = 3;
 
-    private readonly Dictionary<string, string> _places = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string> _numberedPlaces = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string> _slotPlaces = new(StringComparer.Ordinal);
+    private static readonly FindingFormat s_levelScript = new("Playability.LevelScript", "the level script {0}");
+    private static readonly FindingFormat s_scriptModule = new("Playability.ScriptModule", "the script module {0}");
+    private static readonly FindingFormat s_eventSet = new("Playability.EventSet", "the event set {0}");
+
+    private readonly Dictionary<string, FindingText> _places = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FindingText> _numberedPlaces = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FindingText> _slotPlaces = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="ScriptedNames"/> class, which reads the script file of the level.</summary>
     /// <param name="settings">The settings of the level. Nothing is found for an engine without level scripts.</param>
@@ -33,21 +37,21 @@ public sealed partial class ScriptedNames
 
         string? path = settings.MakeAbsolute(settings.TenLuaScriptFile);
 
-        AddScript(path, "the level script ", new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+        AddScript(path, s_levelScript, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
 
         foreach (EventSet set in settings.AllEventSets)
-            Add(TextOf(set), "the event set " + set.Name);
+            Add(TextOf(set), s_eventSet.With(set.Name));
     }
 
     /// <summary>Finds what names an object.</summary>
     /// <param name="luaName">The Lua name of the object.</param>
     /// <returns>The script or the event set in words, or <see langword="null"/> when nothing names the object.</returns>
-    public string? PlaceOf(string? luaName)
+    public FindingText? PlaceOf(string? luaName)
     {
         if (string.IsNullOrEmpty(luaName))
             return null;
 
-        if (_places.TryGetValue(luaName, out string? place))
+        if (_places.TryGetValue(luaName, out FindingText? place))
             return place;
 
         string stem = luaName.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9');
@@ -57,19 +61,19 @@ public sealed partial class ScriptedNames
     /// <summary>Finds what names all objects of a slot.</summary>
     /// <param name="slotName">The name of the slot, as the engine and its catalog have it.</param>
     /// <returns>The script or the event set in words, or <see langword="null"/> when nothing names the slot.</returns>
-    public string? PlaceOfSlot(string slotName)
+    public FindingText? PlaceOfSlot(string slotName)
         => _slotPlaces.GetValueOrDefault(slotName);
 
-    private void AddScript(string? path, string kind, HashSet<string> read)
+    private void AddScript(string? path, FindingFormat kind, HashSet<string> read)
     {
         if (string.IsNullOrEmpty(path) || !read.Add(path))
             return;
 
         string text = ReadScript(path);
-        Add(text, kind + Path.GetFileName(path));
+        Add(text, kind.With(Path.GetFileName(path)));
 
         foreach (Match match in RequiredModule().Matches(text))
-            AddScript(ModuleFile(path, match.Groups["module"].Value), "the script module ", read);
+            AddScript(ModuleFile(path, match.Groups["module"].Value), s_scriptModule, read);
     }
 
     private static string? ModuleFile(string scriptPath, string module)
@@ -93,7 +97,7 @@ public sealed partial class ScriptedNames
         return null;
     }
 
-    private void Add(string text, string place)
+    private void Add(string text, FindingText place)
     {
         foreach (Match match in QuotedText().Matches(text))
             (match.Groups["joined"].Success ? _numberedPlaces : _places).TryAdd(match.Groups["name"].Value, place);

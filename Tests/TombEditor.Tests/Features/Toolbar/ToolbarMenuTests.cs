@@ -113,7 +113,7 @@ public sealed class ToolbarMenuTests
 
         Assert.AreEqual(Array.IndexOf(buttons, "DrawObjects") - 1, Array.IndexOf(buttons, "DrawEffects"));
         CollectionAssert.AreEqual(s_oldDefault.Where(static token => token is not ("DrawExtraBlendingModes" or "HideTransparentFaces" or "BilinearFilter" or "DrawStaticTint" or "AnimateTextures")).ToArray(),
-            buttons.Where(static token => token != "DrawEffects").ToArray());
+            buttons.Where(static token => token is not ("DrawEffects" or "DrawEnemyReach")).ToArray());
 
         // Each button of the menu can still be chosen.
         foreach (string token in s_oldDefault.Append("DrawRoomLightsOnObjects").Append("DrawFogBulbs").Append("DrawDistanceFog").Where(static token => token != "|"))

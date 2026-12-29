@@ -26,7 +26,7 @@ public sealed class PlacementCheck : ILevelCheck
     private static readonly FindingFormat s_moveLevel = new("Placement.MoveLevel", "Move the whole level so that no room is at a negative x or z.");
     private static readonly FindingFormat s_moveable = new("Placement.MoveableInWall", "The moveable {0} is inside a wall. {1}");
     private static readonly FindingFormat s_camera = new("Placement.CameraInWall", "The camera is inside a wall. {0}");
-    private static readonly FindingFormat s_flybyCamera = new("Placement.FlybyCameraInWall", "The flyby camera is inside a wall. {0}");
+    private static readonly FindingFormat s_flybyCamera = new("Placement.FlybyCameraInWall", "The flyby camera is inside a wall. {0}") { Kind = "Placement.CameraInWall" };
     private static readonly FindingFormat s_moveIn = new("Placement.MoveIntoRoom", "Move it into the room.");
     private static readonly FindingFormat s_lookFromCamera = new("Placement.LookFromCamera", "Look at the picture from there, and move the camera into the room when a wall covers it.");
     private static readonly FindingFormat s_pile = new("Placement.SamePlace", "{0} items {1} lie at the very same place, so they look like one.");

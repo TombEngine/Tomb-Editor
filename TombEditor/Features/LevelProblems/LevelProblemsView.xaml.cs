@@ -7,6 +7,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
@@ -77,10 +78,29 @@ public partial class LevelProblemsView : UserControl
 	private void HandleMouseDown(object sender, MouseButtonEventArgs e)
 		=> _lastPress = Stopwatch.GetTimestamp();
 
+	// The grid selects by the left button only. The menu is about the row under the mouse, or about all selected rows when that is one of them.
+	private void HandleRightMouseDown(object sender, MouseButtonEventArgs e)
+	{
+		_lastPress = Stopwatch.GetTimestamp();
+
+		if ((e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<DataGridCell>() is not { } cell)
+			return;
+
+		cell.Focus();
+
+		if (!ProblemsGrid.SelectedItems.Contains(cell.DataContext))
+			ProblemsGrid.SelectedItem = cell.DataContext;
+	}
+
+	private void HandleContextMenuOpening(object sender, ContextMenuEventArgs e)
+		=> e.Handled = ProblemsGrid.SelectedItem is null || (e.OriginalSource as DependencyObject).FindVisualAncestorOrSelf<DataGridRow>() is null;
+
 	// The selected row opens at once and grows downwards, so it stays under the mouse. The row that was open before can be above it: closed at once, it would move another row under the mouse
 	// between the two clicks of a double click, or take an arrow away before the button is released.
 	private void HandleSelectionChanged(object sender, SelectionChangedEventArgs e)
 	{
+		_viewModel?.Select([.. ProblemsGrid.SelectedItems.OfType<LevelProblemRow>()]);
+
 		if (ProblemsGrid.SelectedItem is LevelProblemRow row)
 		{
 			row.IsOpen = true;
