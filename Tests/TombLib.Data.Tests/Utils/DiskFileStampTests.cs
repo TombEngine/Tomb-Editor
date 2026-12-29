@@ -113,7 +113,7 @@ public class DiskFileStampTests
         DiskFileStamp known = DiskFileStamp.Read(_link);
 
         Assert.AreEqual(_link, known.Path);
-        File.WriteAllText(_file, "something else");
+        File.WriteAllText(_link, "something else");
         Assert.IsTrue(DiskFileStamp.IsChanged(_link, known));
     }
 }
