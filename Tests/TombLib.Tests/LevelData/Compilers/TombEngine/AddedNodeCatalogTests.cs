@@ -16,7 +16,7 @@ namespace TombLib.Tests.LevelData.Compilers.TombEngine;
 public class AddedNodeCatalogTests
 {
     private const string Owner = "Someone.Doors";
-    private const string Copy = "Someone_Doors_Doors.lua";
+    private const string Copy = "Ext_Someone_Doors_FA9A9EA8_Doors.lua";
     private const string Function = "SomeoneOpenAllDoors";
 
     [TestMethod]
@@ -50,6 +50,40 @@ public class AddedNodeCatalogTests
             StringAssert.Contains(ScriptingUtils.NodeCatalogProblems.Single(), Owner);
         }, isTaken: true);
 
+    [TestMethod]
+    [DataRow("someone.doors")]
+    [DataRow("-doors")]
+    [DataRow("_doors")]
+    [DataRow("zzz")]
+    public void TheGameRunsTheScriptOfTheProgramFirst(string owner)
+        => With(Node(Function), static () =>
+        {
+            // The game sorts the names as bytes and runs the last one first.
+            string first = ScriptingUtils.GetNodeScripts().Select(static script => script.Name).Max(StringComparer.Ordinal)!;
+
+            Assert.AreEqual("_System.lua", first);
+        }, owner: owner);
+
+    [TestMethod]
+    public void ExtensionsWithSimilarNames_DoNotReplaceTheCopiesOfEachOther()
+    {
+        (string Owner, string File)[] catalogs = [("Someone", "Doors_Open.lua"), ("Someone.Doors", "Open.lua"), ("Someone-Doors", "Open.lua"), ("Someone_Doors", "Open.lua")];
+        string[] names = GetNames();
+
+        Assert.AreEqual(catalogs.Length, names.Distinct(StringComparer.OrdinalIgnoreCase).Count(), string.Join(", ", names));
+        CollectionAssert.AreEqual(names, GetNames(), "A level that is built twice gets the same files.");
+
+        string[] GetNames()
+        {
+            List<string> found = [];
+
+            foreach ((string owner, string file) in catalogs)
+                With(Node(Function), () => found.Add(ScriptingUtils.GetNodeScripts().Single(script => Path.GetFileName(script.Source) == file).Name), owner: owner, file: file);
+
+            return [.. found];
+        }
+    }
+
     private static (IReadOnlyList<string> Warnings, string[] Scripts) Compile()
     {
         Level level = CompileLevels.Build(static builder => _ = builder.AddRoom("Hall", 6, 6), TRVersion.Game.TombEngine);
@@ -79,16 +113,16 @@ public class AddedNodeCatalogTests
 
         """;
 
-    private static void With(string catalog, Action test, bool isTaken = false)
+    private static void With(string catalog, Action test, bool isTaken = false, string owner = Owner, string file = "Doors.lua")
     {
         string folder = Directory.CreateTempSubdirectory("te-nodes-").FullName;
 
-        File.WriteAllText(Path.Combine(folder, "Doors.lua"), catalog);
+        File.WriteAllText(Path.Combine(folder, file), catalog);
         File.WriteAllText(Path.Combine(folder, "Readme.txt"), "No catalog.");
 
         List<NodeFunction> before = [.. ScriptingUtils.NodeFunctions];
 
-        ScriptingUtils.AddNodeCatalogs(Owner, folder);
+        ScriptingUtils.AddNodeCatalogs(owner, folder);
 
         try
         {
@@ -97,7 +131,7 @@ public class AddedNodeCatalogTests
         }
         finally
         {
-            ScriptingUtils.RemoveNodeCatalogs(Owner, folder);
+            ScriptingUtils.RemoveNodeCatalogs(owner, folder);
             ScriptingUtils.NodeFunctions.Clear();
             ScriptingUtils.NodeFunctions.AddRange(before);
             Directory.Delete(folder, recursive: true);

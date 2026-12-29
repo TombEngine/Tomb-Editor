@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 
@@ -88,7 +90,7 @@ namespace TombLib.Utils
         /// Adds the node catalogs of an extension to <see cref="NodeFunctions"/>. It is meant for the start of the program, before a level is open. When one of them has a function that is there already, all of them are left out, because the
         /// copies in the game would replace the other function. <see cref="NodeCatalogProblems"/> says so.
         /// </summary>
-        /// <param name="owner">The id of the extension, which begins the names of the copies.</param>
+        /// <param name="owner">The id of the extension, which is part of the names of the copies.</param>
         /// <param name="folder">The folder with the Lua files.</param>
         public static void AddNodeCatalogs(string owner, string folder)
         {
@@ -121,8 +123,18 @@ namespace TombLib.Utils
             NodeFunctions.Clear();
             NodeFunctions.AddRange(all);
 
-            string prefix = string.Concat(owner.Select(static letter => char.IsAsciiLetterOrDigit(letter) ? letter : '_')) + "_";
+            string prefix = GetCopyPrefix(owner);
             _addedNodeScripts.AddRange(files.Select(file => (file, prefix + Path.GetFileName(file))));
+        }
+
+        // The game runs the scripts from the last name to the first, and _System.lua has to be the first: a capital comes before the underscore, a small letter after it.
+        // Two ids can become the same when their signs are replaced, so a number made of the id tells them apart, which is the same in each build.
+        private static string GetCopyPrefix(string owner)
+        {
+            string name = string.Concat(owner.Select(static letter => char.IsAsciiLetterOrDigit(letter) ? letter : '_'));
+            string number = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(owner)), 0, 4);
+
+            return $"Ext_{name}_{number}_";
         }
 
         /// <summary>Takes back what <see cref="AddNodeCatalogs"/> has added for an extension.</summary>
