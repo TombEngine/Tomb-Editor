@@ -10,6 +10,7 @@ using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Wad;
 
@@ -269,6 +270,55 @@ public sealed class ObjectSettingsEditTests
 
         void AssertReason(string reason, string name, string value)
             => Assert.AreEqual(reason, Set(name, value).Reason);
+    }
+
+    [TestMethod]
+    [DataRow(LuaPropertyType.Vec2, "TEN.Vec2( 1.5, -2 )", "TEN.Vec2(1.5,-2)")]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3(1,2,3)", "TEN.Vec3(1,2,3)")]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3(1,2,3) * 2", null)]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3(1,2,3) + TEN.Vec3(1,2,3)", null)]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3 (1,2,3)", null)]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3x(1,2,3)", null)]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3{1,2,3}", null)]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3(1,2,3,4)", null)]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3(1,2,3", null)]
+    [DataRow(LuaPropertyType.Vec3, "TEN.Vec3(1,2,1e60)", null)]
+    [DataRow(LuaPropertyType.Rotation, "TEN.Rotation(0,90,45.5)", "TEN.Rotation(0,90,45.5)")]
+    [DataRow(LuaPropertyType.Rotation, "TEN.Rotation(0,90,45):Lerp(1)", null)]
+    [DataRow(LuaPropertyType.Color, "TEN.Color(255, 0, 7)", "TEN.Color(255,0,7)")]
+    [DataRow(LuaPropertyType.Color, "TEN.Color(256,0,7)", null)]
+    [DataRow(LuaPropertyType.Color, "TEN.Color(0.5,0,7)", null)]
+    [DataRow(LuaPropertyType.Time, "TEN.Time({1, 2, 3, 4})", "TEN.Time({1,2,3,4})")]
+    [DataRow(LuaPropertyType.Time, "TEN.Time({1,2,3.5,4})", null)]
+    [DataRow(LuaPropertyType.Time, "TEN.Time(1,2,3,4)", null)]
+    [DataRow(LuaPropertyType.String, "\"it\\\"s\"", "\"it\\\"s\"")]
+    [DataRow(LuaPropertyType.String, "\"a\" .. os.date() .. \"b\"", null)]
+    [DataRow(LuaPropertyType.String, "\"a\\\"", null)]
+    [DataRow(LuaPropertyType.String, "\"", null)]
+    [DataRow(LuaPropertyType.Bool, "true", "true")]
+    [DataRow(LuaPropertyType.Bool, "not true", null)]
+    [DataRow(LuaPropertyType.Float, "12.5", "12.5")]
+    [DataRow(LuaPropertyType.Float, "12.5 * 2", null)]
+    public void ALuaProperty_IsTheValueThatWasGivenOrRefused(LuaPropertyType type, string value, string? written)
+    {
+        using IDisposable catalog = DoorLuaCatalog.Use(new LuaPropertyDefinition { InternalName = "Value", DisplayName = "Value", Type = type });
+        using var kinds = new Kinds(TRVersion.Game.TombEngine);
+        LevelEditRig rig = kinds.Rig;
+        rig.Wolf.WadObjectId = new WadMoveableId(DoorSlot);
+        string before = rig.Save();
+
+        LevelEditOutcome outcome = rig.Apply(kinds.Change(rig.Wolf) with { LuaProperties = new Dictionary<string, string?> { ["Value"] = value } });
+
+        Assert.AreEqual(written, rig.Wolf.LuaProperties.GetValue("Value"));
+
+        if (written is not null)
+        {
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind);
+            return;
+        }
+
+        Assert.AreEqual("The Lua property 'Value' cannot have the value: " + value, outcome.Reason);
+        Assert.AreEqual(before, rig.Save());
     }
 
     [TestMethod]
