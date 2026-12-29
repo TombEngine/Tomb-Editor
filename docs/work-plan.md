@@ -45,7 +45,6 @@ Nothing here is dropped. "Waits for" says what has to happen first; "a decision"
 | Side views beside the 3D view, as in Hammer ([freeform-geometry.md](freeform-geometry.md)) | Only useful with brushes | brushes |
 | Close cracks when compiling, as one setting of the level ([seam-repair.md](seam-repair.md)) | Designed, not queued (2026-12-25) | a decision |
 | Shape tools on split sectors: ramps, stairs and noise that keep the diagonal ([diagonal-halves.md](diagonal-halves.md), 13) | Designed, not queued | a decision |
-| Fog in the 3D view ([feature-proposals.md](feature-proposals.md), 6) | Not queued | a decision |
 | Water tint, shadow quality after an edit, the diagonal of a face in the 3D view ([light-of-the-3d-view.md](engine-checks/light-of-the-3d-view.md)) | Small differences. The diagonal needs a look at one lit floor in a game first | rows 3 and 4 |
 | Illegal slopes as the engines have them; the slide directions are built ([feature-proposals.md](feature-proposals.md), 13) | No date | - |
 | The highlight of split sectors drawn in the shader, not with extra faces | An idea; the present way works | - |
@@ -57,7 +56,7 @@ Nothing here is dropped. "Waits for" says what has to happen first; "a decision"
 | Hide and show objects, visibility groups (#891), groups that are left out of the level (#787) ([feature-proposals.md](feature-proposals.md), 10) | Two questions are open there | a decision |
 | Several levels in one window | A second window works since December 2026. The state of the editor has to belong to the level first | the pull request without `Editor.cs`, then a decision |
 | A window frame of its own with the command search in the title bar, as in TombIDE | Needs a larger pass over the interface. The search box stays as it is until then; WadTool is not planned for it | - |
-| A panel with the problems of the level; pathfinding boxes in the 3D view (#884); an arrow for the direction of an object (#1290); moving objects to another room (#46); linked rooms (#1105) ([feature-proposals.md](feature-proposals.md)) | No date. Linked rooms need the engine too | - |
+| Pathfinding boxes in the 3D view (#884); an arrow for the direction of an object (#1290); moving objects to another room (#46); linked rooms (#1105) ([feature-proposals.md](feature-proposals.md)) | No date. Linked rooms need the engine too | - |
 | "Play from here", starting the game at a chosen place ([feature-proposals.md](feature-proposals.md)) | No date | - |
 | A gizmo with the same size from any distance, and moving along two axes ([feature-proposals.md](feature-proposals.md), 12) | Changes how it feels for everybody, so it is only noted | - |
 | The import of old `.prj` files: open reports about it, and its cleanup | To be looked at in the new year | the owner |

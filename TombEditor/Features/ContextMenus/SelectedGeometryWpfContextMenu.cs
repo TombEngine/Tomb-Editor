@@ -6,6 +6,8 @@ using System.Windows.Controls;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
 using TombEditor.Features.Dialogs.ResizeRoom;
 using TombEditor.Features.DockableViews;
 using TombEditor.Selection;
@@ -26,6 +28,7 @@ namespace TombEditor.Features.ContextMenus;
 /// <param name="crop">Crops a room.</param>
 /// <param name="rooms">Splits a room.</param>
 /// <param name="actions">Runs interactive commands.</param>
+/// <param name="extensions">Adds the commands of the extensions, or <see langword="null"/> without them.</param>
 internal sealed class SelectedGeometryWpfContextMenu(
     ICurrent<ISelectionService> selection,
     ICurrent<ObjectPlacement> placement,
@@ -35,7 +38,8 @@ internal sealed class SelectedGeometryWpfContextMenu(
     ObjectClipboard clipboard,
     ICurrent<RoomCropDialog> crop,
     ICurrent<RoomInteractiveCommands> rooms,
-    IPanelActions actions)
+    IPanelActions actions,
+    ExtensionMenuItems? extensions = null)
 {
     public ContextMenu Show(IWindowOwner owner, Room targetRoom,
                             RectangleInt2 targetArea, VectorInt2 targetSector,
@@ -46,6 +50,10 @@ internal sealed class SelectedGeometryWpfContextMenu(
         menu.Items.Add(Item("Paste object", "General/paste",
             () => clipboard.Paste(targetRoom, targetSector),
             enabled: ClipboardHelper.Contains<ObjectClipboardData>()));
+
+        menu.Items.Add(Item("Paste textures only", null,
+            () => actions.GetCommand("PasteTextures").Execute(null),
+            enabled: ClipboardHelper.HoldsSectors()));
 
         menu.Items.Add(Item("Select objects", null,
             () => objects.Value.SelectInArea(selection.Value.Sectors)));
@@ -95,6 +103,8 @@ internal sealed class SelectedGeometryWpfContextMenu(
         menu.Items.Add(Item("Crop room",  "General/crop", () => crop.Value.Crop(targetRoom, targetArea, owner)));
         menu.Items.Add(Item("Split room", "Actions/Split", () => rooms.Value.Split(owner)));
 
+        // The pointer can be over another room, at the place that is selected in this one.
+        extensions?.AddTo(menu, LevelMenus.Sectors, targetRoom == selection.Value.Room ? null : new ClickedPart(targetRoom, Sector: targetSector));
         Open(menu, target);
         return menu;
     }

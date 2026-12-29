@@ -33,7 +33,7 @@ internal sealed class ProjectWatch
 	{
 		_shell = shell;
 		_dispatcher = dispatcher;
-		_queue = new NoticeQueue<bool>(dispatcher, _ => Compare());
+		_queue = new NoticeQueue<bool>(dispatcher, (_, _) => Compare());
 		_told = Read();
 		_toldFront = GetFront();
 
@@ -51,7 +51,7 @@ internal sealed class ProjectWatch
 	public event Action<GameProject>? Changed;
 
 	/// <summary>Raised when a project was closed.</summary>
-	public event Action<ProjectId>? Closed;
+	public event Action<GameProject>? Closed;
 
 	/// <summary>Raised when something else is in front.</summary>
 	public event Action? FrontChanged;
@@ -93,8 +93,8 @@ internal sealed class ProjectWatch
 		_told = now;
 		_toldFront = front;
 
-		foreach (ProjectId id in before.Keys.Where(id => !now.ContainsKey(id)))
-			Closed?.Invoke(id);
+		foreach (State closed in before.Where(pair => !now.ContainsKey(pair.Key)).Select(static pair => pair.Value))
+			Closed?.Invoke(closed.Project);
 
 		foreach ((ProjectId id, State state) in now)
 		{

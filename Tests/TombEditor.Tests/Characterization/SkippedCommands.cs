@@ -54,8 +54,8 @@ public static class SkippedCommands
             "EditLevelSettings", "EditOptions", "EditVolumeEventSets", "EditGlobalEventSets", "SearchAndReplaceObjects", "EditAmbientLight");
         Skip(SkipCategory.Dialog, "opens a dialog that asks for a color, or warns that the rooms overlap", "MergeRoomsHorizontally", "SetStaticMeshesColor", "AddBoxVolumeInSelectedArea");
         Skip(SkipCategory.Shell, "needs the main window of the application to pop a document out", "PopOut2DMap", "PopOut3DView");
-        Skip(SkipCategory.DialogService, "builds the view model of a dialog (the transform, the crop area, the texture remap, the keyboard layout, the tags), which needs the localization or message service that a headless run lacks, and then shows it with DialogHost.Show",
-            "EditObjectTransform", "CropRoom", "RemapTexture", "EditKeyboardLayout", "SelectRoomsByTags");
+        Skip(SkipCategory.DialogService, "builds the view model of a dialog (the transform, the crop area, the texture remap, the keyboard layout, the tags, the progress of a check), which needs the localization or message service that a headless run lacks, and then shows it with DialogHost.Show",
+            "EditObjectTransform", "CropRoom", "RemapTexture", "EditKeyboardLayout", "SelectRoomsByTags", "CheckLevel");
         Skip(SkipCategory.Dialog, "asks for a confirmation in a message box before it removes the files", "RemoveWads", "RemoveTextures", "UnloadTextures");
 
         Skip(SkipCategory.FileSystem, "shows a file dialog or opens, saves or imports a level", "OpenLevel", "SaveLevel", "SaveLevelAs", "ImportPrj", "ConvertLevelToTombEngine");
@@ -66,7 +66,7 @@ public static class SkippedCommands
 
         Skip(SkipCategory.Process, "starts another program of the suite", "StartWadTool", "StartSoundTool");
 
-        Skip(SkipCategory.Clipboard, "writes or reads the system clipboard", "Cut", "Copy", "Paste", "GetObjectStatistics", "AssignAndClipboardScriptId");
+        Skip(SkipCategory.Clipboard, "writes or reads the system clipboard", "Cut", "Copy", "Paste", "PasteTextures", "GetObjectStatistics", "AssignAndClipboardScriptId");
 
         Skip(SkipCategory.Random, "uses an unseeded Random, so no golden can hold its result; RandomCommandTests checks its invariants", "SmoothRandomFloorUp", "SmoothRandomFloorDown", "SmoothRandomCeilingUp", "SmoothRandomCeilingDown",
             "SharpRandomFloorUp", "SharpRandomFloorDown", "SharpRandomCeilingUp", "SharpRandomCeilingDown");

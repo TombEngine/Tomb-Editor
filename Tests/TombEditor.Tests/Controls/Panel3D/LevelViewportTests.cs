@@ -687,8 +687,7 @@ public sealed class LevelViewportTests
             SampleCamera(panel);
 
             var size = panel.ClientSize;
-            float offset = workspace.Settings.Get(GizmoSettings.Size) * 1.13f;
-            var tip = new Vector4(first.WorldPosition + Vector3.UnitX * offset, 1);
+            var tip = new Vector4(ViewportStage.GetArrowTip(workspace, panel, first.WorldPosition), 1);
             var projected = Vector4.Transform(tip, panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
             int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
             int y = size.Height / 2;
@@ -793,7 +792,7 @@ public sealed class LevelViewportTests
 
             Vector3 start = camera.Position;
             var size = panel.ClientSize;
-            var tip = new Vector4(camera.WorldPosition + Vector3.UnitX * workspace.Settings.Get(GizmoSettings.Size) * 1.13f, 1);
+            var tip = new Vector4(ViewportStage.GetArrowTip(workspace, panel, camera.WorldPosition), 1);
             Vector4 projected = Vector4.Transform(tip, panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
             int x = (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f);
             int y = (int)Math.Round((1.0f - projected.Y / projected.W) * size.Height * 0.5f);
@@ -836,7 +835,7 @@ public sealed class LevelViewportTests
         SampleCamera(panel);
 
         var size = panel.ClientSize;
-        var tip = new Vector4(camera.WorldPosition + Vector3.UnitX * workspace.Settings.Get(GizmoSettings.Size) * 1.13f, 1);
+        var tip = new Vector4(ViewportStage.GetArrowTip(workspace, panel, camera.WorldPosition), 1);
         Vector4 projected = Vector4.Transform(tip, panel.Camera.GetViewProjectionMatrix(size.Width, size.Height));
 
         Drag(panel, (int)Math.Round((1.0f + projected.X / projected.W) * size.Width * 0.5f), size.Height / 2, 25, 0);

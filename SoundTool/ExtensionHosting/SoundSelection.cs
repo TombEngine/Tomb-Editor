@@ -6,6 +6,7 @@ using SoundTool.ViewModels;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Threading;
 
@@ -33,13 +34,13 @@ public sealed class SoundSelection : ISoundSelection
         _dispatcher = dispatcher;
 
         // The list reports a selection in several parts, and also one that stays as it is. There is one kind of notice, so what it carries counts for nothing.
-        var queue = new NoticeQueue<bool>(dispatcher, _ => TellChange(notices));
+        var queue = new NoticeQueue<bool>(dispatcher, (_, _) => TellChange(notices));
 
         viewModel.ChosenSoundsChanged += () => queue.Add(true);
     }
 
     /// <inheritdoc />
-    public event Action? Changed;
+    public event Func<SoundSelectionNotice, Task>? Changed;
 
     /// <inheritdoc />
     public IReadOnlyList<int> Get()
@@ -59,6 +60,6 @@ public sealed class SoundSelection : ISoundSelection
             return;
 
         _told = selected;
-        notices.Raise(Changed, static handler => handler());
+        notices.Raise(Changed, new SoundSelectionNotice(selected));
     }
 }

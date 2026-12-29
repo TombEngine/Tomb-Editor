@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using TombEditor.Commands;
 using TombEditor.Commands.CopyPaste;
+using TombEditor.Extensions;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib.Services;
@@ -18,11 +19,13 @@ namespace TombEditor.Features.ContextMenus;
 /// <param name="files">Exports rooms.</param>
 /// <param name="rooms">Deletes, turns and merges rooms.</param>
 /// <param name="clipboard">The rooms of the clipboard.</param>
+/// <param name="extensions">Adds the commands of the extensions, or <see langword="null"/> without them.</param>
 internal sealed class SelectedRoomWpfContextMenu(
     ICurrent<ISelectionService> selection,
     ICurrent<RoomFileInteractiveCommands> files,
     ICurrent<RoomStructureCommands> rooms,
-    RoomClipboard clipboard)
+    RoomClipboard clipboard,
+    ExtensionMenuItems? extensions = null)
 {
     /// <summary>Shows the menu at the pointer.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
@@ -61,6 +64,7 @@ internal sealed class SelectedRoomWpfContextMenu(
         menu.Items.Add(Item("Merge rooms horizontally", null,
             () => rooms.Value.MergeSelected(owner)));
 
+        extensions?.AddTo(menu, LevelMenus.Room);
         Open(menu, target);
         return menu;
     }

@@ -30,7 +30,8 @@ internal sealed class AmbientLightEditor(
     INotificationService notifications)
 {
     /// <summary>Lets the user pick the ambient light of the selected room, which shows each color that the user tries out.</summary>
-    public void EditSelected()
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool EditSelected()
     {
         Room room = selection.Room;
         var originalColor = room.Properties.AmbientLight;
@@ -41,7 +42,7 @@ internal sealed class AmbientLightEditor(
         if (selectedColor is not { } color)
         {
             Apply(room, originalColor);
-            return;
+            return false;
         }
 
         LevelSettings settings = session.Level.Settings;
@@ -53,6 +54,8 @@ internal sealed class AmbientLightEditor(
 
         history.Push(undo);
         Apply(room, ambientColor);
+
+        return true;
     }
 
     private void Apply(Room room, Vector3 color)

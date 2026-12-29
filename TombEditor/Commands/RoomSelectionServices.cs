@@ -9,6 +9,7 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Commands;
 
@@ -28,7 +29,8 @@ public sealed class RoomSelectionServices(LevelSession session, ISelectionServic
 
     /// <summary>Selects the rooms of a kind; the selection stays as it is when there are none.</summary>
     /// <param name="kind">The kind.</param>
-    public void SelectWhere(RoomSelectionKind kind)
+    /// <returns>How it ended.</returns>
+    public CommandEnd SelectWhere(RoomSelectionKind kind)
     {
         Func<Room, bool> isOfKind = kind switch
         {
@@ -39,7 +41,7 @@ public sealed class RoomSelectionServices(LevelSession session, ISelectionServic
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
         };
 
-        matchingRooms.Select(isOfKind);
+        return MatchingRooms.GetEnd(matchingRooms.Select(isOfKind));
     }
 
     /// <summary>Selects the room that was selected before the current one.</summary>

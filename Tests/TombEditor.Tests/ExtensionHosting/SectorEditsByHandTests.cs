@@ -5,6 +5,7 @@ using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Texturing;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -157,7 +158,7 @@ public sealed class SectorEditsByHandTests
 
             (string What, bool IsRight)[] results =
             [
-                ($"applied: {outcome.Kind} {outcome.Reason}", outcome.Kind == LevelEditOutcomeKind.Applied && outcome.MissingFaces.Count == (name == "whole floors" ? edited.Read(edited.Hall).Sectors.Count(static sector => sector.Kind is LevelSectorKind.Border or LevelSectorKind.Wall) : 0)),
+                ($"applied: {outcome.Kind} {outcome.Reason}", outcome.Kind == OutcomeKind.Done && outcome.MissingFaces.Count == (name == "whole floors" ? edited.Read(edited.Hall).Sectors.Count(static sector => sector.Kind is LevelSectorKind.Border or LevelSectorKind.Wall) : 0)),
                 ("changed", before != after),
                 ("as by hand", worked.Save() == saved),
                 ("undone", before == undone),
@@ -202,7 +203,7 @@ public sealed class SectorEditsByHandTests
 
             worked.Base.Workspace.Get<SectorServices>().Raise(worked.Level.Rooms[number], At(sector), Click, SectorVerticalPart.QA, smooth: false, oppositeDiagonal: false, ArrowType.EntireFace);
 
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
             Assert.AreEqual(rooms, GetBuilt(edited, editedBefore).Length, place);
             CollectionAssert.AreEqual(GetBuilt(worked, workedBefore), GetBuilt(edited, editedBefore), place);
             CollectionAssert.AreEqual(GetWaiting(worked), GetWaiting(edited), place);
@@ -270,7 +271,7 @@ public sealed class SectorEditsByHandTests
                 .. worked.Read(worked.Next).Sectors.Select(sector => Copy(edited.Base.IdOf(edited.Next), sector))
             ]);
 
-            Assert.AreNotEqual(LevelEditOutcomeKind.Refused, outcome.Kind, $"{round}: {outcome.Reason} {outcome.RefusedChange}");
+            Assert.AreNotEqual(OutcomeKind.Refused, outcome.Kind, $"{round}: {outcome.Reason} {outcome.RefusedChange}");
             Assert.AreEqual(0, outcome.MissingFaces.Count, $"{round}");
             AssertSame(worked.Show(), edited.Show(), round.ToString());
         }

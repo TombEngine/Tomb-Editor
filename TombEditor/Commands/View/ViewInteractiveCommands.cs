@@ -68,6 +68,8 @@ internal sealed class ViewInteractiveCommands(
         table.Add("DrawWhiteTextureLightingOnly", "Draw untextured in Lighting Mode", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowLightingWhiteTextureOnly));
         table.Add("ShowRealTintForObjects", "Show real tint for objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRealTintForObjects));
         table.Add("ShowRoomLightsOnObjects", "Show room lights on objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRoomLightsOnObjects));
+        table.Add("ShowFogBulbs", "Show fog bulbs", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowFogBulbs));
+        table.Add("ShowDistanceFog", "Show distance fog", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowDistanceFog));
         table.Add("DisableGeometryPicking", "Disable geometry picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForImportedGeometry));
         table.Add("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForHiddenRooms));
         table.Add("DrawAllRooms", "Draw all rooms", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowAllRooms));
@@ -112,7 +114,7 @@ internal sealed class ViewInteractiveCommands(
 
         if (viewport.FlyMode)
         {
-            notifications.NotifyOrClear("Cannot preview camera or flyby sequence while in fly mode.", PopupType.Info);
+            notifications.Refuse("Cannot preview camera or flyby sequence while in fly mode.", PopupType.Info);
             return;
         }
 
@@ -127,7 +129,7 @@ internal sealed class ViewInteractiveCommands(
         }
         else
         {
-            notifications.NotifyOrClear("Select a camera or flyby sequence first to preview.", PopupType.Info);
+            notifications.Refuse("Select a camera or flyby sequence first to preview.", PopupType.Info);
         }
     }
 }

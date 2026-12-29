@@ -4,6 +4,7 @@ using System.Reflection;
 using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -31,7 +32,7 @@ public sealed class RepeatedSectorEditsTests
         var stroke = new GuidedStroke(rig.Base);
 
         for (int number = 0; number < 60; number++)
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, stroke.Apply(Raise(rig, number)).Kind, "An edit whose copy is not needed is a change as well.");
+            Assert.AreEqual(OutcomeKind.Done, stroke.Apply(Raise(rig, number)).Kind, "An edit whose copy is not needed is a change as well.");
 
         CollectionAssert.AreEqual(new[] { "Hall Next Attic" }, Describe(GetSteps(stroke)));
         Assert.IsTrue(stroke.Stroke.Step.HasChanges);
@@ -56,7 +57,7 @@ public sealed class RepeatedSectorEditsTests
         Work(rig, isCommand, apply =>
         {
             for (int number = 0; number < 60; number++)
-                Assert.AreEqual(LevelEditOutcomeKind.Applied, apply([Raise(rig, number)]).Kind);
+                Assert.AreEqual(OutcomeKind.Done, apply([Raise(rig, number)]).Kind);
         });
 
         string after = rig.Show();
@@ -95,7 +96,7 @@ public sealed class RepeatedSectorEditsTests
             Do(Raise(rig, 15), Raise(rig, 7));
 
             void Do(params LevelChange[] changes)
-                => Assert.AreEqual(LevelEditOutcomeKind.Applied, apply(changes).Kind);
+                => Assert.AreEqual(OutcomeKind.Done, apply(changes).Kind);
         });
 
         EditorUndoManager undo = rig.Base.Workspace.Undo;
@@ -157,7 +158,7 @@ public sealed class RepeatedSectorEditsTests
         Work(rig, isCommand: false, apply =>
         {
             foreach (ChangeSector change in new[] { Raise(rig, 0), behind })
-                Assert.AreEqual(LevelEditOutcomeKind.Applied, apply([change]).Kind);
+                Assert.AreEqual(OutcomeKind.Done, apply([change]).Kind);
         }, isCancelled);
 
         if (!isCancelled)
@@ -201,14 +202,14 @@ public sealed class RepeatedSectorEditsTests
                     // Every room is copied before a build of another one can give it a texture.
                     LevelEditOutcome first = apply([Raise(rig, 0), Raise(rig, 1), Raise(rig, 2)]);
 
-                    Assert.AreEqual(LevelEditOutcomeKind.Applied, first.Kind, first.Reason);
+                    Assert.AreEqual(OutcomeKind.Done, first.Kind, first.Reason);
 
                     for (int count = random.Next(12); count > 0; count--)
                     {
                         if (random.Next(6) == 0)
-                            applied += apply([new ChangeObject(rig.Base.IdOf(rig.Base.Memo)) { Text = $"{message}, {++objects}" }]).Kind == LevelEditOutcomeKind.Applied ? 1 : 0;
+                            applied += apply([new ChangeObject(rig.Base.IdOf(rig.Base.Memo)) { Text = $"{message}, {++objects}" }]).Kind == OutcomeKind.Done ? 1 : 0;
                         else
-                            applied += apply([Change(rig, random)]).Kind == LevelEditOutcomeKind.Applied ? 1 : 0;
+                            applied += apply([Change(rig, random)]).Kind == OutcomeKind.Done ? 1 : 0;
                     }
                 }, isCancelled);
 

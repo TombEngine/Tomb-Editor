@@ -8,7 +8,7 @@ namespace TombEditor.Commands.Objects;
 
 /// <summary>
 /// The entries of the interactive commands of the type <see cref="CommandType.Edit"/> in the command table. The family is split among four groups, and each body lives with the group that claims it:
-/// Cut, Copy and Paste with the Clipboard group (<see cref="ClipboardInteractiveCommands"/>); the deletes of objects (<see cref="ObjectDeletionCommands"/>), Select all and the search and replace of
+/// Cut, Copy and the pastes with the Clipboard group (<see cref="ClipboardInteractiveCommands"/>); the deletes of objects (<see cref="ObjectDeletionCommands"/>), Select all and the search and replace of
 /// objects with the Objects group (<see cref="ObjectSelectionCommands"/>), which owns most of the family and so holds the block; the event set editors
 /// with the Volumes group; Search and the widening of a half selection with the Navigation group (<see cref="NavigationInteractiveCommands"/>).
 /// </summary>
@@ -29,6 +29,7 @@ internal static class EditInteractiveCommands
         table.Add("Cut", "Cut", CommandType.Edit, static (ClipboardInteractiveCommands clipboard, CommandArgs _) => clipboard.Cut());
         table.Add("Copy", "Copy", CommandType.Edit, static (ClipboardInteractiveCommands clipboard, CommandArgs _) => clipboard.Copy());
         table.Add("Paste", "Paste", CommandType.Edit, static (ClipboardInteractiveCommands clipboard, CommandArgs args) => clipboard.Paste(args));
+        table.Add("PasteTextures", "Paste textures only", CommandType.Edit, static (ClipboardInteractiveCommands clipboard, CommandArgs _) => clipboard.PasteTextures());
         table.Add("Delete", "Delete", CommandType.Edit, static (ObjectDeletionCommands deletion, CommandArgs args) => deletion.Delete(args.Window));
         table.Add("DeleteMissingObjects", "Delete missing objects", CommandType.Edit, static (ObjectDeletionCommands deletion, CommandArgs args) => deletion.DeleteMissing(args.Window));
         table.Add("DeleteAllObjects", "Delete objects in selected rooms", CommandType.Edit, static (ObjectDeletionCommands deletion, CommandArgs args) => deletion.DeleteAllObjects(args.Window));

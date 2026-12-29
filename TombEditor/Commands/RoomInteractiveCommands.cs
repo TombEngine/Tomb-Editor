@@ -12,6 +12,7 @@ using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Commands;
 
@@ -127,21 +128,23 @@ internal sealed class RoomInteractiveCommands(
 
     /// <summary>Moves the selected rooms, with their flip rooms. A locked room asks whether to unlock the rooms and go on; undo takes the move back first, and then locks the rooms again.</summary>
     /// <param name="delta">The distance: sectors on X and Z, units on Y.</param>
-    public void MoveSelected(VectorInt3 delta)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool MoveSelected(VectorInt3 delta)
     {
         // The step height of the editor can be zero, and a move of no distance is no move.
         if (delta == VectorInt3.Zero)
-            return;
+            return false;
 
         if (lockedRooms.StopMove([.. selection.Rooms.SelectMany(static room => room.Versions).Distinct()], askToUnlock ?? (static question => AskToUnlock(null, question))))
-            return;
+            return false;
 
-        CommandRefusedException.ReportOn(notifications, () => rooms.Move(selection.Rooms, delta));
+        return !CommandRefusedException.ReportOn(notifications, () => rooms.Move(selection.Rooms, delta));
     }
 
     /// <summary>Moves the selected rooms up by steps of the step height of the editor.</summary>
     /// <param name="steps">The number of steps; negative moves down.</param>
-    public void MoveSelectedUp(int steps)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool MoveSelectedUp(int steps)
         => MoveSelected(new VectorInt3(0, document.IncrementReference * steps, 0));
 
     /// <summary>Copies the selected room.</summary>
@@ -169,17 +172,20 @@ internal sealed class RoomInteractiveCommands(
 
     /// <summary>Asks for a name for the selected room and renames it.</summary>
     /// <param name="window">The window that owns the dialog.</param>
-    public void Rename(IWindowOwner? window)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Rename(IWindowOwner? window)
     {
         if (selection.Room is not { } room)
-            return;
+            return false;
 
         string? name = InputBox.Show(window, "Edit room's name", "Insert the name of this room:", room.Name, allowEmpty: true);
 
         if (name is null)
-            return;
+            return false;
 
         names.Rename(room, name);
+
+        return true;
     }
 
     /// <summary>Splits the selected sectors, with one sector more around them, off the selected room.</summary>
@@ -238,15 +244,19 @@ internal sealed class RoomInteractiveCommands(
 
     /// <summary>Selects the rooms of a kind.</summary>
     /// <param name="kind">The kind.</param>
-    public void SelectWhere(RoomSelectionKind kind)
+    /// <returns>How it ended.</returns>
+    public CommandEnd SelectWhere(RoomSelectionKind kind)
         => selecting.SelectWhere(kind);
 
     /// <summary>Selects the flip room of the selected room, or the base room when a flip room is selected.</summary>
-    public void SwitchFlip()
+    /// <returns>How it ended.</returns>
+    public CommandEnd SwitchFlip()
     {
-        if (selection.Room is not { } room)
-            return;
+        if (selection.Room is not { AlternateOpposite: not null } room)
+            return CommandEnd.NotPossible("The selected room has no flip room.");
 
         selecting.SwitchFlip(room);
+
+        return CommandEnd.Done;
     }
 }

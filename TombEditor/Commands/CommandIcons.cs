@@ -27,6 +27,7 @@ internal static class CommandIcons
         ["BuildAndPlay"] = "Actions/play",
         ["BuildAndPlayPreview"] = "Actions/play_fast",
         ["BuildLevel"] = "Actions/compile",
+        ["CheckLevel"] = "General/Warning",
 
         // Edit
         ["Undo"] = "General/undo",
@@ -60,8 +61,10 @@ internal static class CommandIcons
         ["DrawWhiteTextureLightingOnly"] = "Actions/DrawUntexturedLights",
         ["ShowRealTintForObjects"] = "Actions/StaticTint",
         ["ShowRoomLightsOnObjects"] = "Objects/LightPoint",
+        ["ShowFogBulbs"] = "Objects/Fog",
+        ["ShowDistanceFog"] = "Actions/DistanceFog",
         ["DrawIllegalSlopes"] = "General/Warning",
-        ["DrawSeamCracks"] = "Misc/wireframe",
+        ["DrawSeamCracks"] = "Actions/DrawSeamCracks",
         ["DrawSlideDirections"] = "Actions/Slide",
         ["AnimateTextures"] = "Misc/animations",
         ["DrawFlyModeCrosshair"] = "General/target",

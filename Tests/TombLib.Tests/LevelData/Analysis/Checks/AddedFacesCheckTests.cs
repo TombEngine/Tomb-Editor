@@ -26,14 +26,14 @@ public class AddedFacesCheckTests
         LevelFinding finding = Run(level).Single();
 
         Assert.AreEqual((LevelFindingSeverity.Information, room, null), (finding.Severity, finding.Room, finding.Sector));
-        Assert.AreEqual("This room has 1 face that was added by 'Rubble'. Nothing collides with them.", finding.Message);
+        Assert.AreEqual("This room has 1 face that was added by 'Rubble'. Nothing collides with them.", finding.Message.ToString());
 
         Add(room, 2, 1, "test.rubble", "Rubble", [new(0, 1, 2), new(0, 2, 3)]);
         Add(room, 2, 1, "test.dunes", string.Empty, [new(0, 1, 2)]);
         Add(room, 2, 2, "test.dunes", string.Empty, [new(0, 1, 2)], SurfaceHalf.Main);
 
         Assert.AreEqual("This room has 5 faces that were added by 'Rubble' (3), 'test.dunes' (2). 1 of them is not drawn, because the sector does not have the face any more that they belong to. Nothing collides with them.",
-            Run(level).Single().Message);
+            Run(level).Single().Message.ToString());
 
         room.Properties.Hidden = true;
         Assert.AreEqual(0, Run(level).Length, "The compilers do not write the room.");
@@ -61,7 +61,7 @@ public class AddedFacesCheckTests
         if (expected > 0)
         {
             Assert.AreEqual(new VectorInt2(2, 3), warnings[0].Sector);
-            StringAssert.StartsWith(warnings[0].Message, "Faces that an extension added to sector (2, 3) reach more than half a sector out of the box");
+            StringAssert.StartsWith(warnings[0].Message.ToString(), "Faces that an extension added to sector (2, 3) reach more than half a sector out of the box");
         }
     }
 
@@ -111,7 +111,7 @@ public class AddedFacesCheckTests
         room.Sectors[3, 1].Looks.AddFaces(new AddedFaceGroup("test.own", new AddedFaceTarget(SectorFace.Floor), s_square, halves, [FaceTextures.Tile, FaceTextures.Tile]));
         room.Rebuild(relight: false);
 
-        CollectionAssert.AreEqual(new VectorInt2?[] { new(2, 1), new(3, 1) }, new UntexturedCheck().Run(level).Select(static finding => finding.Sector).ToArray());
+        CollectionAssert.AreEqual(new VectorInt2[] { new(2, 1), new(3, 1) }, new UntexturedCheck().Run(level).Single().Places.Select(static place => place.Sector).ToArray());
     }
 
     private static LevelFinding[] Run(Level level)

@@ -7,6 +7,7 @@ using TombEditor.Extensions;
 using TombEditor.Rooms;
 using TombEditor.Tests.Surfaces;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
@@ -33,7 +34,7 @@ public sealed class AddedFaceEditsTests
         faces = faces with { Faces = [faces.Faces[0] with { Texture = PickedTexture.FromRectangle(rig.File, 64, 0, 64, 64) }, .. faces.Faces.Skip(1)] };
 
         LevelEditOutcome outcome = rig.Apply(Change(rig, Flat, LevelFace.Floor, faces));
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual(0, outcome.MissingFaces.Count);
 
         AddedFaceGroup made = rig.Hall.GetSector(Flat).Looks.AddedFaces.Single();
@@ -67,7 +68,7 @@ public sealed class AddedFaceEditsTests
             Change(rig, Pillar, LevelFace.Wall(SectorSide.North, WallPart.BelowFloor), CreateHill()),
             new ChangeObject(rig.Base.IdOf(rig.Base.Wolf)) { Ocb = 5 });
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         string after = Show(rig);
 
         for (int i = 0; i < 2; i++)
@@ -104,12 +105,12 @@ public sealed class AddedFaceEditsTests
         rig.Base.Workspace.Document.MarkSaved();
 
         LevelEditOutcome outcome = rig.Apply([.. read.Sectors.Select(sector => Change(rig, Pillar, sector.Face, sector.Faces))]);
-        Assert.AreEqual(LevelEditOutcomeKind.Unchanged, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Unchanged, outcome.Kind, outcome.Reason);
         Assert.IsFalse(rig.Base.Workspace.Document.HasUnsavedChanges);
 
         AddedFaces first = read.Sectors[0].Faces;
         outcome = rig.Apply(Change(rig, Pillar, read.Sectors[0].Face, first with { Corners = [first.Corners[0] with { OffsetY = 7 }, .. first.Corners.Skip(1)] }));
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual(3, Read(rig).Sectors.Count);
         Assert.AreEqual(7, Read(rig).Sectors[0].Faces.Corners[0].OffsetY);
     }
@@ -139,7 +140,7 @@ public sealed class AddedFaceEditsTests
         void Apply(string extension, AddedFaces? faces)
         {
             LevelEditOutcome outcome = rig.Base.Services.GetForExtension<ILevelEdits>(extension).ApplyAsync(new LevelEdit(extension, [Change(rig, Flat, LevelFace.Floor, faces)])).Result;
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         }
     }
 
@@ -152,31 +153,31 @@ public sealed class AddedFaceEditsTests
         LevelFace main = LevelFace.FloorHalf(SectorCorner.NorthWest);
         LevelFace step = LevelFace.FloorHalf(SectorCorner.SouthEast);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(Change(rig, FloorStep, main, northWest), Change(rig, FloorStep, step, southEast)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(Change(rig, FloorStep, main, northWest), Change(rig, FloorStep, step, southEast)).Kind);
         CollectionAssert.AreEqual(new[] { main, step }, Read(rig).Sectors.Select(static sector => sector.Face).ToArray());
         Assert.AreEqual(2, rig.Hall.Added!.Faces.Count);
 
         // Without the step both rest under the name of the floor, and come back with it.
         SurfaceChange stepped = Copy(rig.Base.IdOf(rig.Hall), rig.Read(FloorStep)).Floor!;
         LevelEditOutcome outcome = rig.Apply(rig.Change(FloorStep) with { Floor = new SurfaceChange { Heights = new CornerHeights(0), Diagonal = SectorCorner.None } });
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.IsTrue(Read(rig).Sectors.All(static sector => sector.Face == LevelFace.Floor && !sector.IsShown));
         Assert.AreEqual(0, rig.Hall.Added!.Faces.Count);
 
         outcome = rig.Apply(rig.Change(FloorStep) with { Floor = stepped });
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual(2, rig.Hall.Added!.Faces.Count);
 
         // The shape of the same edit counts.
         outcome = rig.Apply(rig.Change(FloorStep) with { Floor = new SurfaceChange { Heights = new CornerHeights(0), Diagonal = SectorCorner.None } }, Change(rig, FloorStep, LevelFace.Floor, null));
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.IsNull(rig.Hall.Added, "The name of the floor means the halves that rest.");
 
         outcome = rig.Apply(rig.Change(FloorStep) with { Floor = stepped }, Change(rig, FloorStep, main, northWest));
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual(main, Read(rig).Sectors.Single().Face);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Unchanged, rig.Apply(Change(rig, FloorStep, LevelFace.Floor, null)).Kind, "A half that is shown has its own name.");
+        Assert.AreEqual(OutcomeKind.Unchanged, rig.Apply(Change(rig, FloorStep, LevelFace.Floor, null)).Kind, "A half that is shown has its own name.");
     }
 
     [TestMethod]
@@ -188,22 +189,22 @@ public sealed class AddedFaceEditsTests
 
         LevelEditOutcome outcome = rig.Apply(Change(rig, Flat, wall, CreateHill()), Change(rig, Wall, LevelFace.Floor, CreateHill()));
 
-        Assert.AreEqual(LevelEditOutcomeKind.Unchanged, outcome.Kind);
+        Assert.AreEqual(OutcomeKind.Unchanged, outcome.Kind);
         CollectionAssert.AreEqual(new[] { (Flat, wall), (Wall, LevelFace.Floor) }, outcome.MissingFaces.Select(static face => (new VectorInt2(face.X, face.Z), face.Face)).ToArray());
         AssertSame(before, Show(rig), "Nothing changed.");
         Assert.IsFalse(rig.Base.Workspace.Document.HasUnsavedChanges);
 
         // The edit itself makes the wall.
         outcome = rig.Apply(rig.Change(Flat) with { Floor = new SurfaceChange { Heights = new CornerHeights(Click) } }, Change(rig, Flat, wall, CreateHill()));
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, 0), (outcome.Kind, outcome.MissingFaces.Count));
+        Assert.AreEqual((OutcomeKind.Done, 0), (outcome.Kind, outcome.MissingFaces.Count));
 
         // The edit itself takes the wall away: what was there stays and rests.
         outcome = rig.Apply(rig.Change(Flat) with { Floor = new SurfaceChange { Heights = new CornerHeights(0) } }, Change(rig, Flat, wall, CreateHill() with { IsSmooth = false }), Change(rig, Slope, LevelFace.Floor, CreateHill()));
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, wall), (outcome.Kind, outcome.MissingFaces.Single().Face));
+        Assert.AreEqual((OutcomeKind.Done, wall), (outcome.Kind, outcome.MissingFaces.Single().Face));
 
         SectorAddedFaces resting = Read(rig).Sectors.Single(static sector => sector.X == Flat.X);
         Assert.IsTrue(resting is { IsShown: false, Faces.IsSmooth: true });
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, rig.Apply(Change(rig, Flat, wall, null)).Kind, "What rests can be removed.");
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(Change(rig, Flat, wall, null)).Kind, "What rests can be removed.");
     }
 
     [TestMethod]
@@ -248,13 +249,13 @@ public sealed class AddedFaceEditsTests
         {
             LevelEditOutcome outcome = rig.Apply([Change(rig, Slope, LevelFace.Floor, hill), .. changes]);
 
-            Assert.AreEqual((LevelEditOutcomeKind.Refused, reason), (outcome.Kind, outcome.Reason), name);
+            Assert.AreEqual((OutcomeKind.Refused, reason), (outcome.Kind, outcome.Reason), name);
             Assert.AreEqual(changes.Length, outcome.RefusedChange, name);
             AssertSame(before, Show(rig), name);
         }
 
         rig.Base.User.IsWindowOpen = true;
-        Assert.AreEqual(LevelEditOutcomeKind.Refused, rig.Apply(Change(rig, Slope, LevelFace.Floor, hill)).Kind);
+        Assert.AreEqual(OutcomeKind.Refused, rig.Apply(Change(rig, Slope, LevelFace.Floor, hill)).Kind);
         AssertSame(before, Show(rig), "busy");
         Assert.IsFalse(rig.Base.Workspace.Undo.UndoPossible);
         Assert.IsFalse(rig.Base.Workspace.Document.HasUnsavedChanges);
@@ -287,7 +288,7 @@ public sealed class AddedFaceEditsTests
             new ResizeRoom(cellar, new SectorArea(-2, 0, rig.Cellar.NumXSectors + 2, rig.Cellar.NumZSectors)) { Fill = LevelSectorKind.Floor },
             new ChangeAddedFaces(cellar, 1, 1, LevelFace.Floor, CreateHill()));
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual(0, outcome.MissingFaces.Count);
 
         ILevelAddedFaces reader = rig.Base.Services.GetForExtension<ILevelAddedFaces>();
@@ -314,7 +315,7 @@ public sealed class AddedFaceEditsTests
         for (short height = 1; height < 6; height++)
         {
             AddedFaces hill = CreateHill(height * 50);
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, stroke.Apply(Change(rig, Flat, LevelFace.Floor, hill), Change(rig, Slope, LevelFace.Floor, hill)).Kind);
+            Assert.AreEqual(OutcomeKind.Done, stroke.Apply(Change(rig, Flat, LevelFace.Floor, hill), Change(rig, Slope, LevelFace.Floor, hill)).Kind);
         }
 
         string after = Show(rig);
@@ -353,7 +354,7 @@ public sealed class AddedFaceEditsTests
             LevelEditOutcome outcome = rig.Base.Services.GetForExtension<ILevelEdits>(extension).ApplyAsync(new LevelEdit("Edit",
                 [Change(rig, Flat, LevelFace.Floor, CreateHill()), new ChangeAddedFaces(rig.Base.IdOf(rig.Next), 3, 3, LevelFace.Floor, CreateHill())])).Result;
 
-            Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         }
 
         rig.Hall.GetSector(Flat).Looks.AddFaces(new AddedFaceGroup(Extension, new AddedFaceTarget(SectorFace.Floor, SurfaceHalf.Step), [], []));
@@ -384,7 +385,7 @@ public sealed class AddedFaceEditsTests
 
         LevelEditOutcome outcome = rig.Apply(rig.Change(Slope) with { Floor = new SurfaceChange { Heights = new CornerHeights(0) } }, Change(rig, Flat, wall, CreateHill()));
 
-        Assert.AreEqual((LevelEditOutcomeKind.Applied, wall), (outcome.Kind, outcome.MissingFaces.Single().Face));
+        Assert.AreEqual((OutcomeKind.Done, wall), (outcome.Kind, outcome.MissingFaces.Single().Face));
         Assert.IsNull(rig.Hall.Added);
         Assert.IsFalse(states.IsVisible("RemoveAddedFaces"));
     }
@@ -406,7 +407,7 @@ public sealed class AddedFaceEditsTests
         Assert.IsNull(reader.ReadAsync(RoomId.CreateNew()).Result);
 
         LevelEditOutcome outcome = rig.Base.Apply(new LevelEdit("Late", [Change(rig, Flat, LevelFace.Floor, CreateHill())]) { ExpectedRevision = rig.Base.Extension.Revision - 1 });
-        Assert.AreEqual(LevelEditOutcomeKind.Refused, outcome.Kind);
+        Assert.AreEqual(OutcomeKind.Refused, outcome.Kind);
         Assert.IsNull(rig.Hall.Added);
     }
 

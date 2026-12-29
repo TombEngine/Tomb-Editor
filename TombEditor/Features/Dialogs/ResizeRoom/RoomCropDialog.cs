@@ -20,14 +20,16 @@ internal sealed class RoomCropDialog(ISelectionService selection, RoomCropping c
 {
     /// <summary>Resizes the selected room, with the selected sectors as the size that the window begins with (<see cref="Crop"/>).</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void CropSelected(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool CropSelected(IWindowOwner? owner)
         => Crop(selection.Room, selection.Sectors.Bounds, owner);
 
     /// <summary>Shows the window, asks before portals or triggers are deleted, and resizes the room.</summary>
     /// <param name="room">The room.</param>
     /// <param name="area">The selected sectors, which the window begins with together with one sector around them; an area at or outside the border begins with the whole room.</param>
     /// <param name="owner">The window that owns the dialogs.</param>
-    public void Crop(Room room, RectangleInt2 area, IWindowOwner? owner)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Crop(Room room, RectangleInt2 area, IWindowOwner? owner)
     {
         area = area.X0 <= 0 || area.Y0 <= 0 || area.X1 <= 0 || area.Y1 <= 0
             ? room.LocalArea
@@ -36,15 +38,17 @@ internal sealed class RoomCropDialog(ISelectionService selection, RoomCropping c
         ResizeRoomWindowViewModel viewModel = windows.Create<ResizeRoomWindowViewModel>(room, area);
 
         if (!windows.Show(viewModel, owner))
-            return;
+            return false;
 
         if (RoomResize.RemovesPortalsOrTriggers(room, viewModel.NewArea)
             && UserDialogs.Show(owner, "Warning: if you crop this room, all portals in walls that move and all triggers outside the new area will be deleted. Do you want to continue?",
                 "Crop room", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != MessageBoxOutcome.Yes)
         {
-            return;
+            return false;
         }
 
         cropping.Crop(room, viewModel.NewArea, viewModel.UseFloor);
+
+        return true;
     }
 }

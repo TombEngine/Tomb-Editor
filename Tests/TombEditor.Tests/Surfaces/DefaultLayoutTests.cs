@@ -24,7 +24,7 @@ public class DefaultLayoutTests
         foreach (string command in new[]
         {
             "ShowSectorOptions", "ShowRoomOptions", "ShowItemBrowser", "ShowImportedGeometryBrowser", "ShowContentBrowser", "ShowTriggerList", "ShowLighting", "ShowPalette",
-            "ShowTexturePanel", "ShowObjectList", "ShowItemProperties", "ShowFlybyTimeline"
+            "ShowTexturePanel", "ShowObjectList", "ShowItemProperties", "ShowLevelProblems", "ShowFlybyTimeline"
         })
         {
             string name = command["Show".Length..];

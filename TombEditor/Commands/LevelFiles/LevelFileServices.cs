@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
 using System.Windows.Threading;
 using TombEditor.Documents;
 using TombEditor.Extensions;
@@ -126,7 +127,7 @@ public sealed class LevelFileServices(
 
         List<string> warnings = level.HasDamagedData ? [DamagedWarning] : [];
 
-        if (missingExtensions?.Describe(path, level.ExtensionParts) is { } missing)
+        if (missingExtensions?.Describe(path, level.ExtensionParts.Parts.Select(static part => (part.Id, part.Name))) is { } missing)
             warnings.Add(missing);
 
         return warnings;

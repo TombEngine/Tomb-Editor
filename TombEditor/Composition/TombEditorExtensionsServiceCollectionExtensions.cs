@@ -2,9 +2,11 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombEditor.Commands;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Extensions;
 using TombEditor.Sessions;
 using TombLib.Extensions;
@@ -33,11 +35,19 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<LevelIds>();
         services.TryAddSingleton<LevelReader>();
         services.TryAddSingleton<SectorReader>();
+        services.TryAddSingleton<DrawnRoomReader>();
         services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
-        services.TryAddSingleton<ILevelSelection, LevelSelection>();
+        services.TryAddSingleton<LevelWadReader>();
+        services.TryAddSingleton<ILevelWads, OpenLevelWads>();
+        services.TryAddSingleton<ITriggerCatalog, TriggerCatalog>();
+        services.TryAddSingleton<LevelSelection>();
+        services.TryAddSingleton<ILevelSelection>(static provider => provider.GetRequiredService<LevelSelection>());
         services.TryAddSingleton<IUserActivity, UserActivity>();
         services.TryAddSingleton<LevelEditRefusals>();
         services.TryAddSingleton<ObjectValueCheck>();
+        services.TryAddSingleton<ObjectSettingsCheck>();
+        services.TryAddSingleton<ItemPropertyCheck>();
+        services.TryAddSingleton<GhostBlockEditCheck>();
         services.TryAddScoped<FaceTextureCheck>();
         services.TryAddScoped<SectorChangeCheck>();
         services.TryAddScoped<AddedFaceCheck>();
@@ -47,23 +57,31 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddScoped<RoomSettingsCheck>();
         services.TryAddScoped<TriggerEditCheck>();
         services.TryAddScoped<TriggerEditSteps>();
+        services.TryAddScoped<GhostBlockEditSteps>();
         services.TryAddScoped<RoomEditSteps>();
         services.TryAddScoped<LevelEditCheck>();
+        services.TryAddScoped<LevelEditPreview>();
         services.TryAddScoped<LevelEditSteps>();
         services.TryAddSingleton<ToolStrokes>();
         services.TryAddSingleton<LevelTools>();
         services.TryAddSingleton<LevelMarks>();
+        services.TryAddSingleton<LevelView>();
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
-        services.TryAddSingleton<LevelBuilds>();
+        services.TryAddSingleton(static provider => new LevelBuilds(
+            provider.GetRequiredService<ExtensionNotices>(), provider.GetService<ExtensionRuns>(), provider.GetRequiredService<IProgramCommands>, provider.GetService<IUiDispatcher>()));
         services.TryAddSingleton<ILevelBackups, LevelBackups>();
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenLevel>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelWads>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ITriggerCatalog>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelSelection>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelEdits>(extension => ActivatorUtilities.CreateInstance<LevelEdits>(provider, extension)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelTextures>(extension => ActivatorUtilities.CreateInstance<LevelTexturePixels>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IOwnLevelData>(extension => ActivatorUtilities.CreateInstance<OwnLevelDataReader>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelAddedFaces>(extension => ActivatorUtilities.CreateInstance<AddedFacesReader>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelTools>().For(extension.Name)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(_ => provider.GetRequiredService<LevelMarks>().CreateMarks()));
+        services.AddSingleton(static provider => ExtensionService.Create<ILevelView>(provider.GetRequiredService<LevelView>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
@@ -77,7 +95,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IExtensionMessages, EditorExtensionMessages>();
         services.TryAddSingleton<IExtensionSettings, EditorExtensionSettings>();
         services.TryAddSingleton<IProgramActivity>(static provider => new OpenCommand(
-            provider.GetRequiredService<ICurrent<EditorUndoManager>>(), provider.GetRequiredService<DialogHost>, provider.GetRequiredService<LevelEditRefusals>()));
+            provider.GetRequiredService<ICurrent<EditorUndoManager>>(), provider.GetRequiredService<DialogHost>, provider.GetRequiredService<LevelEditRefusals>(), provider.GetRequiredService<InteractiveCommandStates>));
+        services.AddProgramCommandValues(static provider => ActivatorUtilities.CreateInstance<CommandValues>(provider).GetAll());
         services.AddExtensionHosting();
         services.AddGameDataForExtensions();
 
@@ -96,6 +115,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
     {
         services.AddExtensionCommands(static provider => [provider.GetRequiredService<TombEditorKeyContributor>()], EditorKeyMap.CanBeCommandKey);
         services.AddExtensionsMenu();
+        services.AddSingleton<ExtensionMenuItems>();
         services.AddSingleton<ExtensionToolbarButtons>();
         services.AddSingleton<ExtensionStateNotices>();
 

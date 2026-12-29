@@ -50,6 +50,7 @@ internal partial class MainWindow : Window, IShellCommands
 {
     private readonly ICurrent<ILevelDocument> _document;
     private readonly ICurrent<ISelectionService> _selection;
+    private readonly ILevelSessionHost _sessions;
     private readonly IModeService _modes;
     private readonly ViewMessages _messages;
     private readonly ISettings _settings;
@@ -91,6 +92,7 @@ internal partial class MainWindow : Window, IShellCommands
     /// <summary>Initializes a new instance of the <see cref="MainWindow"/> class.</summary>
     /// <param name="document">The document of the open level.</param>
     /// <param name="selection">The selection of the open level.</param>
+    /// <param name="sessions">The open level, whose services hear that the window was activated.</param>
     /// <param name="modes">The mode.</param>
     /// <param name="settings">The settings.</param>
     /// <param name="settingsAnnouncer">Announces a layout that the window applied to the settings.</param>
@@ -110,6 +112,7 @@ internal partial class MainWindow : Window, IShellCommands
     public MainWindow(
         ICurrent<ILevelDocument> document,
         ICurrent<ISelectionService> selection,
+        ILevelSessionHost sessions,
         IModeService modes,
         ISettings settings,
         ISettingsAnnouncer settingsAnnouncer,
@@ -127,6 +130,7 @@ internal partial class MainWindow : Window, IShellCommands
     {
         _document = document;
         _selection = selection;
+        _sessions = sessions;
         _modes = modes;
         _settings = settings;
         _settingsAnnouncer = settingsAnnouncer;
@@ -446,6 +450,8 @@ internal partial class MainWindow : Window, IShellCommands
         _panel3D.ShowLightingWhiteTextureOnly = settings.Get(ViewportSettings.ShowLightingWhiteTextureOnly);
         _panel3D.ShowRealTintForObjects = settings.Get(ViewportSettings.ShowRealTintForObjects);
         _panel3D.ShowRoomLightsOnObjects = settings.Get(ViewportSettings.ShowRoomLightsOnObjects);
+        _panel3D.ShowFogBulbs = settings.Get(ViewportSettings.ShowFogBulbs);
+        _panel3D.ShowDistanceFog = settings.Get(ViewportSettings.ShowDistanceFog);
         _panel3D.ShowFlyModeCrosshair = settings.Get(ViewportSettings.ShowFlyModeCrosshair);
 
         _panel3D.Invalidate();
@@ -497,6 +503,7 @@ internal partial class MainWindow : Window, IShellCommands
         triggerListView?.Cleanup();
         objectListView?.Cleanup();
         itemPropertiesView?.Cleanup();
+        levelProblemsView?.Cleanup();
         importedGeometryBrowserView?.Cleanup();
         itemBrowserView?.Cleanup();
         texturePanelView?.Cleanup();
@@ -552,32 +559,47 @@ internal partial class MainWindow : Window, IShellCommands
 
             ScheduleFloatingWindowRescue();
         }
-        else if (contentId == "itemProperties")
+        else
         {
-            // Layouts saved by builds that predate this panel do not contain the anchorable
-            // (OnLayoutSerializationCallback re-attaches by ContentId, so the XAML-declared one
-            // is dropped on layout load). Recreate it where the default layout has it: as a tab next to the textures.
-            var itemProperties = new LayoutAnchorable
-            {
-                ContentId = "itemProperties",
-                CanClose = false,
-                Title = "Item Properties",
-                IconSource = TombLib.Icons.IconSources.LoadLive("General/edit"),
-                Content = itemPropertiesView,
-            };
-
-            if (FindAnchorable("texturePanel")?.Parent is LayoutAnchorablePane texturePane)
-            {
-                texturePane.Children.Add(itemProperties);
-                itemProperties.IsSelected = true;
-            }
-            else
-            {
-                itemProperties.AddToLayout(dockManager, AnchorableShowStrategy.Right | AnchorableShowStrategy.Most);
-            }
-
-            ScheduleFloatingWindowRescue();
+            AddPanelOfNewerBuild(contentId);
         }
+    }
+
+    // Layouts saved by builds that predate a panel do not contain its anchorable (OnLayoutSerializationCallback re-attaches by ContentId, so the XAML-declared one is dropped on layout load). Adds it
+    // where the default layout has it: as a tab next to another panel.
+    private LayoutAnchorable AddPanelOfNewerBuild(string contentId)
+    {
+        (string title, string icon, FrameworkElement view, string neighbor, AnchorableShowStrategy side) = contentId switch
+        {
+            "itemProperties" => ("Item Properties", "General/edit", itemPropertiesView, "texturePanel", AnchorableShowStrategy.Right),
+            "levelProblems" => ("Level Problems", "General/Warning", (FrameworkElement)levelProblemsView, "contentBrowser", AnchorableShowStrategy.Bottom),
+            _ => default
+        };
+
+        if (view is null)
+            return null;
+
+        var anchorable = new LayoutAnchorable
+        {
+            ContentId = contentId,
+            CanClose = false,
+            Title = title,
+            IconSource = TombLib.Icons.IconSources.LoadLive(icon),
+            Content = view,
+        };
+
+        if (FindAnchorable(neighbor)?.Parent is LayoutAnchorablePane pane)
+        {
+            pane.Children.Add(anchorable);
+            anchorable.IsSelected = true;
+        }
+        else
+        {
+            anchorable.AddToLayout(dockManager, side | AnchorableShowStrategy.Most);
+        }
+
+        ScheduleFloatingWindowRescue();
+        return anchorable;
     }
 
     /// <summary>
@@ -706,10 +728,11 @@ internal partial class MainWindow : Window, IShellCommands
             "ImportedGeometryBrowser" => ("importedGeometryBrowser", importedGeometryBrowserView.FocusSearch),
             "TexturePanel" => ("texturePanel", texturePanelView.FocusSearch),
             "ContentBrowser" => ("contentBrowser", contentBrowserView.FocusSearch),
+            "LevelProblems" => ("levelProblems", levelProblemsView.FocusList),
             _ => (null, null)
         };
 
-        if (contentId is null || focusSearch is null || FindAnchorable(contentId) is not { } anchorable)
+        if (contentId is null || focusSearch is null || (FindAnchorable(contentId) ?? AddPanelOfNewerBuild(contentId)) is not { } anchorable)
             return;
 
         if (anchorable.IsHidden)
@@ -870,6 +893,7 @@ internal partial class MainWindow : Window, IShellCommands
             "lighting" => lightingView,
             "palette" => paletteView,
             "itemProperties" => itemPropertiesView,
+            "levelProblems" => levelProblemsView,
             "flybyTimeline" => flybyTimelineView,
             "mainView" => editorAreaHost,
             _ => null

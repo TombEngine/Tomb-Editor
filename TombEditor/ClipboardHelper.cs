@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Windows;
 using TombEditor.Notifications;
 using TombLib.Utils;
@@ -19,6 +20,9 @@ namespace TombEditor;
 /// </remarks>
 internal static class ClipboardHelper
 {
+    private const int ReadAttempts = 10;
+    private static readonly TimeSpan ReadPause = TimeSpan.FromMilliseconds(25);
+
     /// <summary>
     /// Returns whether the clipboard holds data the editor can paste. A busy clipboard counts as "nothing to paste"
     /// instead of throwing (reading it can fail while another program is using it).
@@ -32,6 +36,19 @@ internal static class ClipboardHelper
 
             return Contains<ObjectClipboardData>()
                 || includeSectors && Contains<SectorsClipboardData>();
+        }
+        catch (ExternalException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Returns whether the clipboard holds sectors. A busy clipboard counts as one without, as for <see cref="CanPaste"/>.</summary>
+    public static bool HoldsSectors()
+    {
+        try
+        {
+            return Contains<SectorsClipboardData>();
         }
         catch (ExternalException)
         {
@@ -67,8 +84,27 @@ internal static class ClipboardHelper
 
     /// <summary>Gets the data of a type from the clipboard.</summary>
     /// <returns>The data, or <see langword="null"/> when the clipboard holds none that this editor can read.</returns>
+    /// <remarks>While another program has the clipboard open, the system gives nothing and no error. The clipboard still says that it holds the data, so this tries again for a moment.</remarks>
     public static T? Get<T>() where T : class, IClipboardData<T>
-        => Get<T>(Clipboard.GetDataObject());
+        => Get<T>(Clipboard.GetDataObject);
+
+    internal static T? Get<T>(Func<IDataObject?> readClipboard) where T : class, IClipboardData<T>
+    {
+        string format = typeof(T).FullName!;
+
+        for (int attempt = 1; ; attempt++)
+        {
+            IDataObject? dataObject = readClipboard();
+
+            if (dataObject?.GetData(format) is byte[] bytes)
+                return FromBytes<T>(bytes);
+
+            if (attempt == ReadAttempts || dataObject?.GetDataPresent(format) != true)
+                return null;
+
+            Thread.Sleep(ReadPause);
+        }
+    }
 
     /// <summary>Gets the data of a type from a data object, the one of the clipboard or of a drag.</summary>
     /// <param name="dataObject">The data object, or <see langword="null"/> for none.</param>

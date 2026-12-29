@@ -21,6 +21,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="session">The session of the level.</param>
 /// <param name="ids">Numbers the rooms and the objects.</param>
 /// <param name="values">Checks the values of the objects.</param>
+/// <param name="ghostBlocks">Checks what is for ghost blocks.</param>
 /// <param name="structure">Checks what adds, moves, resizes, connects and deletes rooms.</param>
 /// <param name="settings">Checks the settings of rooms.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
@@ -31,6 +32,7 @@ internal sealed class LevelEditCheck(
     LevelSession session,
     LevelIds ids,
     ObjectValueCheck values,
+    GhostBlockEditCheck ghostBlocks,
     RoomEditCheck structure,
     RoomSettingsCheck settings,
     SectorChangeCheck sectors,
@@ -55,6 +57,8 @@ internal sealed class LevelEditCheck(
         RoomDrafts? drafts = structure.CheckPlaces(edit, targets, plan.Structure);
 
         edit.ForEach<LevelChange>((change, index) => Check(change, index, targets, plan, names, textures, drafts));
+
+        ghostBlocks.CheckSectors(edit, plan, drafts);
 
         // The rooms have to meet with the heights that they get.
         drafts?.Shape(plan.Sectors);
@@ -87,11 +91,29 @@ internal sealed class LevelEditCheck(
         switch (change)
         {
             case ChangeObject changed:
-                PositionBasedObjectInstance instance = targets.TakeObject(changed.Object);
+                ObjectInstance named = targets.TakeObject(changed.Object);
+
+                if (named is GhostBlockInstance ghost)
+                {
+                    ghostBlocks.Check(changed, ghost, plan, targets);
+                    break;
+                }
+
+                var instance = (PositionBasedObjectInstance)named;
                 ObjectChangePlan next = CheckChange(changed, instance, targets, plan.Structure);
 
                 plan.Changes.Add(next);
                 names.Add(index, instance, next.Values.LuaName);
+                break;
+
+            case AddObject { Kind: LevelObjectKind.GhostBlock } added:
+                Room place = targets.FindRoom(added.Room);
+                GhostBlockAdditionPlan block = ghostBlocks.Check(added, place, drafts?.Get(place) ?? place, plan.Structure);
+
+                targets.Add(block.GhostBlock, added.Id);
+                targets.Take(block.GhostBlock);
+                plan.GhostBlocks.Additions.Add(block);
+                plan.Added.Add(index, block.GhostBlock);
                 break;
 
             case AddObject added:
@@ -105,7 +127,7 @@ internal sealed class LevelEditCheck(
                 break;
 
             case DeleteObject deleted:
-                PositionBasedObjectInstance gone = targets.TakeObject(deleted.Object);
+                ObjectInstance gone = targets.TakeObject(deleted.Object);
 
                 plan.Deletions.Add(gone);
                 names.Add(index, gone, string.Empty);
@@ -194,9 +216,7 @@ internal sealed class LevelEditCheck(
         if (change.Position is { } position)
             values.CheckPosition(position);
 
-        ObjectChange differing = ObjectValues.GetNew(change, instance);
-
-        values.Check(differing, instance, session.Level.Settings);
+        ObjectChange differing = values.Check(ObjectValues.GetNew(change, instance, session.Level.Settings), instance, session.Level.Settings);
 
         return new ObjectChangePlan(instance, differing, room, change.Position);
     }
@@ -211,9 +231,7 @@ internal sealed class LevelEditCheck(
         values.CheckPosition(addition.Position);
 
         // A new object shows the slot 0, which counts as a new value too, because a wad of the level has to have it.
-        ObjectChange differing = ObjectValues.GetNew(addition, instance) with { Slot = addition.Slot };
-
-        values.Check(differing, instance, session.Level.Settings);
+        ObjectChange differing = values.Check(ObjectValues.GetNew(addition, instance, session.Level.Settings) with { Slot = addition.Slot }, instance, session.Level.Settings);
 
         return new ObjectAdditionPlan(instance, differing, room, addition.Position);
     }
@@ -229,7 +247,7 @@ internal sealed class LevelEditCheck(
         if (addition.Type is not null && addition.Kind is not (LevelObjectKind.Light or LevelObjectKind.Volume))
             throw refusals.Create("TypeUnknown", addition.Type);
 
-        if (addition.Slot is null && addition.Kind is LevelObjectKind.Moveable or LevelObjectKind.Static)
+        if (addition.Slot is null && addition.Kind is LevelObjectKind.Moveable or LevelObjectKind.Static or LevelObjectKind.Sprite)
             throw refusals.Create("SlotNeeded");
 
         return addition.Kind switch
@@ -238,6 +256,9 @@ internal sealed class LevelEditCheck(
             LevelObjectKind.Static => new StaticInstance(),
             LevelObjectKind.Light => new LightInstance(Parse(addition.Type, LightType.Point)),
             LevelObjectKind.Camera => new CameraInstance(),
+            LevelObjectKind.FlybyCamera => new FlybyCameraInstance(),
+            LevelObjectKind.Sprite => session.Level.Settings.Engine.Objects.HasRoomSprites ? new SpriteInstance() : throw refusals.Create("NoSprites"),
+            LevelObjectKind.ImportedGeometry => new ImportedGeometryInstance(),
             LevelObjectKind.Sink => new SinkInstance(),
             LevelObjectKind.SoundSource => new SoundSourceInstance(),
             LevelObjectKind.Volume => CreateVolume(addition.Type),

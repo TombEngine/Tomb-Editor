@@ -1,9 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 
 namespace TombEditor.Extensions;
 
 /// <summary>
-/// What is under the mouse in the 3D view.
+/// What is under the mouse in the 3D view, or what a search in it found (<see cref="ILevelView"/>): then its place is where the ray hit.
 /// </summary>
 /// <remarks>
 /// A point tells what the view showed when the mouse was there. When the tool reads it later, an edit can have changed the sector since, also one of the same stroke. A texture for a face
@@ -11,6 +12,7 @@ namespace TombEditor.Extensions;
 /// among them: when a room was resized on its west or south side, their sectors, <see cref="Area"/> and <see cref="PositionInRoom"/> still count from the old corner, and when it was moved, their
 /// <see cref="Position"/> is still the old place.
 /// </remarks>
+[Experimental(ExperimentalTypes.Tools)]
 public sealed record ToolPoint
 {
     /// <summary>Gets the room.</summary>
@@ -32,7 +34,7 @@ public sealed record ToolPoint
     public SectorArea? Area { get; init; }
 
     /// <summary>
-    /// Gets the face of the sector under the mouse, or <see langword="null"/> when an object is there. It has the name that <see cref="IOpenLevel.ReadSectors"/> gives it and that
+    /// Gets the face of the sector under the mouse, or <see langword="null"/> when an object is there. It has the name that <see cref="IOpenLevel.ReadSectorsAsync"/> gives it and that
     /// <see cref="ChangeSector.Textures"/> takes, so a floor of two halves gives the half. Under a <see cref="FloorBrush"/> it is always the whole floor (<see cref="LevelFace.Floor"/>).
     /// </summary>
     public LevelFace? Face { get; init; }

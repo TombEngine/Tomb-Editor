@@ -477,6 +477,7 @@
 		"SaveFailedCaption": "Cannot save",
 		"SaveFailedPrompt": "{0} could not be saved.\n\n{1}\n\nTry again?",
 		"SaveWithEncodingFailedPrompt": "{0} could not be saved as {1}.\n\n{2}",
+		"TakeBackDescription": "Take back '{0}'",
 		"UnencodableCaption": "Character cannot be saved",
 		"UnencodableGamePrompt": "{0} contains the character {1} (line {2}, column {3}), which Windows-1252 cannot store.\n\nThe game and its compilers read script files as Windows-1252, so the build rejects this character. Cancel keeps the file as it is. Save as UTF-8 with BOM keeps your text, but the build rejects the file until the character is removed.",
 		"UnencodablePrompt": "{0} contains the character {1} (line {2}, column {3}), which {4} cannot store.\n\nCancel keeps the file as it is. Save as UTF-8 with BOM keeps your text.",
@@ -1378,7 +1379,8 @@
 			"UnknownHolder": "another program",
 			"NotFoundInFolder": "The folder has no project file that can be told from the others ({0} found).",
 			"Failed": "The project {0} could not be opened.",
-			"Busy": "The project {0} is being renamed. Open it again when the rename is done."
+			"Busy": "The project {0} is being renamed. Open it again when the rename is done.",
+			"Ending": "TombIDE is being closed, so no project can be opened now."
 		},
 		"Close": {
 			"StudioFailed": "The Scripting Studio of {0} could not check for unsaved changes:\n{1}",
@@ -2034,7 +2036,30 @@
 			"NotOpen": "The project is not open any more.",
 			"ProgramCloses": "TombIDE is being closed.",
 			"NotStartedHere": "The game of {0} was not started by this TombIDE and is not stopped.",
-			"StopFailed": "These programs could not be stopped: {0}"
+			"StopFailed": "These programs could not be stopped: {0}",
+			"NoScriptEditor": "The script editor of {0} does not run.",
+			"NoLevels": "{0} has no level that can be built.",
+			"NoSuchLevel": "The folder {0} is not one of a level of the project.",
+			"BuildNotRun": "The build did not run to its end.",
+			"NoScriptBuild": "The script of {0} is not compiled, because its engine reads the script files directly.",
+			"ScriptBuildFailed": "The script was not built without errors. The Problems list tells why.",
+			"ProblemSource": "{0} (extension)",
+			"Edit": {
+				"NoScript": "{0} is not a script file of the project.",
+				"Missing": "The file {0} does not exist.",
+				"Taken": "The file {0} exists already.",
+				"ReadOnly": "The file {0} cannot be changed.",
+				"RequiredByEngine": "The engine needs the file {0} under this name.",
+				"Unsaved": "The file {0} has changes that are not saved. Save them and try again.",
+				"Unreadable": "The text of {0} cannot be read at the moment.",
+				"TooLong": "The text of {0} would be too long.",
+				"Changed": "The text of {0} was changed meanwhile.",
+				"NoSuchPlace": "The text of {0} does not have the place that is to be changed.",
+				"Conflict": "Two changes are about the same part of {0}.",
+				"Character": "The file {0} cannot hold the character \"{1}\".",
+				"Failed": "The files could not be written, and nothing was changed: {0}",
+				"Broken": "The files could not be written, and some of the changes could not be taken back: {0}"
+			}
 		},
 		"Loading": {
 			"Title": "Opening {0}",
@@ -2094,6 +2119,7 @@
 			},
 			"Heading": {
 				"RebuildAll": "Re-build All Levels",
+				"RebuildSome": "Re-build Levels",
 				"Publish": "Publish...",
 				"DeleteLogs": "Delete Logs..."
 			},

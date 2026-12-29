@@ -1,11 +1,14 @@
 #nullable enable
 
+using AvalonDock;
 using CommunityToolkit.Mvvm.Messaging;
+using DarkUI.WPF.AvalonDock;
 using System;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using TombEditor.LevelFiles;
+using TombEditor.Sessions;
 using TombEditor.Shell;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -37,13 +40,20 @@ internal partial class MainWindow
             HwndSource.FromHwnd(handle)?.AddHook(WindowMessage);
             AddClipboardFormatListener(handle);
         };
+
+        // A view or a tool panel that was popped out has a window of its own, by which the user can come back to the program too.
+        foreach (DockingManager manager in new[] { dockManager, editorDockManager })
+            _ = DockFloatingWindows.Observe(manager, window => window.Activated += (_, _) => AnnounceActivation());
     }
 
     protected override void OnActivated(EventArgs e)
     {
         base.OnActivated(e);
-        _messenger.Send(new ShellActivatedMessage());
+        AnnounceActivation();
     }
+
+    private void AnnounceActivation()
+        => _messenger.SendThroughSession(new ShellActivatedMessage(), _sessions.Current);
 
     protected override void OnDragOver(System.Windows.DragEventArgs e)
     {
@@ -121,8 +131,8 @@ internal partial class MainWindow
         Activate();
     }
 
-    void IShellCommands.Quit()
-        => Close();
+    bool IShellCommands.Quit()
+        => this.TryClose();
 
     void IShellCommands.ToggleToolWindow(string name)
     {

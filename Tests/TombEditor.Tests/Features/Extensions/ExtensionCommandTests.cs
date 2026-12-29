@@ -97,10 +97,10 @@ public sealed class ExtensionCommandTests
                 }),
                 new ExtensionCommand("Two", "Two", static _ => throw new InvalidOperationException("It broke."))));
 
-            Assert.AreEqual(CommandRunOutcome.Completed, Run(rig, "extension.Test.A.One").Outcome);
+            Assert.AreEqual(CommandRunOutcome.Completed, Run(rig, "extension.test.a.one").Outcome);
             Assert.AreEqual(1, runs);
 
-            CommandRunResult failed = Run(rig, "extension.Test.A.Two");
+            CommandRunResult failed = Run(rig, "extension.test.a.two");
 
             Assert.AreEqual(CommandRunOutcome.Failed, failed.Outcome);
             Assert.AreEqual("It broke.", failed.Exception?.Message);
@@ -113,8 +113,8 @@ public sealed class ExtensionCommandTests
             using SurfaceRig rig = Create(Extension("A", Command("One")));
             var rows = rig.Provider.GetRequiredService<CommandPaletteRows>();
 
-            Assert.AreEqual(CommandPaletteRows.NoIconKey, rows.Refine(new QuickPickItem("extension.Test.A.One", "One"))?.IconKey);
-            Assert.IsNull(rows.Refine(new QuickPickItem("extension.Test.A.Other", "Other")));
+            Assert.AreEqual(CommandPaletteRows.NoIconKey, rows.Refine(new QuickPickItem("extension.test.a.one", "One"))?.IconKey);
+            Assert.IsNull(rows.Refine(new QuickPickItem("extension.test.a.other", "Other")));
         });
 
     [TestMethod]
@@ -134,7 +134,7 @@ public sealed class ExtensionCommandTests
                 }) { IsChecked = () => isOn },
                 Command("Three") with { IsChecked = () => !isOn }));
 
-            _ = rig.Workspace.Settings.SetAsync(UiStateSettings.ToolbarButtons, ["Undo", "extension.Test.A.One", "extension.Test.A.Two", "extension.Test.A.Three", "extension.Test.Absent.One"]).Result;
+            _ = rig.Workspace.Settings.SetAsync(UiStateSettings.ToolbarButtons, ["Undo", "extension.test.a.one", "extension.test.a.two", "extension.test.a.three", "extension.test.absent.one"]).Result;
             rig.Toolbar.BuildToolbar();
 
             ButtonBase[] buttons = [.. rig.Toolbar.ToolBarTray.ToolBars.Single().Items.OfType<ButtonBase>()];
@@ -144,7 +144,7 @@ public sealed class ExtensionCommandTests
             Assert.IsInstanceOfType(buttons[2], typeof(ToggleButton));
             Assert.IsFalse(((ToggleButton)buttons[2]).IsChecked);
 
-            Run(rig, "extension.Test.A.Two");
+            Run(rig, "extension.test.a.two");
             SurfaceRig.Pump();
 
             Assert.IsTrue(((ToggleButton)buttons[2]).IsChecked);
@@ -168,7 +168,7 @@ public sealed class ExtensionCommandTests
 
             ToolBarLayoutEntry entry = rig.Provider.GetRequiredService<ExtensionToolbarButtons>().GetEntries().Single();
 
-            Assert.AreEqual(("extension.Test.A.One", "Do one"), (entry.Name, entry.Title));
+            Assert.AreEqual(("extension.test.a.one", "Do one"), (entry.Name, entry.Title));
             Assert.IsNotNull(entry.Icon);
         });
 
@@ -178,9 +178,9 @@ public sealed class ExtensionCommandTests
         {
             var icons = new ExtensionIcons(new ExtensionCommands([Extension("A", Command("One") with { Icon = "Absent.png" }, Command("Two") with { Icon = "TombEditor.dll" }, Command("Three"))]));
 
-            Assert.IsNull(icons.Find("extension.Test.A.One"));
-            Assert.IsNull(icons.Find("extension.Test.A.Two"));
-            Assert.IsNull(icons.Find("extension.Test.A.Three"));
+            Assert.IsNull(icons.Find("extension.test.a.one"));
+            Assert.IsNull(icons.Find("extension.test.a.two"));
+            Assert.IsNull(icons.Find("extension.test.a.three"));
         });
 
     [TestMethod]
@@ -199,7 +199,7 @@ public sealed class ExtensionCommandTests
             var icons = new ExtensionIcons(new ExtensionCommands([Extension("A", Command("One") with { Icon = file })]));
 
             // Finding it throws nothing in either case.
-            Assert.IsTrue(icons.Find("extension.Test.A.One") is null || canBeRead);
+            Assert.IsTrue(icons.Find("extension.test.a.one") is null || canBeRead);
         });
 
     [TestMethod]
@@ -220,7 +220,7 @@ public sealed class ExtensionCommandTests
         WorkbenchKeyBinding[] bindings = [.. new ExtensionKeyContributor(commands, [editorKeys], EditorKeyMap.CanBeCommandKey).CreateKeyBindings(PrimaryModifierProfile.Windows)];
 
         CollectionAssert.AreEqual(
-            new[] { "extension.Test.A.Free", "extension.Test.A.OfTheEditor", "extension.Test.A.Camera", "extension.Test.A.Nonsense", "extension.Test.A.None", "extension.Test.B.Second" },
+            new[] { "extension.test.a.free", "extension.test.a.oftheeditor", "extension.test.a.camera", "extension.test.a.nonsense", "extension.test.a.none", "extension.test.b.second" },
             bindings.Select(static binding => binding.CommandId).ToArray());
         CollectionAssert.AreEqual(new[] { 1, 0, 0, 0, 0, 0 }, bindings.Select(static binding => binding.DefaultBindings.Count).ToArray());
     }
@@ -233,13 +233,13 @@ public sealed class ExtensionCommandTests
             var commands = new ExtensionCommands([Extension("A", Command("One") with { DefaultKey = "F9" })]);
 
             using (var rig = TombEditorKeyRig.Create(extensions: commands))
-                Assert.AreEqual("F9", rig.Keys.GetDisplayText("extension.Test.A.One"));
+                Assert.AreEqual("F9", rig.Keys.GetDisplayText("extension.test.a.one"));
 
             using (var rig = TombEditorKeyRig.Create(initialFile: userFile, extensions: commands))
             {
                 Assert.IsNull(rig.Keys.RejectionReason);
                 Assert.AreEqual("F9", rig.Keys.GetDisplayText("Undo"));
-                Assert.IsTrue(string.IsNullOrEmpty(rig.Keys.GetDisplayText("extension.Test.A.One")));
+                Assert.IsTrue(string.IsNullOrEmpty(rig.Keys.GetDisplayText("extension.test.a.one")));
             }
         });
 

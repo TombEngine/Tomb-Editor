@@ -8,6 +8,7 @@ using TombLib.LevelData;
 using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Dialogs;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Features.Main;
@@ -44,6 +45,9 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     public TRVersion.Game? NewWadAnswer { get; set; }
 
     public string? ReferenceLevelPath { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the user accepts the windows that change something by themselves.</summary>
+    public bool WindowAnswer { get; set; } = true;
 
     /// <summary>Gets or sets what the fake does when it is asked, before it answers: a test reads the state of the program at the moment of the question.</summary>
     public Action<string>? OnAsked { get; set; }
@@ -167,17 +171,28 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     public void WarnReferenceWadMissing()
         => Count(nameof(WarnReferenceWadMissing));
 
+    /// <summary>Gets or sets whether the user lets the main window close.</summary>
+    public bool ClosesOnRequest { get; set; } = true;
+
     public void SelectInDestinationTree(IReadOnlyList<IWadObjectId> ids)
     {
         Count(nameof(SelectInDestinationTree));
         Selected.Add(ids);
     }
 
-    public void RequestClose()
-        => Count(nameof(RequestClose));
+    public bool RequestClose()
+    {
+        Count(nameof(RequestClose));
 
-    public void ShowOptions()
-        => Count(nameof(ShowOptions));
+        return ClosesOnRequest;
+    }
+
+    public bool ShowOptions()
+    {
+        Count(nameof(ShowOptions));
+
+        return WindowAnswer;
+    }
 
     public void ShowAbout()
         => Count(nameof(ShowAbout));
@@ -185,11 +200,19 @@ internal sealed class TestWadToolDialogs : IWadToolDialogs, IWadFilePrompts, IWa
     public void ShowAnimatedTextures()
         => Count(nameof(ShowAnimatedTextures));
 
-    public void ExportModel()
-        => Count(nameof(ExportModel));
+    public CommandEnd ExportModel()
+    {
+        Count(nameof(ExportModel));
 
-    public void ResizeModel()
-        => Count(nameof(ResizeModel));
+        return CommandEnd.FromWindow(WindowAnswer);
+    }
+
+    public CommandEnd ResizeModel()
+    {
+        Count(nameof(ResizeModel));
+
+        return CommandEnd.FromWindow(WindowAnswer);
+    }
 
     private void Count(string request)
     {
@@ -215,6 +238,9 @@ internal sealed class TestEditorLauncher : IEditorLauncher
 {
     public bool Strict { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the user accepts the editors.</summary>
+    public bool Accepts { get; set; } = true;
+
     /// <summary>Gets or sets what the mesh editor does while it is open, so a test can play an editor that changed the wad.</summary>
     public Action? OnShowMeshEditor { get; set; }
 
@@ -226,11 +252,19 @@ internal sealed class TestEditorLauncher : IEditorLauncher
 
     public List<string> Requests { get; } = [];
 
-    public void EditObject()
-        => Count(nameof(EditObject));
+    public bool EditObject()
+    {
+        Count(nameof(EditObject));
 
-    public void EditSkeleton()
-        => Count(nameof(EditSkeleton));
+        return Accepts;
+    }
+
+    public bool EditSkeleton()
+    {
+        Count(nameof(EditSkeleton));
+
+        return Accepts;
+    }
 
     public void ShowMeshEditor(IWadObjectId? focusObjectId)
     {

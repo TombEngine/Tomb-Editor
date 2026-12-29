@@ -50,6 +50,9 @@ namespace TombEditor
             _view = view;
         }
 
+        /// <summary>Gets or sets what tells the view that shows the gizmo. Without it the gizmo has a fixed size in the level.</summary>
+        internal Func<GizmoView>? Viewer { get; set; }
+
         private ObjectInstance? Selected
             => _selection.Value.Object;
 
@@ -250,6 +253,9 @@ namespace TombEditor
                     break;
             }
         }
+
+        /// <inheritdoc/>
+        protected override GizmoView? View => _view().GizmoHasFixedSize ? null : Viewer?.Invoke();
 
         /// <inheritdoc/>
         protected override Vector3? BoxSize => (Selected as BoxVolumeInstance)?.Size;

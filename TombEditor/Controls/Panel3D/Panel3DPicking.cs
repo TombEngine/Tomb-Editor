@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Numerics;
 using TombEditor.Rendering;
 using TombEditor.Selection;
@@ -10,6 +11,7 @@ using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
+using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls.Panel3D
 {
@@ -42,6 +44,9 @@ namespace TombEditor.Controls.Panel3D
         {
             public ObjectInstance ObjectInstance { get; set; }
             public bool IsServiceIcon { get; init; }
+
+            // An icon, or the cube in its place.
+            public bool IsMarker { get; init; }
             public bool IsSpritePicture { get; init; }
 
             public PickingResultObject(float distance, ObjectInstance objectPtr)
@@ -63,8 +68,9 @@ namespace TombEditor.Controls.Panel3D
         /// <param name="ghost">The ghost block.</param>
         /// <param name="ray">The ray, in the world.</param>
         /// <param name="nearest">The distance of what the ray hits already; a handle behind it is not hit.</param>
+        /// <param name="selects">Whether the handle is selected, or only looked for.</param>
         /// <returns>The distance of the handle, or <see langword="null"/> when none was hit and the selected handle stays.</returns>
-        internal static float? PickGhostBlockHandle(GhostBlockInstance ghost, Ray ray, float nearest)
+        internal static float? PickGhostBlockHandle(GhostBlockInstance ghost, Ray ray, float nearest, bool selects = true)
         {
             float? picked = null;
 
@@ -77,7 +83,9 @@ namespace TombEditor.Controls.Panel3D
 
                     if (Collision.RayIntersectsBox(ray, box, out float distance) && distance < nearest)
                     {
-                        ghost.SelectHandle(floor, corner, half);
+                        if (selects)
+                            ghost.SelectHandle(floor, corner, half);
+
                         picked = nearest = distance;
                     }
                 }
@@ -87,13 +95,14 @@ namespace TombEditor.Controls.Panel3D
         }
 
         // Picking a ghost block also chooses which part of it the gizmo moves. A caller that only looks leaves that as it is, and finds no gizmo.
-        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false)
+        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false, Room[]? rooms = null)
         {
             // The gizmo has the priority because it always drawn on top
             PickingResult? result = !onlyLooks && CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
             if (result != null)
                 return result;
 
+            LevelPickCount++;
             var projection = new BillboardProjection(_viewProjection);
 
             // Asked for once: the loop goes over every object of the visible rooms.
@@ -103,7 +112,10 @@ namespace TombEditor.Controls.Panel3D
             Level level = _document.Value.Level;
             LevelSettings settings = level.Settings;
 
-            foreach (var room in _visibility.VisibleRooms)
+            // Usually the ones that the last frame showed.
+            ReadOnlySpan<Room> searched = rooms is null ? _visibility.VisibleRooms : rooms;
+
+            foreach (var room in searched)
             {
                 if (!pickAnyRoom && room != selectedRoom)
                     continue;
@@ -113,57 +125,20 @@ namespace TombEditor.Controls.Panel3D
                 // First check for all objects in the room
                 if (!skipObjects)
                 foreach (var instance in room.Objects)
-                    if (instance is MoveableInstance moveableInstance)
+                {
+                    float nearest = result?.Distance ?? float.PositiveInfinity;
+
+                    switch (TryPickModel(instance, settings, ray, ref nearest))
                     {
-                        if (!ShowMoveables)
-                            continue;
-
-                        var moveable = settings.WadTryGetMoveable(moveableInstance.WadObjectId);
-
-                        if (moveable is null)
-                        {
-                            result = TryPickServiceObject(instance, level, ray, result, projection);
-                            continue;
-                        }
-
-                        float nearest = result?.Distance ?? float.PositiveInfinity;
-                        if (_wadGeometry.TryPick(moveable, settings, moveableInstance.GameObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter))
+                        case ModelPick.Hit:
                             result = new PickingResultObject(nearest, instance);
-                    }
-                    else if (instance is StaticInstance staticInstance)
-                    {
-                        if (!ShowStatics)
-                            continue;
+                            break;
 
-                        var model = settings.WadTryGetStatic(staticInstance.WadObjectId);
-                        float nearest = result?.Distance ?? float.PositiveInfinity;
-
-                        if (model is null)
+                        case ModelPick.NoModel:
                             result = TryPickServiceObject(instance, level, ray, result, projection);
-                        else if (_wadGeometry.Picker.TryPick(model.Mesh, instance.ObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter))
-                            result = new PickingResultObject(nearest, instance);
+                            break;
                     }
-                    else if (instance is ImportedGeometryInstance geometry)
-                    {
-                        if (!ShowImportedGeometry || DisablePickingForImportedGeometry)
-                            continue;
-
-                        if (geometry.Hidden || geometry.Model?.LoadedModel is not { Meshes.Count: > 0 } model)
-                        {
-                            result = TryPickServiceObject(instance, level, ray, result, projection);
-                            continue;
-                        }
-
-                        float nearest = result?.Distance ?? float.PositiveInfinity;
-
-                        bool alphaTest = HideTransparentFaces && settings.Engine.Objects.HasAlphaTestOfImportedGeometry &&
-                            geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
-
-                        if (model.TryPick(geometry.ObjectMatrix, ray, ref nearest, alphaTest, BilinearFilter, HideTransparentFaces))
-                            result = new PickingResultObject(nearest, instance);
-                    }
-                    else
-                        result = TryPickServiceObject(instance, level, ray, result, projection);
+                }
 
                 if (!skipObjects && ShowGhostBlocks)
                     foreach (var ghost in _levelRenderer is null ? [.. room.GhostBlocks] : _levelRenderer.GetGhostBlocks(room))
@@ -171,7 +146,7 @@ namespace TombEditor.Controls.Panel3D
                         if (!onlyLooks && selectedObject == ghost && ghost.Editable)
                         {
                             if (PickGhostBlockHandle(ghost, ray, result?.Distance ?? float.PositiveInfinity) is { } handleDistance)
-                                result = new PickingResultObject(handleDistance, ghost);
+                                result = new PickingResultObject(handleDistance, ghost) { IsMarker = true };
                         }
                         else if (_viewport.CameraPreview == CameraPreviewType.None)
                         {
@@ -183,7 +158,7 @@ namespace TombEditor.Controls.Panel3D
 
                             if (hit && (result is null || distance < result.Distance))
                             {
-                                result = new PickingResultObject(distance, ghost);
+                                result = new PickingResultObject(distance, ghost) { IsMarker = true };
 
                                 if (!onlyLooks)
                                     ghost.SelectedCorner = null;
@@ -207,15 +182,72 @@ namespace TombEditor.Controls.Panel3D
             return result;
         }
 
+        private enum ModelPick
+        {
+            // The object is not shown, or the ray goes past it.
+            Miss,
+            Hit,
+
+            // The object has no model, so it is shown by an icon.
+            NoModel
+        }
+
+        // Finds the place where a ray hits the model of an object before the nearest one so far.
+        private ModelPick TryPickModel(PositionBasedObjectInstance instance, LevelSettings settings, Ray ray, ref float nearest)
+        {
+            switch (instance)
+            {
+                case MoveableInstance moveableInstance:
+                {
+                    if (!ShowMoveables)
+                        return ModelPick.Miss;
+
+                    if (settings.WadTryGetMoveable(moveableInstance.WadObjectId) is not { } moveable)
+                        return ModelPick.NoModel;
+
+                    return _wadGeometry.TryPick(moveable, settings, moveableInstance.GameObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter) ? ModelPick.Hit : ModelPick.Miss;
+                }
+
+                case StaticInstance staticInstance:
+                {
+                    if (!ShowStatics)
+                        return ModelPick.Miss;
+
+                    if (settings.WadTryGetStatic(staticInstance.WadObjectId) is not { } model)
+                        return ModelPick.NoModel;
+
+                    return _wadGeometry.Picker.TryPick(model.Mesh, instance.ObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter) ? ModelPick.Hit : ModelPick.Miss;
+                }
+
+                case ImportedGeometryInstance geometry:
+                {
+                    if (!ShowImportedGeometry || DisablePickingForImportedGeometry)
+                        return ModelPick.Miss;
+
+                    if (geometry.Hidden || geometry.Model?.LoadedModel is not { Meshes.Count: > 0 } model)
+                        return ModelPick.NoModel;
+
+                    bool alphaTest = HideTransparentFaces && settings.Engine.Objects.HasAlphaTestOfImportedGeometry &&
+                        geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
+
+                    return model.TryPick(geometry.ObjectMatrix, ray, ref nearest, alphaTest, BilinearFilter, HideTransparentFaces) ? ModelPick.Hit : ModelPick.Miss;
+                }
+
+                default:
+                    return ModelPick.NoModel;
+            }
+        }
+
         private bool TryPickIcon(PositionBasedObjectInstance instance, Level level, in BillboardProjection projection, Ray ray, out float distance)
         {
             var center = instance.WorldPosition;
-
-            if (!projection.TryPickMarker(ray, _displayedCameraPosition, center, out distance, out var uv))
-                return false;
-
             float cameraDistance = Vector3.Distance(_displayedCameraPosition, center);
-            return ServiceObjectRenderer.HasIconCoverage(instance, level, uv, cameraDistance, Height);
+            float iconDistance = instance is VolumeInstance
+                ? ServiceObjectRenderer.GetIconDistance(instance, _highlightedObjects.Contains(instance), cameraDistance, Height, SelectedVolumeIconSize * RenderingDpi.GetScale(this))
+                : cameraDistance;
+
+            return projection.TryPickMarker(ray, center, iconDistance, out distance, out var uv) &&
+                ServiceObjectRenderer.HasIconCoverage(instance, level, uv, iconDistance, Height);
         }
 
         // At equal depth icons follow game sprites, with selected icons in the final overlay.
@@ -259,7 +291,7 @@ namespace TombEditor.Controls.Panel3D
                 if (result is null || distance < result.Distance ||
                     (icon && distance == result.Distance && DrawnAbove(instance, result)))
                 {
-                    return new PickingResultObject(distance, instance) { IsServiceIcon = icon };
+                    return new PickingResultObject(distance, instance) { IsServiceIcon = icon, IsMarker = true };
                 }
             }
 

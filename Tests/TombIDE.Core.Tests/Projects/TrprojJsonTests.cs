@@ -79,6 +79,38 @@ public class TrprojJsonTests
 	}
 
 	[TestMethod]
+	public async Task WhatExtensionsKeepComesBackAsItWas_AndAProjectWithoutItHasTheFileOfBefore()
+	{
+		using var workspace = new FixtureWorkspace();
+		string path = workspace.PathOf("Name.trproj");
+		var plain = new ProjectDocument { Name = "Plain", Engine = EngineIds.Ten };
+		var broken = new ProjectExtensionData("test.checks", "Checks", 9, "by hand");
+		ProjectDocument document = plain
+			.WithExtensionData("test.build", ProjectExtensionData.FromBytes("test.build", "Build Step", 2, [0, 255, 7]))
+			.WithExtensionData("test.checks", broken);
+
+		await new ProjectFileWriter().WriteAsync(path, document);
+
+		ProjectDocument read = s_reader.Read(path).Document;
+
+		Assert.AreEqual(document, read);
+		Assert.IsTrue(IsValid(await File.ReadAllTextAsync(path)));
+		CollectionAssert.AreEqual(new byte[] { 0, 255, 7 }, read.ExtensionData.Single(static data => data.IsOf("TEST.Build")).GetBytes());
+		Assert.IsNull(read.ExtensionData[1].GetBytes());
+
+		ProjectDocument changed = read.WithExtensionData("Test.BUILD", ProjectExtensionData.FromBytes("Test.BUILD", "Build Step", 3, []));
+
+		CollectionAssert.AreEqual(new[] { "Test.BUILD", "test.checks" }, changed.ExtensionData.Select(static data => data.Id).ToArray(), "The data keeps its place.");
+		Assert.AreSame(broken, document.WithExtensionData("test.build", null).ExtensionData.Single());
+
+		ProjectDocument emptied = changed.WithExtensionData("test.build", null).WithExtensionData("test.checks", null);
+
+		Assert.AreEqual(plain, emptied);
+		Assert.AreNotEqual(plain, changed);
+		Assert.AreEqual(ProjectFileWriter.ToJson(plain), ProjectFileWriter.ToJson(emptied));
+	}
+
+	[TestMethod]
 	[DynamicData(nameof(ScenarioKeys))]
 	public async Task AProjectOfAFixtureIsWrittenReadBackEqualAndValidAgainstTheSchema(string key)
 	{

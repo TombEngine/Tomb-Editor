@@ -12,6 +12,7 @@ using TombEditor.Sessions;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.LevelResources;
 
@@ -30,16 +31,28 @@ internal sealed class RoomGeometryFiles(LevelSession session, ILevelDocument doc
     /// <param name="rooms">The rooms.</param>
     /// <param name="exporter">The exporter of the format of the file.</param>
     /// <param name="fileName">The full path of the file.</param>
-    public void Export(IEnumerable<Room> rooms, BaseGeometryExporter exporter, string fileName)
+    /// <returns>How it ended.</returns>
+    public CommandEnd Export(IEnumerable<Room> rooms, BaseGeometryExporter exporter, string fileName)
     {
-        bool exportInWorldCoordinates = rooms.Count() > 1;
-        var result = RoomGeometryExporter.ExportRooms(rooms, fileName, session.Level, exportInWorldCoordinates);
+        string? writeError = null;
+        bool isWritten = false;
+        RoomExportResult result;
+
+        try
+        {
+            bool exportInWorldCoordinates = rooms.Count() > 1;
+            result = RoomGeometryExporter.ExportRooms(rooms, fileName, session.Level, exportInWorldCoordinates);
+        }
+        catch (Exception exception)
+        {
+            s_logger.Error(exception, "Unable to prepare the rooms for {0}.", fileName);
+
+            return Fail(exception.Message);
+        }
 
         if (result.Errors.Count < 1)
         {
             IOModel resultModel = result.Model;
-            string? writeError = null;
-            bool isWritten = false;
 
             // The export runs on a thread of its own, where an exception that nothing catches would end the editor.
             try
@@ -67,21 +80,32 @@ internal sealed class RoomGeometryFiles(LevelSession session, ILevelDocument doc
                 }
                 else
                     notifications.NotifyOrClear("Room export successful.", PopupType.Info);
+
+                return CommandEnd.Done;
             }
-            else
-                notifications.NotifyOrClear("There was an error exporting room(s): \n" + (writeError ?? "The file could not be written."), PopupType.Error);
+
+            return Fail(writeError ?? "The file could not be written.");
         }
-        else
-        {
-            string errorMessage = "";
-            result.Errors.ForEach((error) => { errorMessage += error + "\n"; });
-            notifications.NotifyOrClear("There was an error exporting room(s): \n" + errorMessage, PopupType.Error);
-        }
+
+        string errorMessage = "";
+        result.Errors.ForEach((error) => { errorMessage += error + "\n"; });
+
+        return Fail(errorMessage);
+    }
+
+    private CommandEnd Fail(string reason)
+    {
+        string message = "There was an error exporting room(s): \n" + reason;
+
+        notifications.NotifyOrClear(message, PopupType.Error);
+
+        return CommandEnd.Failed(message);
     }
 
     /// <summary>Adds the geometry of a file to the level and places it in the rooms that the names of its meshes tell.</summary>
     /// <param name="importedGeometryPath">The full path of the file.</param>
-    public void Import(string importedGeometryPath)
+    /// <returns>How it ended. A failure is told to the user and not thrown.</returns>
+    public CommandEnd Import(string importedGeometryPath)
     {
         // Add imported geometries
         try
@@ -159,11 +183,18 @@ internal sealed class RoomGeometryFiles(LevelSession session, ILevelDocument doc
                 room.AddObject(session.Level, newImported);
                 undo.AddCompanion(new AddRemoveObjectUndoInstance(history, newImported, true));
             }
+
+            return CommandEnd.Done;
         }
         catch (Exception exc)
         {
             s_logger.Error(exc.Message);
-            notifications.NotifyOrClear("Unable to import rooms from geometry.", PopupType.Error);
+
+            const string message = "Unable to import rooms from geometry.";
+
+            notifications.NotifyOrClear(message, PopupType.Error);
+
+            return CommandEnd.Failed(message);
         }
         finally
         {

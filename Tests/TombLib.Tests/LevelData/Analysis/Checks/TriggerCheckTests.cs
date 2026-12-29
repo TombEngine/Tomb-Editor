@@ -34,7 +34,45 @@ public class TriggerCheckTests
 
         Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
         Assert.AreEqual(new VectorInt2(2, 2), finding.Sector);
-        StringAssert.Contains(finding.Message, "leaves out");
+        StringAssert.Contains(finding.Message.ToString(), "leaves out");
+        StringAssert.EndsWith(finding.Message.ToString(), ": TR4 does not take the trigger type ConditionNg.");
+    }
+
+    [TestMethod]
+    public void ATriggerThatIsLeftOutNamesTheValueThatTheEngineDoesNotTake()
+    {
+        Rig rig = Rig.Create(TRVersion.Game.TR4);
+        TriggerInstance trigger = rig.Add(TriggerTargetType.VolumeEvent);
+
+        void AssertNames(string value)
+            => StringAssert.EndsWith(rig.Run().Single().Message.ToString(), ": TR4 does not take " + value + ".");
+
+        AssertNames("the target type VolumeEvent");
+
+        trigger.TargetType = TriggerTargetType.Camera;
+        trigger.Target = null;
+        AssertNames("its target (none)");
+
+        trigger.TargetType = TriggerTargetType.FinishLevel;
+        trigger.Target = new TriggerParameterUshort(1);
+        trigger.Extra = new TriggerParameterUshort(3);
+        AssertNames("its extra value (3)");
+    }
+
+    [TestMethod]
+    [DataRow(TriggerType.Trigger, TriggerTargetType.ActionNg, (ushort)60000, 100, "the action in its timer (60000)")]
+    [DataRow(TriggerType.ConditionNg, TriggerTargetType.ParameterNg, (ushort)60000, 100, "the condition in its timer (60000)")]
+    [DataRow(TriggerType.Trigger, TriggerTargetType.FlipEffect, (ushort)5, 60000, "its target (60000)")]
+    [DataRow(TriggerType.ConditionNg, TriggerTargetType.ParameterNg, (ushort)2, -1, "its target (none)")]
+    public void TheNumberOfAnUnknownActionIsNamed_AndNotTheValuesThatDependOnIt(TriggerType type, TriggerTargetType targetType, ushort timer, int target, string named)
+    {
+        NgCatalogLoader.EnsureLoaded();
+
+        Rig rig = Rig.Create(TRVersion.Game.TRNG);
+        TriggerInstance trigger = rig.Add(targetType, type, timer: timer);
+        trigger.Target = target < 0 ? null : new TriggerParameterUshort((ushort)target);
+
+        StringAssert.EndsWith(rig.Run().Single().Message.ToString(), " does not take " + named + ".");
     }
 
     [TestMethod]
@@ -48,8 +86,8 @@ public class TriggerCheckTests
 
         Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
         Assert.AreEqual(new VectorInt2(2, 2), finding.Sector);
-        StringAssert.Contains(finding.Message, "names the flip map 12, but TR2 has room for 0 to 9");
-        StringAssert.Contains(finding.Suggestion, "from 0 to 9");
+        StringAssert.Contains(finding.Message.ToString(), "names the flip map 12, but TR2 has room for 0 to 9");
+        StringAssert.Contains(finding.Suggestion?.ToString(), "from 0 to 9");
     }
 
     [TestMethod]
@@ -67,7 +105,7 @@ public class TriggerCheckTests
 
         Assert.AreEqual(LevelFindingSeverity.Error, finding.Severity);
         Assert.AreEqual(trigger.Area.Start, finding.Sector);
-        StringAssert.Contains(finding.Message, "event set");
+        StringAssert.Contains(finding.Message.ToString(), "event set");
     }
 
     [TestMethod]
@@ -109,10 +147,10 @@ public class TriggerCheckTests
         LevelFinding finding = rig.Run().Single();
 
         Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
-        StringAssert.Contains(finding.Message, "the type Antitrigger (the game uses Trigger)");
-        StringAssert.Contains(finding.Message, "the timer 7 (the game uses 3)");
-        StringAssert.Contains(finding.Message, "one-shot (the game uses no one-shot)");
-        StringAssert.Contains(finding.Message, "the code bits 2 (the game uses 1)");
+        StringAssert.Contains(finding.Message.ToString(), "the type Antitrigger (the game uses Trigger)");
+        StringAssert.Contains(finding.Message.ToString(), "the timer 7 (the game uses 3)");
+        StringAssert.Contains(finding.Message.ToString(), "one-shot (the game uses no one-shot)");
+        StringAssert.Contains(finding.Message.ToString(), "the code bits 2 (the game uses 1)");
     }
 
     [TestMethod]
@@ -126,8 +164,8 @@ public class TriggerCheckTests
 
         LevelFinding finding = rig.Run().Single();
 
-        StringAssert.Contains(finding.Message, "only the first one waits for its object");
-        StringAssert.Contains(finding.Message, "the code bits 24 (the game uses 7)");
+        StringAssert.Contains(finding.Message.ToString(), "only the first one waits for its object");
+        StringAssert.Contains(finding.Message.ToString(), "the code bits 24 (the game uses 7)");
     }
 
     [TestMethod]
@@ -160,11 +198,27 @@ public class TriggerCheckTests
 
         Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
         Assert.AreEqual(new VectorInt2(2, 2), finding.Sector);
-        StringAssert.Contains(finding.Message, message);
+        StringAssert.Contains(finding.Message.ToString(), message);
 
         trigger.Timer = new TriggerParameterUshort(127);
 
         Assert.AreEqual(0, rig.Run().Length);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TRNG, true)]
+    [DataRow(TRVersion.Game.TR3, false)]
+    [DataRow(TRVersion.Game.TR4, false)]
+    [DataRow(TRVersion.Game.TombEngine, false)]
+    public void TheAdviceForALongTimerNamesTheTimerFieldOnlyWhereTheEngineHasIt(TRVersion.Game version, bool hasTimerField)
+    {
+        Rig rig = Rig.Create(version);
+        _ = rig.Add(TriggerTargetType.Object, timer: 200);
+
+        string advice = rig.Run().Single().Suggestion!.ToString();
+
+        StringAssert.Contains(advice, "a timer in this range");
+        Assert.AreEqual(hasTimerField, advice.Contains(nameof(TriggerTargetType.TimerfieldNg), StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -176,7 +230,7 @@ public class TriggerCheckTests
         TriggerInstance trigger = rig.Add(TriggerTargetType.FlipEffect, timer: 5, target: new TriggerParameterUshort(77));
         trigger.Extra = new TriggerParameterUshort(200);
 
-        StringAssert.Contains(rig.Run().Single().Message, "is 200, but TRNG reads it as 72");
+        StringAssert.Contains(rig.Run().Single().Message.ToString(), "is 200, but TRNG reads it as 72");
 
         trigger.Extra = new TriggerParameterUshort(127);
 
@@ -192,7 +246,7 @@ public class TriggerCheckTests
         TriggerInstance condition = rig.Add(TriggerTargetType.ParameterNg, TriggerType.ConditionNg, timer: 2, target: new TriggerParameterUshort(190));
         rig.Add(TriggerTargetType.Object, codeBits: 0b00001);
 
-        StringAssert.Contains(rig.Run().Single().Message, "the code bits 1 (the game uses 31)");
+        StringAssert.Contains(rig.Run().Single().Message.ToString(), "the code bits 1 (the game uses 31)");
 
         condition.Timer = new TriggerParameterUshort(3);
         condition.Extra = new TriggerParameterUshort(1);
@@ -217,7 +271,7 @@ public class TriggerCheckTests
         LevelFinding[] findings = rig.Run();
 
         Assert.AreEqual(found ? 1 : 0, findings.Length);
-        Assert.IsTrue(!found || findings[0].Message.Contains("waits for its first target", StringComparison.Ordinal));
+        Assert.IsTrue(!found || findings[0].Message.ToString().Contains("waits for its first target", StringComparison.Ordinal));
     }
 
     [TestMethod]
@@ -230,7 +284,7 @@ public class TriggerCheckTests
 
         rig.Add(TriggerTargetType.Object, target: rig.Place(Lever), area: new RectangleInt2(2, 2, 3, 2));
 
-        StringAssert.Contains(rig.Run().Single().Suggestion, "Make the switch the target");
+        StringAssert.Contains(rig.Run().Single().Suggestion?.ToString(), "Make the switch the target");
     }
 
     [TestMethod]
@@ -249,7 +303,7 @@ public class TriggerCheckTests
         LevelFinding[] findings = rig.Run();
 
         Assert.AreEqual(found ? 1 : 0, findings.Length);
-        Assert.IsTrue(!found || findings[0].Message.Contains("never fires", StringComparison.Ordinal));
+        Assert.IsTrue(!found || findings[0].Message.ToString().Contains("never fires", StringComparison.Ordinal));
     }
 
     [TestMethod]

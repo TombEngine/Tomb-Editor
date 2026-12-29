@@ -88,13 +88,80 @@ public sealed class EditorExtensionTests
         BuiltLevel? heard = null;
 
         builds.For("A").Finished += static _ => throw new InvalidOperationException("No disk.");
-        builds.For("B").Finished += built => heard = built;
+        builds.For("B").Finished += async built =>
+        {
+            await Task.Delay(50);
+            heard = built;
+        };
 
         builds.AnnounceFinished(level);
 
         Assert.AreSame(level, heard);
         Assert.AreEqual(PopupType.Error, notifications.All.Single().Type);
         StringAssert.Contains(notifications.All.Single().Text, "No disk.");
+    }
+
+    [TestMethod]
+    public void AfterABuild_TheUserNeedNotWaitForAnExtensionThatNeverEnds()
+    {
+        var builds = new LevelBuilds(new(new EditorExtensionMessages(new RecordedNotifications())));
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
+
+        builds.For("Endless").Finished += static _ => Task.Delay(Timeout.Infinite);
+
+        Assert.ThrowsException<TaskCanceledException>(() => builds.AnnounceFinished(new BuiltLevel("Level.ten", IsPreview: false), cancellation.Token));
+    }
+
+    [TestMethod]
+    public async Task ABuildOfAnExtension_IsTheCommandOfTheUser_AndEveryoneHearsHowItEnded()
+    {
+        var program = new BuildProgram();
+        var builds = new LevelBuilds(new(new EditorExtensionMessages(new RecordedNotifications())), getCommands: () => program);
+        var heard = new List<LevelBuildOutcome>();
+        int lines = 0;
+
+        program.Work = fileName =>
+        {
+            LevelBuildLog log = builds.Begin(fileName, isPreview: false);
+            IProgressReporter reporter = log.Follow(new Log());
+
+            reporter.ReportProgress(50.0f, "Rooms");
+            reporter.ReportWarn("No sky.");
+            builds.End(log, BuildEnd.Done);
+
+            return log.IsRequested;
+        };
+        builds.For("Other").Ended += outcome =>
+        {
+            heard.Add(outcome);
+
+            return Task.CompletedTask;
+        };
+
+        LevelBuildOutcome own = await builds.For("Own").BuildAsync(new Listener(_ =>
+        {
+            lines++;
+            throw new IOException("No disk.");
+        }));
+
+        Assert.AreEqual("BuildLevel", program.Ran.Single());
+        Assert.AreEqual((BuildEnd.Done, true, 1), (own.End, own.HasWarnings, lines), "A listener that fails hears no more, and the build goes on.");
+        CollectionAssert.AreEqual(new LevelBuildMessage[] { new("Rooms", MessageKind.Information) { Share = 0.5 }, new("No sky.", MessageKind.Warning) }, own.Messages.ToArray());
+        Assert.IsFalse(program.Work("Level.ten"), "The next build is the one of the user.");
+        Assert.AreEqual(2, heard.Count);
+
+        program.Work = null;
+        Assert.AreEqual((BuildEnd.Refused, "Busy."), await EndAsync());
+
+        // What the user starts later is not taken for the build that was refused.
+        Assert.IsFalse(builds.Begin("Level.ten", isPreview: false).IsRequested);
+
+        async Task<(BuildEnd, string?)> EndAsync()
+        {
+            LevelBuildOutcome outcome = await builds.For("Own").BuildAsync();
+
+            return (outcome.End, outcome.Reason);
+        }
     }
 
     [TestMethod]
@@ -208,7 +275,7 @@ public sealed class EditorExtensionTests
                 public void Register(IExtensionRegistration registration)
                 {
                     builds.AddStep(run => { run.Stop("My settings were not read."); return Task.CompletedTask; });
-                    builds.Finished += _ => messages.Show("Finished");
+                    builds.Finished += async _ => messages.Show("Finished");
                     throw new InvalidOperationException("No luck.");
                 }
             }
@@ -319,6 +386,34 @@ public sealed class EditorExtensionTests
         Assert.AreEqual("True", string.Join("\n", heard));
     }
 
+    private sealed class BuildProgram : IProgramCommands
+    {
+        public List<string> Ran { get; } = [];
+
+        public Func<string, bool>? Work { get; set; }
+
+        public IReadOnlyList<ProgramCommand> GetAll()
+            => [];
+
+        public Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default)
+        {
+            Ran.Add(id);
+
+            if (Work is null)
+                return Task.FromResult(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Busy." });
+
+            Work("Level.ten");
+
+            return Task.FromResult(new CommandOutcome(CommandOutcomeKind.Done));
+        }
+    }
+
+    private sealed class Listener(Action<LevelBuildMessage> listen) : IProgress<LevelBuildMessage>
+    {
+        public void Report(LevelBuildMessage value)
+            => listen(value);
+    }
+
     private sealed class Log : IProgressReporter
     {
         public List<string> Lines { get; } = [];
@@ -338,20 +433,23 @@ public sealed class EditorExtensionTests
 
     private sealed class TestLevel : IOpenLevel
     {
-        public event Action? Opened { add { } remove { } }
+        public event Func<LevelNotice, Task>? Opened { add { } remove { } }
 
-        public event Action? Changed { add { } remove { } }
+        public event Func<LevelNotice, Task>? Changed { add { } remove { } }
 
-        public event Action? Saved { add { } remove { } }
+        public event Func<LevelNotice, Task>? Saved { add { } remove { } }
 
         public string? FileName { get; set; }
 
         public long Revision => 0;
 
-        public LevelContent? Read()
-            => null;
+        public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<LevelContent?>(null);
 
-        public RoomSectors? ReadSectors(RoomId room)
-            => null;
+        public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
+            => Task.FromResult<RoomSectors?>(null);
+
+        public Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default)
+            => Task.FromResult<DrawnRoom?>(null);
     }
 }

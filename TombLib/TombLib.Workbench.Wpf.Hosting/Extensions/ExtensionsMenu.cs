@@ -50,26 +50,59 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
     /// <param name="menu">The menu, or <see langword="null"/> for a place where the program has none of its own.</param>
     /// <param name="place">The place that the commands name.</param>
     /// <param name="getCommand">Gets the command that a menu item runs, by its id.</param>
+    /// <param name="read">Calls what reads the state of the commands, when it depends on what was clicked, or <see langword="null"/>.</param>
     /// <returns>The menu, or <see langword="null"/> when there is still none, because no command names the place.</returns>
-    public ContextMenu? AddTo(ContextMenu? menu, ContextMenuPlace place, Func<string, ICommand> getCommand)
+    public ContextMenu? AddTo(ContextMenu? menu, ContextMenuPlace place, Func<string, ICommand> getCommand, Action<Action>? read = null)
     {
-        (MenuItem Item, ExtensionCommandEntry Entry)[] items =
-            [.. commands.All.Where(entry => entry.Command.ContextMenus.Contains(place)).Select(entry => (CreateItem(entry, getCommand(entry.Id)), entry))];
+        (MenuItem Item, ExtensionCommandEntry Entry)[] items = CreateItems(place, getCommand);
 
         if (items.Length == 0)
             return menu;
 
         menu ??= new ContextMenu();
+        Append(menu, items);
 
+        menu.Opened += (_, _) =>
+        {
+            if (read is null)
+                ShowStates();
+            else
+                read(ShowStates);
+        };
+
+        return menu;
+
+        void ShowStates()
+            => Array.ForEach(items, pair => ShowState(pair.Item, pair.Entry));
+    }
+
+    /// <summary>
+    /// Adds the commands that name a menu of a right click to it while it opens. It is for a menu that the program writes again each time.
+    /// </summary>
+    /// <param name="menu">The menu with the entries of the program.</param>
+    /// <param name="place">The place that the commands name.</param>
+    /// <param name="getCommand">Gets the command that a menu item runs, by its id.</param>
+    public void AddToOpening(ContextMenu menu, ContextMenuPlace place, Func<string, ICommand> getCommand)
+    {
+        (MenuItem Item, ExtensionCommandEntry Entry)[] items = CreateItems(place, getCommand);
+
+        if (items.Length == 0)
+            return;
+
+        Append(menu, items);
+        Array.ForEach(items, pair => ShowState(pair.Item, pair.Entry));
+    }
+
+    private (MenuItem Item, ExtensionCommandEntry Entry)[] CreateItems(ContextMenuPlace place, Func<string, ICommand> getCommand)
+        => [.. commands.All.Where(entry => entry.Command.ContextMenus.Contains(place)).Select(entry => (CreateItem(entry, getCommand(entry.Id)), entry))];
+
+    private static void Append(ContextMenu menu, (MenuItem Item, ExtensionCommandEntry Entry)[] items)
+    {
         if (menu.Items.Count > 0)
             menu.Items.Add(new Separator());
 
         foreach ((MenuItem item, _) in items)
             menu.Items.Add(item);
-
-        menu.Opened += (_, _) => Array.ForEach(items, pair => ShowState(pair.Item, pair.Entry));
-
-        return menu;
     }
 
     private MenuItem CreateItem(ExtensionCommandEntry entry, ICommand command)

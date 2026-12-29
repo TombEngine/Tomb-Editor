@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace TombLib.LevelData.Compilers.Geometry;
 
@@ -13,6 +14,7 @@ internal sealed class RoomVertexMerger<TVertex> where TVertex : notnull
 {
     private readonly Room _room;
     private readonly RoomFaces _faces;
+    private readonly IReadOnlyList<Vector3> _colors;
     private readonly RoomGeometryRules<TVertex> _rules;
     private readonly VertexMerger<TVertex> _merger;
 
@@ -20,10 +22,12 @@ internal sealed class RoomVertexMerger<TVertex> where TVertex : notnull
     /// <param name="room">The room, with its geometry built.</param>
     /// <param name="vertices">The vertex list of the compiled room.</param>
     /// <param name="rules">The rules of the compiler.</param>
-    public RoomVertexMerger(Room room, List<TVertex> vertices, RoomGeometryRules<TVertex> rules)
+    /// <param name="colors">The light of each vertex of the faces of the room, or <see langword="null"/> for the one that they hold.</param>
+    public RoomVertexMerger(Room room, List<TVertex> vertices, RoomGeometryRules<TVertex> rules, IReadOnlyList<Vector3>? colors = null)
     {
         _room = room;
         _faces = room.Drawn;
+        _colors = colors ?? _faces.Colors;
         _rules = rules;
         _merger = new VertexMerger<TVertex>(vertices, rules.Comparer);
     }
@@ -45,7 +49,7 @@ internal sealed class RoomVertexMerger<TVertex> where TVertex : notnull
     /// <param name="roomVertex">The index of the vertex in the faces of the room.</param>
     /// <param name="corner">The corner of the face that the vertex is, from 0 to 3.</param>
     public int GetOrAdd(int roomVertex, int corner)
-        => GetOrAdd(_rules.CreateVertex(_room, _faces.Positions[roomVertex], _faces.Colors[roomVertex], corner));
+        => GetOrAdd(_rules.CreateVertex(_room, _faces.Positions[roomVertex], _colors[roomVertex], corner));
 
     /// <summary>Returns the index of a vertex, adding it if no equal one is in the list.</summary>
     /// <param name="vertex">The vertex, made by the rules of the compiler.</param>

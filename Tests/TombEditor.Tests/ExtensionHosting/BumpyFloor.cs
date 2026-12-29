@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Extensions;
+using TombLib.Extensions;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -18,7 +19,7 @@ internal sealed class BumpyFloor(IOpenLevel level, ILevelAddedFaces addedFaces, 
     /// <summary>Covers each floor of a room with four by four quads whose inner corners are higher or lower.</summary>
     public async Task<LevelEditOutcome> AddAsync(RoomId room, CancellationToken cancellationToken)
     {
-        if (level.ReadSectors(room) is not { } sectors)
+        if (await level.ReadSectorsAsync(room, cancellationToken) is not { } sectors)
             throw new InvalidOperationException("The room is gone.");
 
         LevelChange[] changes = [.. sectors.Sectors
@@ -81,7 +82,7 @@ public sealed class BumpyFloorTests
 
         LevelEditOutcome outcome = await extension.AddAsync(hall, CancellationToken.None);
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual(0, outcome.MissingFaces.Count);
 
         // All eighteen by eighteen sectors but the three with a diagonal step or wall and the wall. A bent quad is two triangles.
@@ -89,7 +90,7 @@ public sealed class BumpyFloorTests
         Assert.IsTrue(rig.Hall.Added!.Faces.Count > 320 * 16);
         Assert.IsTrue(rig.Hall.Added.Corners.All(static corner => corner.Normal.Y > 0.0f), "They are seen from above.");
 
-        Assert.AreEqual(LevelEditOutcomeKind.Applied, (await extension.RemoveAsync(hall, CancellationToken.None)).Kind);
+        Assert.AreEqual(OutcomeKind.Done, (await extension.RemoveAsync(hall, CancellationToken.None)).Kind);
         Assert.IsNull(rig.Hall.Added);
 
         T GetService<T>() where T : class

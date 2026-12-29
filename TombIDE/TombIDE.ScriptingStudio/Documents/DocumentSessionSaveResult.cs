@@ -23,7 +23,10 @@ internal enum DocumentSessionSaveOutcome
 	NotTracked,
 
 	/// <summary>The text holds a character that the encoding of the file cannot store, so nothing was written (<see cref="DocumentSessionSaveResult.Character"/> names it).</summary>
-	Unencodable
+	Unencodable,
+
+	/// <summary>The document has another text than the one that was to be written, so nothing was written.</summary>
+	Outdated
 }
 
 /// <summary>

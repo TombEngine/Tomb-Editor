@@ -289,7 +289,8 @@ internal sealed partial class ProblemsViewModel : ObservableObject, IDisposable
 	/// </summary>
 	/// <param name="row">The row.</param>
 	/// <returns>A task that completes when the place is shown.</returns>
-	[RelayCommand]
+	/// <remarks>A row that is opened while the file of another one still loads is not dropped: the documents open one after the other, so the last row is the one that is shown.</remarks>
+	[RelayCommand(AllowConcurrentExecutions = true)]
 	private async Task OpenAsync(ProblemRow? row)
 	{
 		if (row is null || row.Entry.DocumentUri.LocalPath is not { } path || !File.Exists(path))

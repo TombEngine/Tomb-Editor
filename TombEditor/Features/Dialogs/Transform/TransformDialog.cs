@@ -17,14 +17,15 @@ internal sealed class TransformDialog(ISelectionService selection, INotification
 {
     /// <summary>Lets the user edit the selected object. The window announces every change of the object itself.</summary>
     /// <param name="owner">The window that owns the dialog.</param>
-    public void EditSelected(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool EditSelected(IWindowOwner? owner)
     {
         if (selection.Object is not PositionBasedObjectInstance selected)
         {
-            notifications.NotifyOrClear("Select a position-based object first.", PopupType.Warning);
-            return;
+            notifications.Refuse("Select a position-based object first.", PopupType.Warning);
+            return false;
         }
 
-        windows.Show(windows.Create<TransformWindowViewModel>(selected), owner);
+        return windows.Show(windows.Create<TransformWindowViewModel>(selected), owner);
     }
 }

@@ -29,7 +29,10 @@ public sealed class AddedFacesCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public string Description
+    public FindingText Name => "Added faces";
+
+    /// <inheritdoc />
+    public FindingText Description
         => "Added faces: rooms with faces without collision that an extension added to the sectors, as one information for each room. Those that reach more than half a sector out of the box of their room are warnings, "
             + "because the game can leave them out while the room itself is not in view. So are parts of a texture that scrolls or plays a video, because the game moves only a whole picture.";
 
