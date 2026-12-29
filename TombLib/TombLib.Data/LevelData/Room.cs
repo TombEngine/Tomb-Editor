@@ -203,6 +203,19 @@ namespace TombLib.LevelData
         { }
 
         /// <summary>
+        /// Makes a room that is part of no level and has no faces, for a calculation on a copy of the sectors.
+        /// </summary>
+        /// <param name="sectors">The sectors, which can be filled in later.</param>
+        internal Room(Sector[,] sectors)
+        {
+            Name = string.Empty;
+            RoomLight = new RoomLight(Drawn);
+            RoomPicker = new RoomPicker(Drawn);
+            Properties = new RoomProperties();
+            Sectors = sectors;
+        }
+
+        /// <summary>
         /// This methode should be invoked after the object was added to a room and the object will go out of scope.
         /// </summary>
         public List<Room> Delete(Level level)

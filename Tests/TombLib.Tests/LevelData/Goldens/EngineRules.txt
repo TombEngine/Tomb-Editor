@@ -646,6 +646,9 @@ vertices, as the editor counts them                                             
 vertices, as the compiler writes them                                                    | 25        | 25        | 25        | 24        | 24        | 25        | 25        | 25        | 24        | 24        | 24
 
 == Ways of the enemies ==                              | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+kinds of enemies that get zones                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
+    a = Skeleton, Basic, Crocodile, Human, Flyer
+    b = Skeleton, Basic, Water, Amphibious, Human, Flyer
 does a monkey swing join boxes, asked by the compiler  | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
 does a jump join boxes, asked by the compiler          | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 what a steep floor is in a dry room                    | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Slope     | Slope     | Walkable  | Walkable  | Walkable  | Walkable
@@ -660,6 +663,13 @@ most overlaps of boxes                                 | a         | a         |
     a = 16382
     b = 1073741822
     c = 2147483647
+how the engine searches: Skeleton                      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone
+how the engine searches: Basic                         | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone      | Zone
+how the engine searches: Crocodile                     | NoEnemy   | NoEnemy   | NoEnemy   | Zone      | Zone      | NoEnemy   | NoEnemy   | NoEnemy   | Zone      | Zone      | NoEnemy
+how the engine searches: Water                         | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | Zone
+how the engine searches: Amphibious                    | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | NoEnemy   | Zone
+how the engine searches: Human                         | NoEnemy   | Zone      | Zone      | Zone      | Zone      | NoEnemy   | Zone      | Zone      | Zone      | Zone      | Zone
+how the engine searches: Flyer                         | Zone      | Zone      | EveryBox  | EveryBox  | EveryBox  | Zone      | Zone      | EveryBox  | EveryBox  | EveryBox  | EveryBox
 
 == Views ==                                                                                     | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 smallest rise over one sector, in units, that gets the arrow of a slide                         | 641       | 641       | 641       | 641       | 641       | 641       | 641       | 641       | 641       | 641       | 744
