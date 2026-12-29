@@ -66,6 +66,7 @@ Tomb Editor - new features:
    They can run the commands of the program, some with values, such as the level to open, and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
    They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them.
+   They can build the level, follow the log of a build and learn how it ended.
    They can make several changes one undo step, try a change before they make it, and take back their own newest change.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts and colored sectors there.
    They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it.

@@ -52,8 +52,12 @@ internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager 
         if (filledIn.Length > 0)
             notifications.NotifyOrClear(string.Join("\n", filledIn), PopupType.Info);
 
-        var operation = new OperationDialogWindowViewModel("Build level", closeWhenDone, false, (progress, cancellation) =>
+        LevelBuildLog log = builds.Begin(path, level.Settings.FastMode);
+
+        var operation = new OperationDialogWindowViewModel("Build level", closeWhenDone || log.IsRequested, false, (window, cancellation) =>
         {
+            IProgressReporter progress = log.Follow(window);
+
             builds.RunSteps(path, level.Settings.FastMode, progress, cancellation);
 
             CompilerStatistics numbers = LevelCompilation.Compile(level, path, progress, cancellation);
@@ -63,11 +67,29 @@ internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager 
 
             // Compacts the memory of the compiler.
             GC.Collect();
-        });
+        }, cancellationToken: log.CancellationToken);
 
         DialogHost.Show(operation, owner);
 
-        return operation.GetEnd();
+        // The user can also close the window with its own button after the level was built.
+        CommandEnd end = operation.State is OperationState.Succeeded ? CommandEnd.Done : operation.GetEnd();
+
+        switch (operation.State)
+        {
+            case OperationState.Succeeded:
+                builds.End(log, LevelBuildEnd.Done);
+                break;
+
+            case OperationState.Failed:
+                builds.End(log, LevelBuildEnd.Failed, end.Reason);
+                break;
+
+            default:
+                builds.End(log, LevelBuildEnd.Cancelled);
+                break;
+        }
+
+        return end;
     }
 
     /// <summary>Builds the level and starts the game with it.</summary>

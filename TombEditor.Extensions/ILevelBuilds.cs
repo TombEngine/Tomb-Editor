@@ -6,19 +6,42 @@ using TombLib.Extensions;
 namespace TombEditor.Extensions;
 
 /// <summary>
-/// Tells when the open level is built, and lets an extension do something before it. A build that starts from a command line or a batch list runs no extensions.
+/// Builds the open level, tells when it is built, and lets an extension do something before it. A build that starts from a command line or a batch list runs no extensions.
 /// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
+/// <example>
+/// A command that builds the level and shows its warnings in a list:
+/// <code>
+/// LevelBuildOutcome outcome = await builds.BuildAsync(cancellationToken: run.CancellationToken);
+///
+/// if (outcome.End == LevelBuildEnd.Done)
+///     Show(outcome.Messages.Where(message => message.Kind == MessageKind.Warning));
+/// </code>
+/// </example>
 public interface ILevelBuilds
 {
     /// <summary>
     /// Raised on the UI thread after the editor built the open level, before the game starts with it. The build waits for the handlers until the user ends it. A build that failed or was cancelled raises nothing.
     /// </summary>
     /// <remarks>
-    /// The window of the build is still open, so the level cannot be changed and no command of the program can run. An extension that wants to do so after a build runs the command
-    /// <c>BuildLevel</c> from a command of its own and goes on when that has ended. Whether the level was built is told by this event alone, not by the outcome of the command.
+    /// The window of the build is still open, so the level cannot be changed and no command of the program can run. <see cref="Ended"/> comes when that is possible again.
     /// </remarks>
     event Func<BuiltLevel, Task> Finished;
+
+    /// <summary>
+    /// Raised on the UI thread after a build of the user or of an extension ended in any way and its window is closed. Nothing waits for the handlers, and the game may have started. A build that did not begin raises nothing.
+    /// </summary>
+    event Func<LevelBuildOutcome, Task> Ended;
+
+    /// <summary>
+    /// Builds the level, as the command <c>BuildLevel</c> does it for the user: with the same questions, the same undo step for settings that the build fills in, and a window that shows the log and keeps the level from being
+    /// changed. The window closes by itself when the level was built. When the build failed, the user closes it after reading why, and only then the task ends.
+    /// </summary>
+    /// <param name="progress">Gets the lines of the log while they come, in the background. A <see cref="Progress{T}"/> that was made on the UI thread brings them there.</param>
+    /// <param name="cancellationToken">Ends the build. The user can end it too.</param>
+    /// <returns>How the build ended. It is refused while another command or window of the program is open, so also while a level is being built.</returns>
+    /// <exception cref="InvalidOperationException">The program is not ready yet (<see cref="IProgram.Ready"/>).</exception>
+    Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Adds work that is done before each build, such as writing a file that the game needs or checking the level.

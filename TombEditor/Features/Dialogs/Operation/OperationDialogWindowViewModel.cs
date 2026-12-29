@@ -47,6 +47,9 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
     private readonly Dispatcher _dispatcher;
     private readonly ILocalizationService _localizationService;
 
+    // Ends the operation and closes the window, without the user.
+    private readonly CancellationToken _cancellationToken;
+
     private Task? _task;
     private string? _failure;
     private IntPtr _hwnd = IntPtr.Zero;
@@ -65,8 +68,10 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
         bool autoCloseWhenDone,
         bool noProgressBar,
         Action<IProgressReporter, CancellationToken> operation,
-        ILocalizationService? localizationService = null)
+        ILocalizationService? localizationService = null,
+        CancellationToken cancellationToken = default)
     {
+        _cancellationToken = cancellationToken;
         Title = operationName;
         _autoCloseWhenDone = autoCloseWhenDone;
         IsProgressVisible = !noProgressBar;
@@ -85,6 +90,8 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
 
     public async void Start()
     {
+        using CancellationTokenRegistration cancellation = _cancellationToken.Register(() => _dispatcher.BeginInvoke(EndThread));
+
         try
         {
             IsCancelEnabled = true;
@@ -109,6 +116,11 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
                 message += " : " + ex.InnerException.Message;
 
             AppendLine(message, StatusSeverity.Error);
+            if (State is OperationState.Cancelled && _cancellationToken.IsCancellationRequested)
+            {
+                RequestClose(false);
+                return;
+            }
 #if DEBUG
             throw;
 #endif
@@ -200,6 +212,9 @@ public partial class OperationDialogWindowViewModel : DialogViewModel, IProgress
 
     private void EndThread()
     {
+        if (State is not OperationState.Running || _cts.IsCancellationRequested)
+            return;
+
         _cts.Cancel();
         AppendLine(_localizationService["StoppingProcess"], StatusSeverity.Error);
     }

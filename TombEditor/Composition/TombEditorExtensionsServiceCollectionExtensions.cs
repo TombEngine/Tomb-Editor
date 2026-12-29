@@ -2,6 +2,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Nickelony.Toolkit.AsyncCoordination.Threading;
 using TombEditor.Commands;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
@@ -63,7 +64,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<LevelMarks>();
         services.TryAddSingleton<LevelView>();
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
-        services.TryAddSingleton<LevelBuilds>();
+        services.TryAddSingleton(static provider => new LevelBuilds(
+            provider.GetRequiredService<ExtensionNotices>(), provider.GetService<ExtensionRuns>(), provider.GetRequiredService<IProgramCommands>, provider.GetService<IUiDispatcher>()));
         services.TryAddSingleton<ILevelBackups, LevelBackups>();
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenLevel>()));
