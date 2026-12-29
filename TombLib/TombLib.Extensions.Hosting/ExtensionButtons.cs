@@ -13,8 +13,9 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="program">Cancels them when the program ends.</param>
 /// <param name="runs">Knows which work belongs to an extension.</param>
 /// <param name="logs">Takes the buttons that failed.</param>
+/// <param name="windows">Knows the window that a button stands in, or <see langword="null"/> when the program has no windows.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> when the program has none.</param>
-public sealed class ExtensionButtons(IProgram program, ExtensionRuns runs, ExtensionLogs logs, IUiDispatcher? dispatcher = null)
+public sealed class ExtensionButtons(IProgram program, ExtensionRuns runs, ExtensionLogs logs, IQuestionWindows? windows = null, IUiDispatcher? dispatcher = null)
 {
     /// <summary>
     /// Runs a button. It does not throw.
@@ -28,7 +29,7 @@ public sealed class ExtensionButtons(IProgram program, ExtensionRuns runs, Exten
     {
         // It is not disposed: work that goes on past the end can still ask its token.
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, program.CancellationToken);
-        using ExtensionRun mark = runs.BeginCommand(button.Title, extensionId);
+        using ExtensionRun mark = runs.BeginCommand(button.Title, extensionId, owner: windows?.GetWaitingWindow());
 
         try
         {

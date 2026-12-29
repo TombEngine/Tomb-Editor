@@ -70,6 +70,44 @@ public sealed class ExtensionQuestionTests
 
     [TestMethod]
     [Timeout(30000)]
+    public async Task AButtonOfTheOptions_CanAskOverThem_WhileItRuns()
+    {
+        using var rig = new Rig();
+        var buttons = new ExtensionButtons(rig.Program.Get<ExtensionProgram>(), rig.Program.Get<ExtensionRuns>(), rig.Program.Get<ExtensionLogs>(), rig.Windows);
+        var end = new TaskCompletionSource();
+        Task<QuestionOutcome>? late = null;
+
+        rig.Windows.BusyReason = "The options are open.";
+        rig.Windows.Waiting = new object();
+
+        Task<ButtonAnswer?> run = buttons.RunAsync("Test.A", new ButtonOption("pick", "Pick", async _ =>
+        {
+            late = AskLaterAsync();
+            QuestionOutcome outcome = await rig.For("A").AskAsync(s_question);
+
+            return new ButtonAnswer(outcome.Answer ?? "None");
+        }), new Dictionary<string, object>(), CancellationToken.None);
+
+        // What does not come from the button still waits for the options.
+        Assert.AreEqual(1, rig.Windows.Open.Count);
+        Task<QuestionOutcome> other = rig.For("A").AskAsync(s_question);
+        rig.Windows.Open.Single().Answer("Yes");
+        Assert.AreEqual("Yes", (await run)?.Text);
+        Assert.AreEqual(RefusalKind.Busy, (await other).Refusal);
+
+        end.SetResult();
+        Assert.AreEqual(RefusalKind.Busy, (await late!).Refusal, "The button has ended.");
+
+        async Task<QuestionOutcome> AskLaterAsync()
+        {
+            await end.Task;
+
+            return await rig.For("A").AskAsync(s_question);
+        }
+    }
+
+    [TestMethod]
+    [Timeout(30000)]
     public async Task AQuestionThatIsTakenBack_LeavesTheTurnToTheNextOne()
     {
         using var rig = new Rig();
@@ -159,7 +197,7 @@ public sealed class ExtensionQuestionTests
         private readonly ExtensionQuestions _questions;
 
         public Rig()
-            => _questions = new ExtensionQuestions(Program.Get<ExtensionProgram>(), Windows);
+            => _questions = new ExtensionQuestions(Program.Get<ExtensionProgram>(), Program.Get<ExtensionRuns>(), Windows);
 
         public ExtensionRig Program { get; } = new();
 
@@ -192,10 +230,15 @@ public sealed class ExtensionQuestionTests
             }
         }
 
-        public string? GetBusyReason()
-            => BusyReason;
+        public object? Waiting { get; set; }
 
-        public async Task<string?> ShowAsync(string title, Question question, CancellationToken cancellationToken)
+        public object? GetWaitingWindow()
+            => Waiting;
+
+        public string? GetBusyReason(object? window)
+            => window is not null && window == Waiting ? null : BusyReason;
+
+        public async Task<string?> ShowAsync(string title, Question question, object? over, CancellationToken cancellationToken)
         {
             var window = new Window(title, question, new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously));
 

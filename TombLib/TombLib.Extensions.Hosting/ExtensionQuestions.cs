@@ -12,9 +12,10 @@ namespace TombLib.Extensions.Hosting;
 /// Asks the questions of all extensions, one after the other.
 /// </summary>
 /// <param name="program">Takes the questions back when the program ends.</param>
+/// <param name="runs">Knows in which window the user started what asks.</param>
 /// <param name="windows">Shows them, or <see langword="null"/> when the program has no windows.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> when the program has none.</param>
-public sealed class ExtensionQuestions(IProgram program, IQuestionWindows? windows = null, IUiDispatcher? dispatcher = null)
+public sealed class ExtensionQuestions(IProgram program, ExtensionRuns runs, IQuestionWindows? windows = null, IUiDispatcher? dispatcher = null)
 {
     /// <summary>The most answers that have a button each.</summary>
     public const int MaximumAnswers = 4;
@@ -34,6 +35,9 @@ public sealed class ExtensionQuestions(IProgram program, IQuestionWindows? windo
         if (windows is null)
             return new QuestionOutcome(OutcomeKind.Refused) { Reason = "The program shows no windows.", Refusal = RefusalKind.NotPossible };
 
+        // The button of an option runs for the window that it stands in, so its questions may come over that one.
+        object? window = runs.Current?.Owner;
+
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, program.CancellationToken);
         CancellationToken token = cancellation.Token;
 
@@ -41,7 +45,7 @@ public sealed class ExtensionQuestions(IProgram program, IQuestionWindows? windo
 
         try
         {
-            return await (await dispatcher.RunOnUiThreadAsync(() => dispatcher.CallWithNormalPriority(() => ShowAsync(windows, title, question, token)), token).ConfigureAwait(false)).ConfigureAwait(false);
+            return await (await dispatcher.RunOnUiThreadAsync(() => dispatcher.CallWithNormalPriority(() => ShowAsync(windows, title, question, window, token)), token).ConfigureAwait(false)).ConfigureAwait(false);
         }
         finally
         {
@@ -49,12 +53,12 @@ public sealed class ExtensionQuestions(IProgram program, IQuestionWindows? windo
         }
     }
 
-    private static async Task<QuestionOutcome> ShowAsync(IQuestionWindows windows, string title, Question question, CancellationToken cancellationToken)
+    private static async Task<QuestionOutcome> ShowAsync(IQuestionWindows windows, string title, Question question, object? window, CancellationToken cancellationToken)
     {
-        if (windows.GetBusyReason() is { } reason)
+        if (windows.GetBusyReason(window) is { } reason)
             return new QuestionOutcome(OutcomeKind.Refused) { Reason = reason, Refusal = RefusalKind.Busy };
 
-        string? answer = await windows.ShowAsync(title, question, cancellationToken);
+        string? answer = await windows.ShowAsync(title, question, window, cancellationToken);
 
         return answer is null
             ? new QuestionOutcome(OutcomeKind.Refused) { Refusal = RefusalKind.Declined }

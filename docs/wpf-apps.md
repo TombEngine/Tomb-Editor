@@ -97,7 +97,7 @@ the stored value, so only what the user has changed there stays, and OK and Appl
 remarks of `IExtensionOptions` say how, and `ExtensionOptionSetTests` does it with two programs.
 A `ButtonOption` is a button among the options: it has no value, so nothing that reads or stores values sees it. `ExtensionButtons` runs it with the values that the page shows, and `ButtonOptionRow` shows the answer beside it.
 `IExtensionQuestions` asks the user. `ExtensionQuestions` lets the questions of all extensions take turns and takes them back when the program ends; `QuestionWindows` shows them with `IMessageBoxService`, the list of `DialogHost` and the dialogs
-of Windows. While a window of the program is modal a question is refused as `Busy`, so an extension never blocks what the program is in the middle of.
+of Windows. While a window of the program is modal a question is refused as `Busy`, so an extension never blocks what the program is in the middle of. What a `ButtonOption` asks while it runs is the exception: its run (`ExtensionRun.Owner`) names the window that it stands in, and the question opens over that one.
 `IProgram` tells what the program is: its version (that of the solution), the version of the library, the language and whether the theme is dark. `ProgramTheme` follows `AppThemeService`, and the extensions hear only of a change between
 light and dark.
 An extension can come as one file with the ending `.tombext`: a zip archive with the content of its folder, `extension.json` at the top. It has an ending of its own because a zip archive can be anything, and because Windows would unpack it on a

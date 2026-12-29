@@ -14,8 +14,8 @@ namespace TombLib.Extensions;
 /// the user did, such as a command. What the user only has to know belongs into <see cref="IExtensionMessages"/>, which holds nobody up.
 /// </para>
 /// <para>
-/// A question never opens over a window that the program itself waits with, such as the options or the progress of a build. It is refused then with <see cref="RefusalKind.Busy"/>. That is also so
-/// for a <see cref="ButtonOption"/>, whose answer stands beside the button, and before <see cref="IProgram.Ready"/>.
+/// A question never opens over a window that the program itself waits with, such as the options or the progress of a build. It is refused then with <see cref="RefusalKind.Busy"/>, as it is before
+/// <see cref="IProgram.Ready"/>. The one exception is a <see cref="ButtonOption"/>: what it asks while it runs opens over the options that it stands in.
 /// </para>
 /// </remarks>
 /// <example>

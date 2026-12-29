@@ -35,20 +35,50 @@ public sealed class QuestionWindows(IMessageBoxService boxes, Func<DialogHost> g
     // The window class of all dialogs of Windows.
     private const string DialogClass = "#32770";
 
-    private static Window? Owner => DialogOwner.GetWindow() ?? Application.Current?.MainWindow;
+    private static Window? MainWindow => DialogOwner.GetWindow() ?? Application.Current?.MainWindow;
 
     /// <inheritdoc />
-    public string? GetBusyReason()
+    public object? GetWaitingWindow()
+        => ComponentDispatcher.IsThreadModal ? Application.Current?.Windows.Cast<Window>().Where(CanBeUsed).OrderByDescending(static window => window.IsActive).FirstOrDefault() : null;
+
+    /// <inheritdoc />
+    public string? GetBusyReason(object? window)
     {
         if (!program.IsReady)
             return text.Format("~TombLib.Extensions.ProgramStarts", program.Name);
 
         // A message box of Windows is no modal window of WPF, but it disables the window that it belongs to.
-        return ComponentDispatcher.IsThreadModal || (Owner is { IsVisible: true } owner && !IsWindowEnabled(new WindowInteropHelper(owner).Handle)) ? text["~TombLib.Extensions.WindowOpen"] : null;
+        bool isWaiting = window is Window waiting
+            ? !CanBeUsed(waiting)
+            : ComponentDispatcher.IsThreadModal || (MainWindow is { IsVisible: true } owner && !CanBeUsed(owner));
+
+        return isWaiting ? text["~TombLib.Extensions.WindowOpen"] : null;
     }
 
     /// <inheritdoc />
-    public async Task<string?> ShowAsync(string title, Question question, CancellationToken cancellationToken)
+    public async Task<string?> ShowAsync(string title, Question question, object? window, CancellationToken cancellationToken)
+    {
+        // The boxes and the list belong to the registered owner, so for the time of the question that is the window over which it comes.
+        IntPtr registered = DialogOwner.Handle;
+
+        if (window is Window waiting)
+            DialogOwner.Register(new WindowInteropHelper(waiting).Handle);
+
+        try
+        {
+            return await ShowAsync(title, question, cancellationToken);
+        }
+        finally
+        {
+            if (window is Window)
+                DialogOwner.Register(registered);
+        }
+    }
+
+    private static bool CanBeUsed(Window window)
+        => window.IsVisible && IsWindowEnabled(new WindowInteropHelper(window).Handle);
+
+    private async Task<string?> ShowAsync(string title, Question question, CancellationToken cancellationToken)
     {
         string? answer = question switch
         {
@@ -121,7 +151,7 @@ public sealed class QuestionWindows(IMessageBoxService boxes, Func<DialogHost> g
     {
         using IDisposable closer = CloseWhenCancelled(CloseDialogsOfWindows, cancellationToken);
 
-        return FileDialogs.Pick($"{title}: {question.Text}", question.Kind, question.Types, question.Suggested, Owner);
+        return FileDialogs.Pick($"{title}: {question.Text}", question.Kind, question.Types, question.Suggested, MainWindow);
     }
 
     private Closer CloseWhenCancelled(Action close, CancellationToken cancellationToken)

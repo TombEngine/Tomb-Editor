@@ -150,6 +150,56 @@ public sealed class QuestionWindowsTests
             Assert.IsFalse(string.IsNullOrWhiteSpace(outcome?.Reason));
         });
 
+    [TestMethod]
+    [Timeout(60000)]
+    [DataRow("message")]
+    [DataRow("list")]
+    public void AButtonAsksOverTheWindowThatItStandsIn(string kind)
+        => WpfTestHost.Run(() =>
+        {
+            var rig = new Rig();
+            IntPtr registered = DialogOwner.Handle;
+            QuestionOutcome? outcome = null;
+            Window? owner = null;
+            var options = new Window { Width = 100, Height = 100, ShowInTaskbar = false };
+
+            Question question = kind == "list" ? new ChoiceQuestion("Which?", [new("a", "A")]) : new MessageQuestion("Over the options.");
+            var button = new ButtonOption("ask", "Ask", async _ =>
+            {
+                outcome = await rig.Questions.For("Export").AskAsync(question);
+
+                return new ButtonAnswer("Asked.");
+            });
+
+            if (kind == "list")
+            {
+                WhenListOpens((window, list) =>
+                {
+                    owner = window.Owner;
+                    list.OkCommand.Execute(null);
+                });
+            }
+            else
+            {
+                MessageBoxTestKit.WhenBoxOpens(box =>
+                {
+                    owner = box.Owner;
+                    MessageBoxTestKit.Click(box, "OK");
+                });
+            }
+
+            _ = WpfTestHost.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(async () =>
+            {
+                _ = await rig.Buttons.RunAsync("Test.Export", button, new Dictionary<string, object>(), CancellationToken.None);
+                options.Close();
+            }));
+            options.ShowDialog();
+
+            Assert.AreEqual(OutcomeKind.Done, outcome?.Kind);
+            Assert.AreSame(options, owner);
+            Assert.AreEqual(registered, DialogOwner.Handle);
+        });
+
     private static void WhenListOpens(Action<Window, ComboPickerDialogViewModel> act)
     {
         var timer = new DispatcherTimer(DispatcherPriority.Normal, WpfTestHost.Dispatcher) { Interval = TimeSpan.FromMilliseconds(20) };
@@ -180,8 +230,11 @@ public sealed class QuestionWindowsTests
             var environment = new ExtensionEnvironment("TestProgram", "Test Program", Path.GetTempPath(), Path.GetTempPath(), static () => "en");
 
             Program = new ExtensionProgram(environment, new ExtensionNotices(new NoMessages()));
-            Questions = new ExtensionQuestions(
-                Program, new QuestionWindows(new WorkbenchMessageBoxService(), dialogs.GetRequiredService<DialogHost>, Program, new LocalizationService(AppLocalization.CreateEnglish()), dispatcher), dispatcher);
+            var runs = new ExtensionRuns();
+            var windows = new QuestionWindows(new WorkbenchMessageBoxService(), dialogs.GetRequiredService<DialogHost>, Program, new LocalizationService(AppLocalization.CreateEnglish()), dispatcher);
+
+            Questions = new ExtensionQuestions(Program, runs, windows, dispatcher);
+            Buttons = new ExtensionButtons(Program, runs, new ExtensionLogs(), windows, dispatcher);
 
             if (isReady)
                 Program.AnnounceReady();
@@ -190,6 +243,8 @@ public sealed class QuestionWindowsTests
         public ExtensionProgram Program { get; }
 
         public ExtensionQuestions Questions { get; }
+
+        public ExtensionButtons Buttons { get; }
 
         public QuestionOutcome Ask(Question question, CancellationToken cancellationToken = default)
             => WpfTestHost.Await(Questions.For("Export").AskAsync(question, cancellationToken));
