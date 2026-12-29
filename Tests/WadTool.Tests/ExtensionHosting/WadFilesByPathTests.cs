@@ -180,6 +180,30 @@ public sealed class WadFilesByPathTests
         AssertDone(await files.SaveAsync(file, wads.GetRevision(WadPlace.Destination)));
     }
 
+    // The wad that something else has written would be gone, as with the path that the wad was opened from.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task AFileThatSomethingElseHasWritten_IsAskedAboutAlsoThroughALink(bool answer)
+    {
+        var dialogs = new TestWadToolDialogs { ReplaceChangedFileAnswer = answer };
+        using var scope = new ToolScope(dialogs: dialogs);
+        IWadFiles files = CreateFiles(scope);
+        string folder = Directory.CreateDirectory(Path.Combine(_folder, "Wads")).FullName;
+        string link = Path.Combine(_folder, "Link");
+
+        FolderLink.Create(link, folder);
+        AssertDone(await files.OpenAsync(WadPlace.Destination, Write(Path.Combine("Wads", "Wad.wad2"))));
+        File.WriteAllText(Path.Combine(folder, "Wad.wad2"), "something else");
+        dialogs.Requests.Clear();
+
+        WadFileOutcome outcome = await files.SaveAsync(Path.Combine(link, "Wad.wad2"));
+
+        CollectionAssert.AreEqual(new[] { nameof(TestWadToolDialogs.ConfirmReplaceChangedFile) }, dialogs.Requests);
+        Assert.AreEqual(answer ? OutcomeKind.Done : OutcomeKind.Refused, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(answer, new FileInfo(Path.Combine(folder, "Wad.wad2")).Length > 100);
+    }
+
     private string Write(string name)
     {
         string file = Path.Combine(_folder, name);
