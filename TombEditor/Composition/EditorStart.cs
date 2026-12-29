@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Threading;
 using TombEditor.Documents;
 using TombEditor.Events;
@@ -20,7 +21,7 @@ namespace TombEditor.Composition;
 /// <param name="opener">Opens the first level.</param>
 /// <param name="newRooms">Lays the wall grid in the room of a new level.</param>
 /// <param name="files">The watcher of the files of the open level.</param>
-/// <param name="nodeCatalogs">Adds the node catalogs of the extensions.</param>
+/// <param name="nodeCatalogs">Gives what adds the node catalogs of the extensions. It needs the host of the extensions, which is made only then.</param>
 internal sealed class EditorStart(
     ViewMessages messages,
     ISettings settings,
@@ -28,7 +29,7 @@ internal sealed class EditorStart(
     ILevelOpener opener,
     ICurrent<NewRooms> newRooms,
     ICurrent<LevelFileWatcher> files,
-    ExtensionNodeCatalogs nodeCatalogs)
+    Func<ExtensionNodeCatalogs> nodeCatalogs)
 {
     /// <summary>Applies the settings and opens a first level, so a view finds a level from its start on. Call it on the UI thread.</summary>
     /// <param name="thread">The UI thread.</param>
@@ -54,9 +55,9 @@ internal sealed class EditorStart(
     public void AddNodeCatalogs(bool extensionsRun)
     {
         if (extensionsRun)
-            nodeCatalogs.AddRunning();
+            nodeCatalogs().AddRunning();
         else
-            nodeCatalogs.AddTurnedOn();
+            nodeCatalogs().AddTurnedOn();
     }
 
     /// <summary>Stops the watcher of the files of the open level, which reloads a file that changes.</summary>
