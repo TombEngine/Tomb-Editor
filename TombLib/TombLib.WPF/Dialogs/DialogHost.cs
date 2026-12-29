@@ -36,6 +36,7 @@ public sealed class DialogHost
     private readonly Dictionary<Type, IDialogViewModel<bool>> _tools = [];
     private readonly DialogCatalog _catalog;
     private readonly DialogService _service;
+    private int _openModalCount;
 
     /// <summary>Creates a host over a catalog.</summary>
     /// <param name="catalog">The views and the options of the dialogs.</param>
@@ -61,6 +62,9 @@ public sealed class DialogHost
     /// <remarks>It finds the window that shows an owner view model, and answers the window of a <see cref="DialogWindowOwner"/>, which the host passes for a call of its own.</remarks>
     public static IDialogOwnerResolver<Window> OwnerResolver { get; } = new DialogOwnerResolver();
 
+    /// <summary>Gets whether a dialog of <see cref="ShowModal"/> is open.</summary>
+    public bool IsModalOpen => _openModalCount > 0;
+
     /// <summary>Gets the host that the application registered.</summary>
     public static DialogHost Current
         => ServiceLocator.ResolveService<DialogHost>();
@@ -82,7 +86,16 @@ public sealed class DialogHost
     {
         (INotifyPropertyChanged? ownerWindow, DialogOptions options) = Prepare(viewModel, owner, placement);
 
-        return _service.ShowDialog(ownerWindow, viewModel, options);
+        _openModalCount++;
+
+        try
+        {
+            return _service.ShowDialog(ownerWindow, viewModel, options);
+        }
+        finally
+        {
+            _openModalCount--;
+        }
     }
 
     /// <summary>Gets the open tool window of a view model type, or <see langword="null"/> when none is open.</summary>

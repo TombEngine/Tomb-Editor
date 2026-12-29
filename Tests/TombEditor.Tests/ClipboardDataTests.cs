@@ -110,6 +110,31 @@ public class ClipboardDataTests
         CollectionAssert.Contains(workspace.Room.Sectors[2, 2].Triggers, pasted);
     }
 
+    // The numbers that name the objects of a level in a copy mean other objects in another run of the program.
+    [TestMethod]
+    [DataRow(false, DisplayName = "Pasted in the program that copied it")]
+    [DataRow(true, DisplayName = "Pasted in another run of the program")]
+    public void ATriggerKeepsItsTargetOnlyInTheProgramThatCopiedIt(bool otherRun)
+    {
+        using Workspace workspace = Workspace.Create();
+        FlybyCameraInstance target = AddFlyby(workspace.Level, workspace.Room, 0);
+        var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = TriggerTargetType.FlyByCamera, Target = target };
+
+        workspace.Room.AddObject(workspace.Level, trigger);
+        workspace.Selection.SelectObject(trigger);
+
+        byte[] bytes = ClipboardHelper.ToBytes(workspace.Get<LevelClipboard>().Copy(workspace.Selected<ObjectInstance>()));
+
+        // The number of the run comes last.
+        if (otherRun)
+            bytes[^1] ^= 1;
+
+        var pasted = (TriggerInstance)workspace.Get<LevelClipboard>().MakeObject(ClipboardHelper.FromBytes<ObjectClipboardData>(bytes)!)!;
+
+        Assert.AreEqual(TriggerTargetType.FlyByCamera, pasted.TargetType);
+        Assert.AreSame(otherRun ? null : target, pasted.Target);
+    }
+
     [TestMethod]
     public void AGroupWithFlybyCamerasIsPastedWholeIntoAnotherLevel_InOneUndoStep()
     {
@@ -222,6 +247,51 @@ public class ClipboardDataTests
         StringAssert.Contains(repair, "ghost blocks on diagonal walls");
         StringAssert.Contains(repair, "[4, 5]");
         Assert.IsFalse(target.Room.Sectors[4, 5].GhostBlock.HasOffsets);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine, 2, 1)]
+    [DataRow(TRVersion.Game.TR4, 1, 0)]
+    public void VolumesArePastedOnlyWhereTheGameHasThem(TRVersion.Game version, int pastedInGroup, int pastedInRoom)
+    {
+        using Workspace source = Workspace.Create();
+        source.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+
+        var volume = new BoxVolumeInstance { Position = new Vector3(2048.0f, 512.0f, 2048.0f) };
+        source.Room.AddObject(source.Level, volume);
+        FlybyCameraInstance camera = AddFlyby(source.Level, source.Room, 0);
+
+        ObjectClipboardData alone = ThroughBytes(source.Get<LevelClipboard>().Copy(volume));
+        ObjectClipboardData group = ThroughBytes(source.Get<LevelClipboard>().Copy(new ObjectGroup([volume, camera])));
+        RoomClipboardData room = ThroughBytes(new RoomClipboardData(source.Level, [source.Room]));
+
+        using Workspace target = Workspace.Create();
+        target.Level.Settings.GameVersion = version;
+
+        Assert.AreEqual(pastedInRoom, target.Get<LevelClipboard>().MakeObject(alone) is null ? 0 : 1);
+        ObjectInstance? pasted = target.Get<LevelClipboard>().MakeObject(group);
+        Assert.AreEqual(pastedInGroup, pasted is ObjectGroup objects ? objects.Count() : 1);
+
+        target.Get<LevelClipboard>().AddRooms(room, new VectorInt2(20, 0));
+        Assert.AreEqual(pastedInRoom, target.Level.ExistingRooms.Sum(static each => each.Volumes.Count()));
+        Assert.AreEqual(1, target.Level.ExistingRooms.Sum(static each => each.Objects.OfType<FlybyCameraInstance>().Count()));
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine, false, true)]
+    [DataRow(TRVersion.Game.TombEngine, true, true)]
+    [DataRow(TRVersion.Game.TR4, false, false)]
+    [DataRow(TRVersion.Game.TR4, true, false)]
+    public void AVolumeIsStampedOnlyWhereTheGameHasThem(TRVersion.Game version, bool isInGroup, bool isStamped)
+    {
+        using Workspace workspace = Workspace.Create();
+        var volume = new BoxVolumeInstance { Position = new Vector3(2048.0f, 512.0f, 2048.0f) };
+        workspace.Room.AddObject(workspace.Level, volume);
+        workspace.Level.Settings.GameVersion = version;
+
+        workspace.Get<ObjectSelectionCommands>().Stamp(isInGroup ? new ObjectGroup(volume) : volume);
+
+        Assert.AreEqual(isStamped, workspace.Modes.Action is EditorActionPlace);
     }
 
     private static T ThroughBytes<T>(T data) where T : class, IClipboardData<T>

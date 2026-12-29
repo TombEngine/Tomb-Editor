@@ -1,6 +1,6 @@
-illegal slopes in TR4: 3018 of n=7668 fnv=efc95110f7d9b3d1
-illegal slopes in TombEngine: 3029 of n=7668 fnv=0baa3fb216e7267c
-extra splits: n=2100 fnv=aa86ecb9cfce2fa1
+illegal slopes in TR4: 2853 of n=7668 fnv=e9742fb11f7ff344
+illegal slopes in TombEngine: 2880 of n=7668 fnv=07a001200b4a89c9
+extra splits: n=2100 fnv=9f6383e48265cb7a
 whether QA is in the void: 767 of n=2100 fnv=f85922be2c3ac751
 whether WS is in the void: 681 of n=2100 fnv=6d513cce5f7e0f40
 whether Floor2 is in the void: 1442 of n=2100 fnv=5595b3d707a8bae4

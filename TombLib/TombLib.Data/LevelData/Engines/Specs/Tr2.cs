@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using TombLib.LevelData.LevelOptions;
+using TombLib.LevelData.Lighting.Objects;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
@@ -54,6 +55,7 @@ internal static class Tr2
             HasCrossingDiagonalSteps = false,
             MissesStepsThatCrossInTheMiddle = false,
             SlideRule = Sector.SlopeCalculationMode.Legacy,
+            HasSlidesInQuicksand = true,
             HeightGrain = Level.FullClickHeight
         },
 
@@ -66,6 +68,8 @@ internal static class Tr2
         Lights = new()
         {
             MoveableLights = [LightType.Point],
+            ObjectLighting = new Tr2ObjectLighting(),
+            MaxFileIntensity = (ushort)short.MaxValue,
             DynamicShadowCasters = [],
             HasColor = false,
             RoomLightDepth = static _ => LightColorDepth.Gray,
@@ -137,6 +141,7 @@ internal static class Tr2
             HasMoveableOcb = false,
             HasAiObjects = false,
             SlotsWithHolsterForHead = [3, 6, 7, 8],
+            TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr2,
             HasStaticOcb = false,
             HasStaticScale = false,

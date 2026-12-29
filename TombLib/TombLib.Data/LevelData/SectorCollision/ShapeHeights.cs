@@ -3,7 +3,7 @@
 using System;
 using TombLib.LevelData.SectorEnums;
 
-namespace TombLib.LevelData.Compilers.Collision;
+namespace TombLib.LevelData.SectorCollision;
 
 /// <summary>
 /// The heights of a floor or ceiling shape: the first triangle at its three corners and the second triangle at its own corner, and how much higher the

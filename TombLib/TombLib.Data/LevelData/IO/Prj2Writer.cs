@@ -88,17 +88,9 @@ namespace TombLib.LevelData.IO
                 var objectInstanceLookup = new ConcurrentDictionary<ObjectInstance, int>();
                 Parallel.For(0, level.Rooms.Length, i =>
                 {
-                    if (level.Rooms[i] == null) return;
-                    var objList = level.Rooms[i].Objects;
-                    for (int j = 0; j < objList.Count; j++)
-                    {
-                        // Use room number and a hashcode truncated to 22 bits as a lookup ID.
-                        // Truncating hashcode is risky, but since we also use room number as a part
-                        // of an ID, there's a slim chance that ID will misfire.
-
-                        var encodedID = ((objList[j].GetHashCode() & 0x3FFFFF) << 10) | i;
-                        objectInstanceLookup.TryAdd(objList[j], encodedID);
-                    }
+                    if (level.Rooms[i] is { } room)
+                        foreach ((int id, ObjectInstance instance) in CopiedObjectIds.OfRoom(room, i))
+                            objectInstanceLookup.TryAdd(instance, id);
                 });
 
                 // Index rooms
@@ -479,8 +471,8 @@ namespace TombLib.LevelData.IO
                                             for (SectorEdge edge = 0; edge < SectorEdge.Count; ++edge)
                                                 LEB128.Write(chunkIO.Raw, b.Ceiling.GetHeight(edge));
                                         }
-                                        WriteStepHalf(chunkIO, Prj2Chunks.SectorFloorStepHalf, b.Floor);
-                                        WriteStepHalf(chunkIO, Prj2Chunks.SectorCeilingStepHalf, b.Ceiling);
+                                        WriteStepHalf(chunkIO, Prj2Chunks.SectorFloorStepHalf, b.Floor, isFloor: true);
+                                        WriteStepHalf(chunkIO, Prj2Chunks.SectorCeilingStepHalf, b.Ceiling, isFloor: false);
 
                                         var validFloorSplits = ExtraSplits.GetValidFloorSplits(room, x, z).ToArray();
                                         var validCeilingSplits = ExtraSplits.GetValidCeilingSplits(room, x, z).ToArray();
@@ -573,19 +565,15 @@ namespace TombLib.LevelData.IO
 
         /// <summary>
         /// Writes the step half's own heights at the two diagonal corners of a surface, the corner with the lower X first. Only a detached step half that
-        /// differs from its apex is written, so a level with flat steps keeps the bytes it had, and an editor that does not know the chunk skips it and
-        /// sees the flat step.
+        /// differs from its apex or has a wall that faces the main half is written, so a level with flat steps keeps the bytes it had, and an editor that
+        /// does not know the chunk skips it and sees the flat step.
         /// </summary>
-        private static void WriteStepHalf(ChunkWriter chunkIO, ChunkId id, SectorSurface surface)
+        private static void WriteStepHalf(ChunkWriter chunkIO, ChunkId id, SectorSurface surface, bool isFloor)
         {
-            if (!surface.StepHalfDetached)
+            if (!surface.StepHalfHasOwnHeights && !surface.HasReverseWall(isFloor))
                 return;
 
             (int atLowXEnd, int atHighXEnd) = surface.GetStepDiagonal();
-            int apex = surface.GetHeight(surface.DiagonalSplit.GetApex());
-
-            if (atLowXEnd == apex && atHighXEnd == apex)
-                return;
 
             using (var chunk = chunkIO.WriteChunk(id, LEB128.MaximumSize1Byte))
             {

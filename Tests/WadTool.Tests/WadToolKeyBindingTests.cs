@@ -47,8 +47,8 @@ public class WadToolKeyBindingTests
         (WadToolCommandIds.ObjectDelete, KeyScope.Editor, "Delete", 1),
 
         // The undo and redo of the destination wad are new: the main window had no undo key (the animation editor and the mesh editor have their own, in their windows).
-        ("edit.undo", KeyScope.Editor, "Ctrl+Z", 1),
-        ("edit.redo", KeyScope.Editor, "Ctrl+Y / Ctrl+Shift+Z", 2)
+        ("edit.undo", KeyScope.OutsideText, "Ctrl+Z", 1),
+        ("edit.redo", KeyScope.OutsideText, "Ctrl+Y / Ctrl+Shift+Z", 2)
     ];
 
     [TestMethod]

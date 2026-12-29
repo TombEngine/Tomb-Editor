@@ -24,9 +24,8 @@ namespace WadTool.Commands;
 /// (<see cref="History.WadHistory.RunWhole"/>).
 /// </para>
 /// <para>
-/// Both commands are Editor commands (<see cref="KeyScope.Editor"/>): they work while the focus is in the destination tree and not in a text input (see <see cref="WadTreeFocus"/>), so a text
-/// box keeps its Ctrl+Z. The main window had no undo key before: the animation editor and the mesh editor have their own, which work in their own windows. The keys are Ctrl+Z for Undo, and
-/// Ctrl+Y and Ctrl+Shift+Z for Redo.
+/// The keys work wherever the focus is in the main window but not in a text input (<see cref="KeyScope.OutsideText"/>), so a text box keeps its Ctrl+Z. The animation editor and the mesh
+/// editor have an undo of their own, which works in their own windows. The keys are Ctrl+Z for Undo, and Ctrl+Y and Ctrl+Shift+Z for Redo.
 /// </para>
 /// </remarks>
 public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingContributor
@@ -65,10 +64,10 @@ public sealed class WadToolUndoContributor : ICommandContributor, IKeyBindingCon
     /// <inheritdoc />
     public IEnumerable<WorkbenchKeyBinding> CreateKeyBindings(PrimaryModifierProfile primary)
     {
-        yield return WorkbenchKeyBinding.Create(UndoCommandSet.UndoCommandId, KeyScope.Editor, primary.Stroke(KeyCode.Z));
+        yield return WorkbenchKeyBinding.Create(UndoCommandSet.UndoCommandId, KeyScope.OutsideText, primary.Stroke(KeyCode.Z));
         yield return WorkbenchKeyBinding.Create(
             UndoCommandSet.RedoCommandId,
-            KeyScope.Editor,
+            KeyScope.OutsideText,
             primary.Stroke(KeyCode.Y),
             primary.Stroke(KeyCode.Z, KeyModifiers.Shift));
     }

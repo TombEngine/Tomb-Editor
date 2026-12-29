@@ -361,7 +361,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         var transform = box.RotationPositionMatrix;
                         var halfSize = box.Size * 0.5f;
                         EmitWireBox(lines, ref n, transform, halfSize, VolumeWireColor(scene.VolumeColor, box.Enabled, selected));
-                        EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected), eye);
+                        EmitSolidBox(triangles, ref tn, transform, halfSize, VolumeFillColor(scene.VolumeColor, box.Enabled, selected), eye, isShaded: true);
                         break;
                     }
 
@@ -957,7 +957,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         if (wad == null || wad.Animations.Count == 0 || wad.Animations[0].KeyFrames.Count == 0)
             return;
         var bb = wad.Animations[0].KeyFrames[0].BoundingBox;
-        Matrix4x4 m = Matrix4x4.CreateTranslation(bb.Center) * mov.RotationPositionMatrix;
+        Matrix4x4 m = Matrix4x4.CreateTranslation(bb.Center) * mov.GameObjectMatrix;
         EmitWireBox(v, ref n, m, bb.Size * 0.5f, color);
     }
 
@@ -978,10 +978,12 @@ internal sealed class EditorGeometryRenderer : IDisposable
 
     // Solid translucent box (12 triangles) - winding is irrelevant, the
     // triangle pass is CullNone. With a viewer, only the faces that look at
-    // it are emitted, as back-face culling would keep them.
+    // it are emitted, as back-face culling would keep them. Shaded, neighboring
+    // sides differ in brightness, so the box shows its shape; the shades
+    // belong to its own sides and turn with it.
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
     private static void EmitSolidBox(Span<LineVertex> v, ref int n, Matrix4x4 m,
-                                     Vector3 he, uint color, Vector3? viewer = null)
+                                     Vector3 he, uint color, Vector3? viewer = null, bool isShaded = false)
     {
         Vector3 C(float x, float y, float z) =>
             Vector3.Transform(new Vector3(x * he.X, y * he.Y, z * he.Z), m);
@@ -990,22 +992,31 @@ internal sealed class EditorGeometryRenderer : IDisposable
         Vector3 c001 = C(-1, -1, 1),  c101 = C(1, -1, 1),  c111 = C(1, 1, 1),  c011 = C(-1, 1, 1);
         var centre = m.Translation;
 
-        void Face(Span<LineVertex> v, ref int n, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+        void Face(Span<LineVertex> v, ref int n, Vector3 a, Vector3 b, Vector3 c, Vector3 d, float shade)
         {
             var faceCentre = (a + b + c + d) * 0.25f;
 
             if (viewer is { } eye && Vector3.Dot(faceCentre - centre, faceCentre - eye) >= 0.0f)
                 return;
 
-            Quad(v, ref n, a, b, c, d, color);
+            Quad(v, ref n, a, b, c, d, isShaded ? Darken(color, shade) : color);
         }
 
-        Face(v, ref n, c000, c100, c110, c010);  // -Z
-        Face(v, ref n, c101, c001, c011, c111);  // +Z
-        Face(v, ref n, c001, c000, c010, c011);  // -X
-        Face(v, ref n, c100, c101, c111, c110);  // +X
-        Face(v, ref n, c000, c001, c101, c100);  // -Y
-        Face(v, ref n, c010, c110, c111, c011);  // +Y
+        Face(v, ref n, c000, c100, c110, c010, 0.83f);  // -Z
+        Face(v, ref n, c101, c001, c011, c111, 0.83f);  // +Z
+        Face(v, ref n, c001, c000, c010, c011, 0.9f);  // -X
+        Face(v, ref n, c100, c101, c111, c110, 0.9f);  // +X
+        Face(v, ref n, c000, c001, c101, c100, 0.78f);  // -Y
+        Face(v, ref n, c010, c110, c111, c011, 1.0f);  // +Y
+    }
+
+    // Keeps the opacity.
+    private static uint Darken(uint color, float factor)
+    {
+        uint r = (uint)((color & 0xFF) * factor);
+        uint g = (uint)(((color >> 8) & 0xFF) * factor);
+        uint b = (uint)(((color >> 16) & 0xFF) * factor);
+        return r | (g << 8) | (b << 16) | (color & 0xFF000000u);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]

@@ -110,6 +110,39 @@ public sealed class AutoSaveBackupsTests
         CollectionAssert.AreEqual(new byte[] { 1, 2 }, backup.ExtensionParts.Find("sample.notes")?.Content.ToArray());
     }
 
+    // The level is opened with its damaged file, saved over it and opened again: it counts as whole from then on, and the backups from before the damage are the oldest.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void TheBackupsOfADamagedLevelTakeNoPlaceFromThoseBeforeIt(bool dateFirst)
+    {
+        using var folder = new TemporaryFolder();
+        Level level = LevelIn(folder.Path, "MyLevel.prj2");
+        AutoSaveOptions options = Options(dateFirst, cleanup: true, maxCount: 2);
+        string whole = Name("MyLevel", "20250101-000000");
+
+        File.WriteAllText(folder.Combine(whole), whole);
+        level.HasDamagedData = true;
+
+        for (int i = 0; i < 3; ++i)
+            AutoSaveBackups.Write(level, folder.Combine("Untitled"), options, s_time.AddSeconds(i));
+
+        string[] damaged = [Name("MyLevel (damaged)", "20261221-101531"), Name("MyLevel (damaged)", "20261221-101532")];
+
+        CollectionAssert.AreEquivalent((string[])[whole, .. damaged], Files());
+
+        level.HasDamagedData = false;
+        AutoSaveBackups.Write(level, folder.Combine("Untitled"), options, s_time.AddDays(1));
+
+        CollectionAssert.AreEquivalent((string[])[whole, .. damaged, Name("MyLevel", "20261222-101530")], Files());
+
+        string?[] Files()
+            => [.. Directory.GetFiles(folder.Path).Select(Path.GetFileName)];
+
+        string Name(string levelName, string date)
+            => (dateFirst ? date + "_" + levelName : levelName + "_" + date) + AutoSaveBackups.Extension;
+    }
+
     private static AutoSaveOptions Options(bool dateFirst, bool cleanup, int maxCount = 10)
         => new(dateFirst, "_", "yyyyMMdd-HHmmss", cleanup, maxCount);
 

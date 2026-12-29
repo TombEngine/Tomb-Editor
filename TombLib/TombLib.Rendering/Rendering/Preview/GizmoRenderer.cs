@@ -234,6 +234,28 @@ public sealed class GizmoRenderer : IDisposable
             EmitScaleHandle(s, -axes.Z * scaleAxis, axes.X, axes.Y, scaleR, AxisColor(GizmoMode.ScaleZ, s, Cz, CzHi), v, ref n);
         }
 
+        // --- Handles of a box ----------------------------------------------
+        if (s.Box is { } box)
+        {
+            for (int side = 0; side < GizmoBox.HandleCount; side++)
+            {
+                int axis = side / 2;
+                (uint normal, uint hi) = axis switch { 0 => (Cx, CxHi), 1 => (Cy, CyHi), _ => (Cz, CzHi) };
+                uint color = AxisColor(GizmoBox.GetMode(side), s, normal, hi);
+                Vector3 anchor = box.GetAnchor(side);
+                Vector3 handle = box.GetHandle(side);
+
+                // A handle that stands off its side is tied to it.
+                if (handle.LengthSquared() > anchor.LengthSquared() * 1.0001f)
+                {
+                    EmitTube(s.Position + anchor, s.Position + handle, box.Axes[(axis + 1) % 3], box.Axes[(axis + 2) % 3],
+                             axisR * 0.5f, AxisSegments, color, v, ref n);
+                }
+
+                EmitCube(s.Position + handle, box.Axes, s.ScaleCubeSize * 0.5f, color, v, ref n);
+            }
+        }
+
         // --- Translate arrows ---------------------------------------------
         if (s.SupportTranslateX)
             EmitAxisAndCone(s.Position, s.ArrowAxes.X, size, axisR, s.TranslationConeSize,

@@ -57,17 +57,17 @@ public static class RoomResize
     }
 
     /// <summary>
-    /// Tells whether a portal in a wall or a trigger of a room lies outside the border walls that a resize gives it. A portal in a border wall that stays counts as well; one in the floor or the
-    /// ceiling never does.
+    /// Tells whether a resize takes something from a portal in a wall or from a trigger of a room: a portal goes when its border wall moves, and a trigger when it lies outside the new border
+    /// walls. A portal in the floor or the ceiling never counts.
     /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="area">The area that the room gets, in its present sectors and with the border walls.</param>
-    /// <returns><see langword="true"/> when there is such a portal or trigger.</returns>
+    /// <returns><see langword="true"/> when such a portal or trigger goes or gets smaller.</returns>
     public static bool RemovesPortalsOrTriggers(Room room, RectangleInt2 area)
     {
         RectangleInt2 inside = area.Inflate(-1);
 
-        return room.Portals.Any(portal => portal.Direction is not (PortalDirection.Floor or PortalDirection.Ceiling) && !inside.Contains(portal.Area))
+        return room.Portals.Any(portal => portal.Direction is not (PortalDirection.Floor or PortalDirection.Ceiling) && !portal.GetValidArea(area).Contains(portal.Area))
             || room.Triggers.Any(trigger => !inside.Contains(trigger.Area));
     }
 

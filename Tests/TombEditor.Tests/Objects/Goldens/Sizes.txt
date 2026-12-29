@@ -53,34 +53,45 @@
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
       Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
       Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
-== size <1000, 1300, 700> in steps of 512
+== resize side 0 by 1300 in steps of 512
   HasUnsavedChangesChanged
-  ObjectChanged Change CameraInstance in Room 1
+  ObjectChanged Change BoxVolumeInstance in Room 1
   selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
   #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
-      BoxVolumeInstance <4000, 100, 4000> y0 x0 r0 size <1024, 1536, 512>
+      BoxVolumeInstance <4768, 100, 4000> y0 x0 r0 size <2560, 1024, 1024>
       CameraInstance <3072, 0, 3072> id 7
       LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
       Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
       Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
-== size <1000.4, 0, -700> in steps of 0
+== resize side 3 by 300 in steps of 128
   HasUnsavedChangesChanged
-  ObjectChanged Change CameraInstance in Room 1
+  ObjectChanged Change BoxVolumeInstance in Room 1
   selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
   #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
-      BoxVolumeInstance <4000, 100, 4000> y0 x0 r0 size <1000, 32, 32>
+      BoxVolumeInstance <4000, -28, 4000> y0 x0 r0 size <1024, 1280, 1024>
       CameraInstance <3072, 0, 3072> id 7
       LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
       Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
       Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
-== size <100, 200, 300> in steps of 128
+== resize side 4 by -300.4 in steps of 1
   HasUnsavedChangesChanged
-  ObjectChanged Change CameraInstance in Room 1
+  ObjectChanged Change BoxVolumeInstance in Room 1
   selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
   #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
-      BoxVolumeInstance <4000, 100, 4000> y0 x0 r0 size <128, 256, 256>
+      BoxVolumeInstance <4000, 100, 3850> y0 x0 r0 size <1024, 1024, 724>
+      CameraInstance <3072, 0, 3072> id 7
+      LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
+      Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
+      Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
+      Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
+== resize side 5 by 600 in steps of 512, both sides
+  HasUnsavedChangesChanged
+  ObjectChanged Change BoxVolumeInstance in Room 1
+  selected rooms [Room 1] object CameraInstance <3072, 0, 3072> id 7 sectors none action none
+  #1 changed 'Room 1' at <18, 0, 0> size <20, 20> heights 0..3072 sectors 043aa645 flip '' base '' group -1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 4104
+      BoxVolumeInstance <4000, 100, 4000> y0 x0 r0 size <1024, 1024, 2048>
       CameraInstance <3072, 0, 3072> id 7
       LightInstance <5120, 512, 5120> y0 x0 color <1, 1, 1>
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None

@@ -11,7 +11,7 @@ directions) give a detached step half its own plane. The smart raise of section 
 `Editor_RaiseConnectedDiagonalHalves` (on by default). It reads the step rule of section 12 per diagonal corner: a raise
 that would take the step half past the main half at either corner moves the whole sector. The solid half of a diagonal
 wall never moves with its floor, and a main half that is connected alone keeps the old refusal. Phases 3 and 4 (the
-compilers) are built: the shared `RoomSectorShape` (TombLib/TombLib.Compilers/LevelData/Compilers/Collision) reads the
+compilers) are built: the shared `RoomSectorShape` (TombLib/TombLib.Data/LevelData/SectorCollision) reads the
 step half at its own heights through `StepHalfShape`, TombEngine writes its plane exactly, the classic rule writes a
 step that is the same at both ends exactly and the rounded average of a twisted one with a warning, TR1 and TR2 warn,
 and both compilers give floor and ceiling portals the step half's plane; the pathfinding generator is unchanged
@@ -69,7 +69,7 @@ written; the edits of `EditorActions.cs` are in `TombEditor.Core/SectorEditing` 
 - Loader: Prj2Loader.cs:850-1017. It returns `false` for an unknown id. `ChunkReader.ReadChunks` (TombLib/TombLib.Data/IO/ChunkReader.cs:62-110) then skips the chunk and marks `UnknownChunksFound`.
 - **New chunks:** `SectorFloorStepHalf = {11}` and `SectorCeilingStepHalf = {12}`.
   - Payload: two LEB128 ints (the step half's heights at the two diagonal corners, lowest-X corner first). LEB128 is signed 64-bit, so the full height range is supported with no offsets.
-  - Written only when the split is set, the halves are detached, and they differ from the apex.
+  - Written only when the split is set, the halves are detached, and they differ from the apex or the step half has a reverse face (section 7).
   - The loader sets the two values and the detached flag, whatever order the chunks come in.
 - Old files have no chunk and load with flat steps, as today. Older editors skip the chunk (and report unknown chunks), so they still open new files and see the old flat step.
 
@@ -211,6 +211,7 @@ Options for the feature:
 - The wall of the step ends where the halves cross. Beyond that point stands one face that looks the other way, `Wall_Diagonal_QA_Reverse` on the floor and `Wall_Diagonal_WS_Reverse` on the ceiling (`CrossingStepWalls`). The extra splits belong to the wall of the main half and do not cut it.
 - The texture of the reverse face stays in the sector when the halves no longer cross. It is not drawn or saved then.
 - Only a step half with heights of its own (`StepHalfDetached`) has a reverse face. Levels from before can hold a flat step half that a sloped main half passes at one end; it is drawn and compiled as before, with a hole there. The next edit of the sector gives the step half heights of its own, and the hole closes.
+- A level file holds the two heights of a detached step half when they differ from the apex or when the half has a reverse face. Any other detached half is saved as the flat step that it is.
 - An older editor reads the two numbers as faces that it never draws, and leaves their textures out when it saves. It opens a level with detached halves read-only anyway.
 - `SectorRules.HasCrossingDiagonalSteps` tells whether the collision of an engine holds such a step. Only TombEngine does: TR3, TR4, TR5 and TRX have one step for both ends of the diagonal, and TR1 and TR2 write one slope for the whole surface.
 - `SectorRules.MissesStepsThatCrossInTheMiddle` (TombEngine): the engine finds a diagonal step by comparing the two planes of the floor in the middle of the sector (`FloorInfo::IsSurfaceDiagonalStep`), so it can miss one whose halves cross exactly there. It may still see it, because the planes have rounding errors. The heights are right. When it misses the step, Lara is turned by 5 degrees instead of 12 when she runs along it, and an electric cleaner or a squishy block does not turn back in front of it. No ceiling is asked. The status bar, the level check `diagonalSteps`, the notes of the sector commands and both compilers warn.

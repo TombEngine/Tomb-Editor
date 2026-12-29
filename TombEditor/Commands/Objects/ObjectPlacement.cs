@@ -62,7 +62,13 @@ internal sealed class ObjectPlacement(
 
         using IDisposable? step = history.BeginObjectStep();
 
-        if (clipboard.MakeObject(data) is not { } instance || instance is not ISpatial)
+        if (clipboard.MakeObject(data) is not { } instance)
+        {
+            LevelClipboard.TellNoObject(notifications);
+            return;
+        }
+
+        if (instance is not ISpatial)
             return;
 
         IEnumerable<ObjectInstance> pasted = instance is ObjectGroup group ? group : [instance];

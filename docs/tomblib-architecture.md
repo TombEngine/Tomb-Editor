@@ -89,18 +89,16 @@ Catalog files under `Catalogs/` are copied to the output by `TombLib.csproj`; `D
 ### 1.1 Platform reality (measured)
 
 A copy of `TombLib.csproj` retargeted to plain `net10.0` **builds with 0 errors**. The only new warnings are CA1416
-(Windows-only API), concentrated in 8 files:
+(Windows-only API), concentrated in 6 files:
 
 | File | CA1416 hits | What |
 |---|---:|---|
-| `Utils/ImageQuantizer.cs` | 120 | `Bitmap`, `BitmapData`, `PixelFormat` (octree quantizer reads pixels through GDI+) |
-| `Utils/ImageC.cs` | 102 | decode/encode through GDI+ (PNG, BMP, JPEG, GIF, WMF), PSD via bzPSD to `Bitmap`, `ToBitmap`, `Resize`, `CalculatePalette` (ColorThief on a `Bitmap`) |
+| `Utils/ImageC.cs` | 102 | decode/encode through GDI+ (PNG, BMP, JPEG, GIF, WMF), PSD via bzPSD to `Bitmap`, `ToBitmap`, `Resize`, `Palette` (ColorThief on a `Bitmap`, when it is first read) |
 | `LevelData/Compilers/Util/ScrollingPicture.cs` | 24 | UVRotate "squeeze and duplicate" with GDI+ `HighQualityBicubic` |
 | `ResourcesC/ResourcesC.cs` | 16 | embedded PNGs decoded to `Bitmap` |
 | `Utils/LegacyInstallLocator.cs` | 12 | registry |
 | `LevelData/Compilers/TombEngine/Textures.cs` | 10 | debug-only atlas dump (`#if DEBUG`) |
 | `Wad/WadSample.cs` | 4 | `FlacReader` (NAudio.Flac is referenced from its `net5.0-windows` folder) |
-| `LevelData/Compilers/Textures.cs` | 2 | TR1-3 palette quantization through a `Bitmap` |
 
 Windows-only at run time but not flagged by the analyzer: SharpDX (`Graphics/` 23 files and `LevelData/ImportedGeometry.cs`),
 DirectXTexNet (only `Compilers/TombEngine/Textures.cs`: BCn compression of TombEngine textures; the package ships
@@ -196,7 +194,7 @@ solution plus `Tools/`, and by searching XAML, reflection strings and the Lua AP
   `ClosestPoint*` (4), `Distance*` (5), `PlaneIntersects*` (3), `RayIntersectsPoint`, `RayIntersectsRay`,
   `SphereContains*` (3), `SphereIntersectsSphere`). This file is a port of SharpDX's collision helpers.
 - `Utils/MathC.cs`: `GetVectorAngles`, `IsOne`, `Matrix4x4Create{Orthographic,OrthographicOffCenter,Perspective,PerspectiveOffCenter}LH`, `NextPowerOf2`, `PrevPowerOf2`, `QuaternionToEulerAlternative`, `RoundToHalf`.
-- `Utils/ImageC.cs`: `GaussianBlur`, `NormalizeContrast`, `HashImageData`, `WriteToStreamRaw`; `ImageQuantizer.GetColorCount`.
+- `Utils/ImageC.cs`: `GaussianBlur`, `NormalizeContrast`, `HashImageData`, `WriteToStreamRaw`.
 - `Utils/TextExtensions.cs`: `Capitalize`, `ConvertToANSI`, `TrimIndentation`, `UppercaseFirstChar`; `XmlUtils.IsXmlDocument`.
 - `IO/ChunkReader.cs`: `ReadChunkDouble`, `ReadChunkSByte`, `ReadChunkUInt`, `ReadChunkUshort` (format API symmetry; keep if the owner wants a complete reader).
 - `Wad/Catalog/TrCatalog.cs`: `GetVersionString`, `IsSoundFixedByDefault`, `TryGetSoundInfoIdByDescription`; `Wad2.GetAllMoveablesReferencingSound`; `Wad2Writer.SaveToBinaryWriterFast`; `WadSample.ReadSound`.
@@ -482,7 +480,7 @@ and `TrLevel` import. Ask the owner for small redistributable samples, or leave 
     compile with the working folder set to the temporary game folder.
   - Every compile relights all rooms (`Parallel.ForEach` over the rooms; each room writes only its own data). The
     goldens ran five times on Linux without a difference, whole files included.
-  - The classic compilers quantize the TR1 to TR3 pages to 8 bits through a GDI+ `Bitmap` and read the default font, sky
+  - The classic compilers read the default font, sky
     and TR5 extra pages through GDI+ (`ResourcesC`); TombEngine reads its default sky the same way. On Linux this needs
     `libgdiplus` and the Unix build of System.Drawing.Common 6.0: `Tools/CloudSession/run-tests-linux.sh` copied the
     stub assembly of the package (`lib/net6.0`, which throws `PlatformNotSupportedException`) and now copies
@@ -704,8 +702,8 @@ move (TL-22), so that no file is shared and moved in the same breath. In this or
 3. **Floor data and collision** (`FloorData.cs` and `TombEngine/FloorData.cs`): share how a sector is read (its shape,
    its splits and portals) and the plane math. The encoders stay per engine: the classic floor data words and the
    TombEngine collision planes and materials are different formats.
-   Status: done (CS-3). `Collision/RoomSectorShape` reads the floor and ceiling of a sector for both compilers (and the
-   TRX triangulation), with `SectorShapeRules` naming the two differences: the height unit (clicks or world units) and
+   Status: done (CS-3). `RoomSectorShape` (now in `LevelData/SectorCollision/` of `TombLib.Data`) reads the floor and ceiling of a
+   sector for both compilers (and the TRX triangulation), with `SectorShapeRules` naming the two differences: the height unit (clicks or world units) and
    the step half of a diagonal step (a step per diagonal corner for TombEngine; one step for both corners, the walkable
    half of a diagonal wall and the approximated sloped step for the classic encoding). TombEngine's plane math is on the
    shared shape; the classic encoder writes corner values and offsets, not planes, so it has no plane math to share.

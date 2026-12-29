@@ -35,9 +35,18 @@ internal static class WadAnimationPoses
     /// <param name="bones">The bones whose meshes count, or <see langword="null"/> for all.</param>
     /// <returns>The box of each key frame; an empty one when the meshes have no vertices.</returns>
     public static IReadOnlyList<BoundingBox> CalculateBoxes(Wad2 wad, WadMoveable moveable, IReadOnlyList<WadKeyFrame> keyFrames, IReadOnlyCollection<int>? bones)
+        => CalculateBoxes(moveable, GetSkin(wad, moveable), keyFrames, bones);
+
+    /// <summary>Calculates the bounding boxes of key frames around the meshes of a given skin.</summary>
+    /// <param name="moveable">The moveable, whose skeleton poses the meshes.</param>
+    /// <param name="shown">The moveable whose meshes count.</param>
+    /// <param name="keyFrames">The key frames, with a rotation for every bone.</param>
+    /// <param name="bones">The bones whose meshes count, or <see langword="null"/> for all.</param>
+    /// <returns>The box of each key frame; an empty one when the meshes have no vertices.</returns>
+    public static IReadOnlyList<BoundingBox> CalculateBoxes(WadMoveable moveable, WadMoveable shown, IReadOnlyList<WadKeyFrame> keyFrames, IReadOnlyCollection<int>? bones)
     {
         var pose = CreatePose(moveable);
-        var skin = CreatePose(GetSkin(wad, moveable));
+        var skin = CreatePose(shown);
 
         // A skin with more meshes than the moveable has bones has no pose for the others.
         List<int> meshes = [.. Enumerable.Range(0, Math.Min(pose.Bones.Count, skin.Meshes.Count)).Where(bone => bones is null || bones.Contains(bone))];

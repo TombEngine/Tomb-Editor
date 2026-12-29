@@ -26,7 +26,8 @@ internal sealed class PaletteGridFeed
     private readonly ICurrent<LevelSettingsChoices> _choices;
     private readonly ISettings _settings;
 
-    private List<ColorC>? _lastTexturePalette;
+    // The picture whose palette the user can sample. The palette takes long to calculate, so it is read only for a user who samples it.
+    private ImageC? _lastTexture;
 
     /// <summary>Initializes a new instance of the <see cref="PaletteGridFeed"/> class, which gives the grid its colors until <see cref="Cleanup"/>.</summary>
     /// <param name="grid">The grid.</param>
@@ -65,8 +66,7 @@ internal sealed class PaletteGridFeed
             })
             .On<LevelTextureShownMessage>(static (feed, change) =>
             {
-                var palette = change.Texture?.Image.Palette;
-                feed._lastTexturePalette = palette is null ? null : [.. palette];
+                feed._lastTexture = change.Texture?.Image;
                 feed.UpdatePalette();
             })
             .On<SettingsAppliedMessage>(static (feed, _) => feed.UpdatePalette())
@@ -96,7 +96,7 @@ internal sealed class PaletteGridFeed
 
     private void ShowPaletteOfNewLevel()
     {
-        _lastTexturePalette = null;
+        _lastTexture = null;
         _grid.LoadPalette(_sessions.Current!.Level.Settings.Palette);
 
         // The new level session starts with the default palette color, so it takes the color of the cell that the grid keeps selected, which a new light then uses.
@@ -112,8 +112,8 @@ internal sealed class PaletteGridFeed
 
         bool useTexture = _settings.Get(UiStateSettings.PaletteTextureSamplingMode);
 
-        if (useTexture && _lastTexturePalette is not null && _lastTexturePalette.Count > 0)
-            _grid.LoadPalette(_lastTexturePalette);
+        if (useTexture && _lastTexture?.Palette is { Count: > 0 } palette)
+            _grid.LoadPalette(palette);
         else
             _grid.LoadPalette(_sessions.Current!.Level.Settings.Palette);
 

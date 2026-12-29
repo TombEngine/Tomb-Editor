@@ -29,6 +29,7 @@ public partial class EngineRulesGoldenTests
         table.Ask("scale of a static mesh whose OCB asks for 2", static game => Placed(game, new StaticInstance { Ocb = (short)((int)StaticMeshFlags.Scalable | 800) }).Scale);
         table.Ask("rotation about X that a moveable keeps of 30 degrees", static game => Placed(game, new MoveableInstance { RotationX = 30.0f }).RotationX);
         table.Ask("roll that a moveable keeps of 30 degrees", static game => Placed(game, new MoveableInstance { Roll = 30.0f }).Roll);
+        table.Ask("slot of the teeth spikes that the OCB turns", static game => EngineSpec.Of(game).Objects.TeethSpikesSlot);
 
         table.Section("Objects: names");
         table.AskEach("can it have a Lua name: {0}", s_named.Keys, static (game, kind) => Placed(game, s_named[kind]()).SupportsLuaName());

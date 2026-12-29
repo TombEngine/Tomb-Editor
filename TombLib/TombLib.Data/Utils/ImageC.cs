@@ -137,8 +137,13 @@ namespace TombLib.Utils
         public string? FileName { get; set; }
         public int Width { get; private set; }
         public int Height { get; private set; }
-        public List<ColorC> Palette { get; private set; }
         private byte[] _data { get; set; }
+
+        // The copies of an image share its palette.
+        private Lazy<List<ColorC>> _palette;
+
+        /// <summary>Gets the main colors of the image, sorted by brightness. The list is empty unless <see cref="PreparePalette"/> was called.</summary>
+        public List<ColorC> Palette => _palette?.Value;
 
         private ImageC(int width, int height, byte[] data)
         {
@@ -146,7 +151,7 @@ namespace TombLib.Utils
             Height = height;
             _data = data;
             FileName = "";
-            Palette = new List<ColorC>();
+            _palette = new Lazy<List<ColorC>>(static () => []);
         }
 
         public static bool operator ==(ImageC first, ImageC second) =>
@@ -324,7 +329,15 @@ namespace TombLib.Utils
 			}
 		}
 
-		public void CalculatePalette(int colorCount = 256)
+        /// <summary>Gives the image, and the copies that are made of it from now on, a palette. The first one who reads the palette calculates it, because that takes long for a large image.</summary>
+        /// <param name="colorCount">The largest number of colors.</param>
+		public void PreparePalette(int colorCount = 256)
+        {
+            ImageC image = this;
+            _palette = new Lazy<List<ColorC>>(() => image.CalculatePalette(colorCount));
+        }
+
+        private readonly List<ColorC> CalculatePalette(int colorCount)
         {
             if (colorCount > 256) colorCount = 256; // For some reason it fails with more...
             var colorThief = new ColorThief();
@@ -336,14 +349,16 @@ namespace TombLib.Utils
             // Sort colors by YIQ luma so they align nicely
             var sortedPalette = palette.OrderBy(entry => entry.CalculateYiqLuma(entry.Color));
 
-            Palette.Clear();
+            var colors = new List<ColorC>();
             foreach (var color in sortedPalette)
                 if (color.Color.ToHsl().L > 0.009) // Filter out dark values
                 {
                     var newColor = new ColorC(color.Color.R, color.Color.G, color.Color.B);
-                    if (!Palette.Contains(newColor)) // Filter out duplicates
-                        Palette.Add(newColor);
+                    if (!colors.Contains(newColor)) // Filter out duplicates
+                        colors.Add(newColor);
                 }
+
+            return colors;
         }
 
         public void ApplyKernel(int xStart, int yStart, int width, int height, int weight, int[,] kernel)
@@ -426,6 +441,9 @@ namespace TombLib.Utils
             if (OperatingSystem.IsWindows() && PngStatesGamma(data))
                 return FromGdiPlus(data);
 
+            if (PlainPngReader.TryRead(data, out int width, out int height, out byte[]? pixels))
+                return new ImageC(width, height, pixels);
+
             ImageDecodeResult decoded = ImageDecoders.Decode(data);
 
             if (decoded.Succeeded)
@@ -449,7 +467,12 @@ namespace TombLib.Utils
         /// <exception cref="InvalidDataException">The data is no image file that the decoders read, or the file is damaged.</exception>
         public static ImageC DecodeTexture(Stream stream)
         {
-            ImageDecodeResult decoded = ImageDecoders.Decode(ReadToEnd(stream));
+            byte[] data = ReadToEnd(stream);
+
+            if (PlainPngReader.TryRead(data, out int width, out int height, out byte[]? pixels))
+                return new ImageC(width, height, pixels);
+
+            ImageDecodeResult decoded = ImageDecoders.Decode(data);
 
             return decoded.Succeeded
                 ? FromRasterImage(decoded.Image)

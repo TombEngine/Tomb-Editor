@@ -2,7 +2,7 @@
 
 using TombLib.LevelData.SectorStructs;
 
-namespace TombLib.LevelData.Compilers.Collision;
+namespace TombLib.LevelData.SectorCollision;
 
 /// <summary>
 /// The points where the compilers read a floor or ceiling of a sector differently: the unit of heights and the shape they give the step half of a

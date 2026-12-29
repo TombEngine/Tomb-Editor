@@ -119,6 +119,8 @@ internal partial class StatusBarViewModel : ObservableObject
     {
         if (room == _selection.Value.Room)
             ShowSelectedRoom();
+        else if (_selection.Value.Object is GhostBlockInstance ghostBlock && ghostBlock.Room == room) // Its room need not be the selected one.
+            UpdateStepHint();
     }
 
     private void ShowSelectedRoom()

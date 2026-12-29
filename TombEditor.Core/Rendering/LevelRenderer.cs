@@ -100,8 +100,14 @@ public sealed class LevelRenderer : IDisposable
     private const uint TextureFaceBit = 0x80u;
     private const uint InvisibleFaceBit = 0x40u;
 
-    // The sector of a face that only adds light to the one before it.
+    // The sector of a face that shows no selection.
     private const uint NoSector = 0xFFFFFF00u;
+
+    // Both face bits together: the face only adds light to the one that it repeats.
+    private const uint AddedLightBits = TextureFaceBit | InvisibleFaceBit;
+
+    // The blend mode of a face that adds its light without its texture.
+    private const uint PlainLight = 15u;
 
     [InlineArray(ArrowTileCount)]
     private struct ArrowTable
@@ -162,7 +168,7 @@ public sealed class LevelRenderer : IDisposable
 
         // Whether the face only adds the light above 1.0 to the face before it (AddLight).
         public readonly bool OnlyAddsLight
-            => (Layer & NoSector) == NoSector;
+            => (Layer & AddedLightBits) == AddedLightBits;
 
         // The layer of the atlas has the low bits of its byte to itself, below InvisibleFaceBit and TextureFaceBit.
         public void SetTexture(Vector2 uv, int layer)
@@ -953,6 +959,8 @@ public sealed class LevelRenderer : IDisposable
         _atlas?.Dispose();
         _atlas = null;
         _atlasLevel = null;
+        _selectionMaskRegion = null;
+        _selectionMaskRoom = null;
         _objects?.InvalidateAll();
     }
 
@@ -1017,7 +1025,7 @@ public sealed class LevelRenderer : IDisposable
             if (allCount > vertexCount)
             {
                 _animatedMeshes.Add(new RoomMeshKey(room, kind),
-                    new AnimatedRoomMesh(_device, animatedFaces, vertices[vertexCount..], animatedSolidEnd, animatedCutoutEnd, room, brightLight.AddsPlainFaces));
+                    new AnimatedRoomMesh(_device, animatedFaces, vertices[vertexCount..], animatedSolidEnd, animatedCutoutEnd, room));
             }
 
             if (vertexCount == 0)
@@ -1229,7 +1237,7 @@ public sealed class LevelRenderer : IDisposable
 
             if (addedLight is { } added)
             {
-                AddLight(verts, first, next, added, atlas);
+                AddLight(verts, first, next, added);
                 next += next - first;
             }
         }
@@ -1237,15 +1245,22 @@ public sealed class LevelRenderer : IDisposable
         Debug.Assert(nextOfRange[^1] == verts.Length);
     }
 
-    // Repeats the front of a face, and its back when it has one, right behind them with the light that is to be added. The repeated face belongs to no sector, so that no selection shows on it.
-    private static void AddLight(Span<RoomVertex> verts, int first, int end, in BrightRoomLight.AddedLight added, TextureAtlas atlas)
+    // Repeats the front of a face, and its back when it has one, right behind them with the light that is to be added. The repeated face keeps its texture and its sector also for plain light, because
+    // the shader leaves out of the light what would cover the color of a selection.
+    private static void AddLight(Span<RoomVertex> verts, int first, int end, in BrightRoomLight.AddedLight added)
     {
+        uint faceFlags = verts[first].ColorRgba8 >> 24;
+        uint flags = (faceFlags & 0xF0u) | (added.IsPlain ? PlainLight : (uint)BlendMode.Additive);
+
+        // A face that is blended itself takes no color of the selection.
+        uint layerBits = (faceFlags & 15u) >= (uint)BlendMode.Additive ? AddedLightBits | NoSector : AddedLightBits;
+
         (Vector3 c0, Vector3 c1, Vector3 c2) = added.Light;
         ReadOnlySpan<uint> colors =
         [
-            PackColor(c0, (uint)BlendMode.Additive, 128.0f),
-            PackColor(c1, (uint)BlendMode.Additive, 128.0f),
-            PackColor(c2, (uint)BlendMode.Additive, 128.0f)
+            PackColor(c0, flags, 128.0f),
+            PackColor(c1, flags, 128.0f),
+            PackColor(c2, flags, 128.0f)
         ];
 
         for (int i = first; i < end; i++)
@@ -1255,15 +1270,7 @@ public sealed class LevelRenderer : IDisposable
 
             // The back has the corners of the front in reverse.
             vertex.ColorRgba8 = colors[corner < 3 ? corner : 5 - corner];
-            vertex.Layer |= NoSector;
-
-            if (added.IsPlain)
-            {
-                vertex.UvU = PackUNorm16(atlas.WhitePixelUv.X);
-                vertex.UvV = PackUNorm16(atlas.WhitePixelUv.Y);
-                vertex.Layer = NoSector | TextureFaceBit | (uint)atlas.WhitePixelLayer;
-            }
-
+            vertex.Layer |= layerBits;
             verts[end + corner] = vertex;
         }
     }
