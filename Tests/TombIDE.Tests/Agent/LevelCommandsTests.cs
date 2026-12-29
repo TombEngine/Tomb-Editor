@@ -168,6 +168,41 @@ public class LevelCommandsTests
 		Assert.IsTrue(Read<LevelScriptResult>(await RunAsync(AgentCommandIds.RemoveLevelScript, new RemoveLevelScriptArguments("Moss Garden"))).ScriptEntryDefined, "A removal that was made is not answered as a failure, whatever the status says.");
 	}
 
+	[TestMethod]
+	public async Task OneScriptEntryIsChangedAtATime()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
+		Func<Task<CommandRunResult>> add = () => RunAsync(AgentCommandIds.AddLevelScript, new AddLevelScriptArguments("Salt Cellar"));
+		Func<Task<CommandRunResult>> remove = () => RunAsync(AgentCommandIds.RemoveLevelScript, new RemoveLevelScriptArguments("Salt Cellar"));
+
+		_scripts.Status = new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false);
+
+		foreach ((Func<Task<CommandRunResult>> change, string call) in new[] { (add, "register Salt Cellar"), (remove, "remove Salt Cellar") })
+		{
+			var gate = new TaskCompletionSource();
+
+			_scripts.ReadGate = gate.Task;
+			_scripts.Calls.Clear();
+
+			Task<CommandRunResult> first = change();
+
+			Assert.IsTrue(session.HasOperation);
+
+			Task<CommandRunResult> second = change();
+
+			gate.SetResult();
+
+			Assert.AreEqual(CommandRunOutcome.Completed, (await first).Outcome);
+			Assert.AreEqual(CommandRunOutcome.Unavailable, (await second).Outcome);
+			Assert.AreEqual(1, _scripts.Calls.Count(made => made == call));
+			Assert.IsFalse(session.HasOperation);
+
+			// The scripts have the level now, and give it back when it is removed.
+			_scripts.Status = new LevelScriptStatus(ScriptEntryDefined: true, StringDefined: true);
+			_scripts.RemovalStatus = new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false);
+		}
+	}
+
 	private Task<CommandRunResult> RunAsync<TArguments>(string id, TArguments arguments)
 		=> _host.RunAsync(CommandRunRequest.Create(id, arguments));
 

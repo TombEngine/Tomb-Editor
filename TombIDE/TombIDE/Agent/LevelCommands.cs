@@ -435,6 +435,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		AgentProjects.RequireIdle(session, allowWhileBuilding: true);
 
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Extensions.Levels.ScriptEntry"]);
+
 		ProjectLevel level = FindLevel(session.Session.Project, arguments.Level);
 
 		LevelScriptSection section = LevelScriptSection.For(session.Session.Project.Engine);
@@ -456,6 +458,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 		ProjectSessionViewModel session = await AgentProjects.FindStartedAsync(shell, arguments.Project, cancellationToken).ConfigureAwait(true);
 
 		AgentProjects.RequireIdle(session, allowWhileBuilding: true);
+
+		using IDisposable operation = session.BeginOperation(text["TombIDE.Shell.Extensions.Levels.ScriptEntry"]);
 
 		if (string.IsNullOrWhiteSpace(arguments.Level))
 			throw new CommandInvalidArgumentsException("The argument level is empty.");
