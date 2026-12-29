@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Windows.Media.Imaging;
 using TombLib.Extensions.Hosting;
 using TombLib.Services;
+using TombLib.Updates;
 using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Extensions;
@@ -87,7 +88,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <inheritdoc />
     public void ShowAbout()
     {
-        var about = new AboutWindow(new BitmapImage(new Uri("pack://application:,,,/WadTool;component/Resources/AboutScreen_800.png")))
+        var about = new AboutWindow(new BitmapImage(new Uri("pack://application:,,,/WadTool;component/Resources/AboutScreen_800.png")), SuiteApp.WadTool)
         {
             Owner = _slot.Window?.Window
         };

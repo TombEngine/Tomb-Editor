@@ -1,0 +1,52 @@
+<Window
+    x:Class="TombLib.WPF.Dialogs.Licenses.LicenseTextWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:DarkUI.WPF.CustomControls;assembly=DarkUI.WPF"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+    xmlns:tombLib="clr-namespace:TombLib.WPF"
+    Width="680"
+    Height="520"
+    MinWidth="320"
+    MinHeight="240"
+    Background="{DynamicResource Brush_Surface}"
+    FocusManager.FocusedElement="{Binding ElementName=licenseText}"
+    ShowInTaskbar="False"
+    Style="{DynamicResource CustomWindowStyle}"
+    WindowStartupLocation="CenterOwner"
+    mc:Ignorable="d">
+
+    <spaced:SpacedGrid
+        Margin="{StaticResource Metric_MediumThickness}"
+        RowDefinitions="Auto,*,Auto"
+        RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
+        <TextBlock
+            x:Name="summaryText"
+            Foreground="{DynamicResource Brush_Text}"
+            TextWrapping="Wrap" />
+
+        <!--  The theme gives a text box the height of one line.  -->
+        <TextBox
+            x:Name="licenseText"
+            Grid.Row="1"
+            Height="Auto"
+            AcceptsReturn="True"
+            AutomationProperties.Name="{tombLib:Localize ~TombLib.Licenses.Text}"
+            HorizontalScrollBarVisibility="Disabled"
+            IsReadOnly="True"
+            IsReadOnlyCaretVisible="True"
+            TextWrapping="Wrap"
+            VerticalContentAlignment="Top"
+            VerticalScrollBarVisibility="Auto" />
+
+        <controls:DialogFooter Grid.Row="2" Margin="0">
+            <Button
+                Click="Close_Click"
+                Content="{tombLib:Localize ~Common.Close}"
+                IsCancel="True"
+                IsDefault="True" />
+        </controls:DialogFooter>
+    </spaced:SpacedGrid>
+</Window>
