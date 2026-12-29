@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -9,6 +10,7 @@ namespace TombEditor.Extensions;
 /// Reads the faces without collision that extensions added to the sectors of the open level. <see cref="ChangeAddedFaces"/> changes them. It can be used on any thread.
 /// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
+[Experimental(ExperimentalTypes.AddedFaces)]
 public interface ILevelAddedFaces
 {
     /// <summary>
@@ -27,6 +29,7 @@ public interface ILevelAddedFaces
 /// <param name="Room">The room.</param>
 /// <param name="Revision">The revision that was read, to compare with <see cref="IOpenLevel.Revision"/>.</param>
 /// <param name="Sectors">The sets, sector by sector. A sector can have several.</param>
+[Experimental(ExperimentalTypes.AddedFaces)]
 public sealed record RoomAddedFaces(RoomId Room, long Revision, IReadOnlyList<SectorAddedFaces> Sectors);
 
 /// <summary>
@@ -36,6 +39,7 @@ public sealed record RoomAddedFaces(RoomId Room, long Revision, IReadOnlyList<Se
 /// <param name="Z">The place of the sector along Z, from 0.</param>
 /// <param name="Face">The face that they belong to. Those of a half are named as those of the whole floor or ceiling while the sector has no diagonal step there.</param>
 /// <param name="Faces">The added faces.</param>
+[Experimental(ExperimentalTypes.AddedFaces)]
 public sealed record SectorAddedFaces(int X, int Z, LevelFace Face, AddedFaces Faces)
 {
     /// <summary>Gets the name of the extension that added them.</summary>

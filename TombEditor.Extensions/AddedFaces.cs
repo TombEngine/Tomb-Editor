@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 
 namespace TombEditor.Extensions;
@@ -26,6 +27,7 @@ namespace TombEditor.Extensions;
 /// (<see cref="LevelFace.Floor"/>, <see cref="LevelFace.Ceiling"/>). The other name is refused.
 /// </param>
 /// <param name="Faces">The added faces, or <see langword="null"/> to remove those that <see cref="ILevelAddedFaces"/> reads under this name.</param>
+[Experimental(ExperimentalTypes.AddedFaces)]
 public sealed record ChangeAddedFaces(RoomId Room, int X, int Z, LevelFace Face, AddedFaces? Faces) : LevelChange;
 
 /// <summary>
@@ -33,6 +35,7 @@ public sealed record ChangeAddedFaces(RoomId Room, int X, int Z, LevelFace Face,
 /// </summary>
 /// <param name="Corners">The corners.</param>
 /// <param name="Faces">The triangles and quads.</param>
+[Experimental(ExperimentalTypes.AddedFaces)]
 public sealed record AddedFaces(IReadOnlyList<AddedCorner> Corners, IReadOnlyList<AddedFace> Faces)
 {
     /// <summary>
@@ -53,6 +56,7 @@ public sealed record AddedFaces(IReadOnlyList<AddedCorner> Corners, IReadOnlyLis
 /// </summary>
 /// <param name="Along">The place from 0 to 1024: along X on a floor or a ceiling, and from left to right on a wall as the room sees it.</param>
 /// <param name="Up">The place from 0 to 1024: along Z on a floor or a ceiling, and from the lower to the upper edge on a wall. On a half, the place has to be on that half.</param>
+[Experimental(ExperimentalTypes.AddedFaces)]
 public readonly record struct AddedCorner(int Along, int Up)
 {
     /// <summary>Makes a corner at the place 0, 0 whose light is not changed.</summary>
@@ -80,6 +84,7 @@ public readonly record struct AddedCorner(int Along, int Up)
 /// <param name="Corner2">The second corner.</param>
 /// <param name="Corner3">The third corner.</param>
 /// <param name="Corner4">The fourth corner of a quad, or <see langword="null"/> for a triangle.</param>
+[Experimental(ExperimentalTypes.AddedFaces)]
 public readonly record struct AddedFace(int Corner1, int Corner2, int Corner3, int? Corner4 = null)
 {
     /// <summary>
