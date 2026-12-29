@@ -8,7 +8,7 @@ namespace TombEditor.Extensions;
 /// How a build of the open level ended.
 /// </summary>
 /// <param name="End">How it ended.</param>
-public sealed record LevelBuildOutcome(LevelBuildEnd End)
+public sealed record LevelBuildOutcome(BuildEnd End)
 {
     /// <summary>Gets why the build failed or was refused, in the language of the user, or <see langword="null"/>.</summary>
     public string? Reason { get; init; }
@@ -24,24 +24,6 @@ public sealed record LevelBuildOutcome(LevelBuildEnd End)
 
     /// <summary>Gets whether the log has warnings. A level that was built can still lack what they tell of.</summary>
     public bool HasWarnings => Messages.Any(static message => message.Kind is MessageKind.Warning);
-}
-
-/// <summary>
-/// The ends of a build. Later versions can add values.
-/// </summary>
-public enum LevelBuildEnd
-{
-    /// <summary>The level was built. <see cref="LevelBuildOutcome.HasWarnings"/> tells whether something about it was noted.</summary>
-    Done,
-
-    /// <summary>The build began and an error or an extension stopped it.</summary>
-    Failed,
-
-    /// <summary>The user or the extension ended the build.</summary>
-    Cancelled,
-
-    /// <summary>The build did not begin, for example because the level names no file for it, or because another command is running. Nothing has changed.</summary>
-    Refused
 }
 
 /// <summary>

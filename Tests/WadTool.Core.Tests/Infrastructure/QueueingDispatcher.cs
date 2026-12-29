@@ -2,7 +2,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 
 namespace WadTool.Tests.Infrastructure;
 
-/// <summary>A dispatcher over the thread of the test, which keeps what is posted until the test runs it.</summary>
+/// <summary>A dispatcher over the thread of the test, which keeps what is posted until the test runs it, with the async flow of the caller as the one of WPF does.</summary>
 internal sealed class QueueingDispatcher : IUiDispatcher
 {
     private readonly List<Action> _posted = [];
@@ -27,7 +27,11 @@ internal sealed class QueueingDispatcher : IUiDispatcher
     }
 
     public void Post(Action callback, UiDispatcherPriority priority = UiDispatcherPriority.Normal)
-        => _posted.Add(callback);
+    {
+        ExecutionContext? flow = ExecutionContext.Capture();
+
+        _posted.Add(flow is null ? callback : () => ExecutionContext.Run(flow, _ => callback(), null));
+    }
 
     public IDisposable Schedule(TimeSpan delay, Action callback)
         => throw new NotSupportedException();

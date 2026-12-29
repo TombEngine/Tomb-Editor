@@ -277,7 +277,7 @@ public class ShellCommandRunTests
 		parts.Builder.Result = new BuildResult(BuildOutcome.LevelsFailed, 1, [], null);
 
 		foreach (string id in new[] { ShellCommandIds.LevelRebuild, ShellCommandIds.LevelRebuildAll })
-			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "TombIDE.Shell.LevelManager.Build.NotBuilt" }, WpfTestHost.Await(commands.RunAsync(id)));
+			Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Failed) { Reason = "TombIDE.Shell.LevelManager.Build.NotBuilt" }, WpfTestHost.Await(commands.RunAsync(id)));
 
 		string status = parts.StatusBar.Message;
 

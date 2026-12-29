@@ -297,12 +297,6 @@ public sealed record TombEditor.Extensions.LevelBackupFailure
     public LevelBackupFailure(string Reason)
     public string Reason { get; init; }
 
-public enum TombEditor.Extensions.LevelBuildEnd : int
-    Done = 0
-    Failed = 1
-    Cancelled = 2
-    Refused = 3
-
 public sealed record TombEditor.Extensions.LevelBuildMessage
     public LevelBuildMessage(string Text, MessageKind Kind)
     public MessageKind Kind { get; init; }
@@ -310,8 +304,8 @@ public sealed record TombEditor.Extensions.LevelBuildMessage
     public string Text { get; init; }
 
 public sealed record TombEditor.Extensions.LevelBuildOutcome
-    public LevelBuildOutcome(LevelBuildEnd End)
-    public LevelBuildEnd End { get; init; }
+    public LevelBuildOutcome(BuildEnd End)
+    public BuildEnd End { get; init; }
     public string? FileName { get; init; }
     public bool HasWarnings { get; }
     public bool IsPreview { get; init; }

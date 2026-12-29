@@ -35,7 +35,7 @@ public sealed class LevelBuildsTests
             var lines = new List<LevelBuildMessage>();
             LevelBuildOutcome outcome = work.Build(new Listener(lines.Add));
 
-            Assert.AreEqual((LevelBuildEnd.Done, null, work.File, false, true), (outcome.End, outcome.Reason, outcome.FileName, outcome.IsPreview, outcome.HasWarnings), string.Join("\n", outcome.Messages));
+            Assert.AreEqual((BuildEnd.Done, null, work.File, false, true), (outcome.End, outcome.Reason, outcome.FileName, outcome.IsPreview, outcome.HasWarnings), string.Join("\n", outcome.Messages));
             Assert.IsTrue(File.Exists(work.File));
             Assert.AreEqual("A: The sky is missing.", outcome.Messages.First(static message => message.Kind == MessageKind.Warning).Text);
             CollectionAssert.AreEqual(outcome.Messages.ToArray(), lines.Where(static line => line.Text.Length > 0).ToArray());
@@ -63,15 +63,15 @@ public sealed class LevelBuildsTests
 
             LevelBuildOutcome failed = work.Build(new Listener(static _ => throw new InvalidOperationException("Faulty")));
 
-            Assert.AreEqual((LevelBuildEnd.Failed, "The build was stopped by A."), (failed.End, failed.Reason));
+            Assert.AreEqual((BuildEnd.Failed, "The build was stopped by A."), (failed.End, failed.Reason));
             Assert.IsTrue(failed.Messages.Any(static message => message.Text == "A: The key is missing."));
 
             reason = null;
             cancellation = new CancellationTokenSource();
             LevelBuildOutcome cancelled = work.Build(cancellationToken: cancellation.Token);
 
-            Assert.AreEqual((LevelBuildEnd.Cancelled, null), (cancelled.End, cancelled.Reason));
-            Assert.AreEqual(LevelBuildEnd.Cancelled, work.Build(cancellationToken: cancellation.Token).End, "It ended before it began.");
+            Assert.AreEqual((BuildEnd.Cancelled, null), (cancelled.End, cancelled.Reason));
+            Assert.AreEqual(BuildEnd.Cancelled, work.Build(cancellationToken: cancellation.Token).End, "It ended before it began.");
             CollectionAssert.AreEqual(new[] { failed, cancelled }, work.Heard);
             Assert.IsFalse(File.Exists(work.File));
         });
@@ -86,11 +86,11 @@ public sealed class LevelBuildsTests
             using (work.Rig.Workspace.Undo.Bridge.BeginRun("Build level"))
                 refused = work.Build();
 
-            Assert.AreEqual((LevelBuildEnd.Refused, "Another command is still running: Build level"), (refused.End, refused.Reason));
+            Assert.AreEqual((BuildEnd.Refused, "Another command is still running: Build level"), (refused.End, refused.Reason));
             Assert.AreEqual(0, work.Heard.Count);
 
             work.Settings.GameLevelFilePath = Path.Combine(work.File, "None", "level.ten");
-            Assert.AreEqual(LevelBuildEnd.Refused, work.Build().End);
+            Assert.AreEqual(BuildEnd.Refused, work.Build().End);
             Assert.AreEqual(0, work.Heard.Count);
 
             Assert.IsFalse(work.Rig.Provider.GetRequiredService<LevelBuilds>().Begin(work.File, false).IsRequested);

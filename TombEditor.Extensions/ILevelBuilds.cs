@@ -14,7 +14,7 @@ namespace TombEditor.Extensions;
 /// <code>
 /// LevelBuildOutcome outcome = await builds.BuildAsync(cancellationToken: run.CancellationToken);
 ///
-/// if (outcome.End == LevelBuildEnd.Done)
+/// if (outcome.End == BuildEnd.Done)
 ///     Show(outcome.Messages.Where(message => message.Kind == MessageKind.Warning));
 /// </code>
 /// </example>

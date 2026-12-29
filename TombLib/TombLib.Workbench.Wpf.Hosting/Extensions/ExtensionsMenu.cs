@@ -54,19 +54,13 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
     /// <returns>The menu, or <see langword="null"/> when there is still none, because no command names the place.</returns>
     public ContextMenu? AddTo(ContextMenu? menu, ContextMenuPlace place, Func<string, ICommand> getCommand, Action<Action>? read = null)
     {
-        (MenuItem Item, ExtensionCommandEntry Entry)[] items =
-            [.. commands.All.Where(entry => entry.Command.ContextMenus.Contains(place)).Select(entry => (CreateItem(entry, getCommand(entry.Id)), entry))];
+        (MenuItem Item, ExtensionCommandEntry Entry)[] items = CreateItems(place, getCommand);
 
         if (items.Length == 0)
             return menu;
 
         menu ??= new ContextMenu();
-
-        if (menu.Items.Count > 0)
-            menu.Items.Add(new Separator());
-
-        foreach ((MenuItem item, _) in items)
-            menu.Items.Add(item);
+        Append(menu, items);
 
         menu.Opened += (_, _) =>
         {
@@ -80,6 +74,35 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
 
         void ShowStates()
             => Array.ForEach(items, pair => ShowState(pair.Item, pair.Entry));
+    }
+
+    /// <summary>
+    /// Adds the commands that name a menu of a right click to it while it opens. It is for a menu that the program writes again each time.
+    /// </summary>
+    /// <param name="menu">The menu with the entries of the program.</param>
+    /// <param name="place">The place that the commands name.</param>
+    /// <param name="getCommand">Gets the command that a menu item runs, by its id.</param>
+    public void AddToOpening(ContextMenu menu, ContextMenuPlace place, Func<string, ICommand> getCommand)
+    {
+        (MenuItem Item, ExtensionCommandEntry Entry)[] items = CreateItems(place, getCommand);
+
+        if (items.Length == 0)
+            return;
+
+        Append(menu, items);
+        Array.ForEach(items, pair => ShowState(pair.Item, pair.Entry));
+    }
+
+    private (MenuItem Item, ExtensionCommandEntry Entry)[] CreateItems(ContextMenuPlace place, Func<string, ICommand> getCommand)
+        => [.. commands.All.Where(entry => entry.Command.ContextMenus.Contains(place)).Select(entry => (CreateItem(entry, getCommand(entry.Id)), entry))];
+
+    private static void Append(ContextMenu menu, (MenuItem Item, ExtensionCommandEntry Entry)[] items)
+    {
+        if (menu.Items.Count > 0)
+            menu.Items.Add(new Separator());
+
+        foreach ((MenuItem item, _) in items)
+            menu.Items.Add(item);
     }
 
     private MenuItem CreateItem(ExtensionCommandEntry entry, ICommand command)

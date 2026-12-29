@@ -1,5 +1,11 @@
 TombLib.Extensions 1.0.0
 
+public enum TombLib.Extensions.BuildEnd : int
+    Done = 0
+    Failed = 1
+    Cancelled = 2
+    Refused = 3
+
 public sealed record TombLib.Extensions.CheckListEntry
     public CheckListEntry(string Name, string Title)
     public bool IsChecked { get; init; }

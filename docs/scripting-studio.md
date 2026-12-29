@@ -131,7 +131,9 @@ view models use `IUiDispatcher`, the neutral editor layout and the command catal
   Script Catalog, tab size) to the host's palette and shows no palette of its own, and its back and forward use the host's history;
 - **refuses builds** through the same link (`RefuseBuild`) while it works in the folders of the project itself: the Build command, a build on save and
   the agent's `build.start` then write nothing, and the host tells the user why;
-- listens to `ExitRequested` and `ExternalContentChanged`.
+- **works with the scripts** through `Scripts` (`IStudioScripts`: the files, their texts, the one in front, edits of several files as one undo step) and with the Problems list through `Problems` (`IStudioProblems`);
+  `StartAndWaitAsync` starts the studio for it when nobody did;
+- listens to `ExitRequested`, `ExternalContentChanged`, `Started`, `ScriptBuilt` and `EditorMenuOpening`, whose menu takes entries of the host.
 
 The studio reads the project model only at one boundary (the host's `IScriptingStudioProjectSource` adapter and the workspace factory).
 TombIDE's adapter (`ProjectSessionScriptingSource`, `ScriptingSessionStudio`) is described in `docs/tombide.md`.

@@ -34,7 +34,7 @@ public sealed class NoticeQueue<T>(IUiDispatcher? dispatcher, Action<T, string?>
         if (dispatcher is null)
             RaiseAll();
         else
-            dispatcher.Post(RaiseAll);
+            dispatcher.PostNotice(RaiseAll);
     }
 
     private void RaiseAll()

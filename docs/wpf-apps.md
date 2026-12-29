@@ -51,7 +51,7 @@ against, `<Program>.Extensions` has what only one program gives, `TombLib.Extens
 the dialogs. A program adds its `ExtensionEnvironment`, its settings and its messages in one call of its composition (`AddSoundToolExtensions` is the shortest one). In SoundTool an
 extension reads the open catalog with what is not saved yet, hears of its changes, changes its sounds as one undo step (`SoundEdits`), and has commands in the menu of the list; the edits go through
 `MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In WadTool the changes of an edit are worked out beside the wad (`WadEditPlan`) and go into it as one step of `WadHistory`
-when all of them are possible. In TombIDE it reads the open projects and their levels, hears of changes, and opens and closes projects; it changes a project only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
+when all of them are possible. In TombIDE it reads the open projects and their levels, hears of changes, and opens and closes projects. It also works with the scripts, the Problems list and the builds of a project, and keeps data of its own in the project file (`docs/tombide.md`); the rest of a project it changes only through the commands of the program. A program registers an `IProgramActivity` that keeps those commands out of
 what it is in the middle of, such as an open dialog or a build. A start that ends before the main window, such as a batch build or one that hands its file to the running program, starts no
 extension.
 An extension that runs a command of the program gets a `CommandOutcome` that says what became of it. So the body of a command must say when the user cancelled, when it could not do its work and when it failed:
@@ -94,7 +94,7 @@ The public types of the five libraries are recorded in `Tests/TombLib.Extensions
 change means for the extensions that exist; the project file of `TombLib.Extensions` says which version it raises.
 
 **Data of extensions in a file.** An extension of Tomb Editor can keep data in the `.prj2` (`IOwnLevelData`, `ChangeOwnData`) and one of WadTool in the `.wad2` (`IOwnWadData`, `SetOwnData`), both as
-`ExtensionData`: a version that the extension chooses, and bytes. It is changed as a part of an edit, so an undo takes it back with the rest, and each extension reaches only its own part, by the id of its description file.
+`ExtensionData`: a version that the extension chooses, and bytes. It is changed as a part of an edit, so an undo takes it back with the rest, and each extension reaches only its own part, by the id of its description file. One of TombIDE keeps it in the `.trproj` (`IOwnProjectData`, `docs/tombide.md`), which has no undo.
 How it is stored is in `docs/tomblib.md`. Rules that follow from it:
 
 - **The data belongs to the file.** Rooms and objects that are copied elsewhere leave it behind, it stays when rooms or objects are deleted, and it does not follow a changed slot of a wad. A conversion to TombEngine

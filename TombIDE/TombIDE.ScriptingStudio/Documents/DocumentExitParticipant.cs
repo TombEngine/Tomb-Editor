@@ -12,12 +12,17 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// yes, so the question needs no nested message pump. A cancelled question, or a save the user gave up on, keeps TombIDE open with every text
 /// still there. The same question is asked before the script folder changes.
 /// </remarks>
-internal sealed class DocumentExitParticipant(DocumentSession documents, DocumentCloseConfirmation confirmation) : IStudioCloseParticipant, IStudioUnsavedWorkSource
+internal sealed class DocumentExitParticipant(DocumentSession documents, ScriptEditing editing, DocumentCloseConfirmation confirmation) : IStudioCloseParticipant, IStudioUnsavedWorkSource
 {
 	/// <inheritdoc/>
 	public bool HasUnsavedWork => documents.GetModifiedDocuments().Count > 0;
 
 	/// <inheritdoc/>
-	public Task<bool> CanCloseAsync(CancellationToken cancellationToken)
-		=> confirmation.ConfirmAllAsync(documents, cancellationToken);
+	public async Task<bool> CanCloseAsync(CancellationToken cancellationToken)
+	{
+		// A text that an edit is still working on is no unsaved text of the user.
+		await editing.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		return await confirmation.ConfirmAllAsync(documents, cancellationToken).ConfigureAwait(true);
+	}
 }

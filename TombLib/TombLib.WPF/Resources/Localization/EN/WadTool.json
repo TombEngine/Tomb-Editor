@@ -610,6 +610,9 @@
         "ClearSkinTooltip": "Remove skinned mesh",
         "AddSkinTooltip": "Add skinned mesh"
     },
+    "AnimationBoxes": {
+        "MsgOldMesh": "The collision boxes in the animations of {0} are still those of the old mesh and do not fit the new one.\nThe game collides with these boxes, and puts a pickup down by them.\nTo renew them, open the animation editor and use \"{2}\" in the \"{1}\" panel for each animation."
+    },
     "CopyObjects": {
         "NoCounterpart": "{0} has no counterpart in {1}. Choose the slot that it goes to, or cancel to copy nothing."
     },
