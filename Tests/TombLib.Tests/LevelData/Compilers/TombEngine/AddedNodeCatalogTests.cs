@@ -84,6 +84,26 @@ public class AddedNodeCatalogTests
         }
     }
 
+    [TestMethod]
+    public void ACatalogThatIsGone_IsNamedAndTheOthersAreCopied()
+    {
+        string[] scripts = Compile().Scripts;
+
+        With(Node(Function), () =>
+        {
+            string source = ScriptingUtils.GetNodeScripts().Single(static script => script.Name == Copy).Source;
+
+            File.Move(source, source + ".old");
+
+            (IReadOnlyList<string> warnings, string[] more) = Compile();
+
+            File.Move(source + ".old", source);
+
+            StringAssert.Contains(warnings.Single(static warning => warning.Contains("Doors.lua")), source);
+            CollectionAssert.AreEquivalent(scripts, more);
+        });
+    }
+
     private static (IReadOnlyList<string> Warnings, string[] Scripts) Compile()
     {
         Level level = CompileLevels.Build(static builder => _ = builder.AddRoom("Hall", 6, 6), TRVersion.Game.TombEngine);

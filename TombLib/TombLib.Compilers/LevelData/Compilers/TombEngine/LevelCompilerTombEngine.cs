@@ -421,6 +421,13 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             foreach (var (src, name) in ScriptingUtils.GetNodeScripts())
             {
+                // The catalogs were read when the editor started.
+                if (!File.Exists(src))
+                {
+                    _progressReporter.ReportWarn("The node catalog " + src + " is not there any more. Its functions will fail in the game. Restart the editor after the files of an extension have changed.");
+                    continue;
+                }
+
                 var dest = Path.Combine(scriptDirectory, name);
 
                 if (File.Exists(dest))
