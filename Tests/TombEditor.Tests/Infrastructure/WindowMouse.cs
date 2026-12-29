@@ -27,7 +27,8 @@ internal static class WindowMouse
     /// <param name="element">The element, in a window that is shown.</param>
     /// <param name="point">The point on the element.</param>
     /// <param name="right"><see langword="true"/> for the right button instead of the left one.</param>
-    public static void Click(Visual element, Point point, bool right = false)
+    /// <param name="time">The time of the click as <see cref="Environment.TickCount"/> gives it, or <see langword="null"/> for now. Two clicks with the same time are a double click, however long the work between them takes.</param>
+    public static void Click(Visual element, Point point, bool right = false, int? time = null)
     {
         PresentationSource source = PresentationSource.FromVisual(element);
         Point client = source.CompositionTarget.TransformToDevice.Transform(element.TransformToAncestor(source.RootVisual).Transform(point));
@@ -43,9 +44,9 @@ internal static class WindowMouse
 
         try
         {
-            Report(source, client, right ? "Activate, AbsoluteMove, Button2Press" : "Activate, AbsoluteMove, Button1Press");
+            Report(source, client, right ? "Activate, AbsoluteMove, Button2Press" : "Activate, AbsoluteMove, Button1Press", time: time);
             SetButton(button, isDown: false);
-            Report(source, client, right ? "Button2Release" : "Button1Release");
+            Report(source, client, right ? "Button2Release" : "Button1Release", time: time);
         }
         finally
         {
@@ -161,9 +162,9 @@ internal static class WindowMouse
         SetKeyboardState(state);
     }
 
-    private static void Report(PresentationSource source, Point client, string actions, int wheel = 0)
+    private static void Report(PresentationSource source, Point client, string actions, int wheel = 0, int? time = null)
     {
-        object report = Create("System.Windows.Input.RawMouseInputReport", InputMode.Foreground, Environment.TickCount, source,
+        object report = Create("System.Windows.Input.RawMouseInputReport", InputMode.Foreground, time ?? Environment.TickCount, source,
             Enum.Parse(s_actions, actions), (int)client.X, (int)client.Y, wheel, nint.Zero);
 
         var args = (InputEventArgs)Create("System.Windows.Input.InputReportEventArgs", null, report);
