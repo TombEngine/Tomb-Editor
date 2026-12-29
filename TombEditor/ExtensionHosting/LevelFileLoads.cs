@@ -29,7 +29,7 @@ internal sealed class LevelFileLoads
     {
         _level = level;
         _settings = level.Settings.Clone();
-        _pages = [.. _settings.Textures.Select(static texture => new Page(texture.Path, texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency) { Picture = texture.Image })];
+        _pages = [.. _settings.Textures.Select(static texture => new Page(texture.Path, texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency) { Content = texture.Image })];
     }
 
     /// <summary>
@@ -51,14 +51,14 @@ internal sealed class LevelFileLoads
             switch (change)
             {
                 case AddLevelFile { Kind: LevelFileKind.Texture } added when loads.GetStoredPath(added.Path) is { } stored:
-                    var page = new Page(stored, SplitsWidePages: false, IsMagentaTransparent: true) { Picture = loads.FindPicture(stored) };
+                    var page = new Page(stored, SplitsWidePages: false, IsMagentaTransparent: true) { Content = loads.FindContent(LevelFileKind.Texture, stored) };
 
                     loads.Add(index, LevelFileKind.Texture, page);
                     loads._pages.Add(page);
                     break;
 
                 case ReplaceLevelFile { Kind: LevelFileKind.Texture } replaced when loads.FindPage(replaced.FileName) is int place && loads.GetStoredPath(replaced.Path) is { } stored:
-                    loads._pages[place] = loads._pages[place] with { Path = stored, Picture = loads.FindPicture(stored) };
+                    loads._pages[place] = loads._pages[place] with { Path = stored, Content = loads.FindContent(LevelFileKind.Texture, stored) };
                     loads.Add(index, LevelFileKind.Texture, loads._pages[place]);
                     break;
 
@@ -67,11 +67,11 @@ internal sealed class LevelFileLoads
                     break;
 
                 case AddLevelFile { Kind: LevelFileKind.Wad or LevelFileKind.SoundCatalog } added when loads.GetStoredPath(added.Path) is { } stored:
-                    loads.Add(index, added.Kind, new Page(stored, false, false));
+                    loads.Add(index, added.Kind, new Page(stored, false, false) { Content = loads.FindContent(added.Kind, stored) });
                     break;
 
                 case ReplaceLevelFile { Kind: LevelFileKind.Wad or LevelFileKind.SoundCatalog } replaced when loads.GetStoredPath(replaced.Path) is { } stored:
-                    loads.Add(index, replaced.Kind, new Page(stored, false, false));
+                    loads.Add(index, replaced.Kind, new Page(stored, false, false) { Content = loads.FindContent(replaced.Kind, stored) });
                     break;
 
                 case ChangeTexture changed when loads.FindPage(changed.FileName) is int place:
@@ -123,12 +123,18 @@ internal sealed class LevelFileLoads
     private int? FindPage(string fileName)
         => _pages.FindIndex(page => LevelTextures.IsFile(_settings, page.Path, fileName)) is >= 0 and int index ? index : null;
 
-    // The edit can bring along a file that a texture of the level has already.
-    private ImageC? FindPicture(string stored)
+    // The edit can bring along a file that the level has already.
+    private object? FindContent(LevelFileKind kind, string stored)
     {
         string path = _settings.MakeAbsolute(stored);
 
-        return _settings.Textures.Find(texture => LevelTextures.IsFile(_settings, texture.Path, path))?.Image;
+        return kind switch
+        {
+            LevelFileKind.Texture => _settings.Textures.Find(texture => LevelTextures.IsFile(_settings, texture.Path, path))?.Image,
+            LevelFileKind.Wad => _settings.Wads.Find(wad => LevelTextures.IsFile(_settings, wad.Path, path))?.Wad,
+            LevelFileKind.SoundCatalog => _settings.SoundCatalogs.Find(catalog => LevelTextures.IsFile(_settings, catalog.Path, path))?.Sounds,
+            _ => null
+        };
     }
 
     // The picture is read again only when it changes with the settings.
@@ -184,8 +190,8 @@ internal sealed class LevelFileLoads
     // A file as the level has it: the path that is stored, and how a texture shows its picture.
     private sealed record Page(string? Path, bool SplitsWidePages, bool IsMagentaTransparent)
     {
-        // The picture that the level has of the file, or none for a file that it does not have. After the file was loaded again it is another one, and what was read before is old.
-        public ImageC? Picture { get; init; }
+        // The picture, the wad or the sounds that the level has of the file, or none for a file that it does not have. After the file was loaded again it is another one, and what was read before is old.
+        public object? Content { get; init; }
     }
 
     // Without a kind, only the picture with the bumps is read.

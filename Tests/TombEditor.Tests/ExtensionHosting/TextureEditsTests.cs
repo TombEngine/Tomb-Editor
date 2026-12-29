@@ -9,6 +9,7 @@ using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -215,6 +216,45 @@ public sealed class TextureEditsTests
 
             Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
             Assert.AreEqual(color, settings.Textures.Find(texture => settings.MakeAbsolute(texture.Path) == path)!.Image.GetPixel(1, 1), changes[0].ToString());
+        }
+    }
+
+    [TestMethod]
+    public async Task AWadThatIsLoadedAgainWhileTheEditReads_StaysTheNewOne()
+    {
+        await ReadAsync(path => [new RemoveLevelFile(LevelFileKind.Wad, path), new AddLevelFile(LevelFileKind.Wad, path)]);
+        await ReadAsync(path => [new ReplaceLevelFile(LevelFileKind.Wad, path, path), new ChangeTexture(PathOf("a.png"), new TextureSettings { IsMagentaTransparent = false })]);
+
+        async Task ReadAsync(Func<string, LevelChange[]> getChanges)
+        {
+            using LevelEditRig rig = CreateRig(TRVersion.Game.TombEngine);
+            LevelSettings settings = rig.Level.Settings;
+            string path = PathOf("again.wad2");
+            var before = new DateTime(2026, 1, 2);
+
+            Save(before);
+            settings.Wads.Add(new ReferencedWad(settings, settings.MakeRelative(path, VariableType.LevelDirectory)));
+
+            var thread = new WaitingDispatcher();
+            var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
+            Task<LevelEditOutcome> changing = edits.ApplyAsync(new LevelEdit("Change", [.. getChanges(path)]));
+
+            await thread.RunNextAsync();
+            await thread.WaitForWorkAsync();
+
+            Save(before.AddYears(4));
+            FindWad().Reload(settings);
+
+            LevelEditOutcome outcome = await thread.RunUntilDoneAsync(changing);
+
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+            Assert.AreEqual(before.AddYears(4), FindWad().Wad.Timestamp);
+
+            void Save(DateTime time)
+                => Wad2Writer.SaveToFile(new Wad2 { GameVersion = TRVersion.Game.TombEngine, Timestamp = time }, path);
+
+            ReferencedWad FindWad()
+                => rig.Level.Settings.Wads.Find(wad => rig.Level.Settings.MakeAbsolute(wad.Path) == path)!;
         }
     }
 
