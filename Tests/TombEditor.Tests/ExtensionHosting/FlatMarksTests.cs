@@ -14,6 +14,7 @@ using TombEditor.Navigation;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.ExtensionHosting;
@@ -108,6 +109,27 @@ public sealed class FlatMarksTests
             Assert.IsFalse(Snapshot(grid).Text == before || Snapshot(grid).Text == withLine);
             marks.Clear();
             Assert.AreEqual(before, Snapshot(grid).Text);
+        });
+
+    [TestMethod]
+    public void ColoredSectorsOfARoomThatGetsSmaller_StayInIt()
+        => WithViews((stage, map, _) =>
+        {
+            stage.Marks.ShowSectors([new SectorMark(stage.Id, new SectorArea(0, 0, 10, 8), s_blue), new SectorMark(stage.Id, new SectorArea(7, 6, 2, 1), s_blue)]);
+
+            Room room = stage.Room;
+            Point outside = map.ToVisualCoord(new Vector2(room.SectorPos.X + 7.5f, room.SectorPos.Y + 6.5f));
+            Point inside = map.ToVisualCoord(new Vector2(room.SectorPos.X + 2.5f, room.SectorPos.Y + 2.5f));
+
+            Assert.IsTrue(Snapshot(map).At(outside).B > 150);
+            Assert.AreEqual(OutcomeKind.Done, stage.Edits.ApplyAsync(new LevelEdit("Smaller", [new ResizeRoom(stage.Id, new SectorArea(0, 0, 5, 5))])).GetAwaiter().GetResult().Kind);
+            map.InvalidateVisual();
+
+            Picture smaller = Snapshot(map);
+
+            Assert.IsTrue(smaller.At(inside).B > 150);
+            stage.Marks.ShowSectors([]);
+            Assert.AreEqual(Snapshot(map).At(outside), smaller.At(outside));
         });
 
     [TestMethod]
@@ -218,6 +240,8 @@ public sealed class FlatMarksTests
         public RoomId Id => IdOf(room);
 
         public ILevelMarks Marks { get; } = rig.Provider.GetRequiredService<LevelMarks>().CreateMarks();
+
+        public ILevelEdits Edits => rig.Provider.GetForExtension<ILevelEdits>();
 
         public RoomId IdOf(Room wanted)
             => rig.Provider.GetRequiredService<LevelIds>().GetId(wanted);

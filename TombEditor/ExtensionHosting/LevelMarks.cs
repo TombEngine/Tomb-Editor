@@ -252,7 +252,7 @@ internal sealed class LevelMarks : IDisposable
     internal readonly record struct PlacedLabel(Vector3 Position, string Text, Vector4 Color);
 
     /// <summary>Colored sectors of a room.</summary>
-    /// <param name="Area">The sectors, which are all in the room; the area can be empty.</param>
+    /// <param name="Area">The sectors, which were all in the room when the extension colored them; the area can be empty.</param>
     /// <param name="Color">The color.</param>
     internal readonly record struct ColoredArea(RectangleInt2 Area, Vector4 Color);
 

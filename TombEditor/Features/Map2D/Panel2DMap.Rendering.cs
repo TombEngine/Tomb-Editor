@@ -198,8 +198,14 @@ namespace TombEditor.Features.Map2D
             if (drawOutline && _marks.Areas.TryGetValue(room, out List<LevelMarks.ColoredArea> areas))
             {
                 foreach (LevelMarks.ColoredArea mark in areas)
-                    if (mark.Area.Width >= 0 && mark.Area.Height >= 0)
-                        FillSectors(lines, mark.Color.ToWPFBrush(_markOpacity), room, new Rect(mark.Area.X0, mark.Area.Y0, mark.Area.Width + 1, mark.Area.Height + 1));
+                {
+                    // The room can be smaller than it was when its sectors got their colors.
+                    int endX = Math.Min(mark.Area.X1 + 1, width);
+                    int endZ = Math.Min(mark.Area.Y1 + 1, height);
+
+                    if (endX > mark.Area.X0 && endZ > mark.Area.Y0)
+                        FillSectors(lines, mark.Color.ToWPFBrush(_markOpacity), room, new Rect(mark.Area.X0, mark.Area.Y0, endX - mark.Area.X0, endZ - mark.Area.Y0));
+                }
             }
 
             if (drawOutline)
