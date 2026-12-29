@@ -298,7 +298,7 @@ public sealed class OpenLevelTests
 
             var ids = new LevelIds();
             var notices = new ExtensionNotices(new SilentMessages());
-            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), Messenger, notices);
+            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), new DrawnRoomReader(ids), Messenger, notices);
             _extension.Opened += _ => Hear("Opened");
             _extension.Changed += _ => Hear("Changed");
             _extension.Saved += _ => Hear("Saved");

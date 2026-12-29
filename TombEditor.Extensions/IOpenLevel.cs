@@ -46,6 +46,16 @@ public interface IOpenLevel
     /// <returns>A copy of what the sectors hold then, or <see langword="null"/> when the open level does not have the room any more.</returns>
     /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
     Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the faces of one room as the 3D view draws them, with their places, textures and light. What the sectors are made of is in <see cref="ReadSectorsAsync"/>.
+    /// Read a large level room by room: each room is one short wait for the user interface.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>A copy of the faces, or <see langword="null"/> when the open level does not have the room any more.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
+    Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

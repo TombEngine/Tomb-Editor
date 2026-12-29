@@ -137,6 +137,28 @@ public sealed record TombEditor.Extensions.DeleteTrigger : LevelChange
     public DeleteTrigger(ObjectId Trigger)
     public ObjectId Trigger { get; init; }
 
+public readonly struct TombEditor.Extensions.DrawnCorner : IEquatable<DrawnCorner>
+    public DrawnCorner()
+    public DrawnCorner(Vector3 Position, Vector2 Texture, Vector3 Light)
+    public Vector3 Light { get; init; }
+    public Vector3 Position { get; init; }
+    public Vector2 Texture { get; init; }
+
+public sealed record TombEditor.Extensions.DrawnFace
+    public DrawnFace(int X, int Z, LevelFace Face, IReadOnlyList<DrawnCorner> Corners)
+    public IReadOnlyList<DrawnCorner> Corners { get; init; }
+    public LevelFace Face { get; init; }
+    public ObjectId? Portal { get; init; }
+    public PickedTexture? Texture { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
+
+public sealed record TombEditor.Extensions.DrawnRoom
+    public DrawnRoom(RoomId Room, long Revision, IReadOnlyList<DrawnFace> Faces)
+    public IReadOnlyList<DrawnFace> Faces { get; init; }
+    public long Revision { get; init; }
+    public RoomId Room { get; init; }
+
 public sealed record TombEditor.Extensions.FaceTexture
     public FaceTexture(LevelFace Face, PickedTexture? Texture)
     public LevelFace Face { get; init; }
@@ -231,6 +253,7 @@ public interface TombEditor.Extensions.IOpenLevel
     string? FileName { get; }
     event Func<LevelNotice, Task> Opened
     Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
     Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
     long Revision { get; }
     event Func<LevelNotice, Task> Saved

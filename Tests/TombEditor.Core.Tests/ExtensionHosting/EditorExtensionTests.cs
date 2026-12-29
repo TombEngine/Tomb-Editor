@@ -368,5 +368,8 @@ public sealed class EditorExtensionTests
 
         public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
             => Task.FromResult<RoomSectors?>(null);
+
+        public Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default)
+            => Task.FromResult<DrawnRoom?>(null);
     }
 }
