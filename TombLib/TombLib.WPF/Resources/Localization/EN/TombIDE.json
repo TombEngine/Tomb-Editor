@@ -2084,7 +2084,9 @@
 				"Conflict": "Two changes are about the same part of {0}.",
 				"Character": "The file {0} cannot hold the character \"{1}\".",
 				"Failed": "The files could not be written, and nothing was changed: {0}",
-				"Broken": "The files could not be written, and some of the changes could not be taken back: {0}"
+				"Broken": "The files could not be written, and some of the changes could not be taken back: {0}",
+				"Declined": "The file {0} was not deleted.",
+				"NotDeleted": "The file {0} could not be deleted: {1}"
 			}
 		},
 		"Loading": {

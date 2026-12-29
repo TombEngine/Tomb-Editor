@@ -102,10 +102,18 @@ internal sealed class ProjectScripts : IProjectScripts
 	{
 		Nickelony.CodeKit.Text.TextPositionRange? place = range is { } part ? ScriptCopies.ToStudioRange(part) : null;
 
-		return _dispatcher.RunAsync(() => ShowOnUiThreadAsync(project, fileName, place, cancellationToken), cancellationToken);
+		return _dispatcher.RunAsync(() => ShowOnUiThreadAsync(project, fileName, (scripts, path) => scripts.ShowAsync(path, place, cancellationToken), cancellationToken), cancellationToken);
 	}
 
-	private async Task<ProjectOutcome> ShowOnUiThreadAsync(ProjectId project, string fileName, Nickelony.CodeKit.Text.TextPositionRange? place, CancellationToken cancellationToken)
+	/// <inheritdoc/>
+	public Task<ProjectOutcome> ShowLineAsync(ProjectId project, string fileName, int line, CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(line, 1);
+
+		return _dispatcher.RunAsync(() => ShowOnUiThreadAsync(project, fileName, (scripts, path) => scripts.ShowLineAsync(path, line - 1, cancellationToken), cancellationToken), cancellationToken);
+	}
+
+	private async Task<ProjectOutcome> ShowOnUiThreadAsync(ProjectId project, string fileName, Func<IStudioScripts, string, Task<bool>> show, CancellationToken cancellationToken)
 	{
 		if (_shell.Find(project) is not { } session)
 			return ProjectOpening.Refuse(RefusalKind.NothingOpen, _text["TombIDE.Shell.Extensions.NotOpen"]);
@@ -126,7 +134,7 @@ internal sealed class ProjectScripts : IProjectScripts
 		_shell.SwitchTo(session);
 		session.ShowScriptPage();
 
-		return await scripts.ShowAsync(file.Path, place, cancellationToken).ConfigureAwait(true)
+		return await show(scripts, file.Path).ConfigureAwait(true)
 			? new ProjectOutcome(OutcomeKind.Done) { Project = ProjectCopies.Copy(session.Session) }
 			: ProjectOpening.Refuse(RefusalKind.Failed, _text.Format("TombIDE.Shell.Extensions.Edit.Unreadable", Path.GetFileName(file.Path)), session);
 	}

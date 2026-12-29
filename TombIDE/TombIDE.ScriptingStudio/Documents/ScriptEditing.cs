@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.FileOperations;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.Undo;
 using System;
@@ -10,6 +11,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting.Editing;
 using TombLib.WPF.Services.Abstract;
@@ -21,9 +23,10 @@ namespace TombIDE.ScriptingStudio.Documents;
 /// </summary>
 /// <param name="documents">The documents of the project.</param>
 /// <param name="files">Says which files can be changed.</param>
+/// <param name="explorer">Deletes files, and asks before it.</param>
 /// <param name="localization">Names the undo step that sets texts back.</param>
 /// <param name="logger">The logger.</param>
-internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules files, ILocalizationService localization, ILogger<ScriptEditing> logger) : IStudioStopStep
+internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules files, ExplorerFileOperations explorer, ILocalizationService localization, ILogger<ScriptEditing> logger) : IStudioStopStep
 {
 	// How long an edit that failed waits for another program to let go of a new file.
 	private static readonly TimeSpan s_newFileWait = TimeSpan.FromSeconds(5);
@@ -79,12 +82,93 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		}
 		finally
 		{
-			// A file that no tab shows is not kept as a document, as it was not before.
-			foreach (string path in planner.OpenedFiles)
-				await LetGoAsync(path).ConfigureAwait(true);
+			await EndAsync(planner).ConfigureAwait(true);
+		}
+	}
 
+	/// <summary>
+	/// Checks an edit as <see cref="ApplyAsync"/> does, and does not make it.
+	/// </summary>
+	/// <param name="edit">The edit.</param>
+	/// <param name="cancellationToken">A token that cancels the check.</param>
+	/// <returns>What would become of the edit.</returns>
+	public async Task<StudioScriptEditReport> CheckAsync(StudioScriptEdit edit, CancellationToken cancellationToken)
+	{
+		await _gate.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		var planner = new ScriptEditPlanner(documents, files, edit);
+
+		try
+		{
+			if (_isClosed)
+				return new StudioScriptEditReport(StudioScriptEditProblem.Closed);
+
+			ScriptEditPlan plan = await planner.PlanAsync(cancellationToken).ConfigureAwait(true);
+
+			return plan.Refusal ?? new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = plan.Changes.Count > 0 };
+		}
+		finally
+		{
+			await EndAsync(planner).ConfigureAwait(true);
+		}
+	}
+
+	/// <summary>
+	/// Tells what keeps a file from being deleted.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <returns>The report.</returns>
+	public StudioScriptEditReport CheckDelete(string path)
+		=> FindDeleteProblem(path, out _) ?? new StudioScriptEditReport(StudioScriptEditProblem.None);
+
+	/// <summary>
+	/// Sends a file to the recycle bin when no edit is being made.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <param name="cancellationToken">A token that cancels the delete before it is made.</param>
+	/// <returns>What became of it.</returns>
+	public async Task<StudioScriptEditReport> DeleteAsync(string path, CancellationToken cancellationToken)
+	{
+		await _gate.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		try
+		{
+			if (_isClosed)
+				return new StudioScriptEditReport(StudioScriptEditProblem.Closed);
+
+			if (FindDeleteProblem(path, out string filePath) is { } problem)
+				return problem;
+
+			FileOperationResult result = await explorer.RecycleAsync(filePath, cancellationToken).ConfigureAwait(true);
+
+			if (result.Outcome == FileOperationOutcome.Completed)
+				return new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = true };
+
+			logger.LogWarning("The script file {Path} was not deleted: {Outcome} {Failure}", filePath, result.Outcome, result.Message);
+			cancellationToken.ThrowIfCancellationRequested();
+
+			return new StudioScriptEditReport(StudioScriptEditProblem.Failed) { Path = files.Relative(filePath), Detail = result.Message };
+		}
+		finally
+		{
 			_ = _gate.Release();
 		}
+	}
+
+	/// <summary>
+	/// Asks the user whether to delete a file that can be deleted.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns>The answer.</returns>
+	public async Task<StudioScriptEditReport> AskToDeleteAsync(string path, CancellationToken cancellationToken)
+	{
+		if (FindDeleteProblem(path, out string filePath) is { } problem)
+			return problem;
+
+		return await explorer.ConfirmDeleteAsync([filePath], cancellationToken).ConfigureAwait(true)
+			? new StudioScriptEditReport(StudioScriptEditProblem.None)
+			: new StudioScriptEditReport(StudioScriptEditProblem.Declined) { Path = files.Relative(filePath) };
 	}
 
 	/// <summary>
@@ -108,6 +192,28 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		_isClosed = true;
 
 		return WaitAsync(CancellationToken.None);
+	}
+
+	private async Task EndAsync(ScriptEditPlanner planner)
+	{
+		// A file that no tab shows is not kept as a document, as it was not before.
+		foreach (string path in planner.OpenedFiles)
+			await LetGoAsync(path).ConfigureAwait(true);
+
+		_ = _gate.Release();
+	}
+
+	// A drive without a recycle bin is no problem here, because the question says that the file would be gone for good.
+	private StudioScriptEditReport? FindDeleteProblem(string path, out string filePath)
+	{
+		filePath = files.FindScript(path) ?? string.Empty;
+
+		if (filePath.Length == 0)
+			return new StudioScriptEditReport(StudioScriptEditProblem.NoScript) { Path = path };
+
+		return files.CheckRecycle(filePath) is not (ScriptFileProblem.None or ScriptFileProblem.NoRecycleBin) and var problem
+			? new StudioScriptEditReport(ScriptEditPlanner.ToProblem(problem)) { Path = files.Relative(filePath) }
+			: null;
 	}
 
 	private async Task<StudioScriptEditReport> MakeAsync(string title, ScriptEditPlan plan)

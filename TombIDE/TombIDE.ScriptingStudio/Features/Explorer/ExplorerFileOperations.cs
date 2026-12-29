@@ -177,15 +177,22 @@ internal sealed class ExplorerFileOperations
 		if (roots.Count == 0)
 			return false;
 
-		IReadOnlyList<string> withoutBin = [.. roots.Where(path => !CanRecycle(path))];
-
-		if (!await _prompts.ConfirmDeleteAsync(roots, FindRequiredFiles(roots), withoutBin, cancellationToken).ConfigureAwait(true))
+		if (!await ConfirmDeleteAsync(roots, cancellationToken).ConfigureAwait(true))
 			return false;
 
 		FileOperationResult result = await Service.DeleteAsync(roots, cancellationToken).ConfigureAwait(true);
 
 		return await ReportAsync(result, cancellationToken).ConfigureAwait(true);
 	}
+
+	/// <summary>
+	/// Asks whether to delete files and folders, with a warning for those that would be gone for good and for those that the engine needs.
+	/// </summary>
+	/// <param name="paths">The items, none of them in another one.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns><see langword="true"/> when the user agreed.</returns>
+	public Task<bool> ConfirmDeleteAsync(IReadOnlyList<string> paths, CancellationToken cancellationToken)
+		=> _prompts.ConfirmDeleteAsync(paths, FindRequiredFiles(paths), [.. paths.Where(path => !CanRecycle(path))], cancellationToken);
 
 	/// <summary>
 	/// Determines whether a deleted item goes to the recycle bin, so the user can bring it back.
