@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF.Theming;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.KeyBindings;
@@ -325,6 +326,45 @@ public class SoundToolExtensionTests
 
             Assert.AreEqual(Visibility.Collapsed, host.Provider.GetRequiredService<MainWindow>().ExtensionsMenuItem.Visibility, "An extension is off until the user turns it on.");
             Assert.AreEqual(0, host.Settings.Updates);
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnExtensionFollowsTheThemeOfTheProgram()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                public sealed class Entry : IExtension
+                {
+                    public Entry(IProgram program, IExtensionMessages messages)
+                        => program.ThemeChanged += notice => { messages.Show((notice.IsDark ? "dark" : "light") + " " + program.IsDarkTheme); return Task.CompletedTask; };
+
+                    public void Register(IExtensionRegistration registration) { }
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder, folder.AddFor(["SoundTool"], "Follows", "SoundTool", Code));
+            var themes = host.Provider.GetRequiredService<AppThemeService>();
+            string before = themes.Current.Id;
+            var shown = new List<string>();
+
+            host.Provider.GetRequiredService<SoundToolExtensionMessages>().Shown += (text, _) => shown.Add(text);
+
+            try
+            {
+                foreach (string id in new[] { BuiltInThemes.Light.Id, BuiltInThemes.Classic.Id, BuiltInThemes.Black.Id, BuiltInThemes.Dark.Id })
+                {
+                    themes.Preview(id);
+                    Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+                }
+            }
+            finally
+            {
+                themes.Preview(before);
+            }
+
+            StringAssert.Contains(string.Join("|", shown), "Follows: light False|Follows: dark True");
         });
 
     [TestMethod]

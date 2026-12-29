@@ -17,13 +17,14 @@ namespace TombLib.Workbench.Wpf.Extensions;
 public static class ExtensionSurfacesServiceCollectionExtensions
 {
     /// <summary>
-    /// Registers the icons, the page and the warning.
+    /// Registers the icons, the theme, the page and the warning.
     /// </summary>
-    /// <param name="services">The service collection, with the host of the extensions.</param>
+    /// <param name="services">The service collection, with the host of the extensions and the themes of the program.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddExtensionSurfaces(this IServiceCollection services)
     {
         services.TryAddSingleton<ExtensionIcons>();
+        services.TryAddSingleton<IProgramTheme, ProgramTheme>();
         services.TryAddTransient<ExtensionsViewModel>();
 
         // The dialogs of a program make the page when the options open: the extensions know the main window, which has the dialogs.

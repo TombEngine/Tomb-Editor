@@ -226,8 +226,13 @@ public interface TombLib.Extensions.IProgram
     CancellationToken CancellationToken { get; }
     event Func<ProgramNotice, Task> Ending
     string Id { get; }
+    bool IsDarkTheme { get; }
+    string Language { get; }
+    Version LibraryVersion { get; }
     string Name { get; }
     event Func<ProgramNotice, Task> Ready
+    event Func<ThemeNotice, Task> ThemeChanged
+    Version Version { get; }
 
 public interface TombLib.Extensions.IProgramCommands
     IReadOnlyList<ProgramCommand> GetAll()
@@ -348,6 +353,10 @@ public sealed record TombLib.Extensions.TextQuestion : Question
     public TextQuestion(string Text)
     public bool AllowsEmpty { get; init; }
     public string Suggested { get; init; }
+
+public sealed record TombLib.Extensions.ThemeNotice
+    public ThemeNotice(bool IsDark)
+    public bool IsDark { get; init; }
 
 public sealed record TombLib.Extensions.UndoStep
     public UndoStep(string Title, bool IsOwn)
