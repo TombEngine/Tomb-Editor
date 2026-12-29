@@ -920,7 +920,8 @@
         "Title": "Transform edit",
         "Translation": "Position:",
         "Rotation": "Rotation:",
-        "Scale": "Scale:"
+        "Scale": "Scale:",
+        "Size": "Size:"
     },
 
     "ResizeRoom": {

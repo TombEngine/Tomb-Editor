@@ -77,7 +77,7 @@ namespace TombEditor
 
         /// <summary>
         /// Creates the object of the clipboard, or a group when it holds several, and takes the imported geometry and the event sets that it needs over into the level. What that changes in
-        /// the level is an undo step, so open a step around it and the placement of the object.
+        /// the level is an undo step, so open a step around it and the placement of the object. Volumes are left out where the game of the level has none.
         /// </summary>
         /// <param name="level">The level that gets the object.</param>
         /// <param name="history">The undo history of the level.</param>
@@ -87,6 +87,9 @@ namespace TombEditor
         {
             var newLevelSettings = level.Settings.Clone();
             var loadedObjects = CreateObjects(level);
+
+            if (!level.Settings.Engine.Objects.HasVolumes)
+                loadedObjects.Objects.RemoveAll(static instance => instance is VolumeInstance);
 
             if (loadedObjects.Objects.Count == 0)
                 return null;

@@ -8,6 +8,7 @@ using TombEditor.Lighting;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombLib;
+using TombLib.Graphics;
 using TombLib.LevelData;
 
 namespace TombEditor.Objects;
@@ -103,26 +104,39 @@ public sealed class ObjectTransforms(
         TellSelectedChanged();
     }
 
-    /// <summary>Gives an object a size while the user drags it, and tells that the selected object changed.</summary>
-    /// <param name="instance">The object, which is the selected one.</param>
-    /// <param name="size">The size.</param>
-    /// <param name="step">The step that the edges are rounded to.</param>
-    public void ResizeTo(ISizeable instance, Vector3 size, double step)
+    /// <summary>
+    /// Resizes a box volume while the user drags a side of it. The opposite side stays where it is, so the middle of the box moves, also out of the room; or it goes as far the other way and the middle stays.
+    /// </summary>
+    /// <param name="box">The box volume.</param>
+    /// <param name="start">The size and the position at the start of the drag.</param>
+    /// <param name="side">The dragged side, as <see cref="GizmoBox"/> counts them.</param>
+    /// <param name="distance">How far the dragged side went outward.</param>
+    /// <param name="step">The step that the changed length is rounded to.</param>
+    /// <param name="bothSides">Whether the opposite side goes as far the other way.</param>
+    public void Resize(BoxVolumeInstance box, (Vector3 Size, Vector3 Position) start, int side, float distance, float step, bool bothSides)
     {
-        instance.Size = ObjectSizes.LimitSize(size, step);
-        TellSelectedChanged();
+        Vector3 size = start.Size;
+        int axis = side / 2;
+
+        size[axis] = ObjectSizes.ChangeEdge(size[axis], bothSides ? distance * 2.0f : distance, step);
+        box.Size = size;
+
+        // The box has limits of its own, so the way of its middle comes from the size that it took.
+        Vector3 shift = bothSides ? Vector3.Zero : (box.Size - start.Size) * GizmoBox.GetOutward(side) * 0.5f;
+        box.Position = start.Position + Vector3.TransformNormal(shift, box.RotationMatrix);
+        TellTransformed(box);
     }
 
     /// <summary>Gives an object a position in its room while the user drags it.</summary>
     /// <param name="instance">The object.</param>
     /// <param name="position">The position in the room.</param>
     /// <param name="precision">The distance of the grid that the object keeps to along each axis, or 0 for none.</param>
-    /// <param name="canLeaveRoom">Whether the object can go into a wall and out of the room; otherwise such a position leaves it where it is.</param>
+    /// <param name="canLeaveRoom">Whether the object can go into a wall and out of the room; otherwise such a position leaves it where it is, unless it is outside already.</param>
     public void MoveTo(PositionBasedObjectInstance instance, Vector3 position, Vector3 precision, bool canLeaveRoom)
     {
         position = ObjectMovement.Snap(position, instance.Position, precision);
 
-        if (!canLeaveRoom && !ObjectMovement.IsInside(instance.Room, position))
+        if (!canLeaveRoom && ObjectMovement.IsInside(instance.Room, instance.Position) && !ObjectMovement.IsInside(instance.Room, position))
             return;
 
         instance.Position = position;
