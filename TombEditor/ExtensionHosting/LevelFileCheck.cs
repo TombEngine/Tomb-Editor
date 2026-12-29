@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Extensions;
 using TombEditor.LevelResources;
+using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -26,6 +27,9 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
     /// <exception cref="LevelEditRefusedException">The change is not possible.</exception>
     public void Apply(LevelChange change, LoadedFile? file, LevelSettings next, EditTargets targets, List<EditNotice> notices)
     {
+        if (change is AddLevelFile { Kind: not LevelFileKind.ImportedGeometry, Preset: not null })
+            throw refusals.Create("FilePresetKind");
+
         switch (change)
         {
             case AddLevelFile { Kind: LevelFileKind.Texture } added:
@@ -38,6 +42,10 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
 
             case AddLevelFile { Kind: LevelFileKind.Wad } added:
                 AddWad(added, (ReferencedWad)CheckFile(added.Path, file, next), file?.CatalogBeside, next, notices);
+                break;
+
+            case AddLevelFile { Kind: LevelFileKind.ImportedGeometry } added:
+                AddModel(added, file, next);
                 break;
 
             case ReplaceLevelFile { Kind: LevelFileKind.Texture } replaced:
@@ -156,6 +164,17 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
     {
         CheckNew(settings.MakeAbsolute(resource.GetPath()), files, settings);
         Insert(resource, files, change.Index ?? GetNamed(files).Count);
+    }
+
+    private void AddModel(AddLevelFile change, LoadedFile? file, LevelSettings next)
+    {
+        if (!change.Path.IsANSI())
+            throw refusals.Create("FileCharacters", change.Path);
+
+        if (LevelFileLoads.FindImportSettings(change.Preset) is null)
+            throw refusals.Create("FilePreset", change.Preset ?? string.Empty, string.Join(", ", IOSettingsPresets.GeometryImportSettingsPresets.Select(static preset => preset.Name)));
+
+        Add(change, (ImportedGeometry)CheckFile(change.Path, file, next), next.ImportedGeometries, next);
     }
 
     private void AddWad(AddLevelFile change, ReferencedWad wad, ReferencedSoundCatalog? catalog, LevelSettings next, List<EditNotice> notices)
