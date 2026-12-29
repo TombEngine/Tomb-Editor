@@ -32,7 +32,8 @@ internal sealed partial class DocumentSession
 	/// <returns>What the edit did. A plan with an issue changes nothing; a replacement that fails keeps the documents replaced before it.</returns>
 	/// <remarks>
 	/// A document that a tab shows keeps its edited text unsaved (the user decides), unless <paramref name="saveOpenCleanDocuments"/> asks for the
-	/// save of the ones that were clean: a document with unsaved text of the user is never written by an automation. A document that no tab shows is
+	/// save of the ones that were clean: a document with unsaved text of the user is never written by the program, also when the user typed it
+	/// while the edit was applied (the document then stays unsaved, which is no failure). A document that no tab shows is
 	/// written to its file by the apply (an <see cref="DocumentSaveOrigin.Program"/> save), and closed again, so the store keeps no clean
 	/// document that nobody sees.
 	/// </remarks>
@@ -100,16 +101,27 @@ internal sealed partial class DocumentSession
 
 		if (openClean.Count > 0 && applied.Replacement is { Outcome: DocumentReplacementOutcome.Applied } replacement)
 		{
+			// A document that the edit replaced more than once has the text of the last time.
+			Dictionary<DocumentUri, string> editedTexts = new(IdentityPolicy.Comparer);
+
+			foreach (DocumentReplacementChange change in replacement.Changes)
+				editedTexts[change.DocumentUri] = change.AfterContent;
+
 			foreach (DocumentUri cleanDocument in replacement.ChangedDocumentUris.Where(openClean.Contains))
 			{
-				DocumentSessionSaveResult saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Program, CancellationToken.None).ConfigureAwait(true);
+				string editedText = editedTexts[cleanDocument];
+				DocumentSessionSaveResult saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Program, CancellationToken.None, editedText).ConfigureAwait(true);
 
 				// An editor that was still publishing the change answers "held back": once more after it settled.
 				if (saved.Outcome == DocumentSessionSaveOutcome.HeldBack)
 				{
 					await SettleViewsAsync().ConfigureAwait(true);
-					saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Program, CancellationToken.None).ConfigureAwait(true);
+					saved = await SaveAsync(cleanDocument, DocumentSaveOrigin.Program, CancellationToken.None, editedText).ConfigureAwait(true);
 				}
+
+				// The user typed in it since the edit, and decides when that is saved.
+				if (saved.Outcome == DocumentSessionSaveOutcome.Outdated)
+					continue;
 
 				if (!saved.Succeeded)
 				{

@@ -540,6 +540,35 @@ public class StudioScriptEditTests
 	});
 
 	[TestMethod]
+	public void WhatTheUserTypesWhileAnEditIsMade_IsNotSavedWithIt() => WpfTestHost.RunAsync(async () =>
+	{
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		string edited = Script.Replace("Name= Caves", "Name= Temple", StringComparison.Ordinal);
+		int keys = 0;
+
+		// The closed file is written before the open one is saved.
+		disk.Written = (path, _) =>
+		{
+			if (Path.GetFileName(path) == "English.txt" && keys++ == 0)
+				WpfTestHost.Run(() => open.Editor.Document.Insert(0, "; typed\r\n"));
+		};
+
+		StudioScriptEditReport report = await EditAsync(studio, new StudioReplaceText("Script.txt", At(1, 6, 11), "Temple"), new StudioReplaceText("English.txt", At(1, 0, 5), "Temple"));
+
+		Assert.AreEqual(1, keys);
+		Assert.AreEqual(new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = true }, report);
+		Assert.AreEqual("; typed\r\n" + edited, open.Editor.Text);
+		Assert.IsFalse(ReadFile(studio, "Script.txt").Contains("typed", StringComparison.Ordinal));
+		Assert.IsTrue(Documents(studio).IsModified(UriOf(studio, "Script.txt")));
+		Assert.AreEqual(ChangedStrings, ReadFile(studio, "English.txt"));
+	});
+
+	[TestMethod]
 	public void AnUndoWhileAnEditIsTakenBack_ChangesNothing() => WpfTestHost.RunAsync(async () =>
 	{
 		var disk = new WatchedFiles();
