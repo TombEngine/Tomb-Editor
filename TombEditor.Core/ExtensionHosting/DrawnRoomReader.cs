@@ -30,8 +30,7 @@ public sealed class DrawnRoomReader(LevelIds ids)
             return null;
 
         RoomFaces drawn = room.Drawn;
-        var lit = new Dictionary<Room, IReadOnlyList<Vector3>>();
-        IReadOnlyList<Vector3> light = PortalLight.For(level, GetLight).GetColors(room);
+        IReadOnlyList<Vector3> light = PortalLight.For(level, lighting.GetLight).GetColors(room);
         var textures = new LevelTextures(level.Settings);
         var faces = new List<DrawnFace>(drawn.SortedFaces.Count);
 
@@ -57,15 +56,6 @@ public sealed class DrawnRoomReader(LevelIds ids)
         }
 
         return new DrawnRoom(id, revision, faces);
-
-        // The light of a room that is not lit yet is calculated once for each reading.
-        IReadOnlyList<Vector3> GetLight(Room needed)
-        {
-            if (!lit.TryGetValue(needed, out IReadOnlyList<Vector3>? known))
-                lit[needed] = known = lighting.GetLight(needed);
-
-            return known;
-        }
     }
 
     private static PortalInstance? GetPortal(Room room, SectorFaceIdentity place, LevelFace face) => face switch
