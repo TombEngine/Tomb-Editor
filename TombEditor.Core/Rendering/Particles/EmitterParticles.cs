@@ -55,7 +55,7 @@ internal static class EmitterParticles
                 break;
 
             case EmitterEffect.MovingFire:
-                AddAll(particles, FireRecipes.Moving, time, seed, look.Size, 1.0f);
+                AddAll(particles, style == EmitterStyle.TombEngine ? FireRecipes.MovingOfTombEngine : FireRecipes.MovingOfTr4, time, seed, look.Size, 1.0f);
                 break;
 
             case EmitterEffect.FlameGrid:
@@ -139,10 +139,8 @@ internal static class EmitterParticles
             return;
         }
 
-        ParticleRecipe recipe = SmokeRecipes.Get(style, effect);
-
         if (!jet.IsSteady)
-            JetParticles.AddPauseSmoke(particles, recipe, jet, tick, seed);
+            JetParticles.AddPauseSmoke(particles, SmokeRecipes.Get(style, effect), jet, tick, seed);
 
         (float start, float end) = (style, effect) switch
         {
@@ -152,10 +150,6 @@ internal static class EmitterParticles
             _ => (0.38f, 0.19f)
         };
 
-        // The particles of Tomb Raider V live shorter, and rise like its white smoke.
-        if (style == EmitterStyle.Tr5)
-            JetParticles.AddSmoke(particles, SmokeRecipes.Get(style, EmitterEffect.WhiteSmoke), jet, tick, seed, new(8.0f, 15.0f), start, end);
-        else
-            JetParticles.AddSmoke(particles, recipe, jet, tick, seed, new(16.0f, 23.0f), start, end);
+        JetParticles.AddSmoke(particles, SmokeRecipes.GetOfJet(style), jet, tick, seed, start, end);
     }
 }

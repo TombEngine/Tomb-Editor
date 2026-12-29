@@ -86,6 +86,15 @@ internal static class FireRecipes
         Size = new(512.0f, 1020.0f)
     };
 
+    private static readonly ParticleRecipe s_movingFlame = s_flameOfTr3 with
+    {
+        Interval = 2,
+        SideDrag = 3,
+        RiseDrag = 3,
+        Size = new(256.0f, 380.0f),
+        IsOfFire = false
+    };
+
     private static readonly ParticleRecipe s_gridJetOfTr3 = new()
     {
         Life = new(16.0f, 19.0f),
@@ -165,29 +174,19 @@ internal static class FireRecipes
         }
     ];
 
-    /// <summary>Gets the particles of a flame that creeps along the floor.</summary>
-    public static ParticleRecipe[] Moving { get; } =
-    [
-        s_flameOfTr3 with
-        {
-            Interval = 2,
-            Life = new(28.0f, 31.0f),
-            ColorTicks = new(8.0f, 11.0f),
-            FadeTicks = 16,
-            SideDrag = 3,
-            RiseDrag = 3,
-            Size = new(256.0f, 380.0f),
-            IsOfFire = false
-        }
-    ];
+    /// <summary>Gets the particles of a flame of Tomb Raider IV that creeps along the floor.</summary>
+    public static ParticleRecipe[] MovingOfTr4 { get; } = [s_movingFlame with { Life = new(28.0f, 31.0f), ColorTicks = new(8.0f, 11.0f), FadeTicks = 16 }];
+
+    /// <summary>Gets the particles of a flame of Tomb Engine that creeps along the floor.</summary>
+    public static ParticleRecipe[] MovingOfTombEngine { get; } = [s_movingFlame];
 
     /// <summary>Gets one of the small jets that a flame grid sends out.</summary>
     /// <param name="style">The family of the game.</param>
     public static ParticleRecipe GetGridJet(EmitterStyle style)
         => style switch
         {
-            EmitterStyle.Tr3 => s_gridJetOfTr3,
+            EmitterStyle.Tr4 => s_gridJetOfTr3 with { Life = new(28.0f, 31.0f), ColorTicks = new(8.0f, 11.0f), FadeTicks = 16 },
             EmitterStyle.TombEngine => s_gridJetOfTr3 with { Life = new(24.0f, 27.0f) },
-            _ => s_gridJetOfTr3 with { Life = new(28.0f, 31.0f), ColorTicks = new(8.0f, 11.0f), FadeTicks = 16 }
+            _ => s_gridJetOfTr3
         };
 }

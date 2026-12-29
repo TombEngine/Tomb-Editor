@@ -172,6 +172,7 @@ public class EmitterParticlesTests
     [DataRow(EmitterStyle.Tr4, 45, 1487.0f)]
     [DataRow(EmitterStyle.Tr5, 0, 5637.0f)]
     [DataRow(EmitterStyle.Tr5, 45, 1174.0f)]
+    [DataRow(EmitterStyle.TombEngine, 0, 1522.0f)]
     public void SteamBlowsAsFarAsInItsGame(EmitterStyle style, int pause, float most)
     {
         var jet = pause == 0 ? EmitterJet.Steady(Vector3.UnitX) : new EmitterJet(Vector3.UnitX, 60, 60, pause, pause);
@@ -179,6 +180,29 @@ public class EmitterParticlesTests
         float furthest = Enumerable.Range(0, 6000).SelectMany(tick => Collect(style, look, tick)).Max(static particle => particle.Position.X);
 
         Assert.IsTrue(furthest <= most && furthest > most * 0.95f, $"{furthest}");
+    }
+
+    // The highest way of a particle, as the game gets it by going through the ticks with its own numbers. It rounds each step up, and here nothing is rounded.
+    [TestMethod]
+    [DataRow(EmitterStyle.Tr4, EmitterEffect.Steam, 0, 241.0f)]
+    [DataRow(EmitterStyle.Tr4, EmitterEffect.Steam, null, 369.0f)]
+    [DataRow(EmitterStyle.Tr4, EmitterEffect.WhiteSmoke, null, 421.0f)]
+    [DataRow(EmitterStyle.TombEngine, EmitterEffect.Steam, 0, 253.0f)]
+    [DataRow(EmitterStyle.TombEngine, EmitterEffect.WhiteSmoke, 0, 253.0f)]
+    [DataRow(EmitterStyle.TombEngine, EmitterEffect.Steam, null, 544.0f)]
+    [DataRow(EmitterStyle.TombEngine, EmitterEffect.BlackSmoke, null, 508.0f)]
+    [DataRow(EmitterStyle.Tr3, EmitterEffect.FlameGrid, null, 501.0f)]
+    [DataRow(EmitterStyle.Tr4, EmitterEffect.FlameGrid, null, 627.0f)]
+    [DataRow(EmitterStyle.Tr5, EmitterEffect.FlameGrid, null, 501.0f)]
+    [DataRow(EmitterStyle.TombEngine, EmitterEffect.FlameGrid, null, 595.0f)]
+    [DataRow(EmitterStyle.Tr4, EmitterEffect.MovingFire, null, 254.0f)]
+    [DataRow(EmitterStyle.TombEngine, EmitterEffect.MovingFire, null, 430.0f)]
+    public void AnEffectRisesAsHighAsInItsGame(EmitterStyle style, EmitterEffect effect, int? pause, float most)
+    {
+        var look = new EmitterLook(effect, Vector3.Zero, 1.0f, pause is null ? null : EmitterJet.Steady(Vector3.UnitX));
+        float highest = Enumerable.Range(0, 6000).SelectMany(tick => Collect(style, look, tick)).Max(static particle => particle.Position.Y);
+
+        Assert.IsTrue(highest <= most && highest > most * 0.87f, $"{highest}");
     }
 
     [TestMethod]
@@ -273,6 +297,7 @@ public class EmitterParticlesTests
         }
 
         yield return [EmitterStyle.Tr4, new EmitterLook(EmitterEffect.MovingFire, Vector3.Zero)];
+        yield return [EmitterStyle.TombEngine, new EmitterLook(EmitterEffect.MovingFire, Vector3.Zero)];
     }
 
     private static List<Particle> Collect(EmitterStyle style, EmitterLook look, int? tick, int seed = Seed)

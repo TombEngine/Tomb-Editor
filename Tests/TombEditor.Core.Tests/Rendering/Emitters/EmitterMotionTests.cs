@@ -33,6 +33,7 @@ public sealed class EmitterMotionTests
     [DataRow(TRVersion.Game.TR4, EmitterKind.FlameGrid, 0)]
     [DataRow(TRVersion.Game.TR4, EmitterKind.Steam, 8)]
     [DataRow(TRVersion.Game.TR4, EmitterKind.Steam, 8 + LongPause)]
+    [DataRow(TRVersion.Game.TR4, EmitterKind.Steam, -8)]
     [DataRow(TRVersion.Game.TR5, EmitterKind.Flame, -83)]
     [DataRow(TRVersion.Game.TR5, EmitterKind.Steam, 8)]
     [DataRow(TRVersion.Game.TR5, EmitterKind.Steam, 8 + LongPause)]
@@ -64,6 +65,7 @@ public sealed class EmitterMotionTests
     [DataRow(TRVersion.Game.TR4, EmitterKind.FlameGrid, 2, DisplayName = "Lightning")]
     [DataRow(TRVersion.Game.TR5, EmitterKind.TorchFlame, 2, DisplayName = "Only a light")]
     [DataRow(TRVersion.Game.TR5, EmitterKind.Steam, 12 + LongPause, DisplayName = "A jet that never starts")]
+    [DataRow(TRVersion.Game.TR5, EmitterKind.Steam, -8, DisplayName = "A jet of another kind")]
     public void AnEmitterThatNeverShowsAnythingAsksForNoPicture(TRVersion.Game game, EmitterKind kind, int ocb)
     {
         using var view = new View(game, kind, ocb);
@@ -131,18 +133,25 @@ public sealed class EmitterMotionTests
 
         foreach (EmitterKind kind in level.Rules.Slots.Values)
         {
-            foreach (int ocb in new[] { 0, 1, 2, 3, 8, 12, 33, 111, 123, 8 + (45 << 4), -1, -2, -3, -7, -80 })
+            foreach (int ocb in new[] { 0, 1, 2, 3, 8, 12, 33, 111, 123, 8 + (45 << 4), -1, -2, -3, -7, -8, -80 })
             {
-                if (EmitterLook.Of(level.Add(room, kind, room.GetLocalCenter(), ocb, 45.0f)) is not { } look)
-                    continue;
+                // In Tomb Engine, the tilt turns a jet up, where nothing slows down the smoke.
+                foreach (float rotationX in new[] { 0.0f, -90.0f })
+                {
+                    MoveableInstance emitter = level.Add(room, kind, room.GetLocalCenter(), ocb, 45.0f);
+                    emitter.RotationX = rotationX;
 
-                List<Particle> particles = [];
+                    if (EmitterLook.Of(emitter) is not { } look)
+                        continue;
 
-                for (int tick = 0; tick < 1500; tick++)
-                    EmitterParticles.AddTo(particles, level.Rules.Style, look, tick, 1234);
+                    List<Particle> particles = [];
 
-                float reach = particles.Max(particle => (look.Offset + particle.Position).Length() + (particle.Width / 2.0f));
-                Assert.IsTrue(reach <= VisibleEmitters.GetReach(level.Rules.Style, kind, (short)ocb), $"{kind} {ocb}: {reach}");
+                    for (int tick = 0; tick < 1500; tick++)
+                        EmitterParticles.AddTo(particles, level.Rules.Style, look, tick, 1234);
+
+                    float reach = particles.Max(particle => (look.Offset + particle.Position).Length() + (particle.Width / 2.0f));
+                    Assert.IsTrue(reach <= VisibleEmitters.GetReach(level.Rules.Style, kind, (short)ocb), $"{kind} {ocb} {rotationX}: {reach}");
+                }
             }
         }
     }

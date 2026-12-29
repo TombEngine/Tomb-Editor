@@ -90,7 +90,11 @@ internal sealed class VisibleEmitters
 
             // A negative OCB of the first emitter makes a jet.
             EmitterKind.Flame when ocb < 0 => JetReach,
+
+            // Bit 3 of the OCB blows the steam out of a wall, and in Tomb Engine every OCB does so with every smoke.
             EmitterKind.Steam when style == EmitterStyle.Tr5 && (ocb & 8) != 0 => StrongSteamReach,
+            EmitterKind.Steam when style == EmitterStyle.Tr4 && (ocb & 8) != 0 => JetReach,
+            EmitterKind.WhiteSmoke or EmitterKind.BlackSmoke or EmitterKind.Steam when style == EmitterStyle.TombEngine && ocb != 0 => JetReach,
             _ => Reach
         };
 

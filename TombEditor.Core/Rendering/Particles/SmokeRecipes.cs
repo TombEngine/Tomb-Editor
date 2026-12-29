@@ -52,8 +52,8 @@ internal static class SmokeRecipes
         Spin = new(8.0f * Step, 15.0f * Step)
     };
 
-    // The smoke of Tomb Engine has no highest speed.
-    private static readonly ParticleRecipe s_whiteOfTombEngine = s_whiteOfTr4 with { Lift = new(0.5f, 0.75f), MaxRise = float.MaxValue };
+    // The smoke of Tomb Engine has no highest speed, since the engine takes the number for the lowest one.
+    private static readonly ParticleRecipe s_whiteOfTombEngine = s_whiteOfTr4 with { Rise = new(0.0f, 0.5f), Lift = new(0.47f, 0.75f), MaxRise = float.MaxValue };
 
     // The game draws a black particle four times in a row. What is left of the picture behind it is the same with one that is as dark as the four.
     private static readonly ParticleRecipe s_blackOfTr3 = s_whiteOfTr3 with { EndColor = ParticleColor.Gray(105.0f) };
@@ -84,11 +84,17 @@ internal static class SmokeRecipes
     private static readonly ParticleRecipe s_steamOfTombEngine = s_steamOfTr4 with
     {
         EndColor = ParticleColor.Gray(255.0f),
-        Lift = new(0.25f, 0.375f),
+        Rise = new(0.0f, 0.25f),
+        Lift = new(0.23f, 0.375f),
         MaxRise = float.MaxValue
     };
 
     private static readonly ParticleRecipe s_blackOfTombEngine = s_whiteOfTombEngine with { EndColor = ParticleColor.Gray(102.0f) };
+
+    // The jet of a steam rises like white smoke.
+    private static readonly ParticleRecipe s_jetOfTr4 = s_whiteOfTr4 with { Life = new(16.0f, 23.0f) };
+    private static readonly ParticleRecipe s_jetOfTr5 = s_whiteOfTr4 with { Life = new(8.0f, 15.0f) };
+    private static readonly ParticleRecipe s_jetOfTombEngine = s_whiteOfTombEngine with { Life = new(16.0f, 24.0f), Rise = ParticleRange.Around(0.25f) };
 
     private static readonly ParticleRecipe s_whiteThatDrifts = LetDrift(s_whiteOfTr4);
     private static readonly ParticleRecipe s_blackThatDrifts = LetDrift(s_blackOfTr4);
@@ -109,6 +115,16 @@ internal static class SmokeRecipes
             (_, EmitterEffect.BlackSmoke) => s_blackOfTr4,
             (_, EmitterEffect.Steam) => s_steamOfTr4,
             _ => s_whiteOfTr4
+        };
+
+    /// <summary>Gets how long the particles of a jet of smoke or steam live and how they rise on their way, which is the same for every kind of smoke.</summary>
+    /// <param name="style">The family of the game.</param>
+    public static ParticleRecipe GetOfJet(EmitterStyle style)
+        => style switch
+        {
+            EmitterStyle.TombEngine => s_jetOfTombEngine,
+            EmitterStyle.Tr5 => s_jetOfTr5,
+            _ => s_jetOfTr4
         };
 
     /// <summary>Gets the particles of rising smoke that all drift to the same side (<see cref="EmitterLook.Drift"/>), without the speed of the drift.</summary>

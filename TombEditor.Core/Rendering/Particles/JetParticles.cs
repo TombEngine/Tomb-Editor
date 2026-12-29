@@ -76,14 +76,13 @@ internal static class JetParticles
 
     /// <summary>Adds a jet of smoke or steam.</summary>
     /// <param name="particles">The particles.</param>
-    /// <param name="recipe">The rising smoke from which the jet has the lift.</param>
+    /// <param name="recipe">What settles how long a particle lives and how it rises (<see cref="SmokeRecipes.GetOfJet"/>).</param>
     /// <param name="jet">The jet.</param>
     /// <param name="tick">The time.</param>
     /// <param name="seed">What tells one emitter from another.</param>
-    /// <param name="ticks">The number of ticks that a particle lives.</param>
     /// <param name="startColor">The gray of the smoke at the start.</param>
     /// <param name="endColor">The gray of the smoke at the end.</param>
-    public static void AddSmoke(List<Particle> particles, ParticleRecipe recipe, in EmitterJet jet, int tick, int seed, ParticleRange ticks, float startColor, float endColor)
+    public static void AddSmoke(List<Particle> particles, ParticleRecipe recipe, in EmitterJet jet, int tick, int seed, float startColor, float endColor)
     {
         var rhythm = new JetRhythm(jet, seed);
 
@@ -104,7 +103,7 @@ internal static class JetParticles
 
             Add(particles, new ParticleLife
             {
-                Length = random.NextWhole(ticks),
+                Length = random.NextWhole(recipe.Life),
                 ColorTicks = random.NextWhole(new(6.0f, 9.0f)),
                 FadeTicks = 6,
                 StartColor = new Vector3(startColor),
