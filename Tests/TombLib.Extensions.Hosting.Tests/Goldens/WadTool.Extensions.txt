@@ -50,6 +50,7 @@ public interface WadTool.Extensions.IWadModels
 public interface WadTool.Extensions.IWadSelection
     event Func<WadSelectionNotice, Task> Changed
     IReadOnlyList<WadSlot> Get(WadPlace place)
+    void Select(WadPlace place, IReadOnlyList<WadSlot> slots)
 
 public sealed record WadTool.Extensions.ModelFileOptions
     public ModelFileOptions()

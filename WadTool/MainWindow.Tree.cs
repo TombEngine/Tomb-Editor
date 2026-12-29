@@ -54,6 +54,16 @@ public partial class MainWindow
             WadTreeSelection.Of(session).Set(ids);
     }
 
+    // The tree has set the selection itself when the user clicked in it.
+    private void ShowTreeSelection(TreeSelectionChangedMessage message)
+    {
+        if ((message.Session == _workspace.Destination ? _treeDestWad : message.Session == _workspace.Source ? _treeSourceWad : null) is { } tree
+            && !message.Current.ToHashSet().SetEquals(tree.SelectedWadObjectIds))
+        {
+            tree.Select([.. message.Current]);
+        }
+    }
+
     private void treeDestWad_DoubleClick(object? sender, EventArgs e)
     {
         if (_treeDestWad.ItemSelected)
