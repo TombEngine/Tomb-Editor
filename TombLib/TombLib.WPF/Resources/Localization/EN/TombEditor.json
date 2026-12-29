@@ -1980,6 +1980,22 @@
             "RoomWithCount": "{0} ({1})",
             "LookAtFaces": "Look at the faces, and texture those that a change of the shape added."
         },
+        "AddedFaces": {
+            "Name": "Added faces",
+            "Description": "Looks for faces without collision that extensions added to rooms, and names the extensions. Those that reach far out of their room can vanish in the game, and parts of a texture that scrolls or plays a video stand still.",
+            "OneFace": "This room has 1 face that was added by {0}.",
+            "Faces": "This room has {0} faces that were added by {1}.",
+            "OneRests": "1 of them is not drawn, because the sector does not have the face any more that it belongs to.",
+            "Rest": "{0} of them are not drawn, because the sectors do not have the faces any more that they belong to.",
+            "NoCollision": "Nothing collides with added faces.",
+            "Remove": "\"Remove added faces\" in the Rooms menu removes them if they are not wanted.",
+            "FarInSector": "Added faces of sector ({0}, {1}) reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.",
+            "FarInSectors": "Added faces of {0} sectors reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.",
+            "KeepNear": "Keep added faces within half a sector around the room, or add them to a room that is nearer.",
+            "PartsInSector": "Added faces of sector ({0}, {1}) show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.",
+            "PartsInSectors": "Added faces of {0} sectors show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.",
+            "OtherTexture": "Give the sector another texture, or remove the added faces there. The frames of a normal animation play on parts too."
+        },
         "Volumes": {
             "Name": "Volumes without a use",
             "Description": "Looks for trigger volumes in a level whose game has none.",

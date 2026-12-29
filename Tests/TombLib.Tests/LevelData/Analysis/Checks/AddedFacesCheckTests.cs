@@ -26,13 +26,13 @@ public class AddedFacesCheckTests
         LevelFinding finding = Run(level).Single();
 
         Assert.AreEqual((LevelFindingSeverity.Information, room, null), (finding.Severity, finding.Room, finding.Sector));
-        Assert.AreEqual("This room has 1 face that was added by 'Rubble'. Nothing collides with them.", finding.Message.ToString());
+        Assert.AreEqual("This room has 1 face that was added by 'Rubble'. Nothing collides with added faces.", finding.Message.ToString());
 
         Add(room, 2, 1, "test.rubble", "Rubble", [new(0, 1, 2), new(0, 2, 3)]);
         Add(room, 2, 1, "test.dunes", string.Empty, [new(0, 1, 2)]);
         Add(room, 2, 2, "test.dunes", string.Empty, [new(0, 1, 2)], SurfaceHalf.Main);
 
-        Assert.AreEqual("This room has 5 faces that were added by 'Rubble' (3), 'test.dunes' (2). 1 of them is not drawn, because the sector does not have the face any more that they belong to. Nothing collides with them.",
+        Assert.AreEqual("This room has 5 faces that were added by 'Rubble' (3), 'test.dunes' (2). 1 of them is not drawn, because the sector does not have the face any more that it belongs to. Nothing collides with added faces.",
             Run(level).Single().Message.ToString());
 
         room.Properties.Hidden = true;
@@ -61,8 +61,29 @@ public class AddedFacesCheckTests
         if (expected > 0)
         {
             Assert.AreEqual(new VectorInt2(2, 3), warnings[0].Sector);
-            StringAssert.StartsWith(warnings[0].Message.ToString(), "Faces that an extension added to sector (2, 3) reach more than half a sector out of the box");
+            StringAssert.StartsWith(warnings[0].Message.ToString(), "Added faces of sector (2, 3) reach more than half a sector out of the box");
         }
+    }
+
+    [TestMethod]
+    public void SeveralSectorsAreOneWarning_WithAPlaceForEach()
+    {
+        Level level = OneRoom(TRVersion.Game.TR4, out Room room);
+        ImmutableArray<AddedFaceCorner> high = [.. s_square.SetItem(0, new(0, 0) { OffsetY = short.MaxValue })];
+
+        foreach (VectorInt2 sector in new VectorInt2[] { new(3, 1), new(2, 4) })
+        {
+            room.GetSector(sector).Looks.AddFaces(new AddedFaceGroup("test.rubble", new AddedFaceTarget(SectorFace.Floor), high, [new(0, 1, 2), new(0, 2, 3)]));
+            room.GetSector(sector).Looks.AddFaces(new AddedFaceGroup("test.rubble", new AddedFaceTarget(SectorFace.Ceiling), high, [new(2, 1, 0)]));
+        }
+
+        room.Rebuild(relight: false);
+
+        LevelFinding warning = Run(level).Single(static finding => finding.Severity == LevelFindingSeverity.Warning);
+
+        Assert.AreEqual(new VectorInt2(2, 4), warning.Sector);
+        StringAssert.StartsWith(warning.Message.ToString(), "Added faces of 2 sectors reach");
+        CollectionAssert.AreEqual(new[] { "(2, 4) floor, ceiling", "(3, 1) floor, ceiling" }, warning.Places.Select(static place => $"({place.Sector.X}, {place.Sector.Y}) {place.Text}").ToArray());
     }
 
     [TestMethod]

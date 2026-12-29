@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Analysis.Checks;
@@ -16,6 +17,19 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <remarks>The faces can be there on purpose, so nothing of it is an error. The first finding tells a builder who does not have the extension where the faces come from.</remarks>
 public sealed class AddedFacesCheck : ILevelCheck
 {
+    private static readonly FindingFormat s_oneFace = new("AddedFaces.OneFace", "This room has 1 face that was added by {0}.");
+    private static readonly FindingFormat s_faces = new("AddedFaces.Faces", "This room has {0} faces that were added by {1}.");
+    private static readonly FindingFormat s_oneRests = new("AddedFaces.OneRests", "1 of them is not drawn, because the sector does not have the face any more that it belongs to.");
+    private static readonly FindingFormat s_rest = new("AddedFaces.Rest", "{0} of them are not drawn, because the sectors do not have the faces any more that they belong to.");
+    private static readonly FindingFormat s_noCollision = new("AddedFaces.NoCollision", "Nothing collides with added faces.");
+    private static readonly FindingFormat s_remove = new("AddedFaces.Remove", "\"Remove added faces\" in the Rooms menu removes them if they are not wanted.");
+    private static readonly FindingFormat s_farInSector = new("AddedFaces.FarInSector", "Added faces of sector ({0}, {1}) reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.");
+    private static readonly FindingFormat s_farInSectors = new("AddedFaces.FarInSectors", "Added faces of {0} sectors reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.");
+    private static readonly FindingFormat s_keepNear = new("AddedFaces.KeepNear", "Keep added faces within half a sector around the room, or add them to a room that is nearer.");
+    private static readonly FindingFormat s_partsInSector = new("AddedFaces.PartsInSector", "Added faces of sector ({0}, {1}) show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.");
+    private static readonly FindingFormat s_partsInSectors = new("AddedFaces.PartsInSectors", "Added faces of {0} sectors show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.");
+    private static readonly FindingFormat s_otherTexture = new("AddedFaces.OtherTexture", "Give the sector another texture, or remove the added faces there. The frames of a normal animation play on parts too.");
+
     /// <summary>The id of the check.</summary>
     public const string CheckId = "addedFaces";
 
@@ -29,12 +43,11 @@ public sealed class AddedFacesCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public FindingText Name => "Added faces";
+    public FindingText Name { get; } = new FindingFormat("AddedFaces.Name", "Added faces");
 
     /// <inheritdoc />
-    public FindingText Description
-        => "Added faces: rooms with faces without collision that an extension added to the sectors, as one information for each room. Those that reach more than half a sector out of the box of their room are warnings, "
-            + "because the game can leave them out while the room itself is not in view. So are parts of a texture that scrolls or plays a video, because the game moves only a whole picture.";
+    public FindingText Description { get; } = new FindingFormat("AddedFaces.Description",
+        "Looks for faces without collision that extensions added to rooms, and names the extensions. Those that reach far out of their room can vanish in the game, and parts of a texture that scrolls or plays a video stand still.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -82,13 +95,15 @@ public sealed class AddedFacesCheck : ILevelCheck
         if (all == 0)
             return null;
 
-        string names = string.Join(", ", faces.Select(entry => faces.Count == 1 ? $"'{entry.Key}'" : $"'{entry.Key}' ({entry.Value})"));
-        string message = all == 1 ? $"This room has 1 face that was added by {names}." : $"This room has {all} faces that were added by {names}.";
+        FindingText names = FindingText.List(faces.Select(entry => faces.Count == 1 ? $"'{entry.Key}'" : $"'{entry.Key}' ({entry.Value})"));
+        List<FindingText> sentences = [all == 1 ? s_oneFace.With(names) : s_faces.With(all, names)];
 
         if (resting > 0)
-            message += $" {resting} of them {(resting == 1 ? "is" : "are")} not drawn, because the sector does not have the face any more that they belong to.";
+            sentences.Add(resting == 1 ? s_oneRests : s_rest.With(resting));
 
-        return new LevelFinding(CheckId, LevelFindingSeverity.Information, room, null, message + " Nothing collides with them.", "\"Remove added faces\" in the Rooms menu removes them if they are not wanted.");
+        sentences.Add(s_noCollision);
+
+        return new LevelFinding(CheckId, LevelFindingSeverity.Information, room, null, FindingText.List(sentences, separator: " "), s_remove);
     }
 
     private static LevelFinding? FindFarCorners(Room room)
@@ -104,11 +119,7 @@ public sealed class AddedFacesCheck : ILevelCheck
         if (IsInside(bounds.Minimum) && IsInside(bounds.Maximum))
             return null;
 
-        VectorInt2[] sectors = [.. added.Faces.Where(IsFar).Select(static face => face.Sector).Distinct()];
-
-        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0],
-            $"Faces that an extension added to {Describe(sectors)} reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.",
-            "Keep added faces within half a sector around the room, or add them to a room that is nearer.");
+        return CreateWarning(room, added.Faces.Where(IsFar), s_farInSector, s_farInSectors, s_keepNear);
 
         bool IsFar(AddedRoomFace face)
             => Enumerable.Range(face.FirstCorner, face.CornerCount).Any(corner => !IsInside(added.Corners[corner].Position));
@@ -122,14 +133,7 @@ public sealed class AddedFacesCheck : ILevelCheck
         if (moving.Length == 0 || room.Added is not { } added)
             return null;
 
-        VectorInt2[] sectors = [.. added.Faces.Where(IsPart).Select(static face => face.Sector).Distinct()];
-
-        if (sectors.Length == 0)
-            return null;
-
-        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0],
-            $"Faces that an extension added to {Describe(sectors)} show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.",
-            "Give the sector another texture, or remove the added faces there. The frames of a normal animation play on parts too.");
+        return CreateWarning(room, added.Faces.Where(IsPart), s_partsInSector, s_partsInSectors, s_otherTexture);
 
         bool IsPart(AddedRoomFace face)
         {
@@ -152,6 +156,20 @@ public sealed class AddedFacesCheck : ILevelCheck
     private static bool IsNear(Vector2 first, Vector2 second)
         => MathF.Abs(first.X - second.X) <= TextureTolerance && MathF.Abs(first.Y - second.Y) <= TextureTolerance;
 
-    private static string Describe(VectorInt2[] sectors)
-        => sectors.Length == 1 ? $"sector ({sectors[0].X}, {sectors[0].Y})" : $"{sectors.Length} sectors, such as ({sectors[0].X}, {sectors[0].Y}),";
+    // One warning for the room, with a place for each sector.
+    private static LevelFinding? CreateWarning(Room room, IEnumerable<AddedRoomFace> faces, FindingFormat inSector, FindingFormat inSectors, FindingFormat suggestion)
+    {
+        (VectorInt2 Sector, SectorFace Face)[] found = [.. faces.Select(static face => (face.Sector, face.Group.Target.Face)).Distinct()];
+
+        if (found.Length == 0)
+            return null;
+
+        IReadOnlyList<LevelFindingPlace> places = LevelFindingPlace.OfSectors(found.Select(static face => (face.Sector, PlaceTexts.Face(face.Face))));
+        VectorInt2 first = places.Count == 0 ? found[0].Sector : places[0].Sector;
+
+        return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, first, places.Count == 0 ? inSector.With(first.X, first.Y) : inSectors.With(places.Count), suggestion)
+        {
+            Places = places
+        };
+    }
 }
