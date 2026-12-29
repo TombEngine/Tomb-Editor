@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Extensions;
 
 namespace TombEditor.Extensions;
 
@@ -16,7 +17,9 @@ namespace TombEditor.Extensions;
 /// </remarks>
 public interface ILevelEventSets
 {
-    /// <summary>Gets the functions that a node can have: those of the program and those of the extensions that are on.</summary>
+    /// <summary>
+    /// Gets the functions that a node can have: those of the program and those of the extensions that are on. While the extensions start, only those of the program are there; all are there from <see cref="IProgram.Ready"/> on.
+    /// </summary>
     IReadOnlyList<NodeFunctionInfo> Functions { get; }
 
     /// <summary>Reads the event sets with all their nodes.</summary>

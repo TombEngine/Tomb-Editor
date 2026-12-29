@@ -11,7 +11,8 @@ namespace TombEditor.Extensions;
 /// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
-/// Each extension has marks of its own. They stay until the extension changes them or another level opens. All members can be called from any thread and wait for nothing: a call from another thread than
+/// Each extension has marks of its own. They stay until the extension changes them or another level opens. Those of a room that is deleted, turned or mirrored vanish with it: the turned room is
+/// a new one with an id of its own, so show its marks again when the level changes (<see cref="IOpenLevel.Changed"/>). All members can be called from any thread and wait for nothing: a call from another thread than
 /// the one of the user interface is seen a moment later. Of several calls that come quickly one after the other, only the last one may be seen.
 /// </remarks>
 /// <example>
