@@ -55,11 +55,8 @@ internal partial class TriggerListViewModel : ObservableObject
             ((RelayCommand)EditTriggerCommand).NotifyCanExecuteChanged();
             ((RelayCommand)DeleteTriggersCommand).NotifyCanExecuteChanged();
 
-            if (_suppressEditorSync)
-                return;
-
-            if (value?.Trigger is { } trigger)
-                _selection.Value.SelectObject(trigger);
+            if (!_suppressEditorSync)
+                SelectTrigger();
         }
     }
 
@@ -232,6 +229,13 @@ internal partial class TriggerListViewModel : ObservableObject
         var toRemove = triggers.OfType<ObjectInstance>().ToList();
         if (toRemove.Count > 0)
             _deletion.Value.Delete(toRemove, WPFUtils.GetWindowOwner());
+    }
+
+    /// <summary>Selects the trigger of the selected row in the editor. It is then what was selected last, also when it was selected before.</summary>
+    public void SelectTrigger()
+    {
+        if (SelectedItem?.Trigger is { } trigger)
+            _selection.Value.SelectObject(trigger);
     }
 
     /// <summary>Re-evaluates the delete command after the list selection changed.</summary>
