@@ -241,6 +241,7 @@ Tomb Editor - TRNG levels:
  * Fixed actions with an odd extra value as the first trigger running only once. Check "One shot" if you need them only once.
  * Fixed negative timers turning on "One shot" and all code bits, and conditions on statics also resetting objects.
  * Fixed the trigger window keeping the list of the previous flip effect or action, so that the picked value was saved as 0.
+ * Fixed the import of a script trigger refusing lines with flags, such as "TGROUP_ELSE + $2000, 96, $0", with a comment or with ">" at the end.
  * Fixed action 45 starting another flyby sequence than the one of its camera.
  * Fixed animated texture sets and scrolling textures playing wrong or standing still, especially with many sets or frames.
  * Changed animation range numbers to count texture sets, as NGLE did. A number that you found by trying may mean another set now.
