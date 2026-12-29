@@ -44,6 +44,25 @@ internal sealed class TriggerOffers(Level level)
             return (range, isButtons);
         });
 
+    /// <summary>Reads the values of a range.</summary>
+    /// <param name="range">The range.</param>
+    /// <param name="level">The level.</param>
+    /// <returns>The values with their names, or <see langword="null"/> when the window takes any number, also because the file with the names is missing or broken.</returns>
+    public static IReadOnlyList<ITriggerParameter>? ReadList(NgParameterRange range, Level level)
+    {
+        if (range.IsEmpty)
+            return [];
+
+        try
+        {
+            return range.BuildList(level)?.ToArray();
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     // The lists differ only by the numbers.
     private static int? GetNumber(ITriggerParameter? parameter)
         => parameter is TriggerParameterUshort number ? number.Key : null;
@@ -61,7 +80,6 @@ internal sealed class TriggerOffers(Level level)
     /// <summary>What a value can be.</summary>
     internal sealed class Offer
     {
-        private readonly NgParameterRange _range;
         private readonly IReadOnlyList<ITriggerParameter>? _list;
 
         /// <summary>Initializes a new instance of the <see cref="Offer"/> class.</summary>
@@ -70,13 +88,13 @@ internal sealed class TriggerOffers(Level level)
         /// <param name="level">The level.</param>
         public Offer(NgParameterRange range, bool isButtons, Level level)
         {
-            _range = range;
+            Range = range;
             IsButtons = isButtons;
             _list = ReadList(range, level);
         }
 
-        /// <summary>Gets a value indicating whether there is no value at all.</summary>
-        public bool IsEmpty => _range.IsEmpty;
+        /// <summary>Gets the range.</summary>
+        public NgParameterRange Range { get; }
 
         /// <summary>Gets a value indicating whether the value stands for the code bits and the one-shot flag, as the file of the plugin says.</summary>
         public bool IsButtons { get; }
@@ -89,7 +107,7 @@ internal sealed class TriggerOffers(Level level)
         {
             found = value;
 
-            if (!_range.ParameterMatches(value, false))
+            if (!Range.ParameterMatches(value, false))
                 return false;
 
             if (value is null or ObjectInstance or Room)
@@ -102,22 +120,6 @@ internal sealed class TriggerOffers(Level level)
             found = _list.FirstOrDefault(item => TriggerState.IsSame(item, value));
 
             return found is not null;
-        }
-
-        private static IReadOnlyList<ITriggerParameter>? ReadList(NgParameterRange range, Level level)
-        {
-            if (range.IsEmpty)
-                return [];
-
-            try
-            {
-                return range.BuildList(level)?.ToArray();
-            }
-            catch (Exception)
-            {
-                // The file with the texts is missing or broken; the window takes any number then.
-                return null;
-            }
         }
     }
 }

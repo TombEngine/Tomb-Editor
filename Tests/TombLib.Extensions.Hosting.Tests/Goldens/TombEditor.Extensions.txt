@@ -263,6 +263,9 @@ public interface TombEditor.Extensions.IOpenLevel
 public interface TombEditor.Extensions.IOwnLevelData
     Task<OwnLevelData?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
 
+public interface TombEditor.Extensions.ITriggerCatalog
+    Task<TriggerOffer?> ReadAsync(LevelTrigger values, CancellationToken cancellationToken = default(CancellationToken))
+
 public sealed record TombEditor.Extensions.ImportedGeometrySettings : ObjectSettings
     public ImportedGeometrySettings()
     public bool? HasAlphaTest { get; init; }
@@ -910,6 +913,28 @@ public enum TombEditor.Extensions.SurfaceFold : int
     Sectors = 1
     Objects = 2
 
+public sealed record TombEditor.Extensions.TriggerChoice
+    public TriggerChoice(TriggerValue Value, string Text)
+    public string Text { get; init; }
+    public TriggerValue Value { get; init; }
+
+public readonly struct TombEditor.Extensions.TriggerNumbers : IEquatable<TriggerNumbers>
+    public TriggerNumbers()
+    public TriggerNumbers(int First, int Last)
+    public int First { get; init; }
+    public int Last { get; init; }
+
+public sealed record TombEditor.Extensions.TriggerOffer
+    public TriggerOffer()
+    public bool AreExtrasButtons { get; init; }
+    public bool CanBeOneShot { get; init; }
+    public required TriggerValueOffer Extras { get; init; }
+    public required TriggerValueOffer Plugins { get; init; }
+    public required IReadOnlyList<LevelTriggerTargetType> TargetTypes { get; init; }
+    public required TriggerValueOffer Targets { get; init; }
+    public required TriggerValueOffer Timers { get; init; }
+    public required IReadOnlyList<LevelTriggerType> Types { get; init; }
+
 public sealed record TombEditor.Extensions.TriggerValue
     public static TriggerValue None { get; }
     public int? Number { get; }
@@ -920,6 +945,11 @@ public sealed record TombEditor.Extensions.TriggerValue
     public static implicit operator TriggerValue(RoomId value)
     public static implicit operator TriggerValue(int value)
     public static implicit operator TriggerValue(string value)
+
+public sealed record TombEditor.Extensions.TriggerValueOffer
+    public TriggerValueOffer()
+    public IReadOnlyList<TriggerChoice> Choices { get; init; }
+    public IReadOnlyList<TriggerNumbers> Numbers { get; init; }
 
 [Experimental] public sealed record TombEditor.Extensions.ViewCamera
     public ViewCamera(Vector3 Target, float RotationY, float RotationX, float Distance)
