@@ -291,7 +291,7 @@ public sealed class LevelRenderer : IDisposable
         _text      = new TextRenderer(_device);
         _crosshair = new CrosshairRenderer(_device);
         _sprites   = new SpriteRenderer(_device);
-        _editorGeo = new EditorGeometryRenderer(_device);
+        _editorGeo = new EditorGeometryRenderer(_device, _sectorTextures.SeamCracks);
     }
 
     /// <summary>

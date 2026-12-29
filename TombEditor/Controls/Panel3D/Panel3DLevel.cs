@@ -135,7 +135,8 @@ internal partial class Panel3D
             animationTime: animationTime,
             selectedVolumeIconSize: SelectedVolumeIconSize * RenderingDpi.GetScale(this),
             pointedVolume: _pointedVolume,
-            pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this));
+            pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
+            displayScale: RenderingDpi.GetScale(this));
     }
 
     private void InvalidateRoom(Room? room)

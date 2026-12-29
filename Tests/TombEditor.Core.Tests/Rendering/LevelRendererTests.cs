@@ -5,6 +5,7 @@ using TombEditor.Rendering;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Seams;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -1469,7 +1470,7 @@ public sealed class LevelRendererTests
             Matrix4x4.CreateOrthographicLeftHanded(2048, 2048, 1, 10000);
         var colors = new SectorColoringInfo(new ColorScheme());
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 257, 257);
 
         bool CrossesCenter(int sequence)
@@ -1693,7 +1694,7 @@ public sealed class LevelRendererTests
             Matrix4x4.CreateScale(1.0f / (6 * Level.SectorSizeUnit), 1.0f / 4096, 1.0f / 16384) *
             Matrix4x4.CreateTranslation(0, 0, 0.25f);
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 192, 128, antialias: false);
 
         int[] Edges(bool enabled, IReadOnlyList<Room>? selection)
@@ -1735,7 +1736,7 @@ public sealed class LevelRendererTests
         room.BuildGeometry();
 
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 128, 128, antialias: false);
         var colors = new SectorColoringInfo(new ColorScheme());
 
@@ -1786,7 +1787,7 @@ public sealed class LevelRendererTests
         var projection = Matrix4x4.CreateTranslation(-instance.WorldPosition) *
             Matrix4x4.CreateScale(1.0f / 512.0f, 1.0f / 512.0f, 1.0f / 1024.0f) * Matrix4x4.CreateTranslation(0, 0, 0.5f);
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 128, 128, antialias: false);
 
         int[] Columns(bool selected, uint expectedColor)
@@ -1953,7 +1954,7 @@ public sealed class LevelRendererTests
             Matrix4x4.CreateOrthographicLeftHanded(2048, 2048, 1, 10000);
         var colors = new SectorColoringInfo(new ColorScheme());
         using var device = CreateDevice();
-        using var renderer = new EditorGeometryRenderer(device);
+        using var renderer = new EditorGeometryRenderer(device, new SeamCache());
         using var surface = new OffscreenSurface(device, 257, 257);
 
         (int X, int Y) Extent(bool selected, bool preview = false)

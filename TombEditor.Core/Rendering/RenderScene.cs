@@ -113,6 +113,9 @@ public readonly struct RenderScene
     public readonly VolumeInstance? PointedVolume;
     // How many pixels the lines of that outline are thick.
     public readonly float PointedVolumeLineWidth;
+
+    /// <summary>The number of pixels of the screen for one pixel at 100% scaling.</summary>
+    public readonly float DisplayScale;
     // The time that the animated textures have been running; null shows every face as it is painted.
     public readonly TimeSpan? AnimationTime;
 
@@ -174,7 +177,8 @@ public readonly struct RenderScene
         bool showRoomLightsOnObjects = false,
         float selectedVolumeIconSize = 0.0f,
         VolumeInstance? pointedVolume = null,
-        float pointedVolumeLineWidth = 2.0f)
+        float pointedVolumeLineWidth = 2.0f,
+        float displayScale = 1.0f)
     {
         Level                         = level;
         Camera                        = camera;
@@ -228,6 +232,7 @@ public readonly struct RenderScene
         SelectedVolumeIconSize        = selectedVolumeIconSize;
         PointedVolume                 = pointedVolume;
         PointedVolumeLineWidth        = pointedVolumeLineWidth;
+        DisplayScale                  = displayScale;
         ShowRealTintForObjects = showRealTintForObjects;
         ShowRoomLightsOnObjects = showRoomLightsOnObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;
