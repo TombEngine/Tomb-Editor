@@ -26,6 +26,9 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
 
+    // What a menu is open for. Reads come to the UI thread, which has it only while it asks the extensions (ReadAs).
+    private ClickedPart? _clicked;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="LevelSelection"/> class and starts listening.
     /// </summary>
@@ -57,15 +60,21 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
 
     /// <inheritdoc />
     public IReadOnlyList<RoomId> Rooms
-        => Read<RoomId>(selection => [.. selection.Rooms.Select(_ids.GetId)]);
+        => Read<RoomId>(selection => [.. (GetOtherRoom(selection) is { } room ? [room] : selection.Rooms).Select(_ids.GetId)]);
 
     /// <inheritdoc />
     public IReadOnlyList<ObjectId> Objects
-        => Read<ObjectId>(selection => [.. selection.GetSingleObjects().Select(_ids.GetId)]);
+        => Read<ObjectId>(selection => [.. (_clicked?.Object is { } clicked ? [clicked] : selection.GetSingleObjects()).Select(_ids.GetId)]);
 
     /// <inheritdoc />
     public IReadOnlyList<SectorArea> Sectors
-        => Read<SectorArea>(static selection => selection.Sectors is { Valid: true } sectors ? [.. sectors.Region.ToRectangles().Select(LevelReader.GetArea)] : []);
+        => Read<SectorArea>(selection =>
+        {
+            if (_clicked?.Sector is { } sector)
+                return [new SectorArea(sector.X, sector.Y, 1, 1)];
+
+            return selection.Sectors is { Valid: true } sectors && GetOtherRoom(selection) is null ? [.. sectors.Region.ToRectangles().Select(LevelReader.GetArea)] : [];
+        });
 
     /// <inheritdoc />
     public void SelectRooms(IReadOnlyList<RoomId> rooms)
@@ -98,10 +107,62 @@ public sealed class LevelSelection : ILevelSelection, IDisposable
         });
 
     /// <summary>
+    /// Has the extensions see a part of the level as if it were selected, on the UI thread.
+    /// </summary>
+    /// <param name="clicked">The part.</param>
+    /// <param name="read">What asks the extensions meanwhile. It ends before this method returns.</param>
+    public void ReadAs(ClickedPart clicked, Action read)
+    {
+        ClickedPart? before = _clicked;
+
+        _clicked = clicked;
+
+        try
+        {
+            read();
+        }
+        finally
+        {
+            _clicked = before;
+        }
+    }
+
+    /// <summary>
+    /// Selects a part of the level, on the UI thread.
+    /// </summary>
+    /// <param name="clicked">The part.</param>
+    /// <returns><see langword="false"/> when it is not in the open level any more, so that nothing happened.</returns>
+    public bool Select(ClickedPart clicked)
+    {
+        if (!clicked.Exists || _sessions.Current?.Level != clicked.Room.Level)
+            return false;
+
+        ISelectionService selection = _selection.Value;
+
+        if (GetOtherRoom(selection, clicked) is { } room)
+            selection.SelectRooms([room]);
+
+        if (clicked.Object is { } instance)
+            selection.SelectObjects([instance]);
+
+        if (clicked.Sector is { } sector)
+            selection.SelectSectors(new SectorSelection { Region = SectorRegion.FromRectangles([new RectangleInt2(sector, sector)]) });
+
+        return true;
+    }
+
+    /// <summary>
     /// Stops listening.
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
+
+    // Sectors are those of the first room. Everything else can be in any of the selected ones.
+    private static Room? GetOtherRoom(ISelectionService selection, ClickedPart clicked)
+        => (clicked.Sector is null ? selection.Rooms.Contains(clicked.Room) : selection.Room == clicked.Room) ? null : clicked.Room;
+
+    private Room? GetOtherRoom(ISelectionService selection)
+        => _clicked is null ? null : GetOtherRoom(selection, _clicked);
 
     private static IReadOnlyList<T> Find<T, TId>(IEnumerable<T> all, Func<T, TId> getId, IReadOnlyList<TId> wanted, string parameter) where TId : notnull
     {

@@ -320,10 +320,12 @@ namespace TombEditor.Features.Map2D
                         Vector2 clickPos = FromVisualCoord(e.GetPosition(this));
                         var owner = WPFUtils.GetWindowOwner();
 
-                        if (_rooms.Selected.Contains(DoPicking(clickPos)))
+                        Room clickedRoom = DoPicking(clickPos);
+
+                        if (_rooms.Selected.Contains(clickedRoom))
                             _currentContextMenu = _menus.OfSelection.Show(owner, clickPos, this);
                         else
-                            _currentContextMenu = _menus.OfSpace.Show(owner, clickPos, this);
+                            _currentContextMenu = _menus.OfSpace.Show(owner, clickPos, clickedRoom, this);
                     }
 
                     _viewMoveMouseWorldCoord = null;

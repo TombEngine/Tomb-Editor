@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombEditor.Commands;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Extensions;
 using TombEditor.Sessions;
 using TombLib.Extensions;
@@ -34,7 +35,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<LevelReader>();
         services.TryAddSingleton<SectorReader>();
         services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
-        services.TryAddSingleton<ILevelSelection, LevelSelection>();
+        services.TryAddSingleton<LevelSelection>();
+        services.TryAddSingleton<ILevelSelection>(static provider => provider.GetRequiredService<LevelSelection>());
         services.TryAddSingleton<IUserActivity, UserActivity>();
         services.TryAddSingleton<LevelEditRefusals>();
         services.TryAddSingleton<ObjectValueCheck>();
@@ -95,6 +97,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
     {
         services.AddExtensionCommands(static provider => [provider.GetRequiredService<TombEditorKeyContributor>()], EditorKeyMap.CanBeCommandKey);
         services.AddExtensionsMenu();
+        services.AddSingleton<ExtensionMenuItems>();
         services.AddSingleton<ExtensionToolbarButtons>();
         services.AddSingleton<ExtensionStateNotices>();
 

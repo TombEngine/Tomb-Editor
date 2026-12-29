@@ -62,6 +62,9 @@ Edits outside of a command are one undo step when the extension makes them in `R
 long as nothing came between: nothing holds the history or the user up while the work waits, and what the user does meanwhile stays a step of its own and splits the group. The group belongs to the file that
 was open when it began. Every step has the id of its extension as its author (`null` for the user); steps of two authors never merge, and what an extension changes in the run of another one belongs to the step of that run. `UndoOwnAsync` undoes the newest step only when the asking extension
 is its author. `CheckAsync` goes through the same checks as the edit and stops before the step, so a new check belongs in the plan of the edit and not in what carries it out.
+A command that names a `ContextMenuPlace` is also in that menu of the right button (`WadMenus`, `LevelMenus`); `ExtensionsMenu.AddTo` adds it after the entries of the program. The command learns from the
+selection what it is for. In Tomb Editor a click with the right button selects nothing, so `ExtensionMenuItems` lets the command see what was clicked as selected while it says whether it is available, and
+selects it only when the user chooses the command.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
 `ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so

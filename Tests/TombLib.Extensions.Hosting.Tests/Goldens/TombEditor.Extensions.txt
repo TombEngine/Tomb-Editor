@@ -297,6 +297,12 @@ public enum TombEditor.Extensions.LevelHistoryKind : int
     public RoomId Room { get; init; }
     public string Text { get; init; }
 
+public static class TombEditor.Extensions.LevelMenus
+    public static ContextMenuPlace Object { get; }
+    public static ContextMenuPlace Room { get; }
+    public static ContextMenuPlace Sectors { get; }
+    public static ContextMenuPlace View { get; }
+
 public sealed record TombEditor.Extensions.LevelNotice
     public LevelNotice(long Revision)
     public bool IsOwn { get; init; }
