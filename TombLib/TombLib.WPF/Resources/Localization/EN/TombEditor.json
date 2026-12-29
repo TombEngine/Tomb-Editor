@@ -1561,7 +1561,15 @@
         "FlattenCeiling": "Without a height, the ceiling gets the one of the highest corner of the room.",
         "Overlap": "Merge rooms that overlap",
         "Oversize": "Merge to a room bigger than the engine allows",
-        "RemovePortals": "Remove portals to other rooms"
+        "RemovePortals": "Remove portals to other rooms",
+        "Sounds": "Sound catalog",
+        "SoundsDescription": "It gives the sounds of the level their names.",
+        "RespectMousepatch": "Respect T4Larson's mousepatch flyby handling",
+        "HalfPixelCorrection": "Use half-pixel UV correction",
+        "ModelPath": "3D file",
+        "Preset": "Export settings",
+        "Replace": "Replace a file that exists",
+        "ReplaceDescription": "Without an answer, the program asks before it replaces a file."
     },
     "LevelEdits": {
         "NoLevel": "No level is open.",

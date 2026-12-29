@@ -1,7 +1,10 @@
 #nullable enable
 
 using Microsoft.Win32;
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.LevelResources;
@@ -29,12 +32,13 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
 {
     /// <summary>Asks for a file and for the settings of its format, and exports the selected rooms on a thread of its own.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
+    /// <param name="values">The file and the settings when it has a path, or <see langword="null"/> to ask the user.</param>
     /// <returns>How it ended; the file is written after that (<see cref="CommandEnd.InBackground"/>).</returns>
-    public CommandEnd ExportSelected(IWindowOwner? owner)
-        => Export(selection.Rooms, owner);
-
-    private CommandEnd Export(IEnumerable<Room> rooms, IWindowOwner? owner)
+    public CommandEnd ExportSelected(IWindowOwner? owner, InteractiveCommandValues? values = null)
     {
+        if (values?.Path is { Length: > 0 } path)
+            return Export(owner, Path.GetFullPath(path), values.Replace, values.Preset);
+
         if (AskForExportFile(owner) is not { } fileName)
             return CommandEnd.Cancelled;
 
@@ -48,13 +52,34 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
 
         _ = settings.SetAsync(UiStateSettings.GeometryExportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
 
+        return Export(fileName, viewModel.GetCurrentSettings());
+    }
+
+    private CommandEnd Export(IWindowOwner? owner, string fileName, bool? replaces, string? presetName)
+    {
+        string[] formats = [.. BaseGeometryExporter.FileExtensions.SelectMany(static format => format.Extensions)];
+
+        if (!formats.Contains(Path.GetExtension(fileName).TrimStart('.'), StringComparer.OrdinalIgnoreCase))
+            return CommandEnd.NotPossible($"The editor does not write the format of \"{fileName}\", but {string.Join(", ", formats)}.");
+
+        if (!fileName.IsANSI())
+            return CommandEnd.NotPossible($"The path \"{fileName}\" has characters that the libraries for 3D files cannot handle.");
+
+        List<IOGeometrySettingsPreset> presets = IOSettingsPresets.GeometryExportSettingsPresets;
+        IOGeometrySettingsPreset preset = presets.Find(known => known.Name == presetName) ?? presets[0];
+
+        return FileReplacement.Ask(owner, fileName, replaces, "Export rooms") ?? Export(fileName, preset.Settings with { Export = true, ExportRoom = true });
+    }
+
+    private CommandEnd Export(string fileName, IOGeometrySettings exportSettings)
+    {
         BaseGeometryExporter exporter = BaseGeometryExporter.CreateForFile(
             fileName,
-            viewModel.GetCurrentSettings(),
+            exportSettings,
             texture => texture is LevelTexture levelTexture ? session.Level.Settings.MakeAbsolute(levelTexture.Path) : string.Empty);
 
         // The level can be closed while the thread writes, so the thread works with what this class has already and asks the session for nothing.
-        return WriteInBackground(rooms, exporter, fileName);
+        return WriteInBackground(selection.Rooms, exporter, fileName);
     }
 
     /// <summary>Writes rooms to a file on a thread of its own, which tells the user how it went.</summary>
@@ -73,9 +98,13 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
 
     /// <summary>Asks for a file and imports the rooms that it holds.</summary>
     /// <param name="owner">The window that owns the dialog.</param>
+    /// <param name="path">The full path of the file, or <see langword="null"/> to ask the user.</param>
     /// <returns>How it ended.</returns>
-    public CommandEnd Import(IWindowOwner? owner)
+    public CommandEnd Import(IWindowOwner? owner, string? path = null)
     {
+        if (!string.IsNullOrEmpty(path))
+            return File.Exists(path) ? files.Import(path) : CommandEnd.NotPossible($"There is no file \"{path}\".");
+
         var dialog = new OpenFileDialog
         {
             Title = "Import rooms",
