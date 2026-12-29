@@ -436,14 +436,6 @@
 			"Placeholder": "Type the name of a symbol to open"
 		}
 	},
-	"DocumentOutlineView": {
-		"EmptyState": "No outline items available.",
-		"SearchLabel": "Search",
-		"SearchPlaceholder": "Search"
-	},
-	"DocumentOutlineViewModel": {
-		"Title": "Document Outline"
-	},
 	"Documents": {
 		"CancelSave": "Cancel",
 		"ClearBookmarksPrompt": "Are you sure you want to clear all bookmarks from the current document?",
@@ -499,38 +491,6 @@
 	"GameFlow": {
 		"ManualCaption": "Scripting documentation",
 		"ManualMissing": "The manual is not installed: {0}"
-	},
-	"FileExplorerView": {
-		"DeleteItem": "Delete",
-		"EmptyState": "No files to show.",
-		"NewFile": "New File",
-		"NewFileButton": "New File",
-		"NewFolder": "New Folder",
-		"NewFolderButton": "New Folder",
-		"OpenInExplorer": "Open In Explorer",
-		"RenameItem": "Rename",
-		"ViewCode": "View Code",
-		"ViewInEditor": "View In Editor"
-	},
-	"FileExplorerViewModel": {
-		"DefaultFolderName": "New Folder",
-		"DeleteFileMessage": "Move file '{0}' to the recycle bin?",
-		"DeleteFolderMessage": "Move folder '{0}' to the recycle bin?",
-		"DeleteTitle": "Are you sure?",
-		"EnterFileName": "Enter a file name.",
-		"EnterFolderName": "Enter a folder name.",
-		"EnterNewName": "Enter a new name.",
-		"ErrorTitle": "Error",
-		"FileAlreadyExistsMessage": "A file with the same name already exists in that directory.",
-		"FolderAlreadyExistsMessage": "A folder with the same name already exists in that directory.",
-		"InvalidNameMessage": "Invalid name.",
-		"ItemAlreadyExistsMessage": "An item with the same name already exists in that directory.",
-		"NewFileTitle": "Create New File",
-		"NewFolderTitle": "Create New Folder",
-		"RenameTitle": "Rename Item",
-		"UnsavedChangesMessage": "Save changes to '{0}' before deleting?",
-		"UnsavedChangesTitle": "Unsaved changes",
-		"Title": "File Explorer"
 	},
 	"Layouts": {
 		"BuiltInName": "'{0}' is the name of a built-in layout, which cannot be replaced. Choose another name.",
@@ -1202,7 +1162,6 @@
 		"DescriptionTip": "Show the description beside the code and follow the selection",
 		"Empty": "The engine of this project has no Script Catalog.",
 		"Footer": "{0} of {1} entries",
-		"LookupCaption": "Script Catalog",
 		"NoDecimalValue": "Couldn't identify the decimal value for the given context.",
 		"NoDescription": "No description found for the {0} flag.",
 		"NoHexValue": "Couldn't identify the hexadecimal value for the given context.",
@@ -1264,32 +1223,6 @@
 			"Empty": "The Script Catalog is not available yet.",
 			"Title": "Script Catalog"
 		}
-	},
-	"ReferenceBrowserView": {
-		"CopyLabel": "Copy",
-		"SearchLabel": "Search",
-		"SearchPlaceholder": "Search"
-	},
-	"ReferenceBrowserViewModel": {
-		"ArgumentRange": "Argument {0} Range",
-		"DecimalValue": "Decimal Value",
-		"Description": "Description",
-		"EnemyDamageValues": "Enemy Damage Values",
-		"ErrorTitle": "Error",
-		"HexadecimalValue": "Hexadecimal Value",
-		"KeyboardScancodes": "Keyboard Scancodes",
-		"Macro": "Macro",
-		"MnemonicConstants": "Mnemonic Constants",
-		"MoveableSlotIndices": "Moveable Slot Indices",
-		"NewCommandsList": "New Commands List",
-		"OCBList": "OCB List",
-		"OldCommandsList": "Old Commands List",
-		"SoundIndices": "Sound Indices",
-		"Sounds": "Sounds",
-		"StaticObjectIndices": "Static Object Indices",
-		"Title": "Reference Browser",
-		"Variable": "Variable",
-		"VariablePlaceholders": "Variable Placeholders"
 	},
 	"StudioPlaceholder": {
 		"Message": "The new Scripting Studio opens here. Its workbench is not built yet."
