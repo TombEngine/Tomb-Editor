@@ -83,7 +83,7 @@ public sealed class EnemyReachTextTests
         Assert.AreEqual("Steps up 1 and down 1 on land (in clicks).",
             Movement(s_walker with { StepUp = 100 * Click, Drop = 100 * Click, Zone = EnemyZone.Crocodile, Habitat = EnemyHabitat.LandAndWater })[0]);
         Assert.AreEqual("Steps up 1 and down 1 on land (in clicks).", Movement(s_walker with { Habitat = EnemyHabitat.LandAndWater, InWater = s_walker })[0]);
-        Assert.AreEqual("Swims, but a part of the marked floor is dry land.", Movement(s_walker with { Habitat = EnemyHabitat.Water })[0]);
+        Assert.AreEqual("Swims, but stands on dry land.", Movement(s_walker with { Habitat = EnemyHabitat.Water })[0]);
         StringAssert.StartsWith(Movement(s_walker with { Habitat = EnemyHabitat.Air })[0], "Flies");
         Assert.AreEqual("Never enters a sector with the Box flag.", Movement(s_walker with { AvoidsBoxFlag = true })[1]);
         StringAssert.StartsWith(Movement(s_walker with { AvoidsBoxFlag = true })[2], "Striped", "It can stand on one.");
@@ -98,6 +98,36 @@ public sealed class EnemyReachTextTests
 
         string[] Movement(EnemyLimits limits, bool varies = false)
             => Lines(CreatePicture(level, enemy, new EnemyMovement(limits) { Varies = varies }, s_walker), Select(enemy))[1..];
+    }
+
+    // A shark in a hall beside a pool, over it, and on the solid half of a sector at its edge; and a soldier on that half, whose box is as low as the pool, so its steps do not take it away.
+    [TestMethod]
+    [DataRow(93u, 2.5f, "Swims, but a part of the marked floor is dry land.")]
+    [DataRow(93u, 4.5f, "Swims and stays in the water.")]
+    [DataRow(93u, 3.2f, "Swims and stays in the water.")]
+    [DataRow(95u, 3.2f, null)]
+    public void AnEnemyAtAPoolIsDescribedByWhatIsMarked(uint slot, float place, string? expected)
+    {
+        CatalogSetup.EnsureLoaded();
+
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 10, 10, new VectorInt3(0, 20 * Click, 0));
+        RoomBuilder pool = builder.AddRoom("Pool", 6, 6, new VectorInt3(2, 18 * Click, 2), ceiling: 2 * Click);
+        pool.Room.Properties.Type = RoomType.Water;
+        hall.Portal(new RectangleInt2(3, 3, 6, 6), PortalDirection.Floor, pool.Room);
+        hall.FloorCorners(3, 3, 0, 0, 0, Click);
+
+        Level level = builder.Build();
+        MoveableInstance enemy = Moveable(slot, 0, 0);
+        enemy.Position = new Vector3(place, 0.0f, place) * Level.SectorSizeUnit;
+        hall.Room.AddObject(level, enemy);
+
+        string[] lines = Lines(CreatePicture(level, enemy, EngineSpec.OfOrUnknown(TRVersion.Game.TR4).Enemies.Movements[slot]), Select(enemy));
+
+        if (expected is not null)
+            Assert.AreEqual(expected, lines[1]);
+        else
+            Assert.AreEqual(NameOf(enemy) + ": gets nowhere from here. Its sector is open to the room below, and the pathfinding takes it for the floor down there.", lines.Single());
     }
 
     // The zones of TR4 only join the pool to the land when the land has the lower room number, and the text says what the marked floor shows.
@@ -228,7 +258,8 @@ public sealed class EnemyReachTextTests
     private static EnemyReachPicture CreatePicture(Level level, MoveableInstance enemy, EnemyMovement movement, EnemyLimits? searched = null)
     {
         PathfindingPreview preview = PathfindingPreview.Build(level);
-        EnemyReachArea area = EnemyReach.FindAll(preview, searched ?? movement.Limits!, flipped: false, new EnemyPlace(enemy.Room, 1, 1));
+        SectorPlace start = EnemyStart.Of(enemy.Room, enemy.Position, flipped: false);
+        EnemyReachArea area = EnemyReach.FindAll(preview, searched ?? movement.Limits!, flipped: false, new EnemyPlace(start.Room, start.Sector.X, start.Sector.Y));
 
         return new EnemyReachPicture
         {

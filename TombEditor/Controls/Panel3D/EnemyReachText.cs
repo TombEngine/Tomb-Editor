@@ -50,6 +50,13 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
 
     private IEnumerable<string> DescribeReach(EnemyReachPicture picture, ISelectionService selection, string name)
     {
+        // On the solid half of a sector over a deep pool, or on a bridge over it, an enemy that takes small steps has a box of its own.
+        if (picture.Floor.SectorCount == 0)
+        {
+            yield return Get("ReachesNothing", name);
+            yield break;
+        }
+
         yield return Get(picture.IsFlipped ? "ReachFlipped" : "Reach", name, picture.Floor.SectorCount, picture.Floor.Rooms.Count);
 
         if (DescribeSelection(picture, selection) is { } answer)
@@ -84,7 +91,7 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
 
         // One that was put on dry land by mistake has its place there marked.
         if (limits.Habitat == EnemyHabitat.Water)
-            return Get(floor.HasDryLand ? "SwimsBesideLand" : "Swims");
+            return Get(!floor.HasWater ? "SwimsOnLand" : floor.HasDryLand ? "SwimsBesideLand" : "Swims");
 
         // The table does not tell whether an enemy of land and water crosses the shore: for the crocodile of TR4 the order of the rooms decides it too.
         EnemySteps steps = EnemySteps.Of(limits);
