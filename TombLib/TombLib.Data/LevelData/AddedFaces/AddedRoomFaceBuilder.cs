@@ -1,6 +1,8 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using TombLib.Utils;
@@ -14,18 +16,27 @@ internal sealed class AddedRoomFaceBuilder
     private const double MaxBend = 2.0;
 
     private readonly Room _room;
-    private readonly List<AddedRoomFace> _faces = [];
-    private readonly List<AddedRoomCorner> _corners = [];
+    private readonly AddedRoomFaces? _kept;
+    private readonly ILookup<VectorInt2, PlacedFaceGroup> _keptGroups;
+    private readonly List<AddedRoomFace> _faces;
+    private readonly List<AddedRoomCorner> _corners;
     private readonly HashSet<FaceId> _covered = [];
-    private readonly Dictionary<Vector3, Vector3> _smoothNormals = [];
+    private readonly List<PlacedFaceGroup> _placed = [];
 
-    private AddedRoomFaceBuilder(Room room)
-        => _room = room;
+    private AddedRoomFaceBuilder(Room room, AddedRoomFaces? kept)
+    {
+        _room = room;
+        _kept = kept;
+        _keptGroups = (kept?.Placed ?? []).ToLookup(static placed => placed.Sector);
+        _faces = new List<AddedRoomFace>(kept?.Faces.Count ?? 0);
+        _corners = new List<AddedRoomCorner>(kept?.Corners.Count ?? 0);
+    }
 
     /// <summary>Makes the added faces of a room.</summary>
     /// <param name="room">The room, with its plain faces built.</param>
+    /// <param name="kept">The faces of the build before, or <see langword="null"/>. Those of the groups that have the same places again are taken over, which only saves time.</param>
     /// <returns>The faces with the ambient light only, or <see langword="null"/> when no sector has a group.</returns>
-    public static AddedRoomFaces? Build(Room room)
+    public static AddedRoomFaces? Build(Room room, AddedRoomFaces? kept)
     {
         AddedRoomFaceBuilder? builder = null;
 
@@ -35,8 +46,8 @@ internal sealed class AddedRoomFaceBuilder
             {
                 foreach (AddedFaceGroup group in room.Sectors[x, z].Looks.AddedFaces)
                 {
-                    builder ??= new AddedRoomFaceBuilder(room);
-                    builder.Add(x, z, group);
+                    builder ??= new AddedRoomFaceBuilder(room, kept);
+                    builder.Add(new VectorInt2(x, z), group);
                 }
             }
         }
@@ -53,12 +64,36 @@ internal sealed class AddedRoomFaceBuilder
     public static PlainFace? FindPlain(Room room, int x, int z, AddedFaceGroup group)
         => PlainFace.Find(room, x, z, group.Target) is { } plain && HasAllPlaces(plain, group) ? plain : null;
 
-    private void Add(int x, int z, AddedFaceGroup group)
+    private void Add(VectorInt2 sector, AddedFaceGroup group)
     {
-        if (FindPlain(_room, x, z, group) is not { } plain)
+        if (PlainFace.Find(_room, sector.X, sector.Y, group.Target) is not { } plain)
             return;
 
+        PlacedFaceGroup placed;
+
+        if (_kept is not null && _keptGroups[sector].FirstOrDefault(candidate => candidate.IsOf(group, plain)) is { } known)
+            placed = known.CopyTo(_kept, plain, _faces, _corners);
+        else if (HasAllPlaces(plain, group))
+            placed = Place(sector, group, plain);
+        else
+            return;
+
+        _placed.Add(placed);
+
+        // Without a face that has an area, there would be a hole.
+        if (group.CoversFace && placed.FaceNormals.Length > 0)
+        {
+            foreach (RoomFace face in plain.Faces)
+                _covered.Add(face.Id);
+        }
+    }
+
+    private PlacedFaceGroup Place(VectorInt2 sector, AddedFaceGroup group, PlainFace plain)
+    {
         int firstFace = _faces.Count;
+        int firstCorner = _corners.Count;
+        var faceNormals = new List<Vector3>(group.Faces.Length);
+        var smoothNormals = new Dictionary<Vector3, Vector3>();
         var positions = new Vector3[group.Corners.Length];
 
         for (int i = 0; i < positions.Length; i++)
@@ -81,12 +116,7 @@ internal sealed class AddedRoomFaceBuilder
                 AddPolygon(number, [0, 2, 3], Cross(first, third, positions[polygon[3]]));
         }
 
-        // Without a face that has an area, there would be a hole.
-        if (group.CoversFace && _faces.Count > firstFace)
-        {
-            foreach (RoomFace face in plain.Faces)
-                _covered.Add(face.Id);
-        }
+        return new PlacedFaceGroup(sector, group, plain.Faces, plain.GetPositions(), firstFace.._faces.Count, firstCorner.._corners.Count, [.. faceNormals], smoothNormals);
 
         // The length of the normal is twice the area of the face, so large faces count for more where smooth ones meet.
         void AddPolygon(int number, byte[] polygonCorners, Vector3 normal)
@@ -96,7 +126,8 @@ internal sealed class AddedRoomFaceBuilder
 
             AddedFacePolygon polygon = group.Faces[number];
             RoomFace textured = FindTexturedFace(plain, group, polygon, polygonCorners);
-            _faces.Add(new AddedRoomFace(new VectorInt2(x, z), group, number, textured.Id, _corners.Count, polygonCorners.Length));
+            faceNormals.Add(normal);
+            _faces.Add(new AddedRoomFace(sector, group, number, textured.Id, _corners.Count, polygonCorners.Length));
 
             foreach (byte corner in polygonCorners)
             {
@@ -114,29 +145,44 @@ internal sealed class AddedRoomFaceBuilder
                 });
 
                 if (group.IsSmooth)
-                    CollectionsMarshal.GetValueRefOrAddDefault(_smoothNormals, position, out _) += normal;
+                    CollectionsMarshal.GetValueRefOrAddDefault(smoothNormals, position, out _) += normal;
             }
         }
     }
 
     private AddedRoomFaces Complete()
     {
-        foreach (AddedRoomFace face in _faces)
+        var normals = new Dictionary<Vector3, Vector3>();
+
+        // A group that was kept gives the same sums as a new one, to the last bit.
+        foreach (PlacedFaceGroup placed in _placed)
         {
-            if (!face.Group.IsSmooth)
+            foreach ((Vector3 position, Vector3 normal) in placed.SmoothNormals)
+                CollectionsMarshal.GetValueRefOrAddDefault(normals, position, out _) += normal;
+        }
+
+        Span<AddedRoomCorner> corners = CollectionsMarshal.AsSpan(_corners);
+
+        foreach (PlacedFaceGroup placed in _placed)
+        {
+            if (!placed.Group.IsSmooth)
                 continue;
 
-            for (int i = face.FirstCorner; i < face.FirstCorner + face.CornerCount; i++)
+            for (int number = 0; number < placed.FaceNormals.Length; number++)
             {
-                Vector3 normal = _smoothNormals[_corners[i].Position];
+                AddedRoomFace face = _faces[placed.Faces.Start.Value + number];
 
-                // Faces back to back have no common normal.
-                if (normal.LengthSquared() > 1.0f)
-                    _corners[i] = _corners[i] with { Normal = Vector3.Normalize(normal) };
+                for (int i = face.FirstCorner; i < face.FirstCorner + face.CornerCount; i++)
+                {
+                    Vector3 normal = normals[corners[i].Position];
+
+                    // Faces back to back have no common normal.
+                    corners[i] = corners[i] with { Normal = Vector3.Normalize(normal.LengthSquared() > 1.0f ? normal : placed.FaceNormals[number]) };
+                }
             }
         }
 
-        return new AddedRoomFaces(_room.Plain, _faces, _corners, _covered, _room.Properties.AmbientLight);
+        return new AddedRoomFaces(_room.Plain, _faces, _corners, _covered, _placed, _room.Properties.AmbientLight);
     }
 
     // Half a floor beside a triangular portal, or a half whose diagonal was moved, does not have all of them.

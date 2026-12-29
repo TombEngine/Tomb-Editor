@@ -565,7 +565,7 @@ namespace TombLib.LevelData
         }
 
         private void BuildAddedFaces()
-            => Added = AddedRoomFaceBuilder.Build(this);
+            => Added = AddedRoomFaceBuilder.Build(this, Added);
 
         public void InvalidateLighting()
         {

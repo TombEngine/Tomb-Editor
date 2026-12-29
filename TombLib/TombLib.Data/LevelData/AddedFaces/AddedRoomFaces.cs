@@ -1,7 +1,9 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.AddedFaces;
@@ -20,12 +22,13 @@ public sealed class AddedRoomFaces
     private Vector3[] _colors;
 
     /// <param name="ambientLight">The ambient light of the room, which the faces have until the lights are baked, as the plain faces do.</param>
-    internal AddedRoomFaces(RoomFaces plain, List<AddedRoomFace> faces, List<AddedRoomCorner> corners, HashSet<FaceId> covered, Vector3 ambientLight)
+    internal AddedRoomFaces(RoomFaces plain, List<AddedRoomFace> faces, List<AddedRoomCorner> corners, HashSet<FaceId> covered, IReadOnlyList<PlacedFaceGroup> placed, Vector3 ambientLight)
     {
         _plain = plain;
         _faces = faces;
         _corners = corners;
         _covered = covered;
+        Placed = placed;
         _colors = new Vector3[corners.Count];
 
         var minimum = new Vector3(float.PositiveInfinity);
@@ -54,6 +57,15 @@ public sealed class AddedRoomFaces
 
     /// <summary>Gets the color of every corner. New light is a new list.</summary>
     public IReadOnlyList<Vector3> Colors => _colors;
+
+    /// <summary>Gets <see cref="Faces"/> as a span, for code that reads many of them.</summary>
+    internal ReadOnlySpan<AddedRoomFace> FaceSpan => CollectionsMarshal.AsSpan(_faces);
+
+    /// <summary>Gets <see cref="Corners"/> as a span, for code that reads many of them.</summary>
+    internal ReadOnlySpan<AddedRoomCorner> CornerSpan => CollectionsMarshal.AsSpan(_corners);
+
+    /// <summary>Gets the groups that do not rest, in the order of their faces, for the next build of the room.</summary>
+    internal IReadOnlyList<PlacedFaceGroup> Placed { get; }
 
     /// <summary>Gets the box around the faces in the room, or <see langword="null"/> when there is none. Corners can lie outside of the room.</summary>
     public BoundingBox? Bounds { get; }

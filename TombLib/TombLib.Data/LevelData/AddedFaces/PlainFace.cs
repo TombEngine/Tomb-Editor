@@ -53,6 +53,18 @@ internal sealed class PlainFace
         }
     }
 
+    /// <summary>Gets the positions of <see cref="Vertices"/> in the room.</summary>
+    /// <returns>The positions.</returns>
+    public Vector3[] GetPositions()
+    {
+        var positions = new Vector3[_triangles.Count * 3];
+
+        for (int i = 0; i < positions.Length; i++)
+            positions[i] = _faces.Positions[_triangles[i / 3].FirstVertex + (i % 3)];
+
+        return positions;
+    }
+
     /// <summary>Finds the face that added faces belong to.</summary>
     /// <param name="room">The room, with its geometry built.</param>
     /// <param name="x">The sector on X.</param>

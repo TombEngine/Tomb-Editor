@@ -3,6 +3,7 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.AddedFaces;
+using TombLib.LevelData.Lighting;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -399,6 +400,109 @@ public sealed class AddedRoomFacesTests
                 bool isDark = Enumerable.Range(face.FirstCorner, face.CornerCount).All(corner => room.Added.Colors[corner].X == 0.0f);
 
                 Assert.IsTrue(sectors.Contains(face.Sector.X) ? isLit : isDark, $"Sector {face.Sector}, light at {light.Position}");
+            }
+        }
+    }
+
+    // An edit places only the groups that it changes or whose sector it changes. The list must be the one that a new room would have, whatever was edited, undone and done again.
+    [TestMethod]
+    public void FacesThatAreKeptAreThoseOfANewBuild()
+    {
+        int kept = 0, renumbered = 0, placed = 0;
+
+        for (int seed = 0; seed < Seeds; seed++)
+        {
+            var random = new Random(seed);
+            var shapes = new RandomRooms(seed + 100, maxSplits: 2);
+            var groups = new RandomAddedFaces(seed);
+            Room room = CreateRoom(seed);
+            Sector[] sectors = [.. room.Sectors.Cast<Sector>()];
+
+            foreach (Sector sector in sectors)
+                groups.Fill(sector, _pictures);
+
+            room.Rebuild(relight: true);
+
+            for (int step = 0; step < 40; step++)
+            {
+                Sector sector = sectors[random.Next(sectors.Length)];
+                Sector other = sectors[random.Next(sectors.Length)];
+                RoomStructureSnapshot before = RoomStructureSnapshot.Capture(_level, [room]);
+
+                switch (random.Next(6))
+                {
+                    case 0:
+                        shapes.Shape(sector);
+                        break;
+
+                    case 1:
+                        sector.Floor.XnZp += 256;
+                        break;
+
+                    case 2:
+                        groups.Fill(sector, _pictures);
+                        break;
+
+                    case 3:
+                        sector.Looks.RemoveAddedFaces(_ => random.Next(2) == 0);
+                        break;
+
+                    // Two sectors have the same groups then, and two groups of a sector belong to one face.
+                    case 4:
+                        foreach (AddedFaceGroup group in other.Looks.AddedFaces)
+                            sector.Looks.AddFaces(group);
+
+                        break;
+
+                    default:
+                        foreach (AddedFaceGroup group in other.Looks.AddedFaces)
+                            sector.Looks.AddFaces(new AddedFaceGroup("second", group.Target, group.Corners, group.Faces, group.Textures) { CoversFace = random.Next(2) == 0, IsSmooth = random.Next(2) == 0 });
+
+                        break;
+                }
+
+                Rebuild(room);
+
+                if (random.Next(3) > 0)
+                    continue;
+
+                RoomStructureSnapshot after = RoomStructureSnapshot.Capture(_level, [room]);
+                before.Restore();
+                Rebuild(room);
+
+                if (random.Next(2) == 0)
+                    continue;
+
+                after.Restore();
+                Rebuild(room);
+            }
+        }
+
+        Assert.IsTrue(kept > 10 * placed && renumbered > 100, $"{kept} groups were kept, {renumbered} of them with other vertices, and {placed} were placed.");
+
+        void Rebuild(Room room)
+        {
+            Dictionary<Vector3[], PlacedFaceGroup> before = (room.Added?.Placed ?? []).Where(static group => group.FaceNormals.Length > 0).ToDictionary(static group => group.FaceNormals);
+            room.Rebuild(relight: true);
+
+            AddedRoomFaces? expected = AddedRoomFaceBuilder.Build(room, kept: null);
+            Assert.AreEqual(expected is null, room.Added is null);
+
+            if (expected is null)
+                return;
+
+            AddedFaceLight.Relight(room, expected, highQuality: false);
+            CollectionAssert.AreEqual(expected.Faces.ToArray(), room.Added!.Faces.ToArray());
+            CollectionAssert.AreEqual(expected.Corners.ToArray(), room.Added.Corners.ToArray());
+            CollectionAssert.AreEqual(expected.Colors.ToArray(), room.Added.Colors.ToArray());
+            Assert.AreEqual(expected.Bounds, room.Added.Bounds);
+            Assert.IsTrue(room.Plain.Faces.All(face => expected.Covers(face.Id) == room.Added.Covers(face.Id)));
+
+            foreach (PlacedFaceGroup group in room.Added.Placed)
+            {
+                bool isKept = before.TryGetValue(group.FaceNormals, out PlacedFaceGroup? old);
+                (kept, placed) = isKept ? (kept + 1, placed) : (kept, placed + 1);
+                renumbered += isKept && group.Plain[0] != old!.Plain[0] ? 1 : 0;
             }
         }
     }
