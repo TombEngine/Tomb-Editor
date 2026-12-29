@@ -66,7 +66,7 @@ namespace TombEditor
                 _ => null
             };
 
-            _dragStart = new DragStart(Position, GetAngles(Selected), GetScale(Selected));
+            _dragStart = new DragStart(Position, (Selected as PositionBasedObjectInstance)?.Position ?? Vector3.Zero, GetAngles(Selected), GetScale(Selected));
             ActivateGizmo(picking);
         }
 
@@ -78,6 +78,9 @@ namespace TombEditor
                 return null;
 
             char axis = "XYZ"[drag.Axis];
+
+            if (drag.IsResize)
+                return $"Size {axis} changed by {GetScale(selected)[drag.Axis] - _dragStart.Scale[drag.Axis]:0.##}";
 
             if (drag.IsMove)
             {
@@ -99,9 +102,7 @@ namespace TombEditor
                 return $"Turned by {turned:0.##} degrees around {axis}";
             }
 
-            return selected is ISizeable sizeable
-                ? $"Size {axis} changed by {sizeable.Size[drag.Axis] - _dragStart.Scale[drag.Axis]:0.##}"
-                : $"Scaled from {_dragStart.Scale.X:0.###} to {GetScale(selected).X:0.###}";
+            return $"Scaled from {_dragStart.Scale.X:0.###} to {GetScale(selected).X:0.###}";
         }
 
         // The turn around X, Y and Z in degrees, as the windows of the objects show it.
@@ -139,7 +140,8 @@ namespace TombEditor
             if (Drag is { } drag && !DragAxes.IsWorld)
                 (newPos, precision) = GetStepAlong(DragAxes[drag.Axis], newPos, precision, precision[drag.Axis]);
 
-            _transforms.Value.MoveTo(instance, newPos - instance.Room.WorldPos, precision, modifiers.HasFlag(Keys.Alt));
+            // The place in the level has fewer digits than the one in the room, so only the way is taken from it: the axes that are not dragged stay exactly as they are.
+            _transforms.Value.MoveTo(instance, instance.Position + (newPos - Position), precision, modifiers.HasFlag(Keys.Alt));
         }
 
         // The position on the way of an arrow that follows the object. Only an arrow along the grid can keep to it; any other one counts its steps from the press.
@@ -224,25 +226,21 @@ namespace TombEditor
             => _transforms.Value.TurnTo(Selected, axis, (float)(radians * (180 / Math.PI)), RotationQuanization(SmoothRotationPreference), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
 
         protected override void GizmoScaleX(float scale)
-            => ScaleTo(scale, static (size, edge) => size with { X = edge });
+            => ScaleTo(scale);
 
         protected override void GizmoScaleY(float scale)
-            => ScaleTo(scale, static (size, edge) => size with { Y = edge });
+            => ScaleTo(scale);
 
         protected override void GizmoScaleZ(float scale)
-            => ScaleTo(scale, static (size, edge) => size with { Z = edge });
+            => ScaleTo(scale);
 
-        // An object with a scale gets the same one along all axes; one with a size changes along the dragged axis alone.
-        private void ScaleTo(float scale, Func<Vector3, float, Vector3> setEdge)
+        // An object with a scale gets the same one along all axes.
+        private void ScaleTo(float scale)
         {
             switch (Selected)
             {
                 case IScaleable scaleable:
                     _transforms.Value.ScaleTo(scaleable, scale, ScaleQuantization());
-                    break;
-
-                case ISizeable sizeable:
-                    _transforms.Value.ResizeTo(sizeable, setEdge(sizeable.Size, scale), SizeQuantization());
                     break;
 
                 case ObjectGroup group:
@@ -251,6 +249,19 @@ namespace TombEditor
 
                     break;
             }
+        }
+
+        /// <inheritdoc/>
+        protected override Vector3? BoxSize => (Selected as BoxVolumeInstance)?.Size;
+
+        /// <inheritdoc/>
+        protected override void GizmoResize(int side, float distance)
+        {
+            if (Selected is not BoxVolumeInstance box)
+                return;
+
+            var start = (_dragStart.Scale, _dragStart.PositionInRoom);
+            _transforms.Value.Resize(box, start, side, distance, SizeQuantization(), KeyboardState.ModifierKeys.HasFlag(Keys.Alt));
         }
 
         protected override void GizmoMoveDelta(Vector3 delta)
@@ -295,8 +306,6 @@ namespace TombEditor
 
                 if (selected is IScaleable scalable)
                     return new Vector3(scalable.Scale);
-                else if (selected is ISizeable sizeable)
-                    return sizeable.Size;
                 else
                     return new Vector3(1.0f);
             }
@@ -339,7 +348,7 @@ namespace TombEditor
             {
                 ObjectInstance? selected = Selected;
 
-                return (selected is IScaleable or ISizeable || (selected is ObjectGroup grp && grp.Any(o => o is IScaleable))) && !DisableCustomScale(selected);
+                return (selected is IScaleable || (selected is ObjectGroup grp && grp.Any(o => o is IScaleable))) && !DisableCustomScale(selected);
             }
         }
 
@@ -347,6 +356,6 @@ namespace TombEditor
         protected override bool SupportRotationX => Selected is IRotateableYX && !DisableCustomRotation();
         protected override bool SupportRotationZ => Selected is IRotateableYXRoll && !DisableCustomRotation();
 
-        private readonly record struct DragStart(Vector3 Position, Vector3 Angles, Vector3 Scale);
+        private readonly record struct DragStart(Vector3 Position, Vector3 PositionInRoom, Vector3 Angles, Vector3 Scale);
     }
 }
