@@ -61,7 +61,7 @@ namespace TombEditor.Controls.Panel3D
             if (ShowCardinalDirections && selection.Room is { } selectedRoom)
                 AddCardinalDirections(labels, selectedRoom, overlay);
 
-            // --- FPS + selected-object read-out (top-left, screen-space) -----
+            // --- FPS, selected object and enemy reach (top-left, screen-space)
             AddDebugString(labels, selected, overlay);
 
             // --- Selected object detailed tag -------------------------------
@@ -156,7 +156,11 @@ namespace TombEditor.Controls.Panel3D
             }
 
             if (selected != null)
-                debug += "Selected Object: " + selected.ToShortString();
+                debug += "Selected Object: " + selected.ToShortString() + "\n";
+
+            // The preview of a camera shows the level as the game does, without the floor of the enemy.
+            if (_viewport.CameraPreview == CameraPreviewType.None && _enemyReachText.Describe(_enemyReach.Value.Current, _selection.Value) is { } reach)
+                debug += reach;
 
             if (debug.Length > 0)
                 labels.Add(TextLabel.Screen(debug.TrimEnd('\n'), new Vector2(10f, 10f),

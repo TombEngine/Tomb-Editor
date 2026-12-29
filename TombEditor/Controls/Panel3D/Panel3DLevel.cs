@@ -123,7 +123,8 @@ internal partial class Panel3D
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
             crosshairScale: ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
-            animationTime: animationTime);
+            animationTime: animationTime,
+            enemyReach: _enemyReach.Value.Current);
     }
 
     private void InvalidateRoom(Room? room)
