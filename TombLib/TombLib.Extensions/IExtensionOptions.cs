@@ -50,7 +50,7 @@ public interface IExtensionOptions
     /// <typeparam name="T">The type of the value.</typeparam>
     /// <param name="option">The option, which the extension has registered.</param>
     /// <param name="value">The value.</param>
-    /// <returns><see cref="OutcomeKind.Done"/>, <see cref="OutcomeKind.Unchanged"/> when the option has the value already, or <see cref="OutcomeKind.Refused"/> when the settings cannot be saved.</returns>
+    /// <returns>What <see cref="SetAsync(IReadOnlyList{OptionValue})"/> gives.</returns>
     /// <exception cref="ArgumentException">The option cannot have the value.</exception>
     Task<OptionsOutcome> SetAsync<T>(ExtensionOption<T> option, T value);
 
@@ -58,8 +58,11 @@ public interface IExtensionOptions
     /// Sets the values of several options together, so <see cref="Changed"/> comes once. It can be called on any thread.
     /// </summary>
     /// <param name="values">The options with their values.</param>
-    /// <returns><see cref="OutcomeKind.Done"/>, <see cref="OutcomeKind.Unchanged"/> when the options have the values already, or <see cref="OutcomeKind.Refused"/> when the settings cannot be saved. Then none is set.</returns>
+    /// <returns>
+    /// <see cref="OutcomeKind.Done"/> when the new values count, <see cref="OutcomeKind.Unchanged"/> when the options have the values already, or <see cref="OutcomeKind.Refused"/> when the program did not take them. Then none is set.
+    /// </returns>
     /// <remarks>
+    /// A program can write its settings later than this ends. When it cannot write them, its log says so, and the values count only until the program ends, as every other setting that the user changes meanwhile.
     /// The page of the options shows the new values when it is open. A value that the user has changed there and not applied stays, and counts when the user applies it.
     /// </remarks>
     /// <exception cref="ArgumentException">An option cannot have its value. None is set.</exception>
