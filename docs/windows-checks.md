@@ -1922,6 +1922,12 @@ direction turned around, for the light and the bump maps on them.
     - A new OCB, undo, a move and another wad show at once. Without sprites in the wads only the null mesh is there.
     - Off, the Task Manager shows no load of the editor. On and moving, it shows none while the camera looks away from every flame, or while another program is in front.
     - A level with many torches: moving the camera feels as smooth as with the switch off.
+    - TR5 steam: OCB 8 blows without a pause, more than three times as far as in TR4, in thin clouds; 1608 blows for a while, and in the pause the usual smoke rises. OCB 111 of the three smoke emitters: the smoke starts half a
+      sector in front of the emitter and drifts back to it.
+    - These differ from the game on purpose: no lightning (OCB of `FLAME_EMITTER_3`), no bubbles (steam in water, in Tomb Engine every smoke) and no light of the flames, so TR5 shows nothing for OCB 2 of `FLAME_EMITTER_2`.
+      The creeping flame of that OCB stays where it starts. Steam of TR4, TRNG and TR5 with a negative OCB whose bit 3 is set shows nothing: in TR5 it is a jet of its own kind to the side, and in TR4 the usual smoke.
+      In TR4 and TR5, the size of a `FLAME_EMITTER_2` with an OCB of 3 or more (not 123) comes from a number that overflows, mostly too small to be seen, and the view shows the size of OCB 0. A jet keeps the length of its bursts, the wind of outside rooms does not
+      move the smoke, and in TR4 the small fire between two bursts of a jet is there after the first burst too.
 
 ## Slide directions as in the engines
 
