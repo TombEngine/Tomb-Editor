@@ -184,6 +184,27 @@ public sealed class TextureEditsTests
     }
 
     [TestMethod]
+    public async Task ATextureThatIsLoadedAgainWhileTheEditReads_ShowsItsNewPicture()
+    {
+        using LevelEditRig rig = CreateRig(TRVersion.Game.TombEngine);
+        var thread = new WaitingDispatcher();
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
+        Task<LevelEditOutcome> changing = edits.ApplyAsync(new LevelEdit("Change", [new ChangeTexture(PathOf("a.png"), new TextureSettings { IsMagentaTransparent = false })]));
+
+        await thread.RunNextAsync();
+        await thread.WaitForWorkAsync();
+
+        ImageC image = ImageC.FromFile(PathOf("a.png"));
+        image.SetPixel(1, 1, 1, 200, 3, 255);
+        image.SaveToFile(PathOf("a.png"));
+        rig.Level.Settings.Textures[0].Reload(rig.Level.Settings);
+
+        Assert.AreEqual(OutcomeKind.Done, (await thread.RunUntilDoneAsync(changing)).Kind);
+        Assert.AreEqual(new ColorC(1, 200, 3, 255), rig.Level.Settings.Textures[0].Image.GetPixel(1, 1));
+        Assert.IsFalse(rig.Level.Settings.Textures[0].ReplaceMagentaWithTransparency);
+    }
+
+    [TestMethod]
     public async Task AChangeWhileTheEditReads_Stays()
     {
         // The edit, what the user does while a picture is read, and the settings of the texture in the end.

@@ -26,10 +26,16 @@ internal sealed class WaitingDispatcher : IUiDispatcher
     /// <returns>A task that ends then.</returns>
     public async Task RunNextAsync()
     {
+        await WaitForWorkAsync();
+        Run();
+    }
+
+    /// <summary>Waits until something is there to run.</summary>
+    /// <returns>A task that ends then.</returns>
+    public async Task WaitForWorkAsync()
+    {
         while (!HasWork())
             await Task.Delay(5);
-
-        Run();
     }
 
     /// <summary>Runs what comes until a task has ended.</summary>

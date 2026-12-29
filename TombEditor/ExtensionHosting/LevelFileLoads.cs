@@ -29,7 +29,7 @@ internal sealed class LevelFileLoads
     {
         _level = level;
         _settings = level.Settings.Clone();
-        _pages = [.. _settings.Textures.Select(static texture => new Page(texture.Path, texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency))];
+        _pages = [.. _settings.Textures.Select(static texture => new Page(texture.Path, texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency) { Picture = texture.Image })];
     }
 
     /// <summary>
@@ -58,7 +58,7 @@ internal sealed class LevelFileLoads
                     break;
 
                 case ReplaceLevelFile { Kind: LevelFileKind.Texture } replaced when loads.FindPage(replaced.FileName) is int place && loads.GetStoredPath(replaced.Path) is { } stored:
-                    loads._pages[place] = loads._pages[place] with { Path = stored };
+                    loads._pages[place] = loads._pages[place] with { Path = stored, Picture = null };
                     loads.Add(index, LevelFileKind.Texture, loads._pages[place]);
                     break;
 
@@ -174,7 +174,11 @@ internal sealed class LevelFileLoads
     }
 
     // A file as the level has it: the path that is stored, and how a texture shows its picture.
-    private sealed record Page(string? Path, bool SplitsWidePages, bool IsMagentaTransparent);
+    private sealed record Page(string? Path, bool SplitsWidePages, bool IsMagentaTransparent)
+    {
+        // The picture that the level shows, or none for a file that the edit brings along. After the file was loaded again it is another one, and what was read before is old.
+        public ImageC? Picture { get; init; }
+    }
 
     // Without a kind, only the picture with the bumps is read.
     private sealed record Request(int Change, LevelFileKind? Kind, Page Page, string FullPath, string? FullBumpFile);
