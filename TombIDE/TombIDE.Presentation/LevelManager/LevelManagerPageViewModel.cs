@@ -214,7 +214,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 			null => ShellCommandStop.CannotRun,
 			{ IsSuccess: true } => null,
 			{ Outcome: BuildOutcome.Canceled } => new ShellCommandStop(_services.Text["TombIDE.Shell.LevelManager.Build.Canceled"], IsCanceled: true),
-			_ => new ShellCommandStop(_services.Text["TombIDE.Shell.LevelManager.Build.NotBuilt"])
+			{ Outcome: var outcome } => new ShellCommandStop(_services.Text["TombIDE.Shell.LevelManager.Build.NotBuilt"], HasFailed: outcome != BuildOutcome.NothingToBuild)
 		};
 	}
 }
