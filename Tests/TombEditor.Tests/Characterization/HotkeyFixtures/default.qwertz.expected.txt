@@ -36,6 +36,7 @@ BuildAndPlayPreview: -
 BuildLevel: Shift+F5[116]
 CancelAnyAction: Escape[27]
 ChangeTextureSelectionTileSize: -
+CheckLevel: -
 ClearAllTexturesInLevel: -
 ClearAllTexturesInRoom: -
 ConvertCeilingToQuads: -
@@ -177,6 +178,7 @@ NewRoomRight: -
 NewRoomUp: Ctrl+Shift+U[85]
 OpenLevel: Ctrl+O[79]
 Paste: Ctrl+V[86]
+PasteTextures: -
 PopOut2DMap: -
 PopOut3DView: -
 PreviewCamera: F8[119]
@@ -280,10 +282,13 @@ SharpRandomFloorDown: Ctrl+Alt+F[70]
 SharpRandomFloorUp: Ctrl+Alt+E[69]
 ShowCommandPalette: Ctrl+Shift+P[80]
 ShowContentBrowser: -
+ShowDistanceFog: -
 ShowFlybyTimeline: -
+ShowFogBulbs: -
 ShowImportedGeometryBrowser: -
 ShowItemBrowser: -
 ShowItemProperties: -
+ShowLevelProblems: -
 ShowLighting: -
 ShowObjectList: -
 ShowPalette: -

@@ -41,6 +41,7 @@
     <HotkeySet CommandName="BuildLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="CancelAnyAction" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ChangeTextureSelectionTileSize" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="CheckLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ClearAllTexturesInLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ClearAllTexturesInRoom" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ConvertCeilingToQuads" Hotkeys="UseDefault" />
@@ -182,6 +183,7 @@
     <HotkeySet CommandName="NewRoomUp" Hotkeys="UseDefault" />
     <HotkeySet CommandName="OpenLevel" Hotkeys="UseDefault" />
     <HotkeySet CommandName="Paste" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="PasteTextures" Hotkeys="UseDefault" />
     <HotkeySet CommandName="PopOut2DMap" Hotkeys="UseDefault" />
     <HotkeySet CommandName="PopOut3DView" Hotkeys="UseDefault" />
     <HotkeySet CommandName="PreviewCamera" Hotkeys="UseDefault" />
@@ -285,10 +287,13 @@
     <HotkeySet CommandName="SharpRandomFloorUp" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowCommandPalette" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowContentBrowser" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowDistanceFog" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowFlybyTimeline" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowFogBulbs" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowImportedGeometryBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowItemBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowItemProperties" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowLevelProblems" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowLighting" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowObjectList" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowPalette" Hotkeys="UseDefault" />

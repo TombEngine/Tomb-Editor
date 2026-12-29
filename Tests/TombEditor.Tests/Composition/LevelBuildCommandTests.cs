@@ -29,7 +29,7 @@ public class LevelBuildCommandTests
         {
             using var rig = GroupHostRig.Create(null);
 
-            InteractiveClaim.Verify<LevelBuildCommandContributor>(rig, ["BuildLevel", "BuildAndPlay", "BuildAndPlayPreview"]);
+            InteractiveClaim.Verify<LevelBuildCommandContributor>(rig, ["BuildLevel", "BuildAndPlay", "BuildAndPlayPreview", "CheckLevel"]);
         });
     }
 

@@ -90,7 +90,7 @@ public class FileSaveTests
                 Prj2Writer.SaveToPrj2(file, Level.CreateSimpleLevel());
                 break;
             case ".wad2":
-                Wad2Writer.SaveToFile(new Wad2 { GameVersion = TRVersion.Game.TR4 }, file);
+                Wad2Writer.SaveToFile(MakeWad(), file);
                 break;
             default:
                 WadSounds.SaveToXml(file, Sounds());
@@ -108,7 +108,7 @@ public class FileSaveTests
                 Prj2Writer.SaveToPrj2(stream, Level.CreateSimpleLevel());
                 break;
             case ".wad2":
-                Wad2Writer.SaveToStream(new Wad2 { GameVersion = TRVersion.Game.TR4 }, stream);
+                Wad2Writer.SaveToStream(MakeWad(), stream);
                 break;
             default:
                 TombLib.Utils.XmlUtils.WriteXmlFile(stream, Sounds());
@@ -117,6 +117,10 @@ public class FileSaveTests
 
         return stream.ToArray();
     }
+
+    // A wad holds the time at which it was made.
+    private static Wad2 MakeWad()
+        => new() { GameVersion = TRVersion.Game.TR4, Timestamp = new DateTime(2026, 12, 29, 10, 20, 30) };
 
     private static WadSounds Sounds()
         => new([new WadSoundInfo(3) { Name = "ONE" }, new WadSoundInfo(5) { Name = "TWO" }]);

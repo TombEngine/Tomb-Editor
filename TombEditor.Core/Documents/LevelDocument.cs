@@ -96,7 +96,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
     public void AnnounceFileName()
     {
         if (!_isDisposed)
-            _dispatcher.RunOnUiThread(() => _messenger.Send(new LevelFileNameChangedMessage()));
+            _dispatcher.RunOnUiThread(() => _messenger.SendThroughSession(new LevelFileNameChangedMessage(), _session));
     }
 
     /// <inheritdoc/>
@@ -177,6 +177,6 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         }
 
         if (value)
-            _messenger.Send(new LevelChangedMessage(change));
+            _messenger.SendThroughSession(new LevelChangedMessage(change), _session);
     }
 }

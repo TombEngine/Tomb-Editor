@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.Analysis;
 
 namespace TombLib.LevelData.Triggers;
 
@@ -15,6 +16,8 @@ namespace TombLib.LevelData.Triggers;
 /// <param name="ReadTimer">The timer that the game reads.</param>
 public sealed record SectorTimer(TriggerInstance Setup, VectorInt2 Sector, int Timer, int ReadTimer)
 {
+    private static readonly FindingFormat s_misread = new("Triggers.TimerMisread", "The timer of the trigger '{0}' is {1}, but {2} reads it as {3}: it has room for a number from {4} to {5}.");
+
     /// <summary>Finds the timers of a room that the game reads as another number and uses, each of them once.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <param name="room">The room.</param>
@@ -61,6 +64,6 @@ public sealed record SectorTimer(TriggerInstance Setup, VectorInt2 Sector, int T
     /// <summary>Says what is wrong with the timer.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <returns>A sentence.</returns>
-    public string Describe(LevelSettings settings)
-        => $"The timer of the trigger '{Setup}' is {Timer}, but {settings.Engine.Name} reads it as {ReadTimer}: it has room for a number from {sbyte.MinValue} to {sbyte.MaxValue}.";
+    public FindingText Describe(LevelSettings settings)
+        => s_misread.With(Setup, Timer, settings.Engine.Name, ReadTimer, sbyte.MinValue, sbyte.MaxValue);
 }

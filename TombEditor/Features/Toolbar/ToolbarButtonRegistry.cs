@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using TombEditor.Commands;
@@ -13,7 +12,7 @@ using TombLib.Workbench.Settings;
 
 namespace TombEditor.Features.Toolbar;
 
-internal enum ToolbarButtonKind { Button, Toggle, DrawObjectsMenu }
+internal enum ToolbarButtonKind { Button, Toggle, Menu }
 
 /// <summary>
 /// One configurable toolbar entry. <see cref="Token"/> is the short identifier persisted in
@@ -27,13 +26,11 @@ internal sealed record ToolbarButtonSpec(
     EditorMode? ActiveMode = null,
     SettingDescriptor<bool>? Flag = null,
     PortalOpacity? PortalOpacity = null,
-    PortalEffectType? PortalEffect = null)
+    PortalEffectType? PortalEffect = null,
+    ToolbarMenuSpec? Menu = null)
 {
-    // The dropdown runs no command, so it has an icon of its own.
-    private const string DrawObjectsIcon = "Actions/DrawObjects";
-
-    /// <summary>Gets the path of the icon in <c>TombLib.Icons</c>: the one of the command (<see cref="CommandIcons"/>).</summary>
-    public string Icon => Kind == ToolbarButtonKind.DrawObjectsMenu ? DrawObjectsIcon : CommandIcons.All[Command];
+    /// <summary>Gets the path of the icon in <c>TombLib.Icons</c>: the one of the menu or of the command (<see cref="CommandIcons"/>).</summary>
+    public string Icon => Menu?.Icon ?? CommandIcons.All[Command];
 }
 
 /// <summary>
@@ -44,6 +41,39 @@ internal static class ToolbarButtonRegistry
 {
     public const string SeparatorToken = "|";
     public const string DrawObjectsToken = "DrawObjects";
+    public const string DrawEffectsToken = "DrawEffects";
+
+    private static readonly ToolbarMenuSpec _drawEffectsMenu = new("Draw effects", "Actions/DrawEffects",
+    [
+        [
+            ("AnimateTextures", ViewportSettings.AnimateTextures),
+            ("DrawExtraBlendingModes", ViewportSettings.ShowExtraBlendingModes),
+            ("HideTransparentFaces", ViewportSettings.HideTransparentFaces),
+            ("BilinearFilter", ViewportSettings.BilinearFilter),
+        ],
+        [
+            ("ShowRealTintForObjects", ViewportSettings.ShowRealTintForObjects),
+            ("ShowRoomLightsOnObjects", ViewportSettings.ShowRoomLightsOnObjects),
+        ],
+        [
+            ("ShowFogBulbs", ViewportSettings.ShowFogBulbs),
+            ("ShowDistanceFog", ViewportSettings.ShowDistanceFog),
+        ],
+    ]);
+
+    private static readonly ToolbarMenuSpec _drawObjectsMenu = new("Draw objects", "Actions/DrawObjects",
+    [
+        [
+            ("DrawMoveables", ViewportSettings.ShowMoveables),
+            ("DrawStatics", ViewportSettings.ShowStatics),
+            ("DrawImportedGeometry", ViewportSettings.ShowImportedGeometry),
+            ("DrawGhostBlocks", ViewportSettings.ShowGhostBlocks),
+            ("DrawVolumes", ViewportSettings.ShowVolumes),
+            ("DrawBoundingBoxes", ViewportSettings.ShowBoundingBoxes),
+            ("DrawOtherObjects", ViewportSettings.ShowOtherObjects),
+            ("DrawLightRadius", ViewportSettings.ShowLightRadius),
+        ],
+    ]);
 
     private static readonly ToolbarButtonSpec[] _specs =
     {
@@ -75,6 +105,8 @@ internal static class ToolbarButtonRegistry
         new("DrawWhiteLighting", "DrawWhiteTextureLightingOnly", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowLightingWhiteTextureOnly),
         new("DrawStaticTint", "ShowRealTintForObjects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowRealTintForObjects),
         new("DrawRoomLightsOnObjects", "ShowRoomLightsOnObjects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowRoomLightsOnObjects),
+        new("DrawFogBulbs", "ShowFogBulbs", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowFogBulbs),
+        new("DrawDistanceFog", "ShowDistanceFog", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowDistanceFog),
         new("DrawIllegalSlopes", "DrawIllegalSlopes", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowIllegalSlopes),
         new("DrawSeamCracks", "DrawSeamCracks", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSeamCracks),
         new("DrawSlideDirections", "DrawSlideDirections", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSlideDirections),
@@ -82,7 +114,8 @@ internal static class ToolbarButtonRegistry
         new("DrawFlyModeCrosshair", "DrawFlyModeCrosshair", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowFlyModeCrosshair),
         new("DisableGeometryPicking", "DisableGeometryPicking", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForImportedGeometry),
         new("DisableHiddenRoomPicking", "DisableHiddenRoomPicking", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForHiddenRooms),
-        new(DrawObjectsToken, "", ToolbarButtonKind.DrawObjectsMenu),
+        new(DrawEffectsToken, "", ToolbarButtonKind.Menu, Menu: _drawEffectsMenu),
+        new(DrawObjectsToken, "", ToolbarButtonKind.Menu, Menu: _drawObjectsMenu),
 
         // Flipmap + clipboard
         new("FlipMap", "ToggleFlipMap", ToolbarButtonKind.Toggle),
@@ -124,19 +157,6 @@ internal static class ToolbarButtonRegistry
         new("SearchAndReplaceObjects", "SearchAndReplaceObjects"),
     };
 
-    // "Draw objects" dropdown sub-items: (command, the switch of the view that it flips).
-    internal static IReadOnlyList<(string Command, SettingDescriptor<bool> Flag)> DrawObjectsItems { get; } =
-    [
-        ("DrawMoveables", ViewportSettings.ShowMoveables),
-        ("DrawStatics", ViewportSettings.ShowStatics),
-        ("DrawImportedGeometry", ViewportSettings.ShowImportedGeometry),
-        ("DrawGhostBlocks", ViewportSettings.ShowGhostBlocks),
-        ("DrawVolumes", ViewportSettings.ShowVolumes),
-        ("DrawBoundingBoxes", ViewportSettings.ShowBoundingBoxes),
-        ("DrawOtherObjects", ViewportSettings.ShowOtherObjects),
-        ("DrawLightRadius", ViewportSettings.ShowLightRadius),
-    ];
-
     private static readonly Dictionary<string, ToolbarButtonSpec> _byToken =
         _specs.ToDictionary(s => s.Token);
 
@@ -148,12 +168,9 @@ internal static class ToolbarButtonRegistry
 
     public static bool TryGet(string token, out ToolbarButtonSpec spec) => _byToken.TryGetValue(token, out spec!);
 
-    /// <summary>Builds the simple Button / ToggleButton for a token (the DrawObjects dropdown is built by the view).</summary>
-    public static FrameworkElement? CreateButton(ToolbarButtonSpec spec)
+    /// <summary>Builds the simple Button / ToggleButton for a token (<see cref="ToolbarDropDown"/> builds the ones with a menu).</summary>
+    public static ButtonBase CreateButton(ToolbarButtonSpec spec)
     {
-        if (spec.Kind == ToolbarButtonKind.DrawObjectsMenu)
-            return null;
-
         ButtonBase button = spec.Kind == ToolbarButtonKind.Toggle ? new ToggleButton() : new Button();
         button.Content = new Image { Source = IconSources.LoadLive(spec.Icon) };
 

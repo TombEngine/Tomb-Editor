@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using System.Linq;
 using TombEditor.Documents;
+using TombEditor.LevelProblems;
 using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Navigation;
@@ -17,6 +19,7 @@ using TombEditor.Shell;
 using TombEditor.Statistics;
 using TombEditor.Undo;
 using TombEditor.Viewport;
+using TombLib.LevelData.Analysis.Checks;
 using TombLib.Workbench.DependencyInjection;
 
 namespace TombEditor.Composition;
@@ -187,6 +190,29 @@ public static class TombEditorCoreServiceCollectionExtensions
     }
 
     /// <summary>
+    /// Registers the list of the problems of a level (<see cref="ILevelProblemList"/>) and the way to their places (<see cref="LevelProblemNavigation"/>), one of each per level session, so a new level starts
+    /// unchecked. The list runs every registered <see cref="ILevelCheck"/>; this registers the ones of the editor.
+    /// </summary>
+    /// <remarks>
+    /// The check of the way through the level (<see cref="PlayabilityCheck"/>) is not among them: it does not know every way in which Lara can move, so it can call a level that can be finished impossible.
+    /// </remarks>
+    /// <param name="services">
+    /// The service collection, with the messenger, the level session services and the documents of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/> and
+    /// <see cref="AddTombEditorDocuments"/>, and the way to the rooms (<see cref="AddTombEditorRoomNavigation"/>).
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorLevelProblems(this IServiceCollection services)
+    {
+        foreach (ILevelCheck check in LevelChecks.All.Where(static check => check is not PlayabilityCheck))
+            services.TryAddEnumerable(ServiceDescriptor.Singleton(typeof(ILevelCheck), check));
+
+        services.TryAddScoped<ILevelProblemList, LevelProblemList>();
+        services.TryAddScoped<LevelProblemNavigation>();
+
+        return services;
+    }
+
+    /// <summary>
     /// Registers the lighting of the rooms of a level (<see cref="ILevelLighting"/>, one per level session): it lights the rooms of the level of its session, and the quality of
     /// the light preview that they were last lit at belongs to that level.
     /// </summary>
@@ -200,6 +226,20 @@ public static class TombEditorCoreServiceCollectionExtensions
         services.TryAddScoped<ILevelLighting, LevelLightingService>();
 
         return services.AddStartedWithLevelSession<ILevelLighting>();
+    }
+
+    /// <summary>
+    /// Registers the reading of the fog of a level (<see cref="ILevelFogReading"/>, one per level session), which the 3D view shows.
+    /// </summary>
+    /// <param name="services">
+    /// The service collection, with the messenger and the level session services of <see cref="AddTombEditorMessenger"/> and <see cref="AddLevelSessionServices"/>, and the settings.
+    /// </param>
+    /// <returns>The service collection.</returns>
+    public static IServiceCollection AddTombEditorLevelFog(this IServiceCollection services)
+    {
+        services.TryAddScoped<ILevelFogReading, LevelFogReading>();
+
+        return services.AddStartedWithLevelSession<ILevelFogReading>();
     }
 
     /// <summary>

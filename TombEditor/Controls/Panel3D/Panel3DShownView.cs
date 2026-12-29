@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
@@ -64,7 +65,15 @@ internal partial class Panel3D : IShownView
         else
             visibility.Collect(_document.Value.Level, selected, ShowAllRooms, ShowPortals, View.DrawRoomsMaxDepth, position - camera.Target);
 
-        var frame = new SceneFrame(camera, order.Size, viewProjection, order.Mode ?? _modes.Mode) { IsPicture = true, HasHelpers = order.WithHelpers, ShownRooms = visibility.ShownRooms };
+        var frame = new SceneFrame(camera, order.Size, viewProjection, order.Mode ?? _modes.Mode)
+        {
+            IsPicture = true,
+            HasHelpers = order.WithHelpers,
+            ShownRooms = visibility.ShownRooms,
+            IsFlipped = order.Rooms?.Any(static room => room.IsAlternate) ?? selected.IsAlternate,
+            IsGameView = order.Camera is null && IsGameView
+        };
+
         RenderScene scene = BuildScene(frame, labels: null, heightLine: null, animationTime: null);
 
         return LevelPictureRenderer.Draw(SharedGraphicsDevice, scene, [.. visibility.CullAndSort(viewProjection, position)], ClearColor, _settings.Get(ViewportSettings.SafeMode), Antialias);

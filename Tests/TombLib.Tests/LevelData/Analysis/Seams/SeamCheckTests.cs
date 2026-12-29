@@ -3,6 +3,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Seams;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombLib.Tests.LevelData.Analysis.Seams;
@@ -45,10 +46,10 @@ public class SeamCheckTests
         CollectionAssert.Contains(south.Meeting.ToArray(), new SeamFace(corridor, new VectorInt2(3, Row), SectorFace.Wall_NegativeX_QA), "The step of the raised sector meets the edge.");
         Assert.IsTrue(south.Meeting.All(face => face.Face.IsWall()), "Only the walls that end at the junction are listed, not the floor that touches it at a point.");
         Assert.IsFalse(south.IsAcrossPortal);
-        StringAssert.Contains(south.Message, "sector (2, 0) in room Corridor");
-        StringAssert.Contains(south.Message, "2 clicks");
-        StringAssert.Contains(south.Message, "xpZp corner", "The message names the corner as the answer does.");
-        StringAssert.Contains(south.SuggestedFix, "sector (3, 1)");
+        StringAssert.Contains(south.Message.ToString(), "north wall of sector (2, 0)");
+        StringAssert.Contains(south.Message.ToString(), "2 clicks");
+        StringAssert.Contains(south.Message.ToString(), "north-east corner");
+        StringAssert.Contains(south.SuggestedFix.ToString(), "sector (3, 1)");
     }
 
     [TestMethod]
@@ -78,8 +79,8 @@ public class SeamCheckTests
 
         Assert.AreEqual(SectorEdge.XnZp, step.Corner);
         CollectionAssert.AreEqual(new[] { 256 }, step.Heights.ToArray());
-        StringAssert.Contains(step.SuggestedFix, "floor subdivision");
-        StringAssert.Contains(step.SuggestedFix, "xnZp corner at 1 click,", "The fix names the corner.");
+        StringAssert.Contains(step.SuggestedFix.ToString(), "floor subdivision");
+        StringAssert.Contains(step.SuggestedFix.ToString(), "north-west corner at 1 click,", "The fix names the corner.");
     }
 
     [TestMethod]
@@ -117,7 +118,7 @@ public class SeamCheckTests
         IReadOnlyList<SeamFinding> first = cache.Get(west);
 
         Assert.AreSame(first, cache.Get(west), "Unchanged geometry is not checked again.");
-        Assert.IsTrue(cache.FacesOf(east).Contains(new(1, 0, SectorFace.Wall_PositiveZ_Middle)), "A face of the east room that meets a junction of the west room is tinted.");
+        Assert.IsTrue(cache.FacesOf(west).SetEquals(first.Select(static finding => new SectorFaceIdentity(finding.Sector.X, finding.Sector.Y, finding.Face))), "Only the faces whose edge is split are marked, not those that meet it.");
 
         // Flatten the raised column of the east room: the junctions on the plane of the portal go away.
         foreach (Sector sector in Enumerable.Range(1, 3).Select(z => east.Sectors[1, z]))

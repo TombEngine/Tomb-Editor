@@ -85,8 +85,9 @@ public static class TombEditorServiceCollectionExtensions
     /// the 3D view and the requests to the views of the program; the repair of the selection (<c>AddTombEditorSelectionRepair</c>), the way to rooms and objects
     /// (<c>AddTombEditorRoomNavigation</c>), the level document, the watcher of the level files
     /// (<see cref="AddTombEditorLevelFileWatcher"/>), the undo history
-    /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>) and the lighting of the rooms
-    /// (<c>AddTombEditorLighting</c>) of each level session, the announcer of applied settings (<c>AddTombEditorSettingsAnnouncer</c>) and the host of the extensions
+    /// (<see cref="TombEditorUndoServiceCollectionExtensions.AddTombEditorUndo"/>), the statistics (<c>AddTombEditorStatistics</c>), the list of the problems
+    /// (<c>AddTombEditorLevelProblems</c>), the lighting of the rooms
+    /// (<c>AddTombEditorLighting</c>) and the fog of its script (<c>AddTombEditorLevelFog</c>) of each level session, the announcer of applied settings (<c>AddTombEditorSettingsAnnouncer</c>) and the host of the extensions
     /// (<see cref="TombEditorExtensionsServiceCollectionExtensions.AddTombEditorExtensions"/>). <see cref="AddTombEditor"/> registers them
     /// for the program; a test that needs no command host is content with them.
     /// </summary>
@@ -107,7 +108,9 @@ public static class TombEditorServiceCollectionExtensions
             .AddTombEditorLevelFileWatcher()
             .AddTombEditorUndo()
             .AddTombEditorStatistics()
+            .AddTombEditorLevelProblems()
             .AddTombEditorLighting()
+            .AddTombEditorLevelFog()
             .AddTombEditorSettingsAnnouncer()
             .AddTombEditorExtensions()
             .AddTombEditorRooms()
@@ -184,7 +187,7 @@ public static class TombEditorServiceCollectionExtensions
         // Objects.
         services.AddCommandGroup<ObjectsCommandContributor>();
 
-        // Clipboard: Cut, Copy and Paste of the Edit menu, over the clipboard of the system.
+        // Clipboard: Cut, Copy and the pastes of the Edit menu, over the clipboard of the system.
         services.AddCommandGroup<ClipboardCommandContributor>();
 
         // Navigation: the search and the widening of a half selection.

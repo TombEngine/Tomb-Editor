@@ -744,6 +744,25 @@ public class StudioScriptEditTests
 		Assert.IsFalse(source.HasUnsavedWork);
 	});
 
+	// Between two of its files no document is unsaved, but only a part of the edit is on the disk.
+	[TestMethod]
+	public void AnEditIsUnsavedWorkUntilItsEnd() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartWithAsync(new WatchedFiles());
+		var source = studio.Services.GetRequiredService<IStudioUnsavedWorkSource>();
+
+		await CloseAllAsync(studio);
+		Assert.IsFalse(source.HasUnsavedWork);
+
+		Task<StudioScriptEditReport> edit = EditAsync(studio, new StudioReplaceText("Script.txt", At(1, 6, 11), "Temple"), new StudioReplaceText("English.txt", At(1, 0, 5), "Temple"));
+
+		Assert.AreEqual(0, Documents(studio).GetModifiedDocuments().Count);
+		Assert.IsTrue(source.HasUnsavedWork);
+
+		Assert.IsTrue((await edit).IsChanged);
+		Assert.IsFalse(source.HasUnsavedWork);
+	});
+
 	[TestMethod]
 	public void AStudioThatStopsWhileAnEditIsTakenBack_LeavesTheFormerTexts() => WpfTestHost.RunAsync(async () =>
 	{

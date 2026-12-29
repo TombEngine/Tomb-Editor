@@ -49,6 +49,12 @@ cbuffer ViewParams : register(b0)
     // holds halves: SelectionMask then says which parts of which sectors of that
     // rectangle are selected.
     uint SelectionMasked;
+    // Three numbers, because a vector would not keep its place in OpenGL.
+    uint RoomPadding0;
+    uint RoomPadding1;
+    uint RoomPadding2;
+#define FOG_CONSTANTS
+    #include "Fog.hlsli"
 };
 
 VK_BINDING(1, 0) Texture2DArray Atlas     : register(t0);
@@ -71,13 +77,18 @@ static const uint AddedLightBits = TextureFaceBit | InvisibleFaceBit;
 // The blend mode of an added light without the texture of its face.
 static const uint PlainLight = 15u;
 
+// The sector of an added light that shows no selection (LevelRenderer.NoSector).
+static const uint NoSector = 0xffffff00u;
+
 // Layer bits that the vertex shader passes on: the sector is highlighted, the face shows the
-// selection outline, it draws its sector color, it is invisible, it only adds light.
+// selection outline, it draws its sector color, it is invisible, it only adds light,
+// and the face below it adds its texture.
 static const uint HighlightedOut = 64u;
 static const uint SelectedOut = 128u;
 static const uint SectorFaceOut = 256u;
 static const uint InvisibleOut = 512u;
 static const uint AddedLightOut = 1024u;
+static const uint TextureIsAddedOut = 2048u;
 
 struct VsIn
 {
@@ -110,6 +121,7 @@ float ddAny(float value)
 }
 
 #include "LevelOverlay.hlsli"
+#include "Fog.hlsli"
 
 // The selected part of a sector as a byte of SelectionMask; 0 when the sector
 // is not selected.
@@ -197,6 +209,11 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     o.GridUv        = input.GridUv;
     o.WorldPosition = input.PositionWS;
     o.Layer = (input.Layer & 63u) | (sectorFace ? SectorFaceOut : 0u) | (invisible ? InvisibleOut : 0u) | (addsLight ? AddedLightOut : 0u);
+
+    // Without a sector, the high bits of the blend mode name no half.
+    if (addsLight && (input.Layer & NoSector) == NoSector && flags > 15u)
+        o.Layer |= TextureIsAddedOut;
+
     o.Arrow = 0u;
 
     if (sectorFace)
@@ -331,6 +348,18 @@ float4 ps_main(VsOut input) : SV_Target
         float3 rgb       = texel * min(input.Color.rgb, 1.0) + max(input.Color.rgb - 1.0, 0.0) * 0.37;
         float  texA      = sampled.a;
 
+        [branch]
+        if (HasFog())
+        {
+            // Below 2 are the opaque and the see-through faces, and 11 is the alpha blending.
+            int faceKind = blendMode < 2u || blendMode == 11u ? NormalFace : AdditiveFace;
+
+            if ((input.Layer & AddedLightOut) != 0u)
+                faceKind = (input.Layer & TextureIsAddedOut) != 0u ? AdditiveLightFace : LightFace;
+
+            rgb = ShadeInFog(texel, input.Color.rgb, input.WorldPosition, faceKind);
+        }
+
         outColor = float4(rgb * texA, texA);
 
         if (blendMode >= 2u)
@@ -383,7 +412,13 @@ float4 ps_main(VsOut input) : SV_Target
         if (addsLight)
         {
             // Only what is missing from the selected face below up to the selected face with all its light.
-            float3 below = sampled.rgb * sampled.a;
+            float3 below = sampled.rgb;
+
+            [branch]
+            if (HasFog())
+                below = ShadeInFog(sampled.rgb, 1.0, input.WorldPosition, NormalFace);
+
+            below *= sampled.a;
             float3 selection = outline * 0.1 * sampled.a;
             outColor.rgb = max(AddSelection(below + outColor.rgb, selection) - AddSelection(below, selection), 0.0);
         }

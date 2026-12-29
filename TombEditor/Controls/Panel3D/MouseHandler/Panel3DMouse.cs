@@ -72,6 +72,7 @@ namespace TombEditor.Controls.Panel3D
             _rightClickPending = false;
             _noSelectionConfirm = false;
             _objectPlaced = false;
+            _pressedVolume = null;
             CancelGesture();
             AnnounceDraggedGhostBlock(); // The ghost block stays where the drag left it.
             EndTools();
@@ -84,8 +85,11 @@ namespace TombEditor.Controls.Panel3D
             _gizmo?.MouseUp();
             Invalidate();
         }
-        private void OnMouseButtonDown(MouseButtons button, Point location)
+        private void OnMouseButtonDown(MouseButtons button, Point location, int clicks)
         {
+            if (MovePointer(null))
+                Invalidate();
+
             if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
             {
                 CancelPointer();
@@ -109,7 +113,7 @@ namespace TombEditor.Controls.Panel3D
             switch (button)
             {
                 case MouseButtons.Left:
-                    OnMouseButtonDownLeft(location);
+                    OnMouseButtonDownLeft(location, clicks);
                     break;
 
                 case MouseButtons.Right:
@@ -161,9 +165,16 @@ namespace TombEditor.Controls.Panel3D
                     : _gizmo.GizmoUpdateHoverEffect(null);
             }
 
+            // While a frame with another camera is still to come, the search below sees the old one, and that frame has to search again.
+            bool isPointedVolumeOld = _isPointedVolumeOld;
+
+            if (MovePointer(button == MouseButtons.None ? location : null))
+                redrawWindow = true;
+
             if (redrawWindow)
             {
                 Invalidate();
+                _isPointedVolumeOld = isPointedVolumeOld; // The redraw for the move itself needs no other search.
                 Update(); // Magic fix for gizmo stiffness!
             }
 

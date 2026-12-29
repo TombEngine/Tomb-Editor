@@ -107,8 +107,19 @@ public readonly struct RenderScene
     public readonly (WadMoveable Moveable, Matrix4x4 Transform)? ScaleFigure;
     // The scale of the cross over the middle of the view; 0 draws none.
     public readonly float CrosshairScale;
+    // The size in pixels of the icon of a selected volume, which is drawn below the gizmo; 0 leaves it as large as the others and above the gizmo.
+    public readonly float SelectedVolumeIconSize;
+    // The volume under the pointer, whose outline lights up.
+    public readonly VolumeInstance? PointedVolume;
+    // How many pixels the lines of that outline are thick.
+    public readonly float PointedVolumeLineWidth;
+
+    /// <summary>The number of pixels of the screen for one pixel at 100% scaling.</summary>
+    public readonly float DisplayScale;
     // The time that the animated textures have been running; null shows every face as it is painted.
     public readonly TimeSpan? AnimationTime;
+    // The fog of the game over the textures; null shows none.
+    public readonly SceneFog? Fog;
     // The lines of extensions by their room; null while there are none.
     public readonly IReadOnlyDictionary<Room, MarkLine[]>? MarkLines;
     // The rooms whose lines are drawn: all that the view shows, because a line can reach out of a room that the camera does not see.
@@ -170,6 +181,11 @@ public readonly struct RenderScene
         float crosshairScale = 0.0f,
         TimeSpan? animationTime = null,
         bool showRoomLightsOnObjects = false,
+        SceneFog? fog = null,
+        float selectedVolumeIconSize = 0.0f,
+        VolumeInstance? pointedVolume = null,
+        float pointedVolumeLineWidth = 2.0f,
+        float displayScale = 1.0f,
         IReadOnlyDictionary<Room, MarkLine[]>? markLines = null,
         IReadOnlyList<Room>? markRooms = null)
     {
@@ -224,6 +240,11 @@ public readonly struct RenderScene
         ScaleFigure                   = scaleFigure;
         CrosshairScale                = crosshairScale;
         AnimationTime                 = animationTime;
+        Fog                           = fog;
+        SelectedVolumeIconSize        = selectedVolumeIconSize;
+        PointedVolume                 = pointedVolume;
+        PointedVolumeLineWidth        = pointedVolumeLineWidth;
+        DisplayScale                  = displayScale;
         ShowRealTintForObjects = showRealTintForObjects;
         ShowRoomLightsOnObjects = showRoomLightsOnObjects;
         DisablePickingForImportedGeometry = disablePickingForImportedGeometry;

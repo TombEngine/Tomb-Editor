@@ -169,7 +169,7 @@ public class PlayabilityAnalysisTests
             Assert.AreEqual(opens ? PlayProblem.None : PlayProblem.NoTrigger, report.Doors.Single().Problem);
             Assert.AreEqual(opens, RoomOf(report, level.East).Reached > 0, "The room behind the door is judged as if the door were open.");
             Assert.AreEqual(opens ? 1 : 2, findings.Length, "Shut, the door and the room behind it are findings.");
-            Assert.AreEqual(opens, findings[0].Message.Contains("may be opened by a script (named in the level script " + Path.GetFileName(path), StringComparison.Ordinal), findings[0].Message);
+            Assert.AreEqual(opens, findings[0].Message.ToString().Contains("may be opened by a script (named in the level script " + Path.GetFileName(path), StringComparison.Ordinal), findings[0].Message.ToString());
         }
         finally
         {
@@ -292,7 +292,7 @@ public class PlayabilityAnalysisTests
 
         ItemShortage shortage = report.Shortages.Single();
         Assert.AreEqual((2, 1), (shortage.Holes, shortage.Count));
-        Assert.IsTrue(new PlayabilityCheck().Run(level.Level).Any(static finding => finding.Severity == LevelFindingSeverity.Error && finding.Message.Contains("KEY_ITEM1")));
+        Assert.IsTrue(new PlayabilityCheck().Run(level.Level).Any(static finding => finding.Severity == LevelFindingSeverity.Error && finding.Message.ToString().Contains("KEY_ITEM1")));
     }
 
     [TestMethod]
@@ -345,7 +345,7 @@ public class PlayabilityAnalysisTests
 
         LevelFinding finish = new PlayabilityCheck().Run(level.Level).Single(static finding => finding.Severity == LevelFindingSeverity.Error);
         Assert.AreSame(level.East.Room, finish.Room);
-        StringAssert.Contains(finish.Message, "cannot be finished");
+        StringAssert.Contains(finish.Message.ToString(), "cannot be finished");
     }
 
     [TestMethod]
@@ -539,7 +539,7 @@ public class PlayabilityAnalysisTests
         LevelFinding finding = new PlayabilityCheck().Run(level.Level).Single();
 
         Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
-        StringAssert.Contains(finding.Message, "may be opened by a TRNG trigger, a plain trigger with the target type ActionNg in the room 'West' at sector (3, 3)");
+        StringAssert.Contains(finding.Message.ToString(), "may be opened by a TRNG trigger, a plain trigger with the target type ActionNg in the room 'West' at sector (3, 3)");
     }
 
     [TestMethod]
@@ -604,7 +604,7 @@ public class PlayabilityAnalysisTests
         NgAction(level.West, 3, 3, door);
         NgAction(level.West, 4, 3, second);
 
-        StringAssert.Contains(new PlayabilityCheck().Run(level.Level).Single().Message, "2 doors may be opened by TRNG triggers that name them: ");
+        StringAssert.Contains(new PlayabilityCheck().Run(level.Level).Single().Message.ToString(), "2 doors may be opened by TRNG triggers that name them: ");
     }
 
     [TestMethod]

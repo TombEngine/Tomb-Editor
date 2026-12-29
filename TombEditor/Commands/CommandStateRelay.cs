@@ -122,7 +122,7 @@ internal sealed class CommandStateRelay : IDisposable
 
     /// <summary>Tells the surfaces that the clipboard changed, which concerns the paste items.</summary>
     public void NotifyClipboardChanged()
-        => Notify(["Paste"]);
+        => Notify(["Paste", "PasteTextures"]);
 
     /// <summary>Tells the surfaces to read the panels of the Window menu again; the main window calls it when the menu opens, because a panel can be closed with its own button.</summary>
     public void NotifyPanelsChanged()

@@ -44,7 +44,7 @@ public static class SlideDirections
             return [Direction.None, Direction.None]; // A full wall
 
         bool isTombEngine = rules.SlideRule == Sector.SlopeCalculationMode.TombEngine;
-        RoomSectorShape shape = RoomSectorShape.ReadFloor(room, position, isTombEngine ? SectorShapeRules.TombEngine : SectorShapeRules.Classic);
+        RoomSectorShape shape = RoomSectorShape.ReadFloor(room, position, isTombEngine ? SectorShapeRules.TombEngine : SectorShapeRules.OfClassic(rules));
 
         (Direction first, Direction second) = isTombEngine ? OfPlanes(shape) : rules.HasTriangles ? OfCorners(shape) : OfOneSlope(shape);
 

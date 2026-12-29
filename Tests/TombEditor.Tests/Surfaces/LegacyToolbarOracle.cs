@@ -30,7 +30,7 @@ internal sealed class LegacyToolbarOracle : IDisposable
     private readonly Workspace _workspace;
     private readonly IClipboardQuery _clipboard;
     private readonly List<Action> _clipboardListeners = [];
-    private readonly Dictionary<string, MenuItem> _drawObjectItems = [];
+    private readonly Dictionary<string, MenuItem> _menuItems = [];
 
     public LegacyToolbarOracle(Workspace workspace, IClipboardQuery clipboard)
     {
@@ -39,8 +39,13 @@ internal sealed class LegacyToolbarOracle : IDisposable
 
         foreach (ToolbarButtonSpec spec in ToolbarButtonRegistry.Specs)
         {
-            if (spec.Kind == ToolbarButtonKind.DrawObjectsMenu)
+            if (spec.Menu is { } menu)
+            {
+                foreach ((string command, _) in menu.Items)
+                    _menuItems[command] = new MenuItem();
+
                 continue;
+            }
 
             ButtonBase button = spec.Kind == ToolbarButtonKind.Toggle ? new ToggleButton() : new Button();
 
@@ -59,9 +64,6 @@ internal sealed class LegacyToolbarOracle : IDisposable
             if (spec.PortalEffect is { } effect)
                 AttachPortalEffect(button, effect);
         }
-
-        foreach (var (command, _) in ToolbarButtonRegistry.DrawObjectsItems)
-            _drawObjectItems[command] = new MenuItem();
     }
 
     /// <summary>Gets the buttons by the token of their spec.</summary>
@@ -70,9 +72,9 @@ internal sealed class LegacyToolbarOracle : IDisposable
     /// <summary>Gets the key of the icon that the undo button shows.</summary>
     public string UndoIconKey { get; private set; } = "General/undo";
 
-    /// <summary>Gets the item that the dropdown that draws objects holds for a command.</summary>
-    public MenuItem DrawObjectsItem(string command)
-        => _drawObjectItems[command];
+    /// <summary>Gets the item that a dropdown holds for a command. The one that draws objects came with the old program, the others follow its rules.</summary>
+    public MenuItem MenuItem(string command)
+        => _menuItems[command];
 
     public void Dispose()
     {
@@ -89,12 +91,12 @@ internal sealed class LegacyToolbarOracle : IDisposable
             listener();
     }
 
-    /// <summary>The dropdown that draws objects opened (DrawObjectsMenu_Opened).</summary>
-    public void OpenDrawObjectsMenu()
+    /// <summary>A dropdown opened (DrawObjectsMenu_Opened).</summary>
+    public void OpenMenu(ToolbarMenuSpec menu)
     {
-        foreach (var (command, flag) in ToolbarButtonRegistry.DrawObjectsItems)
+        foreach ((string command, SettingDescriptor<bool> flag) in menu.Items)
         {
-            MenuItem item = _drawObjectItems[command];
+            MenuItem item = _menuItems[command];
 
             item.IsCheckable = true;
             item.IsChecked = _workspace.Settings.Get(flag);
@@ -102,6 +104,12 @@ internal sealed class LegacyToolbarOracle : IDisposable
             // Volumes only exist in TombEngine levels.
             if (flag == ViewportSettings.ShowVolumes)
                 item.IsEnabled = _workspace.Level?.IsTombEngine ?? false;
+
+            if (flag == ViewportSettings.ShowFogBulbs)
+                item.IsEnabled = _workspace.Level is { } fogLevel && fogLevel.Settings.GameVersion.Native() >= Game.TR4;
+
+            if (flag == ViewportSettings.ShowDistanceFog)
+                item.IsEnabled = _workspace.Level is { } farLevel && farLevel.Settings.GameVersion != Game.TR5;
         }
     }
 
@@ -113,7 +121,7 @@ internal sealed class LegacyToolbarOracle : IDisposable
     // ----- ToolbarEnableRules -----
 
     private static bool HasRule(string command) => command is "Undo" or "Redo" or "Copy" or "StampObject" or "Paste"
-        or "ResetCamera" or "ToggleFlipMap" or "AddBoxVolume" or "AddSphereVolume" or "AddSprite";
+        or "ResetCamera" or "ToggleFlipMap" or "AddBoxVolume" or "AddSphereVolume" or "AddSprite" or "ShowFogBulbs" or "ShowDistanceFog";
 
     private void AttachRule(ButtonBase button, string command)
     {
@@ -172,6 +180,15 @@ internal sealed class LegacyToolbarOracle : IDisposable
 
             case "AddSprite":
                 button.IsEnabled = workspace.Level is { } level && level.Settings.GameVersion.Native() <= Game.TR2;
+                break;
+
+            // The switches of the fog came after the old program.
+            case "ShowFogBulbs":
+                button.IsEnabled = workspace.Level is { } fogLevel && fogLevel.Settings.GameVersion.Native() >= Game.TR4;
+                break;
+
+            case "ShowDistanceFog":
+                button.IsEnabled = workspace.Level is { } farLevel && farLevel.Settings.GameVersion != Game.TR5;
                 break;
         }
     }
