@@ -117,6 +117,7 @@ public partial class EngineRulesGoldenTests
         });
         table.Ask("does Lara slide in quicksand", static game => EngineSpec.Of(game).Sectors.HasSlidesInQuicksand);
         table.Ask("does the engine let Lara crawl", static game => EngineSpec.Of(game).Lara.CanCrawl);
+        table.Ask("are there ropes and poles to jump off", static game => EngineSpec.Of(game).Lara.HasRopesAndPoles);
         table.Ask("can Lara crawl", static game => MovementProfile.Default.ForGame(game).CanCrawl);
         table.Ask("lowest passage that Lara gets through, in units", static game => MovementProfile.Default.ForGame(game).LeastHeight);
 

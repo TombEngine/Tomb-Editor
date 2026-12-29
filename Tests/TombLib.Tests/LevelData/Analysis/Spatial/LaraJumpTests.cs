@@ -1,4 +1,5 @@
 using TestSupport;
+using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.Wad;
 
@@ -20,6 +21,7 @@ public class LaraJumpTests
     private const int StandToJump = 73;
     private const int JumpUpStart = 91;
     private const int Reach = 95;
+    private const int PoleJumpBack = 327;
     private const uint JumpForwardState = 3;
 
     private static readonly Lazy<WadMoveable> s_lara = new(LoadLara);
@@ -35,6 +37,15 @@ public class LaraJumpTests
 
         AssertStart(LaraJump.Up, s_lara.Value.Animations[StandToJumpUp]);
         AssertStart(LaraJump.Up, s_lara.Value.Animations[JumpUpStart]);
+    }
+
+    [TestMethod]
+    public void TheJumpOffAPoleIsTheOneOfTheAnimationInTheShippedWad()
+    {
+        WadAnimation back = s_lara.Value.Animations[PoleJumpBack];
+        AssertStart(LaraJump.OffPole, back);
+        AssertGap(2.02f, LaraJump.OffPole.LongestGap(0, grab: true));
+        Assert.AreEqual(2.0f, MovementProfile.Default.PoleGap, "The start value of the limits is what she grabs at the height that she jumps from.");
     }
 
     [TestMethod]

@@ -46,7 +46,9 @@ public class Prj2GoldenTests
         LandingGap: 1.75f,
         GrabGap: 3.15f,
         JumpLandingRise: 128,
-        JumpGrabRise: 640);
+        JumpGrabRise: 640,
+        RopeGap: 3.5f,
+        PoleGap: 1.25f);
 
     public static IEnumerable<object[]> Versions
         => Enum.GetValues<TRVersion.Game>().Select(version => new object[] { version });

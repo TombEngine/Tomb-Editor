@@ -63,7 +63,8 @@ internal static class Tr5
         Lara = new()
         {
             CanCrawl = true,
-            StartsWithCrawling = true
+            StartsWithCrawling = true,
+            HasRopesAndPoles = true
         },
 
         Lights = new()

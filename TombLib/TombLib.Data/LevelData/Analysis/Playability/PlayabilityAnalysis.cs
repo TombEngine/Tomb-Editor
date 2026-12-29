@@ -33,7 +33,7 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// The check reads the level with every flip map off, as the spatial queries do, or with those on that the caller names (<see cref="PlayabilityAssumptions"/>): the other version of a
 /// room, and its triggers and objects, are not followed. Bridges, trapdoors, drawbridges and floors that break are floors over their
 /// sectors (<see cref="LevelSpace.Lay"/>): a trapdoor and a drawbridge open as a door does, by their code bits, and what a trigger does with them is not told in the report. Lara fires the triggers of a sector
-/// from a bridge over it too. Monkey swings, ropes, poles (<see cref="PlayabilityReport.Unfollowed"/>), pushable blocks and other moveables that change where Lara can go are not followed, nor are volumes, event sets and scripts that open doors; but a door that no
+/// from a bridge over it too. She swings along monkey swings, jumps to ropes and poles and off them again, and walks over tight ropes (<see cref="PlayPlan"/>). Pushable blocks and other moveables that change where Lara can go are not followed, nor are volumes, event sets and scripts that open doors; but a door that no
 /// trigger opens and a script or an event set does (<see cref="ScriptedNames"/>) is taken as open, so that what lies behind it is still judged. A key is
 /// taken as kept after use; <see cref="PlayabilityReport.Shortages"/> tells where holes take more items than the level has.
 /// </para>
@@ -126,6 +126,8 @@ public sealed class PlayabilityAnalysis
 
         var plan = new PlayPlan(space, _profile, _assumptions.Links, _maxPlaces);
 
+        plan.AddWays([.. moveables.Where(moveable => !IsMissing(moveable)).Select(moveable => (moveable, RoleOf(moveable).SlotName))]);
+
         foreach (MoveableInstance moveable in moveables)
             ReadObject(plan, moveable);
 
@@ -172,7 +174,7 @@ public sealed class PlayabilityAnalysis
 
     private bool CanFire(Spot spot, int step)
     {
-        if (spot.Place is not { } place || !_plan.IsOver(place, step))
+        if (spot.Place is not { } place || !SetsOff(spot, place, step))
             return false;
 
         if (!(OpensThings(spot) || ActsOnThings(spot)) || (spot.Device is { } device && IsMissing(device)))
@@ -183,6 +185,15 @@ public sealed class PlayabilityAnalysis
 
         return true;
     }
+
+    // Whether Lara was where the trigger of a sector needs her. A pad wants her on the floor, and the triggers of a swing and a tight rope want her there (M_TestSectorTrigger of TRX); any other one takes her
+    // hanging over the sector too.
+    private bool SetsOff(Spot spot, RoomCell place, int step = int.MaxValue) => spot.Type switch
+    {
+        TriggerType.Monkey or TriggerType.TightRope => _plan.IsPassed(place, step),
+        TriggerType.Pad or TriggerType.Antipad => _plan.IsOver(place, step),
+        _ => _plan.IsOver(place, step) || _plan.IsPassed(place, step)
+    };
 
     private static bool OpensThings(Spot spot)
         => spot.Type is not (TriggerType.Antipad or TriggerType.Antitrigger or TriggerType.HeavyAntitrigger or TriggerType.Dummy);
@@ -419,8 +430,7 @@ public sealed class PlayabilityAnalysis
             [.. TriggersAiming(TriggerTargetType.FinishLevel)],
             [.. Shortages(locks, items)],
             start is null ? 0 : step,
-            _plan.IsExhausted,
-            [.. UnfollowedWays.Of(_plan.Space, [.. _plan.Reached.Keys], _assumptions.Links)]);
+            _plan.IsExhausted);
     }
 
     private IEnumerable<RoomReach> RoomsOf(RoomCell? start)
@@ -507,7 +517,7 @@ public sealed class PlayabilityAnalysis
             spots[0].Type,
             spots[0].Device,
             spots.Count,
-            spots.Count(spot => spot.Place is { } place && _plan.IsOver(place)),
+            spots.Count(spot => spot.Place is { } place && SetsOff(spot, place)),
             fired.Length > 0 ? fired.Min() : null);
     }
 

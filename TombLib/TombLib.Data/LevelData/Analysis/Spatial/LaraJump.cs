@@ -64,6 +64,9 @@ public sealed record LaraJump(int RiseSpeed, int ForwardSpeed, int StartDistance
     /// <summary>A jump straight up with her arms raised: the animations STAND_TO_JUMP_UP and JUMP_UP_START.</summary>
     public static LaraJump Up { get; } = new(110, 2, 0, 870);
 
+    /// <summary>The jump back off a pole: the animation POLE_JUMP_BACK.</summary>
+    public static LaraJump OffPole { get; } = new(100, 50, 0, 767);
+
     /// <summary>Gets how high her feet rise above the floor she jumps from, in units, when no ceiling stops her.</summary>
     public int Rise
     {

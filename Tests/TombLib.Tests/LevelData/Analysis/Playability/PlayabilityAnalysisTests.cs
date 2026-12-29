@@ -674,25 +674,96 @@ public class PlayabilityAnalysisTests
     }
 
     [TestMethod]
-    public void ARopeAndAMonkeySwingThatLaraGetsToAreToldOnce_UntilALinkStartsThere()
+    [DataRow("ROPE", 4, 4.0f, true)]
+    [DataRow("ROPE", 4, 3.0f, false)]
+    [DataRow("POLEROPE", 5, 3.0f, true)]
+    [DataRow("POLEROPE", 5, 2.0f, false)]
+    [DataRow("SMALLMEDI_ITEM", 5, 4.0f, false)]
+    public void ARopeOrAPoleOverAPitTakesLaraAsFarAsTheLimitsSay(string name, int x, float gap, bool crosses)
+    {
+        // The pit is four sectors long, too far for a jump, and ends two and a half sectors from the pole and three and a half from the rope.
+        Doorway level = Doorway.Build();
+        level.West.Floor(new RectangleInt2(4, 1, 6, 3), -8192);
+        level.East.Floor(new RectangleInt2(1, 1, 1, 3), -8192);
+        level.Item(name, level.West, x, 2);
+        level.Level.Settings.MovementProfile = MovementProfile.Default with { RopeGap = gap, PoleGap = gap, GrabGap = 2.0f };
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(crosses, report.Reached.ContainsKey(new RoomCell(level.East.Room, 3, 2)));
+        Assert.AreEqual(name == "POLEROPE", report.Reached.ContainsKey(new RoomCell(level.West.Room, 5, 2)), "The pole goes down to the floor of the pit, the rope does not.");
+    }
+
+    [TestMethod]
+    public void AShutDoorIsInTheWayOfASwing_UntilItOpens()
     {
         Doorway level = Doorway.Build();
-        level.East.Walls(new RectangleInt2(4, 1, 4, 3)).Flags(new RectangleInt2(1, 1, 3, 1), SectorFlags.Monkey).Flags(new RectangleInt2(5, 1, 6, 1), SectorFlags.Monkey);
-        level.West.Floor(new RectangleInt2(4, 1, 4, 3), 3072).Flags(new RectangleInt2(2, 2, 4, 2), SectorFlags.Monkey);
-        level.Place("POLEROPE", level.West, 4, 2);
-        level.Place("ROPE", level.East, 6, 3);
-        level.Builder.Build();
+        level.West.Floor(new RectangleInt2(4, 1, 6, 3), -8192);
+        level.East.Floor(new RectangleInt2(1, 1, 1, 3), -8192);
+        level.Item("ROPE", level.West, 5, 2);
+        MoveableInstance door = level.Door();
+        Assert.AreEqual(0, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).Reached);
 
-        UnfollowedWay[] ways = [.. PlayabilityAnalysis.Run(level.Level).Unfollowed];
+        level.SwitchFor(door, level.West, 1, 1);
+        Assert.AreEqual(1, RoomOf(PlayabilityAnalysis.Run(level.Level), level.East).FirstReachedAt);
+    }
 
-        CollectionAssert.AreEquivalent(new[] { (UnfollowedWayKind.Pole, 1), (UnfollowedWayKind.MonkeySwing, 3) }, ways.Select(static way => (way.Kind, way.Sectors)).ToArray(),
-            "Not the rope and the swing behind the wall.");
+    [TestMethod]
+    [DataRow("TIGHT_ROPE", 270.0f, 90.0f, true)]
+    [DataRow("TIGHT_ROPE", 270.0f, 0.0f, false)]
+    [DataRow("SMALLMEDI_ITEM", 270.0f, 90.0f, false)]
+    public void ATightRopeLeadsFromEndToEnd_AndItsTriggersFireOnTheWay(string name, float start, float end, bool crosses)
+    {
+        Doorway level = Doorway.Build();
+        level.West.Floor(new RectangleInt2(3, 1, 6, 3), -8192);
+        level.East.Floor(new RectangleInt2(1, 1, 3, 3), -8192);
+        level.Place(name, level.West, 2, 2, start);
+        level.Place(name, level.East, 4, 2, end);
+        TriggerInstance secret = level.TriggerFor(level.Item("SMALLMEDI_ITEM", level.West, 1, 1), level.West, 4, 2, TriggerType.TightRope);
+        secret.TargetType = TriggerTargetType.Secret;
+        secret.Target = new TriggerParameterUshort(1);
 
-        var link = new PlayLink(new RoomCell(level.West.Room, 3, 2), new RoomCell(level.West.Room, 5, 2));
-        PlayabilityReport linked = PlayabilityAnalysis.Run(level.Level, new PlayabilityAssumptions { Links = [link] });
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
 
-        Assert.AreEqual(0, linked.Unfollowed.Count);
-        Assert.IsTrue(linked.Reached.ContainsKey(link.To));
+        Assert.AreEqual(crosses, RoomOf(report, level.East).Reached > 0);
+        Assert.AreEqual(crosses, report.Secrets.Single().FiredAt is not null);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TombEngine, 1536, 0, true)]
+    [DataRow(TRVersion.Game.TombEngine, 2048, 0, false, DisplayName = "Too high to catch")]
+    [DataRow(TRVersion.Game.TombEngine, 1536, 512, false, DisplayName = "A step in the ceiling")]
+    [DataRow(TRVersion.Game.TR2, 1536, 0, false, DisplayName = "No monkey swings in this engine")]
+    public void AMonkeySwingLeadsOverAPit(TRVersion.Game game, int ceiling, int step, bool crosses)
+    {
+        Doorway level = Doorway.Build(game: game);
+        level.West.Floor(new RectangleInt2(3, 1, 6, 3), -8192).Ceiling(new RectangleInt2(1, 1, 6, 3), ceiling).Flags(new RectangleInt2(2, 2, 6, 2), SectorFlags.Monkey);
+        level.West.Ceiling(new RectangleInt2(5, 2, 5, 2), ceiling + step);
+        level.East.Floor(new RectangleInt2(1, 1, 3, 3), -8192).Ceiling(new RectangleInt2(1, 1, 6, 3), ceiling).Flags(new RectangleInt2(1, 2, 4, 2), SectorFlags.Monkey);
+
+        if (game == TRVersion.Game.TombEngine)
+        {
+            TriggerInstance secret = level.TriggerFor(level.Item("SMALLMEDI_ITEM", level.West, 1, 1), level.West, 4, 2, TriggerType.Monkey);
+            secret.TargetType = TriggerTargetType.Secret;
+            secret.Target = new TriggerParameterUshort(1);
+        }
+
+        PlayabilityReport report = PlayabilityAnalysis.Run(level.Level);
+
+        Assert.AreEqual(crosses, RoomOf(report, level.East).Reached > 0);
+        Assert.IsTrue(!crosses || report.Secrets.Single().FiredAt == 0, "The trigger fires while she swings over it.");
+    }
+
+    [TestMethod]
+    public void AMonkeyTriggerDoesNotFireWhileLaraWalksUnderTheSwing()
+    {
+        Doorway level = Doorway.Build();
+        MoveableInstance door = level.Door();
+        level.TriggerFor(door, level.West, 4, 2, TriggerType.Monkey);
+        Assert.IsNull(PlayabilityAnalysis.Run(level.Level).Doors.Single().OpenedAt, "There is no swing over the sector.");
+
+        level.West.Ceiling(new RectangleInt2(1, 1, 6, 3), 1536).Flags(new RectangleInt2(4, 2, 4, 2), SectorFlags.Monkey);
+        Assert.AreEqual(1, PlayabilityAnalysis.Run(level.Level).Doors.Single().OpenedAt);
     }
 
     [TestMethod]

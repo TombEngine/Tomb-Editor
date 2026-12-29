@@ -144,7 +144,6 @@ public sealed record ItemShortage(QuestItem Item, int Holes, int Count, Moveable
 /// Whether the check stopped at its limit of places before it could follow the whole level. What Lara reached by then still fires; the doors and holes that are not open or used
 /// then are <see cref="PlayProblem.NotJudged"/>.
 /// </param>
-/// <param name="Unfollowed">The ropes, poles and monkey swings that Lara gets to and that the check does not follow, without those where a link starts that the caller vouches for.</param>
 public sealed record PlayabilityReport(
     MoveableInstance? Lara,
     RoomCell? Start,
@@ -159,5 +158,4 @@ public sealed record PlayabilityReport(
     IReadOnlyList<TriggerReach> Finishes,
     IReadOnlyList<ItemShortage> Shortages,
     int Steps,
-    bool Exhausted,
-    IReadOnlyList<UnfollowedWay> Unfollowed);
+    bool Exhausted);

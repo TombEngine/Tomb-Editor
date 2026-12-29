@@ -11,7 +11,7 @@ namespace TombLib.LevelData.Analysis.Playability;
 /// <summary>
 /// The level with one set of flip maps on, and how far Lara gets in it: the open space with its bridges and trapdoors, the doorways that the doors shut, and the places that she reaches.
 /// </summary>
-internal sealed class PlayPlan
+internal sealed partial class PlayPlan
 {
     // An item lies on the highest floor of its sector that is not more than this above it.
     private const float ItemTolerance = Level.FullClickHeight;
@@ -46,6 +46,9 @@ internal sealed class PlayPlan
         Places = [.. AllPlaces()];
         _unreachedAt = Places.GroupBy(static place => place.WorldSector).ToDictionary(static places => places.Key, static places => places.Count());
         _farthestStep = (int)MathF.Ceiling(_rules.Jumps.Longest) + 1;
+
+        if (space.Level.Settings.Engine.Sectors.HasMonkeySwing)
+            FindSwings();
     }
 
     /// <summary>Gets the open space of the plan.</summary>
@@ -63,7 +66,7 @@ internal sealed class PlayPlan
 
     /// <summary>Gets whether there are places to go on from.</summary>
     public bool HasMore
-        => _queue.Count > 0;
+        => _queue.Count > 0 || _perchQueue.Count > 0 || _swingQueue.Count > 0;
 
     /// <summary>Lets a door shut sectors of the plan, as long as it is not open.</summary>
     /// <param name="door">The door.</param>
@@ -123,13 +126,28 @@ internal sealed class PlayPlan
                         return;
                 }
 
+                CrossTightRopes(place, step);
+                CatchSwing(place, step);
                 _takeOffs.Enqueue(place);
             }
 
-            if (!_takeOffs.TryDequeue(out RoomCell takeOff))
+            if (_swingQueue.TryDequeue(out RoomCell swing))
+            {
+                SwingFrom(swing, step);
+            }
+            else if (_perchQueue.TryDequeue(out Perch? perch))
+            {
+                LeavePerch(perch, step);
+            }
+            else if (_takeOffs.TryDequeue(out RoomCell takeOff))
+            {
+                if (Take(takeOff, _finder.JumpsFrom(takeOff, sector => _unreachedAt.GetValueOrDefault(sector) > 0), step))
+                    JumpToWays(takeOff, step);
+            }
+            else
+            {
                 return;
-
-            Take(takeOff, _finder.JumpsFrom(takeOff, sector => _unreachedAt.GetValueOrDefault(sector) > 0), step);
+            }
         }
     }
 
@@ -152,6 +170,12 @@ internal sealed class PlayPlan
             if (Math.Abs(offset.X) <= farthest && Math.Abs(offset.Y) <= farthest)
                 _queue.Enqueue(place);
         }
+
+        foreach (Perch perch in _perches.Where(static perch => perch.IsReached))
+            _perchQueue.Enqueue(perch);
+
+        foreach (RoomCell swing in _swung)
+            _swingQueue.Enqueue(swing);
     }
 
     /// <summary>Gets the place on the floor of a sector that has triggers.</summary>

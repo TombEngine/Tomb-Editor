@@ -37,6 +37,8 @@ namespace TombLib.LevelData;
 /// <param name="GrabGap">The longest gap, in sectors, that Lara clears with a running jump when she grabs the far edge, one click higher.</param>
 /// <param name="JumpLandingRise">How much higher than the take-off the far floor may be for Lara to land on it.</param>
 /// <param name="JumpGrabRise">How much higher than the take-off the far edge may be for Lara to grab it.</param>
+/// <param name="RopeGap">How far from the place where a rope hangs an edge may be, in sectors, for Lara to get there when she swings on the rope and jumps off.</param>
+/// <param name="PoleGap">How far from a pole an edge may be, in sectors, for Lara to get there when she jumps off the pole.</param>
 public sealed record MovementProfile(
     int StepHeight,
     int ClimbHeight,
@@ -48,7 +50,9 @@ public sealed record MovementProfile(
     float LandingGap,
     float GrabGap,
     int JumpLandingRise,
-    int JumpGrabRise)
+    int JumpGrabRise,
+    float RopeGap,
+    float PoleGap)
 {
     /// <summary>The highest value of a height of a profile, in world units: 32 clicks.</summary>
     public const int MaxHeight = 32 * Click;
@@ -78,6 +82,11 @@ public sealed record MovementProfile(
     /// which is a fall of 2610 units.</description></item>
     /// <item><description>Water exit: just under two clicks, the bound of <c>M_TestWaterClimbOut</c> in TRX <c>game/lara/col/swim.c</c>.</description></item>
     /// </list>
+    /// <para>
+    /// The gaps of ropes and poles are rules of thumb, and leave out how high the edge is: Lara climbs first. A rope: TombEngine lets it swing up to 49 degrees and throws her off with 70 units a frame
+    /// (<c>UpdateRopeSwing</c> and <c>JumpOffRope</c> in <c>Objects/Generic/Object/rope.cpp</c>), which carries her about two and a half sectors from where she lets go, and the swing adds how far
+    /// the rope has swung out. A pole: the jump back of her animations in the wad of the editor (<see cref="Analysis.Spatial.LaraJump.OffPole"/>).
+    /// </para>
     /// </remarks>
     public static MovementProfile Default { get; } = new(
         StepHeight: 384,
@@ -90,7 +99,9 @@ public sealed record MovementProfile(
         LandingGap: 2.0f,
         GrabGap: 3.0f,
         JumpLandingRise: Click,
-        JumpGrabRise: 4 * Click);
+        JumpGrabRise: 4 * Click,
+        RopeGap: 4.0f,
+        PoleGap: 2.0f);
 
     /// <summary>Gets whether Lara can crawl.</summary>
     public bool CanCrawl
@@ -156,6 +167,8 @@ public sealed record MovementProfile(
         Height("jump grab rise", JumpGrabRise, 0);
         Gap("landing gap", LandingGap);
         Gap("grab gap", GrabGap);
+        Gap("rope gap", RopeGap);
+        Gap("pole gap", PoleGap);
 
         if (ClimbHeight < StepHeight)
             problems.Add($"The climb height ({ClimbHeight}) is lower than the step height ({StepHeight}): a ledge that is no step must be one Lara climbs.");
