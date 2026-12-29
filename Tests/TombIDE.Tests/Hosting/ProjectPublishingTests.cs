@@ -92,7 +92,7 @@ public class ProjectPublishingTests
 
 		_parts.Prompts.ConfirmAnswer = true;
 		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(publishing.PublishAsync(id, release, new Listener(static _ => throw new InvalidOperationException("The bar is gone.")))).Kind);
-		Assert.AreEqual(2, _parts.Prompts.Confirmations.Count(static question => question.Contains("Publish.Replace", StringComparison.Ordinal)));
+		Assert.AreEqual(2, _parts.Prompts.Confirmations.Count(question => question.Contains("Publish.Replace", StringComparison.Ordinal) && question.Contains(file, StringComparison.Ordinal)), "The user did not choose the folder, so the question names it.");
 		Assert.IsTrue(new FileInfo(file).Length > 3);
 
 		File.SetAttributes(file, FileAttributes.ReadOnly);

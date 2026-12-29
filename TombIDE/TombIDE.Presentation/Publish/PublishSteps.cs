@@ -41,11 +41,12 @@ public sealed class PublishSteps(IPublishService publisher, IShellStatus status,
 	/// </summary>
 	/// <param name="prompts">Asks the user.</param>
 	/// <param name="archive">The path of the archive.</param>
+	/// <param name="namesFolder">Whether the question has the full path: the user who did not choose the file has not seen its folder.</param>
 	/// <returns><see langword="true"/> when the user agreed.</returns>
-	public Task<bool> ConfirmReplaceAsync(IShellPrompts prompts, string archive)
+	public Task<bool> ConfirmReplaceAsync(IShellPrompts prompts, string archive, bool namesFolder = false)
 		=> prompts.ConfirmAsync(
 			text["TombIDE.Shell.Publish.Replace.Title"],
-			text.Format("TombIDE.Shell.Publish.Replace.Message", Path.GetFileName(archive)),
+			text.Format("TombIDE.Shell.Publish.Replace.Message", namesFolder ? archive : Path.GetFileName(archive)),
 			text["TombIDE.Shell.Publish.Replace.Confirm"],
 			text["TombIDE.Shell.Publish.Replace.Cancel"]);
 

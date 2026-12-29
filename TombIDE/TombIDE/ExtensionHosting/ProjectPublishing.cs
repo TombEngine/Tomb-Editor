@@ -79,7 +79,7 @@ internal sealed class ProjectPublishing(ProjectOpening opening, IPublishService 
 			if ((opening.FindChangeRefusal(session) ?? opening.BringToFront(session)) is { } hidden)
 				return Refuse(hidden);
 
-			if (!await steps.ConfirmReplaceAsync(prompts, archive).ConfigureAwait(true))
+			if (!await steps.ConfirmReplaceAsync(prompts, archive, namesFolder: true).ConfigureAwait(true))
 				return Refuse(new ProjectRefusal(RefusalKind.Declined, text.Format("TombIDE.Shell.Extensions.Publish.Kept", archive)));
 		}
 
