@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Nickelony.CodeKit.Documents;
 using Nickelony.CodeKit.Documents.FileSystem;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
@@ -581,6 +582,44 @@ public class StudioScriptEditTests
 	});
 
 	[TestMethod]
+	public void WhatAnotherProgramWritesIntoTheNewFile_StaysWhenTheStudioCannotLetGoOfIt() => WpfTestHost.RunAsync(async () =>
+	{
+		const string Other = "; another program\r\n";
+
+		var disk = new WatchedFiles();
+		await using StudioHarness studio = await StartWithAsync(disk);
+		using var reader = new OtherProgram(disk, "New.txt", string.Empty);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView open = await OpenAsync(studio, "Script.txt");
+		var isRead = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		Task<DocumentReloadResult>? read = null;
+		StudioScriptEditReport report = await FailAsync(studio, reader, () =>
+		{
+			Assert.IsTrue(Documents(studio).Store.TryGetSnapshot(UriOf(studio, "New.txt"), out DocumentSnapshot? snapshot));
+
+			// The drive is slow, so the studio is still reading the file when all tries to let go of it are over.
+			disk.Reading = path => Path.GetFileName(path) == "New.txt" ? isRead.Task : Task.CompletedTask;
+			read = Documents(studio).Store.ReloadAsync(new DocumentReloadRequest(snapshot.Identity));
+
+			reader.Dispose();
+			File.WriteAllText(PathOf(studio, "New.txt"), Other);
+
+			return Task.CompletedTask;
+		});
+
+		Assert.IsFalse(read!.IsCompleted);
+		Assert.AreEqual(StudioScriptEditProblem.Broken, report.Problem, report.ToString());
+		Assert.AreEqual(Other, ReadFile(studio, "New.txt"));
+		Assert.AreEqual(Script, open.Editor.Text);
+		Assert.AreEqual(Script, ReadFile(studio, "Script.txt"));
+
+		isRead.SetResult();
+		_ = await read;
+	});
+
+	[TestMethod]
 	public void ACloseWhileAnEditIsTakenBack_AsksNothing() => WpfTestHost.RunAsync(async () =>
 	{
 		var disk = new WatchedFiles();
@@ -745,12 +784,29 @@ public class StudioScriptEditTests
 			=> _ = _failure.TrySetResult();
 	}
 
-	// The disk of the studio, which can refuse to write a file, and tells of each one that it has written before the studio hears of it.
+	// The disk of the studio, which can refuse to write a file or be slow to read it, and tells of each one that it has written before the studio hears of it.
 	private sealed class WatchedFiles() : DocumentFileSystemDecorator(new LocalDocumentFileSystem())
 	{
 		public Func<string, string, bool>? IsRefused { get; set; }
 
 		public Action<string, string>? Written { get; set; }
+
+		/// <summary>Is asked before a file is read or looked at, which waits for the answer.</summary>
+		public Func<string, Task>? Reading { get; set; }
+
+		public override async Task<FileReadResult> ReadAsync(string path, CancellationToken cancellationToken = default)
+		{
+			await (Reading?.Invoke(path) ?? Task.CompletedTask).ConfigureAwait(false);
+
+			return await Inner.ReadAsync(path, cancellationToken).ConfigureAwait(false);
+		}
+
+		public override async Task<FileStamp> CaptureStampAsync(string path, CancellationToken cancellationToken = default)
+		{
+			await (Reading?.Invoke(path) ?? Task.CompletedTask).ConfigureAwait(false);
+
+			return await Inner.CaptureStampAsync(path, cancellationToken).ConfigureAwait(false);
+		}
 
 		public override async Task<FileWriteResult> WriteAsync(string path, ReadOnlyMemory<byte> content, FileStamp expectedStamp, CancellationToken cancellationToken = default)
 		{

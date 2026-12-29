@@ -232,6 +232,10 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			_ = await documents.DiscardAsync(uri, CancellationToken.None).ConfigureAwait(true);
 			_ = await documents.CloseAsync(uri, CancellationToken.None).ConfigureAwait(true);
 
+			// As long as the studio has the document, a read gives its text and not the one of the file, which another program can have written meanwhile.
+			if (documents.Store.TryGetSnapshot(uri, out _))
+				continue;
+
 			if (uri.LocalPath is { } path && !filesBefore.Contains(path, StringComparer.OrdinalIgnoreCase))
 				await DeleteNewFileAsync(path, plan.Texts[path]).ConfigureAwait(true);
 		}
