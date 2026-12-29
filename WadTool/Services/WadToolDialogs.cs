@@ -33,6 +33,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     private readonly WadModelService _models;
     private readonly ExtensionHost _extensions;
     private readonly ExtensionProgram _program;
+    private readonly ExtensionStatusItems _statusItems;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
     /// <param name="workspace">The open wads, whose destination the animated texture editor edits.</param>
@@ -43,6 +44,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <param name="models">Resizes the models.</param>
     /// <param name="extensions">The extensions, which Options turns on and off.</param>
     /// <param name="program">Names the program on the page of the extensions.</param>
+    /// <param name="statusItems">What the extensions show in the status bar, which Options hides.</param>
     public WadToolDialogs(
         IWadWorkspace workspace,
         IMessenger messenger,
@@ -51,10 +53,12 @@ public sealed class WadToolDialogs : IWadToolDialogs
         INotificationService notifications,
         WadModelService models,
         ExtensionHost extensions,
-        ExtensionProgram program)
+        ExtensionProgram program,
+        ExtensionStatusItems statusItems)
     {
         _extensions = extensions;
         _program = program;
+        _statusItems = statusItems;
         _models = models;
         _notifications = notifications;
         _workspace = workspace;
@@ -78,7 +82,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <inheritdoc />
     public bool ShowOptions()
     {
-        bool isAccepted = DialogHost.Show(new OptionsWindowViewModel(_settings, extensions: new ExtensionsViewModel(_extensions, _program)), _slot.Window?.Window);
+        bool isAccepted = DialogHost.Show(new OptionsWindowViewModel(_settings, extensions: new ExtensionsViewModel(_extensions, _program, _statusItems)), _slot.Window?.Window);
         _slot.Window?.ApplyOptions();
 
         return isAccepted;

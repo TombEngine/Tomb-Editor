@@ -17,6 +17,9 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     private bool _isOpen;
 
     [ObservableProperty]
+    private bool _isInStatusBar;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasProblem), nameof(HasOptionsNote))]
     private string _problem;
 
@@ -84,6 +87,9 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
 
     /// <summary>Gets why there are no options to show; empty when there are some.</summary>
     public string OptionsNote { get; } = string.Empty;
+
+    /// <summary>Gets a value indicating whether the user can choose about its item in the status bar: it has shown one, or the user has hidden it.</summary>
+    public bool HasStatusItem { get; init; }
 
     /// <summary>Gets a value indicating whether <see cref="OptionsNote"/> has something to say. A problem already says why there is nothing to set.</summary>
     public bool HasOptionsNote => OptionsNote.Length > 0 && !HasProblem;

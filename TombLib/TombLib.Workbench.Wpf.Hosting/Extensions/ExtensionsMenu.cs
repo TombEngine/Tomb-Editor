@@ -156,6 +156,6 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
     }
 
     // A menu takes an underscore for the mark of an access key.
-    private static string EscapeAccessKeys(string title)
+    internal static string EscapeAccessKeys(string title)
         => title.Replace("_", "__");
 }

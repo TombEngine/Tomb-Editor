@@ -22,6 +22,7 @@ namespace TombLib.Workbench.Wpf.Extensions;
 public sealed partial class ExtensionsViewModel : ObservableObject
 {
     private readonly ExtensionHost _host;
+    private readonly ExtensionStatusItems _statusItems;
     private readonly ILocalizationService _text;
     private readonly ExtensionLinkTexts _linkTexts;
 
@@ -34,10 +35,12 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// </summary>
     /// <param name="host">The extensions of the program.</param>
     /// <param name="program">Names the program in the texts of the page.</param>
+    /// <param name="statusItems">What the extensions show in the status bar.</param>
     /// <param name="text">An instance of the language service for the page alone, because the page sets its keys, or <see langword="null"/> for a new one.</param>
-    public ExtensionsViewModel(ExtensionHost host, ExtensionProgram program, ILocalizationService? text = null)
+    public ExtensionsViewModel(ExtensionHost host, ExtensionProgram program, ExtensionStatusItems statusItems, ILocalizationService? text = null)
     {
         _host = host;
+        _statusItems = statusItems;
         _text = (text ?? new LocalizationService()).WithKeysFor(this);
         _linkTexts = new ExtensionLinkTexts(_text, program.Name);
 
@@ -88,6 +91,19 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         IEnumerable<string> absent = stored.Where(id => !Items.Any(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase)));
 
         return [.. absent, .. Items.Where(static item => item.IsTurnedOn).Select(static item => item.Id).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase)];
+    }
+
+    /// <summary>
+    /// Gets the ids of the extensions whose item in the status bar is hidden, as <see cref="IExtensionSettings.HiddenStatusItems"/> stores them. An extension without a choice on the page keeps its place.
+    /// </summary>
+    /// <param name="stored">The ids that are stored now.</param>
+    /// <returns>The ids.</returns>
+    public IReadOnlyList<string> GetHiddenStatusItems(IReadOnlyList<string> stored)
+    {
+        ExtensionItemViewModel[] choices = [.. Items.Where(static item => item.HasStatusItem)];
+        IEnumerable<string> others = stored.Where(id => !choices.Any(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase)));
+
+        return [.. others, .. choices.Where(static item => !item.IsInStatusBar).Select(static item => item.Id).OfType<string>()];
     }
 
     /// <summary>Looks into the folder of the extensions again. The switches show what is stored.</summary>
@@ -164,7 +180,13 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         RunningExtension? running = _host.Running.FirstOrDefault(candidate => candidate.Folder == extension.Folder);
         ExtensionOptionForm? options = Options.Groups.FirstOrDefault(group => group.Extension == running)?.Form;
 
-        return new ExtensionItemViewModel(extension, _host.IsTurnedOn(extension), FindProblem(extension), running, options, _text);
+        string? id = extension.Manifest?.Id;
+
+        return new ExtensionItemViewModel(extension, _host.IsTurnedOn(extension), FindProblem(extension), running, options, _text)
+        {
+            HasStatusItem = id is not null && _statusItems.HasItem(id),
+            IsInStatusBar = id is not null && !_statusItems.IsHidden(id)
+        };
     }
 
     // An extension that failed is turned off, and the page keeps the reason until the next start.

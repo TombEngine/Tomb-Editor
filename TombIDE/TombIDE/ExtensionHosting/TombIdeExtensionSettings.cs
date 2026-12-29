@@ -76,9 +76,10 @@ public sealed class TombIdeExtensionSettings(IIdeSettingsStore settings) : IExte
 		// The page belongs to the UI thread and the change runs on another one, so the page is read before.
 		IdeSettings stored = await settings.LoadAsync().ConfigureAwait(true);
 		IReadOnlyList<string> turnedOn = page.GetTurnedOn(stored.ExtensionsTurnedOn ?? []);
+		IReadOnlyList<string> hidden = page.GetHiddenStatusItems(stored.ExtensionsHiddenInStatusBar ?? []);
 		IReadOnlyDictionary<string, string> options = page.Options.Collect(stored.ExtensionOptions ?? s_noOptions);
 
-		_current = await settings.UpdateAsync(current => current with { ExtensionsTurnedOn = turnedOn, ExtensionOptions = options }).ConfigureAwait(false);
+		_current = await settings.UpdateAsync(current => current with { ExtensionsTurnedOn = turnedOn, ExtensionsHiddenInStatusBar = hidden, ExtensionOptions = options }).ConfigureAwait(false);
 		OptionsChanged?.Invoke();
 		HiddenStatusItemsChanged?.Invoke();
 	}
