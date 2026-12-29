@@ -186,6 +186,43 @@ public sealed class AddedFacesRenderingTests
             => MemoryMarshal.AsBytes(Write(new RecordingDevice(), level, room, mode).AsSpan()).ToArray();
     }
 
+    // The sides of a block as large as the sector have one line of the texture, which is the edge of it.
+    [TestMethod]
+    public void ASideThatStandsAtTheBorderOfTheSectorShowsTheEdgeOfTheTexture()
+    {
+        Level level = CreateLevel(TRVersion.Game.TombEngine);
+        Room room = level.Rooms[0];
+        Sector sector = room.Sectors[10, 10];
+        LevelRenderer.RoomVertex[] floor = Draw();
+
+        sector.Looks.AddFaces(new AddedFaceGroup("test.faces", s_floor,
+            [new(0, 1024), new(1024, 1024), new(1024, 0), new(0, 0), new(0, 1024) { OffsetY = 512 }, new(1024, 1024) { OffsetY = 512 }, new(1024, 0) { OffsetY = 512 }, new(0, 0) { OffsetY = 512 }],
+            [new(4, 5, 6, 7), new(7, 6, 2, 3), new(5, 4, 0, 1), new(4, 7, 3, 0), new(6, 5, 1, 2)]));
+
+        room.Rebuild(relight: true);
+        LevelRenderer.RoomVertex[] block = Draw();
+
+        Assert.AreEqual(floor.Length * 6, block.Length);
+        Assert.IsTrue(block.All(ShowsTheTexture), string.Join(' ', block.Select(static vertex => (vertex.UvU, vertex.UvV))));
+
+        // A texture beside the area that it should be a part of touches it too, and that is a fault.
+        TextureArea outside = sector.GetFaceTexture(SectorFace.Floor);
+        outside.ParentArea = new Rectangle2(64.0f, 0.0f, 128.0f, 64.0f);
+        sector.Looks.RemoveAddedFaces(static _ => true);
+        sector.SetFaceTexture(SectorFace.Floor, outside);
+        room.Rebuild(relight: true);
+
+        Assert.IsFalse(Draw().All(ShowsTheTexture));
+
+        // Without the ceiling of the sector.
+        LevelRenderer.RoomVertex[] Draw()
+            => [.. Write(new RecordingDevice(), level, room, EditorMode.FaceEdit).Where(static vertex => ((vertex.Layer >> 8) & 0xFF) == 10 && ((vertex.Layer >> 20) & 0xFF) == 10 && vertex.Position.Y < 1024.0f)];
+
+        bool ShowsTheTexture(LevelRenderer.RoomVertex vertex)
+            => (vertex.Layer & 0xFF) == (floor[0].Layer & 0xFF) && vertex.UvU >= floor.Min(static corner => corner.UvU) && vertex.UvU <= floor.Max(static corner => corner.UvU)
+                && vertex.UvV >= floor.Min(static corner => corner.UvV) && vertex.UvV <= floor.Max(static corner => corner.UvV);
+    }
+
     // The atlas would run out of space if each of the many parts had its own one.
     [TestMethod]
     public void AllPartsOfAFaceShareItsPlaceInTheAtlas()

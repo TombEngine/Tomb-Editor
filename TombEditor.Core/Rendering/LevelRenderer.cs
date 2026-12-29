@@ -1083,6 +1083,17 @@ public sealed class LevelRenderer : IDisposable
         return brightLight.Split(ref own, texture.BlendMode, isSeeThrough);
     }
 
+    // A part of a texture without an area, such as the one of an upright side of added faces, can lie on the edge of the whole texture. One with an area that only touches it lies outside.
+    private static bool IsOutsideOfParentArea(in TextureArea texture)
+    {
+        if (texture.ParentArea.IsZero)
+            return false;
+
+        Rectangle2 area = texture.GetRect();
+
+        return !texture.ParentArea.Intersects(area) && !(area.IsZero && texture.ParentArea.Contains(area));
+    }
+
     // Double-sided is a texture attribute, so the untextured geometry view shows only the front of every face.
     private static bool DrawsBackFace(in TextureArea texture, bool textured)
         => textured && texture.DoubleSided;
@@ -1174,8 +1185,7 @@ public sealed class LevelRenderer : IDisposable
                     uv0 = u0; uv1 = u1; uv2 = u2;
                     layer = (uint)ul;
                 }
-                else if (ta.AreTriangleCoordsOutOfBounds(_maxTexCoordSpan) ||
-                         (!ta.ParentArea.IsZero && !ta.ParentArea.Intersects(ta.GetRect())))
+                else if (ta.AreTriangleCoordsOutOfBounds(_maxTexCoordSpan) || IsOutsideOfParentArea(ta))
                 {
                     (int ol, Vector2 o0) = atlas.GetOutOfBoundsUv(eu0);
                     (_,     Vector2 o1) = atlas.GetOutOfBoundsUv(eu1);
