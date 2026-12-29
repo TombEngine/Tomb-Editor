@@ -20,6 +20,8 @@ namespace TombEditor.Tests.ExtensionHosting;
 [TestClass]
 public sealed class DrawnRoomReaderTests
 {
+    private const string Extension = "Test.Test";
+
     [TestMethod]
     public void EveryTriangleIsThere_WithItsPlaceAndTexture()
     {
@@ -111,8 +113,30 @@ public sealed class DrawnRoomReaderTests
         CollectionAssert.AreEqual(new[] { new Vector2(64, 64), new Vector2(64, 0), new Vector2(128, 0) }, ceiling[1].Corners.Select(static corner => corner.Texture).ToArray());
         CollectionAssert.AreEqual(new[] { false, true, false }, ceiling.Select(static face => face.Texture is not null).ToArray());
 
+        Assert.AreEqual(new AddedFaceHit("test.test", "Set", 0) { IsOwn = true }, floor[0].Added);
+        CollectionAssert.AreEqual(new[] { null, new AddedFaceHit("test.test", "Set", 0) { IsOwn = true }, new AddedFaceHit("test.test", "Set", 1) { IsOwn = true } }, ceiling.Select(static face => face.Added).ToArray());
+        Assert.AreEqual(3, drawn.Faces.Count(static face => face.Added is not null));
+
         static AddedFaceGroup Create(AddedFaceTarget target, ImmutableArray<AddedFacePolygon> faces, ImmutableArray<TextureArea> textures, bool coversFace) => new("test.test", target,
-            [new(0, 0) { OffsetY = 20 }, new(0, 1024) { OffsetY = 20 }, new(1024, 1024) { OffsetY = 20 }, new(1024, 0) { OffsetY = 20 }], faces, textures) { CoversFace = coversFace };
+            [new(0, 0) { OffsetY = 20 }, new(0, 1024) { OffsetY = 20 }, new(1024, 1024) { OffsetY = 20 }, new(1024, 0) { OffsetY = 20 }], faces, textures) { CoversFace = coversFace, Name = "Set" };
+    }
+
+    [TestMethod]
+    public void AnAddedFaceNamesItsExtensionAndSet_AndBothTrianglesOfABentQuadAreOneFace()
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+        Room room = level.Rooms[0];
+
+        room.Sectors[3, 4].Looks.AddFaces(new AddedFaceGroup("other.dunes", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 1024), new(1024, 1024) { OffsetY = 90 }, new(1024, 0)], [new(0, 1, 2), new(0, 1, 2, 3)])
+        {
+            ExtensionName = "Dunes",
+            Name = "Sand"
+        });
+        room.Rebuild(relight: true);
+
+        CollectionAssert.AreEqual(
+            new[] { new AddedFaceHit("Dunes", "Sand", 0), new AddedFaceHit("Dunes", "Sand", 1), new AddedFaceHit("Dunes", "Sand", 1) },
+            Read(level, room).Faces.Select(static face => face.Added).Where(static added => added is not null).ToArray());
     }
 
     [TestMethod]
@@ -161,14 +185,14 @@ public sealed class DrawnRoomReaderTests
 
         CollectionAssert.AreEquivalent(room.Drawn.Colors.ToArray(), light);
         Assert.IsTrue(light.Distinct().Count() > 5);
-        Assert.IsNull(new DrawnRoomReader(new LevelIds()).Read(level, new RoomId(-1), 0, new HeldLight()));
+        Assert.IsNull(new DrawnRoomReader(new LevelIds()).Read(level, new RoomId(-1), 0, new HeldLight(), Extension));
     }
 
     private static DrawnRoom Read(Level level, Room room, LevelIds? ids = null)
     {
         ids ??= new LevelIds();
 
-        DrawnRoom drawn = new DrawnRoomReader(ids).Read(level, ids.GetId(room), 12, new HeldLight()) ?? throw new AssertFailedException();
+        DrawnRoom drawn = new DrawnRoomReader(ids).Read(level, ids.GetId(room), 12, new HeldLight(), Extension) ?? throw new AssertFailedException();
 
         Assert.AreEqual((ids.GetId(room), 12L), (drawn.Room, drawn.Revision));
         return drawn;

@@ -128,6 +128,9 @@ public sealed class AddedFaceEditsTests
         SectorAddedFaces[] seen = [.. ReadAs("Dunes").Sectors];
         CollectionAssert.AreEqual(new[] { ("Rubble", false), ("Dunes", true) }, seen.Select(static sector => (sector.Extension, sector.IsOwn)).ToArray());
 
+        AddedFaceHit[] drawn = [.. rig.Base.Services.GetForExtension<IOpenLevel>("Dunes").ReadDrawnAsync(rig.Base.IdOf(rig.Hall)).Result!.Faces.Select(static face => face.Added).OfType<AddedFaceHit>()];
+        CollectionAssert.AreEquivalent(new[] { ("Rubble", false), ("Dunes", true) }, drawn.Select(static face => (face.Extension, face.IsOwn)).Distinct().ToArray());
+
         Apply("Dunes", null);
         Assert.AreEqual("Rubble", ReadAs("Dunes").Sectors.Single().Extension);
         Assert.IsTrue(ReadAs("Rubble").Sectors.Single().IsOwn);

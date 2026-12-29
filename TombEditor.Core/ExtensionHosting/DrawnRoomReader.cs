@@ -25,8 +25,9 @@ public sealed class DrawnRoomReader(LevelIds ids)
     /// <param name="id">The room.</param>
     /// <param name="revision">The revision of the level.</param>
     /// <param name="lighting">Gives the light of the rooms, also of those that are not lit yet.</param>
+    /// <param name="extension">The id of the extension that reads them, to tell its own added faces from others.</param>
     /// <returns>The copy, or <see langword="null"/> when the level does not have the room.</returns>
-    public DrawnRoom? Read(Level level, RoomId id, long revision, ILevelLighting lighting)
+    public DrawnRoom? Read(Level level, RoomId id, long revision, ILevelLighting lighting, string extension)
     {
         if (level.ExistingRooms.FirstOrDefault(candidate => ids.GetId(candidate) == id) is not { } room)
             return null;
@@ -63,14 +64,14 @@ public sealed class DrawnRoomReader(LevelIds ids)
         {
             IReadOnlyList<Vector3> addedLight = lights.GetAddedColors(room);
 
-            faces.AddRange(added.Faces.Select(face => Create(room, added, face, addedLight, textures)).OfType<DrawnFace>());
+            faces.AddRange(added.Faces.Select(face => Create(room, added, face, addedLight, textures, extension)).OfType<DrawnFace>());
         }
 
         return new DrawnRoom(id, revision, faces);
     }
 
     // A face that is added to a surface with a fold lies on one of its two triangles, as its texture does.
-    private DrawnFace? Create(Room room, AddedRoomFaces added, in AddedRoomFace face, IReadOnlyList<Vector3> light, LevelTextures textures)
+    private DrawnFace? Create(Room room, AddedRoomFaces added, in AddedRoomFace face, IReadOnlyList<Vector3> light, LevelTextures textures, string extension)
     {
         if (!room.Drawn.TryGet(face.Plain, out RoomFace plain) || !face.Plain.TryGetSector(out SectorFaceIdentity place) || SectorFaces.GetName(room.Drawn, plain, place.Face) is not { } name)
             return null;
@@ -82,7 +83,8 @@ public sealed class DrawnRoomReader(LevelIds ids)
         return new DrawnFace(place.Position.X, place.Position.Y, name, [.. triangles.Select(CreateCorner)])
         {
             Texture = textures.Create(texture),
-            Portal = face.Group.CoversFace && GetPortal(room, place, name) is { } portal ? ids.GetId(portal) : null
+            Portal = face.Group.CoversFace && GetPortal(room, place, name) is { } portal ? ids.GetId(portal) : null,
+            Added = AddedFacesReader.CreateHit(face.Group, face.Number, extension)
         };
 
         DrawnCorner CreateCorner(int number)

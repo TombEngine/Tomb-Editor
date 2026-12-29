@@ -59,6 +59,13 @@ public sealed record TombEditor.Extensions.AddTrigger : LevelChange
     public int? Corner4 { get; init; }
     public PickedTexture? Texture { get; init; }
 
+[Experimental] public sealed record TombEditor.Extensions.AddedFaceHit
+    public AddedFaceHit(string Extension, string Set, int Index)
+    public string Extension { get; init; }
+    public int Index { get; init; }
+    public bool IsOwn { get; init; }
+    public string Set { get; init; }
+
 [Experimental] public sealed record TombEditor.Extensions.AddedFaces
     public AddedFaces(IReadOnlyList<AddedCorner> Corners, IReadOnlyList<AddedFace> Faces)
     public IReadOnlyList<AddedCorner> Corners { get; init; }
@@ -187,6 +194,7 @@ public readonly struct TombEditor.Extensions.DrawnCorner : IEquatable<DrawnCorne
 
 public sealed record TombEditor.Extensions.DrawnFace
     public DrawnFace(int X, int Z, LevelFace Face, IReadOnlyList<DrawnCorner> Corners)
+    public AddedFaceHit? Added { get; init; }
     public IReadOnlyList<DrawnCorner> Corners { get; init; }
     public LevelFace Face { get; init; }
     public ObjectId? Portal { get; init; }

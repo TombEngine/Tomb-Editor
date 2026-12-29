@@ -47,6 +47,14 @@ public sealed class AddedFacesReader(ExtensionManifest extension, ILevelSessionH
         Turn = new SetTurn(group.Turn.QuadrantRotation, group.Turn.MirrorX)
     };
 
+    /// <summary>Names a face of a group.</summary>
+    /// <param name="group">The group.</param>
+    /// <param name="number">The number of the face in the group.</param>
+    /// <param name="extension">The id of the extension that reads it.</param>
+    /// <returns>The name.</returns>
+    public static AddedFaceHit CreateHit(AddedFaceGroup group, int number, string extension)
+        => new(GetExtensionName(group), group.Name, number) { IsOwn = IsOf(group, extension) };
+
     // An older version of an extension can have had no name.
     private static string GetExtensionName(AddedFaceGroup group)
         => group.ExtensionName.Length > 0 ? group.ExtensionName : group.ExtensionId;
