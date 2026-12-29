@@ -248,12 +248,13 @@ internal partial class StatusBarViewModel : ObservableObject
             DiagonalStepIssue.Crossing => (_localizationService.Format("CrossingDiagonalStep", engine), _localizationService.Format("CrossingDiagonalStepTooltip", engine)),
             DiagonalStepIssue.MissedStep => (_localizationService.Format("MissedDiagonalStep", engine), _localizationService.Format("MissedDiagonalStepTooltip", engine)),
             DiagonalStepIssue.OneSlope => (_localizationService.Format("OneSlopeGhostBlock", engine), _localizationService.Format("OneSlopeGhostBlockTooltip", engine)),
+            DiagonalStepIssue.OpenWall => (_localizationService.Format("OpenDiagonalWall", engine), _localizationService.Format("OpenDiagonalWallTooltip", engine)),
             DiagonalStepIssue.ReplacedDiagonal => (_localizationService["ReplacedDiagonal"], _localizationService["ReplacedDiagonalTooltip"]),
             _ => (string.Empty, null)
         };
     }
 
-    // The worst issue of a diagonal step of the selected sectors or of the sector of the selected ghost block.
+    // The worst issue of a diagonal step or wall of the selected sectors or of the sector of the selected ghost block.
     private DiagonalStepIssue FindSelectedIssue()
     {
         var found = DiagonalStepIssue.None;

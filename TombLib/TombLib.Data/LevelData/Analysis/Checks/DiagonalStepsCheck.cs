@@ -23,6 +23,7 @@ public sealed class DiagonalStepsCheck : ILevelCheck
     private static readonly FindingFormat s_fixMissedStep = new("DiagonalSteps.FixMissedStep", "Move one end of a half until the halves cross elsewhere or no longer, or leave it if nothing runs along the step.");
     private static readonly FindingFormat s_fixOneSlope = new("DiagonalSteps.FixOneSlope", "Give the ghost block no diagonal in this game, or keep Lara away from it.");
     private static readonly FindingFormat s_fixReplaced = new("DiagonalSteps.FixReplacedDiagonal", "Turn the diagonal of the ghost block by a quarter, if the drawn floor is meant to be in the collision.");
+    private static readonly FindingFormat s_fixOpenWall = new("DiagonalSteps.FixOpenWall", "Use full walls instead, or keep Lara away from it. TR1X and TR2X support diagonal walls.");
 
     /// <summary>The id of the check.</summary>
     public const string CheckId = "diagonalSteps";
@@ -31,11 +32,11 @@ public sealed class DiagonalStepsCheck : ILevelCheck
     public string Id => CheckId;
 
     /// <inheritdoc />
-    public FindingText Name { get; } = new FindingFormat("DiagonalSteps.Name", "Diagonal steps");
+    public FindingText Name { get; } = new FindingFormat("DiagonalSteps.Name", "Diagonal steps and walls");
 
     /// <inheritdoc />
     public FindingText Description { get; } = new FindingFormat("DiagonalSteps.Description",
-        "Looks for diagonal steps that Lara does not collide with as they are drawn, because the engine of the level cannot hold them.");
+        "Looks for diagonal steps and walls that Lara does not collide with as they are drawn, because the engine of the level cannot hold them.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -83,6 +84,7 @@ public sealed class DiagonalStepsCheck : ILevelCheck
         DiagonalStepIssue.MissedStep => s_fixMissedStep,
         DiagonalStepIssue.OneSlope => s_fixOneSlope,
         DiagonalStepIssue.ReplacedDiagonal => s_fixReplaced,
+        DiagonalStepIssue.OpenWall => s_fixOpenWall,
         _ => throw new ArgumentOutOfRangeException(nameof(issue), issue, "No finding of this check.")
     };
 }

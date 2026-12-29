@@ -1,11 +1,12 @@
 == TR1 ==
-warnings: 7
+warnings: 8
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  TR1 does not support diagonal walls: it has one floor and one ceiling for a whole sector, so Lara can walk into the wall. Diagonal walls in the level: 4, the first in room 'Splits' at <5, 9>.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
 rooms: 1
   0 Splits:
@@ -65,13 +66,14 @@ samples:
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
 
 == TR2 ==
-warnings: 6
+warnings: 7
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Static Static #0, face 1. Ignoring data.
   Stray shiny effect found on Static Static #0, face 2. Ignoring data.
+  TR2 does not support diagonal walls: it has one floor and one ceiling for a whole sector, so Lara can walk into the wall. Diagonal walls in the level: 4, the first in room 'Splits' at <5, 9>.
 rooms: 1
   0 Splits:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}

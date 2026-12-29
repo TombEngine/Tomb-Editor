@@ -44,6 +44,29 @@ public class DiagonalStepsCheckTests
     }
 
     [TestMethod]
+    public void ADiagonalWallIsOneWarningOnItsSector_OnlyInTheGamesWithoutTriangles()
+    {
+        foreach (EngineSpec engine in EngineSpec.All)
+        {
+            var builder = new LevelBuilder(engine.Version);
+            RoomBuilder room = builder.AddRoom("Room", 6, 6);
+            room.DiagonalWall(2, 2, DiagonalSplit.XnZp).DiagonalWall(3, 4, DiagonalSplit.XpZn);
+            room.Room.Sectors[4, 4].Type = SectorType.Wall;
+
+            LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+
+            Assert.AreEqual(engine.Version is TRVersion.Game.TR1 or TRVersion.Game.TR2 ? 1 : 0, findings.Length, engine.Name);
+
+            if (findings.Length == 0)
+                continue;
+
+            Assert.AreEqual(LevelFindingSeverity.Warning, findings[0].Severity);
+            Assert.AreEqual($"The solid half of the diagonal wall at (2, 2), (3, 4) is not solid. {engine.Name} writes one floor and one ceiling for a whole sector, so Lara can walk into the wall.", findings[0].Message.ToString());
+            CollectionAssert.AreEqual(new[] { new VectorInt2(2, 2), new VectorInt2(3, 4) }, findings[0].Places.Select(static place => place.Sector).ToArray());
+        }
+    }
+
+    [TestMethod]
     public void HalvesThatCrossAreFoundInEveryEngineWhoseSpecSaysSo()
     {
         foreach (EngineSpec engine in EngineSpec.All)
@@ -150,10 +173,10 @@ public class DiagonalStepsCheckTests
         RoomBuilder room = builder.AddRoom("Room", 6, 6);
         room.GhostWall(2, 2, DiagonalSplit.XnZp);
 
-        // Over a drawn wall the ghost block has no effect.
+        // Over a drawn wall the ghost block has no effect, and the wall has a finding of its own in such a game.
         room.DiagonalWall(4, 4, DiagonalSplit.XpZp).GhostWall(4, 4, DiagonalSplit.XnZp);
 
-        LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build())];
+        LevelFinding[] findings = [.. new DiagonalStepsCheck().Run(builder.Build()).Where(static finding => finding.Sector != new VectorInt2(4, 4))];
 
         Assert.AreEqual(expected.Length == 0 ? 0 : 1, findings.Length);
 

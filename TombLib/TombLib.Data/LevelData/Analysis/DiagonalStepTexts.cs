@@ -7,7 +7,7 @@ using System.Linq;
 namespace TombLib.LevelData.Analysis;
 
 /// <summary>
-/// Describes the issues of diagonal steps (<see cref="DiagonalStepIssues"/>) in the words of the level check. The status bar has shorter texts of its own.
+/// Describes the issues of diagonal steps and walls (<see cref="DiagonalStepIssues"/>) in the words of the level check. The status bar has shorter texts of its own.
 /// </summary>
 public static class DiagonalStepTexts
 {
@@ -17,7 +17,9 @@ public static class DiagonalStepTexts
     private static readonly FindingFormat s_missedStep = new("DiagonalSteps.MissedStep", "The diagonal step of {0} has two halves that cross exactly in the middle of the diagonal. The heights are right in {1}, but it knows a diagonal step by the heights in the middle, which are equal here, so it can miss this one: Lara is turned as by a straight wall when she runs along the step, and an electric cleaner or a squishy block can drive onto it.");
     private static readonly FindingFormat s_oneSlope = new("DiagonalSteps.OneSlope", "The diagonal step of {0} is one of a ghost block. {1} writes one slope for a whole floor or ceiling, so the two halves are not in the collision and a wall half is not solid.");
     private static readonly FindingFormat s_replacedDiagonal = new("DiagonalSteps.ReplacedDiagonal", "The diagonal step of {0} is one of a ghost block and runs along the other line than the drawn fold or step. The collision has one diagonal, which is the one of the ghost block, so Lara stands higher or lower than the drawn surface there.");
+    private static readonly FindingFormat s_openWall = new("DiagonalSteps.OpenWall", "The solid half of the diagonal wall at {0} is not solid. {1} writes one floor and one ceiling for a whole sector, so Lara can walk into the wall.");
     private static readonly FindingFormat s_floorOf = new("DiagonalSteps.FloorOf", "({0}, {1}) floor");
+    private static readonly FindingFormat s_sector = new("DiagonalSteps.Sector", "({0}, {1})");
     private static readonly FindingFormat s_ceilingOf = new("DiagonalSteps.CeilingOf", "({0}, {1}) ceiling");
 
     /// <summary>Describes the surfaces that have an issue and what the collision gets wrong there.</summary>
@@ -36,9 +38,10 @@ public static class DiagonalStepTexts
             DiagonalStepIssue.MissedStep => s_missedStep,
             DiagonalStepIssue.OneSlope => s_oneSlope,
             DiagonalStepIssue.ReplacedDiagonal => s_replacedDiagonal,
+            DiagonalStepIssue.OpenWall => s_openWall,
             _ => throw new ArgumentOutOfRangeException(nameof(issue), issue, "There is nothing to describe.")
         };
 
-        return format.With(FindingText.List(steps.Select(static step => (step.Floor ? s_floorOf : s_ceilingOf).With(step.Position.X, step.Position.Y)), maxListed), engine);
+        return format.With(FindingText.List(steps.Select(step => (issue == DiagonalStepIssue.OpenWall ? s_sector : step.Floor ? s_floorOf : s_ceilingOf).With(step.Position.X, step.Position.Y)), maxListed), engine);
     }
 }

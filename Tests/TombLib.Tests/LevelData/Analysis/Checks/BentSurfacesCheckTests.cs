@@ -73,39 +73,6 @@ public class BentSurfacesCheckTests
     }
 
     [TestMethod]
-    public void AFloorBesideADiagonalWallIsNamedWithTheWall_AndAnOpeningThereAndTheEnginesWithTrianglesPass()
-    {
-        foreach (TRVersion.Game game in new[] { TRVersion.Game.TR1, TRVersion.Game.TR3, TRVersion.Game.TR2X })
-        {
-            var builder = new LevelBuilder(game);
-            RoomBuilder lower = builder.AddRoom("Lower", 6, 6);
-            RoomBuilder upper = builder.AddRoom("Upper", 6, 6, new VectorInt3(0, Room.DefaultHeight, 0));
-            upper.Portal(new RectangleInt2(3, 3, 4, 4), PortalDirection.Floor, lower.Room);
-
-            foreach (VectorInt2 position in new[] { new VectorInt2(1, 2), new VectorInt2(3, 3) })
-            {
-                Sector sector = upper.Room.Sectors[position.X, position.Y];
-                sector.Floor = new SectorSurface { DiagonalSplit = DiagonalSplit.XnZn, XnZn = 4 * Click, XnZp = 4 * Click, XpZn = 4 * Click };
-                sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZn;
-                sector.Type = SectorType.Wall;
-            }
-
-            Level level = builder.Build();
-            Assert.AreEqual(RoomConnectionType.TriangularPortalXpZp, PortalConnections.OfFloor(upper.Room, new VectorInt2(3, 3), true).TraversableType);
-
-            LevelFinding? finding = new BentSurfacesCheck().Run(level).SingleOrDefault();
-            Assert.AreEqual(game == TRVersion.Game.TR1, finding is not null, game.ToString());
-
-            if (finding is null)
-                continue;
-
-            Assert.AreEqual(new VectorInt2(1, 2), finding.Sector);
-            StringAssert.StartsWith(finding.Message.ToString(), "The floor of sector (1, 2) is beside a diagonal wall whose solid half has other heights.");
-            StringAssert.StartsWith(finding.Suggestion?.ToString(), "Give the corners of the solid half the height of the open one");
-        }
-    }
-
-    [TestMethod]
     public void SlopesPass_AndWallsAndOpeningsAndHiddenRooms_AndStepsThatTheirOwnCheckNames()
     {
         var builder = new LevelBuilder(TRVersion.Game.TR2);
@@ -131,7 +98,8 @@ public class BentSurfacesCheckTests
         Level level = builder.Build();
 
         Assert.AreEqual(0, new BentSurfacesCheck().Run(level).Count());
-        Assert.AreEqual(1, new DiagonalStepsCheck().Run(level).Count());
+        // So is the diagonal wall, whose solid half is not solid.
+        Assert.AreEqual(2, new DiagonalStepsCheck().Run(level).Count());
     }
 
     private static Room OneRoom(TRVersion.Game game, out LevelBuilder builder)

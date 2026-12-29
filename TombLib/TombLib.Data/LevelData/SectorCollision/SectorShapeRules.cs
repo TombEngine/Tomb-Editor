@@ -1,5 +1,6 @@
 #nullable enable
 
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData.SectorCollision;
@@ -13,11 +14,19 @@ internal abstract class SectorShapeRules
 {
     private protected SectorShapeRules() { }
 
-    /// <summary>Gets the rules of the classic compiler: heights in clicks, one diagonal step for both corners on the diagonal.</summary>
-    public static SectorShapeRules Classic { get; } = new ClassicSectorShapeRules();
+    /// <summary>Gets the rules of the classic compiler for the engines that read triangles: heights in clicks, one diagonal step for both corners on the diagonal.</summary>
+    public static SectorShapeRules Classic { get; } = new ClassicSectorShapeRules(hasTriangles: true);
+
+    /// <summary>Gets the rules of the classic compiler for TR1 and TR2, which have one slope for a whole surface.</summary>
+    public static SectorShapeRules OneSlope { get; } = new ClassicSectorShapeRules(hasTriangles: false);
 
     /// <summary>Gets the rules of the TombEngine compiler: heights in world units, a step of its own at each corner on the diagonal.</summary>
     public static SectorShapeRules TombEngine { get; } = new TombEngineSectorShapeRules();
+
+    /// <summary>Gets the rules that the classic compiler has for an engine.</summary>
+    /// <param name="rules">What the collision of the engine of the level holds.</param>
+    public static SectorShapeRules OfClassic(SectorRules rules)
+        => rules.HasTriangles ? Classic : OneSlope;
 
     /// <summary>Converts the heights of a surface to the height unit of the engine.</summary>
     /// <param name="surface">The surface, in world units.</param>

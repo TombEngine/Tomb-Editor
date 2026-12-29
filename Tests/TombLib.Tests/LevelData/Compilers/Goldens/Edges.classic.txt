@@ -1,5 +1,5 @@
 == TR1 ==
-warnings: 27
+warnings: 28
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -26,6 +26,7 @@ warnings: 27
   Quad slope collision value outside range in room 'Steep' at <3, 2>. The quad is too steep, the collision is inaccurate.
   Ceiling height in room 'Steep' at <4, 1> is out of range.
   Ceiling height in room 'Steep' at <4, 2> is out of range.
+  TR1 does not support diagonal walls: it has one floor and one ceiling for a whole sector, so Lara can walk into the wall. Diagonal walls in the level: 1, the first in room 'Low' at <1, 5>.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
 rooms: 15
   0 Low:
@@ -379,7 +380,7 @@ samples:
 texture pages: 3 bytes=786432 fnv=60df74746ee13eb0
 
 == TR2 ==
-warnings: 26
+warnings: 27
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -406,6 +407,7 @@ warnings: 26
   Quad slope collision value outside range in room 'Steep' at <3, 2>. The quad is too steep, the collision is inaccurate.
   Ceiling height in room 'Steep' at <4, 1> is out of range.
   Ceiling height in room 'Steep' at <4, 2> is out of range.
+  TR2 does not support diagonal walls: it has one floor and one ceiling for a whole sector, so Lara can walk into the wall. Diagonal walls in the level: 1, the first in room 'Low' at <1, 5>.
 rooms: 15
   0 Low:
     Info: {X=0 Z=0 YBottom=0 YTop=-3072}

@@ -58,6 +58,22 @@ engines it affects and what changes in an existing level when it is compiled aga
   apex instead of the tilt of the wall's subdivision, and the floor or ceiling height of the sector can change with
   it; every other sector is unchanged.
 
+## TR1 and TR2: the floor beside a diagonal wall is that of the open half
+
+- Issue: none (found by comparing compiled random sectors with the drawn ones).
+- Engines: TR1 and TR2. The base floor data of TR1X and TR2X stays as it was, because those engines read the
+  triangles beside it.
+- Cause: the section "The flat half of a diagonal step has flat collision" made the one slope of these games
+  describe the open half only where the two halves are a different height apart at the two ends of the diagonal. With
+  the same height at both ends, the corner values stayed those of the solid half with a step, for which these games
+  have no place. By the direction of the diagonal, the floor was then at the height of the solid half or tilted. This
+  is the usual shape: "Set diagonal wall" on a sector with one raised corner makes it.
+- Fix: `SectorShapeRules.OneSlope`, the rules of the classic compiler for an engine without triangles, always writes
+  the open half beside a diagonal wall.
+- What changes in existing levels: only sectors with a diagonal wall whose solid half has other heights.
+- What stays: these games have one floor and one ceiling for a whole sector, so the solid half is not solid. The status
+  bar, the level check for diagonal steps and walls and the report of the build say so.
+
 ## Floor and ceiling portals keep the height of each plane
 
 - Issue: none (found by reading the code).

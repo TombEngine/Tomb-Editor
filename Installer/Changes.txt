@@ -81,6 +81,7 @@ Tomb Editor - new features:
  * Added level checks for objects that no trigger starts, faces with the plain texture of a new face, triggers with a wrong first target,
    sounds that are missing in the level, objects in only one version of a flip room, misplaced rooms, portals and objects, volumes in a game that has none, and very thin steps.
  * Added a warning in the status bar and a level check for diagonal steps that the engine of the level cannot hold as they are drawn.
+ * Added the same warnings for diagonal walls in TR1 and TR2 levels, where the solid half is not solid. TR1X and TR2X support diagonal walls.
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Count wall pieces as rows" to the right-click menu of the Grid Paint tool: 2x2 then covers two sectors by two pieces of a wall, instead of the whole height of the wall.
  * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
@@ -184,6 +185,7 @@ Tomb Editor - fixes:
 
 Tomb Editor - level compiler:
  * Fixed flat halves of diagonal walls and steps having sloped collision, which could make Lara slide into the void.
+ * Fixed the floor or ceiling beside some diagonal walls having the height of the solid half in TR1 and TR2.
  * Fixed floor and ceiling portals that are split or sloped, which could make rooms below or mirrors disappear.
  * Fixed missing or leftover water reflections and movement in flipped rooms above a pool that a flip map fills or empties.
  * Fixed wrong light at portals where rooms touch that have no portal between them.

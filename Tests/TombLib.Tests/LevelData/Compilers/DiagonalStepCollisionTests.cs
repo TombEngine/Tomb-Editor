@@ -4,6 +4,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.LevelData.Compilers;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorCollision;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -455,12 +456,14 @@ public class DiagonalStepCollisionTests
                     // The offsets of a ghost block count as well: they bend a flat surface, and flatten a bent one.
                     sector.GhostBlock = shape < 81 ? null : new GhostBlockInstance { Floor = { XpZn = Click }, Ceiling = { XpZn = Click } };
 
-                    bool isStep = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: !isCeiling) != DiagonalStepIssue.None;
+                    DiagonalStepIssue issue = DiagonalStepIssues.Find(room, new VectorInt2(X, Z), floor: !isCeiling);
+                    bool isStep = issue is not (DiagonalStepIssue.None or DiagonalStepIssue.OpenWall);
                     bool isBent = BentSurfacesCheck.IsBent(room, new VectorInt2(X, Z), floor: !isCeiling);
                     bool isHeld = CollisionHolds(game, room, isCeiling);
 
                     Assert.AreEqual(isHeld, !isStep && !isBent, $"{split}, {(isCeiling ? "ceiling" : "floor")}, wall {isWall}, detached {isDetached}, shape {shape}: step {isStep}, bent {isBent}.");
                     Assert.IsFalse(isStep && isBent, "One finding is enough.");
+                    Assert.AreEqual(isWall && !isCeiling, issue == DiagonalStepIssue.OpenWall, "The solid half of a diagonal wall is not solid, whatever its shape.");
 
                     ref (int Held, int Bent, int Steps) counts = ref isWall ? ref walls : ref open;
                     counts = (counts.Held + (isHeld ? 1 : 0), counts.Bent + (isBent ? 1 : 0), counts.Steps + (isStep ? 1 : 0));
@@ -469,7 +472,7 @@ public class DiagonalStepCollisionTests
         }
 
         Assert.IsTrue(open is { Held: > 0, Bent: > 0, Steps: > 0 }, open.ToString());
-        Assert.IsTrue(walls is { Held: > 0, Bent: > 0, Steps: 0 }, walls.ToString());
+        Assert.IsTrue(walls is { Held: > 0, Bent: 0, Steps: 0 }, walls.ToString());
 
         static IEnumerable<(bool IsCeiling, bool IsWall, bool IsDetached)> Kinds(DiagonalSplit split)
         {
@@ -483,23 +486,20 @@ public class DiagonalStepCollisionTests
     }
 
     [TestMethod]
-    public void TR2CanTakeTheFloorBesideADiagonalWallFromTheSolidHalf()
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR2)]
+    public void TheFloorBesideADiagonalWallIsNeverTakenFromTheSolidHalf(TRVersion.Game game)
     {
-        // The corner of the solid half was raised by four clicks before the sector became a diagonal wall, which raises the two corners on the diagonal with it. The floor beside the wall is drawn at 0.
-        AssertFloor(DiagonalSplit.XnZn, new Corners(4, 4, 4, 4));
-        AssertFloor(DiagonalSplit.XnZp, new Corners(4, 0, 0, 4));
-        AssertFloor(DiagonalSplit.XpZn, new Corners(-4, 0, 0, -4));
-        AssertFloor(DiagonalSplit.XpZp, new Corners(0, 0, 0, 0));
-
-        static void AssertFloor(DiagonalSplit split, Corners expected)
+        foreach (DiagonalSplit split in s_splits)
         {
+            // The corner of the solid half was raised by four clicks before the sector became a diagonal wall, which raises the two corners on the diagonal with it. The floor beside the wall is drawn at 0.
             Corners drawn = new Corners(4, 4, 4, 4).With(Apex(split), 0);
-            Room room = BuildRoom(TRVersion.Game.TR2, builder => builder
+            Room room = BuildRoom(game, builder => builder
                 .DiagonalWall(X, Z, split)
                 .FloorCorners(X, Z, drawn.XnZp * Click, drawn.XpZp * Click, drawn.XpZn * Click, drawn.XnZn * Click, split));
 
-            Assert.AreEqual(expected, WrittenFloor(room), split.ToString());
-            Assert.AreEqual(expected != new Corners(0, 0, 0, 0), BentSurfacesCheck.IsBent(room, new VectorInt2(X, Z), floor: true), split.ToString());
+            Assert.AreEqual(new Corners(0, 0, 0, 0), WrittenFloor(room, game), split.ToString());
+            Assert.IsFalse(BentSurfacesCheck.IsBent(room, new VectorInt2(X, Z), floor: true), split.ToString());
         }
     }
 
@@ -521,16 +521,16 @@ public class DiagonalStepCollisionTests
         {
             Room room = BuildRoom(TRVersion.Game.TR2, builder => builder.FloorCorners(X, Z, drawn.XnZp * Click, drawn.XpZp * Click, drawn.XpZn * Click, drawn.XnZn * Click, split));
 
-            Assert.AreEqual(expected, WrittenFloor(room), $"{drawn}, {split}");
+            Assert.AreEqual(expected, WrittenFloor(room, TRVersion.Game.TR2), $"{drawn}, {split}");
             Assert.IsTrue(BentSurfacesCheck.IsBent(room, new VectorInt2(X, Z), floor: true));
         }
     }
 
-    /// <summary>Gets the heights of the one slope that TR2 has for the floor of the test sector, about which the build says nothing.</summary>
-    private static Corners WrittenFloor(Room room)
+    /// <summary>Gets the heights of the one slope that TR1 or TR2 has for the floor of the test sector, about which the build says nothing.</summary>
+    private static Corners WrittenFloor(Room room, TRVersion.Game game)
     {
         var reporter = new CollectingProgressReporter();
-        Func<Vector3, Vector2, float> collision = ClassicCollision(TRVersion.Game.TR2, room, isCeiling: false, reporter);
+        Func<Vector3, Vector2, float> collision = ClassicCollision(game, room, isCeiling: false, reporter);
         var written = new Corners(At(SectorEdge.XnZp), At(SectorEdge.XpZp), At(SectorEdge.XpZn), At(SectorEdge.XnZn));
 
         Assert.AreEqual(0, reporter.Warnings.Count, "The build says nothing.");
@@ -644,8 +644,8 @@ public class DiagonalStepCollisionTests
 
         var reporter = new CollectingProgressReporter();
         var compiler = new LevelCompilerClassicTR(room.Level, "level." + (game == TRVersion.Game.TR2 ? "tr2" : "tr4"), reporter);
-        var floorShape = new RoomSectorShape(sector, true, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
-        var ceilingShape = new RoomSectorShape(sector, false, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var floorShape = new RoomSectorShape(sector, true, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
+        var ceilingShape = new RoomSectorShape(sector, false, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
         var shapeOfSurface = isCeiling ? ceilingShape : floorShape;
         int oppositeExtreme = isCeiling ? floorShape.Min : ceilingShape.Max;
         var floorData = new List<ushort>();
@@ -744,8 +744,8 @@ public class DiagonalStepCollisionTests
     {
         Sector sector = room.Sectors[X, Z];
         var compiler = new LevelCompilerClassicTR(room.Level, "level." + (game == TRVersion.Game.TR2 ? "tr2" : "tr4"), reporter);
-        var floorShape = new RoomSectorShape(sector, true, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
-        var ceilingShape = new RoomSectorShape(sector, false, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.Classic);
+        var floorShape = new RoomSectorShape(sector, true, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
+        var ceilingShape = new RoomSectorShape(sector, false, RoomConnectionType.NoPortal, sector.IsAnyWall, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
         var shape = isCeiling ? ceilingShape : floorShape;
         int oppositeExtreme = isCeiling ? floorShape.Min : ceilingShape.Max;
         var floorData = new List<ushort>();
