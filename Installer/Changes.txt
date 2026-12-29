@@ -13,11 +13,11 @@ Highlights:
  * Added a new installer and an update check. Updates download only what has changed.
 
 Please note:
+ * Levels, wads and projects that you worked on with version 3.0 are for version 3.0 only. Older versions cannot open them, or lose parts of them. Work in a team? Then update together.
  * Version 3.0 does not update an older installation in place. Install it once: it copies your settings and then offers to remove the old version.
  * Version 3.0 needs 64-bit Windows 10 or 11 and .NET 10. Setup installs .NET 10 and the Visual C++ runtime when they are missing; the portable copy does not.
  * The 3D views now use Vulkan first. If your graphics card has trouble, choose OpenGL or DirectX 11 as "Graphics API" on the "3D window" page of the options and restart.
- * TombIDE converts project files (.trproj) to a new format on first opening, keeps a ".v1.bak" copy, and older versions cannot open the new files.
- * Tomb Editor 2.0.2 opens levels with separate diagonal half heights, player movement values or the new boxes of the Gameplay page without them, and only read-only: it cannot save them.
+ * TombIDE converts project files (.trproj) to a new format on first opening and keeps a ".v1.bak" copy.
  * In the 3D view, a click on a split sector now selects only the half under the cursor. This can be turned off in the options.
  * Raising or lowering several sectors at once now also moves the diagonal halves that meet them at the same height. This can be turned off in the options.
  * In the 3D view, Ctrl+Shift now adds and removes sectors of a selection, and Alt+click picks a texture also while Shift or Ctrl are held.
@@ -26,10 +26,10 @@ Please note:
  * TombEngine: imported geometry can look different after the next build, because its edges now stay hard or smooth as in the model file.
  * Ghost blocks on diagonal walls now work in the game. In older levels they lose their old offsets, so the levels play as before, and a message lists them.
  * Enemies can take other ways past ghost blocks after the next build, as they now see the same floor as Lara. Play the places where enemies walk near them.
- * Tomb Editor 2.0.2 does not know TRNG Community Edition levels. Do not open or save them with an older version.
  * Delete in the 2D map now deletes the selected object of the selected room first, and only deletes rooms when there is none.
  * Each key now runs only one command. Your shortcuts are taken over, and you are told about those that could not be kept.
  * The command palette replaces the menu search box. A shortcut that you set for the menu search now opens the palette.
+ * The main toolbar of Tomb Editor starts with the new default buttons. If you customized yours, set it up again (right-click, "Customize...").
  * Panel arrangements, highlight color and brightness options are not taken over. Themes replace the two options, and saved layouts keep their names.
  * Objects, sectors and rooms cannot be copied between a window of this version and a window of an older version.
  * Script editor shortcuts changed: F7 or Ctrl+Shift+B builds (no longer F9), F3 finds next. A "Classic TombIDE keys" preset brings back F9, F12 and the bookmark keys.
@@ -72,6 +72,8 @@ Tomb Editor - new features:
  * Added a question before a level is opened that another window of Tomb Editor has open already.
  * Added sector selections of any shape in the 2D grid and the 3D view (Ctrl+click and drag in the grid, Ctrl+Shift in the 3D view).
  * Added selecting, raising and texturing one half of a split sector, and a command to widen a half selection to whole sectors.
+ * Added "Paste textures only" to the Edit menu and the right-click menu of selected sectors: it gives them the textures of copied sectors and leaves their heights as they are,
+   for example from a room to its flip room. A message tells how many textures had no face to go to.
  * Added separate heights for diagonal halves, edited with the usual keys and arrows, with Detach and Join commands.
  * Added diagonal steps whose two halves cross in the middle of the sector. The new wall beyond the crossing has a texture of its own.
  * Added ghost blocks on diagonal walls. They move the floor and ceiling in front of the wall.
@@ -82,6 +84,7 @@ Tomb Editor - new features:
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Count wall pieces as rows" to the right-click menu of the Grid Paint tool: 2x2 then covers two sectors by two pieces of a wall, instead of the whole height of the wall.
  * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
+ * Added the menu "Draw effects" to the toolbar, beside "Draw objects". It holds the animated textures, the extra blending modes, the transparency, the bilinear filter, the tint and the room lights of objects, and the fog. Both menus stay open while you tick their entries. The single buttons are still there under "Customize...".
  * Added a toolbar button that points the arrows of the gizmo along the selected object as it is turned, instead of along the grid.
  * Changed the gizmo of the 3D view: it has the same size on the screen from every distance, its lines are slimmer, and while a handle is dragged the others are hidden. "Classic gizmo with a fixed size in the level" in the options brings the old one back.
  * Added a line beside the gizmo that tells how far a drag has moved, turned or scaled the object.
@@ -107,6 +110,8 @@ Tomb Editor - changes and improvements:
  * Changed the lighting mode of the 3D view to show the light at portals as the game does: it fades from one room to the other.
  * Changed the lighting mode of the 3D view to show room light above 1.0 as each game engine draws it.
  * Added "Show room lights on objects" to the View menu, for the lighting mode of the 3D view: moveables, merged static meshes, imported geometry that is calculated from the room lights, and the static meshes that Tomb Engine lights are lit as in the game. It is off at first.
+ * Added "Show fog bulbs" to the View menu, for the lighting mode of the 3D view: the fog bulbs of TR4, TRNG, TR5 and Tomb Engine levels look as in the game. It is off at first.
+ * Added "Show distance fog" to the View menu, for fly mode and camera previews in the lighting mode: far things fade as in the game, by the values in the script of the game. It is off at first.
  * TR4, TRNG and TR5: the 3D view now shows teeth spikes in the direction and at the place that their OCB gives them in the game.
  * Changed the default speed of fly mode from 5 to 15. The settings of an earlier version keep their speed.
  * Improved the 2D map, which now follows the theme. The old light look is still a choice.
@@ -139,6 +144,7 @@ Tomb Editor - fixes:
  * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
  * Fixed missing files not being found when folder names repeat in their path.
  * Fixed pasting sectors near portals leaving missing faces in the room behind the portal.
+ * Fixed faces losing their texture when sectors are pasted into a level that does not have the copied one.
  * Fixed pasting a trigger whose target is gone pasting nothing at all.
  * Fixed copying many objects at once sometimes losing one of them, or pointing a pasted trigger at another object. A trigger that is pasted in another running Tomb Editor, or after a restart, comes without the object it pointed at.
  * Fixed new, copied and pasted event sets getting the name of an existing one, so that nodes could not find them.

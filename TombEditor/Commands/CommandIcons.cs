@@ -60,6 +60,8 @@ internal static class CommandIcons
         ["DrawWhiteTextureLightingOnly"] = "Actions/DrawUntexturedLights",
         ["ShowRealTintForObjects"] = "Actions/StaticTint",
         ["ShowRoomLightsOnObjects"] = "Objects/LightPoint",
+        ["ShowFogBulbs"] = "Objects/Fog",
+        ["ShowDistanceFog"] = "Actions/DistanceFog",
         ["DrawIllegalSlopes"] = "General/Warning",
         ["DrawSeamCracks"] = "Actions/DrawSeamCracks",
         ["DrawSlideDirections"] = "Actions/Slide",

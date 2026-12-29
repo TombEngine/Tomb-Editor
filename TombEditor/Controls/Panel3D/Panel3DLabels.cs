@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 using TombEditor.ExtensionHosting;
+using TombEditor.Rendering;
 using TombEditor.Selection;
 using TombLib.LevelData;
 using TombLib.Rendering.Graphics.Text;
@@ -158,10 +159,21 @@ namespace TombEditor.Controls.Panel3D
             if (selected != null)
                 debug += "Selected Object: " + selected.ToShortString();
 
+            if (GetFogNote() is not FogNote.None and var note)
+                debug = debug.TrimEnd('\n') + "\n" + _localization[GetFogNoteKey(note)];
+
             if (debug.Length > 0)
-                labels.Add(TextLabel.Screen(debug.TrimEnd('\n'), new Vector2(10f, 10f),
+                labels.Add(TextLabel.Screen(debug.Trim('\n'), new Vector2(10f, 10f),
                                             _textWhite, overlay, _alignTopLeft));
         }
+
+        private static string GetFogNoteKey(FogNote note) => note switch
+        {
+            FogNote.NoLevel => "~TombEditor.Viewport.FogNoLevel",
+            FogNote.NotPlain => "~TombEditor.Viewport.FogNotPlain",
+            FogNote.NoBulbs => "~TombEditor.Viewport.FogNoBulbs",
+            _ => "~TombEditor.Viewport.FogNoScript"
+        };
 
         private bool ShowObjectTag(ObjectInstance instance, ReadOnlySpan<Room> rooms)
         {
