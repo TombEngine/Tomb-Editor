@@ -3,6 +3,7 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Projects;
@@ -82,15 +83,30 @@ public static class Prj2GameSettings
 	}
 
 	/// <summary>
-	/// Tells whether a <c>.prj2</c> file has the game settings of a project already, so that <see cref="Update"/> would leave it as it is. The file is only read.
+	/// Tells whether a <c>.prj2</c> file is set for a project: its game version fits, and its paths lead to the same places as those that <see cref="Update"/> would write, however they are written. The file is
+	/// only read.
 	/// </summary>
 	/// <param name="prj2Path">The file.</param>
 	/// <param name="project">The project.</param>
-	/// <returns><see langword="true"/> when the file has them.</returns>
+	/// <returns><see langword="true"/> when it is.</returns>
 	/// <exception cref="FileNotFoundException">The project has no engine executable, or the file is not there.</exception>
 	/// <exception cref="IOException">The file cannot be read.</exception>
 	public static bool HasSettingsOf(string prj2Path, Project project)
-		=> !NeedsUpdate(prj2Path, prj2Path, new Target(project, FindExecutable(project), null));
+	{
+		LevelSettings settings = ReadSettings(prj2Path, prj2Path);
+
+		if (!LevelFormats.Matches(settings, project.Engine))
+			return false;
+
+		string[] current = GetFullGamePaths(settings);
+
+		Apply(settings, new Target(project, FindExecutable(project), null));
+
+		return current.Zip(GetFullGamePaths(settings)).All(static pair => FolderPaths.IsSame(pair.First, pair.Second));
+	}
+
+	private static string[] GetFullGamePaths(LevelSettings settings)
+		=> [settings.MakeAbsolute(settings.GameDirectory), settings.MakeAbsolute(settings.GameExecutableFilePath), settings.MakeAbsolute(settings.ScriptDirectory), settings.MakeAbsolute(settings.GameLevelFilePath)];
 
 	private static string FindExecutable(Project project)
 		=> project.FindEngineExecutable() ?? throw new FileNotFoundException("The project has no engine executable.");

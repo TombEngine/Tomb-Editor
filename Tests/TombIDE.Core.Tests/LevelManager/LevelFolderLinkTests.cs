@@ -3,6 +3,8 @@ using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
 using TombIDE.Core.Tests.Support;
+using TombLib.LevelData;
+using TombLib.LevelData.IO;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Core.Tests.LevelManager;
@@ -159,6 +161,38 @@ public class LevelFolderLinkTests
 		LevelScanResult again = await new LevelFolderScanner().ScanAsync(scan.Project);
 
 		Assert.AreEqual((0, 0), (again.AddedLevels.Count, again.KeptSettings.Count), "It is told once.");
+	}
+
+	[TestMethod]
+	[DataRow("$(GameDirectory)/", "tomb4.exe")]
+	[DataRow("$(LevelDirectory)/../../Engine/", "TOMB4.EXE")]
+	[DataRow("", "tomb4.exe")]
+	public async Task ALevelBehindALinkThatIsSetForTheProjectInAnotherWayIsNotReported(string prefix, string executable)
+	{
+		string file = Path.Combine(PathOf("Linked"), "Linked.prj2");
+		string engine = Path.Combine(_parent, "Project", "Engine");
+
+		if (prefix.Length == 0)
+			prefix = engine + Path.DirectorySeparatorChar;
+
+		_ = Directory.CreateDirectory(engine);
+		File.WriteAllText(Path.Combine(engine, "tomb4.exe"), string.Empty);
+		_ = Prj2Fixtures.Write(file);
+		_project = new Project(_project.FilePath, _project.Document with { Levels = [_project.Document.Levels[0]] }, _project.Engine);
+		await new ProjectFileWriter().WriteAsync(_project.FilePath, _project.Document);
+		_ = Prj2GameSettings.Update(file, _project);
+
+		Level level = Prj2Loader.LoadFromPrj2(file, null, CancellationToken.None, new Prj2Loader.Settings());
+
+		level.Settings.GameDirectory = engine;
+		level.Settings.GameExecutableFilePath = prefix + executable;
+		level.Settings.ScriptDirectory = prefix + Path.GetRelativePath(engine, _project.ScriptDirectory);
+		level.Settings.GameLevelFilePath = prefix + "data/" + Path.GetFileName(level.Settings.GameLevelFilePath);
+		Prj2Writer.SaveToPrj2(file, level);
+
+		LevelScanResult scan = await new LevelFolderScanner().ScanAsync(_project);
+
+		Assert.AreEqual((1, 0), (scan.AddedLevels.Count, scan.KeptSettings.Count));
 	}
 
 	[TestMethod]
