@@ -783,11 +783,19 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What a registration fails with, or <see langword="null"/> when it works.</summary>
 	public Exception? RegisterFailure { get; set; }
 
-	public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
+	/// <summary>Gets or sets what reading takes the time of, after the status was looked up, or <see langword="null"/> when it is done at once.</summary>
+	public Task? ReadGate { get; set; }
+
+	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 	{
+		LevelScriptStatus status = Status;
+
 		Calls.Add("status " + levelName);
 
-		return Task.FromResult(Status);
+		if (ReadGate is { } gate)
+			await gate;
+
+		return status;
 	}
 
 	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)

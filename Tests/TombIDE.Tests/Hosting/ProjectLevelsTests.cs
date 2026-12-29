@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
+using System.Windows.Interop;
 using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
 using TombIDE.Core.Sessions;
@@ -501,6 +502,51 @@ public class ProjectLevelsTests
 		_scripts.Status = new LevelScriptStatus(false, false);
 		_scripts.RegisterFailure = new IOException("No luck.");
 		Check("ScriptsFailed", RefusalKind.Failed, levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry()));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void OneScriptEntryIsChangedAtATime_AndNoneWhileAWindowIsOpen() => WpfTestHost.Run(() =>
+	{
+		ProjectLevels levels = CreateLevels();
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string folder = FolderOf(session, "Salt Cellar");
+		Func<Task<LevelOutcome>> add = () => levels.AddScriptEntryAsync(id, folder, new LevelScriptEntry());
+		Func<Task<LevelOutcome>> remove = () => levels.RemoveScriptEntryAsync(id, "Salt Cellar");
+
+		ComponentDispatcher.PushModal();
+
+		try
+		{
+			Check("WindowOpen", RefusalKind.Busy, add());
+			Check("WindowOpen", RefusalKind.Busy, remove());
+		}
+		finally
+		{
+			ComponentDispatcher.PopModal();
+		}
+
+		Assert.AreEqual(0, _scripts.Calls.Count(static call => !call.StartsWith("status", StringComparison.Ordinal)));
+
+		foreach ((Func<Task<LevelOutcome>> change, string call) in new[] { (add, "register Salt Cellar"), (remove, "remove Salt Cellar") })
+		{
+			var gate = new TaskCompletionSource();
+
+			_scripts.ReadGate = gate.Task;
+			_scripts.Calls.Clear();
+
+			Task<LevelOutcome> first = change();
+
+			Check("Busy.Message", RefusalKind.Busy, change());
+			gate.SetResult();
+			Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(first).Kind);
+			Assert.AreEqual(1, _scripts.Calls.Count(made => made == call));
+			Assert.IsFalse(session.HasOperation);
+
+			// The scripts have the level now, and give it back when it is removed.
+			_scripts.Status = new LevelScriptStatus(true, true);
+			_scripts.RemovalStatus = new LevelScriptStatus(false, false);
+		}
 	});
 
 	// Takes the folder away and then keeps the project file from being written.

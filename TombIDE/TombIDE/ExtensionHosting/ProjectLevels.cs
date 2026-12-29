@@ -152,8 +152,12 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 			if (await opening.FindStartedAsync(project, cancellationToken).ConfigureAwait(true) is not { } session)
 				return Refuse(RefusalKind.NothingOpen, text["TombIDE.Shell.Extensions.NotOpen"]);
 
-			if (opening.GetOperationReason(session) is { } busy)
+			// An open window can be the question about the text that would change. A build of the levels goes on.
+			if ((opening.GetWindowReason() ?? opening.GetOperationReason(session)) is { } busy)
 				return Refuse(RefusalKind.Busy, busy);
+
+			// The scripts are read before they are changed, so two calls that overlap would both find nothing.
+			using IDisposable operation = session.BeginOperation(text[Texts + "ScriptEntry"]);
 
 			try
 			{
