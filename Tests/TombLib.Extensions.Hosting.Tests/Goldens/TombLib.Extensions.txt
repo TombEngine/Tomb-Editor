@@ -1,5 +1,11 @@
 TombLib.Extensions 1.0.0
 
+public readonly struct TombLib.Extensions.BoneWeight : IEquatable<BoneWeight>
+    public BoneWeight()
+    public BoneWeight(int Bone, float Strength)
+    public int Bone { get; init; }
+    public float Strength { get; init; }
+
 public sealed record TombLib.Extensions.CheckListEntry
     public CheckListEntry(string Name, string Title)
     public bool IsChecked { get; init; }
@@ -108,7 +114,9 @@ public sealed record TombLib.Extensions.ExtensionMesh
     public IReadOnlyList<MeshCorner> Corners { get; init; }
     public IReadOnlyList<MeshFace> Faces { get; init; }
     public bool IsHidden { get; init; }
+    public bool IsLitByColors { get; init; }
     public string? Name { get; init; }
+    public MeshSphere? Sphere { get; init; }
 
 public abstract record TombLib.Extensions.ExtensionOption
     public string Description { get; init; }
@@ -189,8 +197,11 @@ public readonly struct TombLib.Extensions.MeshCorner : IEquatable<MeshCorner>
     public MeshCorner()
     public MeshCorner(Vector3 Position)
     public Vector3? Color { get; init; }
+    public int Glow { get; init; }
+    public int Move { get; init; }
     public Vector3? Normal { get; init; }
     public Vector3 Position { get; init; }
+    public IReadOnlyList<BoneWeight>? Weights { get; init; }
 
 public sealed record TombLib.Extensions.MeshFace
     public MeshFace(int Corner1, int Corner2, int Corner3, int? Corner4 = null)
@@ -201,8 +212,15 @@ public sealed record TombLib.Extensions.MeshFace
     public int Shine { get; init; }
     public MeshTexture? Texture { get; init; }
 
+public readonly struct TombLib.Extensions.MeshSphere : IEquatable<MeshSphere>
+    public MeshSphere()
+    public MeshSphere(Vector3 Center, float Radius)
+    public Vector3 Center { get; init; }
+    public float Radius { get; init; }
+
 public sealed record TombLib.Extensions.MeshTexture
     public MeshTexture(ExtensionPicture Picture, Vector2 Corner1, Vector2 Corner2, Vector2 Corner3, Vector2 Corner4)
+    public PictureArea? Area { get; init; }
     public string Blend { get; init; }
     public Vector2 Corner1 { get; init; }
     public Vector2 Corner2 { get; init; }
@@ -249,6 +267,12 @@ public enum TombLib.Extensions.OutcomeKind : int
     Done = 0
     Unchanged = 1
     Refused = 2
+
+public readonly struct TombLib.Extensions.PictureArea : IEquatable<PictureArea>
+    public PictureArea()
+    public PictureArea(Vector2 Start, Vector2 End)
+    public Vector2 End { get; init; }
+    public Vector2 Start { get; init; }
 
 public sealed record TombLib.Extensions.ProgramCommand
     public ProgramCommand(string Id, string Title, string Category, string Description)

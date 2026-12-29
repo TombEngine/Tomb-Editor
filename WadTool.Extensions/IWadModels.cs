@@ -7,13 +7,25 @@ using TombLib.Extensions;
 namespace WadTool.Extensions;
 
 /// <summary>
-/// Reads meshes from 3D files and writes the models of the open wads to them. It can be used on any thread, and it works in the background: WadTool stays usable, and nothing asks the user.
+/// Reads meshes from 3D files or makes them from data, and writes the models of the open wads to files. It can be used on any thread, and it works in the background: WadTool stays usable, and nothing
+/// asks the user.
 /// Only WadTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// A preset says how the axes, the scale and the textures of a file are read or written. They are those of the import and export windows, and their names are what the user sees there. The path of
 /// a file can have only characters that the 3D libraries can handle, as in the windows.
 /// </remarks>
+/// <example>
+/// Takes the shine from the mesh of a static:
+/// <code>
+/// WadModel? model = await wads.ReadModelAsync(WadPlace.Destination, slot);
+/// ExtensionMesh dull = model!.Parts[0].Mesh with { Faces = [.. model.Parts[0].Mesh.Faces.Select(face =&gt; face with { Shine = 0 })] };
+///
+/// IReadOnlyList&lt;IWadMesh&gt; made = await models.CreateAsync([dull]);
+///
+/// await edits.ApplyAsync(new WadEdit("Take the shine", [new SetStatic(slot) { Mesh = made[0], KeepBoxes = true }]));
+/// </code>
+/// </example>
 public interface IWadModels
 {
     /// <summary>Gets the names of the presets for <see cref="ReadAsync"/>. The first one is the default.</summary>
@@ -33,6 +45,21 @@ public interface IWadModels
     /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
     /// <exception cref="InvalidOperationException">No destination wad is open, or the file has no mesh that could be read.</exception>
     Task<IWadMesh> ReadAsync(string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Makes meshes for the destination wad from data. The wad does not change, as with <see cref="ReadAsync"/>.
+    /// </summary>
+    /// <param name="meshes">The data, such as meshes of <see cref="IOpenWads.ReadModelAsync"/> with changes, or what the extension has read from files of its own. One call for all of them is faster than one for each.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <returns>The meshes, in the same order.</returns>
+    /// <remarks>
+    /// The rules are those of an import: directions that are missing are worked out, a face without a texture gets one of the wad, what a face shows ends at the edge of its picture, and a corner keeps its
+    /// four strongest bones. A picture that the wad has already is not stored again.
+    /// </remarks>
+    /// <exception cref="ArgumentException">A wad cannot hold one of the meshes, for example because a face has a corner that does not exist. The message says why.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    Task<IReadOnlyList<IWadMesh>> CreateAsync(IReadOnlyList<ExtensionMesh> meshes, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Writes a moveable or a static to a file, as it is when the method is called. An existing file is replaced.
@@ -59,16 +86,22 @@ public sealed record ModelFileOptions
 }
 
 /// <summary>
-/// A mesh that was read from a file.
+/// A mesh that is ready for the destination wad, read from a file or made from data.
 /// Only WadTool implements it, and a later version can add members.
 /// </summary>
 public interface IWadMesh
 {
-    /// <summary>Gets the name of the mesh in the file.</summary>
+    /// <summary>Gets the name of the mesh.</summary>
     string Name { get; }
 
     /// <summary>Gets the number of triangles and quads.</summary>
     int PolygonCount { get; }
+
+    /// <summary>
+    /// Copies the mesh into data, to look at what a file has or to change it before it goes into the wad (<see cref="IWadModels.CreateAsync"/>). A large mesh takes a moment.
+    /// </summary>
+    /// <returns>The data.</returns>
+    ExtensionMesh Read();
 }
 
 /// <summary>

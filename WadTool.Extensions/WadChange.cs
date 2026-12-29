@@ -61,7 +61,7 @@ public sealed record SetLighting(WadSlot Slot, WadLighting Lighting) : WadChange
 /// <param name="Slot">The slot of the static.</param>
 public sealed record SetStatic(WadSlot Slot) : WadChange
 {
-    /// <summary>Gets the new mesh, which <see cref="IWadModels.ReadAsync"/> has read for a wad of the same engine. It can go into several slots. A new static needs one.</summary>
+    /// <summary>Gets the new mesh, which <see cref="IWadModels"/> has read or made for a wad of the same engine. It can go into several slots. A new static needs one.</summary>
     public IWadMesh? Mesh { get; init; }
 
     /// <summary>Gets whether the box to collide with and the box to see the static by stay as they are when it gets a mesh. Without it, both get the size of the mesh. A new static has none to keep.</summary>

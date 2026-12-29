@@ -52,8 +52,10 @@ public interface WadTool.Extensions.IWadFiles
 public interface WadTool.Extensions.IWadMesh
     string Name { get; }
     int PolygonCount { get; }
+    ExtensionMesh Read()
 
 public interface WadTool.Extensions.IWadModels
+    Task<IReadOnlyList<IWadMesh>> CreateAsync(IReadOnlyList<ExtensionMesh> meshes, CancellationToken cancellationToken = default(CancellationToken))
     Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
     IReadOnlyList<string> ExportPresets { get; }
     IReadOnlyList<string> ImportPresets { get; }

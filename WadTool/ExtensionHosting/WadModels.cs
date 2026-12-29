@@ -49,6 +49,14 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<IWadMesh>> CreateAsync(IReadOnlyList<ExtensionMesh> meshes, CancellationToken cancellationToken = default)
+    {
+        (WadMeshWriter writer, int pageSize) = await dispatcher.RunOnUiThreadAsync(PrepareWriter, cancellationToken);
+
+        return await Task.Run(() => Create(meshes, writer, pageSize, cancellationToken), cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default)
     {
         IOGeometrySettings settings = GetSettings(IOSettingsPresets.GeometryExportSettingsPresets, options?.Preset) with { Export = true };
@@ -70,6 +78,27 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
         Wad2 wad = content.RequireWad(WadArea.Destination);
 
         return (wad.MeshTexInfosUnique.FirstOrDefault(), GetPageSize(wad));
+    }
+
+    private static ReadMesh[] Create(IReadOnlyList<ExtensionMesh> meshes, WadMeshWriter writer, int pageSize, CancellationToken cancellationToken)
+    {
+        var made = new ReadMesh[meshes.Count];
+
+        for (int i = 0; i < made.Length; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            made[i] = new ReadMesh(writer.Create(meshes[i]), pageSize);
+        }
+
+        return made;
+    }
+
+    private (WadMeshWriter Writer, int PageSize) PrepareWriter()
+    {
+        Wad2 wad = content.RequireWad(WadArea.Destination);
+        (TextureArea placeholder, int pageSize) = PrepareImport();
+
+        return (new WadMeshWriter(placeholder, pageSize, wad.MeshTexturesUnique), pageSize);
     }
 
     private Func<ExportedModel> PrepareExport(WadArea area, WadSlot slot, string file, IOGeometrySettings settings)

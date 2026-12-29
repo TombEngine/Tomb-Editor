@@ -344,5 +344,8 @@ public sealed class WadEditsTests
         public string Name => "Other";
 
         public int PolygonCount => 1;
+
+        public ExtensionMesh Read()
+            => new([], []);
     }
 }
