@@ -15,6 +15,7 @@ public sealed record TombEditor.Extensions.AddLevelFile : LevelChange
     public int? Index { get; init; }
     public LevelFileKind Kind { get; init; }
     public string Path { get; init; }
+    public string? Preset { get; init; }
 
 public sealed record TombEditor.Extensions.AddObject : ObjectChange
     public AddObject(LevelObjectKind Kind, RoomId Room, Vector3 Position)
@@ -22,6 +23,13 @@ public sealed record TombEditor.Extensions.AddObject : ObjectChange
     public LevelObjectKind Kind { get; init; }
     public Vector3 Position { get; init; }
     public RoomId Room { get; init; }
+
+public sealed record TombEditor.Extensions.AddPiece : LevelChange
+    public AddPiece(LevelPiece Piece, RoomId Room, int X, int Z)
+    public LevelPiece Piece { get; init; }
+    public RoomId Room { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
 
 public sealed record TombEditor.Extensions.AddPortal : PortalChange
     public AddPortal(RoomId Room, PortalSide Side, SectorArea Area, RoomId Target)
@@ -254,6 +262,11 @@ public sealed record TombEditor.Extensions.FaceTexture
     public bool IsFitted { get; init; }
     public PickedTexture? Texture { get; init; }
 
+[Experimental] public sealed record TombEditor.Extensions.FileDrop
+    public FileDrop(IReadOnlyList<string> Files, ToolPoint? Point)
+    public IReadOnlyList<string> Files { get; init; }
+    public ToolPoint? Point { get; init; }
+
 [Experimental] public sealed record TombEditor.Extensions.FloorBrush : ToolShape
     public FloorBrush(float Radius)
     public bool IsSquare { get; init; }
@@ -294,6 +307,9 @@ public interface TombEditor.Extensions.ILevelBuilds
     event Func<LevelBuildOutcome, Task> Ended
     event Func<BuiltLevel, Task> Finished
 
+[Experimental] public interface TombEditor.Extensions.ILevelDrops
+    void Add(IReadOnlyCollection<string> fileExtensions, Func<FileDrop, Task> handler)
+
 public interface TombEditor.Extensions.ILevelEdits
     Task<LevelEditOutcome> ApplyAsync(LevelEdit edit, CancellationToken cancellationToken = default(CancellationToken))
     Task<LevelEditOutcome> CheckAsync(LevelEdit edit, CancellationToken cancellationToken = default(CancellationToken))
@@ -317,6 +333,10 @@ public interface TombEditor.Extensions.ILevelHistory
     void ShowLines(IReadOnlyList<LevelLine> lines)
     void ShowSectors(IReadOnlyList<SectorMark> sectors)
 
+[Experimental] public interface TombEditor.Extensions.ILevelModes
+    event Func<LevelMode, Task> Changed
+    LevelMode Current { get; }
+
 public interface TombEditor.Extensions.ILevelPicks
     IReadOnlyList<PickedItem> Items { get; }
     event Func<LevelPicksNotice, Task> ItemsChanged
@@ -324,6 +344,11 @@ public interface TombEditor.Extensions.ILevelPicks
     void PickTexture(PickedTexture? texture)
     PickedTexture? Texture { get; }
     event Func<LevelPicksNotice, Task> TextureChanged
+
+public interface TombEditor.Extensions.ILevelPieces
+    Task<LevelPiece> CopyObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelPiece> CopySectorsAsync(RoomId room, SectorArea sectors, CancellationToken cancellationToken = default(CancellationToken))
+    Task<PieceNeeds> FindMissingAsync(LevelPiece piece, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombEditor.Extensions.ILevelSelection
     event Func<LevelSelectionNotice, Task> Changed
@@ -347,6 +372,7 @@ public interface TombEditor.Extensions.ILevelTextures
 
 [Experimental] public interface TombEditor.Extensions.ILevelView
     ViewCamera? Camera { get; }
+    Task<ExtensionPicture?> DrawAsync(ViewPicture picture, CancellationToken cancellationToken = default(CancellationToken))
     ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null)
     ToolPoint? FindAt(Vector2 point)
     bool SetCamera(ViewCamera camera)
@@ -361,6 +387,7 @@ public interface TombEditor.Extensions.ILevelWads
 public interface TombEditor.Extensions.IOpenLevel
     event Func<LevelNotice, Task> Changed
     string? FileName { get; }
+    Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelNotice, Task> Opened
     Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
@@ -427,6 +454,13 @@ public enum TombEditor.Extensions.LevelCameraMode : int
     Sniper = 2
 
 public abstract record TombEditor.Extensions.LevelChange
+
+public sealed record TombEditor.Extensions.LevelChanges
+    public LevelChanges()
+    public required IReadOnlySet<ObjectId> Objects { get; init; }
+    public required LevelParts Parts { get; init; }
+    public required long Revision { get; init; }
+    public required IReadOnlySet<RoomId> Rooms { get; init; }
 
 public sealed record TombEditor.Extensions.LevelContent
     public LevelContent()
@@ -577,6 +611,20 @@ public static class TombEditor.Extensions.LevelMenus
     public static ContextMenuPlace Sectors { get; }
     public static ContextMenuPlace View { get; }
 
+[Experimental] public sealed record TombEditor.Extensions.LevelMode
+    public LevelMode(LevelModeKind Kind, string Tool)
+    public string? Extension { get; init; }
+    public LevelModeKind Kind { get; init; }
+    public ToolShape? Shape { get; init; }
+    public string Tool { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.LevelModeKind : int
+    Geometry = 0
+    Map = 1
+    FaceTexturing = 2
+    Lighting = 3
+    ObjectPlacement = 4
+
 public sealed record TombEditor.Extensions.LevelMovement
     public LevelMovement()
     public bool? CanCrawl { get; init; }
@@ -643,6 +691,19 @@ public enum TombEditor.Extensions.LevelObjectKind : int
     Trigger = 13
     Portal = 14
 
+[Flags] public enum TombEditor.Extensions.LevelParts : int
+    None = 0
+    RoomList = 1
+    RoomGeometry = 2
+    SectorFlags = 4
+    FaceTextures = 8
+    RoomSettings = 16
+    Objects = 32
+    Files = 64
+    AnimatedTextures = 128
+    EventSets = 256
+    Settings = 512
+
 public sealed record TombEditor.Extensions.LevelPath
     public LevelPath(string Text)
     public string? FullPath { get; init; }
@@ -650,6 +711,14 @@ public sealed record TombEditor.Extensions.LevelPath
 
 public sealed record TombEditor.Extensions.LevelPicksNotice
     public LevelPicksNotice()
+
+public sealed class TombEditor.Extensions.LevelPiece
+    public ReadOnlyMemory<byte> Data { get; }
+    public string Engine { get; }
+    public int Length { get; }
+    public PieceNeeds Needs { get; }
+    public static LevelPiece Read(ReadOnlyMemory<byte> data)
+    public int Width { get; }
 
 public sealed record TombEditor.Extensions.LevelPortal
     public LevelPortal(PortalSide Side, LevelPortalOpacity Opacity, LevelPortalEffect Effect, MirrorContents Mirrored)
@@ -1033,6 +1102,12 @@ public sealed record TombEditor.Extensions.PickedTexture
     public static PickedTexture FromRectangle(string file, float x, float y, float width, float height)
     public bool IsDoubleSided { get; init; }
 
+public sealed record TombEditor.Extensions.PieceNeeds
+    public PieceNeeds()
+    public IReadOnlyList<string> Models { get; init; }
+    public IReadOnlyList<WadSlot> Slots { get; init; }
+    public IReadOnlyList<string> Textures { get; init; }
+
 public abstract record TombEditor.Extensions.PortalChange : LevelChange
     public LevelPortalEffect? Effect { get; init; }
     public MirrorContents? Mirrored { get; init; }
@@ -1255,6 +1330,15 @@ public sealed record TombEditor.Extensions.TriggerValueOffer
     public float RotationX { get; init; }
     public float RotationY { get; init; }
     public Vector3 Target { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.ViewPicture
+    public ViewPicture(int Width, int Height)
+    public ViewCamera? Camera { get; init; }
+    public int Height { get; init; }
+    public LevelModeKind? Mode { get; init; }
+    public IReadOnlyCollection<RoomId>? Rooms { get; init; }
+    public int Width { get; init; }
+    public bool WithHelpers { get; init; }
 
 public sealed record TombEditor.Extensions.VolumeSettings : ObjectSettings
     public VolumeSettings()

@@ -59,6 +59,7 @@ public sealed class TombLib.Extensions.CommandRun
     public string? Answer { get; set; }
     public CancellationToken CancellationToken { get; init; }
     public T Get<T>(ExtensionOption<T> value)
+    public HeldKeys HeldKeys { get; init; }
     public IProgress<CommandProgress> Progress { get; init; }
     public IReadOnlyDictionary<string, object> Values { get; init; }
 
@@ -149,6 +150,12 @@ public sealed record TombLib.Extensions.FileType
     public FileType(string Title, IReadOnlyList<string> Extensions)
     public IReadOnlyList<string> Extensions { get; init; }
     public string Title { get; init; }
+
+[Flags] public enum TombLib.Extensions.HeldKeys : int
+    None = 0
+    Shift = 1
+    Control = 2
+    Alt = 4
 
 public interface TombLib.Extensions.ICommandStates
     void Refresh()

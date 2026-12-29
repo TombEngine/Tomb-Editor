@@ -61,6 +61,7 @@ it returns a `CommandEnd`, and `EndRun` ends the run with it. That is silent, be
 A command that can run without asking the user takes values from an extension: the program registers them with `AddProgramCommandValues`, and they arrive as the arguments of the command.
 In Tomb Editor `CommandValues` describes them and `InteractiveCommandValues` carries them: what a key, an arrow of the selection or a question of a window decides for the user (the step height, the corners,
 the split, the answers before a merge) is a value there, whose default is what the user has set. An answer that is `null` means that nobody gave one, and the command asks. With the answer no it ends as not possible and says why.
+A command that opens, saves, imports or exports takes the paths of its files in the same way. The question about unsaved work is never a value: only the user answers it.
 Edits outside of a command are one undo step when the extension makes them in `RunGroupAsync` of the edit service. The group is an `ExtensionRun` like that of a command, so an edit joins the newest step as
 long as nothing came between: nothing holds the history or the user up while the work waits, and what the user does meanwhile stays a step of its own and splits the group. The group belongs to the file that
 was open when it began. Every step has the id of its extension as its author (`null` for the user); steps of two authors never merge, and what an extension changes in the run of another one belongs to the step of that run. `UndoOwnAsync` undoes the newest step only when the asking extension
@@ -74,7 +75,7 @@ the level hold the text as it is. A ghost block has a sector and a shape and not
 The settings of the level are a `LevelSetup`. `LevelSetupValues` shows only what the engine uses, by the same questions to `EngineSpec` as the level settings window, and an edit writes a `ChangeSetup` into one copy of the settings
 (`LevelEditPlan.Settings`), which the level gets last. So the other changes of the edit are checked with the settings before it. The movement of Lara goes through `MovementProfile.FindProblems`.
 The files of a level (`AddLevelFile`, `ReplaceLevelFile`, `MoveLevelFile`, `RemoveLevelFile`) are changed in the same copy, in the order of the edit, with what the level settings window does: the sound catalog beside a wad
-comes along, and the wads can switch the engine. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. The user works on meanwhile, so the second visit looks again for what the edit needs, and the files are read
+comes along, and the wads can switch the engine. A model comes in with one of the import presets of the program. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. The user works on meanwhile, so the second visit looks again for what the edit needs, and the files are read
 again when the level has another path or other settings of a texture by then. Reading all files again is
 no edit; the commands `ReloadTextures`, `ReloadWads` and `ReloadSounds` do it.
 `ChangeTexture` and `ChangeAnimatedTextures` work in the copy too (`TextureEditCheck`). A copy of a texture shares its squares with the original, so `DetachTileMaps` comes before the first change; a frame of an animated texture names
@@ -105,6 +106,15 @@ that cannot hold the pixels is refused. A file whose other pixels would change i
 `ILevelView` moves the camera of the 3D view and searches in it. The view attaches itself to `LevelView` as `IShownView`, as it does to `CameraRequests` for the rest of the editor. `ViewCamera` has the angles of
 a flyby camera that looks the same way, not those of the orbit camera. A search goes through the picking of the pointer, so it finds what the user could click; only a ray also finds what is behind the
 camera or in a room that is not shown.
+`ILevelView.DrawAsync` draws the scene of the view into a picture (`IShownView.Draw`, `LevelPictureRenderer`). It takes a renderer of its own for each picture and collects the rooms on its own too, so the view and what the
+pointer finds in it stay as they are. What follows the pointer, and every text, is in no picture; what only helps the work is there on request (`Panel3D.SceneFrame`).
+`IOpenLevel.GetChangesSinceAsync` names the parts, rooms and objects that changed after a revision. `LevelChangeLog` writes them down from the messages of the program, so a new message about a change of the level (`ILevelChange`) needs its part there;
+a test asks for every kind. Objects that go or move with something else, such as the triggers of a deleted object, have no message of their own, so the log compares the places of all rooms and objects when it is asked. What it cannot name exactly it names too widely, and for a revision that is too old it answers `null`.
+`ILevelModes` tells the mode, the tool and the shape of the brush. An extension changes them with the commands of the program. `CommandRun.HeldKeys` has the modifier keys of a click. They are read before the values are asked for, and
+are none when a key or another command started the run, because the keys of a shortcut are no choice of the user.
+A `LevelPiece` is what the clipboard of the editor would hold, with a version, a checksum and a list of what it needs. `ILevelPieces` makes it, and an edit with one `AddPiece` places it through `PiecePlacement`, which calls what a paste of the
+user calls. A change of the clipboard format needs a new version of the piece that still reads the old one.
+Files that are dropped on the 3D view go to the editor when it knows their kind (`DroppedFiles.IsOwnKind`), and otherwise to the first extension that has asked for the kind (`ILevelDrops`). Its handler starts after the drop.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
 `ExtensionStartup.Follow` ends the extensions when the main window has closed: the tokens are cancelled, the handlers of `Ending` get at most five seconds, and the message loop runs until then for what has normal priority, so
