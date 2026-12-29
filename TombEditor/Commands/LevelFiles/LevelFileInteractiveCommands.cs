@@ -2,14 +2,15 @@
 
 using TombEditor.LevelBuild;
 using TombEditor.LevelFiles;
+using TombEditor.LevelProblems;
 
 namespace TombEditor.Commands.LevelFiles;
 
 /// <summary>
-/// The entries of the type <see cref="CommandType.File"/> in the command table. The Level files group claims them (<see cref="LevelFilesCommandContributor"/>), but for the three build commands, which the Level build
+/// The entries of the type <see cref="CommandType.File"/> in the command table. The Level files group claims them (<see cref="LevelFilesCommandContributor"/>), but for those that build or check the level, which the Level build
 /// group claims (<see cref="LevelBuild.LevelBuildCommandContributor"/>).
 /// </summary>
-/// <remarks>The commands ask the user in the middle of their work, so their bodies are in <see cref="LevelFileDialogs"/> and <see cref="LevelBuildDialogs"/>. After the dialogs they run the same steps as the cores of the groups.</remarks>
+/// <remarks>The commands ask the user in the middle of their work, so their bodies are in <see cref="LevelFileDialogs"/>, <see cref="LevelBuildDialogs"/> and <see cref="LevelCheckDialog"/>. After the dialogs they run the same steps as the cores of the groups.</remarks>
 internal static class LevelFileInteractiveCommands
 {
     /// <summary>
@@ -27,5 +28,6 @@ internal static class LevelFileInteractiveCommands
         table.Add("BuildLevel", "Build level", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.Build(false, args.Window));
         table.Add("BuildAndPlay", "Build level and play", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(false, args.Window));
         table.Add("BuildAndPlayPreview", "Build level and play in preview mode", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(true, args.Window));
+        table.Add("CheckLevel", "Check level", CommandType.File, static (LevelCheckDialog checks, CommandArgs args) => checks.Check(args.Window));
     }
 }

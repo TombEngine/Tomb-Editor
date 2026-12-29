@@ -536,6 +536,37 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AnItemStandsAtTheRightEndOfTheStatusBar_AndTheStatisticsAtTheLeft()
+        => StaUiThread.Run(static () =>
+        {
+            const string Counter = """
+                public sealed class Entry : IExtension
+                {
+                    public Entry(IExtensionStatusBar statusBar) => statusBar.Show(new StatusItem("3 of 12 checked"));
+
+                    public void Register(IExtensionRegistration registration) { }
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder, folder.AddFor([SuiteUserData.WadTool], "Counter", SuiteUserData.WadTool, Counter));
+            var window = host.Provider.GetRequiredService<MainWindow>();
+            using var shown = new ShownContent(window, 1184.0, 661.0);
+
+            double height = window.statusBar.ActualHeight;
+            double end = window.extensionItems.TranslatePoint(new Point(window.extensionItems.ActualWidth, 0.0), window.statusBar).X;
+
+            Assert.AreEqual(4.0, window.labelStatistics.TranslatePoint(default, window.statusBar).X);
+            Assert.AreEqual(1184.0 - 4.0, end);
+            Assert.IsTrue(LayoutFit.Descendants(window.extensionItems).OfType<TextBlock>().Any(static text => text.IsVisible && text.Text == "3 of 12 checked"));
+
+            window.extensionItems.Visibility = Visibility.Collapsed;
+            window.statusBar.UpdateLayout();
+            Assert.AreEqual(height, window.statusBar.ActualHeight, "An item does not make the bar higher.");
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void ThePageOfTheOptionsStoresSwitchesAndOptions_AndTheSearchFindsThem()
         => StaUiThread.Run(static () =>
         {
@@ -543,26 +574,86 @@ public class WadToolExtensionTests
             string id = folder.AddForBothEditors("Both", SuiteUserData.WadTool, OneCommand);
             using WadToolTestHost host = Create(folder, id, "absent.extension");
             using var themes = ThemingTestHost.Create();
+            var settings = host.Provider.GetRequiredService<IExtensionSettings>();
+
+            _ = settings.SetHiddenStatusItemsAsync([id, "absent.extension"]);
+
             ExtensionsViewModel page = ActivatorUtilities.CreateInstance<ExtensionsViewModel>(host.Provider);
             var options = new OptionsWindowViewModel(host.Session, localizationService: new LocalizationService(), themes: themes, extensions: page);
-
-            var settings = host.Provider.GetRequiredService<IExtensionSettings>();
             bool isTold = false;
 
             settings.OptionsChanged += () => isTold |= settings.Options.ContainsKey(id + "/Loud");
             options.SearchText = "loudly";
             Assert.AreSame(page, options.Tabs.Single(static tab => tab.IsVisible).AllItems.Single().Extensions);
 
+            Assert.AreEqual((true, false), (page.Items.Single().HasStatusItem, page.Items.Single().IsInStatusBar));
+
             page.Items.Single().IsTurnedOn = false;
+            page.Items.Single().IsInStatusBar = true;
             ((SwitchOptionRow)page.Options.Groups.Single().Rows.Single()).IsOn = true;
             options.ApplyCommand.ExecuteAsync(null).GetAwaiter().GetResult();
 
             WadToolSettings stored = host.Session.Store.Current;
             Assert.AreEqual("absent.extension", string.Join(", ", stored.ExtensionsTurnedOn));
+            Assert.AreEqual("absent.extension", string.Join(", ", stored.ExtensionsHiddenInStatusBar));
             Assert.AreEqual("True", stored.ExtensionOptions[id + "/Loud"]);
             Assert.IsTrue(isTold, "An extension that runs hears of it.");
 
             options.OnClosed();
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AnOpenPageFollowsAnExtensionThatSetsItsOptions_AndKeepsWhatTheUserHasNotApplied()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                public sealed class Entry(IExtensionOptions options) : IExtension
+                {
+                    private static readonly TextOption s_folder = new("folder", "Folder");
+                    private static readonly TextOption s_name = new("name", "Name");
+
+                    public void Register(IExtensionRegistration registration)
+                    {
+                        registration.Add(s_folder);
+                        registration.Add(s_name);
+                        registration.Add(new ExtensionCommand("Set", "Set", _ => Task.Run(() => options.SetAsync([OptionValue.Create(s_folder, "Of the extension"), OptionValue.Create(s_name, "Of the extension")]))));
+                    }
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            string id = folder.AddForBothEditors("Remembers", SuiteUserData.WadTool, Code);
+            using WadToolTestHost host = Create(folder, id);
+            using var themes = ThemingTestHost.Create();
+            ExtensionsViewModel page = ActivatorUtilities.CreateInstance<ExtensionsViewModel>(host.Provider);
+            var options = new OptionsWindowViewModel(host.Session, localizationService: new LocalizationService(), themes: themes, extensions: page);
+            ExtensionOptionRow[] rows = [.. page.Options.Groups.Single().Rows];
+
+            page.BeginFollow();
+            rows[1].Value = "Of the user";
+            Run();
+            Assert.AreEqual(("Of the extension", "Of the user"), (rows[0].Value, rows[1].Value));
+
+            options.ApplyCommand.ExecuteAsync(null).GetAwaiter().GetResult();
+            Assert.AreEqual(("Of the extension", "Of the user"), (host.Session.Store.Current.ExtensionOptions[id + "/folder"], host.Session.Store.Current.ExtensionOptions[id + "/name"]));
+
+            Run();
+            Assert.AreEqual("Of the extension", rows[1].Value, "The user has applied the page, so nothing of it is open.");
+
+            page.EndFollow();
+            options.OnClosed();
+
+            void Run()
+            {
+                Task run = host.Host.RunAsync(new CommandRunRequest("extension.test.remembers.set"));
+
+                do
+                    Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Background);
+                while (!run.IsCompleted);
+
+                Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Background);
+            }
         });
 
     [TestMethod]
@@ -608,11 +699,11 @@ public class WadToolExtensionTests
                 window.Show();
                 Settle();
 
-                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Other Button, Turn on Other CheckBox, Open extensions folder Button, Refresh Button", Describe());
+                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Other Button, Turn on Other CheckBox, Install extension... Button, Open extensions folder Button, Refresh Button", Describe());
 
                 page.Items[0].IsOpen = true;
                 Settle();
-                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Export after each save CheckBox, Ask RadioButton, Keep it RadioButton, Replace it RadioButton, Advanced Button, Other Button", Describe(8), "The folder is gray, and the section is closed.");
+                Assert.AreEqual("Exporter Button, Turn on Exporter CheckBox, Export after each save CheckBox, Ask RadioButton, Keep it RadioButton, Replace it RadioButton, Advanced Button, Remove... Button", Describe(8), "The folder is gray, and the section is closed.");
 
                 page.Options.Groups.Single().Form.Sections.Single(static section => section.HasHeading).IsOpen = true;
                 Settle();

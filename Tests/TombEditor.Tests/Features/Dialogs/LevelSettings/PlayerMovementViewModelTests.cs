@@ -8,7 +8,7 @@ using LevelSettingsData = TombLib.LevelData.LevelSettings;
 
 namespace TombEditor.Tests.Features.Dialogs.LevelSettings;
 
-/// <summary>The Player movement group of the level settings window.</summary>
+/// <summary>The "Reachability limits" page of the level settings window.</summary>
 [TestClass]
 public class PlayerMovementViewModelTests
 {

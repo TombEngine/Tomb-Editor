@@ -12,7 +12,7 @@ using LevelSettingsData = TombLib.LevelData.LevelSettings;
 namespace TombEditor.Features.Dialogs.LevelSettings;
 
 /// <summary>
-/// The Player movement group of the Gameplay page of the level settings: the movement limits of Lara that the editor judges the level by
+/// The "Reachability limits" page of the level settings: the movement limits of Lara that the editor judges the level by
 /// (<see cref="LevelSettingsData.MovementProfile"/>), as number rows, and whether she crawls (<see cref="LevelSettingsData.LaraCanCrawl"/>), with a reset to the defaults. It edits the settings that the window edits, so Apply and OK
 /// store it with the other settings, as one undo step.
 /// </summary>

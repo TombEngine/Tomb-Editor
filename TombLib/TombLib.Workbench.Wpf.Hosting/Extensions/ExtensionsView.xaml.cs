@@ -1,4 +1,6 @@
+using System;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace TombLib.Workbench.Wpf.Extensions;
 
@@ -14,6 +16,19 @@ public partial class ExtensionsView : UserControl
     {
         InitializeComponent();
 
-        Loaded += (_, _) => (DataContext as ExtensionsViewModel)?.Options.LoadEntries();
+        Loaded += (_, _) => Begin();
+        Unloaded += (_, _) => (DataContext as ExtensionsViewModel)?.EndFollow();
+    }
+
+    private void Begin()
+    {
+        (DataContext as ExtensionsViewModel)?.BeginFollow();
+
+        // A page that is in its window from the start is loaded before the window becomes modal.
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            if (IsLoaded)
+                (DataContext as ExtensionsViewModel)?.JoinRunningButtons();
+        }));
     }
 }

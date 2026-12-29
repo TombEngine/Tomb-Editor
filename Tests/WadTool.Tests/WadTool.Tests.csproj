@@ -18,6 +18,7 @@
     <Compile Include="..\Shared\ExtensionFolder.cs" Link="Shared\ExtensionFolder.cs" />
     <Compile Include="..\Shared\ExtensionServiceAccess.cs" Link="Shared\ExtensionServiceAccess.cs" />
     <Compile Include="..\Shared\FactoryCycleGuard.cs" Link="Shared\FactoryCycleGuard.cs" />
+    <Compile Include="..\Shared\InputBoxAnswer.cs" Link="Shared\InputBoxAnswer.cs" />
     <Compile Include="..\Shared\IsolatedSuiteUserData.cs" Link="Shared\IsolatedSuiteUserData.cs" />
     <Compile Include="..\Shared\LayoutFit.cs" Link="Shared\LayoutFit.cs" />
     <Compile Include="..\Shared\LongCommand.cs" Link="Shared\LongCommand.cs" />
@@ -26,6 +27,7 @@
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\QueuedSynchronizationContext.cs" Link="Shared\QueuedSynchronizationContext.cs" />
     <Compile Include="..\Shared\StaUiThread.cs" Link="Shared\StaUiThread.cs" />
+    <Compile Include="..\Shared\DialogAnswer.cs" Link="Shared\DialogAnswer.cs" />
     <Compile Include="..\Shared\DropDownSearch.cs" Link="Shared\DropDownSearch.cs" />
     <Compile Include="..\Shared\SyntheticKeyEvents.cs" Link="Shared\SyntheticKeyEvents.cs" />
     <Compile Include="..\Shared\ThemingTestHost.cs" Link="Shared\ThemingTestHost.cs" />

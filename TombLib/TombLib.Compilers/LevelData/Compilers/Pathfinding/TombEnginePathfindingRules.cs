@@ -17,6 +17,9 @@ internal sealed class TombEnginePathfindingRules : PathfindingRules
     internal override int Height(int worldUnits)
         => worldUnits;
 
+    internal override int WorldUnits(int height)
+        => height;
+
     internal override int Average(int sumOfCorners)
         => sumOfCorners / 4;
 

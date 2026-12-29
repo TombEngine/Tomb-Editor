@@ -66,6 +66,24 @@ public class StatusBarStepHintTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1, "Diagonal wall: TR1 does not support it")]
+    [DataRow(TRVersion.Game.TR2, "Diagonal wall: TR2 does not support it")]
+    [DataRow(TRVersion.Game.TR1X, "")]
+    [DataRow(TRVersion.Game.TR2X, "")]
+    public void ASelectedDiagonalWallHasAHint_OnlyInTheGamesWithoutTriangles(TRVersion.Game game, string expected)
+    {
+        WithBar(game, (workspace, bar) =>
+        {
+            workspace.Selection.SelectSectors(Selected(2, 2, 2, 2));
+            workspace.Room.Sectors[2, 2].Type = SectorType.Wall;
+            SetStep(workspace, 0, 0);
+
+            Assert.AreEqual(expected, bar.StepHintText);
+            Assert.AreEqual(expected.Length > 0, bar.StepHintTooltip?.Contains("Lara can walk into it", StringComparison.Ordinal) == true);
+        });
+    }
+
+    [TestMethod]
     public void InTombEngineOnlyAStepWhoseHalvesCrossInTheMiddleHasAHint()
     {
         WithBar(TRVersion.Game.TombEngine, static (workspace, bar) =>
@@ -241,7 +259,7 @@ public class StatusBarStepHintTests
 
         using var workspace = new Workspace(TestSettings.Quiet(), Level.CreateSimpleLevel(game));
         var bar = workspace.MakePanel<StatusBarViewModel>();
-        bar.ShowStepHints(ServiceLocator.ResolveService<ILocalizationService>());
+        bar.Translate(ServiceLocator.ResolveService<ILocalizationService>());
 
         body(workspace, bar);
         bar.Cleanup();

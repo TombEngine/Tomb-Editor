@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Input;
+using TestSupport;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Types;

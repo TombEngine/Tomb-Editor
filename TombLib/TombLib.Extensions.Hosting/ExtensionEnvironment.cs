@@ -17,6 +17,9 @@ public sealed record ExtensionEnvironment(string ProgramId, string ProgramName, 
     /// <summary>Gets the library with what extensions can use in this program alone, or <see langword="null"/> when the program has none.</summary>
     public Assembly? ProgramLibrary { get; init; }
 
+    /// <summary>Gets the full path of the log file of the program, or <see langword="null"/> when it has none.</summary>
+    public string? LogFile { get; init; }
+
     /// <summary>Gets what tells whether extensions see the command of the program with an id and can run it, or <see langword="null"/> when they can all. The commands of the extensions are not asked for.</summary>
     /// <remarks>A program sets it when its command host has commands that are not for the user, such as parts of a longer task.</remarks>
     public Func<string, bool>? OffersCommand { get; init; }

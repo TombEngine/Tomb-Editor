@@ -172,7 +172,7 @@ public class CompiledSlideTests
 
         // A face of two triangles, and one that lies over both triangles of a collision that is cut the other way, shows the slide that there is.
         bool isTombEngine = game == TRVersion.Game.TombEngine;
-        RoomSectorShape shape = RoomSectorShape.Read(room, position, isTombEngine ? SectorShapeRules.TombEngine : SectorShapeRules.Classic).Floor;
+        RoomSectorShape shape = RoomSectorShape.Read(room, position, isTombEngine ? SectorShapeRules.TombEngine : SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors)).Floor;
         SectorEdge first = shape.SplitDirectionIsXEqualsZ ? SectorEdge.XnZp : SectorEdge.XnZn;
         SectorEdge second = shape.SplitDirectionIsXEqualsZ ? SectorEdge.XpZn : SectorEdge.XpZp;
         Direction[] inGame = [SlideAt(first), SlideAt(second)];
@@ -218,7 +218,7 @@ public class CompiledSlideTests
     private static Direction ClassicSlide(TRVersion.Game game, Room room, RoomSectorShape shape, SectorEdge corner)
     {
         var compiler = new LevelCompilerClassicTR(room.Level, "level.tr4", new CollectingProgressReporter());
-        var ceiling = new RoomSectorShape(room.Sectors[X, Z], false, RoomConnectionType.NoPortal, room.Sectors[X, Z].IsAnyWall, SectorShapeRules.Classic);
+        var ceiling = new RoomSectorShape(room.Sectors[X, Z], false, RoomConnectionType.NoPortal, room.Sectors[X, Z].IsAnyWall, SectorShapeRules.OfClassic(EngineSpec.Of(game).Sectors));
         var words = new List<ushort>();
         int lastFunction = -1;
 

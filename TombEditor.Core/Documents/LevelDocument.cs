@@ -177,6 +177,6 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         }
 
         if (value)
-            _messenger.Send<LevelChangedMessage>();
+            _messenger.SendThroughSession(new LevelChangedMessage(), _session);
     }
 }

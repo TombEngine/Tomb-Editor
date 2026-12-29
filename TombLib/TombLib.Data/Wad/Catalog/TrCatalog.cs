@@ -221,6 +221,12 @@ namespace TombLib.Wad.Catalog
             return entry;
         }
 
+        /// <summary>Tells whether the catalog names a moveable slot of a game version.</summary>
+        /// <param name="version">The game version; one that the catalog does not have names nothing.</param>
+        /// <param name="id">The slot.</param>
+        /// <returns><see langword="true"/> if it does.</returns>
+        public static bool HasMoveable(TRVersion.Game version, uint id) => GetMoveable(version, id) is not null;
+
         public static string GetMoveableName(TRVersion.Game version, uint id) => GetMoveable(version, id)?.Names.LastOrDefault() ?? "Moveable #" + id;
         public static string GetMoveableCategory(TRVersion.Game version, uint id) => GetMoveable(version, id)?.Category ?? string.Empty;
         public static uint GetMoveableSkin(TRVersion.Game version, uint id) => GetMoveable(version, id)?.SkinId ?? id;

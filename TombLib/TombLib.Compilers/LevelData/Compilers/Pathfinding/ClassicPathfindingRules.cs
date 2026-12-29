@@ -33,6 +33,9 @@ internal sealed class ClassicPathfindingRules : PathfindingRules
     internal override int Height(int worldUnits)
         => LevelData.Clicks.FromWorld(worldUnits);
 
+    internal override int WorldUnits(int height)
+        => LevelData.Clicks.ToWorld(height);
+
     internal override int Average(int sumOfCorners)
         => sumOfCorners >> 2;
 
