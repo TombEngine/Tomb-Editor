@@ -807,6 +807,7 @@
         "TombIDE/TombIDE/Views/UpdateEngineView.xaml",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.WPF/Views/InputBoxWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf.Hosting/Extensions/ExtensionsView.xaml",
         "TombLib/TombLib.Workbench.Wpf/Controls/AgentNotesBox.xaml",
         "TombLib/TombLib.Workbench.Wpf/Palette/CommandCenterBox.xaml",
