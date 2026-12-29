@@ -46,7 +46,7 @@ internal static class ToolbarButtonRegistry
     private static readonly ToolbarMenuSpec _drawEffectsMenu = new("Draw effects", "Actions/DrawEffects",
     [
         [
-            ("AnimateTextures", ViewportSettings.AnimateTextures),
+            ("AnimateTexturesAndEffects", ViewportSettings.AnimateTexturesAndEffects),
             ("DrawExtraBlendingModes", ViewportSettings.ShowExtraBlendingModes),
             ("HideTransparentFaces", ViewportSettings.HideTransparentFaces),
             ("BilinearFilter", ViewportSettings.BilinearFilter),
@@ -110,7 +110,7 @@ internal static class ToolbarButtonRegistry
         new("DrawIllegalSlopes", "DrawIllegalSlopes", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowIllegalSlopes),
         new("DrawSeamCracks", "DrawSeamCracks", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSeamCracks),
         new("DrawSlideDirections", "DrawSlideDirections", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSlideDirections),
-        new("AnimateTextures", "AnimateTextures", ToolbarButtonKind.Toggle, Flag: ViewportSettings.AnimateTextures),
+        new("AnimateTexturesAndEffects", "AnimateTexturesAndEffects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.AnimateTexturesAndEffects),
         new("DrawFlyModeCrosshair", "DrawFlyModeCrosshair", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowFlyModeCrosshair),
         new("DisableGeometryPicking", "DisableGeometryPicking", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForImportedGeometry),
         new("DisableHiddenRoomPicking", "DisableHiddenRoomPicking", ToolbarButtonKind.Toggle, Flag: ViewportSettings.DisablePickingForHiddenRooms),

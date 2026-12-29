@@ -24,7 +24,7 @@ AddTexture: -
 AddTrigger: T[84]
 AddTriggerWithBookmark: Shift+T[84]
 AddWad: -
-AnimateTextures: -
+AnimateTexturesAndEffects: -
 ApplyRoomProperties: -
 AssignAndClipboardScriptId: -
 AverageCeiling: Ctrl+Alt+J[74]

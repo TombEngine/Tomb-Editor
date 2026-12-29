@@ -211,9 +211,9 @@ public static class ViewportSettings
         "viewport.showSlideDirections", DisplayGroup, false,
         "Draw slide directions", "Draws the direction that each slope slides Lara to.");
 
-    public static SettingDescriptor<bool> AnimateTextures { get; } = Flag(
-        "viewport.animateTextures", DisplayGroup, false,
-        "Animate textures", "Plays the animated textures of the rooms.");
+    public static SettingDescriptor<bool> AnimateTexturesAndEffects { get; } = Flag(
+        "viewport.animateTexturesAndEffects", DisplayGroup, false,
+        "Animate textures and effects", "Plays the animated textures of the rooms.");
 
     public static SettingDescriptor<bool> ShowCardinalDirections { get; } = Flag(
         "viewport.showCardinalDirections", DisplayGroup, false,
@@ -294,7 +294,7 @@ public static class ViewportSettings
         ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowFogBulbs, ShowDistanceFog, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
         SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
-        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, AnimateTextures, ShowCardinalDirections,
+        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, AnimateTexturesAndEffects, ShowCardinalDirections,
         ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping

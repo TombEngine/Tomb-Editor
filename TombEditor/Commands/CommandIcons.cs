@@ -66,7 +66,7 @@ internal static class CommandIcons
         ["DrawIllegalSlopes"] = "General/Warning",
         ["DrawSeamCracks"] = "Actions/DrawSeamCracks",
         ["DrawSlideDirections"] = "Actions/Slide",
-        ["AnimateTextures"] = "Misc/animations",
+        ["AnimateTexturesAndEffects"] = "Misc/animations",
         ["DrawFlyModeCrosshair"] = "General/target",
         ["DisableGeometryPicking"] = "Actions/HideCustomGeometry_1",
         ["DisableHiddenRoomPicking"] = "Actions/HideHiddenRooms",

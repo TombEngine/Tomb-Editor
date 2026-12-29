@@ -6,10 +6,10 @@ using TombEditor.Tests.Infrastructure;
 
 namespace TombEditor.Tests.Controls.Panel3D;
 
-/// <summary>The 3D view draws again when an animated texture shows its next picture, and rests when there is none or when nobody can see it.</summary>
+/// <summary>The 3D view draws again when something animated shows its next picture, and rests when there is nothing or when nobody can see it.</summary>
 [TestClass]
 [DoNotParallelize]
-public sealed class TextureAnimationTimerTests
+public sealed class ViewAnimationTimerTests
 {
     private static readonly TimeSpan s_step = TimeSpan.FromMilliseconds(30);
 
@@ -19,9 +19,9 @@ public sealed class TextureAnimationTimerTests
         {
             int frames = 0;
             var redrawn = TimeSpan.Zero;
-            TextureAnimationTimer? timer = null;
+            ViewAnimationTimer? timer = null;
 
-            timer = new TextureAnimationTimer(static () => true, () =>
+            timer = new ViewAnimationTimer(static () => true, () =>
             {
                 frames++;
                 redrawn = timer!.Time;
@@ -46,11 +46,11 @@ public sealed class TextureAnimationTimerTests
         });
 
     [TestMethod]
-    public void NoFrameIsAskedForWithoutAnAnimatedTexture()
+    public void NoFrameIsAskedForWhenNothingMoves()
         => StaUiThread.Run(static () =>
         {
             int frames = 0;
-            using var timer = new TextureAnimationTimer(static () => true, () => frames++);
+            using var timer = new ViewAnimationTimer(static () => true, () => frames++);
 
             timer.Schedule(timer.Time + s_step);
             timer.Schedule(null);
@@ -66,7 +66,7 @@ public sealed class TextureAnimationTimerTests
         {
             int frames = 0;
             bool visible = false;
-            using var timer = new TextureAnimationTimer(() => visible, () => frames++);
+            using var timer = new ViewAnimationTimer(() => visible, () => frames++);
 
             timer.Schedule(timer.Time + s_step);
             Assert.IsFalse(timer.IsWaiting);

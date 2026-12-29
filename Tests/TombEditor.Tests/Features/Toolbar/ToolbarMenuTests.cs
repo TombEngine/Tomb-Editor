@@ -20,7 +20,7 @@ public sealed class ToolbarMenuTests
     [
         "2D", "3D", "FaceEdit", "ObjectPlacement", "LightingMode", "DrawWhiteLighting", "|", "Undo", "Redo", "|", "CenterCamera", "ToggleFlyMode", "GizmoFollowsObject", "|",
         "DrawPortals", "DrawAllRooms", "DrawHorizon", "DrawRoomNames", "DrawCardinalDirections", "DrawExtraBlendingModes", "HideTransparentFaces", "BilinearFilter", "DrawStaticTint",
-        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "AnimateTextures", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|", "FlipMap", "|",
+        "DrawIllegalSlopes", "DrawSeamCracks", "DrawSlideDirections", "AnimateTexturesAndEffects", "DisableHiddenRoomPicking", "DisableGeometryPicking", "DrawObjects", "|", "FlipMap", "|",
         "Copy", "Paste", "Stamp", "|", "OpacityNone", "OpacitySolidFaces", "OpacityTraversableFaces", "Mirror", "|",
         "AddCamera", "AddFlybyCamera", "AddSink", "AddSoundSource", "AddImportedGeometry", "AddGhostBlock", "AddMemo", "|", "CompileLevel", "CompileLevelAndPlay", "CompileAndPlayPreview"
     ];
@@ -31,7 +31,7 @@ public sealed class ToolbarMenuTests
         {
             ContextMenu menu = Find(toolbar, ToolbarButtonRegistry.DrawEffectsToken);
 
-            Assert.AreEqual("AnimateTextures DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog",
+            Assert.AreEqual("AnimateTexturesAndEffects DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog",
                 string.Join(' ', menu.Items.Cast<Control>().Select(static item => item is MenuItem entry ? EditorMenu.GetCommand(entry) : "|")));
         });
 
@@ -112,7 +112,7 @@ public sealed class ToolbarMenuTests
         string[] buttons = [.. UiStateSettings.ToolbarButtons.Default];
 
         Assert.AreEqual(Array.IndexOf(buttons, "DrawObjects") - 1, Array.IndexOf(buttons, "DrawEffects"));
-        CollectionAssert.AreEqual(s_oldDefault.Where(static token => token is not ("DrawExtraBlendingModes" or "HideTransparentFaces" or "BilinearFilter" or "DrawStaticTint" or "AnimateTextures")).ToArray(),
+        CollectionAssert.AreEqual(s_oldDefault.Where(static token => token is not ("DrawExtraBlendingModes" or "HideTransparentFaces" or "BilinearFilter" or "DrawStaticTint" or "AnimateTexturesAndEffects")).ToArray(),
             buttons.Where(static token => token != "DrawEffects").ToArray());
 
         // Each button of the menu can still be chosen.
@@ -123,7 +123,7 @@ public sealed class ToolbarMenuTests
     [TestMethod]
     public void ASavedListStaysAsItIs_AlsoWhenItIsTheOldDefault()
     {
-        foreach (string[] saved in new[] { s_oldDefault, ["AnimateTextures", "|", "DrawObjects", "BilinearFilter"], [] })
+        foreach (string[] saved in new[] { s_oldDefault, ["AnimateTexturesAndEffects", "|", "DrawObjects", "BilinearFilter"], [] })
         {
             Run(toolbar =>
             {

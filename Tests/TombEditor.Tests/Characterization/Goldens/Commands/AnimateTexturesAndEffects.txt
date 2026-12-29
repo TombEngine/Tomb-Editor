@@ -1,5 +1,5 @@
-command: AnimateTextures
-friendly name: Animate textures
+command: AnimateTexturesAndEffects
+friendly name: Animate textures and effects
 type: View
 case: (primary)
 selection: room: fixture=TombEngine mode=Geometry rooms=[0] sectors=none object=none texture=Normal

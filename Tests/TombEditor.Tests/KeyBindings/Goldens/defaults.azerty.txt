@@ -25,7 +25,7 @@ AddTexture | Global | -
 AddTrigger | Global | T
 AddTriggerWithBookmark | Global | Shift+T
 AddWad | Global | -
-AnimateTextures | Global | -
+AnimateTexturesAndEffects | Global | -
 ApplyRoomProperties | Global | -
 AssignAndClipboardScriptId | Global | -
 AverageCeiling | Global | Control+Alt+J

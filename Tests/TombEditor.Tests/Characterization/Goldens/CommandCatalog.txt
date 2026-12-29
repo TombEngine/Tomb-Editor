@@ -26,7 +26,7 @@ AddTexture | Textures | Add texture... | -
 AddTrigger | Objects | Add trigger... | T[84]
 AddTriggerWithBookmark | Objects | Add trigger with bookmarked object | Shift+T[84]
 AddWad | Objects | Add wad... | -
-AnimateTextures | View | Animate textures | -
+AnimateTexturesAndEffects | View | Animate textures and effects | -
 ApplyRoomProperties | Rooms | Apply room properties... | -
 AssignAndClipboardScriptId | Objects | Assign and copy script ID to clipboard | -
 AverageCeiling | Geometry | Average ceiling | Ctrl+Alt+J[74]
@@ -414,7 +414,7 @@ View > Relocate camera [RelocateCamera]
 View > Toggle fly mode [ToggleFlyMode]
 View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
-View > Animate textures [AnimateTextures]
+View > Animate textures and effects [AnimateTexturesAndEffects]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
 View > Show fog bulbs [ShowFogBulbs]
 View > Show distance fog [ShowDistanceFog]
@@ -571,11 +571,11 @@ DrawDistanceFog | ShowDistanceFog | Toggle | flag viewport.showDistanceFog
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
-AnimateTextures | AnimateTextures | Toggle | flag viewport.animateTextures
+AnimateTexturesAndEffects | AnimateTexturesAndEffects | Toggle | flag viewport.animateTexturesAndEffects
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
-DrawEffects | - | Menu | menu AnimateTextures DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog
+DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog
 DrawObjects | - | Menu | menu DrawMoveables DrawStatics DrawImportedGeometry DrawGhostBlocks DrawVolumes DrawBoundingBoxes DrawOtherObjects DrawLightRadius
 FlipMap | ToggleFlipMap | Toggle | -
 Copy | Copy | Button | -

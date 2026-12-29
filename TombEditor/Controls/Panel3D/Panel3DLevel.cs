@@ -19,7 +19,7 @@ namespace TombEditor.Controls.Panel3D;
 internal partial class Panel3D
 {
     private readonly WadSceneGeometry _wadGeometry = new();
-    private readonly TextureAnimationTimer _textureAnimation;
+    private readonly ViewAnimationTimer _viewAnimation;
     private LevelRenderer? _levelRenderer;
 
     // The size of the last drawn frame, and whether the camera flew in it.
@@ -35,16 +35,16 @@ internal partial class Panel3D
 
         var rooms = CollectVisibleRooms();
 
-        TimeSpan? animationTime = AnimateTextures ? _textureAnimation.Time : null;
+        TimeSpan? animationTime = AnimateTexturesAndEffects ? _viewAnimation.Time : null;
 
         _levelRenderer.RenderFrame(commands, CreateScene(BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms);
-        _textureAnimation.Schedule(_levelRenderer.NextAnimationChange);
+        _viewAnimation.Schedule(_levelRenderer.NextAnimationChange);
 
         if (_levelRenderer.HasUnfinishedLight)
             Invalidate();
     }
 
-    // Nobody watches the textures while another program is in front, the window is minimized, or the 2D map covers the view. Whatever brings the view back asks for a frame.
+    // Nobody watches the animations while another program is in front, the window is minimized, or the 2D map covers the view. Whatever brings the view back asks for a frame.
     private bool CanAnimate()
         => IsVisible && _modes.Mode != EditorMode.Map2D && Window.GetWindow(this) is not { WindowState: WindowState.Minimized } && ForegroundApplication.IsThisOne();
 

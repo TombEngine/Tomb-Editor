@@ -1872,7 +1872,7 @@ direction turned around, for the light and the bump maps on them.
    neither side is black or lit from the wrong side. A static that is merged into the room and has double-sided faces looks right from both sides as well.
 3. A large level for Tomb Engine and one for TR4 or TRNG that an earlier version compiled: both compile without a new warning, the file of the Tomb Engine level is at most some
    percent larger, and a walk through a few rooms shows no hole, no missing wall and no wrong light.
-4. "Animate textures" (View menu, and "Draw effects" in the toolbar) in a level of each engine that is there. Water, waterfalls and flames move, a turned and a mirrored
+4. "Animate textures and effects" (View menu, and "Draw effects" in the toolbar) in a level of each engine that is there. Water, waterfalls and flames move, a turned and a mirrored
    face and a triangle too, at about the speed and in the direction of the game. Compare one waterfall with the game: the direction counts, not the exact speed.
    - The Task Manager shows no load of the editor while another program is in front, while the window is minimized, in the 2D map, and while the
      camera looks at a wall without an animated face. The textures go on as soon as the editor is back in front.
@@ -1889,7 +1889,7 @@ direction turned around, for the light and the bump maps on them.
 7. Lighting mode with a light of intensity 2 close to a wall with a dark and a bright texture, in a Tomb Engine level and in a TR4 level, with Vulkan, DirectX 11 and
    OpenGL. Tomb Engine: the texture gets brighter and its black stays black. TR4: it gets a little milky. No flicker and no stripes on the bright faces
    while the camera moves. A selected and a highlighted bright sector look like others. Compare with the game.
-   With "Animate textures" on, an animated face in that light moves without a still picture shining through.
+   With "Animate textures and effects" on, an animated face in that light moves without a still picture shining through.
 8. Lighting mode with "Show room lights on objects" in the View menu on (it is off at first): imported geometry with "Calculate from room lights" and a merged static mesh are
    brighter near a light and dark away from it. Drag the light: they follow, a little later in a large room, and the view stays smooth. A selected object has the color of the
    selection. Off: they look as before. Build the level and compare with the game, once for TR4 and once for Tomb Engine. The switch survives a restart.

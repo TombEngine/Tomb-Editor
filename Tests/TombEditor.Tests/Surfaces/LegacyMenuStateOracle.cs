@@ -123,7 +123,7 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         SetChecked("ShowRealTintForObjects", _workspace.Settings.Get(ViewportSettings.ShowRealTintForObjects));
 
         // The switch of the animated textures came after the old program. It shows its setting, as the two above do.
-        SetChecked("AnimateTextures", _workspace.Settings.Get(ViewportSettings.AnimateTextures));
+        SetChecked("AnimateTexturesAndEffects", _workspace.Settings.Get(ViewportSettings.AnimateTexturesAndEffects));
         SetChecked("ShowRoomLightsOnObjects", _workspace.Settings.Get(ViewportSettings.ShowRoomLightsOnObjects));
         SetChecked("ShowFogBulbs", _workspace.Settings.Get(ViewportSettings.ShowFogBulbs));
         SetChecked("ShowDistanceFog", _workspace.Settings.Get(ViewportSettings.ShowDistanceFog));

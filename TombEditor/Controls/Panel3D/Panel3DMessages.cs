@@ -68,7 +68,7 @@ internal partial class Panel3D
 
     private void OnAnimatedTexturesChanged()
     {
-        if (AnimateTextures)
+        if (AnimateTexturesAndEffects)
             RedrawLevel();
     }
 
