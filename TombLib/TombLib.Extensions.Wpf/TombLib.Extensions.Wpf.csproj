@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    What an extension uses to show panels and windows of its own, beside TombLib.Extensions, which every extension builds against. It names types of WPF, so an extension without a panel leaves it out and stays free of
+    WPF. It uses nothing else of the suite, and no control library. Its version follows the same rules as the one of TombLib.Extensions. All of it is experimental: it can change or go when the programs get
+    another user interface.
+  -->
+  <PropertyGroup>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The programs make what an extension only gets, such as an open window. -->
+    <InternalsVisibleTo Include="TombLib.Workbench.Wpf.Hosting" />
+    <ProjectReference Include="..\TombLib.Extensions\TombLib.Extensions.csproj" />
+  </ItemGroup>
+</Project>
