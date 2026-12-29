@@ -260,6 +260,24 @@ public sealed class EnemyStartTests
         Assert.AreSame(pool.Room, EnemyStart.Of(hall.Room, surface - Vector3.UnitY, s_walker, flipped: false).Room);
     }
 
+    // The high edge of the ramp is level with the surface of the water. A walker stands on the ramp, a swimmer is in the water over it.
+    [TestMethod]
+    [DataRow(255)]
+    [DataRow(100)]
+    [DataRow(1)]
+    public void ASwimmerOverARampStaysInThePool(int underSurface)
+    {
+        (RoomBuilder hall, RoomBuilder pool, _) = CreateShore(TRVersion.Game.TombEngine, 4, 20, RoomConnectionType.FullPortal);
+        MoveableInstance ramp = EnemyReachRig.Moveable(1342, 4, 4);
+
+        hall.Add(ramp);
+
+        var position = new Vector3(4.5f * Level.SectorSizeUnit, -underSurface, 4.5f * Level.SectorSizeUnit);
+
+        Assert.AreSame(pool.Room, EnemyStart.Of(hall.Room, position, s_swimmer, flipped: false).Room);
+        Assert.AreSame(hall.Room, EnemyStart.Of(hall.Room, new Vector3(position.X, -256.0f, position.Z), s_walker, flipped: false).Room);
+    }
+
     // A hall of 8 by 8 sectors over a pool of 4 by 4, with the edge along the diagonal in one corner of the pool.
     private static (RoomBuilder Hall, RoomBuilder Pool, Level Level) CreateShore(TRVersion.Game version, int depth, int height, RoomConnectionType opening)
     {

@@ -33,7 +33,7 @@ internal static class EnemyStart
         int z = (int)MathF.Round(position.Z) - sector.Y * (int)Level.SectorSizeUnit;
 
         List<SectorPlace> column = GetColumn(place, x, z, flipped);
-        float feet = Math.Max(FloorAt(column[^1], x, z), BridgeUnder(column, HeightOf(room, position), x, z) ?? float.MinValue);
+        float feet = Math.Max(FloorAt(column[^1], x, z), BridgeUnder(column, limits, HeightOf(room, position), x, z) ?? float.MinValue);
         float lookup = feet + LookupHeight(room.Level.Settings.Engine.Enemies, limits);
 
         // From the highest room down, the one whose opening is under the height that the game looks at.
@@ -47,7 +47,10 @@ internal static class EnemyStart
     }
 
     private static int LookupHeight(EnemyRules rules, EnemyLimits limits)
-        => limits.Habitat is EnemyHabitat.Water or EnemyHabitat.LandAndWater ? rules.RoomLookupHeightOfSwimmers : rules.RoomLookupHeight;
+        => Swims(limits) ? rules.RoomLookupHeightOfSwimmers : rules.RoomLookupHeight;
+
+    private static bool Swims(EnemyLimits limits)
+        => limits.Habitat is EnemyHabitat.Water or EnemyHabitat.LandAndWater;
 
     // The rooms that are open to each other at a point, from the highest to the one with the floor. The portals of a damaged level can lead round in a circle.
     private static List<SectorPlace> GetColumn(SectorPlace place, int x, int z, bool flipped)
@@ -103,17 +106,17 @@ internal static class EnemyStart
             : x + z <= Level.SectorSizeUnit;
 
     // The height of the highest bridge that carries the enemy: one with its surface at the enemy or under it. The bridge can be an object of any of the rooms. TombEngine looks from the middle of the body, which
-    // is over the high edge of a ramp that is not steep, so there the height of the object counts. The other engines look from so near the feet that it is the surface.
-    private static int? BridgeUnder(List<SectorPlace> column, int height, int x, int z)
-        => column.Max(place => BridgesAt(place).Select(bridge => GetHeights(place.Room, bridge, x, z)).Where(heights => heights.Surface <= height).Max(heights => (int?)heights.Counted));
+    // is over the high edge of a ramp that is not steep, so there the height of the object counts. A swimmer does not stand on the ramp, and the other engines look from so near the feet that it is the surface.
+    private static int? BridgeUnder(List<SectorPlace> column, EnemyLimits limits, int height, int x, int z)
+        => column.Max(place => BridgesAt(place).Select(bridge => GetHeights(place.Room, bridge, limits, x, z)).Where(heights => heights.Surface <= height).Max(heights => (int?)heights.Counted));
 
-    private static (int Surface, int Counted) GetHeights(Room room, MoveableInstance bridge, int x, int z)
+    private static (int Surface, int Counted) GetHeights(Room room, MoveableInstance bridge, EnemyLimits limits, int x, int z)
     {
         LevelSettings settings = room.Level.Settings;
         int top = HeightOf(room, bridge.Position);
         int surface = top - Bridges.DropAt(settings, bridge, x, z);
 
-        return (surface, settings.Engine.Objects.HasBridgesOfAnyAngle ? top : surface);
+        return (surface, settings.Engine.Objects.HasBridgesOfAnyAngle && !Swims(limits) ? top : surface);
     }
 
     // The objects of a room stay where they are when its flip room is shown.

@@ -63,11 +63,12 @@ it takes the room at the feet. That makes no difference where both rooms share a
 the floor below and neither room has a flip room. A flat or tilted bridge that carries the enemy, with its surface at
 the height of the enemy or under it, counts as the floor for this, so it keeps the enemy in the room above when the
 surface there reaches up to the opening or nearly so. In TombEngine the high edge of a tilted bridge counts, because the
-middle of the body is over it unless the bridge is steep. The engines compute the surface of a tilted bridge in their
-own ways (`Bridges.DropAt`, `ObjectRules.HasBridgesOfAnyAngle` and `BridgeEdge`): the classic ones only know four
-directions, and TombEngine slopes it to any angle. A custom bridge counts as flat, and the bridges of TRNG as those of
-TR4, because the source for its own ones is not public. The view does not know other objects that carry an enemy, such
-as a closed trapdoor or a raised block: it starts such an enemy on the floor below.
+middle of the body is over it unless the bridge is steep or the enemy is low. For an enemy that swims it is the surface,
+because it does not stand on the bridge. The engines compute the surface of a tilted bridge in their own ways
+(`Bridges.DropAt`, `ObjectRules.HasBridgesOfAnyAngle` and `BridgeEdge`): the classic ones only know four directions, and
+TombEngine slopes it to any angle. A custom bridge counts as flat, and the bridges of TRNG as those of TR4, because the
+source for its own ones is not public. The view does not know other objects that carry an enemy, such as a closed
+trapdoor or a raised block: it starts such an enemy on the floor below.
 
 This page lists where the generator and the engines disagree, read from the engine sources: TRX (LostArtefacts) for the
 classic engines and TombEngine for TEN. None of it is fixed in the generator: each fix changes where enemies go in
