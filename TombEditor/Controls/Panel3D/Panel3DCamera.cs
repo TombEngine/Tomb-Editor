@@ -70,6 +70,10 @@ namespace TombEditor.Controls.Panel3D
             }
             else
             {
+                // Otherwise the view would glide on to where it was going, such as to the room of a reset.
+                if (_movementTimer.Animating)
+                    _movementTimer.Stop(force: true);
+
                 Camera.Target = nextPos;
                 Invalidate();
             }

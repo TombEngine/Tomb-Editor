@@ -2,6 +2,7 @@ using System.Numerics;
 using TestSupport;
 using TombEditor.Extensions;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.Tests.Surfaces;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -107,6 +108,36 @@ public sealed class LevelViewTests
         Assert.AreEqual(last, shown.Camera);
         Assert.AreSame(other, view.Workspace.Selection.Room);
         Assert.IsFalse(view.Workspace.Document.HasUnsavedChanges, "Nothing of the level changes.");
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void AViewThatGlidesToARoom_StopsForTheNextPlace() => WithView((view, shown) =>
+    {
+        var memo = new MemoInstance { Position = new Vector3(1500.0f, 333.0f, 2500.0f) };
+
+        view.Room.AddObject(view.Workspace.Level, memo);
+        view.Workspace.Settings.SetAsync(TombEditor.Settings.ViewportSettings.AnimateCameraOnRelocation, false).GetAwaiter().GetResult();
+        view.Workspace.Settings.SetAsync(TombEditor.Settings.ViewportSettings.AnimateCameraOnReset, true).GetAwaiter().GetResult();
+
+        Assert.IsTrue(shown.ShowRoom(view.IdOf(view.Room)));
+        Assert.IsTrue(shown.ShowObject(view.IdOf(memo)));
+        AssertStays(memo.WorldPosition);
+
+        Assert.IsTrue(shown.ShowRoom(view.IdOf(view.Room)));
+        view.Panel.MoveCameraToSector(new VectorInt2(2, 3));
+        AssertStays(view.Room.WorldPos + new Vector3(2560.0f, view.Room.GetLocalCenter().Y, 3584.0f));
+
+        void AssertStays(Vector3 place)
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            while (watch.Elapsed < TimeSpan.FromSeconds(1.5))
+            {
+                SurfaceRig.Pump();
+                AssertNear(place, shown.Camera!.Target, 0.1f);
+            }
+        }
     });
 
     [TestMethod]
