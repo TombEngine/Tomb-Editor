@@ -26,13 +26,14 @@ namespace TombLib.LevelData.Texturing;
 /// the sector, and the second corner of a triangle at its right angle.
 /// </para>
 /// <para>
-/// A triangle can show a part at the edge of a picture, so that the rest of a larger face would lie outside. The texture is moved into the picture then, and made smaller if it is too large. It is
-/// not cut off at the edge, which would smear it.
+/// A pasted texture never leaves the rectangle of the area that the copied face shows, so no neighboring tile gets into it and an animated tile stays animated. Where a turned triangle would
+/// continue beyond it, its corners are turned back until the texture fits. A texture that fits in no turn stays as it is.
 /// </para>
 /// </remarks>
 public static class FaceTextureCopy
 {
     private const int CornerCount = 4;
+    private const float RoundingMargin = 0.01f;
 
     /// <summary>Gets the textured faces that a room draws in a sector.</summary>
     /// <param name="room">The room, with its geometry built.</param>
@@ -167,10 +168,9 @@ public static class FaceTextureCopy
 
     private static TextureArea FitSurface(in DrawnFaceTexture copied, SectorEdge? halfCorner)
     {
-        if (copied.HalfCorner == halfCorner)
+        if (copied.HalfCorner == halfCorner || LayOverSector(copied) is not { } corners)
             return copied.Texture;
 
-        Vector2[] corners = LayOverSector(copied);
         TextureArea texture = copied.Texture;
 
         if (halfCorner is { } corner)
@@ -186,32 +186,54 @@ public static class FaceTextureCopy
                 texture.SetTexCoord((i + 1) % CornerCount, corners[i]);
         }
 
+        texture.ClampToBounds();
+
         // A part without an area would make the face invisible.
         return texture.TextureIsDegenerate ? copied.Texture : texture;
     }
 
-    // Gets the point of the texture at each corner of the sector. That of the corner that a triangle does not have continues the texture.
-    private static Vector2[] LayOverSector(in DrawnFaceTexture copied)
+    // Gets the point of the texture at each corner of the sector, or null where a triangle does not continue inside its rectangle.
+    private static Vector2[]? LayOverSector(in DrawnFaceTexture copied)
     {
         var corners = new Vector2[CornerCount];
-        TextureArea texture = copied.Texture;
 
         if (copied.HalfCorner is { } corner)
         {
-            corners[(int)Turn(corner, 3)] = texture.TexCoord0;
-            corners[(int)corner] = texture.TexCoord1;
-            corners[(int)Turn(corner, 1)] = texture.TexCoord2;
-            corners[(int)Turn(corner, 2)] = texture.TexCoord0 + texture.TexCoord2 - texture.TexCoord1;
+            return ContinueInside(copied.Texture, texture =>
+            {
+                corners[(int)Turn(corner, 3)] = texture.TexCoord0;
+                corners[(int)corner] = texture.TexCoord1;
+                corners[(int)Turn(corner, 1)] = texture.TexCoord2;
+                corners[(int)Turn(corner, 2)] = texture.TexCoord0 + texture.TexCoord2 - texture.TexCoord1;
 
-            MoveIntoPicture(corners, texture.Texture);
+                return corners;
+            });
         }
-        else
-        {
-            for (int i = 0; i < CornerCount; i++)
-                corners[i] = texture.GetTexCoord((i + 1) % CornerCount);
-        }
+
+        for (int i = 0; i < CornerCount; i++)
+            corners[i] = copied.Texture.GetTexCoord((i + 1) % CornerCount);
 
         return corners;
+    }
+
+    // Lays a triangle over a whole face so that all four points stay in the rectangle of the triangle: as it is, or else with its corners turned.
+    private static Vector2[]? ContinueInside(TextureArea triangle, Func<TextureArea, Vector2[]> layOver)
+    {
+        var margin = new Vector2(RoundingMargin);
+        Vector2 start = Vector2.Min(Vector2.Min(triangle.TexCoord0, triangle.TexCoord1), triangle.TexCoord2) - margin;
+        Vector2 end = Vector2.Max(Vector2.Max(triangle.TexCoord0, triangle.TexCoord1), triangle.TexCoord2) + margin;
+
+        for (int turns = 0; turns < 3; turns++)
+        {
+            Vector2[] corners = layOver(triangle);
+
+            if (corners.All(point => Vector2.Clamp(point, start, end) == point))
+                return corners;
+
+            triangle.Rotate(1, isTriangle: true);
+        }
+
+        return null;
     }
 
     // Two triangles that are parts of one texture look like one quad with it.
@@ -220,7 +242,7 @@ public static class FaceTextureCopy
         const float tolerance = 0.01f;
 
         return copied.Texture.Texture == other.Texture.Texture && copied.Texture.BlendMode == other.Texture.BlendMode && copied.Texture.DoubleSided == other.Texture.DoubleSided
-            && LayOverSector(copied).Zip(LayOverSector(other)).All(static pair => Vector2.Distance(pair.First, pair.Second) < tolerance);
+            && LayOverSector(copied) is { } corners && LayOverSector(other) is { } otherCorners && corners.Zip(otherCorners).All(static pair => Vector2.Distance(pair.First, pair.Second) < tolerance);
     }
 
     // The corners of a triangle do not lie where those of a quad or of another triangle do, so the texture would be turned or smeared as it is.
@@ -242,29 +264,22 @@ public static class FaceTextureCopy
         return fitted.TextureIsDegenerate ? texture : fitted;
     }
 
-    // Continues the texture of a triangle over the whole wall and gives each corner of the target the point at its place.
-    private static TextureArea LayOverWall(TextureArea texture, in WallTriangle triangle, RoomFaces faces, in RoomFace target)
+    // Gives each corner of the target the point that the texture of a triangle has at its place, when it is laid over the whole wall.
+    private static TextureArea LayOverWall(TextureArea texture, WallTriangle triangle, RoomFaces faces, in RoomFace target)
     {
-        Vector2 top = triangle.HasTipOnLeft ? texture.TexCoord1 : texture.TexCoord0;
-        Vector2 tip = triangle.HasTipOnLeft ? texture.TexCoord0 : texture.TexCoord1;
-        Vector2 up = (top - texture.TexCoord2) / (triangle.Top - triangle.Bottom);
-
-        // The points at the lowest height of the wall, at each end of it.
-        Vector2 belowEdge = texture.TexCoord2 - up * triangle.Bottom;
-        Vector2 belowTip = tip - up * triangle.Tip;
-        (Vector2 left, Vector2 right) = triangle.HasTipOnLeft ? (belowTip, belowEdge) : (belowEdge, belowTip);
+        if (ContinueInside(texture, laid => GetWallCorners(laid, triangle)) is not { } wall)
+            return texture;
 
         float[] heights = WallTriangle.GetHeights(faces, target);
-        var corners = new Vector2[heights.Length];
         WallTriangle? targetTriangle = target.Shape == FaceShape.Triangle ? WallTriangle.Of(faces, target) : null;
 
-        for (int i = 0; i < corners.Length; i++)
-            corners[i] = (IsOnLeft(i) ? left : right) + up * heights[i];
-
-        MoveIntoPicture(corners, texture.Texture);
-
         for (int i = 0; i < CornerCount; i++)
-            texture.SetTexCoord(i, corners[Math.Min(i, corners.Length - 1)]);
+        {
+            int corner = Math.Min(i, heights.Length - 1);
+            texture.SetTexCoord(i, IsOnLeft(corner) ? Vector2.Lerp(wall[0], wall[1], heights[corner]) : Vector2.Lerp(wall[3], wall[2], heights[corner]));
+        }
+
+        texture.ClampToBounds();
 
         return texture;
 
@@ -273,31 +288,18 @@ public static class FaceTextureCopy
             => targetTriangle is { } outline ? (outline.HasTipOnLeft ? corner == 0 : corner != 1) : corner < 2;
     }
 
-    // Moves points that lie outside of a picture into it together, and brings them nearer to each other where the picture is too small.
-    private static void MoveIntoPicture(Span<Vector2> points, Texture? picture)
+    // Continues the texture of a triangle over the whole wall. The corners are in the order of those of a quad.
+    private static Vector2[] GetWallCorners(TextureArea texture, WallTriangle triangle)
     {
-        Vector2 size = picture is { IsAvailable: true } ? new Vector2(picture.Image.Width, picture.Image.Height) : new Vector2(float.PositiveInfinity);
-        Vector2 start = points[0];
-        Vector2 end = points[0];
+        (Vector2 tip, Vector2 top) = triangle.HasTipOnLeft ? (texture.TexCoord0, texture.TexCoord1) : (texture.TexCoord1, texture.TexCoord0);
+        Vector2 up = (top - texture.TexCoord2) / (triangle.Top - triangle.Bottom);
 
-        foreach (Vector2 point in points)
-        {
-            start = Vector2.Min(start, point);
-            end = Vector2.Max(end, point);
-        }
+        // The points at the lowest height of the wall, at each end of it.
+        Vector2 belowEdge = texture.TexCoord2 - up * triangle.Bottom;
+        Vector2 belowTip = tip - up * triangle.Tip;
+        (Vector2 left, Vector2 right) = triangle.HasTipOnLeft ? (belowTip, belowEdge) : (belowEdge, belowTip);
 
-        if (start.X >= 0.0f && start.Y >= 0.0f && end.X <= size.X && end.Y <= size.Y)
-            return;
-
-        Vector2 extent = Vector2.Min(end - start, size);
-        var scale = new Vector2(GetScale(end.X - start.X, extent.X), GetScale(end.Y - start.Y, extent.Y));
-        Vector2 moved = Vector2.Clamp(start, Vector2.Zero, size - extent);
-
-        foreach (ref Vector2 point in points)
-            point = moved + (point - start) * scale;
-
-        static float GetScale(float before, float after)
-            => before > after ? after / before : 1.0f;
+        return [left, left + up, right + up, right];
     }
 
     private static WallTriangle? GetWallTriangle(Room room, in RoomFace drawn, SectorFace face)
