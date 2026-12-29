@@ -32,7 +32,7 @@ public class BentSurfacesCheckTests
 
             Assert.IsTrue(findings[0].Room == room && findings[0].Severity == LevelFindingSeverity.Warning && findings[0].Suggestion is not null);
             Assert.AreEqual(new VectorInt2(1, 2), findings[0].Sector);
-            StringAssert.StartsWith(findings[0].Message.ToString(), $"3 floors and ceilings of the room are bent or have a diagonal step. {engine.Name} writes one slope");
+            StringAssert.StartsWith(findings[0].Message.ToString(), $"3 floors and ceilings of the room are not one plane. {engine.Name} writes one slope");
             CollectionAssert.AreEqual(new[] { "1,2 floor with a diagonal step", "2,3 floor, ceiling" }, findings[0].Places.Select(static place => $"{place.Sector.X},{place.Sector.Y} {place.Text}").ToArray());
         }
     }
@@ -47,6 +47,62 @@ public class BentSurfacesCheckTests
 
         StringAssert.StartsWith(finding.Message.ToString(), "The floor of sector (2, 3) is bent. TR1 writes one slope");
         Assert.AreEqual(0, finding.Places.Count);
+    }
+
+    [TestMethod]
+    public void OnlyCeilingsAreANote_AndTheTextsSpeakOfCeilings()
+    {
+        Room room = OneRoom(TRVersion.Game.TR2, out LevelBuilder builder);
+        var bent = new SectorSurface { XnZn = 12 * Click, XnZp = 12 * Click, XpZn = 12 * Click, XpZp = 14 * Click };
+        room.Sectors[2, 3].Ceiling = bent;
+        Level level = builder.Build();
+
+        LevelFinding finding = new BentSurfacesCheck().Run(level).Single();
+        Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
+        Assert.AreEqual("The ceiling of sector (2, 3) is bent. TR2 writes one slope for the whole ceiling, so Lara does not collide with it as it is drawn.", finding.Message.ToString());
+
+        room.Sectors[3, 3].Ceiling = bent;
+        finding = new BentSurfacesCheck().Run(level).Single();
+        Assert.AreEqual(LevelFindingSeverity.Information, finding.Severity);
+        StringAssert.StartsWith(finding.Message.ToString(), "2 ceilings of the room are not one plane.");
+
+        room.Sectors[1, 1].Floor = new SectorSurface { XpZp = Click };
+        finding = new BentSurfacesCheck().Run(level).Single();
+        Assert.AreEqual(LevelFindingSeverity.Warning, finding.Severity);
+        StringAssert.StartsWith(finding.Message.ToString(), "3 floors and ceilings of the room are not one plane.");
+    }
+
+    [TestMethod]
+    public void AFloorBesideADiagonalWallIsNamedWithTheWall_AndAnOpeningThereAndTheEnginesWithTrianglesPass()
+    {
+        foreach (TRVersion.Game game in new[] { TRVersion.Game.TR1, TRVersion.Game.TR3, TRVersion.Game.TR2X })
+        {
+            var builder = new LevelBuilder(game);
+            RoomBuilder lower = builder.AddRoom("Lower", 6, 6);
+            RoomBuilder upper = builder.AddRoom("Upper", 6, 6, new VectorInt3(0, Room.DefaultHeight, 0));
+            upper.Portal(new RectangleInt2(3, 3, 4, 4), PortalDirection.Floor, lower.Room);
+
+            foreach (VectorInt2 position in new[] { new VectorInt2(1, 2), new VectorInt2(3, 3) })
+            {
+                Sector sector = upper.Room.Sectors[position.X, position.Y];
+                sector.Floor = new SectorSurface { DiagonalSplit = DiagonalSplit.XnZn, XnZn = 4 * Click, XnZp = 4 * Click, XpZn = 4 * Click };
+                sector.Ceiling.DiagonalSplit = DiagonalSplit.XnZn;
+                sector.Type = SectorType.Wall;
+            }
+
+            Level level = builder.Build();
+            Assert.AreEqual(RoomConnectionType.TriangularPortalXpZp, PortalConnections.OfFloor(upper.Room, new VectorInt2(3, 3), true).TraversableType);
+
+            LevelFinding? finding = new BentSurfacesCheck().Run(level).SingleOrDefault();
+            Assert.AreEqual(game == TRVersion.Game.TR1, finding is not null, game.ToString());
+
+            if (finding is null)
+                continue;
+
+            Assert.AreEqual(new VectorInt2(1, 2), finding.Sector);
+            StringAssert.StartsWith(finding.Message.ToString(), "The floor of sector (1, 2) is beside a diagonal wall whose solid half has other heights.");
+            StringAssert.StartsWith(finding.Suggestion?.ToString(), "Give the corners of the solid half the height of the open one");
+        }
     }
 
     [TestMethod]
