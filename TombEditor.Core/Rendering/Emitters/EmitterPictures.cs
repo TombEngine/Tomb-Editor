@@ -28,18 +28,21 @@ internal sealed class EmitterPictures
     private EmitterSprites _sprites = null!;
     private EmitterStyle _style;
     private int? _tick;
+    private float _shareOfWater;
     private Matrix4x4 _viewProjection;
 
     /// <summary>Starts a frame.</summary>
     /// <param name="sprites">The sprites of the level.</param>
     /// <param name="style">The family of the game.</param>
     /// <param name="tick">The time, or <see langword="null"/> for a typical moment.</param>
+    /// <param name="shareOfWater">The part of the drops that each waterfall shows (<see cref="WaterfallParticles.MaxParticles"/>).</param>
     /// <param name="viewProjection">The matrix of the camera.</param>
-    public void Start(EmitterSprites sprites, EmitterStyle style, int? tick, in Matrix4x4 viewProjection)
+    public void Start(EmitterSprites sprites, EmitterStyle style, int? tick, float shareOfWater, in Matrix4x4 viewProjection)
     {
         _sprites = sprites;
         _style = style;
         _tick = tick;
+        _shareOfWater = shareOfWater;
         _viewProjection = viewProjection;
 
         foreach (List<Picture> pictures in _shared)
@@ -48,14 +51,15 @@ internal sealed class EmitterPictures
 
     /// <summary>Gets the particles of an emitter without its size (<see cref="EmitterLook.Size"/>).</summary>
     /// <param name="look">What the emitter shows.</param>
+    /// <param name="fall">How far the drops fall, when it is a waterfall.</param>
     /// <param name="seed">What tells one emitter from another.</param>
     /// <returns>The particles, which are good until the next call.</returns>
-    public ReadOnlySpan<Picture> Get(in EmitterLook look, int seed)
+    public ReadOnlySpan<Picture> Get(in EmitterLook look, WaterfallFall? fall, int seed)
     {
-        // Each jet has a direction and a rhythm of its own, and smoke that drifts a direction too.
+        // Each jet has a direction and a rhythm of its own, and smoke that drifts a direction too. A waterfall and a swarm of flies have a size and a color of their own.
         List<Picture> pictures = _own;
 
-        if (look.Jet is not null || look.Drift != Vector3.Zero)
+        if (look.Jet is not null || look.Drift != Vector3.Zero || look.Effect is EmitterEffect.Waterfall or EmitterEffect.Fireflies or EmitterEffect.DarkFlies)
         {
             pictures.Clear();
         }
@@ -66,19 +70,23 @@ internal sealed class EmitterPictures
         }
 
         if (pictures.Count == 0)
-            Fill(pictures, look with { Size = 1.0f }, seed);
+            Fill(pictures, look with { Size = 1.0f }, fall, seed);
 
         return CollectionsMarshal.AsSpan(pictures);
     }
 
-    private void Fill(List<Picture> pictures, in EmitterLook look, int seed)
+    private void Fill(List<Picture> pictures, in EmitterLook look, WaterfallFall? fall, int seed)
     {
         _particles.Clear();
-        EmitterParticles.AddTo(_particles, _style, look, _tick, seed);
+
+        if (fall is not null)
+            WaterfallParticles.AddTo(_particles, look, fall.Depths, fall.Deepest, _shareOfWater, _tick ?? EmitterParticles.TypicalTick, seed);
+        else
+            EmitterParticles.AddTo(_particles, _style, look, _tick, seed);
 
         foreach (ref readonly Particle particle in CollectionsMarshal.AsSpan(_particles))
         {
-            if (!_sprites.TryGet(particle, out EmitterSprites.Frame frame))
+            if (!_sprites.TryGet(look.Effect, particle, out EmitterSprites.Frame frame))
                 continue;
 
             (float sin, float cos) = particle.Angle == 0.0f ? (0.0f, 1.0f) : MathF.SinCos(particle.Angle);

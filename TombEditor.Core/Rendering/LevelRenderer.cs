@@ -940,7 +940,14 @@ public sealed class LevelRenderer : IDisposable
         return cached;
     }
 
-    internal void InvalidateGhostBlocks(Room room) => _roomGhosts.Remove(room);
+    internal void InvalidateGhostBlocks(Room room)
+    {
+        _roomGhosts.Remove(room);
+        InvalidateWaterfalls();
+    }
+
+    /// <summary>Looks for the floor under the waterfall emitters again after a moveable changed, which can be a bridge. A change of a room or a portal does so by itself.</summary>
+    internal void InvalidateWaterfalls() => _emitters?.ForgetFalls();
 
     private void DropRoomMeshes()
     {
@@ -1015,7 +1022,11 @@ public sealed class LevelRenderer : IDisposable
     }
 
     /// <summary>Refreshes the light at the portals of a room after one of them changed. The faces of the room stay as they are.</summary>
-    internal void InvalidatePortals(Room room) => _portalLight?.Invalidate(room);
+    internal void InvalidatePortals(Room room)
+    {
+        _portalLight?.Invalidate(room);
+        InvalidateWaterfalls();
+    }
 
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
@@ -1041,6 +1052,7 @@ public sealed class LevelRenderer : IDisposable
         _selectionMaskRoom = null;
         _objects?.InvalidateAll();
         _enemyReach?.Forget();
+        InvalidateWaterfalls();
     }
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)

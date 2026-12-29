@@ -10,7 +10,7 @@ using TombLib.Rendering.Graphics.Rhi;
 
 namespace TombEditor.Rendering.Emitters;
 
-/// <summary>Draws the flames and the smoke of the emitters of a level as its game shows them. The objects themselves are drawn elsewhere, and only they can be picked.</summary>
+/// <summary>Draws the flames, the smoke, the waterfalls and the flies of the emitters of a level as its game shows them. The objects themselves are drawn elsewhere, and only they can be picked.</summary>
 internal sealed class EmitterRenderer : IDisposable
 {
     private enum Blend
@@ -66,6 +66,10 @@ internal sealed class EmitterRenderer : IDisposable
     public void ForgetSprites()
         => _sprites = null;
 
+    /// <summary>Forgets how far the drops of the waterfalls fall, because a room, a portal or an object changed.</summary>
+    public void ForgetFalls()
+        => _visible.ForgetFalls();
+
     /// <summary>Puts the sprites of a level into its atlas, unless they are there. The atlas can get another texture.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <param name="atlas">The atlas of the level.</param>
@@ -89,7 +93,7 @@ internal sealed class EmitterRenderer : IDisposable
         int? tick = scene.AnimationTime is { } time ? EmitterParticles.GetTick(time) : null;
 
         _batches.Clear();
-        _pictures.Start(_sprites, rules.Style, tick, _viewProjection);
+        _pictures.Start(_sprites, rules.Style, tick, GetShareOfWater(emitters), _viewProjection);
         _quadCount = 0;
 
         bool isActive = false;
@@ -116,6 +120,20 @@ internal sealed class EmitterRenderer : IDisposable
         _device.Destroy(_cover);
         _device.Destroy(_add);
         _device.Destroy(_darken);
+    }
+
+    // Many waterfalls get thinner, so that together they have no more particles than the game.
+    private static float GetShareOfWater(IReadOnlyList<VisibleEmitters.Emitter> emitters)
+    {
+        float count = 0.0f;
+
+        for (int index = 0; index < emitters.Count; index++)
+        {
+            if (emitters[index] is { Fall: { } fall })
+                count += WaterfallParticles.GetCount(fall.Waterfall.Width, fall.Deepest);
+        }
+
+        return MathF.Min(WaterfallParticles.MaxParticles / MathF.Max(count, 1.0f), 1.0f);
     }
 
     private void SetCamera(in RenderScene scene)
@@ -146,7 +164,7 @@ internal sealed class EmitterRenderer : IDisposable
         }
 
         EmitterTint? tint = style == EmitterStyle.TombEngine ? EmitterTint.Of(emitter.Moveable, emitter.Look.Effect) : null;
-        ReadOnlySpan<EmitterPictures.Picture> pictures = _pictures.Get(emitter.Look, RuntimeHelpers.GetHashCode(emitter.Moveable));
+        ReadOnlySpan<EmitterPictures.Picture> pictures = _pictures.Get(emitter.Look, emitter.Fall, RuntimeHelpers.GetHashCode(emitter.Moveable));
         _quads.Reserve(_quadCount + pictures.Length);
 
         bool isSimple = emitter.Distance >= SimpleDistance;
@@ -159,7 +177,7 @@ internal sealed class EmitterRenderer : IDisposable
 
         // The games of the fourth generation draw their fires twice.
         int copies = emitter.Look.Effect == EmitterEffect.Fire && style is EmitterStyle.Tr4 or EmitterStyle.Tr5 ? 2 : 1;
-        AddBatch(emitter.Look.Effect == EmitterEffect.BlackSmoke ? Blend.Darken : Blend.Add, copies, first);
+        AddBatch(emitter.Look.Effect is EmitterEffect.BlackSmoke or EmitterEffect.DarkFlies ? Blend.Darken : Blend.Add, copies, first);
         return true;
     }
 

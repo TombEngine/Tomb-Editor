@@ -184,6 +184,10 @@ internal partial class Panel3D
                 _levelRenderer?.InvalidateGhostBlocks(message.Room);
                 break;
 
+            case MoveableInstance:
+                _levelRenderer?.InvalidateWaterfalls();
+                break;
+
             case LightInstance light:
                 _levelRenderer?.InvalidateRoomLighting(message.ChangeType == ObjectChangeType.Remove ? message.Room : light.Room);
                 break;

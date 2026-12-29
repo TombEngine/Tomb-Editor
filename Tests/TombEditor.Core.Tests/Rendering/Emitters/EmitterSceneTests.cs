@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using TestSupport;
 using TombEditor.Pathfinding;
 using TombEditor.Rendering;
@@ -108,6 +109,34 @@ public sealed class EmitterSceneTests
             RenderScene scene = CreateScene(level, camera, room, 600, showsFlame, picture);
             return surface.Draw(Vector4.UnitW, commands => renderer.RenderFrame(commands, scene, [room]));
         }
+    }
+
+    [TestMethod]
+    public void TheRendererLetsGoOfAClosedLevelWithAWaterfall()
+    {
+        var device = new RecordingDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        WeakReference closed = DrawWaterfall(device, renderer);
+
+        renderer.InvalidateAllRooms();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(closed.IsAlive);
+    }
+
+    // No local of the test may hold the level, so this is a call of its own.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference DrawWaterfall(RecordingDevice device, LevelRenderer renderer)
+    {
+        var made = new EmitterLevel(TRVersion.Game.TombEngine);
+        Room room = made.AddRoom(6, 6);
+        made.Add(room, EmitterKind.Waterfall, room.GetLocalCenter(), 4);
+        renderer.RenderFrame(device, CreateScene(made.Level, CreateCamera(room.WorldPos + room.GetLocalCenter(), 0.0f, 3000.0f), room, 600), [room]);
+
+        Assert.IsTrue(device.Drawn.Any(static name => name.StartsWith("Emitter", StringComparison.Ordinal)));
+        return new WeakReference(made.Level);
     }
 
     // The camera looks from above at a slant, so that the whole flame is before the floor.
