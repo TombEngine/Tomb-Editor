@@ -171,6 +171,7 @@ A check that fails is a warning in the list and takes nothing from the others.
 
 A message of the checks can be ignored in the level or in one room, with an optional note that says why (the menu of a row). It is known by
 the kind of its text (`LevelFinding.Id`, `FindingFormat.Kind`): the texts for one place and for several, or for another engine, are one kind.
+A problem in several rooms (`LevelFinding.OtherRooms`) is ignored by its rooms when all of them ignore it, so it comes back when it reaches another room.
 A kind never changes once it is released; `Goldens/FindingIds.txt` holds them all. The level file
 keeps the ids and the notes with the settings of the level and with each room (`LevelSettings.IgnoredFindings`, `Room.IgnoredFindings`),
 also those that this version does not know. The checks find ignored problems as before; the panel and the status bar leave them out, and

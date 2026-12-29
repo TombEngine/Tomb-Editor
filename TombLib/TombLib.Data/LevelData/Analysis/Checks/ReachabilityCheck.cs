@@ -61,6 +61,7 @@ public sealed class ReachabilityCheck : ILevelCheck
         {
             Room first = left[0];
             HashSet<Room> joined = RoomConnections.JoinedTo(first, passableOnly: true);
+            List<Room> group = [.. left.Where(joined.Contains)];
             int count = left.RemoveAll(joined.Contains);
             bool isSolid = any.Contains(first);
 
@@ -68,7 +69,10 @@ public sealed class ReachabilityCheck : ILevelCheck
                 ? (isSolid ? s_solidOnly : s_none).With(start.Name)
                 : (isSolid ? s_solidOnlyGroup : s_noneGroup).With(start.Name, count, first.Name);
 
-            findings.Add(new LevelFinding(CheckId, LevelFindingSeverity.Information, first, null, problem, count == 1 ? s_connect : s_connectGroup));
+            findings.Add(new LevelFinding(CheckId, LevelFindingSeverity.Information, first, null, problem, count == 1 ? s_connect : s_connectGroup)
+            {
+                OtherRooms = [.. group.Skip(1)]
+            });
         }
 
         return findings;

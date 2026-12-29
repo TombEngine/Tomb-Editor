@@ -32,7 +32,7 @@ public interface ILevelProblemList
 
     /// <summary>Tells whether a problem is ignored. It stays in <see cref="Findings"/>; the views leave it out.</summary>
     /// <param name="finding">The problem.</param>
-    /// <returns>How it is ignored, by its room before the level, or <see langword="null"/> when it is not.</returns>
+    /// <returns>How it is ignored, by its room (or by all of its rooms) before the level, or <see langword="null"/> when it is not.</returns>
     IgnoredFinding? FindIgnored(LevelFinding finding);
 
     /// <summary>

@@ -145,6 +145,34 @@ public sealed class LevelProblemListTests
     }
 
     [TestMethod]
+    public void AProblemOfSeveralRoomsComesBackWhenItReachesAnotherRoom()
+    {
+        using var rig = new Rig();
+        LevelFinding here = Finding(rig.Room, null) with { Message = s_format };
+
+        rig.Problems.SetIgnored(new IgnoredFindingsState(IgnoredFindings.None, Rooms(rig.Room, "room")));
+        Assert.IsNotNull(rig.Problems.FindIgnored(here));
+        Assert.IsNull(rig.Problems.FindIgnored(here with { OtherRooms = [rig.Other] }));
+
+        rig.Problems.SetIgnored(new IgnoredFindingsState(IgnoredFindings.None, Rooms(rig.Other, string.Empty)));
+        Assert.AreEqual(new IgnoredFinding(InRoom: true, "room"), rig.Problems.FindIgnored(here with { OtherRooms = [rig.Other] }));
+    }
+
+    [TestMethod]
+    public void TheFailureOfACheckIsIgnoredWithoutThatOfAnother()
+    {
+        using var rig = new Rig(static services => services.AddSingleton<ILevelCheck>(new FailingCheck("a")).AddSingleton<ILevelCheck>(new FailingCheck("b")));
+
+        rig.Problems.Check();
+        LevelFinding[] failures = [.. rig.Problems.Findings!.Where(static finding => finding.Check is "a" or "b")];
+        rig.Problems.SetIgnored(new IgnoredFindingsState(IgnoredFindings.None.Add(failures[0].Id!, string.Empty), new Dictionary<Room, ImmutableSortedDictionary<string, string>>()));
+
+        Assert.AreEqual("CheckFailed.a", failures[0].Id);
+        Assert.IsNotNull(rig.Problems.FindIgnored(failures[0]));
+        Assert.IsNull(rig.Problems.FindIgnored(failures[1]));
+    }
+
+    [TestMethod]
     public void AnIgnoredMessageIsAChangeToSave_ButTheListStaysAsUpToDateAsItWas()
     {
         using var rig = new Rig();
@@ -286,6 +314,18 @@ public sealed class LevelProblemListTests
 
         public IEnumerable<LevelFinding> Run(Level level)
             => [new LevelFinding(OwnId, LevelFindingSeverity.Error, null, null, "Something is wrong.", null)];
+    }
+
+    private sealed class FailingCheck(string id) : ILevelCheck
+    {
+        public string Id => id;
+
+        public FindingText Name => id;
+
+        public FindingText Description => id;
+
+        public IEnumerable<LevelFinding> Run(Level level)
+            => throw new InvalidOperationException("It fails.");
     }
 
     // A level of two rooms in a session of the registrations of the editor, with a 3D view attached to the camera requests.
