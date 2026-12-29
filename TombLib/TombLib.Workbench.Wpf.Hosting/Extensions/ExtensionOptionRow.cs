@@ -77,10 +77,13 @@ public abstract class ExtensionOptionRow(ExtensionOption option) : ObservableObj
             ChoiceOption item => new ChoiceOptionRow(item),
             CheckListOption item => new CheckListOptionRow(item),
             FileOption item => new FileOptionRow(item),
+            ButtonOption item => new ButtonOptionRow(item),
             _ => new TextOptionRow(option)
         };
 
-        row.Value = ExtensionOptionValues.GetDefault(option);
+        if (row is not ButtonOptionRow)
+            row.Value = ExtensionOptionValues.GetDefault(option);
+
         row.KeepAsStored();
 
         return row;

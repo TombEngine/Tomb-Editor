@@ -6,6 +6,21 @@ public enum TombLib.Extensions.BuildEnd : int
     Cancelled = 2
     Refused = 3
 
+public sealed record TombLib.Extensions.ButtonAnswer
+    public ButtonAnswer(string Text)
+    public bool HasFailed { get; init; }
+    public string Text { get; init; }
+
+public sealed record TombLib.Extensions.ButtonOption : ExtensionOption
+    public ButtonOption(string Name, string Title, Func<ButtonRun, Task<ButtonAnswer>> RunAsync)
+    public Func<ButtonRun, Task<ButtonAnswer>> RunAsync { get; init; }
+
+public sealed class TombLib.Extensions.ButtonRun
+    public ButtonRun()
+    public CancellationToken CancellationToken { get; init; }
+    public T Get<T>(ExtensionOption<T> option)
+    public IReadOnlyDictionary<string, object> Values { get; init; }
+
 public sealed record TombLib.Extensions.CheckListEntry
     public CheckListEntry(string Name, string Title)
     public bool IsChecked { get; init; }

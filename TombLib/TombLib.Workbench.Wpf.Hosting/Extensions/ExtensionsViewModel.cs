@@ -40,9 +40,10 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     /// <param name="host">The extensions of the program.</param>
     /// <param name="program">Names the program in the texts of the page.</param>
     /// <param name="settings">Keeps the options of the extensions, which an extension can change while the page is shown.</param>
+    /// <param name="buttons">Runs the buttons among the options.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to show such a change at once.</param>
     /// <param name="text">An instance of the language service for the page alone, because the page sets its keys, or <see langword="null"/> for a new one.</param>
-    public ExtensionsViewModel(ExtensionHost host, ExtensionProgram program, IExtensionSettings settings, IUiDispatcher? dispatcher = null, ILocalizationService? text = null)
+    public ExtensionsViewModel(ExtensionHost host, ExtensionProgram program, IExtensionSettings settings, ExtensionButtons buttons, IUiDispatcher? dispatcher = null, ILocalizationService? text = null)
     {
         _host = host;
         _settings = settings;
@@ -51,6 +52,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         _linkTexts = new ExtensionLinkTexts(_text, program.Name);
 
         Options = new ExtensionOptionsViewModel(host.Running);
+        Options.ConnectButtons(buttons);
         Description = _text.Format("Description", program.Name);
         RestartNotice = _text.Format("NeedsRestart", program.Name);
 

@@ -19,6 +19,14 @@ public sealed class ExtensionOptionsViewModel(IEnumerable<RunningExtension> runn
             .Select(static extension => new ExtensionOptionGroup(extension, new ExtensionOptionForm(extension.Options)))
     ];
 
+    /// <summary>Connects the buttons of the extensions with what runs them.</summary>
+    /// <param name="buttons">Runs the buttons.</param>
+    public void ConnectButtons(ExtensionButtons buttons)
+    {
+        foreach (ExtensionOptionGroup group in Groups)
+            group.Form.ConnectButtons((button, values, cancellationToken) => buttons.RunAsync(group.Extension.Manifest.Id, button, values, cancellationToken));
+    }
+
     /// <summary>Asks the extensions for the entries of their check lists, each time the page is shown.</summary>
     public void LoadEntries()
     {
@@ -57,5 +65,5 @@ public sealed class ExtensionOptionsViewModel(IEnumerable<RunningExtension> runn
         => ExtensionOptionValues.Write(stored, GetChanges());
 
     private IEnumerable<(string ExtensionId, ExtensionOptionRow Row)> GetRows()
-        => Groups.SelectMany(static group => group.Rows.Select(row => (group.Extension.Manifest.Id, row)));
+        => Groups.SelectMany(static group => group.Rows.Where(static row => row is not ButtonOptionRow).Select(row => (group.Extension.Manifest.Id, row)));
 }
