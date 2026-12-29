@@ -57,7 +57,7 @@
 		</Style>
 	</UserControl.Resources>
 
-	<!--  The DarkUI StatusBar draws the band: Brush_StatusBar_Background, the top rule and Brush_StatusBar_Text for the texts.  -->
+	<!--  The band, the rule at its top and the color of the texts come from the DarkUI style of the status bar.  -->
 	<StatusBar Padding="6,2">
 		<StatusBar.ItemsPanel>
 			<ItemsPanelTemplate>
