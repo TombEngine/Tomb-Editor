@@ -327,6 +327,8 @@ SoundTool:
    files, change its sounds as one undo step, and add commands to the context menu of the sounds.
  * Added changing the ID of a sound from the menus.
  * Fixed unreadable text catalogs not being reported.
+ * Fixed unpacking replacing sample files when the MAIN.SFX does not belong to the catalog.
+ * Fixed samples that cannot be read being left out of the message after a MAIN.SFX build.
 
 TombIDE:
  * Added several open projects at once, a start page, a Command Center, Back and Forward buttons and a keyboard shortcut window.
