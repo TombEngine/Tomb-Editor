@@ -129,6 +129,19 @@ public class ProjectPublishingTests
 		Assert.IsNull(WpfTestHost.Await(publishing.ReadContentAsync(id)));
 	});
 
+	[TestMethod]
+	[Timeout(120000)]
+	public void AFileThatComesWhileTheArchiveIsWrittenStays() => WpfTestHost.Run(() =>
+	{
+		ProjectPublishing publishing = CreatePublishing();
+		ProjectId id = Open(out _);
+		string file = Path.Combine(_parts.Workspace.Root, "Release.zip");
+
+		Check("Publish.Error.Write", RefusalKind.Failed, publishing.PublishAsync(id, new Release { FileName = file }, new Listener(_ => File.WriteAllText(file, "another file"))));
+		Assert.AreEqual("another file", File.ReadAllText(file));
+		Assert.AreEqual(0, _parts.Prompts.Confirmations.Count);
+	});
+
 	private sealed class Listener(Action<double> report) : IProgress<double>
 	{
 		public void Report(double value)

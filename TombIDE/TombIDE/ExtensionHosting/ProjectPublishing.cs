@@ -74,7 +74,9 @@ internal sealed class ProjectPublishing(ProjectOpening opening, IPublishService 
 		if (await FindRefusalAsync(session, archive, cancellationToken).ConfigureAwait(true) is { } obstacle)
 			return Refuse(obstacle);
 
-		if (File.Exists(archive))
+		bool replaces = File.Exists(archive);
+
+		if (replaces)
 		{
 			if ((opening.FindChangeRefusal(session) ?? opening.BringToFront(session)) is { } hidden)
 				return Refuse(hidden);
@@ -96,7 +98,7 @@ internal sealed class ProjectPublishing(ProjectOpening opening, IPublishService 
 
 		try
 		{
-			PublishResult result = await steps.PublishAsync(session, new PublishRequest(archive, release.ReadmeText), progress is null ? null : new FractionProgress(progress), cancellationToken).ConfigureAwait(true);
+			PublishResult result = await steps.PublishAsync(session, new PublishRequest(archive, release.ReadmeText) { Replaces = replaces }, progress is null ? null : new FractionProgress(progress), cancellationToken).ConfigureAwait(true);
 
 			return new PublishOutcome(OutcomeKind.Done) { FileName = result.ArchivePath, Size = result.ArchiveSize, FileCount = result.FileCount };
 		}

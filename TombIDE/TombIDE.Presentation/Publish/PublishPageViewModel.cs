@@ -282,7 +282,9 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 		string output = Path.GetFullPath(_archivePath.Trim());
 
 		// The archive that is there is replaced only when the new one is whole, but the user is asked first, as the Save dialog of the legacy page did.
-		if (File.Exists(output) && !await _steps.ConfirmReplaceAsync(_services.Prompts, output))
+		bool replaces = File.Exists(output);
+
+		if (replaces && !await _steps.ConfirmReplaceAsync(_services.Prompts, output))
 			return;
 
 		CancellationToken token = BeginOperation();
@@ -296,7 +298,7 @@ public sealed class PublishPageViewModel : OperationPageViewModelBase
 		{
 			PublishResult result = await _steps.PublishAsync(
 				_session,
-				new PublishRequest(output, _readmeText),
+				new PublishRequest(output, _readmeText) { Replaces = replaces },
 				new DispatchedProgress<PublishProgress>(_services.Dispatcher, ReportProgress),
 				token);
 

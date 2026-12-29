@@ -127,7 +127,7 @@ internal sealed class PublishCommands(ShellViewModel shell, IPublishService publ
 		{
 			var progress = new Progress<PublishProgress>(step => context.Report(step.Fraction, step.CurrentFile));
 
-			result = await _steps.PublishAsync(session, new PublishRequest(archive, arguments.ReadmeText), progress, cancellationToken).ConfigureAwait(true);
+			result = await _steps.PublishAsync(session, new PublishRequest(archive, arguments.ReadmeText) { Replaces = arguments.Overwrite }, progress, cancellationToken).ConfigureAwait(true);
 		}
 		catch (Exception exception) when (exception is PublishException or IOException or UnauthorizedAccessException)
 		{
