@@ -2,10 +2,10 @@ using System;
 using System.Globalization;
 using System.Windows.Data;
 
-namespace TombIDE.Converters;
+namespace DarkUI.WPF.Converters;
 
 /// <summary>
-/// Turns a flag into one of two numbers: the opacity of the identity of a missing project is one value and the opacity of every other row another.
+/// Turns a flag into one of two numbers, such as the opacity of an element that is off and of one that is on.
 /// </summary>
 public sealed class BoolToDoubleConverter : IValueConverter
 {

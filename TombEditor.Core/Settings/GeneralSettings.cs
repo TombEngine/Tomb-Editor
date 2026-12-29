@@ -16,9 +16,6 @@ public static class GeneralSettings
     private const string Autosave = "General/Autosave";
     private const string Logging = "General/Logging";
 
-    // The names of the levels of NLog, from the most to the least verbose.
-    private static readonly string[] s_logLevels = ["Trace", "Debug", "Info", "Warn", "Error", "Fatal", "Off"];
-
     public static SettingDescriptor<int> UndoDepth { get; } = Whole(
         "editor.undoDepth", SystemGroup, 20, 1, 1000,
         "Undo / redo depth", "How many steps Undo can take back (1 to 1,000).");
@@ -98,8 +95,8 @@ public static class GeneralSettings
         Title("log.minimumLevel", "Log level"),
         Description("log.minimumLevel", "The least important kind of message that the log keeps: Trace keeps everything, Off nothing. Applies at the next start."),
         SettingScopes.User,
-        new SettingEditorHint.Choice(s_logLevels),
-        static value => Array.Exists(s_logLevels, level => string.Equals(level, value, StringComparison.OrdinalIgnoreCase)) ? null : "The log level is Trace, Debug, Info, Warn, Error, Fatal or Off.");
+        new SettingEditorHint.Choice(LogLevelNames.All),
+        static value => LogLevelNames.Find(value) is not null ? null : "The log level is Trace, Debug, Info, Warn, Error, Fatal or Off.");
 
     public static SettingDescriptor<bool> LogWriteToFile { get; } = Flag(
         "log.writeToFile", Logging, true,

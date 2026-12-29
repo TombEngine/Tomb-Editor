@@ -3,10 +3,10 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
-namespace TombIDE.Converters;
+namespace DarkUI.WPF.Converters;
 
 /// <summary>
-/// Shows an element for a text that is not empty, and collapses it for an empty one (the chips of a row exist only when the row has the text for them).
+/// Shows an element for a text that is not empty, and collapses it for an empty one.
 /// </summary>
 public sealed class TextToVisibilityConverter : IValueConverter
 {
