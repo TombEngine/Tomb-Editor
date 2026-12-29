@@ -38,7 +38,7 @@ public sealed record ButtonOption(string Name, string Title, Func<ButtonRun, Tas
 /// </summary>
 public sealed class ButtonRun
 {
-    /// <summary>Gets the token that is cancelled when the user presses Cancel beside the button and when the program ends. The work goes on when the user closes the options.</summary>
+    /// <summary>Gets the token that is cancelled when the user presses Cancel beside the button and when the program ends. The work goes on when the user closes the options, and the button shows it when they are opened again.</summary>
     public CancellationToken CancellationToken { get; init; }
 
     /// <summary>Gets the values that the options show, by their names, also those that the user has not applied yet. <see cref="IExtensionOptions"/> has the ones that count.</summary>

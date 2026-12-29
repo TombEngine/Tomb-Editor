@@ -48,7 +48,7 @@ public sealed class QuestionWindows(IMessageBoxService boxes, Func<DialogHost> g
             return text.Format("~TombLib.Extensions.ProgramStarts", program.Name);
 
         // A message box of Windows is no modal window of WPF, but it disables the window that it belongs to.
-        bool isWaiting = window is Window waiting
+        bool isWaiting = window is Window { IsVisible: true } waiting
             ? !CanBeUsed(waiting)
             : ComponentDispatcher.IsThreadModal || (MainWindow is { IsVisible: true } owner && !CanBeUsed(owner));
 
@@ -60,8 +60,9 @@ public sealed class QuestionWindows(IMessageBoxService boxes, Func<DialogHost> g
     {
         // The boxes and the list belong to the registered owner, so for the time of the question that is the window over which it comes.
         IntPtr registered = DialogOwner.Handle;
+        Window? waiting = window is Window { IsVisible: true } shown ? shown : null;
 
-        if (window is Window waiting)
+        if (waiting is not null)
             DialogOwner.Register(new WindowInteropHelper(waiting).Handle);
 
         try
@@ -70,7 +71,7 @@ public sealed class QuestionWindows(IMessageBoxService boxes, Func<DialogHost> g
         }
         finally
         {
-            if (window is Window)
+            if (waiting is not null)
                 DialogOwner.Register(registered);
         }
     }

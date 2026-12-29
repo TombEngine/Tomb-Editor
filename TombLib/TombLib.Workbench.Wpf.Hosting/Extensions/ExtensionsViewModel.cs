@@ -31,6 +31,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
     private readonly ExtensionInstaller _installer;
     private readonly ExtensionInstallDialogs _installDialogs;
     private readonly ExtensionStartMarks _marks;
+    private readonly ExtensionButtons _buttons;
     private readonly string _programName;
 
     private bool _isFollowing;
@@ -65,6 +66,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         _installer = installer;
         _installDialogs = installDialogs;
         _marks = marks;
+        _buttons = buttons;
         _programName = program.Name;
         _text = (text ?? new LocalizationService()).WithKeysFor(this);
         _linkTexts = new ExtensionLinkTexts(_text, program.Name);
@@ -116,6 +118,7 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         _isFollowing = true;
         Options.Show(_settings.Options);
         Options.LoadEntries();
+        Options.ShowRunningButtons(_buttons);
     }
 
     /// <summary>Follows the extensions no longer. It is called when the page goes out of view.</summary>

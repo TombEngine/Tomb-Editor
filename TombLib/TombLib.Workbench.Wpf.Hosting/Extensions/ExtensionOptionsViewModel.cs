@@ -27,6 +27,17 @@ public sealed class ExtensionOptionsViewModel(IEnumerable<RunningExtension> runn
             group.Form.ConnectButtons((button, values, cancellationToken) => buttons.RunAsync(group.Extension.Manifest.Id, button, values, cancellationToken));
     }
 
+    /// <summary>Shows which buttons still work since the options were open before, each time the page is shown.</summary>
+    /// <param name="buttons">Runs the buttons.</param>
+    public void ShowRunningButtons(ExtensionButtons buttons)
+    {
+        foreach (ExtensionOptionGroup group in Groups)
+        {
+            foreach (ButtonOptionRow row in group.Rows.OfType<ButtonOptionRow>())
+                row.Join(button => buttons.IsRunning(group.Extension.Manifest.Id, button));
+        }
+    }
+
     /// <summary>Asks the extensions for the entries of their check lists, each time the page is shown.</summary>
     public void LoadEntries()
     {

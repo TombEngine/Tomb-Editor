@@ -200,6 +200,72 @@ public sealed class QuestionWindowsTests
             Assert.AreEqual(registered, DialogOwner.Handle);
         });
 
+    [TestMethod]
+    [Timeout(60000)]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AButtonThatAsksAfterTheOptionsWereClosed_AsksOverTheWindowThatIsThere(bool isOpenAgain)
+        => WpfTestHost.Run(() =>
+        {
+            var rig = new Rig();
+            var closed = new TaskCompletionSource();
+            QuestionOutcome? outcome = null;
+            Window? owner = null;
+            var options = new Window { Width = 100, Height = 100, ShowInTaskbar = false };
+            var button = new ButtonOption("ask", "Ask", async _ =>
+            {
+                await closed.Task;
+                outcome = await rig.Questions.For("Export").AskAsync(new MessageQuestion("Done."));
+
+                return new ButtonAnswer("Asked.");
+            });
+
+            Task<ButtonAnswer?>? press = null;
+
+            WhenShown(options, () =>
+            {
+                press = Press();
+                options.Close();
+            });
+            options.ShowDialog();
+
+            MessageBoxTestKit.WhenBoxOpens(box =>
+            {
+                owner = box.Owner;
+                MessageBoxTestKit.Click(box, "OK");
+            });
+
+            if (isOpenAgain)
+            {
+                // The page of the new window joins the work.
+                options = new Window { Width = 100, Height = 100, ShowInTaskbar = false };
+                WhenShown(options, async () =>
+                {
+                    Task<ButtonAnswer?> joined = Press();
+
+                    closed.SetResult();
+                    await joined;
+                    options.Close();
+                });
+                options.ShowDialog();
+            }
+            else
+            {
+                closed.SetResult();
+            }
+
+            WpfTestHost.Await(press!);
+            Assert.AreEqual(OutcomeKind.Done, outcome?.Kind, outcome?.Reason);
+            Assert.AreEqual(isOpenAgain, owner == options);
+
+            Task<ButtonAnswer?> Press()
+                => rig.Buttons.RunAsync("Test.Export", button, new Dictionary<string, object>(), CancellationToken.None);
+
+            // The dialog has its own message loop by then.
+            static void WhenShown(Window window, Action action)
+                => _ = WpfTestHost.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, action);
+        });
+
     private static void WhenListOpens(Action<Window, ComboPickerDialogViewModel> act)
     {
         var timer = new DispatcherTimer(DispatcherPriority.Normal, WpfTestHost.Dispatcher) { Interval = TimeSpan.FromMilliseconds(20) };

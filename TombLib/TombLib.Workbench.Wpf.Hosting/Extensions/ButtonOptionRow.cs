@@ -44,6 +44,16 @@ public sealed partial class ButtonOptionRow(ButtonOption option) : ExtensionOpti
     internal void Connect(IReadOnlyList<ExtensionOptionRow> rows, Func<ButtonOption, IReadOnlyDictionary<string, object>, CancellationToken, Task<ButtonAnswer?>> run)
         => _run = cancellationToken => run(option, rows.Where(static row => row is not ButtonOptionRow).ToDictionary(static row => row.Option.Name, static row => row.Value), cancellationToken);
 
+    /// <summary>
+    /// Shows the work of the button when it goes on since an earlier page of the options, as if it had been pressed here.
+    /// </summary>
+    /// <param name="isRunning">Tells whether the work of a button goes on.</param>
+    internal void Join(Func<ButtonOption, bool> isRunning)
+    {
+        if (!RunCommand.IsRunning && isRunning(option))
+            RunCommand.Execute(null);
+    }
+
     [RelayCommand(IncludeCancelCommand = true)]
     private async Task RunAsync(CancellationToken cancellationToken)
     {
