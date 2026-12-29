@@ -143,7 +143,7 @@ public sealed record PieceNeeds
     /// <summary>Gets the slots of the wads. An object whose slot is missing is placed all the same, and the editor shows it as missing.</summary>
     public IReadOnlyList<WadSlot> Slots { get; init; } = [];
 
-    /// <summary>Gets the full paths of the texture files. A face whose texture the level does not have loses it, so add the file first (<see cref="AddLevelFile"/>).</summary>
+    /// <summary>Gets the full paths of the texture files. A face whose texture the level does not have keeps the one that it had before, so add the file first (<see cref="AddLevelFile"/>).</summary>
     public IReadOnlyList<string> Textures { get; init; } = [];
 
     /// <summary>Gets the full paths of the models. The piece adds a model to the level by itself, and only its file has to be there.</summary>

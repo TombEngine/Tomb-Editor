@@ -262,6 +262,9 @@ public sealed class LevelPiecesTests
             sector.Floor.SetHeight(corner, 512);
 
         sector.SetFaceTexture(SectorFace.Floor, new TextureArea { Texture = texture, TexCoord1 = new Vector2(64.0f, 0.0f), TexCoord2 = new Vector2(64.0f, 64.0f), TexCoord3 = new Vector2(0.0f, 64.0f), TexCoord0 = Vector2.Zero });
+
+        // A face without a texture can still have the area of one.
+        sector.SetFaceTexture(SectorFace.Ceiling, new TextureArea { TexCoord1 = Vector2.UnitX, TexCoord2 = Vector2.One, TexCoord3 = Vector2.UnitY });
         rig.Hall.BuildGeometry();
     }
 }

@@ -77,7 +77,7 @@ internal sealed class LevelPieces(ILevelSessionHost sessions, ICurrent<LevelClip
                 {
                     foreach (TextureArea texture in source.Sectors[x, z].GetFaceTextures().Values)
                     {
-                        if (texture.Texture.Image.FileName is { Length: > 0 } file)
+                        if (texture.Texture?.Image.FileName is { Length: > 0 } file)
                             textures.Add(file);
                     }
                 }
