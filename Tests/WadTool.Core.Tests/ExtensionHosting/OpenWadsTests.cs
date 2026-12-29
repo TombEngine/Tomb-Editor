@@ -60,6 +60,23 @@ public sealed class OpenWadsTests
     }
 
     [TestMethod]
+    public async Task AModelIsReadAsItIsNow()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        using OpenWads wads = Create(services, dispatcher: null);
+        Wad2 wad = CreateWad();
+        services.GetRequiredService<IWadWorkspace>().Open(WadArea.Destination, wad);
+
+        Task<WadModel?> read = wads.ReadModelAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Moveable, 0));
+        wad.Moveables.Values[0].Bones.Clear();
+        WadModel model = (await read)!;
+
+        Assert.AreEqual((TrCatalog.GetMoveableName(TRVersion.Game.TR4, 0), 2, 3), (model.Name, model.Parts.Count, model.Parts.Sum(static part => part.Mesh.Faces.Count)));
+        Assert.IsNull(await wads.ReadModelAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Moveable, 1)));
+        Assert.IsNull(await wads.ReadModelAsync(WadPlace.Source, new WadSlot(WadObjectKind.Moveable, 0)));
+    }
+
+    [TestMethod]
     public void ANoticeComesWhenTheWorkIsDone_AndTellsEachThingOnce()
     {
         using ServiceProvider services = CoreServices.Create();
@@ -128,7 +145,7 @@ public sealed class OpenWadsTests
     {
         var wad = new Wad2 { GameVersion = TRVersion.Game.TRNG };
         var moveable = new WadMoveable(WadMoveableId.Lara);
-        var mesh = new WadMesh();
+        var mesh = new WadMesh { VertexPositions = [System.Numerics.Vector3.Zero] };
         var sequence = new WadSpriteSequence(new WadSpriteSequenceId(463));
 
         mesh.Polys.AddRange([new WadPolygon(), new WadPolygon(), new WadPolygon()]);

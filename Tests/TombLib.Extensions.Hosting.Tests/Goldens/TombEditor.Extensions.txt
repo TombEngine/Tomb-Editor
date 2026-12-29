@@ -222,6 +222,10 @@ public interface TombEditor.Extensions.ILevelSelection
     bool ShowRoom(RoomId room)
     bool ShowSectors(RoomId room, SectorArea sectors)
 
+public interface TombEditor.Extensions.ILevelWads
+    Task<LevelWads?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadModel?> ReadModelAsync(WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
+
 public interface TombEditor.Extensions.IOpenLevel
     event Func<LevelNotice, Task> Changed
     string? FileName { get; }
@@ -519,6 +523,13 @@ public enum TombEditor.Extensions.LevelSectorKind : int
 public sealed record TombEditor.Extensions.LevelSelectionNotice
     public LevelSelectionNotice()
 
+public sealed record TombEditor.Extensions.LevelSound
+    public LevelSound(int Number, string Name)
+    public bool IsIncluded { get; init; }
+    public string Name { get; init; }
+    public int Number { get; init; }
+    public int SampleCount { get; init; }
+
 public enum TombEditor.Extensions.LevelSoundPlay : int
     Always = 0
     OnlyInBaseRoom = 1
@@ -595,6 +606,22 @@ public enum TombEditor.Extensions.LevelTriggerType : int
     Climb = 16
     Monkey = 17
 
+public sealed record TombEditor.Extensions.LevelWadObject
+    public LevelWadObject(WadSlot Slot, string Name, string File)
+    public IReadOnlyList<WadAnimationInfo> Animations { get; init; }
+    public string File { get; init; }
+    public IReadOnlyList<LuaPropertyInfo> LuaProperties { get; init; }
+    public int MeshCount { get; init; }
+    public string Name { get; init; }
+    public int PolygonCount { get; init; }
+    public WadSlot Slot { get; init; }
+    public int SpriteCount { get; init; }
+
+public sealed record TombEditor.Extensions.LevelWads
+    public LevelWads()
+    public required IReadOnlyList<LevelWadObject> Objects { get; init; }
+    public required IReadOnlyList<LevelSound> Sounds { get; init; }
+
 public sealed record TombEditor.Extensions.LightSettings : ObjectSettings
     public LightSettings()
     public bool? CastsShadows { get; init; }
@@ -609,6 +636,14 @@ public sealed record TombEditor.Extensions.LightSettings : ObjectSettings
     public float? OuterAngle { get; init; }
     public float? OuterRange { get; init; }
     public LevelLightQuality? Quality { get; init; }
+
+public sealed record TombEditor.Extensions.LuaPropertyInfo
+    public LuaPropertyInfo(string Name, string Title, string Type, string Default)
+    public IReadOnlyList<string> Choices { get; init; }
+    public string Default { get; init; }
+    public string Name { get; init; }
+    public string Title { get; init; }
+    public string Type { get; init; }
 
 public sealed record TombEditor.Extensions.MemoSettings : ObjectSettings
     public MemoSettings()
@@ -855,6 +890,12 @@ public sealed record TombEditor.Extensions.VolumeSettings : ObjectSettings
     public bool? DetectsInAdjacentRooms { get; init; }
     public string? EventSet { get; init; }
     public bool? IsEnabled { get; init; }
+
+public sealed record TombEditor.Extensions.WadAnimationInfo
+    public WadAnimationInfo(string Name, int FrameCount, int State)
+    public int FrameCount { get; init; }
+    public string Name { get; init; }
+    public int State { get; init; }
 
 public enum TombEditor.Extensions.WallPart : int
     BelowFloor = 0

@@ -119,11 +119,25 @@ public sealed class OpenWads : IOpenWads, IDisposable
         return _dispatcher.RunOnUiThreadAsync(() => _workspace.Get(area) is { } session ? Read(session, _revisions[area]) : null, cancellationToken);
     }
 
+    /// <inheritdoc />
+    public async Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+        Task<WadModel?> read = await _dispatcher.RunOnUiThreadAsync(() => ReadModel(_workspace.Get(area)?.Wad, slot, cancellationToken), cancellationToken).ConfigureAwait(false);
+
+        return await read.ConfigureAwait(false);
+    }
+
     /// <summary>
     /// Stops listening.
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
+
+    private static Task<WadModel?> ReadModel(Wad2? wad, WadSlot slot, CancellationToken cancellationToken)
+        => Enum.IsDefined(slot.Kind) && wad?.TryGet(WadSlots.GetId(slot)) is { } content
+            ? WadModelReader.ReadAsync(content, WadSlots.GetName(slot, wad.GameVersion), cancellationToken)
+            : Task.FromResult<WadModel?>(null);
 
     private static OpenWad Read(WadSession session, long revision)
     {

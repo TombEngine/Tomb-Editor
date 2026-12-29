@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Extensions;
 
 namespace WadTool.Extensions;
 
@@ -55,6 +56,16 @@ public interface IOpenWads
     /// <returns>The wad as it is then, which does not follow later changes, or <see langword="null"/> when none is open there.</returns>
     /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
     Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads what one object of an open wad looks like. WadTool stays usable meanwhile. Read only the objects that are needed: the pictures of a wad take a lot of memory.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The model, or <see langword="null"/> when no wad is open there, or it does not have the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

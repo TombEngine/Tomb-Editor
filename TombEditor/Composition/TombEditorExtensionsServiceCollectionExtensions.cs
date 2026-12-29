@@ -35,6 +35,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<LevelReader>();
         services.TryAddSingleton<SectorReader>();
         services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
+        services.TryAddSingleton<LevelWadReader>();
+        services.TryAddSingleton<ILevelWads, OpenLevelWads>();
         services.TryAddSingleton<LevelSelection>();
         services.TryAddSingleton<ILevelSelection>(static provider => provider.GetRequiredService<LevelSelection>());
         services.TryAddSingleton<IUserActivity, UserActivity>();
@@ -64,6 +66,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<ILevelBackups, LevelBackups>();
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenLevel>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelWads>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelSelection>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelEdits>(extension => ActivatorUtilities.CreateInstance<LevelEdits>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IOwnLevelData>(extension => ActivatorUtilities.CreateInstance<OwnLevelDataReader>(provider, extension)));

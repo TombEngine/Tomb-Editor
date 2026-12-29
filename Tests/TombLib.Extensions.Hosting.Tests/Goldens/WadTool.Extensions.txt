@@ -24,6 +24,7 @@ public interface WadTool.Extensions.IOpenWads
     bool IsOpen(WadPlace place)
     event Func<WadNotice, Task> Opened
     Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
+    Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     event Func<WadNotice, Task> Saved
 
 public interface WadTool.Extensions.IOwnWadData
