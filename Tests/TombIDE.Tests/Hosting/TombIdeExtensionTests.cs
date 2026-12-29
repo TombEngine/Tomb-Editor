@@ -6,6 +6,7 @@ using DarkUI.WPF;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using TestSupport;
 using TombIDE.Core.Hosting;
 using TombIDE.Core.Settings;
@@ -31,6 +32,7 @@ using TombLib.Workbench.Wpf.Commands;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF.Services.Abstract;
+using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Tests.Hosting;
 
@@ -103,6 +105,56 @@ public class TombIdeExtensionTests
 		Find(items, "Fail").Command.Execute(null);
 		WpfTestHost.WaitUntil(() => ide.Messages.Errors.Count > 0, "the failure of the command");
 		StringAssert.Contains(ide.Messages.Errors.Single(), "No luck.");
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void AnItemStandsInTheBarOfTheShell_LeftOfTheNumberOfProjects() => WpfTestHost.Run(() =>
+	{
+		const string Counter = """
+			public sealed class Entry : IExtension
+			{
+				public Entry(IExtensionStatusBar statusBar) => statusBar.Show(new StatusItem("Last backup 10:45"));
+
+				public void Register(IExtensionRegistration registration) { }
+			}
+			""";
+
+		using var folder = new ExtensionFolder();
+		using var ide = new Ide(folder, folder.AddFor(["TombIDE"], "Counter", "TombIDE", Counter));
+		using var parts = new ShellParts();
+
+		_ = ide.Start();
+		_ = WpfTestHost.Await(parts.OpenAsync("First", EngineIds.Ten));
+		_ = WpfTestHost.Await(parts.OpenAsync("Second", EngineIds.Ten));
+
+		var window = new ShellWindow(parts.Shell, new());
+		var content = (FrameworkElement)window.Content;
+
+		window.ShowExtensionStatusItems(ide.Get<ExtensionStatusBar>(), ide.Get<CommandHost>());
+		_ = WpfTestHost.Render(content, 1100.0, 700.0, "status-bar-with-an-item");
+
+		TextBlock[] texts = [.. FindAll<TextBlock>(window.StatusBarRegion).Where(static text => text.IsVisible || text.ActualWidth > 0.0).OrderBy(text => text.TranslatePoint(default, content).X)];
+		string all = string.Join(" | ", texts.Select(static text => text.Text));
+
+		Assert.AreEqual(22.0, window.StatusBarRegion.ActualHeight);
+		StringAssert.Contains(all, "Last backup 10:45 | " + parts.StatusBar.ProjectCountText + " | " + parts.StatusBar.EngineText);
+		StringAssert.StartsWith(all, parts.StatusBar.Message);
+
+		static IEnumerable<T> FindAll<T>(DependencyObject root)
+			where T : DependencyObject
+		{
+			for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+			{
+				DependencyObject child = VisualTreeHelper.GetChild(root, i);
+
+				if (child is T found)
+					yield return found;
+
+				foreach (T inner in FindAll<T>(child))
+					yield return inner;
+			}
+		}
 	});
 
 	[TestMethod]
@@ -259,6 +311,7 @@ public class TombIdeExtensionTests
 		using var ide = new Ide(folder, id, "absent.extension");
 
 		_ = ide.Start();
+		WpfTestHost.Await(ide.Get<IExtensionSettings>().SetHiddenStatusItemsAsync([id, "absent.extension"]));
 
 		var dialog = new ExtensionsDialogViewModel(ide.Get<Func<ExtensionsViewModel>>()(), ide.Get<TombIdeExtensionSettings>(), ide.Get<Nickelony.Toolkit.Localization.Localizer>());
 		var view = new ExtensionsDialogView { DataContext = dialog };
@@ -280,10 +333,12 @@ public class TombIdeExtensionTests
 
 		ide.Store.Refuses = false;
 		dialog.Page.Items.Single().IsTurnedOn = false;
+		dialog.Page.Items.Single().IsInStatusBar = true;
 		Accept();
 		WpfTestHost.WaitUntil(() => closed, "the dialog closes");
 
 		Assert.AreEqual("absent.extension", string.Join(", ", ide.Saved.ExtensionsTurnedOn!));
+		Assert.AreEqual("absent.extension", string.Join(", ", ide.Saved.ExtensionsHiddenInStatusBar!));
 		Assert.AreEqual("True", ide.Saved.ExtensionOptions![id + "/Loud"]);
 		Assert.AreEqual("True", ide.Get<IExtensionSettings>().Options[id + "/Loud"], "An extension that runs reads the new value at once.");
 		Assert.AreEqual("True", string.Join(", ", heard), "It hears of the values that were stored, once, and not of those that could not be stored.");
