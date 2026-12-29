@@ -42,6 +42,25 @@ public sealed class EmitterPictureTests
         AssertPicture(level, fileName);
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR3, "smoke-tr3.png")]
+    [DataRow(TRVersion.Game.TR4, "smoke-tr4-trng-tr5.png")]
+    [DataRow(TRVersion.Game.TombEngine, "smoke-tombengine.png")]
+    public void EverySmokeOfAGameIsInThePicture(TRVersion.Game game, string fileName)
+    {
+        var level = new EmitterLevel(game);
+        Room room = level.AddRoom(12, 7);
+
+        level.Add(room, EmitterKind.WhiteSmoke, new Vector3(2.0f * Sector, 200.0f, 4.0f * Sector));
+        level.Add(room, EmitterKind.BlackSmoke, new Vector3(4.5f * Sector, 200.0f, 4.0f * Sector));
+        level.Add(room, EmitterKind.Steam, new Vector3(7.0f * Sector, 200.0f, 4.0f * Sector));
+
+        // The OCB blows the steam out of a wall, except in Tomb Raider III.
+        level.Add(room, EmitterKind.Steam, new Vector3(9.5f * Sector, 200.0f, 4.0f * Sector), 8, 270.0f);
+
+        AssertPicture(level, fileName);
+    }
+
     private static void AssertPicture(EmitterLevel level, string fileName)
     {
         using var view = new EmitterView(level.Level, 1280, 640);

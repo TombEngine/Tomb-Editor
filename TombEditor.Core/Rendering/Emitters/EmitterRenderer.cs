@@ -10,13 +10,14 @@ using TombLib.Rendering.Graphics.Rhi;
 
 namespace TombEditor.Rendering.Emitters;
 
-/// <summary>Draws the flames of the emitters of a level as its game shows them. The objects themselves are drawn elsewhere, and only they can be picked.</summary>
+/// <summary>Draws the flames and the smoke of the emitters of a level as its game shows them. The objects themselves are drawn elsewhere, and only they can be picked.</summary>
 internal sealed class EmitterRenderer : IDisposable
 {
     private enum Blend
     {
         Cover,
-        Add
+        Add,
+        Darken
     }
 
     // From this distance on, a fire has no smoke, whose particles are never brighter than this.
@@ -34,6 +35,7 @@ internal sealed class EmitterRenderer : IDisposable
     private readonly SpriteQuadBuffer _quads;
     private readonly PipelineHandle _cover;
     private readonly PipelineHandle _add;
+    private readonly PipelineHandle _darken;
 
     private readonly VisibleEmitters _visible = new();
     private readonly EmitterPictures _pictures = new();
@@ -55,6 +57,9 @@ internal sealed class EmitterRenderer : IDisposable
         _quads = new SpriteQuadBuffer(device, "Emitter");
         _cover = SpriteQuadBuffer.CreatePipeline(device, BlendState.AlphaBlend, "EmitterPipeline");
         _add = SpriteQuadBuffer.CreatePipeline(device, BlendState.Additive, "EmitterAdditivePipeline");
+
+        var darken = new BlendState(true, BlendFactor.Zero, BlendFactor.OneMinusSrcColor, BlendOp.Add, BlendFactor.Zero, BlendFactor.One, BlendOp.Add);
+        _darken = SpriteQuadBuffer.CreatePipeline(device, darken, "EmitterDarkeningPipeline");
     }
 
     /// <summary>Forgets the places of the sprites, because the atlas is another one.</summary>
@@ -104,6 +109,7 @@ internal sealed class EmitterRenderer : IDisposable
         _quads.Dispose();
         _device.Destroy(_cover);
         _device.Destroy(_add);
+        _device.Destroy(_darken);
     }
 
     private void SetCamera(in RenderScene scene)
@@ -124,9 +130,6 @@ internal sealed class EmitterRenderer : IDisposable
             return;
 
         int first = _quadCount;
-
-        if (emitter.Look.Effect is EmitterEffect.WhiteSmoke or EmitterEffect.BlackSmoke or EmitterEffect.Steam)
-            return;
 
         if (emitter.Look.Effect == EmitterEffect.FlameSprite)
         {
@@ -149,7 +152,7 @@ internal sealed class EmitterRenderer : IDisposable
 
         // The games of the fourth generation draw their fires twice.
         int copies = emitter.Look.Effect == EmitterEffect.Fire && style is EmitterStyle.Tr4 or EmitterStyle.Tr5 ? 2 : 1;
-        AddBatch(Blend.Add, copies, first);
+        AddBatch(emitter.Look.Effect == EmitterEffect.BlackSmoke ? Blend.Darken : Blend.Add, copies, first);
     }
 
     // How much of an emitter the distance fog leaves. The fog behind a flame has its color already, so nothing is added.
@@ -244,7 +247,7 @@ internal sealed class EmitterRenderer : IDisposable
     {
         foreach (Batch batch in _batches)
         {
-            _quads.Bind(commands, batch.Blend == Blend.Add ? _add : _cover);
+            _quads.Bind(commands, batch.Blend switch { Blend.Add => _add, Blend.Darken => _darken, _ => _cover });
 
             for (int copy = 0; copy < batch.Copies; copy++)
                 SpriteQuadBuffer.Draw(commands, batch.First, batch.Count);

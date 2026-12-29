@@ -36,6 +36,12 @@ public sealed class EmitterCostTests
     public void FiveHundredTorchesTakeNoMemoryOfAFrame(TRVersion.Game game)
         => MeasureLevel(game, "torches", static _ => EmitterKind.Flame);
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR3)]
+    [DataRow(TRVersion.Game.TR4)]
+    public void FiveHundredSmokesTakeNoMemoryOfAFrame(TRVersion.Game game)
+        => MeasureLevel(game, "smoke", static number => number % 2 == 0 ? EmitterKind.WhiteSmoke : EmitterKind.BlackSmoke);
+
     private static void MeasureLevel(TRVersion.Game game, string name, Func<int, EmitterKind> getKind)
     {
         using var view = new EmitterView(CreateLevel(game, getKind), 1280, 720);

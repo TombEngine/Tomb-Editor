@@ -52,6 +52,27 @@ public sealed class EmitterRendererTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR3)]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR5)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void WhiteSmokeIsBrighterThanTheRoomAndBlackSmokeDarker(TRVersion.Game game)
+    {
+        foreach (EmitterKind kind in new[] { EmitterKind.WhiteSmoke, EmitterKind.Steam, EmitterKind.BlackSmoke })
+        {
+            using EmitterView view = CreateView(game, kind: kind);
+            (Vector3 brighter, Vector3 darker) = EmitterView.Compare(view.Draw(false), view.Draw(true));
+
+            (Vector3 shown, Vector3 other) = kind == EmitterKind.BlackSmoke ? (darker, brighter) : (brighter, darker);
+            Assert.IsTrue(shown.X > 20.0f && other.X < 1.0f, $"{kind}: {brighter} {darker}");
+
+            view.Draw(true, s_time);
+            Assert.IsNotNull(view.Renderer.NextAnimationChange);
+            view.AssertValid();
+        }
+    }
+
+    [TestMethod]
     [DataRow(TRVersion.Game.TR1)]
     [DataRow(TRVersion.Game.TR4)]
     [DataRow(TRVersion.Game.TombEngine)]
