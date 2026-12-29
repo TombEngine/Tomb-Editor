@@ -30,6 +30,18 @@ public sealed class WadMeshWriterTests
     }
 
     [TestMethod]
+    public void ANormalThatIsNoNumber_IsReadAsZero()
+    {
+        WadMesh mesh = CreateMesh();
+        mesh.VertexNormals[0] = new Vector3(float.NaN, 0, 1);
+        mesh.VertexNormals[1] = new Vector3(0, float.PositiveInfinity, 0);
+
+        WadMesh made = CreateWriter().Create(WadModelReader.ReadMesh(mesh));
+
+        Assert.AreEqual((Vector3.Zero, Vector3.Zero, mesh.VertexNormals[2]), (made.VertexNormals[0], made.VertexNormals[1], made.VertexNormals[2]));
+    }
+
+    [TestMethod]
     public void WhatIsMissing_IsAsAfterAnImport()
     {
         var picture = new ExtensionPicture(2, 1, new byte[] { 10, 20, 30, 255, 40, 50, 60, 255 });

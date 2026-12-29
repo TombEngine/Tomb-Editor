@@ -135,13 +135,17 @@ public static class WadModelReader
 
         return new MeshCorner(mesh.VertexPositions[index])
         {
-            Normal = mesh.HasNormals ? mesh.VertexNormals[index] : null,
+            Normal = mesh.HasNormals ? ReadNormal(mesh.VertexNormals[index]) : null,
             Color = mesh.HasColors ? mesh.VertexColors[index] : null,
             Weights = mesh.HasWeights ? ReadWeights(mesh.VertexWeights[index]) : null,
             Glow = attributes.Glow,
             Move = attributes.Move
         };
     }
+
+    // The normals of corners of flat or doubled faces can be no numbers in a wad.
+    private static Vector3 ReadNormal(Vector3 normal)
+        => float.IsFinite(normal.X) && float.IsFinite(normal.Y) && float.IsFinite(normal.Z) ? normal : Vector3.Zero;
 
     private static IReadOnlyList<BoneWeight> ReadWeights(VertexWeight weight)
         => [.. weight.Index.Zip(weight.Weight, static (bone, strength) => new BoneWeight(bone, strength)).Where(static bone => bone.Strength > 0.0f)];
