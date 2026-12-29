@@ -82,8 +82,6 @@ Event sets are read apart from the level (`ILevelEventSets`), because their node
 `EventSetsSnapshot.With` makes the state that the level gets. `EventSetOrder` puts the sets in the order of the list, as the window does. An event that stays the same is not checked again.
 An extension brings functions for nodes in its folder `NodeCatalogs` (`ExtensionNodeCatalogs`). They join `ScriptingUtils.NodeFunctions` before a level is open, and `GetNodeScripts` gives the compiler their files, whose copies begin with the id of
 the extension. A batch build takes them too, without starting the extension. A function that no catalog has is named when a level is opened and built, and its nodes stay as they are.
-The light of the rooms is worked out late: outside of the lighting mode a change only marks it as outdated. `IOpenLevel.LightRoomsAsync` lights such rooms (`ILevelLighting.LightPending`), a few in each visit to the UI thread. It
-changes no level, so it is no edit.
 The marks of extensions (`ILevelMarks`) are in `LevelMarks`, by room and by view, and are no part of the level. The 3D view gets texts as labels and lines as `RenderScene.MarkLines`; a box is twelve lines there. The 2D map and the
 2D grid draw theirs with `FlatMarkPainter`, which keeps shaped texts and draws all slanted lines of a color at once. Without marks a view asks one dictionary or finds `null`. `LevelMarksChangedMessage` tells the views to draw
 again. A mark without a color gets the one of the outlines on the map, which follows the theme, and black or white in the grid, whichever can be seen on a floor.

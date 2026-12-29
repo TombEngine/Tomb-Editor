@@ -451,8 +451,5 @@ public sealed class EditorExtensionTests
 
         public Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default)
             => Task.FromResult<DrawnRoom?>(null);
-
-        public Task LightRoomsAsync(IReadOnlyList<RoomId>? rooms = null, CancellationToken cancellationToken = default)
-            => Task.CompletedTask;
     }
 }

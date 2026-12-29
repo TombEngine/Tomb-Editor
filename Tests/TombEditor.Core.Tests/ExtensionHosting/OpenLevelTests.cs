@@ -5,7 +5,6 @@ using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
-using TombEditor.Lighting;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -343,44 +342,6 @@ public sealed class OpenLevelTests
         Assert.ThrowsException<InvalidOperationException>(() => rig.Selection.SelectObjects([]));
     }
 
-    [TestMethod]
-    public async Task TheRoomsAreLitOnDemand_AndTheLevelStaysAsItIs()
-    {
-        using var rig = new Rig();
-        Room hall = rig.Hall;
-        Room other = AddRoom(rig.Level, 1, "Other");
-        LevelContent content = (await rig.Extension.ReadAsync())!;
-        RoomId id = content.Rooms.Single(static room => room.Name == "Other").Id;
-
-        hall.BuildGeometry();
-        other.BuildGeometry();
-        await rig.Extension.LightRoomsAsync();
-        other.Properties.AmbientLight = new Vector3(0.25f);
-        other.InvalidateLighting();
-        hall.InvalidateLighting();
-        rig.Document.MarkSaved();
-
-        long revision = rig.Extension.Revision;
-
-        await rig.Extension.LightRoomsAsync([id, new RoomId(999)]);
-
-        Assert.IsTrue(hall.PendingRelight);
-        Assert.IsFalse(other.PendingRelight);
-        Assert.IsTrue((await rig.Extension.ReadDrawnAsync(id))!.Faces.SelectMany(static face => face.Corners).All(static corner => corner.Light == new Vector3(0.25f)));
-        Assert.AreEqual((revision, false), (rig.Extension.Revision, rig.Document.HasUnsavedChanges));
-
-        await rig.Extension.LightRoomsAsync();
-        Assert.IsFalse(hall.PendingRelight);
-    }
-
-    [TestMethod]
-    public async Task WithoutALevel_NoRoomIsLit()
-    {
-        using var rig = new Rig(isOpen: false);
-
-        await rig.Extension.LightRoomsAsync();
-    }
-
     private static Room AddRoom(Level level, int number, string name)
         => level.Rooms[number] = new Room(level, 6, 8, Vector3.One, name);
 
@@ -405,7 +366,7 @@ public sealed class OpenLevelTests
 
             var ids = new LevelIds();
             var notices = new ExtensionNotices(new SilentMessages());
-            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), _services.GetRequiredService<ICurrent<ILevelLighting>>(), ids, new LevelReader(ids), new SectorReader(ids), new DrawnRoomReader(ids), Messenger, notices);
+            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), new DrawnRoomReader(ids), Messenger, notices);
             _extension.Opened += _ => Hear("Opened");
             _extension.Changed += _ => Hear("Changed");
             _extension.Saved += _ => Hear("Saved");

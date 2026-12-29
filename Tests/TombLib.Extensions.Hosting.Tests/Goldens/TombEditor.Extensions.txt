@@ -361,7 +361,6 @@ public interface TombEditor.Extensions.ILevelWads
 public interface TombEditor.Extensions.IOpenLevel
     event Func<LevelNotice, Task> Changed
     string? FileName { get; }
-    Task LightRoomsAsync(IReadOnlyList<RoomId>? rooms = null, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelNotice, Task> Opened
     Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))

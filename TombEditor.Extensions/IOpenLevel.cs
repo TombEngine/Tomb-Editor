@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -52,33 +51,11 @@ public interface IOpenLevel
     /// Reads the faces of one room as the 3D view draws them, with their places, textures and light. What the sectors are made of is in <see cref="ReadSectorsAsync"/>.
     /// Read a large level room by room: each room is one short wait for the user interface.
     /// </summary>
-    /// <remarks>
-    /// Outside of the lighting mode the editor lights a room only when the user goes to that mode, so the light can be the one before the last change of the room. Use <see cref="LightRoomsAsync"/> first when the light matters.
-    /// </remarks>
     /// <param name="room">The room.</param>
     /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
     /// <returns>A copy of the faces, or <see langword="null"/> when the open level does not have the room any more.</returns>
     /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
     Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default);
-
-    /// <summary>
-    /// Lights the rooms again whose geometry or lights changed since they were lit, as the editor does when the user goes to the lighting mode. The level itself does not change, so there is nothing to undo or to save.
-    /// Many rooms are lit a few at a time, and the user can go on meanwhile.
-    /// </summary>
-    /// <param name="rooms">The rooms, or <see langword="null"/> for all of the level. A room that is lit already is left out, and so is one that the level does not have any more.</param>
-    /// <param name="cancellationToken">Stops the work after the rooms that are being lit.</param>
-    /// <returns>A task that ends when the rooms are lit, at once when no level is open.</returns>
-    /// <example>
-    /// Measures how bright a room is:
-    /// <code>
-    /// await level.LightRoomsAsync([room]);
-    ///
-    /// DrawnRoom? drawn = await level.ReadDrawnAsync(room);
-    /// float brightest = drawn?.Faces.SelectMany(face => face.Corners).Max(corner => corner.Light.X) ?? 0;
-    /// </code>
-    /// </example>
-    /// <exception cref="OperationCanceledException">The work was canceled, or the editor has ended.</exception>
-    Task LightRoomsAsync(IReadOnlyList<RoomId>? rooms = null, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
