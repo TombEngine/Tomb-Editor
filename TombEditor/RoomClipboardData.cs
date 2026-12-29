@@ -161,6 +161,16 @@ namespace TombEditor
 
             var level = CreateLevel();
             var newRooms = level.ExistingRooms;
+
+            if (!target.Settings.Engine.Objects.HasVolumes)
+            {
+                foreach (Room room in newRooms)
+                {
+                    foreach (VolumeInstance volume in room.Volumes.ToList())
+                        _ = room.RemoveObject(level, volume);
+                }
+            }
+
             List<VolumeInstance> volumes = [.. newRooms.SelectMany(room => room.Objects.OfType<VolumeInstance>())];
             var eventSets = volumes.Count > 0 ? EventSetsSnapshot.Capture(target) : null;
 
