@@ -114,7 +114,7 @@ public sealed class TombEditorSettingsHostTests
         using var folder = new SettingsFolder();
 
         if (isEarlierBuild)
-            File.WriteAllText(folder.Files.StateFile, """{ "version": 1, "state.toolbar.buttons": [ "3D", "|", "Undo" ], "state.gridPaint.countWallPieces": true }""");
+            File.WriteAllText(folder.Files.StateFile, """{ "version": 1, "state.toolbar.buttons": [ "3D", "extension.Some.Tool.Run", "|", "Undo" ], "state.gridPaint.countWallPieces": true }""");
         else
             folder.PlaceOldConfiguration("AllChanged.xml");
 
@@ -123,14 +123,14 @@ public sealed class TombEditorSettingsHostTests
             CollectionAssert.AreEqual(UiStateSettings.ToolbarButtons.Default.ToArray(), first.Settings.Get(UiStateSettings.ToolbarButtons).ToArray());
             Assert.IsTrue(first.Settings.Get(isEarlierBuild ? UiStateSettings.GridPaintCountsWallPieces : ViewportSettings.ShowFps), "The other settings are kept.");
 
-            await first.Settings.SetAsync(UiStateSettings.ToolbarButtons, ["2D", "|", "Redo"]);
+            await first.Settings.SetAsync(UiStateSettings.ToolbarButtons, ["2D", "|", "extension.Some.Tool.Run", "Redo"]);
             Assert.IsTrue((await first.FlushAsync()).Succeeded);
         }
 
         for (int start = 0; start < 2; start++)
         {
             using TombEditorSettingsHost next = await folder.StartAsync();
-            CollectionAssert.AreEqual(new[] { "2D", "|", "Redo" }, next.Settings.Get(UiStateSettings.ToolbarButtons).ToArray());
+            CollectionAssert.AreEqual(new[] { "2D", "|", "extension.Some.Tool.Run", "Redo" }, next.Settings.Get(UiStateSettings.ToolbarButtons).ToArray());
         }
     }
 
