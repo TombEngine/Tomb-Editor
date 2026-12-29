@@ -296,22 +296,23 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 	private async Task<LevelOutcome> AskToDeleteAsync(ProjectSessionViewModel session, ProjectLevel level)
 	{
-		bool recycles = LevelSteps.RecyclesFolder(level);
+		LevelRemovalPlan plan = LevelRemovalPlan.For(session.Session.Project, level);
 
-		if (recycles && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
+		if (plan.RecyclesFolder && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
 			return Refuse(open, level);
 
 		if ((opening.FindChangeRefusal(session) ?? opening.BringToFront(session)) is { } refusal)
 			return Refuse(refusal, level);
 
-		return await LevelQuestions.ConfirmDeleteAsync(prompts, text, level.Name, recycles).ConfigureAwait(true)
+		return await LevelQuestions.ConfirmDeleteAsync(prompts, text, level.Name, plan).ConfigureAwait(true)
 			? new LevelOutcome(OutcomeKind.Done)
 			: Refuse(new ProjectRefusal(RefusalKind.Declined, text.Format(Texts + "Kept", level.Name)), level);
 	}
 
 	private async Task<LevelOutcome> DeleteAsync(ProjectSessionViewModel session, ProjectLevel level, CancellationToken cancellationToken)
 	{
-		bool recycles = LevelSteps.RecyclesFolder(level);
+		LevelRemovalPlan plan = LevelRemovalPlan.For(session.Session.Project, level);
+		bool recycles = plan.RecyclesFolder;
 
 		// The user can have opened the level while the question was there.
 		if (recycles && await opening.FindEditorRefusalAsync([level.Directory]).ConfigureAwait(true) is { } open)
@@ -325,10 +326,17 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 			{
 				_ = await steps.RemoveAsync(session, level, recycles, cancellationToken).ConfigureAwait(true);
 
-				return new LevelOutcome(OutcomeKind.Done) { Level = before };
+				return new LevelOutcome(OutcomeKind.Done) { Level = before, Warnings = DescribeKeptFolder(level, plan) };
 			},
 			level).ConfigureAwait(true);
 	}
+
+	private IReadOnlyList<string> DescribeKeptFolder(ProjectLevel level, LevelRemovalPlan plan) => plan.Folder switch
+	{
+		LevelFolderFate.Link => [text.Format(LevelErrorText.Key(LevelProblem.FolderIsLink), level.Directory)],
+		LevelFolderFate.Shared => [text.Format(LevelErrorText.Key(LevelProblem.FolderShared), plan.OtherLevel ?? string.Empty)],
+		_ => []
+	};
 
 	private async Task<LevelOutcome> AddScriptEntryAsync(ProjectSessionViewModel session, ProjectLevel level, LevelScriptEntry entry, CancellationToken cancellationToken)
 	{

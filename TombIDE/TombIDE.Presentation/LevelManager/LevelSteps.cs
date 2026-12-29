@@ -151,19 +151,11 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 	}
 
 	/// <summary>
-	/// Tells whether the folder of a level goes to the recycle bin when the level is deleted: only the one of a level inside the levels folder that is there.
-	/// </summary>
-	/// <param name="level">The level, as the project lists it.</param>
-	/// <returns><see langword="false"/> when the level only leaves the list.</returns>
-	public static bool RecyclesFolder(ProjectLevel level)
-		=> !level.IsExternal && Directory.Exists(level.Directory);
-
-	/// <summary>
 	/// Takes a level out of the project and out of the list. Its script entries stay.
 	/// </summary>
 	/// <param name="session">The project.</param>
 	/// <param name="level">The level, as the project lists it.</param>
-	/// <param name="recycleFolder">Whether the folder of the level goes to the recycle bin.</param>
+	/// <param name="recycleFolder">Whether the folder of the level goes to the recycle bin (<see cref="LevelRemovalPlan"/>).</param>
 	/// <param name="cancellationToken">A token that cancels the change.</param>
 	/// <returns>What was removed.</returns>
 	public async Task<LevelRemovalResult> RemoveAsync(ProjectSessionViewModel session, ProjectLevel level, bool recycleFolder, CancellationToken cancellationToken = default)

@@ -85,6 +85,12 @@ public enum LevelProblem
 	/// <summary>A file of the level is in use, so its folder cannot be moved or deleted.</summary>
 	FolderLocked,
 
+	/// <summary>Another level of the project is in the folder of the level too; <see cref="LevelOperationException.Detail"/> is its name.</summary>
+	FolderShared,
+
+	/// <summary>The folder of the level is a link to another folder, so it is not deleted.</summary>
+	FolderIsLink,
+
 	/// <summary>The <c>.prj2</c> file is not in the folder of the level.</summary>
 	FileNotInLevel,
 

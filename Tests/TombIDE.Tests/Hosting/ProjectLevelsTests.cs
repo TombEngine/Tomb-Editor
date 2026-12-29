@@ -222,6 +222,36 @@ public class ProjectLevelsTests
 
 	[TestMethod]
 	[Timeout(120000)]
+	public void AFolderThatAnotherLevelIsInTooIsNeitherRenamedNorDeleted() => WpfTestHost.Run(() =>
+	{
+		ProjectLevels levels = CreateLevels();
+		ProjectId id = Open("First", out ProjectSessionViewModel session);
+		string folder = FolderOf(session, "Moss Garden");
+
+		_ = Directory.CreateDirectory(Path.Combine(folder, "Inside"));
+		_ = WpfTestHost.Await(session.Session.UpdateDocumentAsync(static document => document with { Levels = [.. document.Levels, new LevelEntry("Pepper", "Levels/Moss Garden/Inside", null)] }));
+
+		Check("FolderShared", RefusalKind.NotPossible, levels.RenameAsync(id, folder, new LevelRename("Fern")));
+
+		LevelOutcome deleted = WpfTestHost.Await(levels.DeleteAsync(id, folder));
+
+		Assert.AreEqual(OutcomeKind.Done, deleted.Kind, deleted.Reason);
+		StringAssert.Contains(_parts.Prompts.Confirmations.Single(), "Delete.Shared");
+		StringAssert.Contains(deleted.Warnings.Single(), "FolderShared");
+		Assert.IsTrue(Directory.Exists(Path.Combine(folder, "Inside")));
+		Assert.AreEqual("Salt Cellar, Harbor Vault, Pepper", Names(session));
+
+		// The folder of a listed level is taken, also while it is missing.
+		Directory.Delete(folder, recursive: true);
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(levels.RenameAsync(id, FolderOf(session, "Harbor Vault"), new LevelRename("Harbor"))).Kind);
+		_ = WpfTestHost.Await(session.Session.UpdateDocumentAsync(static document => document with { Levels = [.. document.Levels, new LevelEntry("Lost", "Levels/Fern", null)] }));
+		Check("AlreadyListed", RefusalKind.NotPossible, levels.RenameAsync(id, FolderOf(session, "Salt Cellar"), new LevelRename("Fern")));
+		Check("AlreadyListed", RefusalKind.NotPossible, levels.CreateAsync(id, new NewLevel("Fern")));
+		Assert.IsFalse(Directory.Exists(Path.Combine(session.Session.Project.LevelsDirectory, "Fern")));
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
 	public void ADeletedLevelGoesIntoTheRecycleBin_AfterTheUserAgreed() => WpfTestHost.Run(() =>
 	{
 		ProjectLevels levels = CreateLevels();

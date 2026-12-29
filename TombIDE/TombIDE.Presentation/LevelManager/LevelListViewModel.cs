@@ -699,15 +699,15 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		}
 	}
 
-	// Delete Level...: an internal level sends its folder to the recycle bin (the legacy question), an external level, or one whose folder is gone, only leaves the list and its files are never touched.
+	// Delete Level...: an internal level sends its folder to the recycle bin (the legacy question), an external level, or one whose folder is gone, or that is a link or of another level too, only leaves the list and its files are never touched.
 	private async Task DeleteAsync()
 	{
 		if (_selected is not { IsBuilding: false } row || RefuseWhileBusy())
 			return;
 
-		bool recycle = LevelSteps.RecyclesFolder(row.Level);
+		LevelRemovalPlan plan = LevelRemovalPlan.For(CurrentProject(), row.Level);
 
-		if (!await LevelQuestions.ConfirmDeleteAsync(_services.Prompts, _text, row.Name, recycle))
+		if (!await LevelQuestions.ConfirmDeleteAsync(_services.Prompts, _text, row.Name, plan))
 			return;
 
 		int index = _all.IndexOf(row);
@@ -716,7 +716,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 		await ChangeAsync(
 			async () =>
 			{
-				LevelRemovalResult removed = await _services.Levels.RemoveAsync(CurrentProject, row.Level, recycle);
+				LevelRemovalResult removed = await _services.Levels.RemoveAsync(CurrentProject, row.Level, plan.RecyclesFolder);
 
 				_services.Status.Report(_text.Format("TombIDE.Shell.LevelManager.Delete.Status", row.Name));
 

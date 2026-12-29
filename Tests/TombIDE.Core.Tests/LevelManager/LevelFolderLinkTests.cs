@@ -1,0 +1,149 @@
+using TombIDE.Core.Engines;
+using TombIDE.Core.LevelManager;
+using TombIDE.Core.Projects;
+using TombIDE.Core.Projects.Persistence;
+using TombIDE.Core.Tests.Support;
+using EngineIds = TombIDE.Fixtures.EngineIds;
+
+namespace TombIDE.Core.Tests.LevelManager;
+
+/// <summary>
+/// Level folders that are links, or have links in them: a link is renamed itself and never deleted, and what it leads to is never touched. The project has no engine, so the tests run where symbolic links
+/// can be made too.
+/// </summary>
+[TestClass]
+public class LevelFolderLinkTests
+{
+	private readonly LevelRenamer _renamer = new();
+	private readonly Recycler _recycler = new();
+
+	private string _parent = string.Empty;
+	private string _elsewhere = string.Empty;
+	private Project _project = null!;
+
+	[TestInitialize]
+	public async Task CreateProject()
+	{
+		_parent = Directory.CreateTempSubdirectory("tombide-links-").FullName;
+		_elsewhere = Path.Combine(_parent, "Elsewhere");
+
+		WriteLevel(_elsewhere, "Linked");
+		WriteLevel(PathOf("Garden"), "Garden");
+
+		if (!Junctions.TryCreate(PathOf("Linked"), _elsewhere))
+			Assert.Inconclusive("This machine cannot make a junction.");
+
+		var document = new ProjectDocument
+		{
+			Name = "Fixture",
+			Engine = EngineIds.Trle,
+			LevelsFolder = "Levels",
+			Levels = [new LevelEntry("Garden", "Levels/Garden", null), new LevelEntry("Linked", "Levels/Linked", null)]
+		};
+
+		_project = new Project(Path.Combine(_parent, "Project", "Fixture.trproj"), document, EngineCatalog.BuiltIn.Get(EngineIds.Trle));
+		await new ProjectFileWriter().WriteAsync(_project.FilePath, document);
+	}
+
+	[TestCleanup]
+	public void DeleteProject()
+	{
+		foreach (string link in new[] { PathOf("Linked"), PathOf("Fern"), PathOf("linked"), Path.Combine(PathOf("Garden"), "Textures"), Path.Combine(PathOf("Court"), "Textures") })
+			Junctions.Delete(link);
+
+		Directory.Delete(_parent, recursive: true);
+	}
+
+	private string PathOf(string level)
+		=> Path.Combine(_parent, "Project", "Levels", level);
+
+	private static void WriteLevel(string folder, string name)
+	{
+		_ = Directory.CreateDirectory(folder);
+		File.WriteAllText(Path.Combine(folder, name + ".prj2"), name);
+	}
+
+	private static ProjectLevel Find(Project project, string name)
+		=> project.ListLevels().Single(level => level.Name == name);
+
+	[TestMethod]
+	public async Task ALinkStaysWhenItsLevelIsDeleted_AndSoDoesWhatItLeadsTo()
+	{
+		ProjectLevel level = Find(_project, "Linked");
+		var list = new LevelListService(_recycler);
+		string[] before = Scenarios.Contents(_elsewhere);
+
+		Assert.AreEqual(LevelFolderFate.Link, LevelRemovalPlan.For(_project, level).Folder);
+
+		LevelOperationException refused = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => list.RemoveAsync(_project, level, deleteFiles: true));
+
+		Assert.AreEqual(LevelProblem.FolderIsLink, refused.Problem);
+
+		LevelRemovalResult result = await list.RemoveAsync(_project, level, deleteFiles: false);
+
+		Assert.AreEqual("Garden", result.Project.ListLevels().Single().Name);
+		Assert.AreEqual(0, _recycler.Recycled);
+		Assert.IsTrue(File.Exists(Path.Combine(PathOf("Linked"), "Linked.prj2")));
+		CollectionAssert.AreEqual(before, Scenarios.Contents(_elsewhere));
+	}
+
+	[TestMethod]
+	public void AFolderThatTheLinkOfAnotherLevelLeadsTo_IsNotOfOneLevelAlone()
+	{
+		Junctions.Delete(PathOf("Linked"));
+		Assert.AreEqual(LevelFolderFate.Recycled, LevelRemovalPlan.For(_project, Find(_project, "Garden")).Folder);
+
+		Assert.IsTrue(Junctions.TryCreate(PathOf("Linked"), PathOf("Garden")));
+		Assert.AreEqual(new LevelRemovalPlan(LevelFolderFate.Shared, "Linked"), LevelRemovalPlan.For(_project, Find(_project, "Garden")));
+	}
+
+	[TestMethod]
+	[DataRow("Fern")]
+	[DataRow("linked")]
+	public async Task ALinkIsRenamedItself(string newName)
+	{
+		string[] before = Scenarios.Contents(_elsewhere);
+		LevelRenameResult result = await _renamer.RenameAsync(_project, Find(_project, "Linked"), new LevelRenameRequest(newName, RenameFolder: true, RenameScriptEntries: false));
+
+		Assert.AreEqual(newName, Path.GetFileName(Directory.GetDirectories(PathOf("."), newName).Single()));
+		Assert.AreEqual(LevelFolderFate.Link, LevelRemovalPlan.For(result.Project, result.Level).Folder, "The link is still a link.");
+		Assert.IsTrue(File.Exists(Path.Combine(result.Level.Directory, "Linked.prj2")));
+		CollectionAssert.AreEqual(before, Scenarios.Contents(_elsewhere));
+	}
+
+	[TestMethod]
+	public async Task ALinkInALevelFolderGoesWithTheFolder_AndIsNoReasonToKeepIt()
+	{
+		string textures = Path.Combine(_parent, "Textures");
+
+		WriteLevel(textures, "Other");
+		Assert.IsTrue(Junctions.TryCreate(Path.Combine(PathOf("Garden"), "Textures"), textures));
+
+		string[] before = Scenarios.Contents(textures);
+		LevelRenameResult result = await _renamer.RenameAsync(_project, Find(_project, "Garden"), new LevelRenameRequest("Court", RenameFolder: true, RenameScriptEntries: false));
+
+		Assert.IsTrue(File.Exists(Path.Combine(PathOf("Court"), "Textures", "Other.prj2")));
+		Assert.IsFalse(Directory.Exists(PathOf("Garden")));
+
+		_ = await new LevelListService(_recycler).RemoveAsync(result.Project, result.Level, deleteFiles: true);
+
+		Assert.AreEqual(1, _recycler.Recycled);
+		Assert.IsFalse(Directory.Exists(PathOf("Court")));
+		CollectionAssert.AreEqual(before, Scenarios.Contents(textures));
+	}
+
+	// Moves the folder away as a whole, as the recycle bin does.
+	private sealed class Recycler : IFolderRecycler
+	{
+		public int Recycled { get; private set; }
+
+		public void Recycle(string folder)
+		{
+			Recycled++;
+			Directory.Move(folder, Path.Combine(Path.GetDirectoryName(folder)!, "..", "Bin" + Recycled));
+		}
+
+		public void RecycleFile(string file)
+			=> throw new NotSupportedException();
+	}
+}

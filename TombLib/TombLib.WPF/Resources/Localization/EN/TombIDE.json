@@ -2246,6 +2246,8 @@
 				"Title": "Delete Level",
 				"Folder": "Delete the level {0}? Its folder and all its files go into the recycle bin.",
 				"List": "Remove the level {0} from the list? Its folder and its files are not touched.",
+				"Link": "Remove the level {0} from the list? Its folder is a link to another folder, so the link and the files stay.",
+				"Shared": "Remove the level {0} from the list? The level {1} is in its folder too, so the folder and all its files stay.",
 				"Confirm": "Delete Level",
 				"ConfirmList": "Remove from List",
 				"Cancel": "Cancel",
@@ -2393,6 +2395,8 @@
 				"FolderMissing": "The folder {0} is not there.",
 				"FolderExists": "A folder called {0} is there already.",
 				"FolderLocked": "The folder {0} is in use, so the level cannot be changed.",
+				"FolderShared": "The level {0} is in the same folder, so the folder is neither renamed nor deleted.",
+				"FolderIsLink": "The folder {0} is a link to another folder, so it is not deleted.",
 				"FileNotInLevel": "{0} is not a .prj2 file in the folder of the level.",
 				"Failed": "The level could not be made: {0}",
 				"Other": "{0}"

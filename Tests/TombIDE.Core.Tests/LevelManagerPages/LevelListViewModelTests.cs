@@ -1,4 +1,5 @@
 using TombIDE.Core.LevelManager;
+using TombIDE.Core.Projects;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Core.Tests.Support;
 using TombIDE.Presentation.LevelManager;
@@ -228,6 +229,27 @@ public class LevelListViewModelTests
 		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
 		Assert.IsTrue(Directory.Exists(folder));
 		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar" }, FileOrder(session));
+	}
+
+	[TestMethod]
+	public async Task ALevelWhoseFolderAnotherLevelIsInToo_OnlyLeavesTheList_AndTheQuestionSaysWhy()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		LevelListViewModel list = page.List;
+		string folder = list.Items[0].Level.Directory;
+		string inside = Path.Combine(folder, "Inside");
+
+		_ = Directory.CreateDirectory(inside);
+		File.Copy(LevelFiles.ResolveMain(list.Items[0].Level)!, Path.Combine(inside, "Pepper.prj2"));
+		_ = await session.Session.UpdateDocumentAsync(static document => document with { Levels = [.. document.Levels, new LevelEntry("Pepper", "Levels/Moss Garden/Inside", null)] });
+		list.SelectedRow = list.Items[0];
+
+		await list.DeleteCommand.ExecuteAsync(null);
+
+		CollectionAssert.AreEqual(new[] { "TombIDE.Shell.LevelManager.Delete.Shared(Moss Garden|Pepper)" }, _parts.Prompts.Confirmations);
+		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
+		Assert.IsTrue(File.Exists(Path.Combine(inside, "Pepper.prj2")));
+		CollectionAssert.AreEqual(new[] { "Salt Cellar", "Harbor Vault", "Pepper" }, FileOrder(session));
 	}
 
 	[TestMethod]

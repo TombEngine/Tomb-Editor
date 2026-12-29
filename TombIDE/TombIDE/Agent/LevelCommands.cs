@@ -401,8 +401,8 @@ internal sealed class LevelCommands(ShellViewModel shell, ILevelCreator creator,
 
 		ProjectLevel level = FindLevel(session.Session.Project, arguments.Level);
 
-		// As Delete Level of the Level Manager: only the folder of an internal level that is there goes to the recycle bin.
-		bool recycle = LevelSteps.RecyclesFolder(level);
+		// As Delete Level of the Level Manager: only the folder of an internal level that is there, and that is no link and of no other level too, goes to the recycle bin.
+		bool recycle = LevelRemovalPlan.For(session.Session.Project, level).RecyclesFolder;
 		LevelRemovalResult removed;
 
 		try

@@ -69,15 +69,24 @@ internal static class LevelRecords
 	/// <summary>
 	/// Finds the position of a level folder in the list of a document, or <c>-1</c>.
 	/// </summary>
-	public static int IndexOfFolder(ProjectDocument document, string projectRoot, string folder)
+	public static int IndexOfFolder(ProjectDocument document, string projectRoot, string folder, string? name = null)
 	{
+		int found = -1;
+
 		for (int index = 0; index < document.Levels.Count; index++)
 		{
-			if (string.Equals(StoredPath.Resolve(document.Levels[index].Folder, projectRoot), folder, StringComparison.OrdinalIgnoreCase))
+			if (!string.Equals(StoredPath.Resolve(document.Levels[index].Folder, projectRoot), folder, StringComparison.OrdinalIgnoreCase))
+				continue;
+
+			if (name is null || document.Levels[index].Name == name)
 				return index;
+
+			// The entry can have got another name meanwhile.
+			if (found < 0)
+				found = index;
 		}
 
-		return -1;
+		return found;
 	}
 
 	/// <summary>
@@ -86,12 +95,8 @@ internal static class LevelRecords
 	/// <exception cref="LevelOperationException">The project file does not list the level.</exception>
 	public static int IndexOf(Project project, ProjectLevel level)
 	{
-		for (int index = 0; index < project.Document.Levels.Count; index++)
-		{
-			if (string.Equals(StoredPath.Resolve(project.Document.Levels[index].Folder, project.Root), level.Directory, StringComparison.OrdinalIgnoreCase))
-				return index;
-		}
+		int index = IndexOfFolder(project.Document, project.Root, level.Directory, level.Name);
 
-		throw new LevelOperationException(LevelProblem.NotListed, level.Directory, "The project does not list the level in " + level.Directory + ".");
+		return index >= 0 ? index : throw new LevelOperationException(LevelProblem.NotListed, level.Directory, "The project does not list the level in " + level.Directory + ".");
 	}
 }
