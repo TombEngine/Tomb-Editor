@@ -177,8 +177,8 @@ internal sealed partial class PlayPlan
                     if (!_reached.ContainsKey(place) || place.IsWater || place.FloorAt(0.5f, 0.5f) is var height && height < floor)
                         continue;
 
-                    // Only a floor that is lower lets her fly farther. Behind a longer gap she is below its edge.
-                    if (gap > _rules.Jumps.Reach(Math.Max(floor - height, -_rules.Profile.SafeDropHeight)))
+                    // As far as she jumps to a floor of her own height, she is also above one that is lower. Behind a longer gap she is below the edge of the trigger's sector.
+                    if (gap > Math.Max(_rules.Jumps.Reach(0.0f) ?? 0.0f, _rules.Jumps.Reach(floor - height) ?? 0.0f))
                         continue;
 
                     if (Look(place, new VectorInt2(-x, -z), height + FlightHeight) is { } arrival && Space.Settle(arrival) == column)

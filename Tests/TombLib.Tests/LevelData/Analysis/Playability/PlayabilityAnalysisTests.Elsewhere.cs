@@ -106,10 +106,11 @@ public partial class PlayabilityAnalysisTests
     }
 
     [TestMethod]
-    [DataRow(3, 0, true)]
-    [DataRow(4, 0, false, DisplayName = "She hits the wall of the pit below the trigger")]
-    [DataRow(4, 10, true, DisplayName = "The floor behind the pit is much lower")]
-    public void ATriggerBehindAPitCountsAsJumpedOverOnlyAsFarAsSheJumps(int width, int clicksLower, bool isLeftOut)
+    [DataRow(3, 0.0f, true)]
+    [DataRow(3, 1.5f, true, DisplayName = "The floor behind the pit is a little lower, too low to grab its edge")]
+    [DataRow(4, 0.0f, false, DisplayName = "She hits the wall of the pit below the trigger")]
+    [DataRow(4, 10.0f, true, DisplayName = "The floor behind the pit is much lower")]
+    public void ATriggerBehindAPitCountsAsJumpedOverOnlyAsFarAsSheJumps(int width, float clicksLower, bool isLeftOut)
     {
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);
         RoomBuilder hall = builder.AddRoom("Hall", 14, 5);
@@ -117,11 +118,31 @@ public partial class PlayabilityAnalysisTests
         level.Place("LARA", hall, 2, 2);
 
         // Behind the pit is deadly ground too, so she gets over the trigger only in the air.
-        hall.Floor(new RectangleInt2(4, 1, 12, 3), -clicksLower * Level.FullClickHeight);
+        hall.Floor(new RectangleInt2(4, 1, 12, 3), (int)(-clicksLower * Level.FullClickHeight));
         hall.Flags(new RectangleInt2(4, 1, 12, 3), SectorFlags.DeathFire);
         FlipTrigger(level, 4 + width, 2, TriggerType.Trigger, TriggerTargetType.Secret, 1, AllBits);
 
         AssertLeftOut(level, isLeftOut ? "in the room 'Hall' that she does not have to stand on" : string.Empty);
+    }
+
+    [TestMethod]
+    public void ATriggerFarBelowAPillarCountsAsJumpedOver_AlsoWhereTheFallWouldKillHer()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder hall = builder.AddRoom("Hall", 10, 10);
+        var level = Doorway.Around(builder, hall);
+        level.Place("LARA", hall, 2, 2);
+
+        // Only the sector where she starts stays up. The trigger is four sectors away along both sides, which is the longest way that she gets only with a deep fall.
+        foreach (RectangleInt2 low in new[] { new RectangleInt2(3, 1, 8, 8), new RectangleInt2(1, 1, 2, 1), new RectangleInt2(1, 2, 1, 8), new RectangleInt2(2, 3, 2, 8) })
+        {
+            hall.Floor(low, -12 * Level.FullClickHeight);
+            hall.Flags(low, SectorFlags.DeathFire);
+        }
+
+        FlipTrigger(level, 6, 6, TriggerType.Trigger, TriggerTargetType.Secret, 1, AllBits);
+
+        AssertLeftOut(level, "in the room 'Hall' that she does not have to stand on");
     }
 
     [TestMethod]
