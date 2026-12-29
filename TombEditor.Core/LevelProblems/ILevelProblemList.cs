@@ -18,7 +18,7 @@ public interface ILevelProblemList
     /// <summary>Gets what the last run found, the errors first, or <see langword="null"/> when the level was not checked yet.</summary>
     IReadOnlyList<LevelFinding>? Findings { get; }
 
-    /// <summary>Gets a value that tells whether the level was changed after the last run began. A save is no change.</summary>
+    /// <summary>Gets a value that tells whether the level was changed after the last run began. A save is no change, and neither is a message that is ignored.</summary>
     bool IsOutdated { get; }
 
     /// <summary>
@@ -29,4 +29,16 @@ public interface ILevelProblemList
     /// <param name="cancellation">Stops the run before the next check.</param>
     /// <exception cref="OperationCanceledException">The run was cancelled.</exception>
     void Check(Action<ILevelCheck>? starting = null, CancellationToken cancellation = default);
+
+    /// <summary>Tells whether a problem is ignored. It stays in <see cref="Findings"/>; the views leave it out.</summary>
+    /// <param name="finding">The problem.</param>
+    /// <returns>How it is ignored, by its room before the level, or <see langword="null"/> when it is not.</returns>
+    IgnoredFinding? FindIgnored(LevelFinding finding);
+
+    /// <summary>
+    /// Ignores other messages in the level and in rooms, and marks the level as changed (<see cref="LevelProblemsChangedMessage"/>). The list stays as up to date as it was, because no check looks at this.
+    /// The change makes no undo step.
+    /// </summary>
+    /// <param name="state">What is ignored from now on; a room that it does not name keeps what it has.</param>
+    void SetIgnored(IgnoredFindingsState state);
 }

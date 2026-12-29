@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using System.Collections.Immutable;
 using System.Numerics;
 using TestSupport;
 using TombEditor.Composition;
@@ -121,6 +122,51 @@ public sealed class LevelProblemListTests
     }
 
     [TestMethod]
+    public void AMessageIsIgnoredInTheLevelOrInOneRoom_AndTheRoomComesFirst()
+    {
+        using var rig = new Rig();
+        LevelFinding here = Finding(rig.Room, null) with { Message = s_format };
+        LevelFinding there = Finding(rig.Other, null) with { Message = s_format };
+        LevelFinding ofLevel = Finding(null, null) with { Message = s_format };
+
+        rig.Problems.SetIgnored(new IgnoredFindingsState(IgnoredFindings.None, Rooms(rig.Other, "room")));
+
+        Assert.IsNull(rig.Problems.FindIgnored(here));
+        Assert.IsNull(rig.Problems.FindIgnored(ofLevel));
+        Assert.AreEqual(new IgnoredFinding(InRoom: true, "room"), rig.Problems.FindIgnored(there));
+
+        // A room that is not named keeps what it has.
+        rig.Problems.SetIgnored(new IgnoredFindingsState(IgnoredFindings.None.Add(s_format.Key, "level"), Rooms(rig.Room, string.Empty)));
+
+        Assert.AreEqual(new IgnoredFinding(InRoom: true, string.Empty), rig.Problems.FindIgnored(here));
+        Assert.AreEqual(new IgnoredFinding(InRoom: true, "room"), rig.Problems.FindIgnored(there));
+        Assert.AreEqual(new IgnoredFinding(InRoom: false, "level"), rig.Problems.FindIgnored(ofLevel));
+        Assert.IsNull(rig.Problems.FindIgnored(Finding(rig.Room, null)), "A text without an id cannot be ignored.");
+    }
+
+    [TestMethod]
+    public void AnIgnoredMessageIsAChangeToSave_ButTheListStaysAsUpToDateAsItWas()
+    {
+        using var rig = new Rig();
+        rig.Problems.Check();
+        rig.Document.MarkSaved();
+
+        rig.Problems.SetIgnored(new IgnoredFindingsState(IgnoredFindings.None.Add(s_format.Key, string.Empty), Rooms(rig.Room, string.Empty)));
+
+        Assert.IsTrue(rig.Document.HasUnsavedChanges);
+        Assert.IsFalse(rig.Problems.IsOutdated);
+        Assert.AreEqual(2, rig.Announced.Count);
+
+        rig.Document.MarkChanged();
+        Assert.IsTrue(rig.Problems.IsOutdated);
+        Assert.AreEqual(3, rig.Announced.Count);
+
+        rig.Problems.SetIgnored(new IgnoredFindingsState(IgnoredFindings.None, Rooms(rig.Room, string.Empty)));
+        Assert.IsTrue(rig.Problems.IsOutdated);
+        Assert.AreEqual(4, rig.Announced.Count);
+    }
+
+    [TestMethod]
     public void AnotherLevelStartsUnchecked_AndTheListOfTheClosedOneSaysNothingMore()
     {
         using var rig = new Rig();
@@ -216,6 +262,11 @@ public sealed class LevelProblemListTests
         Assert.IsFalse(rig.Navigation.GoTo(Finding(deleted, new VectorInt2(1, 1))));
         Assert.AreSame(rig.Room, rig.Selection.Room);
     }
+
+    private static readonly FindingFormat s_format = new("Test.Message", "Something is wrong.");
+
+    private static Dictionary<Room, ImmutableSortedDictionary<string, string>> Rooms(Room room, string note)
+        => new() { [room] = IgnoredFindings.None.Add(s_format.Key, note) };
 
     private static LevelFinding Finding(Room? room, VectorInt2? sector)
         => new("check", LevelFindingSeverity.Warning, room, sector, "Something is wrong.", null);
