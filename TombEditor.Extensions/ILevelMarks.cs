@@ -7,6 +7,7 @@ namespace TombEditor.Extensions;
 /// <summary>
 /// Shows texts in the 3D view and colors sectors, for example the names of a script at their objects, the lengths of a measuring tape, or the sectors of a plan. The marks are no part of the level: they
 /// are not saved and undo does not know them.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// Each extension has marks of its own. They stay until the extension changes them or another level opens. All members can be called from any thread and wait for nothing: a call from another thread than

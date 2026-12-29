@@ -6,6 +6,7 @@ namespace SoundTool.Extensions;
 
 /// <summary>
 /// Tells which sounds the user selected in the list of SoundTool. It can be used on any thread.
+/// Only SoundTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>The event is raised on the UI thread, shortly after the change. Several changes in a row can be one notice.</remarks>
 public interface ISoundSelection

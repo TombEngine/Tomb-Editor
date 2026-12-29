@@ -84,6 +84,7 @@ public class OpenProjectsTests
 
 		Assert.AreEqual((first.ProjectFile, "First", project.Engine.Id, first.Root), (front.FileName, front.Name, front.EngineId, front.Folder));
 		Assert.AreEqual((project.EngineRoot, project.LevelsDirectory, project.ScriptDirectory), (front.EngineFolder, front.LevelsFolder, front.ScriptFolder));
+		Assert.IsTrue(new TombLib.Extensions.GameData.EngineCatalog().Engines.Any(engine => engine.Name == front.Engine && engine.Name == project.Engine.LevelFormat), front.Engine);
 		Assert.AreEqual("First, Second", string.Join(", ", projects.GetAll().Select(static each => each.Name)));
 		Assert.AreEqual(front, projects.GetAll()[0]);
 

@@ -5,6 +5,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// Adds tools for the left mouse button in the 3D view, beside those of the editor.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <example>
 /// A tool that puts the place under the mouse into the clipboard, as a line for a script:

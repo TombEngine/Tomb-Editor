@@ -23,6 +23,7 @@ public sealed record TombIDE.Extensions.FrontProjectNotice
 
 public sealed record TombIDE.Extensions.GameProject
     public GameProject()
+    public required string Engine { get; init; }
     public required string EngineFolder { get; init; }
     public required string EngineId { get; init; }
     public required string FileName { get; init; }

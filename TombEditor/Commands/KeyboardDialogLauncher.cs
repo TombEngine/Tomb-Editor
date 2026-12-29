@@ -11,6 +11,7 @@ using TombEditor.Notifications;
 using TombLib.Extensions.Hosting;
 using TombLib.Services;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services.Abstract;
@@ -36,8 +37,8 @@ public static class KeyboardDialogLauncher
     /// <param name="extensionCommands">The commands of the extensions, which the dialog lists after those of the editor.</param>
     /// <param name="messages">Tells the user a failure.</param>
     /// <param name="localization">The localization service, which words what the user is told.</param>
-    /// <returns>A task that ends when the dialog is on the screen. It never faults.</returns>
-    public static Task ShowAsync(INotificationService notifications, IWindowOwner? owner, WorkbenchKeyBindings keys, IEnumerable<ExtensionCommandEntry> extensionCommands, IMessageService messages, ILocalizationService localization)
+    /// <returns>A task that ends when the dialog is closed, with how it ended. It never faults.</returns>
+    public static Task<CommandEnd> ShowAsync(INotificationService notifications, IWindowOwner? owner, WorkbenchKeyBindings keys, IEnumerable<ExtensionCommandEntry> extensionCommands, IMessageService messages, ILocalizationService localization)
         => ShowAsync(notifications, owner, keys, extensionCommands, messages, static (dialog, window) => DialogHost.Show(dialog, window), localization);
 
     /// <summary>
@@ -50,12 +51,12 @@ public static class KeyboardDialogLauncher
     /// <param name="messages">Tells the user a failure.</param>
     /// <param name="show">Shows the dialog, modally.</param>
     /// <param name="localization">The localization service, which words what the user is told and which the dialog uses.</param>
-    /// <returns>A task that ends when the dialog was shown. It never faults.</returns>
-    internal static async Task ShowAsync(INotificationService notifications, IWindowOwner? owner, WorkbenchKeyBindings keys, IEnumerable<ExtensionCommandEntry> extensionCommands, IMessageService messages, Action<KeyboardLayoutWindowViewModel, IWindowOwner?> show, ILocalizationService localization)
+    /// <returns>A task that ends when the dialog was shown, with how it ended. It never faults.</returns>
+    internal static async Task<CommandEnd> ShowAsync(INotificationService notifications, IWindowOwner? owner, WorkbenchKeyBindings keys, IEnumerable<ExtensionCommandEntry> extensionCommands, IMessageService messages, Action<KeyboardLayoutWindowViewModel, IWindowOwner?> show, ILocalizationService localization)
     {
         // The reload can wait for the turn on the file, and the dialog is modal: a second command while either is under way would stack a second dialog on the first.
         if (Interlocked.Exchange(ref s_isOpening, 1) == 1)
-            return;
+            return CommandEnd.NotPossible("The window of the keyboard shortcuts is open already.");
 
         try
         {
@@ -72,12 +73,21 @@ public static class KeyboardDialogLauncher
                 messages.ShowError(localization.Format("~TombEditor.KeyboardLayout.RefusedFileNotice", reason));
             }
 
-            show(new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(keys, () => keys.RejectionReason), extensionCommands, messages, localization), owner);
+            var dialog = new KeyboardLayoutWindowViewModel(new KeyBindingEditSession(keys, () => keys.RejectionReason), extensionCommands, messages, localization);
+
+            show(dialog, owner);
+
+            return CommandEnd.FromWindow(dialog.DialogResult == true);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             s_logger.Error(exception, "The keyboard dialog could not be opened.");
-            notifications.NotifyOrClear(DescribeOpenFailure(localization, exception), PopupType.Error);
+
+            string message = DescribeOpenFailure(localization, exception);
+
+            notifications.NotifyOrClear(message, PopupType.Error);
+
+            return CommandEnd.Failed(message);
         }
         finally
         {

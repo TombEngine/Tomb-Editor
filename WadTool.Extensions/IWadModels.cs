@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
 
@@ -7,6 +8,7 @@ namespace WadTool.Extensions;
 
 /// <summary>
 /// Reads meshes from 3D files and writes the models of the open wads to them. It can be used on any thread, and it works in the background: WadTool stays usable, and nothing asks the user.
+/// Only WadTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// A preset says how the axes, the scale and the textures of a file are read or written. They are those of the import and export windows, and their names are what the user sees there. The path of
@@ -21,14 +23,16 @@ public interface IWadModels
     IReadOnlyList<string> ExportPresets { get; }
 
     /// <summary>
-    /// Reads the meshes of a file as one mesh for the destination wad. The wad does not change: <see cref="IWadEdit.SetMesh"/> puts the mesh into it.
+    /// Reads the meshes of a file as one mesh for the destination wad. The wad does not change: <see cref="SetStatic"/> puts the mesh into it.
     /// </summary>
     /// <param name="file">The full path of the file. Its extension names the format.</param>
-    /// <param name="preset">The name of the preset, or <see langword="null"/> for the default.</param>
+    /// <param name="options">How the file is read, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Ends the wait for the mesh.</param>
     /// <returns>The mesh.</returns>
     /// <exception cref="ArgumentException">No such preset exists, or the format or the path is not one that WadTool can read.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
     /// <exception cref="InvalidOperationException">No destination wad is open, or the file has no mesh that could be read.</exception>
-    Task<IWadMesh> ReadAsync(string file, string? preset = null);
+    Task<IWadMesh> ReadAsync(string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Writes a moveable or a static to a file, as it is when the method is called. An existing file is replaced.
@@ -36,15 +40,27 @@ public interface IWadModels
     /// <param name="place">The wad.</param>
     /// <param name="slot">The slot of the object.</param>
     /// <param name="file">The full path of the file. Its extension names the format, and only some formats take the animations of a moveable.</param>
-    /// <param name="preset">The name of the preset, or <see langword="null"/> for the default.</param>
+    /// <param name="options">How the file is written, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Cancels an export that has not begun to write. One that has begun ends, so no half file is left.</param>
     /// <returns>What the file has.</returns>
     /// <exception cref="ArgumentException">The slot is empty or has nothing to write, no such preset exists, or the format or the path is not one that WadTool can write.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
     /// <exception cref="InvalidOperationException">No wad is open in the place, or the file could not be written.</exception>
-    Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, string? preset = null);
+    Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// How a 3D file is read or written.
+/// </summary>
+public sealed record ModelFileOptions
+{
+    /// <summary>Gets the name of the preset (<see cref="IWadModels.ImportPresets"/>, <see cref="IWadModels.ExportPresets"/>), or <see langword="null"/> for the first one.</summary>
+    public string? Preset { get; init; }
 }
 
 /// <summary>
 /// A mesh that was read from a file.
+/// Only WadTool implements it, and a later version can add members.
 /// </summary>
 public interface IWadMesh
 {
@@ -59,5 +75,8 @@ public interface IWadMesh
 /// What an export wrote.
 /// </summary>
 /// <param name="AnimationCount">The number of animations in the file.</param>
-/// <param name="Note">What could not be written, as a text for the user, or an empty text.</param>
-public sealed record ExportedModel(int AnimationCount, string Note = "");
+public sealed record ExportedModel(int AnimationCount)
+{
+    /// <summary>Gets what could not be written, as a text for the user, or <see langword="null"/> when everything was.</summary>
+    public string? Note { get; init; }
+}

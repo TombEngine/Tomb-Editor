@@ -121,8 +121,8 @@ internal partial class MainWindow
         Activate();
     }
 
-    void IShellCommands.Quit()
-        => Close();
+    bool IShellCommands.Quit()
+        => this.TryClose();
 
     void IShellCommands.ToggleToolWindow(string name)
     {

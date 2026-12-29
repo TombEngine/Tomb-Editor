@@ -1,8 +1,10 @@
 #nullable enable
 
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Undo;
 using NLog;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,6 +12,7 @@ using TombEditor.Extensions;
 using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.Workbench.Threading;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -21,6 +24,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="level">Knows the revision of the level.</param>
 /// <param name="ids">Numbers the objects.</param>
 /// <param name="check">Checks an edit.</param>
+/// <param name="preview">Tells whether an edit would change something.</param>
 /// <param name="steps">Makes the changes.</param>
 /// <param name="history">The undo history of the level.</param>
 /// <param name="user">Tells what the user is in the middle of.</param>
@@ -35,6 +39,7 @@ internal sealed class LevelEdits(
     IOpenLevel level,
     LevelIds ids,
     ICurrent<LevelEditCheck> check,
+    ICurrent<LevelEditPreview> preview,
     ICurrent<LevelEditSteps> steps,
     ICurrent<EditorUndoManager> history,
     IUserActivity user,
@@ -51,6 +56,31 @@ internal sealed class LevelEdits(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
 
+        return CallAsync((run, stroke) => Apply(edit, run, stroke), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<LevelEditOutcome> CheckAsync(LevelEdit edit, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
+
+        return CallAsync((run, stroke) => Check(edit, run, stroke), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task RunGroupAsync(string title, Func<Task> work)
+        => runs.RunGroupAsync(title, extension.Id, sessions.Current, work);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<UndoStep>> ReadUndoStepsAsync(CancellationToken cancellationToken = default)
+        => dispatcher.RunOnUiThreadAsync(() => sessions.Current is null ? [] : OwnUndoSteps.Read(history.Value.Bridge.History, extension.Id), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<LevelEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default)
+        => CallAsync((run, stroke) => UndoOwn(expectedRevision, run, stroke), cancellationToken);
+
+    private Task<LevelEditOutcome> CallAsync(Func<ExtensionRun?, RunningStroke?, LevelEditOutcome> call, CancellationToken cancellationToken)
+    {
         if (cancellationToken.IsCancellationRequested)
             return Task.FromCanceled<LevelEditOutcome>(cancellationToken);
 
@@ -61,24 +91,23 @@ internal sealed class LevelEdits(
         if (run?.Owner is RunningStroke { IsCancelled: true } cancelled)
             return Task.FromCanceled<LevelEditOutcome>(cancelled.CancellationToken);
 
-        return dispatcher is null ? Task.FromResult(Apply(edit, run)) : dispatcher.InvokeAsync(() => Apply(edit, run), cancellationToken);
+        return dispatcher is null ? Task.FromResult(CallNow()) : dispatcher.InvokeAsync(CallNow, cancellationToken);
+
+        LevelEditOutcome CallNow()
+        {
+            // What a stroke has left behind when it ended is an edit like any other.
+            RunningStroke? stroke = run?.Owner is RunningStroke { IsEnded: false } running ? running : null;
+
+            stroke?.CancellationToken.ThrowIfCancellationRequested();
+
+            return call(run, stroke);
+        }
     }
 
-    private LevelEditOutcome Apply(LevelEdit edit, ExtensionRun? run)
-    {
-        // What a stroke has left behind when it ended is an edit like any other.
-        RunningStroke? stroke = run?.Owner is RunningStroke { IsEnded: false } running ? running : null;
-
-        stroke?.CancellationToken.ThrowIfCancellationRequested();
-
-        if (GetRefusal(edit, run, stroke) is { } refusal)
-            return CreateRefusal(refusal.Kind, refusal.Reason);
-
-        try
+    private LevelEditOutcome Apply(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke)
+        => Try(edit, run, stroke, plan =>
         {
-            LevelEditPlan plan = check.Value.Check(edit, extension);
-
-            if (!notices.ChangeAs(extension.Id, () => Run(run?.Title ?? edit.Title, plan, stroke?.Step ?? (object?)run)))
+            if (!notices.ChangeAs(extension.Id, () => Run(run?.Title ?? edit.Title, plan, stroke?.Step ?? (object?)run, run?.ExtensionId ?? extension.Id)))
                 return new LevelEditOutcome(OutcomeKind.Unchanged, level.Revision) { MissingFaces = plan.MissingFaces };
 
             return new LevelEditOutcome(OutcomeKind.Done, level.Revision)
@@ -89,6 +118,37 @@ internal sealed class LevelEdits(
                 AlsoDeleted = plan.AlsoDeleted,
                 MissingFaces = plan.MissingFaces
             };
+        });
+
+    private LevelEditOutcome Check(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke)
+        => Try(edit, run, stroke, plan => new LevelEditOutcome(preview.Value.IsChange(plan) ? OutcomeKind.Done : OutcomeKind.Unchanged, level.Revision));
+
+    private LevelEditOutcome UndoOwn(long? expectedRevision, ExtensionRun? run, RunningStroke? stroke)
+    {
+        if (GetRefusal(expectedRevision, run, stroke) is { } refusal)
+            return CreateRefusal(refusal.Kind, refusal.Reason);
+
+        LegacyUndoBridge bridge = history.Value.Bridge;
+
+        if (bridge.GetOpenReason() is { } reason)
+            return CreateRefusal(RefusalKind.Busy, reason);
+
+        // The history has no dispatcher and its steps complete at once.
+        UndoResult result = notices.ChangeAs(extension.Id, () => bridge.UndoOwnAsync(extension.Id).AsTask()).GetAwaiter().GetResult();
+
+        return OwnUndoSteps.GetRefusal(result, refusals.Describe("NotOwnStep"), message => refusals.Describe("Failed", message)) is { } refused
+            ? CreateRefusal(refused.Kind, refused.Reason)
+            : new LevelEditOutcome(OutcomeKind.Done, level.Revision);
+    }
+
+    private LevelEditOutcome Try(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke, Func<LevelEditPlan, LevelEditOutcome> use)
+    {
+        if (GetRefusal(edit.ExpectedRevision, run, stroke) is { } refusal)
+            return CreateRefusal(refusal.Kind, refusal.Reason);
+
+        try
+        {
+            return use(check.Value.Check(edit, extension));
         }
         catch (LevelEditRefusedException exception)
         {
@@ -103,14 +163,14 @@ internal sealed class LevelEdits(
     }
 
     // The new rooms and objects have their ids while the steps run, and lose them when these fail.
-    private bool Run(string title, LevelEditPlan plan, object? owner)
+    private bool Run(string title, LevelEditPlan plan, object? owner, string author)
     {
         foreach ((object target, long number) in plan.NewNumbers)
             ids.Give(target, number);
 
         try
         {
-            return steps.Value.Run(title, plan, owner);
+            return steps.Value.Run(title, plan, owner, author);
         }
         catch
         {
@@ -121,10 +181,13 @@ internal sealed class LevelEdits(
         }
     }
 
-    private (RefusalKind Kind, string Reason)? GetRefusal(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke)
+    private (RefusalKind Kind, string Reason)? GetRefusal(long? expectedRevision, ExtensionRun? run, RunningStroke? stroke)
     {
-        if (sessions.Current is null)
+        if (sessions.Current is not { } session)
             return (RefusalKind.NothingOpen, refusals.Describe("NoLevel"));
+
+        if (run?.CanChange(session) == false)
+            return (RefusalKind.NothingOpen, refusals.Describe("GroupOfOtherLevel"));
 
         if (run is { IsReadOnly: true })
             return (RefusalKind.NotPossible, refusals.Describe("BeforeBuild"));
@@ -151,7 +214,7 @@ internal sealed class LevelEdits(
         if (stroke is not null && bridge.OpenRunTitle is { } title)
             return (RefusalKind.Busy, refusals.Describe("CommandRunning", title));
 
-        return edit.ExpectedRevision is { } expected && expected != level.Revision ? (RefusalKind.Changed, refusals.Describe("LevelChanged")) : null;
+        return expectedRevision is { } expected && expected != level.Revision ? (RefusalKind.Changed, refusals.Describe("LevelChanged")) : null;
     }
 
     private LevelEditOutcome CreateRefusal(RefusalKind kind, string reason)

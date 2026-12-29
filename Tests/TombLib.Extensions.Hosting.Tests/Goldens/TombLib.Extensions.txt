@@ -103,6 +103,13 @@ public sealed record TombLib.Extensions.ExtensionData
     public string ReadText()
     public int Version { get; init; }
 
+public sealed record TombLib.Extensions.ExtensionMesh
+    public ExtensionMesh(IReadOnlyList<MeshCorner> Corners, IReadOnlyList<MeshFace> Faces)
+    public IReadOnlyList<MeshCorner> Corners { get; init; }
+    public IReadOnlyList<MeshFace> Faces { get; init; }
+    public bool IsHidden { get; init; }
+    public string? Name { get; init; }
+
 public abstract record TombLib.Extensions.ExtensionOption
     public string Description { get; init; }
     public SwitchOption? EnabledBy { get; init; }
@@ -112,6 +119,15 @@ public abstract record TombLib.Extensions.ExtensionOption
 
 public abstract record TombLib.Extensions.ExtensionOption<T> : ExtensionOption
     public T Default { get; init; }
+
+public sealed class TombLib.Extensions.ExtensionPicture : IEquatable<ExtensionPicture>
+    public ExtensionPicture(int width, int height, ReadOnlySpan<byte> pixels)
+    public bool Equals(ExtensionPicture? other)
+    public override bool Equals(object? obj)
+    public override int GetHashCode()
+    public int Height { get; }
+    public ReadOnlyMemory<byte> Pixels { get; }
+    public int Width { get; }
 
 public sealed record TombLib.Extensions.FileOption : ExtensionOption<string>
     public FileOption(string Name, string Title, FileOptionKind Kind = FileToOpen, string Default = "")
@@ -124,8 +140,8 @@ public enum TombLib.Extensions.FileOptionKind : int
     Folder = 2
 
 public sealed record TombLib.Extensions.FileType
-    public FileType(string Title, params string[] Extensions)
-    public string[] Extensions { get; init; }
+    public FileType(string Title, IReadOnlyList<string> Extensions)
+    public IReadOnlyList<string> Extensions { get; init; }
     public string Title { get; init; }
 
 public interface TombLib.Extensions.ICommandStates
@@ -168,6 +184,32 @@ public interface TombLib.Extensions.IProgram
 public interface TombLib.Extensions.IProgramCommands
     IReadOnlyList<ProgramCommand> GetAll()
     Task<CommandOutcome> RunAsync(string id, IReadOnlyDictionary<string, object>? values = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public readonly struct TombLib.Extensions.MeshCorner : IEquatable<MeshCorner>
+    public MeshCorner()
+    public MeshCorner(Vector3 Position)
+    public Vector3? Color { get; init; }
+    public Vector3? Normal { get; init; }
+    public Vector3 Position { get; init; }
+
+public sealed record TombLib.Extensions.MeshFace
+    public MeshFace(int Corner1, int Corner2, int Corner3, int? Corner4 = null)
+    public int Corner1 { get; init; }
+    public int Corner2 { get; init; }
+    public int Corner3 { get; init; }
+    public int? Corner4 { get; init; }
+    public int Shine { get; init; }
+    public MeshTexture? Texture { get; init; }
+
+public sealed record TombLib.Extensions.MeshTexture
+    public MeshTexture(ExtensionPicture Picture, Vector2 Corner1, Vector2 Corner2, Vector2 Corner3, Vector2 Corner4)
+    public string Blend { get; init; }
+    public Vector2 Corner1 { get; init; }
+    public Vector2 Corner2 { get; init; }
+    public Vector2 Corner3 { get; init; }
+    public Vector2 Corner4 { get; init; }
+    public bool IsDoubleSided { get; init; }
+    public ExtensionPicture Picture { get; init; }
 
 public enum TombLib.Extensions.MessageKind : int
     Information = 0
@@ -234,6 +276,27 @@ public sealed record TombLib.Extensions.SwitchOption : ExtensionOption<bool>
 public sealed record TombLib.Extensions.TextOption : ExtensionOption<string>
     public TextOption(string Name, string Title, string Default = "")
 
+public sealed record TombLib.Extensions.UndoStep
+    public UndoStep(string Title, bool IsOwn)
+    public bool IsOwn { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombLib.Extensions.WadModel
+    public WadModel(WadSlot Slot, string Name)
+    public string Name { get; init; }
+    public IReadOnlyList<WadModelPart> Parts { get; init; }
+    public ExtensionMesh? Skin { get; init; }
+    public WadSlot Slot { get; init; }
+    public IReadOnlyList<ExtensionPicture> Sprites { get; init; }
+
+public sealed record TombLib.Extensions.WadModelPart
+    public WadModelPart(ExtensionMesh Mesh, Vector3 Position)
+    public string? Bone { get; init; }
+    public ExtensionMesh Mesh { get; init; }
+    public int? Parent { get; init; }
+    public Matrix4x4 Pose { get; init; }
+    public Vector3 Position { get; init; }
+
 public enum TombLib.Extensions.WadObjectKind : int
     Moveable = 0
     Static = 1
@@ -244,3 +307,5 @@ public readonly struct TombLib.Extensions.WadSlot : IEquatable<WadSlot>
     public WadSlot(WadObjectKind Kind, uint Number)
     public WadObjectKind Kind { get; init; }
     public uint Number { get; init; }
+    public override string ToString()
+    public static bool TryParse(string? text, out WadSlot slot)

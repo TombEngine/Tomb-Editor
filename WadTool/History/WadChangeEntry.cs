@@ -130,6 +130,9 @@ internal sealed class WadChangeEntry : IUndoEntry
     /// <inheritdoc />
     public long EstimatedBytes { get; private set; }
 
+    /// <inheritdoc />
+    public string? Author { get; set; }
+
     /// <summary>Gets or sets what the step is a part of, whose next change may still join it (<see cref="WadHistory.RunWhole"/>), or <see langword="null"/>.</summary>
     public object? Owner { get; set; }
 

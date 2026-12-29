@@ -114,6 +114,38 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void WhatTheTypeOrTheEngineDoesNotHave_IsReadAsNull()
+    {
+        using var rig = new Rig();
+        var wolf = new MoveableInstance { WadObjectId = new WadMoveableId(35), CodeBits = 5, ClearBody = true };
+
+        wolf.LuaProperties.SetValue("health", "7");
+        rig.Hall.AddObject(rig.Level, wolf);
+        rig.Hall.AddObject(rig.Level, new LightInstance(LightType.Point) { Intensity = 2, OuterRange = 7 });
+        rig.Hall.AddObject(rig.Level, new LightInstance(LightType.Spot) { InnerAngle = 11 });
+        rig.Hall.AddObject(rig.Level, new FlybyCameraInstance { Sequence = 3, Fov = 70 });
+        rig.Hall.AddObject(rig.Level, new SinkInstance { Strength = 4 });
+
+        ObjectSettings?[] old = Read();
+        Assert.AreEqual(new MoveableSettings { CodeBits = 5, IsInvisible = false, ClearsBody = true }, old[0]);
+        Assert.AreEqual((2.0f, 7.0f, null), (((LightSettings)old[1]!).Intensity, ((LightSettings)old[1]!).OuterRange, ((LightSettings)old[1]!).InnerAngle));
+        Assert.AreEqual(11.0f, ((LightSettings)old[2]!).InnerAngle);
+        Assert.AreEqual((3, 70.0f, null, null), (((FlybyCameraSettings)old[3]!).Sequence, ((FlybyCameraSettings)old[3]!).FieldOfView, ((FlybyCameraSettings)old[3]!).Focus, ((FlybyCameraSettings)old[3]!).FocusDistance));
+        Assert.AreEqual(new SinkSettings { Strength = 5 }, old[4]);
+        Assert.IsNull(rig.Extension.Read()!.Objects[0].LuaProperties);
+
+        rig.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+
+        ObjectSettings?[] now = Read();
+        Assert.AreEqual(new MoveableSettings { CodeBits = 5, IsInvisible = false, HasNoReflection = true }, now[0]);
+        Assert.IsNotNull(((FlybyCameraSettings)now[3]!).Focus);
+        Assert.AreEqual("7", rig.Extension.Read()!.Objects[0].LuaProperties!["health"]);
+
+        ObjectSettings?[] Read()
+            => [.. rig.Extension.Read()!.Objects.Select(static instance => instance.Settings)];
+    }
+
+    [TestMethod]
     public void AnExtensionReadsWhatOnlyOneKindOfObjectHas()
     {
         using var rig = new Rig();
@@ -190,6 +222,34 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void TheRooms_AreInTheOrderOfTheBuild(TRVersion.Game version)
+    {
+        Level level = Level.CreateSimpleLevel(version);
+        var ids = new LevelIds();
+
+        level.Settings.RearrangeVerticalRooms = true;
+
+        for (int i = 1; i < 300; i++)
+            level.Rooms[i + 5] = new Room(level, 3, 3, Vector3.One, "Room " + (i + 5));
+
+        AssertOrder(level.ExistingRooms);
+
+        // The compiler for the old engines gives the rooms at portals in floors and ceilings the low numbers.
+        Room lower = level.Rooms[303];
+        Room upper = level.Rooms[304];
+
+        upper.Position = lower.Position + new VectorInt3(0, lower.GetHighestCorner(), 0);
+        lower.AddObject(level, new PortalInstance(new RectangleInt2(1, 1, 1, 1), PortalDirection.Ceiling, upper));
+
+        AssertOrder(version is TRVersion.Game.TR4 ? [lower, upper, .. level.ExistingRooms.Except([lower, upper])] : level.ExistingRooms);
+
+        void AssertOrder(IEnumerable<Room> rooms)
+            => CollectionAssert.AreEqual(rooms.Select(ids.GetId).ToArray(), new LevelReader(ids).Read(level, false, 0).CompiledRooms.ToArray());
+    }
+
+    [TestMethod]
     public void AnExtensionReadsAndChangesTheSelection()
     {
         using var rig = new Rig();
@@ -232,6 +292,44 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void AnExtensionSelectsHalves_WhereASurfaceHasThem()
+    {
+        using var rig = new Rig();
+
+        rig.Hall.Sectors[2, 3].Floor.DiagonalSplit = DiagonalSplit.XnZn;
+        rig.Hall.Sectors[4, 3].Ceiling.DiagonalSplit = DiagonalSplit.XpZn;
+        rig.Selected.SelectRooms([rig.Hall]);
+
+        HalfSector[] halves = [new(2, 3, LevelFace.FloorHalf(SectorCorner.NorthEast)), new(4, 3, LevelFace.CeilingHalf(SectorCorner.SouthEast))];
+
+        rig.Selection.SelectSectors([new(5, 5, 2, 2)], halves);
+        CollectionAssert.AreEqual(halves, rig.Selection.Halves.ToArray());
+        CollectionAssert.AreEqual(new SectorArea[] { new(2, 3, 1, 1), new(4, 3, 1, 1), new(5, 5, 2, 2) }, rig.Selection.Sectors.ToArray());
+        Assert.AreEqual(SectorPart.Half(SectorEdge.XpZp, SectorVerticalPart.QA), rig.Selected.Sectors.Region.PartAt(2, 3));
+        Assert.AreEqual(SectorPart.Half(SectorEdge.XpZn, SectorVerticalPart.WS), rig.Selected.Sectors.Region.PartAt(4, 3));
+
+        HalfSector[] wrong =
+        [
+            new(2, 3, LevelFace.FloorHalf(SectorCorner.NorthWest)), new(2, 3, LevelFace.CeilingHalf(SectorCorner.NorthEast)), new(3, 3, LevelFace.FloorHalf(SectorCorner.NorthEast)), new(2, 3, LevelFace.Floor),
+            new(2, 3, LevelFace.Wall(SectorSide.North, WallPart.Middle)), new(-1, 3, LevelFace.FloorHalf(SectorCorner.NorthEast)), new(2, 500, LevelFace.FloorHalf(SectorCorner.NorthEast))
+        ];
+
+        foreach (HalfSector half in wrong)
+            Assert.ThrowsException<ArgumentException>(() => rig.Selection.SelectSectors([], [half]), half.ToString());
+
+        CollectionAssert.AreEqual(halves, rig.Selection.Halves.ToArray(), "Nothing changed.");
+
+        rig.Hall.Sectors[4, 3].Ceiling.DiagonalSplit = DiagonalSplit.None;
+        Assert.AreEqual(halves[0], rig.Selection.Halves.Single(), "A half that is gone reads as the whole sector.");
+
+        rig.Selection.SelectSectors([], [halves[0], halves[0] with { Face = LevelFace.FloorHalf(SectorCorner.SouthWest) }]);
+        Assert.AreEqual((0, new SectorArea(2, 3, 1, 1)), (rig.Selection.Halves.Count, rig.Selection.Sectors.Single()), "Both halves are the sector.");
+
+        rig.Selection.SelectSectors([new(2, 3, 1, 1)], [halves[0]]);
+        Assert.AreEqual(0, rig.Selection.Halves.Count);
+    }
+
+    [TestMethod]
     public void WithoutALevel_ThereIsNothingToRead()
     {
         using var rig = new Rig(isOpen: false);
@@ -266,7 +364,7 @@ public sealed class OpenLevelTests
 
             var ids = new LevelIds();
             var notices = new ExtensionNotices(new SilentMessages());
-            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), Messenger, notices);
+            _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), new DrawnRoomReader(ids), Messenger, notices);
             _extension.Opened += _ => Hear("Opened");
             _extension.Changed += _ => Hear("Changed");
             _extension.Saved += _ => Hear("Saved");

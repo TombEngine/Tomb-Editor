@@ -1,5 +1,6 @@
 #nullable enable
 
+using System;
 using System.Numerics;
 using TombEditor.Rendering;
 using TombEditor.Selection;
@@ -87,7 +88,7 @@ namespace TombEditor.Controls.Panel3D
         }
 
         // Picking a ghost block also chooses which part of it the gizmo moves. A caller that only looks leaves that as it is, and finds no gizmo.
-        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false)
+        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false, Room[]? rooms = null)
         {
             // The gizmo has the priority because it always drawn on top
             PickingResult? result = !onlyLooks && CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
@@ -103,7 +104,10 @@ namespace TombEditor.Controls.Panel3D
             Level level = _document.Value.Level;
             LevelSettings settings = level.Settings;
 
-            foreach (var room in _visibility.VisibleRooms)
+            // Usually the ones that the last frame showed.
+            ReadOnlySpan<Room> searched = rooms is null ? _visibility.VisibleRooms : rooms;
+
+            foreach (var room in searched)
             {
                 if (!pickAnyRoom && room != selectedRoom)
                     continue;

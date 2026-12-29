@@ -5,6 +5,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// Tells of the automatic backups of the open level. A backup is no save: the level keeps its unsaved changes and its file.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 public interface ILevelBackups
 {

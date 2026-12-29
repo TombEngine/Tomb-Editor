@@ -20,6 +20,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     private readonly ICurrent<ILevelDocument> _document;
     private readonly LevelReader _reader;
     private readonly SectorReader _sectors;
+    private readonly DrawnRoomReader _drawn;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
     private readonly ExtensionNotices _notices;
@@ -34,16 +35,18 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     /// <param name="document">Knows whether the open level has unsaved changes.</param>
     /// <param name="reader">Copies the level.</param>
     /// <param name="sectors">Copies the sectors of its rooms.</param>
+    /// <param name="drawn">Copies the faces that its rooms draw.</param>
     /// <param name="messenger">The messenger of the program.</param>
     /// <param name="notices">Calls the extensions.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-    public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, SectorReader sectors, IMessenger messenger, ExtensionNotices notices,
-        IUiDispatcher? dispatcher = null)
+    public OpenLevelInfo(ILevelSessionHost sessions, ICurrent<ILevelDocument> document, LevelReader reader, SectorReader sectors, DrawnRoomReader drawn, IMessenger messenger,
+        ExtensionNotices notices, IUiDispatcher? dispatcher = null)
     {
         _sessions = sessions;
         _document = document;
         _reader = reader;
         _sectors = sectors;
+        _drawn = drawn;
         _messenger = messenger;
         _dispatcher = dispatcher;
         _notices = notices;
@@ -78,32 +81,16 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     public long Revision => Interlocked.Read(ref _revision);
 
     /// <inheritdoc />
-    public LevelContent? Read()
-    {
-        LevelContent? content = null;
-
-        _dispatcher.RunOnUiThread(() =>
-        {
-            if (_sessions.Current is { } session)
-                content = _reader.Read(session.Level, _document.Value.HasUnsavedChanges, Revision);
-        });
-
-        return content;
-    }
+    public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _reader.Read(session.Level, _document.Value.HasUnsavedChanges, Revision) : null, cancellationToken);
 
     /// <inheritdoc />
-    public RoomSectors? ReadSectors(RoomId room)
-    {
-        RoomSectors? content = null;
+    public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _sectors.Read(session.Level, room, Revision) : null, cancellationToken);
 
-        _dispatcher.RunOnUiThread(() =>
-        {
-            if (_sessions.Current is { } session)
-                content = _sectors.Read(session.Level, room, Revision);
-        });
-
-        return content;
-    }
+    /// <inheritdoc />
+    public Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default)
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _drawn.Read(session.Level, room, Revision) : null, cancellationToken);
 
     /// <summary>
     /// Stops listening.

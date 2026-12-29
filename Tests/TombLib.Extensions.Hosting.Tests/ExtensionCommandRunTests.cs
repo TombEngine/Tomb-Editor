@@ -10,7 +10,7 @@ namespace TombLib.Extensions.Hosting.Tests;
 [TestClass]
 public sealed class ExtensionCommandRunTests
 {
-    private const string BuildId = "extension.Test.A.Build";
+    private const string BuildId = "extension.test.a.build";
 
     private static readonly NumberOption s_steps = new("steps", "Steps", Default: 4, Minimum: 1, Maximum: 9);
     private static readonly SwitchOption s_mirrored = new("mirrored", "Mirrored");
@@ -36,7 +36,7 @@ public sealed class ExtensionCommandRunTests
             await Task.Delay(Timeout.Infinite, run.CancellationToken);
         }));
 
-        Task<CommandRunResult> run = program.Host.RunAsync(new CommandRunRequest("extension.Test.A.Wait"), cancellation.Token);
+        Task<CommandRunResult> run = program.Host.RunAsync(new CommandRunRequest("extension.test.a.wait"), cancellation.Token);
         await started.Task;
         cancellation.Cancel();
 
@@ -50,7 +50,7 @@ public sealed class ExtensionCommandRunTests
         var command = new ExtensionCommand("Wait", "Wait", static run => Task.Delay(Timeout.Infinite, run.CancellationToken));
         using var program = new Program(null, command);
 
-        Task<CommandOutcome> run = program.Commands.RunAsync("extension.Test.A.Wait");
+        Task<CommandOutcome> run = program.Commands.RunAsync("extension.test.a.wait");
         Assert.IsFalse(run.IsCompleted);
 
         await program.EndAsync();
@@ -69,10 +69,10 @@ public sealed class ExtensionCommandRunTests
         program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.save", CommandKind.Action, (_, _) => { saved++; return Task.CompletedTask; }).WithTitle("Save").WithCategory("File")]);
 
         using (program.Runs.BeginReadOnly("Work before a build"))
-            Assert.AreEqual("Unavailable", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+            Assert.AreEqual("Unavailable", (await commands.RunAsync("extension.test.a.save")).Answer);
 
         Assert.AreEqual(0, saved);
-        Assert.AreEqual("Done", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+        Assert.AreEqual("Done", (await commands.RunAsync("extension.test.a.save")).Answer);
         Assert.AreEqual(1, saved);
     }
 
@@ -93,12 +93,140 @@ public sealed class ExtensionCommandRunTests
 
         activity.Reason = "The level is built.";
         Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "The level is built." }, await commands.RunAsync("file.save"));
-        Assert.AreEqual("Unavailable: The level is built.", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+        Assert.AreEqual("Unavailable: The level is built.", (await commands.RunAsync("extension.test.a.save")).Answer);
         Assert.AreEqual(0, saved);
 
         activity.Reason = null;
-        Assert.AreEqual("Done: ", (await commands.RunAsync("extension.Test.A.Save")).Answer);
+        Assert.AreEqual("Done: ", (await commands.RunAsync("extension.test.a.save")).Answer);
         Assert.AreEqual(1, saved);
+    }
+
+    [TestMethod]
+    public async Task ACommandThatTheProgramRefuses_SaysWhy_AndTheOthersRun()
+    {
+        var activity = new Activity { RefusedCommand = "file.save" };
+        using var program = new Program(null, null, activity);
+
+        Register(program, "file.save", static () => { });
+        Register(program, "file.open", static () => { });
+
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Nothing is selected." }, await program.Commands.RunAsync("file.save"));
+        Assert.AreEqual(CommandOutcomeKind.Done, (await program.Commands.RunAsync("file.open")).Kind);
+    }
+
+    [TestMethod]
+    public async Task ACommandThatWasCancelledOrFailed_IsNeverDone()
+    {
+        using var program = new Program(null);
+
+        Register(program, "a.done", CommandEnd.Done.EndRun);
+        Register(program, "a.cancelled", CommandEnd.FromWindow(false).EndRun);
+        Register(program, "a.refused", CommandEnd.NotPossible("Select a room first.").EndRun);
+        Register(program, "a.failed", CommandEnd.Failed("The disk is full.").EndRun);
+
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Done), await program.Commands.RunAsync("a.done"));
+        Assert.AreEqual(CommandOutcomeKind.Cancelled, (await program.Commands.RunAsync("a.cancelled")).Kind);
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Select a room first." }, await program.Commands.RunAsync("a.refused"));
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Failed) { Reason = "The disk is full." }, await program.Commands.RunAsync("a.failed"));
+    }
+
+    [TestMethod]
+    public async Task ACommandOfTheProgram_RunsWithItsValues()
+    {
+        var got = new List<Arguments>();
+        int height = 64;
+        using var program = new Program(null, null, null, values: [new ProgramCommandValues("wall.raise", () =>
+        [
+            new NumberOption("clicks", "Steps", Default: 1, Minimum: 1, Maximum: 8),
+            new ChoiceOption("step", "Step height", height.ToString(CultureInfo.InvariantCulture), [new("64", "64"), new("128", "128")]),
+            new SwitchOption("smooth", "Smooth")
+        ])]);
+
+        program.Host.Register("test", [CommandDescriptor.Create<Arguments, bool>("wall.raise", CommandKind.Action, (arguments, _, _) =>
+        {
+            got.Add(arguments);
+
+            return Task.FromResult(true);
+        }).WithTitle("Raise").WithCategory("Walls")]);
+
+        IProgramCommands commands = program.Commands;
+
+        CollectionAssert.AreEqual(new[] { "clicks", "step", "smooth" }, commands.GetAll().Single().Values.Select(static value => value.Name).ToArray());
+
+        Assert.AreEqual(CommandOutcomeKind.Done, (await commands.RunAsync("wall.raise", new Dictionary<string, object> { ["clicks"] = 3, ["step"] = "128", ["smooth"] = true })).Kind);
+
+        height = 128;
+        Assert.AreEqual(CommandOutcomeKind.Done, (await commands.RunAsync("wall.raise", new Dictionary<string, object> { ["clicks"] = 2.0 })).Kind);
+        Assert.AreEqual(CommandOutcomeKind.Done, (await commands.RunAsync("wall.raise")).Kind);
+        CollectionAssert.AreEqual(new Arguments[] { new(3, "128", true), new(2, "128"), new() }, got);
+
+        await AssertRefusedAsync("The command has no value \"steps\".", ("steps", 3));
+        await AssertRefusedAsync("The value \"clicks\" cannot be \"9\".", ("clicks", 9));
+        await AssertRefusedAsync("The value \"clicks\" cannot be \"1.5\".", ("clicks", 1.5));
+        await AssertRefusedAsync("The value \"clicks\" cannot be \"many\".", ("clicks", "many"));
+        await AssertRefusedAsync("The value \"step\" cannot be \"100\".", ("step", "100"));
+        Assert.AreEqual(3, got.Count);
+
+        async Task AssertRefusedAsync(string reason, (string Name, object Value) value)
+            => Assert.AreEqual(
+                new CommandOutcome(CommandOutcomeKind.InvalidValues) { Reason = reason }, await commands.RunAsync("wall.raise", new Dictionary<string, object> { [value.Name] = value.Value }));
+    }
+
+    [TestMethod]
+    public async Task AFileThatACommandNeeds_HasToBeNamed()
+    {
+        using var program = new Program(null, null, null, values: [new ProgramCommandValues("file.open", static () => [new FileOption("path", "File")])]);
+        int opened = 0;
+
+        program.Host.Register("test", [CommandDescriptor.Create<Arguments, bool>("file.open", CommandKind.Action, (_, _, _) => Task.FromResult(++opened > 0)).WithTitle("Open").WithCategory("File")]);
+
+        Assert.AreEqual(
+            new CommandOutcome(CommandOutcomeKind.InvalidValues) { Reason = "The value \"path\" cannot be \"\"." }, await program.Commands.RunAsync("file.open", new Dictionary<string, object>()));
+
+        foreach (string path in new[] { "a.txt", Path.Combine("folder", "a.txt"), "." })
+            Assert.AreEqual(CommandOutcomeKind.InvalidValues, (await OpenAsync(path)).Kind, path);
+
+        Assert.AreEqual(0, opened);
+        Assert.AreEqual(CommandOutcomeKind.Done, (await OpenAsync(Path.Combine(Path.GetTempPath(), "a.txt"))).Kind);
+
+        Task<CommandOutcome> OpenAsync(string path)
+            => program.Commands.RunAsync("file.open", new Dictionary<string, object> { ["path"] = path });
+    }
+
+    [TestMethod]
+    public async Task WhatACommandWritesInTheBackground_IsWaitedForByTheExtensionAlone()
+    {
+        using var program = new Program(null);
+        TaskCompletionSource<CommandEnd> work = new();
+
+        program.Host.Register("test", [CommandDescriptor.CreateWithoutResult("file.export", CommandKind.Action, (_, _) =>
+        {
+            CommandEnd.InBackground(work.Task).EndRun();
+
+            return Task.CompletedTask;
+        }).WithTitle("Export").WithCategory("File")]);
+
+        // The command of the user is over, and the program does all else meanwhile.
+        Assert.AreEqual(CommandRunOutcome.Completed, (await program.Host.RunAsync(new CommandRunRequest("file.export"))).Outcome);
+
+        Task<CommandOutcome> written = program.Commands.RunAsync("file.export");
+        Task<CommandOutcome> second = program.Commands.RunAsync("file.export");
+
+        Assert.AreEqual(CommandRunOutcome.Completed, (await program.Host.RunAsync(new CommandRunRequest("file.export"))).Outcome);
+        await Task.Delay(50);
+        Assert.IsFalse(written.IsCompleted || second.IsCompleted);
+
+        work.SetResult(CommandEnd.Done);
+        Assert.AreEqual(CommandOutcomeKind.Done, (await written).Kind);
+        Assert.AreEqual(CommandOutcomeKind.Done, (await second).Kind);
+
+        work = new();
+        work.SetResult(CommandEnd.Failed("The disk is full."));
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Failed) { Reason = "The disk is full." }, await program.Commands.RunAsync("file.export"));
+
+        work = new();
+        work.SetResult(CommandEnd.Cancelled);
+        Assert.AreEqual(CommandOutcomeKind.Cancelled, (await program.Commands.RunAsync("file.export")).Kind);
     }
 
     [TestMethod]
@@ -114,12 +242,12 @@ public sealed class ExtensionCommandRunTests
 
         using (program.Runs.BeginReadOnly("Work before a build"))
         {
-            await commands.RunAsync("extension.Test.A.Leave");
+            await commands.RunAsync("extension.test.a.leave");
             goOn.SetResult();
             Assert.AreEqual(CommandOutcomeKind.Unavailable, (await left!).Kind);
 
             goOn = new();
-            await commands.RunAsync("extension.Test.A.Leave");
+            await commands.RunAsync("extension.test.a.leave");
         }
 
         goOn.SetResult();
@@ -148,6 +276,16 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task TheIdOfACommandIsInLowerCase_AndIsFoundInAnyCase()
+    {
+        using var program = new Program(null, s_build);
+
+        Assert.AreEqual(BuildId, program.Commands.GetAll().Single().Id);
+        Assert.AreEqual("4 True", (await program.Commands.RunAsync("Extension.TEST.a.Build", new Dictionary<string, object> { ["mirrored"] = true })).Answer);
+        Assert.AreEqual(CommandOutcomeKind.NotFound, (await program.Commands.RunAsync("Extension.TEST.b.Build")).Kind);
+    }
+
+    [TestMethod]
     public async Task ACommandGetsACheckListFromAnotherExtension()
     {
         CheckListEntry[] kinds = [new("moveables", "Moveables"), new("statics", "Statics")];
@@ -164,7 +302,7 @@ public sealed class ExtensionCommandRunTests
 
         var values = new Dictionary<string, object> { ["exported"] = new CheckListValue(new Dictionary<string, bool> { ["moveables"] = false }) };
 
-        Assert.AreEqual("statics", (await program.Commands.RunAsync("extension.Test.A.Export", values)).Answer);
+        Assert.AreEqual("statics", (await program.Commands.RunAsync("extension.test.a.export", values)).Answer);
     }
 
     [TestMethod]
@@ -183,7 +321,7 @@ public sealed class ExtensionCommandRunTests
     {
         using var program = new Program(null, new ExtensionCommand("Ask", "Ask", static _ => throw new OperationCanceledException()));
 
-        Assert.AreEqual(CommandOutcomeKind.Cancelled, (await program.Commands.RunAsync("extension.Test.A.Ask")).Kind);
+        Assert.AreEqual(CommandOutcomeKind.Cancelled, (await program.Commands.RunAsync("extension.test.a.ask")).Kind);
     }
 
     // The host reports a run that failed to the user, and one that was unavailable not, so a command of the program ends like this when the user cancels its dialog.
@@ -226,17 +364,17 @@ public sealed class ExtensionCommandRunTests
         program.Host.CommandRunCompleted += (_, _) => shown++;
 
         Assert.IsTrue(program.Commands.GetAll().Contains(new ProgramCommand("file.save", "Save", "File", string.Empty)));
-        CollectionAssert.Contains(program.Commands.GetAll().Select(static command => command.Id).ToArray(), "extension.Test.A.Fail");
+        CollectionAssert.Contains(program.Commands.GetAll().Select(static command => command.Id).ToArray(), "extension.test.a.fail");
 
         Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Done), await program.Commands.RunAsync("file.save"));
         Assert.AreEqual(1, saved);
         Assert.AreEqual(CommandOutcomeKind.InvalidValues, (await program.Commands.RunAsync("file.save", new Dictionary<string, object> { ["name"] = "a" })).Kind);
         Assert.AreEqual(CommandOutcomeKind.NotFound, (await program.Commands.RunAsync("file.other")).Kind);
 
-        CommandOutcome failed = await program.Commands.RunAsync("extension.Test.A.Fail");
+        CommandOutcome failed = await program.Commands.RunAsync("extension.test.a.fail");
         Assert.AreEqual((CommandOutcomeKind.Failed, "It broke."), (failed.Kind, failed.Reason));
 
-        CommandOutcome gray = await program.Commands.RunAsync("extension.Test.A.Gray");
+        CommandOutcome gray = await program.Commands.RunAsync("extension.test.a.gray");
         Assert.AreEqual((CommandOutcomeKind.Unavailable, "Nothing is selected."), (gray.Kind, gray.Reason));
         Assert.AreEqual(0, shown, "The program shows the user the failures of the runs that it hears of.");
     }
@@ -250,7 +388,7 @@ public sealed class ExtensionCommandRunTests
         Dictionary<string, IReadOnlyList<ExtensionOption>> values = program.Commands.GetAll().ToDictionary(static command => command.Id, static command => command.Values);
 
         CollectionAssert.AreEqual(new ExtensionOption[] { s_steps, s_mirrored }, values[BuildId].ToArray());
-        Assert.AreEqual(0, values["extension.Test.A.Plain"].Count + values["file.save"].Count);
+        Assert.AreEqual(0, values["extension.test.a.plain"].Count + values["file.save"].Count);
 
         // A caller that knows nothing of the command gives a value to each switch and leaves the others at their defaults.
         Dictionary<string, object> chosen = values[BuildId].OfType<SwitchOption>().ToDictionary(static option => option.Name, static option => (object)!option.Default);
@@ -279,12 +417,12 @@ public sealed class ExtensionCommandRunTests
         using var program = new Program(null, s_build, new ExtensionCommand("Macro", "Macro", async run =>
         {
             kinds.Add((await commands!.RunAsync(BuildId, new Dictionary<string, object>(), run.CancellationToken)).Kind);
-            kinds.Add((await commands.RunAsync("extension.Test.A.Macro", null, run.CancellationToken)).Kind);
+            kinds.Add((await commands.RunAsync("extension.test.a.macro", null, run.CancellationToken)).Kind);
         }));
 
         commands = program.Commands;
 
-        Assert.AreEqual(CommandOutcomeKind.Done, (await commands.RunAsync("extension.Test.A.Macro")).Kind);
+        Assert.AreEqual(CommandOutcomeKind.Done, (await commands.RunAsync("extension.test.a.macro")).Kind);
         CollectionAssert.AreEqual(new[] { CommandOutcomeKind.Done, CommandOutcomeKind.Unavailable }, kinds);
     }
 
@@ -299,7 +437,7 @@ public sealed class ExtensionCommandRunTests
             await Task.Delay(Timeout.Infinite, run.CancellationToken);
         }));
 
-        CommandOutcome outcome = await program.Commands.RunAsync("extension.Test.A.Long");
+        CommandOutcome outcome = await program.Commands.RunAsync("extension.test.a.long");
 
         Assert.AreEqual(CommandOutcomeKind.Cancelled, outcome.Kind);
         Assert.AreEqual("First 0.5, closed", string.Join(", ", windows.Heard));
@@ -362,12 +500,27 @@ public sealed class ExtensionCommandRunTests
             => Heard.Add("closed");
     }
 
+    private static void Register(Program program, string id, Action run)
+        => program.Host.Register(id, [CommandDescriptor.CreateWithoutResult(id, CommandKind.Interactive, (_, _) =>
+        {
+            run();
+
+            return Task.CompletedTask;
+        }).WithTitle(id).WithCategory("Test")]);
+
+    private sealed record Arguments(int? Clicks = null, string? Step = null, bool Smooth = false, string? Path = null);
+
     private sealed class Activity : IProgramActivity
     {
+        public string? RefusedCommand { get; init; }
+
         public string? Reason { get; set; }
 
         public string? GetBusyReason()
             => Reason;
+
+        public string? GetUnavailableReason(string commandId)
+            => commandId == RefusedCommand ? "Nothing is selected." : null;
     }
 
     /// <summary>A program that is ready, with one extension.</summary>
@@ -384,6 +537,11 @@ public sealed class ExtensionCommandRunTests
         { }
 
         public Program(ICommandValuePrompt? prompt, ICommandProgressWindows? windows, IProgramActivity? activity, params ExtensionCommand[] commands)
+            : this(prompt, windows, activity, [], commands)
+        { }
+
+        public Program(
+            ICommandValuePrompt? prompt, ICommandProgressWindows? windows, IProgramActivity? activity, IReadOnlyList<ProgramCommandValues> values, params ExtensionCommand[] commands)
         {
             var extension = new RunningExtension(new("Test.A", "A", "1.0", "Someone", string.Empty, "A.dll"), string.Empty, commands, []);
 
@@ -392,7 +550,7 @@ public sealed class ExtensionCommandRunTests
             Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs, program: _rig.Get<ExtensionProgram>()));
             _rig.Get<ExtensionProgram>().AnnounceReady();
             Commands = new ProgramCommands(
-                _rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, activity: activity, offersCommand: id => OffersCommand(id));
+                _rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, activity: activity, offersCommand: id => OffersCommand(id), values: values);
         }
 
         public CommandHost Host { get; } = new();

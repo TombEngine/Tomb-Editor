@@ -1,0 +1,145 @@
+using System.Numerics;
+using TestSupport;
+using TombEditor.ExtensionHosting;
+using TombEditor.Extensions;
+using TombLib;
+using TombLib.Extensions;
+using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Utils;
+
+namespace TombEditor.Tests.ExtensionHosting;
+
+/// <summary>
+/// The faces of a room that extensions read are those that the editor draws.
+/// </summary>
+[TestClass]
+public sealed class DrawnRoomReaderTests
+{
+    [TestMethod]
+    public void EveryTriangleIsThere_WithItsPlaceAndTexture()
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+        Room room = level.Rooms[0];
+        var texture = new LevelTexture(level.Settings, Path.Combine(Path.GetTempPath(), "Sand.png"));
+        var tile = new TextureArea { Texture = texture, TexCoord0 = new Vector2(0, 64), TexCoord1 = Vector2.Zero, TexCoord2 = new Vector2(64, 0), TexCoord3 = new Vector2(64), DoubleSided = true };
+
+        level.Settings.Textures.Add(texture);
+        room.Position = new VectorInt3(3, 512, 5);
+        AddShapes(room);
+
+        foreach (Sector sector in room.Sectors)
+        {
+            sector.SetFaceTexture(SectorFace.Floor, tile);
+            sector.SetFaceTexture(SectorFace.Ceiling, TextureArea.Invisible);
+        }
+
+        room.Rebuild(relight: false);
+
+        DrawnRoom drawn = Read(level, room);
+        RoomFace[] faces = [.. room.Drawn.SortedFaces];
+
+        Assert.AreEqual(faces.Length, drawn.Faces.Count);
+
+        for (int i = 0; i < faces.Length; i++)
+        {
+            RoomFace face = faces[i];
+            DrawnFace read = drawn.Faces[i];
+
+            Assert.IsTrue(face.Id.TryGetSector(out SectorFaceIdentity place));
+            Assert.AreEqual((place.Position.X, place.Position.Y), (read.X, read.Z));
+            CollectionAssert.AreEqual(
+                Enumerable.Range(face.FirstVertex, face.VertexCount).Select(vertex => (room.Drawn.Positions[vertex] + new Vector3(3072, 512, 5120), room.Drawn.TextureCoordinates[vertex])).ToArray(),
+                read.Corners.Select(static corner => (corner.Position, corner.Texture)).ToArray());
+            Assert.AreEqual(SectorFaces.GetName(room.Drawn, face, place.Face), read.Face);
+            Assert.IsNull(read.Portal);
+
+            for (int corner = 0; corner < read.Corners.Count; corner += 3)
+            {
+                Vector3 first = read.Corners[corner].Position;
+                float up = Vector3.Cross(read.Corners[corner + 1].Position - first, read.Corners[corner + 2].Position - first).Y;
+
+                Assert.AreEqual(read.Face.Kind switch { LevelFaceKind.Floor => 1, LevelFaceKind.Ceiling => -1, _ => 0 }, MathF.Sign(up), "Clockwise from the front.");
+            }
+        }
+
+        DrawnFace floor = drawn.Faces.First(static face => face.Face == LevelFace.Floor);
+        DrawnFace ceiling = drawn.Faces.First(static face => face.Face == LevelFace.Ceiling);
+
+        Assert.AreEqual((6, texture.Path, true), (floor.Corners.Count, floor.Texture!.File, floor.Texture.IsDoubleSided));
+        Assert.AreEqual(new PickedTexture((string?)null), ceiling.Texture);
+        Assert.IsNull(drawn.Faces.First(static face => face.Face.Kind == LevelFaceKind.Wall).Texture);
+        Assert.IsTrue(drawn.Faces.Any(static face => face.Face.Side == SectorSide.Diagonal));
+        Assert.IsTrue(drawn.Faces.Any(static face => face is { Face.Half: not SectorCorner.None, Corners.Count: 3 }));
+    }
+
+    [TestMethod]
+    public void AnOpenPortalHasNoFace_AndASurfaceOnOneNamesIt()
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+        Room below = level.Rooms[0];
+        Room above = level.Rooms[1] = new Room(level, 20, 20, Vector3.One, "Above") { Position = below.Position + new VectorInt3(0, below.GetHighestCorner(), 0) };
+        var ids = new LevelIds();
+        var portal = new PortalInstance(new RectangleInt2(2, 2, 3, 3), PortalDirection.Ceiling, above);
+
+        below.AddObject(level, portal);
+
+        // The upper room meets the portal with one half only.
+        above.Sectors[2, 3].Floor.SetHeight(SectorEdge.XnZp, 512);
+        Rebuild();
+
+        Assert.AreEqual(0, FacesOf(LevelFaceKind.Ceiling, 2, 2).Length);
+        Assert.IsNull(FacesOf(LevelFaceKind.Ceiling, 2, 3).Single().Portal, "The closed half.");
+
+        portal.Opacity = PortalOpacity.TraversableFaces;
+        Rebuild();
+
+        Assert.AreEqual(ids.GetId(portal), FacesOf(LevelFaceKind.Ceiling, 2, 2).Single().Portal);
+        Assert.IsNull(FacesOf(LevelFaceKind.Ceiling, 4, 2).Single().Portal);
+        Assert.IsNull(FacesOf(LevelFaceKind.Floor, 2, 2).Single().Portal);
+
+        void Rebuild()
+            => level.ExistingRooms.ToList().ForEach(static room => room.Rebuild(relight: false));
+
+        DrawnFace[] FacesOf(LevelFaceKind kind, int x, int z)
+            => [.. Read(level, below, ids).Faces.Where(face => face.Face.Kind == kind && (face.X, face.Z) == (x, z))];
+    }
+
+    [TestMethod]
+    public void TheLightIsThatOfTheView()
+    {
+        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR4);
+        Room room = level.Rooms[0];
+
+        room.Properties.AmbientLight = new Vector3(0.25f, 0.5f, 0.75f);
+        room.AddObject(level, new LightInstance(LightType.Point) { Position = new Vector3(5 * 1024, 1024, 5 * 1024), Intensity = 1, InnerRange = 1, OuterRange = 5 });
+        room.Rebuild(relight: true);
+
+        Vector3[] light = [.. Read(level, room).Faces.SelectMany(static face => face.Corners).Select(static corner => corner.Light)];
+
+        CollectionAssert.AreEquivalent(room.Drawn.Colors.ToArray(), light);
+        Assert.IsTrue(light.Distinct().Count() > 5);
+        Assert.IsNull(new DrawnRoomReader(new LevelIds()).Read(level, new RoomId(-1), 0));
+    }
+
+    private static DrawnRoom Read(Level level, Room room, LevelIds? ids = null)
+    {
+        ids ??= new LevelIds();
+
+        DrawnRoom drawn = new DrawnRoomReader(ids).Read(level, ids.GetId(room), 12) ?? throw new AssertFailedException();
+
+        Assert.AreEqual((ids.GetId(room), 12L), (drawn.Room, drawn.Revision));
+        return drawn;
+    }
+
+    private static void AddShapes(Room room)
+    {
+        room.Sectors[3, 3].Floor.SetHeight(512);
+        room.Sectors[5, 5].Floor.SetHeight(SectorEdge.XpZp, 768);
+        room.Sectors[7, 7].Floor.SetHeight(512);
+        room.Sectors[7, 7].Floor.DiagonalSplit = DiagonalSplit.XnZp;
+        room.Sectors[7, 7].Floor.SetStepDiagonal(256, 128);
+        room.Sectors[9, 4].Ceiling.SetHeight(room.Sectors[9, 4].Ceiling.Max - 512);
+    }
+}

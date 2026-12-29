@@ -8,6 +8,7 @@ namespace SoundTool.Extensions;
 
 /// <summary>
 /// Finds the files of the samples that the sounds name (<see cref="CatalogSound.Samples"/>), such as to list the ones that are missing or how long each one is. It can be used on any thread.
+/// Only SoundTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// A catalog holds only the names of its samples. The level project that the user has chosen as the reference says in which folders they are, and SoundTool plays the files that are found there.
@@ -32,5 +33,6 @@ public interface ISampleFiles
     /// </returns>
     /// <exception cref="ArgumentException">A name is <see langword="null"/>.</exception>
     /// <exception cref="IOException">The folders could not be read.</exception>
+    /// <exception cref="OperationCanceledException">The search was canceled, or SoundTool has ended.</exception>
     Task<SampleSearch?> FindAsync(IEnumerable<string> names, CancellationToken cancellationToken = default);
 }

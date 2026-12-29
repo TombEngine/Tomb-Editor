@@ -33,7 +33,8 @@ public sealed class ObjectColors(ILevelDocument document, EditorUndoManager hist
     /// <param name="instance">The object.</param>
     /// <param name="whenClosed">Gets the color that was picked, or the one that the object had, as the picker shows it: half as bright as the object stores it.</param>
     /// <param name="recordUndo">Whether a color that was picked is an undo step. The window of an object records the color with everything else that it changes.</param>
-    public void Pick(IColorable instance, Action<Vector3>? whenClosed = null, bool recordUndo = true)
+    /// <returns><see langword="false"/> when the user cancelled.</returns>
+    public bool Pick(IColorable instance, Action<Vector3>? whenClosed = null, bool recordUndo = true)
     {
         List<(IColorable Instance, Vector3 Color)> before = instance is ObjectGroup group
             ? [.. group.OfType<IColorable>().Select(static member => (member, member.Color))]
@@ -63,6 +64,8 @@ public sealed class ObjectColors(ILevelDocument document, EditorUndoManager hist
             }
 
             whenClosed?.Invoke(picked ?? shown);
+
+            return picked is not null;
         }
         finally
         {

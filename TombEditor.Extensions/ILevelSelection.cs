@@ -6,6 +6,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// What is selected in the open level. It can be used on any thread. Selecting does not change the level and leaves the camera where it is.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <remarks>The event is raised on the UI thread, shortly after the change. Several changes in a row can be one notice.</remarks>
 public interface ILevelSelection
@@ -19,8 +20,13 @@ public interface ILevelSelection
     /// <summary>Gets the selected objects, or none.</summary>
     IReadOnlyList<ObjectId> Objects { get; }
 
-    /// <summary>Gets the selected sectors of the first room as rectangles that do not overlap, or none.</summary>
+    /// <summary>Gets the selected sectors of the first room as rectangles that do not overlap, or none. A sector of which a half is selected counts whole.</summary>
     IReadOnlyList<SectorArea> Sectors { get; }
+
+    /// <summary>
+    /// Gets the sectors of which only one half of the floor or of the ceiling is selected, or none. The commands of the editor for the sectors, such as those that raise a floor, change only this half.
+    /// </summary>
+    IReadOnlyList<HalfSector> Halves { get; }
 
     /// <summary>
     /// Selects rooms. With another first room no sectors are selected.
@@ -45,7 +51,35 @@ public interface ILevelSelection
     /// <exception cref="ArgumentException">Some of the sectors are outside of the room.</exception>
     /// <exception cref="InvalidOperationException">No level is open, or it has no rooms.</exception>
     void SelectSectors(IReadOnlyList<SectorArea> sectors);
+
+    /// <summary>
+    /// Selects sectors of the first selected room, and only one half of some.
+    /// </summary>
+    /// <remarks>
+    /// Both halves of a floor or a ceiling are the whole sector, and so is a half of a sector that is selected whole. Of the floor and the ceiling of one sector, the last half counts.
+    /// </remarks>
+    /// <param name="sectors">The sectors to select whole, or an empty list for none.</param>
+    /// <param name="halves">The halves, each of a floor or a ceiling with a diagonal step or of a diagonal wall (<see cref="LevelSurface.Diagonal"/>).</param>
+    /// <exception cref="ArgumentException">Some of the sectors are outside of the room, or one has no such half.</exception>
+    /// <exception cref="InvalidOperationException">No level is open, or it has no rooms.</exception>
+    void SelectSectors(IReadOnlyList<SectorArea> sectors, IReadOnlyList<HalfSector> halves);
 }
+
+/// <summary>
+/// One half of the floor or of the ceiling of a sector, on one side of its diagonal.
+/// </summary>
+/// <param name="X">The number of the sector in its room along X.</param>
+/// <param name="Z">The number of the sector in its room along Z.</param>
+/// <param name="Face">The half (<see cref="LevelFace.FloorHalf"/>, <see cref="LevelFace.CeilingHalf"/>).</param>
+/// <example>
+/// Puts the texture that the user picked on the selected halves alone:
+/// <code>
+/// LevelChange[] changes = [.. selection.Halves.Select(half => new ChangeSector(room, half.X, half.Z) { Textures = [new FaceTexture(half.Face, picked)] })];
+///
+/// await edits.ApplyAsync(new LevelEdit("Texture the halves", changes));
+/// </code>
+/// </example>
+public sealed record HalfSector(int X, int Z, LevelFace Face);
 
 /// <summary>
 /// Tells that something else is selected in the level. The selection has it by then.

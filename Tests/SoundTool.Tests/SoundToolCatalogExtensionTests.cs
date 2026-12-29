@@ -17,6 +17,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -26,6 +28,7 @@ using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Extensions;
 
 namespace SoundTool.Tests;
@@ -114,9 +117,9 @@ public class SoundToolCatalogExtensionTests
         => StaUiThread.Run(static () =>
         {
             const string Follow = """
-                catalog.Opened += async _ => messages.Show("Opened " + catalog.Read().Sounds.Count);
-                catalog.Changed += async _ => messages.Show("Changed " + catalog.Read().Sounds.Count);
-                catalog.Saved += async _ => messages.Show("Saved " + catalog.Read().HasUnsavedChanges);
+                catalog.Opened += async _ => messages.Show("Opened " + (await catalog.ReadAsync()).Sounds.Count);
+                catalog.Changed += async _ => messages.Show("Changed " + (await catalog.ReadAsync()).Sounds.Count);
+                catalog.Saved += async _ => messages.Show("Saved " + (await catalog.ReadAsync()).HasUnsavedChanges);
                 """;
 
             using var folder = new ExtensionFolder();
@@ -159,7 +162,7 @@ public class SoundToolCatalogExtensionTests
                 registration.Add(new ExtensionCommand("Add", "Add", async run =>
                 {
                     long revision = catalog.Revision;
-                    int id = catalog.Read().Sounds.Count + 1;
+                    int id = (await catalog.ReadAsync()).Sounds.Count + 1;
 
                     await edits.ApplyAsync(new SoundEdit("Add", [new AddSound(new CatalogSound(id))]) { ExpectedRevision = revision });
                 }));
@@ -181,7 +184,7 @@ public class SoundToolCatalogExtensionTests
             AssertShown("Editor: False True\nFollower: False True");
 
             void RunAdd()
-                => Assert.AreEqual(CommandRunOutcome.Completed, host.Host.RunAsync(new CommandRunRequest("extension.test.Editor.Add")).GetAwaiter().GetResult().Outcome);
+                => Assert.AreEqual(CommandRunOutcome.Completed, host.Host.RunAsync(new CommandRunRequest("extension.test.editor.add")).GetAwaiter().GetResult().Outcome);
 
             void AssertShown(string expected)
             {
@@ -220,7 +223,7 @@ public class SoundToolCatalogExtensionTests
                     catch (OperationCanceledException)
                     {
                         // The program still answers.
-                        messages.Show("read " + catalog.Read().Sounds.Count);
+                        messages.Show("read " + (await catalog.ReadAsync()).Sounds.Count);
                     }
                 }
                 """;
@@ -240,9 +243,70 @@ public class SoundToolCatalogExtensionTests
             startup.Follow(window);
             window.Show();
             WaitUntil(() => host.Provider.GetRequiredService<ExtensionProgram>().IsReady);
+
+            bool isIdle = false;
+
+            _ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => isIdle = true);
             window.Close();
 
+            Assert.IsFalse(isIdle, "What the program does with the shown window in an idle moment would find it closed.");
             Assert.AreEqual("Worker: started True\nWorker: read 0\nWorker: ended True", string.Join("\n", shown));
+        });
+
+    // The handler of a shown window, a click on a menu and a click that closes the window all have a lower priority than the wait at the end lets through.
+    [TestMethod]
+    [Timeout(60000)]
+    [DataRow(false, DispatcherPriority.Normal)]
+    [DataRow(false, DispatcherPriority.Input)]
+    [DataRow(true, DispatcherPriority.Normal)]
+    [DataRow(true, DispatcherPriority.Input)]
+    public void WhatAnExtensionStartedInTheUiThread_EndsWithTheProgram(bool isCommand, DispatcherPriority closing)
+        => StaUiThread.Run(() =>
+        {
+            const string Work = """
+                async Task WorkAsync(CancellationToken token)
+                {
+                    try
+                    {
+                        await Task.Delay(Timeout.Infinite, token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        messages.Show("saved");
+                    }
+                }
+                """;
+
+            string start = isCommand
+                ? "registration.Add(new ExtensionCommand(\"Watch\", \"Watch\", run => work = WorkAsync(run.CancellationToken)));"
+                : "program.Ready += _ => { work = WorkAsync(program.CancellationToken); return Task.CompletedTask; };";
+
+            SynchronizationContext.SetSynchronizationContext(null);
+            using var folder = new ExtensionFolder();
+            string id = Add(folder, "Worker", $"Task work = Task.CompletedTask;\nprogram.Ending += async _ => {{ await work; await Task.Delay(1); messages.Show(\"ended\"); }};\n{start}\n{Work}");
+            using SoundToolTestHost host = Build(folder, id);
+            List<string> shown = Listen(host);
+            ExtensionStartup startup = ActivatorUtilities.CreateInstance<ExtensionStartup>(host.Provider);
+
+            startup.Start([]);
+
+            MainWindow window = host.Provider.GetRequiredService<MainWindow>();
+            startup.Follow(window);
+            window.Show();
+            WaitUntil(() => host.Provider.GetRequiredService<ExtensionProgram>().IsReady);
+            Settle();
+
+            if (isCommand)
+            {
+                var item = (MenuItem)window.ExtensionsMenuItem.Items[0];
+
+                ((IInvokeProvider)new MenuItemAutomationPeer(item)).Invoke();
+                Settle();
+            }
+
+            Dispatcher.CurrentDispatcher.Invoke(window.Close, closing);
+
+            Assert.AreEqual("Worker: saved\nWorker: ended", string.Join("\n", shown));
         });
 
     [TestMethod]
@@ -426,7 +490,7 @@ public class SoundToolCatalogExtensionTests
                 {
                     foreach (int step in new[] { 1, 2, 3 })
                     {
-                        SoundCatalog content = catalog.Read();
+                        SoundCatalog content = await catalog.ReadAsync();
                         SoundEditOutcome outcome = await Task.Run(() => edits.ApplyAsync(new SoundEdit("Step", [.. content.Sounds.Select(sound => new SetSound(sound with { Volume = sound.Volume - 10 }))]) { ExpectedRevision = content.Revision }));
 
                         messages.Show(outcome.Kind + " " + step);
@@ -465,13 +529,60 @@ public class SoundToolCatalogExtensionTests
                 if (shown.Count == 0)
                     shown = Listen(host);
 
-                var command = Menu(host).Items.OfType<MenuItem>().Single().Command;
+                // The command cannot start again before its run has ended, which is later than its last message.
+                Task run = host.Host.RunAsync(new CommandRunRequest("extension.test.quiet.quiet"));
 
-                // The last message is there a moment before the run that gave it ends, and until then the command does not start again.
-                WaitUntil(() => command.CanExecute(null));
-                command.Execute(null);
-                WaitUntil(() => shown.Count == count);
+                WaitUntil(() => run.IsCompleted && shown.Count == count);
             }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AGroupIsOneStep_AndTheExtensionUndoesOnlyItsOwnNewestOne()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            ISoundEdits edits = host.Provider.GetForExtension<ISoundEdits>();
+            var history = host.Provider.GetRequiredService<UndoHistory>();
+
+            Fill(host);
+
+            string before = Save(host, folder, "before.xml");
+            int steps = history.UndoDescriptions.Count;
+            var pause = new TaskCompletionSource();
+            var second = new TaskCompletionSource();
+            SoundEditOutcome? late = null;
+
+            Task group = edits.RunGroupAsync("Import the list", async () =>
+            {
+                Assert.AreEqual(OutcomeKind.Done, Apply(host, new DeleteSound(1)).Kind);
+                await pause.Task;
+                Assert.AreEqual(OutcomeKind.Done, Apply(host, new DeleteSound(2)).Kind);
+                await second.Task;
+                late = Apply(host, new DeleteSound(3));
+            });
+
+            pause.SetResult();
+            Assert.AreEqual((steps + 1, new UndoStep("Import the list", true)), (history.UndoDescriptions.Count, Read()[0]));
+            Assert.AreEqual(RefusalKind.NotPossible, host.Provider.GetForExtension<ISoundEdits>("Other").UndoOwnAsync().Result.Refusal);
+            Assert.AreEqual(OutcomeKind.Done, edits.UndoOwnAsync().Result.Kind);
+            Assert.AreEqual(before, Save(host, folder, "after.xml"));
+
+            SoundEditOutcome refused = edits.UndoOwnAsync().Result;
+
+            Assert.AreEqual((RefusalKind.NotPossible, "The newest undo step was not made by this extension."), (refused.Refusal, refused.Reason));
+            Assert.AreEqual((steps, false), (history.UndoDescriptions.Count, Read()[0].IsOwn));
+
+            // The same sounds in another file.
+            host.ViewModel.Open(Path.Combine(folder.Path, "before.xml"));
+            second.SetResult();
+            Assert.IsTrue(group.IsCompletedSuccessfully);
+            Assert.AreEqual((RefusalKind.NothingOpen, "The catalog that these changes belong to is not open any more."), (late!.Refusal, late.Reason));
+            Assert.AreEqual((4, 0), (host.ViewModel.Sounds.Count, Read().Count));
+
+            IReadOnlyList<UndoStep> Read()
+                => edits.ReadUndoStepsAsync().Result;
         });
 
     [TestMethod]
@@ -614,15 +725,15 @@ public class SoundToolCatalogExtensionTests
             const string Code = """
                 registration.Add(new ExtensionCommand("Quieter", "Quieter", async _ =>
                 {
-                    SoundCatalog content = catalog.Read();
+                    SoundCatalog content = await catalog.ReadAsync();
                     var selected = selection.Get();
 
-                    Show(await edits.ApplyAsync(new SoundEdit("Halve", [.. content.Sounds.Where(sound => selected.Contains(sound.Id)).Select(sound => new SetSound(sound with { Volume = sound.Volume / 2 }))]) { ExpectedRevision = content.Revision }));
+                    await ShowAsync(await edits.ApplyAsync(new SoundEdit("Halve", [.. content.Sounds.Where(sound => selected.Contains(sound.Id)).Select(sound => new SetSound(sound with { Volume = sound.Volume / 2 }))]) { ExpectedRevision = content.Revision }));
                 }));
-                registration.Add(new ExtensionCommand("Rename", "Rename", async _ => Show(await edits.ApplyAsync(new SoundEdit("Rename", [.. catalog.Read().Sounds.Select(sound => new SetSound(sound with { Name = sound.Name.ToLowerInvariant() }))])))));
+                registration.Add(new ExtensionCommand("Rename", "Rename", async _ => await ShowAsync(await edits.ApplyAsync(new SoundEdit("Rename", [.. (await catalog.ReadAsync()).Sounds.Select(sound => new SetSound(sound with { Name = sound.Name.ToLowerInvariant() }))])))));
 
-                void Show(SoundEditOutcome outcome)
-                    => messages.Show(outcome.Kind + " " + outcome.Reason + catalog.Read().Sounds[3].Volume);
+                async Task ShowAsync(SoundEditOutcome outcome)
+                    => messages.Show(outcome.Kind + " " + outcome.Reason + (await catalog.ReadAsync()).Sounds[3].Volume);
                 """;
 
             using var folder = new ExtensionFolder();
@@ -642,7 +753,7 @@ public class SoundToolCatalogExtensionTests
                 Assert.AreEqual(100, catalog.Read().Sounds[3].Volume, "What reads by itself does not cut into the typing.");
 
                 // A key of an extension starts its command this way, and the keyboard stays in the box.
-                host.Host.Start(host.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Single(id => id.EndsWith("." + command, StringComparison.Ordinal)));
+                host.Host.Start(host.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Single(id => id.EndsWith("." + command, StringComparison.OrdinalIgnoreCase)));
                 WaitUntil(() => shown.Count > 0);
 
                 Assert.IsTrue(volume.IsKeyboardFocused);
@@ -813,13 +924,25 @@ public class SoundToolCatalogExtensionTests
         host.ViewModel.CreateSound(4, "FOUR");
     }
 
+    // A trial of the edit before says the same.
     private static SoundEditOutcome Apply(SoundToolTestHost host, params SoundChange[] changes)
-        => host.Provider.GetForExtension<ISoundEdits>().ApplyAsync(new SoundEdit("Rework", changes)).GetAwaiter().GetResult();
+    {
+        ISoundEdits edits = host.Provider.GetForExtension<ISoundEdits>();
+        var edit = new SoundEdit("Rework", changes);
+        SoundEditOutcome trial = edits.CheckAsync(edit).GetAwaiter().GetResult();
+        SoundEditOutcome outcome = edits.ApplyAsync(edit).GetAwaiter().GetResult();
+
+        // An edit that fails while it is made has passed its checks.
+        if (outcome.Refusal != RefusalKind.Failed)
+            Assert.AreEqual((outcome.Kind, outcome.Refusal, outcome.Reason, outcome.RefusedChange), (trial.Kind, trial.Refusal, trial.Reason, trial.RefusedChange), "The trial.");
+
+        return outcome;
+    }
 
     private static string Save(SoundToolTestHost host, ExtensionFolder folder, string name)
     {
         host.Dialogs.SavePath = Path.Combine(folder.Path, name);
-        Assert.AreEqual(SaveResult.Saved, host.ViewModel.SaveAs());
+        Assert.AreEqual(CommandEnd.Done, host.ViewModel.SaveAs());
 
         return File.ReadAllText(host.Dialogs.SavePath);
     }

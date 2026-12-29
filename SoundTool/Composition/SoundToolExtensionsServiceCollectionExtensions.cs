@@ -46,6 +46,7 @@ public static class SoundToolExtensionsServiceCollectionExtensions
         services.TryAddSingleton<IExtensionMessages>(static provider => provider.GetRequiredService<SoundToolExtensionMessages>());
         services.TryAddSingleton<IExtensionSettings, SoundToolExtensionSettings>();
         services.TryAddSingleton<IProgramActivity, OpenWindow>();
+        services.AddProgramCommandValues(static provider => ActivatorUtilities.CreateInstance<SoundCommandValues>(provider).GetAll());
 
         services.AddExtensionHosting();
         services.AddGameDataForExtensions();

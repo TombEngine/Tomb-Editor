@@ -13,6 +13,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 using Clipboard = System.Windows.Clipboard;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Commands.CopyPaste;
 
@@ -48,27 +49,26 @@ internal sealed class ClipboardInteractiveCommands(
     /// Copies the selection, then deletes it: the selected rooms in the 2D map, the selected object when it can be copied, or else the geometry of the selected sectors, which goes back to a
     /// flat floor and ceiling. What the copy refuses is not deleted.
     /// </summary>
-    public void Cut()
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Cut()
     {
         if (!TryCopy())
-            return;
+            return false;
 
         if (modes.Mode == EditorMode.Map2D)
-        {
-            if (selection.Object == null)
-                rooms.Delete(selection.Rooms);
-        }
-        else
-        {
-            if (selection.Object == null && selection.Sectors.Valid)
-                sectors.FlattenSelected();
-            else if (selection.Object is { } selected)
-                objects.Delete([selected]);
-        }
+            return selection.Object == null && rooms.Delete(selection.Rooms);
+
+        if (selection.Object == null && selection.Sectors.Valid)
+            sectors.FlattenSelected();
+        else if (selection.Object is { } selected)
+            objects.Delete([selected]);
+
+        return true;
     }
 
     /// <summary>Copies the selected rooms in the 2D map, or the selected object, or else the selected sectors. Several ghost blocks are refused with a message.</summary>
-    public void Copy()
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Copy()
         => TryCopy();
 
     /// <summary>
@@ -84,14 +84,14 @@ internal sealed class ClipboardInteractiveCommands(
             {
                 var data = ClipboardHelper.Get<ObjectClipboardData>();
                 if (data == null)
-                    notifications.NotifyOrClear("Clipboard contains no object data.", PopupType.Error);
+                    notifications.Refuse("Clipboard contains no object data.", PopupType.Error);
                 else
                 {
                     var obj = level.MakeObject(data, mergeSettings: false);
                     if (obj is TriggerInstance trigger)
                     {
                         if (selection.Sectors == SectorSelection.None)
-                            notifications.NotifyOrClear("Select sectors to paste trigger.", PopupType.Error);
+                            notifications.Refuse("Select sectors to paste trigger.", PopupType.Error);
                         else if (RectangularRegion.TryRequire(notifications, selection.Sectors.Region, "Pasting a trigger", out RectangleInt2 area) && selection.Room is { } room)
                             triggers.Place(room, area, [trigger]);
                     }
@@ -101,7 +101,7 @@ internal sealed class ClipboardInteractiveCommands(
                         LevelClipboard.TellNoObject(notifications);
                     else
                     {
-                        notifications.NotifyOrClear("Clipboard level data is invalid. Nothing was pasted.", PopupType.Warning);
+                        notifications.Refuse("Clipboard level data is invalid. Nothing was pasted.", PopupType.Warning);
                         Clipboard.Clear();
                     }
                 }
@@ -110,16 +110,20 @@ internal sealed class ClipboardInteractiveCommands(
             {
                 var data = ClipboardHelper.Get<SectorsClipboardData>();
                 if (data == null)
-                    notifications.NotifyOrClear("Clipboard contains no sector data.", PopupType.Error);
-                else
-                    sectors.Paste(data);
+                    notifications.Refuse("Clipboard contains no sector data.", PopupType.Error);
+                else if (!sectors.Paste(data))
+                    args.End = CommandEnd.NotPossible("No sector of the clipboard lies within the walls of the room.");
+            }
+            else
+            {
+                args.End = CommandEnd.NotPossible("The clipboard has nothing that can be pasted here.");
             }
         }
         else
         {
             var roomClipboardData = ClipboardHelper.Get<RoomClipboardData>();
             if (roomClipboardData == null)
-                notifications.NotifyOrClear("Clipboard contains no room data.", PopupType.Error);
+                notifications.Refuse("Clipboard contains no room data.", PopupType.Error);
             else
                 level.PasteRooms(roomClipboardData, args.Window, new VectorInt2());
         }
@@ -136,7 +140,7 @@ internal sealed class ClipboardInteractiveCommands(
 
         if (HasSeveralGhostBlocks())
         {
-            notifications.NotifyOrClear("Several ghost blocks cannot be copied or cut at once. \nSelect one of them.", PopupType.Info);
+            notifications.Refuse("Several ghost blocks cannot be copied or cut at once. \nSelect one of them.", PopupType.Info);
             return false;
         }
 
@@ -155,7 +159,7 @@ internal sealed class ClipboardInteractiveCommands(
     {
         if (instance is not ICopyable)
         {
-            notifications.NotifyOrClear("No suitable object selected. \nYou have to select object before you can cut or copy it.", PopupType.Info);
+            notifications.Refuse("No suitable object selected. \nYou have to select object before you can cut or copy it.", PopupType.Info);
             return false;
         }
 
@@ -164,7 +168,7 @@ internal sealed class ClipboardInteractiveCommands(
 
         if (copied.Any(static copy => copy is ImportedGeometryInstance { Model: null }))
         {
-            notifications.NotifyOrClear("An imported geometry without a model cannot be cut or copied.", PopupType.Info);
+            notifications.Refuse("An imported geometry without a model cannot be cut or copied.", PopupType.Info);
             return false;
         }
 

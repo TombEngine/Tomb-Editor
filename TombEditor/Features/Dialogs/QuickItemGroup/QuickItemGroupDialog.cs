@@ -27,10 +27,11 @@ internal sealed class QuickItemGroupDialog(LevelSession session, ISelectionServi
     /// without item groups is refused with a message.
     /// </summary>
     /// <param name="owner">The window that owns the dialog.</param>
-    public void Make(IWindowOwner? owner)
+    /// <returns><see langword="false"/> when it did nothing.</returns>
+    public bool Make(IWindowOwner? owner)
     {
         if (!InteractiveChecks.IsSupported(notifications, session.Level.Settings.Engine.Objects.HasItemGroups, "Item grouping"))
-            return;
+            return false;
 
         List<ItemInstance> items = selection.Object is ObjectGroup group ? [.. group.OfType<ItemInstance>()] : [];
 
@@ -39,7 +40,7 @@ internal sealed class QuickItemGroupDialog(LevelSession session, ISelectionServi
             QuickItemGroupWindowViewModel viewModel = windows.Create<QuickItemGroupWindowViewModel>();
 
             if (!windows.Show(viewModel, owner) || viewModel.SelectedValue is not { } slot)
-                return;
+                return false;
 
             items.AddRange(session.Level.GetAllObjects().OfType<ItemInstance>().Where(item => item switch
             {
@@ -51,11 +52,15 @@ internal sealed class QuickItemGroupDialog(LevelSession session, ISelectionServi
 
         if (items.Count == 0)
         {
-            notifications.NotifyOrClear("No items were selected. Itemgroup was not created.", PopupType.Warning);
-            return;
+            notifications.Refuse("No items were selected. Itemgroup was not created.", PopupType.Warning);
+            return false;
         }
 
-        if (ClipboardHelper.TryCopyText(notifications, $";Itemgroup of {items.Count} objects\nItemGroup= 1{string.Concat(items.Select(static item => $",{item.ScriptId}"))}"))
-            notifications.NotifyOrClear("Itemgroup copied into clipboard.", PopupType.Info);
+        if (!ClipboardHelper.TryCopyText(notifications, $";Itemgroup of {items.Count} objects\nItemGroup= 1{string.Concat(items.Select(static item => $",{item.ScriptId}"))}"))
+            return false;
+
+        notifications.NotifyOrClear("Itemgroup copied into clipboard.", PopupType.Info);
+
+        return true;
     }
 }

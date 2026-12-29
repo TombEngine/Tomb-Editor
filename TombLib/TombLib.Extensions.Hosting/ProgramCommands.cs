@@ -20,13 +20,16 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="runs">Knows the work that may change nothing, or <see langword="null"/> when there is none.</param>
 /// <param name="activity">Tells whether the program is busy, or <see langword="null"/> when it never is.</param>
 /// <param name="offersCommand">Tells whether the extensions see the command of the program with an id, or <see langword="null"/> when they see them all.</param>
+/// <param name="values">The values that commands of the program take, or <see langword="null"/> when none takes any.</param>
 public sealed class ProgramCommands(
     ExtensionProgram program, Func<CommandHost> getHost, Func<ExtensionCommands> getExtensionCommands, ILogger<ProgramCommands>? logger = null, ExtensionRuns? runs = null,
-    IProgramActivity? activity = null, Func<string, bool>? offersCommand = null) : IProgramCommands
+    IProgramActivity? activity = null, Func<string, bool>? offersCommand = null, IEnumerable<ProgramCommandValues>? values = null) : IProgramCommands
 {
     // A runner of its own: the program tells the user about each failure of the runner of the host, and here the extension gets it.
     // It asks on the UI thread, in the turn that starts the command, so nothing can begin in between.
     private readonly Lazy<CommandRunner> _runner = new(() => getHost().CreateRunner(command => AskWhetherBusy(command, activity)));
+
+    private readonly Dictionary<string, ProgramCommandValues> _values = (values ?? []).ToDictionary(static command => command.CommandId);
 
     /// <inheritdoc />
     public IReadOnlyList<ProgramCommand> GetAll()
@@ -38,6 +41,10 @@ public sealed class ProgramCommands(
         CommandHost host = GetHost();
         JsonElement? arguments = null;
 
+        // An extension writes the id of another one as its author does.
+        if (getExtensionCommands().Find(id) is { } entry)
+            id = entry.Id;
+
         if (!IsOffered(id))
             return CreateOutcome(CommandOutcomeKind.NotFound, "The program has no such command.");
 
@@ -48,19 +55,43 @@ public sealed class ProgramCommands(
         if (values is not null && host.Catalog.TryGetDescriptor(id, out _))
         {
             if (ExtensionCommands.IsExtensionCommand(id))
+            {
                 arguments = JsonSerializer.SerializeToElement(new { values = values.ToDictionary(static pair => pair.Key, static pair => ExtensionOptionValues.ToText(pair.Value)) });
+            }
+            else if (_values.TryGetValue(id, out ProgramCommandValues? taken))
+            {
+                arguments = taken.CreateArguments(values, out string? refusal);
+
+                if (refusal is not null)
+                    return CreateOutcome(CommandOutcomeKind.InvalidValues, refusal);
+            }
             else if (values.Count > 0)
+            {
                 return CreateOutcome(CommandOutcomeKind.InvalidValues, "The command takes no values.");
+            }
         }
 
+        var work = CommandWork.Follow();
         CommandRunResult result = await _runner.Value.RunAsync(new CommandRunRequest(id, arguments), cancellationToken);
 
         if (result.Exception is ProgramBusyException busy)
             return CreateOutcome(CommandOutcomeKind.Unavailable, busy.Message);
 
-        // A command that the user cancelled in its own dialog says so with this cause. The runner itself knows only a cancel of the whole run.
-        if (result is { Outcome: CommandRunOutcome.Unavailable, Exception: OperationCanceledException })
-            return CreateOutcome(CommandOutcomeKind.Cancelled, result.Message);
+        if (result.Outcome is CommandRunOutcome.Unavailable)
+            return CreateOutcome(GetKind(result.Exception), result.Message);
+
+        // The user goes on while a file is written, but the extension wants the file.
+        if (result.Outcome is CommandRunOutcome.Completed)
+        {
+            try
+            {
+                await work.WaitAsync();
+            }
+            catch (CommandUnavailableException end)
+            {
+                return CreateOutcome(GetKind(end.InnerException), end.Message);
+            }
+        }
 
         if (result.Outcome is CommandRunOutcome.Failed)
             logger?.LogWarning(result.Exception, "The command {Command}, which an extension ran, failed.", id);
@@ -76,16 +107,24 @@ public sealed class ProgramCommands(
 
     // The command of an extension changes the open file through services that ask by themselves, and through this one.
     private static IDisposable? AskWhetherBusy(CommandDescriptor command, IProgramActivity? activity)
-        => !ExtensionCommands.IsExtensionCommand(command.Id) && activity?.GetBusyReason() is { } reason ? throw new ProgramBusyException(reason) : null;
+        => !ExtensionCommands.IsExtensionCommand(command.Id) && (activity?.GetBusyReason() ?? activity?.GetUnavailableReason(command.Id)) is { } reason ? throw new ProgramBusyException(reason) : null;
 
     private bool IsOffered(string id)
         => offersCommand is null || ExtensionCommands.IsExtensionCommand(id) || offersCommand(id);
 
     private ProgramCommand Describe(CommandDescriptor command)
-        => new(command.Id, command.Title, command.Category ?? string.Empty, command.Description ?? string.Empty) { Values = getExtensionCommands().Find(command.Id)?.Command.Values ?? [] };
+        => new(command.Id, command.Title, command.Category ?? string.Empty, command.Description ?? string.Empty) { Values = getExtensionCommands().Find(command.Id)?.Command.Values ?? _values.GetValueOrDefault(command.Id)?.GetOptions() ?? [] };
 
     private CommandHost GetHost()
         => program.IsReady ? getHost() : throw new InvalidOperationException($"The commands can be used when {nameof(IProgram)}.{nameof(IProgram.Ready)} was raised.");
+
+    // A command that the user cancelled in its own dialog, or that failed and told the user about it, says so with this cause. The runner itself knows only a cancel of the whole run.
+    private static CommandOutcomeKind GetKind(Exception? cause) => cause switch
+    {
+        OperationCanceledException => CommandOutcomeKind.Cancelled,
+        ReportedFailureException => CommandOutcomeKind.Failed,
+        _ => CommandOutcomeKind.Unavailable
+    };
 
     private static CommandOutcomeKind GetKind(CommandRunOutcome outcome) => outcome switch
     {

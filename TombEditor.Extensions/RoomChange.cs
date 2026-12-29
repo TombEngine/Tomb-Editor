@@ -8,11 +8,12 @@ namespace TombEditor.Extensions;
 /// <remarks>
 /// Every room that an edit adds, also a copy and a flip room, takes a free place of the level, and a room that the same edit deletes still has its own. The edit is refused when the places do not suffice, or when the
 /// level would have more rooms than its engine takes. The empty rooms get the lowest free numbers, then come the copies and then the flip rooms.
+/// A room that is there cannot get another number; its copy can.
 /// </remarks>
 /// <param name="Position">
 /// The corner with the smallest X and Z and the height of its floor in the level, in units. X and Z are whole sectors of 1024 units, and no coordinate is further than 1048576 units from the origin.
 /// </param>
-/// <param name="Width">The number of sectors along X, with the outer walls: at least 3, and at most as many as the engine takes.</param>
+/// <param name="Width">The number of sectors along X, with the outer walls: at least 3, and at most as many as the engine takes, unless <see cref="AllowOversized"/> is set.</param>
 /// <param name="Length">The number of sectors along Z, with the outer walls.</param>
 /// <param name="Height">The height of the ceiling above the floor in units, above 0.</param>
 public sealed record AddRoom(Vector3 Position, int Width, int Length, int Height) : LevelChange
@@ -22,6 +23,16 @@ public sealed record AddRoom(Vector3 Position, int Width, int Length, int Height
 
     /// <summary>Gets the name. Without it, the room is named after its number.</summary>
     public string? Name { get; init; }
+
+    /// <summary>
+    /// Gets the number for the room (<see cref="LevelRoom.Number"/>), from 0 to 1023, which no room has before the edit. Without it, the room gets a free one that no other change of the edit names.
+    /// </summary>
+    public int? Number { get; init; }
+
+    /// <summary>
+    /// Gets whether the room can be larger than the engine takes, up to 255 sectors long and wide. A game may not show such a room correctly.
+    /// </summary>
+    public bool AllowOversized { get; init; }
 }
 
 /// <summary>
@@ -39,6 +50,11 @@ public sealed record CopyRoom(RoomId Room) : LevelChange
 
     /// <summary>Gets the name. Without it, the copy is named after the source.</summary>
     public string? Name { get; init; }
+
+    /// <summary>
+    /// Gets the number for the copy (<see cref="LevelRoom.Number"/>), from 0 to 1023, which no room has before the edit. Without it, the copy gets a free one that no other change of the edit names.
+    /// </summary>
+    public int? Number { get; init; }
 }
 
 /// <summary>
@@ -70,7 +86,7 @@ public sealed record MoveRoom(RoomId Room, Vector3 Position) : LevelChange
 /// <param name="Room">The room, or its flip room.</param>
 /// <param name="Area">
 /// The sectors that the room gets, with the outer walls, in the numbers that they have before the edit. It begins below 0 where the room grows to the west or to the south. Each side is at least 3 long and at most as long as the engine takes,
-/// or as the room is already.
+/// or as the room is already, unless <see cref="AllowOversized"/> is set.
 /// </param>
 public sealed record ResizeRoom(RoomId Room, SectorArea Area) : LevelChange
 {
@@ -82,6 +98,11 @@ public sealed record ResizeRoom(RoomId Room, SectorArea Area) : LevelChange
 
     /// <summary>Gets whether triggers can be cut or go.</summary>
     public bool WithTriggers { get; init; }
+
+    /// <summary>
+    /// Gets whether the room can become larger than the engine takes, up to 255 sectors long and wide. A game may not show such a room correctly.
+    /// </summary>
+    public bool AllowOversized { get; init; }
 }
 
 /// <summary>

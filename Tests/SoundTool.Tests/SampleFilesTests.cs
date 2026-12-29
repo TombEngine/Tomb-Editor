@@ -38,7 +38,7 @@ public class SampleFilesTests
             public void Register(IExtensionRegistration registration)
                 => registration.Add(new ExtensionCommand("Check", "Check samples", async run =>
                 {
-                    SampleSearch? search = await samples.FindAsync(catalog.Read().Sounds.SelectMany(sound => sound.Samples), run.CancellationToken);
+                    SampleSearch? search = await samples.FindAsync((await catalog.ReadAsync()).Sounds.SelectMany(sound => sound.Samples), run.CancellationToken);
 
                     messages.Show(search is null
                         ? "no reference"
@@ -158,7 +158,10 @@ public class SampleFilesTests
 
             // Names enough to outlast the time.
             running = files.FindAsync(Enumerable.Range(0, 1_000_000).Select(static index => index + ".none"), cancellation.Token);
-            _ = Assert.ThrowsException<OperationCanceledException>(() => Wait(running));
+
+            while (!running.IsCompleted)
+                Settle();
+
             Assert.IsTrue(running.IsCanceled);
             _ = Assert.ThrowsException<ArgumentException>(() => Wait(files.FindAsync([null!])));
         });
@@ -185,7 +188,7 @@ public class SampleFilesTests
             string Run()
             {
                 shown.Clear();
-                host.Host.Start(host.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Single(static id => id.EndsWith(".Check", StringComparison.Ordinal)));
+                host.Host.Start(host.Host.Catalog.Descriptors.Select(static descriptor => descriptor.Id).Single(static id => id.EndsWith(".check", StringComparison.Ordinal)));
 
                 while (shown.Count == 0)
                     Settle();

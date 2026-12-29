@@ -34,7 +34,7 @@ namespace TombEditor.Tests.ExtensionHosting;
 [DoNotParallelize]
 public sealed class CommandUndoTests
 {
-    private const string Other = "extension.Test.B.Name";
+    private const string Other = "extension.test.b.name";
 
     [TestMethod]
     public void TheWorkOfTheUser_IsUndoneAtOnce_AndACommandThatChangesNothingLeavesNoStep()
@@ -295,7 +295,7 @@ public sealed class CommandUndoTests
         }, DispatcherPriority.ApplicationIdle);
         open();
 
-        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable, "Close the window that is open over the main window first."), outcome);
+        Assert.AreEqual(new CommandOutcome(CommandOutcomeKind.Unavailable) { Reason = "Close the window that is open over the main window first." }, outcome);
         Assert.AreEqual(CommandOutcomeKind.Done, work.RunForAnExtension("Undo").Kind);
     }
 
@@ -364,7 +364,7 @@ public sealed class CommandUndoTests
             Rig = rig;
             NameBefore = Room.Name;
             _command = command;
-            _run = rig.Host.RunAsync(new CommandRunRequest("extension.Test.A.Long"));
+            _run = rig.Host.RunAsync(new CommandRunRequest("extension.test.a.long"));
         }
 
         public SurfaceRig Rig { get; }

@@ -23,7 +23,7 @@ public sealed class SelectedWadObjects : IWadSelection, IDisposable
     private readonly IWadWorkspace _workspace;
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
-    private readonly NoticeQueue<WadPlace> _queue;
+    private readonly NoticeQueue<WadArea> _queue;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="SelectedWadObjects"/> class and starts listening.
@@ -37,12 +37,12 @@ public sealed class SelectedWadObjects : IWadSelection, IDisposable
         _workspace = workspace;
         _messenger = messenger;
         _dispatcher = dispatcher;
-        _queue = new NoticeQueue<WadPlace>(dispatcher, (place, _) => notices.Raise(Changed, new WadSelectionNotice(place)));
+        _queue = new NoticeQueue<WadArea>(dispatcher, (area, _) => notices.Raise(Changed, new WadSelectionNotice(WadPlaces.GetPlace(area))));
 
         messenger.Register<SelectedWadObjects, TreeSelectionChangedMessage>(this, static (selection, message) => selection.Add(message.Session));
 
         // The selection belongs to the wad, so it goes with it and nobody reports that.
-        messenger.Register<SelectedWadObjects, WadSessionChangedMessage>(this, static (selection, message) => selection._queue.Add(WadPlaces.GetPlace(message.Area)));
+        messenger.Register<SelectedWadObjects, WadSessionChangedMessage>(this, static (selection, message) => selection._queue.Add(message.Area));
     }
 
     /// <inheritdoc />
@@ -68,8 +68,8 @@ public sealed class SelectedWadObjects : IWadSelection, IDisposable
     private void Add(WadSession session)
     {
         if (session == _workspace.Destination)
-            _queue.Add(WadPlace.Destination);
+            _queue.Add(WadArea.Destination);
         else if (session == _workspace.Source)
-            _queue.Add(WadPlace.Source);
+            _queue.Add(WadArea.Source);
     }
 }

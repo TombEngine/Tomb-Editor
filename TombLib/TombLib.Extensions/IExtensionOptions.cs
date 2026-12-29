@@ -6,6 +6,7 @@ namespace TombLib.Extensions;
 
 /// <summary>
 /// Reads the options of the extension, and tells when the user has changed one.
+/// Only the program implements it, and a later version can add members.
 /// </summary>
 /// <example>
 /// A backup that runs in an interval which the user can change at any time:

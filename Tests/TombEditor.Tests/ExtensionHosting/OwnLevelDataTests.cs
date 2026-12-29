@@ -40,7 +40,7 @@ public sealed class OwnLevelDataTests
         string before = rig.Save();
         int notices = 0;
 
-        rig.Extension.Changed += _ => Task.FromResult(notices++);
+        rig.Extension.Changed += _ => { notices++; return Task.CompletedTask; };
         Assert.IsNull(own.Read());
 
         LevelEditOutcome outcome = rig.Apply(new ChangeOwnData(s_first), new ChangeObject(rig.IdOf(rig.Wolf)) { Ocb = 7 });
@@ -158,7 +158,7 @@ public sealed class OwnLevelDataTests
         long read = rig.Extension.Revision;
         Level first = rig.Level;
 
-        rig.Extension.Opened += _ => Task.FromResult(opened++);
+        rig.Extension.Opened += _ => { opened++; return Task.CompletedTask; };
         ActivatorUtilities.CreateInstance<LevelFileServices>(rig.Services, new RecordedRecentLevelFiles()).Install(Level.CreateSimpleLevel(TRVersion.Game.TR4), Path.Combine(Path.GetTempPath(), "Other.prj2"));
 
         Assert.AreEqual(1, opened);

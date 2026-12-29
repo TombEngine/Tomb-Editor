@@ -1,16 +1,19 @@
 #nullable enable
 
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using Nickelony.Toolkit.Undo;
 using NLog;
 using SoundTool.Extensions;
 using SoundTool.ViewModels;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF.Services.Abstract;
+using TombLib.Workbench.Threading;
 
 namespace SoundTool.ExtensionHosting;
 
@@ -37,30 +40,69 @@ internal sealed class SoundEdits(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
 
-        if (cancellationToken.IsCancellationRequested)
-            return Task.FromCanceled<SoundEditOutcome>(cancellationToken);
+        return CallAsync(
+            run => Try(edit, plan => notices.ChangeAs(extension.Id, () => viewModel.ApplyChange(run?.Title ?? edit.Title, plan.Kept, plan.Added, run, run?.ExtensionId ?? extension.Id))),
+            edit.ExpectedRevision, isTrial: false, cancellationToken);
+    }
 
+    /// <inheritdoc />
+    public Task<SoundEditOutcome> CheckAsync(SoundEdit edit, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
+
+        return CallAsync(_ => Try(edit, plan => viewModel.IsChange(plan.Kept, plan.Added)), edit.ExpectedRevision, isTrial: true, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task RunGroupAsync(string title, Func<Task> work)
+        => runs.RunGroupAsync(title, extension.Id, viewModel.OpenCatalog, work);
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<UndoStep>> ReadUndoStepsAsync(CancellationToken cancellationToken = default)
+        => dispatcher.RunOnUiThreadAsync(() => OwnUndoSteps.Read(viewModel.History, extension.Id), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<SoundEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default)
+        => CallAsync(_ => UndoOwn(), expectedRevision, isTrial: false, cancellationToken);
+
+    private Task<SoundEditOutcome> CallAsync(Func<ExtensionRun?, SoundEditOutcome> call, long? expectedRevision, bool isTrial, CancellationToken cancellationToken)
+    {
         // The UI thread need not know who asked it.
         ExtensionRun? run = runs.Current;
 
-        return dispatcher is null ? Task.FromResult(Apply(edit, run)) : dispatcher.InvokeAsync(() => Apply(edit, run), cancellationToken);
+        return dispatcher.RunOnUiThreadAsync(Call, cancellationToken);
+
+        SoundEditOutcome Call()
+        {
+            if (run?.CanChange(viewModel.OpenCatalog) == false)
+                return Refuse(RefusalKind.NothingOpen, text["~SoundTool.SoundEdits.OtherCatalog"]);
+
+            if (activity.GetBusyReason() is { } reason)
+                return Refuse(RefusalKind.Busy, reason);
+
+            // A number that is still being typed is a step of the user, and it comes before this one.
+            if (!isTrial)
+                viewModel.CommitFinishedInput?.Invoke();
+
+            return expectedRevision is { } expected && expected != catalog.Revision ? Refuse(RefusalKind.Changed, text["~SoundTool.SoundEdits.CatalogChanged"]) : call(run);
+        }
     }
 
-    private SoundEditOutcome Apply(SoundEdit edit, ExtensionRun? run)
+    private SoundEditOutcome UndoOwn()
     {
-        if (activity.GetBusyReason() is { } reason)
-            return Refuse(RefusalKind.Busy, reason);
+        // The history has no dispatcher and its steps complete at once.
+        UndoResult result = notices.ChangeAs(extension.Id, () => viewModel.History.UndoIfAuthorAsync(extension.Id).AsTask()).GetAwaiter().GetResult();
 
-        // A number that is still being typed is a step of the user, and it comes before this one.
-        viewModel.CommitFinishedInput?.Invoke();
+        return OwnUndoSteps.GetRefusal(result, text["~SoundTool.SoundEdits.NotOwnStep"], message => text.Format("~SoundTool.SoundEdits.Failed", message)) is { } refused
+            ? Refuse(refused.Kind, refused.Reason)
+            : new SoundEditOutcome(OutcomeKind.Done, catalog.Revision);
+    }
 
-        if (edit.ExpectedRevision is { } expected && expected != catalog.Revision)
-            return Refuse(RefusalKind.Changed, text["~SoundTool.SoundEdits.CatalogChanged"]);
-
+    private SoundEditOutcome Try(SoundEdit edit, Func<SoundEditPlan, bool> use)
+    {
         try
         {
-            SoundEditPlan plan = check.Check(edit, [.. viewModel.Sounds.Select(static sound => sound.ToState())]);
-            bool isChanged = notices.ChangeAs(extension.Id, () => viewModel.ApplyChange(run?.Title ?? edit.Title, plan.Kept, plan.Added, run));
+            bool isChanged = use(check.Check(edit, [.. viewModel.Sounds.Select(static sound => sound.ToState())]));
 
             return new SoundEditOutcome(isChanged ? OutcomeKind.Done : OutcomeKind.Unchanged, catalog.Revision);
         }

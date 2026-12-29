@@ -1,13 +1,17 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Extensions;
 
 namespace WadTool.Extensions;
 
 /// <summary>
 /// Tells about the wads that are open in WadTool. It can be used on any thread.
+/// Only WadTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
-/// The events are raised on the UI thread, shortly after what they tell (<see cref="TombLib.Extensions.IProgram"/> says how handlers work): when WadTool has finished it, so <see cref="Get"/> gives the wad as it is then. Several changes in a row can be one notice.
+/// The events are raised on the UI thread, shortly after what they tell (<see cref="TombLib.Extensions.IProgram"/> says how handlers work): when WadTool has finished it, so a handler reads the wad as it is
+/// then. Several changes in a row can be one notice.
 /// </remarks>
 public interface IOpenWads
 {
@@ -24,11 +28,18 @@ public interface IOpenWads
     event Func<WadNotice, Task> Saved;
 
     /// <summary>
-    /// Reads an open wad.
+    /// Tells whether a wad is open in a place.
+    /// </summary>
+    /// <param name="place">The place.</param>
+    /// <returns><see langword="true"/> when there is one.</returns>
+    bool IsOpen(WadPlace place);
+
+    /// <summary>
+    /// Gets the file of an open wad.
     /// </summary>
     /// <param name="place">The place of the wad.</param>
-    /// <returns>The wad as it is now, which does not follow later changes, or <see langword="null"/> when none is open there.</returns>
-    OpenWad? Get(WadPlace place);
+    /// <returns>The full path, or <see langword="null"/> when the wad was never saved or none is open there.</returns>
+    string? GetFileName(WadPlace place);
 
     /// <summary>
     /// Gets a number that grows with each change of a wad and each time that another one takes its place. As long as it is the same as <see cref="OpenWad.Revision"/>, that content is up to date.
@@ -36,6 +47,25 @@ public interface IOpenWads
     /// <param name="place">The place of the wad.</param>
     /// <returns>The number. An empty place has one too.</returns>
     long GetRevision(WadPlace place);
+
+    /// <summary>
+    /// Reads an open wad.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The wad as it is then, which does not follow later changes, or <see langword="null"/> when none is open there.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads what one object of an open wad looks like. WadTool stays usable meanwhile. Read only the objects that are needed: the pictures of a wad take a lot of memory.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The model, or <see langword="null"/> when no wad is open there, or it does not have the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

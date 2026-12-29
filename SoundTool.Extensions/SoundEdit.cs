@@ -14,7 +14,7 @@ namespace SoundTool.Extensions;
 /// <example>
 /// A command that makes the selected sounds quieter:
 /// <code>
-/// SoundCatalog content = catalog.Read();
+/// SoundCatalog content = await catalog.ReadAsync();
 /// IReadOnlyList&lt;int&gt; selected = selection.Get();
 ///
 /// SoundEditOutcome outcome = await edits.ApplyAsync(new SoundEdit("Halve the volume",

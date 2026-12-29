@@ -6,6 +6,7 @@ using TombEditor.Modes;
 using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Shell;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.Modes;
@@ -102,8 +103,8 @@ internal sealed class GeneralInteractiveCommands(
     private void TogglePaletteSampling()
         => SettingToggle.Toggle(settings, announcer, UiStateSettings.PaletteTextureSamplingMode);
 
-    private void Quit()
-        => shell.Quit();
+    private CommandEnd Quit()
+        => CommandEnd.FromWindow(shell.Quit());
 
     private void ResetPalette()
         => shell.ResetPalette();
@@ -144,10 +145,14 @@ internal sealed class GeneralInteractiveCommands(
     /// mode, and any place on the 2D map, changes nothing.
     /// </summary>
     /// <param name="position">The place in the palette, from 0 for the first.</param>
-    private void SwitchTool(int position)
+    private CommandEnd SwitchTool(int position)
     {
-        if (ToolOrder.ToolAt(modes.Mode, modes.Tool, position) is { } tool)
-            modes.SelectTool(tool);
+        if (ToolOrder.ToolAt(modes.Mode, modes.Tool, position) is not { } tool)
+            return CommandEnd.NotPossible("The tool palette of this mode has no tool at this place.");
+
+        modes.SelectTool(tool);
+
+        return CommandEnd.Done;
     }
 
     /// <summary>

@@ -8,6 +8,7 @@ namespace TombEditor.Extensions;
 
 /// <summary>
 /// What the user has picked for the next work in the open level: the texture to paint with, and the items to place. It can be used on any thread.
+/// Only Tomb Editor implements it, and a later version can add members.
 /// </summary>
 /// <remarks>The events are raised on the UI thread, shortly after the change. Several changes in a row can be one notice, and another level brings its own picks.</remarks>
 public interface ILevelPicks

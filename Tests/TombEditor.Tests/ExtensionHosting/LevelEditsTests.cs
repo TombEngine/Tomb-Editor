@@ -48,7 +48,7 @@ public sealed class LevelEditsTests
         [
             ("object gone", static _ => new DeleteObject(new ObjectId(-1)), "The level does not have this object any more."),
             ("object twice", static rig => new DeleteObject(rig.IdOf(rig.Memo)), "The object is named by two changes."),
-            ("trigger", static rig => new DeleteObject(rig.IdOf(rig.Hall.Triggers.Single())), "Portals and triggers have changes of their own, and ghost blocks cannot be changed."),
+            ("trigger", static rig => new DeleteObject(rig.IdOf(rig.Hall.Triggers.Single())), "Portals and triggers have changes of their own."),
             ("room gone", static _ => new ChangeRoom(new RoomId(-1)), "The level does not have this room any more."),
             ("room twice", static rig => new ChangeRoom(rig.IdOf(rig.Hall)), "The room is named by two changes."),
             ("room without a name", static rig => new ChangeRoom(rig.IdOf(rig.Attic)) { Name = " " }, "A room needs a name."),
@@ -77,7 +77,7 @@ public sealed class LevelEditsTests
             ("new volume", static rig => new AddObject(LevelObjectKind.Volume, rig.IdOf(rig.Hall), default), "The engine of the level has no volumes."),
             ("type of a light", static rig => new AddObject(LevelObjectKind.Light, rig.IdOf(rig.Hall), default) { Type = "2" }, "There is no type '2' for this kind of object."),
             ("type of a camera", static rig => new AddObject(LevelObjectKind.Camera, rig.IdOf(rig.Hall), default) { Type = "Point" }, "There is no type 'Point' for this kind of object."),
-            ("new object without a slot", static rig => new AddObject(LevelObjectKind.Static, rig.IdOf(rig.Hall), default), "A moveable or a static mesh needs a slot."),
+            ("new object without a slot", static rig => new AddObject(LevelObjectKind.Static, rig.IdOf(rig.Hall), default), "A moveable, a static mesh and a sprite need a slot."),
             ("new object with a missing slot", static rig => new AddObject(LevelObjectKind.Static, rig.IdOf(rig.Hall), default) { Slot = new WadSlot(WadObjectKind.Static, 0) }, "No wad of the level has something in slot 0.")
         ];
 
@@ -115,6 +115,32 @@ public sealed class LevelEditsTests
 
         void AssertReason(string reason, LevelChange change)
             => Assert.AreEqual(reason, rig.Apply(change).Reason);
+    }
+
+    [TestMethod]
+    public void AScaleAndATilt_AreNoChangeAsLongAsTheyStay()
+    {
+        using var rig = new LevelEditRig(TRVersion.Game.TombEngine);
+        ObjectId tree = rig.IdOf(rig.Tree);
+        ObjectId wolf = rig.IdOf(rig.Wolf);
+
+        rig.Tree.Scale = 2.0f;
+        rig.Wolf.RotationX = 10.0f;
+        rig.Wolf.Roll = 20.0f;
+
+        // The trial that the rig makes before each says the same.
+        AssertKind(OutcomeKind.Unchanged, new ChangeObject(tree) { RotationY = rig.Tree.RotationY });
+        AssertKind(OutcomeKind.Unchanged, new ChangeObject(wolf) { RotationY = rig.Wolf.RotationY, Ocb = rig.Wolf.Ocb });
+        AssertKind(OutcomeKind.Unchanged, new ChangeObject(tree) { Scale = 2.0f });
+        AssertKind(OutcomeKind.Unchanged, new ChangeObject(wolf) { RotationX = 10.0f, Roll = 20.0f });
+        Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+
+        AssertKind(OutcomeKind.Done, new ChangeObject(tree) { Scale = 3.0f });
+        AssertKind(OutcomeKind.Done, new ChangeObject(wolf) { RotationX = 11.0f });
+        AssertKind(OutcomeKind.Done, new ChangeObject(wolf) { Roll = 21.0f });
+
+        void AssertKind(OutcomeKind kind, LevelChange change)
+            => Assert.AreEqual(kind, rig.Apply(change).Kind, change.ToString());
     }
 
     [TestMethod]

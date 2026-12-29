@@ -9,4 +9,8 @@ namespace TombEditor.Notifications;
 /// <param name="Text">The text, never empty.</param>
 /// <param name="Type">The kind of the message.</param>
 /// <param name="ShowWhileInactive">Whether the main window shows the message while another window of the program is active.</param>
-public sealed record NotificationPostedMessage(string Text, PopupType Type, bool ShowWhileInactive);
+public sealed record NotificationPostedMessage(string Text, PopupType Type, bool ShowWhileInactive)
+{
+    /// <summary>Gets a value indicating whether the message says why something is not done (<see cref="INotificationService.Refuse"/>).</summary>
+    public bool IsRefusal { get; init; }
+}

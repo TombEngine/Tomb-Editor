@@ -105,6 +105,10 @@ namespace TombEditor.Controls.Panel3D
                 else
                     _currentWpfContextMenu = _menus.OfSector.Show(this, pickedSector.Room, pickedSector.Pos, this);
             }
+            else if (picking is null)
+            {
+                _currentWpfContextMenu = _menus.ShowOfSpace(this);
+            }
         }
     }
 }

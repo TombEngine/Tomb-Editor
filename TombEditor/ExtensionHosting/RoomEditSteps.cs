@@ -91,7 +91,7 @@ internal sealed class RoomEditSteps(
                 case RoomCopyPlan { Source: { } source }:
                     Copy(source, room, static instance => instance is not PortalInstance);
                     room.Name = addition.Name ?? CopyName.Of(source.Name);
-                    session.Level.AssignRoomToFree(room);
+                    Place(addition);
                     break;
 
                 case FlipRoomPlan flip:
@@ -101,7 +101,7 @@ internal sealed class RoomEditSteps(
                     break;
 
                 default:
-                    int slot = session.Level.AssignRoomToFree(room);
+                    int slot = Place(addition);
 
                     room.Name = addition.Name ?? "Room " + slot;
                     break;
@@ -112,6 +112,17 @@ internal sealed class RoomEditSteps(
 
         if (additions.Count > 0)
             document.AnnounceRoomListChange();
+
+        // The flip rooms are the last, so nothing is named any more when they take their slots.
+        int Place(RoomAdditionPlan addition)
+        {
+            Room?[] slots = session.Level.Rooms;
+            int slot = addition.Number ?? slots.Index().First(free => free.Item is null && !additions.Exists(other => other.Number == free.Index)).Index;
+
+            slots[slot] = addition.Room;
+
+            return slot;
+        }
 
         void Copy(Room source, Room room, Predicate<ObjectInstance> isMeant)
             => copied.AddRange(RoomCopy.CopyObjects(source, room, session.Level, isMeant).Select(copy => new CopiedObject(ids.GetId(copy.Source), ids.GetId(copy.Copy))));

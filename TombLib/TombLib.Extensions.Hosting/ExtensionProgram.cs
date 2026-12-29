@@ -37,9 +37,12 @@ public sealed class ExtensionProgram(ExtensionEnvironment environment, Extension
     /// <summary>Gets whether the main window was shown.</summary>
     public bool IsReady { get; private set; }
 
-    /// <summary>Tells the extensions that the main window is shown. The program calls it once.</summary>
+    /// <summary>Tells the extensions that the main window is shown. The program calls it once. When the user has closed the window by then, they hear only of the end.</summary>
     public void AnnounceReady()
     {
+        if (CancellationToken.IsCancellationRequested)
+            return;
+
         IsReady = true;
         notices.Raise(Ready, new ProgramNotice(CancellationToken));
     }

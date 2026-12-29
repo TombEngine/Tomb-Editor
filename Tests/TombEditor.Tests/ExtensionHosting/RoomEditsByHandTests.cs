@@ -28,6 +28,16 @@ public sealed class RoomEditsByHandTests
                 // A save holds the selected room.
                 rig.Base.Workspace.Selection.SelectRooms([rig.Hall]);
             }),
+        ["add in a slot"] = (
+            static rig => [new AddRoom(default, 20, 20, Room.DefaultHeight) { Number = 77 }],
+            static rig =>
+            {
+                rig.Base.Workspace.Get<NewRooms>().Make(77);
+                rig.Base.Workspace.Selection.SelectRooms([rig.Hall]);
+            }),
+        ["grow beyond the engine"] = (
+            static rig => [new ResizeRoom(rig.IdOf(rig.Hall), new SectorArea(-40, 0, 255, 60)) { AllowOversized = true, WithPortals = true, WithTriggers = true, Fill = LevelSectorKind.Floor }],
+            static rig => rig.Base.Workspace.Get<RoomCropping>().Crop(rig.Hall, new RectangleInt2(-40, 0, 214, 59), true)),
         ["copy"] = (
             static rig => [new CopyRoom(rig.IdOf(rig.Hall)), new CopyRoom(rig.IdOf(rig.Flipped))],
             static rig =>

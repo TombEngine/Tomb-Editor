@@ -23,6 +23,7 @@ using TombLib.Extensions.Hosting;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF.Services;
@@ -107,7 +108,7 @@ public class SoundToolExtensionTests
 
             WorkbenchKeyBinding[] keys = [.. host.Provider.GetServices<IKeyBindingContributor>().SelectMany(static contributor => contributor.CreateKeyBindings(PrimaryModifierProfile.Windows))];
 
-            Assert.AreEqual("Run", string.Join(", ", keys.Where(static key => key.CommandId.StartsWith("extension.") && key.DefaultBindings.Count > 0).Select(static key => key.CommandId.Split('.')[^1])));
+            Assert.AreEqual("run", string.Join(", ", keys.Where(static key => key.CommandId.StartsWith("extension.") && key.DefaultBindings.Count > 0).Select(static key => key.CommandId.Split('.')[^1])));
         });
 
     [TestMethod]
@@ -184,7 +185,7 @@ public class SoundToolExtensionTests
 
             host.ViewModel.CreateSound(1, "ONE").Indexed = true;
             host.Dialogs.SavePath = Path.Combine(folder.Path, "sounds.xml");
-            Assert.AreEqual(SaveResult.Saved, host.ViewModel.SaveAs());
+            Assert.AreEqual(CommandEnd.Done, host.ViewModel.SaveAs());
 
             Run(host, "sound.excludeAll file.save");
 
@@ -259,12 +260,12 @@ public class SoundToolExtensionTests
             using SoundToolTestHost host = CreateForCommands(folder, out List<string> shown);
 
             Run(host, "file.saveAs");
-            Assert.AreEqual("Commands: Cancelled.The catalog was not saved.", shown.Single());
+            Assert.AreEqual("Commands: Cancelled.The user cancelled the command.", shown.Single());
             Assert.AreEqual(0, host.Messages.Errors.Count, "The user cancelled.");
 
             host.Dialogs.SavePath = Path.Combine(folder.Path, "absent", "sounds.xml");
             Run(host, "file.saveAs");
-            Assert.AreEqual("Commands: Unavailable.The catalog was not saved.", shown[^1]);
+            Assert.AreEqual("Commands: Failed." + host.Messages.Errors.Single(), shown[^1]);
 
             host.Host.Start("file.saveAs");
             Assert.AreEqual(2, host.Messages.Errors.Count, "One message for each save that failed.");

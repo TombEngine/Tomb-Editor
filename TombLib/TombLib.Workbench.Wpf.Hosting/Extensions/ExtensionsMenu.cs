@@ -50,8 +50,9 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
     /// <param name="menu">The menu, or <see langword="null"/> for a place where the program has none of its own.</param>
     /// <param name="place">The place that the commands name.</param>
     /// <param name="getCommand">Gets the command that a menu item runs, by its id.</param>
+    /// <param name="read">Calls what reads the state of the commands, when it depends on what was clicked, or <see langword="null"/>.</param>
     /// <returns>The menu, or <see langword="null"/> when there is still none, because no command names the place.</returns>
-    public ContextMenu? AddTo(ContextMenu? menu, ContextMenuPlace place, Func<string, ICommand> getCommand)
+    public ContextMenu? AddTo(ContextMenu? menu, ContextMenuPlace place, Func<string, ICommand> getCommand, Action<Action>? read = null)
     {
         (MenuItem Item, ExtensionCommandEntry Entry)[] items = CreateItems(place, getCommand);
 
@@ -60,9 +61,19 @@ public sealed class ExtensionsMenu(ExtensionCommands commands, CommandHost host,
 
         menu ??= new ContextMenu();
         Append(menu, items);
-        menu.Opened += (_, _) => Array.ForEach(items, pair => ShowState(pair.Item, pair.Entry));
+
+        menu.Opened += (_, _) =>
+        {
+            if (read is null)
+                ShowStates();
+            else
+                read(ShowStates);
+        };
 
         return menu;
+
+        void ShowStates()
+            => Array.ForEach(items, pair => ShowState(pair.Item, pair.Entry));
     }
 
     /// <summary>

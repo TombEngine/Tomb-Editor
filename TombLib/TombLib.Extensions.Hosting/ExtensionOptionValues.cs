@@ -20,9 +20,7 @@ public static class ExtensionOptionValues
     /// <param name="option">The option.</param>
     /// <returns>The value, or the default when none is stored that the option can have.</returns>
     public static object Read(IReadOnlyDictionary<string, string> stored, string extensionId, ExtensionOption option)
-    {
-        return stored.TryGetValue(GetKey(extensionId, option.Name), out string? text) && TryParse(option, text, out object? value) ? value : GetDefault(option);
-    }
+        => Find(stored, GetKey(extensionId, option.Name)) is { } text && TryParse(option, text, out object? value) ? value : GetDefault(option);
 
     /// <summary>
     /// Gets the stored texts of one extension.
@@ -31,7 +29,7 @@ public static class ExtensionOptionValues
     /// <param name="extensionId">The id of the extension.</param>
     /// <returns>A copy of its texts.</returns>
     public static IReadOnlyDictionary<string, string> GetStored(IReadOnlyDictionary<string, string> stored, string extensionId)
-        => stored.Where(pair => pair.Key.StartsWith(GetKey(extensionId, string.Empty), StringComparison.Ordinal)).ToDictionary();
+        => stored.Where(pair => pair.Key.StartsWith(GetKey(extensionId, string.Empty), StringComparison.OrdinalIgnoreCase)).ToDictionary();
 
     /// <summary>
     /// Reads a value from its text.
@@ -100,14 +98,22 @@ public static class ExtensionOptionValues
         {
             string key = GetKey(extensionId, option.Name);
 
-            if (value.Equals(GetDefault(option)))
-                texts.Remove(key);
-            else
+            // The extension can have written its id in another case before.
+            foreach (string old in texts.Keys.Where(old => IsSameKey(old, key)).ToArray())
+                texts.Remove(old);
+
+            if (!value.Equals(GetDefault(option)))
                 texts[key] = ToText(value);
         }
 
         return texts;
     }
+
+    private static string? Find(IReadOnlyDictionary<string, string> stored, string key)
+        => stored.TryGetValue(key, out string? text) ? text : stored.FirstOrDefault(pair => IsSameKey(pair.Key, key)).Value;
+
+    private static bool IsSameKey(string first, string second)
+        => string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
 
     // A check list is a JSON object with the entries that differ from their default, such as {"statics":false}, because the names of the entries can hold any character.
     private static CheckListValue? ParseCheckList(string text)
@@ -125,7 +131,7 @@ public static class ExtensionOptionValues
     private static ArgumentException CreateUnknownKind(ExtensionOption option)
         => new($"The option {option.Name} is of a kind that the program does not know.", nameof(option));
 
-    /// <summary>Gets the key under which the settings hold the value of an option.</summary>
+    /// <summary>Gets the key under which the settings hold the value of an option. Its case does not count.</summary>
     /// <param name="extensionId">The id of the extension.</param>
     /// <param name="optionName">The name of the option, or an empty text for the beginning of all keys of the extension.</param>
     /// <returns>The key.</returns>

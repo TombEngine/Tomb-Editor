@@ -619,7 +619,7 @@ public sealed class ViewportExtensionToolTests
             Assert.IsNotNull(view.Workspace.Modes.Tool.ExtensionTool, "The fixer is no tool.");
 
             view.Workspace.Modes.SwitchMode(EditorMode.Map2D);
-            Assert.AreEqual(CommandRunOutcome.Unavailable, view.Rig.Host.RunAsync(new CommandRunRequest("extension.Test.Paint")).GetAwaiter().GetResult().Outcome);
+            Assert.AreEqual(CommandRunOutcome.Unavailable, view.Rig.Host.RunAsync(new CommandRunRequest("extension.test.paint")).GetAwaiter().GetResult().Outcome);
             palette.Cleanup();
         });
     }

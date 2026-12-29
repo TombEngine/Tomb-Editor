@@ -76,27 +76,25 @@ public sealed class OpenCatalog : IOpenCatalog
     public long Revision => Interlocked.Read(ref _revision);
 
     /// <inheritdoc />
-    public SoundCatalog Read()
+    public Task<SoundCatalog> ReadAsync(CancellationToken cancellationToken = default)
     {
-        var catalog = new SoundCatalog([], Revision);
-
         // The UI thread need not know who asked it.
         bool isCommand = _runs.Current is not null;
 
-        _dispatcher.RunOnUiThread(() =>
+        return _dispatcher.RunOnUiThreadAsync(() => Read(isCommand), cancellationToken);
+    }
+
+    private SoundCatalog Read(bool isCommand)
+    {
+        // A key can start a command while a number is typed, and the user means the number that the box shows. What reads by itself meanwhile does not cut into the typing.
+        if (isCommand)
+            _viewModel.CommitFinishedInput?.Invoke();
+
+        return new SoundCatalog([.. _viewModel.Sounds.OrderBy(static sound => sound.Id).Select(static sound => sound.ToState().ToCatalogSound())], Revision)
         {
-            // A key can start a command while a number is typed, and the user means the number that the box shows. What reads by itself meanwhile does not cut into the typing.
-            if (isCommand)
-                _viewModel.CommitFinishedInput?.Invoke();
-
-            catalog = new SoundCatalog([.. _viewModel.Sounds.OrderBy(static sound => sound.Id).Select(static sound => sound.ToState().ToCatalogSound())], Revision)
-            {
-                FileName = _viewModel.CurrentArchive,
-                HasUnsavedChanges = _viewModel.IsDirty
-            };
-        });
-
-        return catalog;
+            FileName = _viewModel.CurrentArchive,
+            HasUnsavedChanges = _viewModel.IsDirty
+        };
     }
 
     private Func<CatalogNotice, Task>? GetHandlers(Notice notice) => notice switch

@@ -21,6 +21,9 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
     /// <summary>The argument that starts the program without its extensions, for an extension that keeps it from starting. They stay turned on.</summary>
     public const string NoExtensionsSwitch = "--no-extensions";
 
+    // How long the UI thread waits for the extensions before it does what they have left for it.
+    private static readonly TimeSpan s_step = TimeSpan.FromMilliseconds(10);
+
     /// <summary>
     /// Starts the extensions that are turned on. This comes before the main window, which makes the menu and the keys of their commands.
     /// </summary>
@@ -61,13 +64,13 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
             messages.ShowError(string.Join("\n\n", extensions.Failures.Select(Describe)), program.Name);
     }
 
-    // A program can come here before its message loop sets the context, and what an extension awaits has to go on in the UI thread in all programs.
+    // A program can come here before its message loop sets the context, and what an extension awaits has to go on in the UI thread in all programs. The user closes the window with a click, and the priority
+    // of a click is too low for EndExtensions.
     private static void RunWithUiContext(Action action)
     {
         SynchronizationContext? before = SynchronizationContext.Current;
 
-        if (before is null)
-            SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
 
         try
         {
@@ -79,18 +82,14 @@ public sealed class ExtensionStartup(ExtensionHost extensions, ExtensionProgram 
         }
     }
 
-    // The message loop goes on until the extensions have ended, so work of theirs that waits for the UI thread can end.
+    // The message loop goes on until the extensions have ended, so work of theirs that waits for the UI thread can end: it comes back with normal priority (CallWithNormalPriority). What has a lower one is work of the program
+    // for the shown window, such as a first look at it when it is idle, and that window is gone.
     private void EndExtensions()
     {
         Task ending = program.EndAsync();
 
-        if (ending.IsCompleted)
-            return;
-
-        var frame = new DispatcherFrame();
-
-        _ = ending.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
-        Dispatcher.PushFrame(frame);
+        while (!ending.Wait(s_step))
+            Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.Normal);
     }
 
     // Those that need the failed one did not start either, and they stay turned on.
