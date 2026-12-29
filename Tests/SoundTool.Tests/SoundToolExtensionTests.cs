@@ -20,6 +20,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
@@ -27,6 +28,7 @@ using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Theming;
 
@@ -402,6 +404,73 @@ public class SoundToolExtensionTests
             Assert.IsFalse(stored.AllowMultipleInstances);
 
             options.OnClosed();
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
+    public void AButtonThatAsksAfterTheOptionsWereOpenedAgain_IsAnsweredThere()
+        => StaUiThread.Run(static () =>
+        {
+            const string Signal = "SoundTool.Tests.Asks";
+            var asks = new TaskCompletionSource();
+            AppDomain.CurrentDomain.SetData(Signal, asks);
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder, folder.AddFor(["SoundTool"], "Asker", "SoundTool", $$"""
+                public sealed class Entry(IExtensionQuestions questions) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                        => registration.Add(new ButtonOption("Ask", "Ask", async _ =>
+                        {
+                            await ((TaskCompletionSource)AppDomain.CurrentDomain.GetData("{{Signal}}")!).Task;
+
+                            return new ButtonAnswer((await questions.AskAsync(new MessageQuestion("Done."))).Kind.ToString());
+                        }));
+                }
+                """));
+            var dialogs = host.Provider.GetRequiredService<DialogHost>();
+            string? answer = null;
+
+            host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+
+            Open(static row =>
+            {
+                row.RunCommand.Execute(null);
+
+                return Task.CompletedTask;
+            });
+            Open(async row =>
+            {
+                Assert.IsTrue(row.RunCommand.IsRunning);
+                asks.SetResult();
+
+                while (row.RunCommand.IsRunning)
+                    await Task.Delay(5);
+
+                answer = row.Answer?.Text;
+            });
+
+            Assert.AreEqual(nameof(OutcomeKind.Done), answer);
+
+            void Open(Func<ButtonOptionRow, Task> act)
+            {
+                ExtensionsViewModel page = host.Provider.GetRequiredService<Func<ExtensionsViewModel>>()();
+                var themes = new ThemePickerViewModel(host.Provider.GetRequiredService<AppThemeService>(), new LocalizationService());
+                var options = new OptionsViewModel(host.Settings.Current, themes, extensions: page) { SelectedPageIndex = 2 };
+
+                // The dialog has its own message loop by then.
+                _ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
+                {
+                    try
+                    {
+                        await act((ButtonOptionRow)page.Options.Groups.Single().Rows.Single());
+                    }
+                    finally
+                    {
+                        dialogs.CloseTool(options);
+                    }
+                }));
+                dialogs.ShowModal(options);
+            }
         });
 
     [TestMethod]

@@ -118,8 +118,11 @@ public sealed partial class ExtensionsViewModel : ObservableObject
         _isFollowing = true;
         Options.Show(_settings.Options);
         Options.LoadEntries();
-        Options.ShowRunningButtons(_buttons);
     }
+
+    /// <summary>Shows the buttons whose work goes on since an earlier page. It is called when the window of the page has become modal, since what such a button asks opens over the window that is modal then.</summary>
+    public void JoinRunningButtons()
+        => Options.ShowRunningButtons(_buttons);
 
     /// <summary>Follows the extensions no longer. It is called when the page goes out of view.</summary>
     public void EndFollow()
