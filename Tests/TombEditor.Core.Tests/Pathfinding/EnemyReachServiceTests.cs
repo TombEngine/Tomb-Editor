@@ -6,6 +6,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 
 namespace TombEditor.Tests.Pathfinding;
 
@@ -96,6 +97,21 @@ public sealed class EnemyReachServiceTests
         rig.Selection.SelectObject(hall.Add(EnemyReachRig.Moveable(9999, 2, 2)));
         Assert.AreEqual(EnemyReachState.NotKnown, rig.Picture.State);
         Assert.AreEqual(0, rig.Picture.Floor.SectorCount);
+    }
+
+    // A damaged level file can hold any number for its game version.
+    [TestMethod]
+    public void ALevelOfNoKnownGameVersionLetsItsObjectsBeSelected()
+    {
+        using var rig = new EnemyReachRig();
+        (Level level, _, MoveableInstance enemy) = CreateHall();
+
+        level.Settings.GameVersion = (TRVersion.Game)(-1);
+        rig.Open(level);
+        rig.Selection.SelectObject(enemy);
+        Assert.AreEqual(EnemyReachState.NotKnown, rig.Picture.State);
+        Assert.IsFalse(TrCatalog.HasMoveable((TRVersion.Game)(-1), enemy.WadObjectId.TypeId));
+        Assert.IsTrue(TrCatalog.HasMoveable(TRVersion.Game.TR4, enemy.WadObjectId.TypeId));
     }
 
     [TestMethod]

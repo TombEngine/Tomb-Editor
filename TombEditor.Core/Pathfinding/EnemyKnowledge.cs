@@ -32,7 +32,7 @@ public static class EnemyKnowledgeExtensions
         if (rules.Movements.TryGetValue(slot, out EnemyMovement? movement))
             return (EnemyKnowledge.Known, movement);
 
-        bool isNotKnown = rules.EnemiesNotKnown.Contains(slot) || !TrCatalog.GetAllMoveables(level.Settings.GameVersion).ContainsKey(slot);
+        bool isNotKnown = rules.EnemiesNotKnown.Contains(slot) || !TrCatalog.HasMoveable(level.Settings.GameVersion, slot);
         return (isNotKnown ? EnemyKnowledge.NotKnown : EnemyKnowledge.NoEnemy, null);
     }
 }
