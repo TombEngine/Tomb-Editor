@@ -69,6 +69,8 @@ selects it only when the user chooses the command.
 What only one kind of object has is in a record of `ObjectSettings`, such as `LightSettings`. `ObjectSettingValues` reads and writes them, `ObjectSettingsCheck` knows their limits, which are those of the windows of the
 editor. A value that the type of the object or the engine does not have is `null`, and an edit with it is refused. `ItemPropertyCheck` brings Lua properties into the form in which the panel writes them, because the scripts of
 the level hold the text as it is. A ghost block has a sector and a shape and nothing else, so it goes its own way through the edit (`GhostBlockEditCheck`, `GhostBlockEditSteps`).
+A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
+An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
 `IOpenLevel.ReadDrawnAsync` gives the faces of a room from `room.Drawn`, so with diagonal steps, folds and portals as the 3D view shows them, and with the light of `PortalLight`, which matches the rooms at their portals as
 the compiled level does.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into

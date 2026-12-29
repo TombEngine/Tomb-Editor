@@ -24,10 +24,12 @@ public sealed record TombEditor.Extensions.AddPortal : PortalChange
 
 public sealed record TombEditor.Extensions.AddRoom : LevelChange
     public AddRoom(Vector3 Position, int Width, int Length, int Height)
+    public bool AllowOversized { get; init; }
     public int Height { get; init; }
     public RoomId? Id { get; init; }
     public int Length { get; init; }
     public string? Name { get; init; }
+    public int? Number { get; init; }
     public Vector3 Position { get; init; }
     public int Width { get; init; }
 
@@ -100,6 +102,7 @@ public sealed record TombEditor.Extensions.CopyRoom : LevelChange
     public CopyRoom(RoomId Room)
     public RoomId? Id { get; init; }
     public string? Name { get; init; }
+    public int? Number { get; init; }
     public Vector3? Position { get; init; }
     public RoomId Room { get; init; }
 
@@ -320,6 +323,7 @@ public abstract record TombEditor.Extensions.LevelChange
 
 public sealed record TombEditor.Extensions.LevelContent
     public LevelContent()
+    public IReadOnlyList<RoomId> CompiledRooms { get; init; }
     public required string Engine { get; init; }
     public string? FileName { get; init; }
     public required IReadOnlyList<LevelFile> Files { get; init; }
@@ -790,6 +794,7 @@ public enum TombEditor.Extensions.PortalSide : int
 
 public sealed record TombEditor.Extensions.ResizeRoom : LevelChange
     public ResizeRoom(RoomId Room, SectorArea Area)
+    public bool AllowOversized { get; init; }
     public SectorArea Area { get; init; }
     public LevelSectorKind Fill { get; init; }
     public RoomId Room { get; init; }

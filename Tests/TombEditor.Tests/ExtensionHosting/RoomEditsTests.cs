@@ -47,8 +47,15 @@ public sealed class RoomEditsTests
             ("between units", [room with { Position = new Vector3(0, 0.5f, 0) }], NotOnSectors),
             ("no number", [room with { Position = new Vector3(0, float.NaN, 0) }], NotOnSectors),
             ("too far", [new MoveRoom(cellar, new Vector3(0, 0, 1025 * SectorSize))], NotOnSectors),
-            ("too narrow", [room with { Width = 2 }], "A room is from 3 to 32 sectors long and wide."),
-            ("too long", [room with { Length = 33 }], "A room is from 3 to 32 sectors long and wide."),
+            ("too narrow", [room with { Width = 2 }], "A room is from 3 to 32 sectors long and wide, or up to 255 with AllowOversized."),
+            ("too long", [room with { Length = 33 }], "A room is from 3 to 32 sectors long and wide, or up to 255 with AllowOversized."),
+            ("oversized", [room with { Width = 256, AllowOversized = true }], "A room is from 3 to 255 sectors long and wide."),
+            ("too narrow for an oversized one", [new ResizeRoom(cellar, new SectorArea(0, 0, 2, 40)) { AllowOversized = true }], "A room is from 3 to 255 sectors long and wide."),
+            ("no number of a room", [room with { Number = 1024 }], "The number of a room is from 0 to 1023."),
+            ("number below 0", [new CopyRoom(hall) { Number = -1 }], "The number of a room is from 0 to 1023."),
+            ("number of a room", [room with { Number = 0 }], "The level or the edit has a room with the number 0 already."),
+            ("number of a deleted room", [room with { Number = Array.IndexOf(rig.Level.Rooms, rig.Cellar) }, new DeleteRoom(cellar)], $"The level or the edit has a room with the number {Array.IndexOf(rig.Level.Rooms, rig.Cellar)} already."),
+            ("number twice", [room with { Number = 40 }, new CopyRoom(hall) { Number = 40 }], "The level or the edit has a room with the number 40 already."),
             ("no height", [room with { Height = 0 }], "The height of a room is from 1 to 1048576 units."),
             ("no name", [room with { Name = " " }], "A room needs a name."),
             ("copy of a new room", [new CopyRoom(made), room with { Id = made }], "A room that the same edit adds cannot be copied."),
@@ -62,7 +69,7 @@ public sealed class RoomEditsTests
             ("moved and resized", [new MoveRoom(cellar, default), new ResizeRoom(cellar, new SectorArea(0, 0, 5, 5))], "The room is named by two changes."),
             ("moved twice by its flip room", [new MoveRoom(attic, default) { WithPortals = true }, new MoveRoom(flipped, default) { WithPortals = true }], "The room is named by two changes."),
             ("new kind", [new ResizeRoom(cellar, new SectorArea(0, 0, 9, 9)) { Fill = LevelSectorKind.Border }], "The new sectors of a room can be a floor or walls."),
-            ("too large", [new ResizeRoom(cellar, new SectorArea(-1, 0, 33, 9))], "A room is from 3 to 32 sectors long and wide."),
+            ("too large", [new ResizeRoom(cellar, new SectorArea(-1, 0, 33, 9))], "A room is from 3 to 32 sectors long and wide, or up to 255 with AllowOversized."),
             ("portal torn", [new MoveRoom(hall, From(rig.Hall, 1, 0, 0))], "The move tears portals apart, and the edit does not name them."),
             ("portal torn by unlike moves", [new MoveRoom(hall, From(rig.Hall, 1, 0, 0)), new MoveRoom(next, From(rig.Next, 2, 0, 0))], "The move tears portals apart, and the edit does not name them."),
             ("portal cut", [new ResizeRoom(hall, new SectorArea(0, 5, 20, 15)) { WithTriggers = true }], "The new size cuts portals, and the edit does not name them."),
@@ -422,6 +429,38 @@ public sealed class RoomEditsTests
         Assert.AreEqual((OutcomeKind.Done, 512), (outcome.Kind, rig.Level.ExistingRooms.Count));
         rig.Undo.Undo();
         Assert.AreEqual(6, rig.Level.ExistingRooms.Count);
+    }
+
+    [TestMethod]
+    public void ARoomGetsTheNumberThatItNames_AndTheOthersTheFreeOnes()
+    {
+        using var rig = new RoomEditRig();
+        string before = rig.Show();
+        int free = Array.IndexOf(rig.Level.Rooms, null);
+
+        LevelEditOutcome outcome = rig.Apply(
+            new AddRoom(default, 4, 4, 256),
+            new CopyRoom(rig.IdOf(rig.Hall)) { Number = free },
+            new AddRoom(default, 5, 5, 256) { Number = 700 },
+            new AddFlipRoom(rig.IdOf(rig.Cellar), 1),
+            new CopyRoom(rig.IdOf(rig.Hall)) { Number = free + 2 });
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.AreEqual((rig.Hall.SectorSize, 4, rig.Hall.SectorSize), (rig.Level.Rooms[free].SectorSize, rig.Level.Rooms[free + 1].NumXSectors, rig.Level.Rooms[free + 2].SectorSize));
+        Assert.AreSame(rig.Cellar.AlternateRoom, rig.Level.Rooms[free + 3]);
+        Assert.AreEqual((5, "Room 700"), (rig.Level.Rooms[700].NumXSectors, rig.Level.Rooms[700].Name));
+
+        LevelContent content = rig.Base.Extension.Read()!;
+
+        Assert.AreEqual(700, content.Rooms.Single(static room => room.Name == "Room 700").Number);
+        Assert.AreEqual(content.Rooms.Single(static room => room.Name == "Room 700").Id, content.CompiledRooms[rig.Level.ExistingRooms.Count - 1]);
+
+        string after = rig.Show();
+
+        rig.Undo.Undo();
+        SectorEditRig.AssertSame(before, rig.Show(), "undone");
+        rig.Undo.Redo();
+        SectorEditRig.AssertSame(after, rig.Show(), "redone");
     }
 
     /// <summary>Edits and work by hand take turns. Then undo and redo go up and down at random, and each state is there again, in a saved level too.</summary>

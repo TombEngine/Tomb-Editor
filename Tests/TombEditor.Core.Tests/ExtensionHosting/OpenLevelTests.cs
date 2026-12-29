@@ -222,6 +222,34 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void TheRooms_AreInTheOrderOfTheBuild(TRVersion.Game version)
+    {
+        Level level = Level.CreateSimpleLevel(version);
+        var ids = new LevelIds();
+
+        level.Settings.RearrangeVerticalRooms = true;
+
+        for (int i = 1; i < 300; i++)
+            level.Rooms[i + 5] = new Room(level, 3, 3, Vector3.One, "Room " + (i + 5));
+
+        AssertOrder(level.ExistingRooms);
+
+        // The compiler for the old engines gives the rooms at portals in floors and ceilings the low numbers.
+        Room lower = level.Rooms[303];
+        Room upper = level.Rooms[304];
+
+        upper.Position = lower.Position + new VectorInt3(0, lower.GetHighestCorner(), 0);
+        lower.AddObject(level, new PortalInstance(new RectangleInt2(1, 1, 1, 1), PortalDirection.Ceiling, upper));
+
+        AssertOrder(version is TRVersion.Game.TR4 ? [lower, upper, .. level.ExistingRooms.Except([lower, upper])] : level.ExistingRooms);
+
+        void AssertOrder(IEnumerable<Room> rooms)
+            => CollectionAssert.AreEqual(rooms.Select(ids.GetId).ToArray(), new LevelReader(ids).Read(level, false, 0).CompiledRooms.ToArray());
+    }
+
+    [TestMethod]
     public void AnExtensionReadsAndChangesTheSelection()
     {
         using var rig = new Rig();

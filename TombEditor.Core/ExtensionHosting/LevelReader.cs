@@ -31,6 +31,7 @@ public sealed class LevelReader(LevelIds ids)
         HasUnsavedChanges = hasUnsavedChanges,
         Revision = revision,
         Rooms = [.. level.Rooms.Index().Where(static room => room.Item is not null).Select(room => ReadRoom(room.Item, room.Index))],
+        CompiledRooms = [.. FindCompiledRooms(level).Select(ids.GetId)],
         Objects = [.. level.ExistingRooms.SelectMany(static room => room.AnyObjects).Select(instance => ReadObject(level.Settings, instance))],
         Files = [.. ReadFiles(level.Settings)]
     };
@@ -42,6 +43,10 @@ public sealed class LevelReader(LevelIds ids)
     /// <returns>The sectors.</returns>
     public static SectorArea GetArea(RectangleInt2 area)
         => new(area.X0, area.Y0, area.Width + 1, area.Height + 1);
+
+    // As the two compilers number them.
+    private static IEnumerable<Room> FindCompiledRooms(Level level)
+        => level.IsTombEngine ? level.ExistingRooms : level.GetRearrangedRooms().Where(static room => room is not null);
 
     private static IEnumerable<LevelFile> ReadFiles(LevelSettings settings)
     {
