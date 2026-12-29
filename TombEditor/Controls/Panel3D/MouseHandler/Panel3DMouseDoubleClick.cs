@@ -21,7 +21,13 @@ namespace TombEditor.Controls.Panel3D
             if (_gesture is ExtensionToolGesture)
                 return;
 
-            PickingResult newPicking = DoPicking(GetRay(location.X, location.Y), true);
+            if (IsSecondPress(clicks: 2))
+            {
+                _actions.EditObject(_pressedVolume!, this);
+                return;
+            }
+
+            PickingResult newPicking = PickForClick(location, pickAnyRoom: true);
             if (newPicking is PickingResultObject)
             {
                 if (ModifierKeys == Keys.None)

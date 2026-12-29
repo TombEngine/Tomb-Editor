@@ -66,7 +66,7 @@ public static class SkippedCommands
 
         Skip(SkipCategory.Process, "starts another program of the suite", "StartWadTool", "StartSoundTool");
 
-        Skip(SkipCategory.Clipboard, "writes or reads the system clipboard", "Cut", "Copy", "Paste", "GetObjectStatistics", "AssignAndClipboardScriptId");
+        Skip(SkipCategory.Clipboard, "writes or reads the system clipboard", "Cut", "Copy", "Paste", "PasteTextures", "GetObjectStatistics", "AssignAndClipboardScriptId");
 
         Skip(SkipCategory.Random, "uses an unseeded Random, so no golden can hold its result; RandomCommandTests checks its invariants", "SmoothRandomFloorUp", "SmoothRandomFloorDown", "SmoothRandomCeilingUp", "SmoothRandomCeilingDown",
             "SharpRandomFloorUp", "SharpRandomFloorDown", "SharpRandomCeilingUp", "SharpRandomCeilingDown");

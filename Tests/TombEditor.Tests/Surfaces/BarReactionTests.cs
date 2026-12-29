@@ -9,6 +9,7 @@ using TombEditor.Features.FlybyTimeline.ViewModel;
 using TombEditor.Features.Map2D;
 using TombEditor.Features.StatisticsBar;
 using TombEditor.Features.StatusBar;
+using TombEditor.Features.Toolbar;
 using TombEditor.Navigation;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
@@ -41,7 +42,7 @@ public sealed class BarReactionTests
         var statistics = workspace.MakePanel<StatisticsBarViewModel>();
         var timeline = (FlybyTimelineViewModel)rig.Window.flybyTimelineView.DataContext;
         Panel2DMap map = rig.Window.panel2DMap;
-        object? menu = rig.Toolbar.DrawObjectsMenu;
+        object? menu = rig.Toolbar.FindMenu(ToolbarButtonRegistry.DrawObjectsToken);
 
         rig.Toolbar.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
         log.Follow("status", status);
@@ -53,7 +54,7 @@ public sealed class BarReactionTests
         workspace.Selection.SelectObject(null);
         SurfaceRig.Pump();
         Draw();
-        menu = rig.Toolbar.DrawObjectsMenu;
+        menu = rig.Toolbar.FindMenu(ToolbarButtonRegistry.DrawObjectsToken);
 
         Step("another room is selected", () => workspace.Get<RoomNavigation>().SelectRoom(handles.Annex));
         Step("a second room is selected with it", () => workspace.Get<RoomNavigation>().SelectRooms([handles.Annex, handles.Upper]));
@@ -153,10 +154,10 @@ public sealed class BarReactionTests
             if (isDrawn)
                 log.Add("map is drawn");
 
-            if (menu != rig.Toolbar.DrawObjectsMenu)
+            if (menu != rig.Toolbar.FindMenu(ToolbarButtonRegistry.DrawObjectsToken))
                 log.Add("toolbar is built");
 
-            menu = rig.Toolbar.DrawObjectsMenu;
+            menu = rig.Toolbar.FindMenu(ToolbarButtonRegistry.DrawObjectsToken);
             log.Add($"status: {status.SelectedRoomText} / {status.SelectionAreaText} / {status.SelectionSizeText} / {status.StepHintText} / {status.AutosaveFailed}");
             log.Add($"statistics: {string.Concat(statistics.Groups.SelectMany(static group => group).Select(static run => run.Text))} / {statistics.LimitWarning} / {statistics.IsVisible} {statistics.IsStatsVisible} {statistics.IsStepHeightVisible} {statistics.StepHeightIndex}");
             log.Add($"timeline: {timeline.SelectedSequence} of {string.Join(", ", timeline.AvailableSequences)} with {timeline.CameraList.Count}");
