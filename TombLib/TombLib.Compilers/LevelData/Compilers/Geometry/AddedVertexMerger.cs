@@ -112,9 +112,7 @@ internal sealed class AddedVertexMerger<TVertex> where TVertex : notnull
         if (!face.Face.Group.IsLitByRoom)
             return new AddedVertex<TVertex>(vertex, IsPlain: false, Place: null);
 
-        Vector3 weights = corner.Place.Weights;
-
-        if (corner.IsOnBorder && corner.OwnColor == Vector3.One && (weights.X == 1.0f || weights.Y == 1.0f || weights.Z == 1.0f))
+        if (corner.IsPlain)
             return new AddedVertex<TVertex>(vertex, IsPlain: true, Place: null);
 
         return new AddedVertex<TVertex>(vertex, IsPlain: false, CreatePlace(corner));

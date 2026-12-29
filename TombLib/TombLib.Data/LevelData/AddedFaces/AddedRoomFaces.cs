@@ -28,6 +28,17 @@ public sealed class AddedRoomFaces
         _covered = covered;
         _colors = new Vector3[corners.Count];
 
+        var minimum = new Vector3(float.PositiveInfinity);
+        var maximum = new Vector3(float.NegativeInfinity);
+
+        foreach (AddedRoomCorner corner in corners)
+        {
+            minimum = Vector3.Min(minimum, corner.Position);
+            maximum = Vector3.Max(maximum, corner.Position);
+        }
+
+        Bounds = corners.Count > 0 ? new BoundingBox(minimum, maximum) : null;
+
         foreach (AddedRoomFace face in faces)
         {
             for (int i = face.FirstCorner; i < face.FirstCorner + face.CornerCount; i++)
@@ -44,6 +55,9 @@ public sealed class AddedRoomFaces
     /// <summary>Gets the color of every corner. New light is a new list.</summary>
     public IReadOnlyList<Vector3> Colors => _colors;
 
+    /// <summary>Gets the box around the faces in the room, or <see langword="null"/> when there is none. Corners can lie outside of the room.</summary>
+    public BoundingBox? Bounds { get; }
+
     /// <summary>Tells whether added faces are drawn instead of a face of a sector.</summary>
     /// <param name="face">The face of the sector.</param>
     /// <returns><see langword="true"/> when the face is not drawn.</returns>
@@ -54,7 +68,18 @@ public sealed class AddedRoomFaces
     /// <param name="face">The face.</param>
     /// <returns>The texture with a coordinate for each corner; the last one of a triangle is the same as the third.</returns>
     public TextureArea TextureOf(in AddedRoomFace face)
+        => TextureOf(face, out _);
+
+    /// <inheritdoc cref="TextureOf(in AddedRoomFace)"/>
+    /// <param name="face">The face.</param>
+    /// <param name="area">
+    /// The part of the picture that the face of the sector shows, when the texture is a part of that one. Faces that divide a face of a sector have the same one. For a face with a texture of its own it
+    /// is the part around its corners.
+    /// </param>
+    public TextureArea TextureOf(in AddedRoomFace face, out Rectangle2 area)
     {
+        area = Rectangle2.Zero;
+
         TextureArea own = face.Group.GetTexture(face.Number);
         TextureArea texture = own;
         PlainTexture? plain = null;
@@ -72,9 +97,11 @@ public sealed class AddedRoomFaces
             plain = PlainTexture.Of(_plain, plainFace);
         }
 
+        area = plain?.Area ?? texture.GetRect(face.Group.Faces[face.Number].CornerCount == 3);
+
         // The packers keep the whole texture of a face together, so the parts of it share one place in the level and have no seams.
         if (texture.ParentArea == Rectangle2.Zero)
-            texture.ParentArea = plain?.Area ?? texture.GetRect(face.Group.Faces[face.Number].CornerCount == 3);
+            texture.ParentArea = area;
 
         texture.TexCoord0 = GetCoordinate(face.FirstCorner);
         texture.TexCoord1 = GetCoordinate(face.FirstCorner + 1);
@@ -89,6 +116,28 @@ public sealed class AddedRoomFaces
             return plain?.GetCoordinate(corner.TexturePlace) ?? own.GetTexCoord(corner.Number);
         }
     }
+
+    /// <summary>Goes through the triangles of all faces, for a view that draws them behind those of the faces of the sectors.</summary>
+    /// <returns>The triangles, one or two for each face.</returns>
+    public IEnumerable<AddedRoomTriangle> GetTriangles()
+    {
+        int firstVertex = _plain.Positions.Count;
+
+        foreach (AddedRoomFace face in _faces)
+        {
+            for (int number = 2; number < face.CornerCount; number++)
+            {
+                yield return new AddedRoomTriangle(face, firstVertex, face.FirstCorner, face.FirstCorner + number - 1, face.FirstCorner + number);
+                firstVertex += 3;
+            }
+        }
+    }
+
+    /// <summary>Gets the place of a corner in the picture that the editor draws on a face without a texture (<see cref="RoomFaces.EditorCoordinates"/>), so that the grid lies as on the face of the sector.</summary>
+    /// <param name="corner">The number of the corner in <see cref="Corners"/>.</param>
+    /// <returns>The place.</returns>
+    public Vector2 EditorCoordinateOf(int corner)
+        => _corners[corner].TexturePlace.Mix(_plain.EditorCoordinates);
 
     internal void SetColors(Vector3[] colors)
         => _colors = colors;
@@ -124,6 +173,19 @@ public sealed class AddedRoomFaces
 /// <param name="CornerCount">The number of its corners, three or four.</param>
 public readonly record struct AddedRoomFace(VectorInt2 Sector, AddedFaceGroup Group, int Number, FaceId Plain, int FirstCorner, int CornerCount);
 
+/// <summary>A triangle of the added faces of a room.</summary>
+/// <param name="Face">The face that it is a part of.</param>
+/// <param name="FirstVertex">The number of its first vertex when the vertices of all triangles are counted behind those of the faces of the sectors (<see cref="RoomFaces.Positions"/>).</param>
+/// <param name="Corner1">Its first corner in <see cref="AddedRoomFaces.Corners"/>.</param>
+/// <param name="Corner2">Its second corner.</param>
+/// <param name="Corner3">Its third corner.</param>
+public readonly record struct AddedRoomTriangle(AddedRoomFace Face, int FirstVertex, int Corner1, int Corner2, int Corner3)
+{
+    /// <summary>Gets whether it is the first triangle of the face.</summary>
+    public bool IsFirstOfFace
+        => Corner3 == Face.FirstCorner + 2;
+}
+
 /// <summary>A corner of an added face of a room.</summary>
 /// <param name="Position">The position in the room.</param>
 /// <param name="Normal">The normal, which corners of smooth groups at one position share.</param>
@@ -137,6 +199,10 @@ public readonly record struct AddedRoomCorner(Vector3 Position, Vector3 Normal)
 
     /// <summary>Gets whether the corner is on the outer edge of the face of the sector, where it meets the neighbors.</summary>
     internal bool IsOnBorder { get; init; }
+
+    /// <summary>Gets whether the corner is the same as one of the face of the sector, with the same light.</summary>
+    internal bool IsPlain
+        => IsOnBorder && OwnColor == Vector3.One && (Place.Weights.X == 1.0f || Place.Weights.Y == 1.0f || Place.Weights.Z == 1.0f);
 
     /// <summary>Gets the place on the face of the sector.</summary>
     internal PlainPoint Place { get; init; }

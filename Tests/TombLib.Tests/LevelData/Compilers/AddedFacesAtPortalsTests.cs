@@ -105,6 +105,7 @@ public sealed class AddedFacesAtPortalsTests
         // The light goes over into the room along the whole width.
         Assert.IsTrue(LightAlong(z: 2560.0f).Zip(LightAlong(z: 2048.0f)).All(pair => Vector3.Distance(pair.First, pair.Second) <= added.Step), string.Join(' ', LightAlong(z: 2560.0f)));
         Assert.IsTrue(LightAlong(z: 2560.0f)[1].X > LightAlong(z: 2560.0f)[3].X);
+        Assert.IsTrue(added.AssertPreview() > 40, "The view shows the light of the portal too.");
 
         Vector3[] LightAlong(float z)
             => [.. added.AddedFacesOf(0).SelectMany(static face => face).Where(corner => corner.Position.Z == z).Distinct().OrderByDescending(static corner => corner.Position.X).Select(static corner => corner.Light)];
@@ -629,7 +630,10 @@ public sealed class AddedFacesAtPortalsTests
         foreach (Room room in added.ExistingRooms)
             room.BuildGeometry();
 
-        return (new LightOfLevel(plain), new LightOfLevel(added));
+        var light = new LightOfLevel(added);
+        light.AssertPreview();
+
+        return (new LightOfLevel(plain), light);
     }
 
     private static int AssertPlainFacesAreTheSame(LightOfLevel plain, LightOfLevel added, string name)
@@ -719,6 +723,52 @@ public sealed class AddedFacesAtPortalsTests
         }
 
         public int RoomCount => _rooms.Length;
+
+        /// <summary>Checks that the light that a view of the level shows on the added faces is the one that was compiled.</summary>
+        /// <returns>The number of corners that the light of a portal changes.</returns>
+        public int AssertPreview()
+        {
+            if (_rooms.Length == 0)
+                return 0;
+
+            var preview = PortalLight.For(_rooms[0].Level);
+            int changed = 0;
+
+            for (int room = 0; room < _rooms.Length; room++)
+            {
+                if (_rooms[room].Added is not { } added)
+                    continue;
+
+                IReadOnlyList<Vector3> shown = preview.GetAddedColors(_rooms[room]);
+                (Vector3 Position, Vector3 Light)[][] written = AddedFacesOf(room);
+
+                foreach ((int number, WrittenAddedFace face) in WrittenAddedOf(room).Index())
+                {
+                    for (int i = 0; i < face.CornerCount; i++)
+                    {
+                        Vector3 light = shown[face.Face.FirstCorner + i];
+                        Vector3 position = PositionOf(room, face.PositionOf(i));
+
+                        // The view shows the light of a corner that no portal changes as it is, and the file has a limit and sometimes only grays.
+                        Vector3 expected = _settings.GameVersion == TRVersion.Game.TombEngine ? light : ClassicShadeColorRules.For(_settings).ToLight(ClassicShadeColorRules.For(_settings).FromLight(light));
+
+                        Assert.IsTrue(written[number].Where(corner => corner.Position == position).Any(corner => IsNear(corner.Light, expected)),
+                            $"{_rooms[room].Name}, {face.Face.Plain}, {face.CornerOf(i).Position}: {light} is shown, {string.Join(' ', written[number])} is written.");
+
+                        if (light != added.Colors[face.Face.FirstCorner + i])
+                            changed++;
+                    }
+                }
+            }
+
+            return changed;
+
+            bool IsNear(Vector3 first, Vector3 second)
+            {
+                Vector3 off = Vector3.Abs(first - second);
+                return float.Max(off.X, float.Max(off.Y, off.Z)) <= Step;
+            }
+        }
 
         /// <summary>Gets how much the light of a corner can be off: the classic files have few steps.</summary>
         public float Step => 1.01f / StepsToNormal;

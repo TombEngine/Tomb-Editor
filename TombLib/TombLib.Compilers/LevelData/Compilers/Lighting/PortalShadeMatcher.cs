@@ -66,8 +66,7 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
     public bool TryGetColor(ShadeMatchRoom<TColor> room, in PortalLightFollower follower, out TColor color)
     {
         bool isMatched = false;
-        Vector3 light = Vector3.Zero;
-        Vector3 change = Vector3.Zero;
+        var light = new FollowerLight();
 
         for (int i = 0; i < 3; i++)
         {
@@ -85,8 +84,7 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
                 isMatched = true;
             }
 
-            light += after * follower.Shares[i];
-            change += (after - before) * follower.Shares[i];
+            light.Add(before, after, follower.Shares[i]);
         }
 
         if (!isMatched)
@@ -95,16 +93,7 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
             return false;
         }
 
-        light *= follower.OwnColor;
-
-        if (!follower.IsOnEdge)
-        {
-            // The face can lose or get light that never fell on the corner, such as that of the sun on a side that looks away from it. The corner goes no further than the face.
-            Vector3 own = _rules.ToLight(room.Colors[follower.Vertex]);
-            light = Vector3.Clamp(own + (follower.OwnColor * change), Vector3.Min(own, light), Vector3.Max(own, light));
-        }
-
-        color = _rules.FromLight(light);
+        color = _rules.FromLight(light.Get(_rules.ToLight(room.Colors[follower.Vertex]), follower.OwnColor, follower.IsOnEdge));
         return true;
     }
 

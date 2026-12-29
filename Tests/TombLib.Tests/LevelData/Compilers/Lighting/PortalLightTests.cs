@@ -184,6 +184,69 @@ public class PortalLightTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AddedFacesThatComeAndGo_HaveTheLightThatANewOneFinds(TRVersion.Game version)
+    {
+        Level level = FourRooms(version);
+        Light(level);
+
+        Room room = RoomNamed(level, "South west");
+        Room beyond = RoomNamed(level, "South east");
+        var light = PortalLight.For(level);
+        Vector3[] plain = [.. light.GetColors(room)];
+
+        Assert.AreEqual(0, light.GetAddedColors(room).Count, "The room has none.");
+
+        // A group covers a face at the portal, whose light the other room still gets.
+        for (int seed = 0; seed < 4; seed++)
+        {
+            new RandomAddedFaces(seed).Fill(room.Sectors[4, 2], []);
+            new RandomAddedFaces(seed).Fill(room.Sectors[4, 3], []);
+        }
+
+        room.Rebuild(relight: true);
+        light.Invalidate(room);
+
+        Assert.IsTrue(light.GetAddedColors(room).Zip(room.Added!.Colors).Count(static pair => pair.First != pair.Second) > 20);
+        AssertLikeNew();
+
+        // Only the light of the room behind the portal changes.
+        Vector3[] before = [.. light.GetAddedColors(room)];
+
+        beyond.Properties.AmbientLight = new Vector3(1.4f, 0.2f, 0.9f);
+        beyond.RebuildLighting(false);
+        light.InvalidateLight(beyond);
+
+        Assert.IsTrue(light.Refresh(room));
+        CollectionAssert.AreNotEqual(before, light.GetAddedColors(room).ToArray());
+        AssertLikeNew();
+
+        foreach (Sector sector in room.Sectors)
+            sector.Looks.RemoveAddedFaces(static _ => true);
+
+        beyond.Properties.AmbientLight = LightOf(1);
+        room.Rebuild(relight: true);
+        beyond.RebuildLighting(false);
+        light.Invalidate(room);
+        light.InvalidateLight(beyond);
+
+        Assert.AreEqual(0, light.GetAddedColors(room).Count);
+        CollectionAssert.AreEqual(plain, light.GetColors(room).ToArray());
+
+        void AssertLikeNew()
+        {
+            var fresh = PortalLight.For(level);
+
+            foreach (Room other in level.ExistingRooms)
+            {
+                CollectionAssert.AreEqual(fresh.GetColors(other).ToArray(), light.GetColors(other).ToArray(), other.Name);
+                CollectionAssert.AreEqual(fresh.GetAddedColors(other).ToArray(), light.GetAddedColors(other).ToArray(), other.Name);
+            }
+        }
+    }
+
+    [TestMethod]
     public void GeometryThatWasBuiltAnewUnannounced_IsReadAgain()
     {
         Level level = FourRooms(TRVersion.Game.TR4);

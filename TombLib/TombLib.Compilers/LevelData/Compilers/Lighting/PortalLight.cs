@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.Compilers.TombEngine;
 
 namespace TombLib.LevelData.Compilers.Lighting;
@@ -44,10 +45,17 @@ public abstract class PortalLight
     public abstract IReadOnlyList<Vector3> GetColors(Room room);
 
     /// <summary>
+    /// Gets the light of each corner of the added faces of a room, as <see cref="AddedRoomFaces.Colors"/> holds it, with what the colors of the compiler at the portals change in it. It is that
+    /// list itself when the compiler matches nothing in the room.
+    /// </summary>
+    /// <param name="room">A room of the level that has added faces (<see cref="Room.Added"/>), with its geometry built and lit.</param>
+    public abstract IReadOnlyList<Vector3> GetAddedColors(Room room);
+
+    /// <summary>
     /// Works the portals of a room out again when something that they depend on was called old, which can be a room beyond them, and tells whether a color changed since then.
     /// </summary>
     /// <param name="room">A room of the level, with its geometry built and lit.</param>
-    /// <returns><see langword="true"/> when <see cref="GetColors"/> gives other colors at the portals than before the change.</returns>
+    /// <returns><see langword="true"/> when <see cref="GetColors"/> and <see cref="GetAddedColors"/> give other colors at the portals than before the change.</returns>
     public abstract bool Refresh(Room room);
 
     /// <summary>Marks what is known of a room as old: its faces, its portals, its place or its properties changed.</summary>
