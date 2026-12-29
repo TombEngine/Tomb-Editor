@@ -76,13 +76,14 @@ internal static class JetParticles
 
     /// <summary>Adds a jet of smoke or steam.</summary>
     /// <param name="particles">The particles.</param>
-    /// <param name="recipe">The smoke that rises in the pauses, from which the jet has the lift.</param>
+    /// <param name="recipe">The rising smoke from which the jet has the lift.</param>
     /// <param name="jet">The jet.</param>
     /// <param name="tick">The time.</param>
     /// <param name="seed">What tells one emitter from another.</param>
+    /// <param name="ticks">The number of ticks that a particle lives.</param>
     /// <param name="startColor">The gray of the smoke at the start.</param>
     /// <param name="endColor">The gray of the smoke at the end.</param>
-    public static void AddSmoke(List<Particle> particles, ParticleRecipe recipe, in EmitterJet jet, int tick, int seed, float startColor, float endColor)
+    public static void AddSmoke(List<Particle> particles, ParticleRecipe recipe, in EmitterJet jet, int tick, int seed, ParticleRange ticks, float startColor, float endColor)
     {
         var rhythm = new JetRhythm(jet, seed);
 
@@ -103,7 +104,7 @@ internal static class JetParticles
 
             Add(particles, new ParticleLife
             {
-                Length = random.NextWhole(new(16.0f, 23.0f)),
+                Length = random.NextWhole(ticks),
                 ColorTicks = random.NextWhole(new(6.0f, 9.0f)),
                 FadeTicks = 6,
                 StartColor = new Vector3(startColor),
@@ -114,6 +115,64 @@ internal static class JetParticles
                 Lift = random.Next(recipe.Lift),
                 MaxRise = random.Next(recipe.MaxRise),
                 StartSize = size / 2.0f,
+                EndSize = size,
+                Stretch = 1.0f,
+                Angle = random.Next() * MathF.Tau,
+                Turn = random.Next(ParticleRange.Around(0.02f))
+            }, tick - birth + 1);
+        }
+    }
+
+    /// <summary>Adds the usual smoke that rises in the pauses of a jet.</summary>
+    /// <param name="particles">The particles.</param>
+    /// <param name="recipe">The smoke.</param>
+    /// <param name="jet">The jet.</param>
+    /// <param name="tick">The time.</param>
+    /// <param name="seed">What tells one emitter from another.</param>
+    public static void AddPauseSmoke(List<Particle> particles, ParticleRecipe recipe, in EmitterJet jet, int tick, int seed)
+    {
+        var rhythm = new JetRhythm(jet, seed);
+
+        for (int birth = tick - (int)recipe.Life.Most + 2; birth <= tick; birth++)
+        {
+            if (!recipe.IsBornIn(birth) || rhythm.Blows(birth, out _))
+                continue;
+
+            // The jet has particles that start in the same ticks.
+            var random = new ParticleRandom(~seed, birth);
+            Add(particles, recipe.Create(ref random), tick - birth + 1);
+        }
+    }
+
+    /// <summary>Adds the steam of Tomb Raider V that never stops. It is stronger than one with pauses, and each particle has a force of its own.</summary>
+    /// <param name="particles">The particles.</param>
+    /// <param name="direction">The direction, one unit long.</param>
+    /// <param name="tick">The time.</param>
+    /// <param name="seed">What tells one emitter from another.</param>
+    public static void AddStrongSteam(List<Particle> particles, Vector3 direction, int tick, int seed)
+    {
+        for (int birth = tick - LongestSmoke; birth <= tick; birth++)
+        {
+            // It sends out a particle in every other tick.
+            if ((birth & 1) != 0)
+                continue;
+
+            var random = new ParticleRandom(seed, birth);
+            float force = random.Next(new(32.0f, 544.0f));
+            float size = MathF.Min(force * random.Next(new(8.0f, 10.0f)), 2040.0f);
+
+            Add(particles, new ParticleLife
+            {
+                Length = random.NextWhole(new(16.0f, 19.0f)),
+                ColorTicks = 2,
+                FadeTicks = 2,
+                EndColor = new Vector3(0.19f),
+                Position = PickAround(32.0f, ref random),
+                Velocity = (direction * force) + new Vector3(0.0f, random.Next(new(0.5f, 1.0f)), 0.0f),
+                SideDrag = 4,
+                Lift = random.Next(new(0.25f, 0.75f)),
+                MaxRise = random.Next(new(8.0f, 15.0f)),
+                StartSize = size / 4.0f,
                 EndSize = size,
                 Stretch = 1.0f,
                 Angle = random.Next() * MathF.Tau,

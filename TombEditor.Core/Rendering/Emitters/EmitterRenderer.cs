@@ -77,7 +77,7 @@ internal sealed class EmitterRenderer : IDisposable
     /// <param name="scene">The scene.</param>
     /// <param name="rooms">The visible rooms.</param>
     /// <param name="atlas">The atlas of the level.</param>
-    /// <returns>The time (<see cref="RenderScene.AnimationTime"/>) at which the next picture differs, or <see langword="null"/> when nothing moves.</returns>
+    /// <returns>The time (<see cref="RenderScene.AnimationTime"/>) of the next picture, or <see langword="null"/> when nothing moves. An emitter that shows nothing for a while still has a next picture.</returns>
     public TimeSpan? Draw(ICommandList commands, in RenderScene scene, ReadOnlySpan<Room> rooms, TextureAtlas atlas)
     {
         if (_sprites is null or { IsEmpty: true } || scene.ViewportSize.Width <= 0 || scene.ViewportSize.Height <= 0)
@@ -92,15 +92,21 @@ internal sealed class EmitterRenderer : IDisposable
         _pictures.Start(_sprites, rules.Style, tick, _viewProjection);
         _quadCount = 0;
 
+        bool isActive = false;
+
         for (int index = emitters.Count - 1; index >= 0; index--)
-            Add(emitters[index], rules.Style, tick, scene);
+            isActive |= TryAdd(emitters[index], rules.Style, tick, scene);
 
-        if (_quadCount == 0)
-            return null;
+        // Between two frames, nothing here may hold the level.
+        _visible.Clear();
 
-        _quads.Upload(commands, _quadCount, _viewport, atlas, scene.BilinearFilter);
-        DrawBatches(commands);
-        return tick is { } current ? EmitterParticles.GetStart(current + 1) : null;
+        if (_quadCount > 0)
+        {
+            _quads.Upload(commands, _quadCount, _viewport, atlas, scene.BilinearFilter);
+            DrawBatches(commands);
+        }
+
+        return isActive && tick is { } current ? EmitterParticles.GetStart(current + 1) : null;
     }
 
     /// <inheritdoc/>
@@ -121,13 +127,14 @@ internal sealed class EmitterRenderer : IDisposable
         _scale = new Vector2(new Vector3(matrix.M11, matrix.M21, matrix.M31).Length() * _viewport.Width, new Vector3(matrix.M12, matrix.M22, matrix.M32).Length() * _viewport.Height) / 2.0f;
     }
 
-    private void Add(in VisibleEmitters.Emitter emitter, EmitterStyle style, int? tick, in RenderScene scene)
+    // Adds what an emitter shows now, and tells whether it can show something at any time.
+    private bool TryAdd(in VisibleEmitters.Emitter emitter, EmitterStyle style, int? tick, in RenderScene scene)
     {
         Vector4 center = Vector4.Transform(new Vector4(emitter.Center, 1.0f), _viewProjection);
         float brightness = emitter.Brightness * GetClearness(scene, emitter.Center, center.W);
 
-        if (brightness <= 0.0f)
-            return;
+        if (brightness <= 0.0f || !_sprites!.CanShow(emitter.Look))
+            return false;
 
         int first = _quadCount;
 
@@ -135,7 +142,7 @@ internal sealed class EmitterRenderer : IDisposable
         {
             AddFlame(center, tick ?? 0, brightness);
             AddBatch(Blend.Cover, 1, first);
-            return;
+            return true;
         }
 
         EmitterTint? tint = style == EmitterStyle.TombEngine ? EmitterTint.Of(emitter.Moveable, emitter.Look.Effect) : null;
@@ -153,6 +160,7 @@ internal sealed class EmitterRenderer : IDisposable
         // The games of the fourth generation draw their fires twice.
         int copies = emitter.Look.Effect == EmitterEffect.Fire && style is EmitterStyle.Tr4 or EmitterStyle.Tr5 ? 2 : 1;
         AddBatch(emitter.Look.Effect == EmitterEffect.BlackSmoke ? Blend.Darken : Blend.Add, copies, first);
+        return true;
     }
 
     // How much of an emitter the distance fog leaves. The fog behind a flame has its color already, so nothing is added.

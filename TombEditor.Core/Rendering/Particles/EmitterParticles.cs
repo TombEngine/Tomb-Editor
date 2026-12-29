@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 
@@ -101,15 +102,49 @@ internal static class EmitterParticles
 
     private static void AddSmoke(List<Particle> particles, EmitterStyle style, in EmitterLook look, int? tick, int seed)
     {
-        ParticleRecipe recipe = SmokeRecipes.Get(style, look.Effect);
+        if (look.Jet is { } jet)
+            AddSmokeJet(particles, style, look.Effect, jet, tick ?? new JetRhythm(jet, seed).TypicalTick, seed);
+        else if (look.Drift != Vector3.Zero)
+            AddDriftingSmoke(particles, look, tick ?? TypicalTick, seed);
+        else
+            SmokeRecipes.Get(style, look.Effect).AddTo(particles, tick ?? TypicalTick, seed);
+    }
 
-        if (look.Jet is not { } jet)
+    private static void AddDriftingSmoke(List<Particle> particles, in EmitterLook look, int tick, int seed)
+    {
+        ParticleRecipe recipe = SmokeRecipes.GetDrifting(look.Effect);
+
+        for (int birth = tick - (int)recipe.Life.Most + 2; birth <= tick; birth++)
         {
-            recipe.AddTo(particles, tick ?? TypicalTick, seed);
+            if (!recipe.IsBornIn(birth))
+                continue;
+
+            var random = new ParticleRandom(seed, birth);
+            ParticleLife life = recipe.Create(ref random);
+            int age = tick - birth + 1;
+
+            if (age >= life.Length)
+                continue;
+
+            life.Velocity += look.Drift;
+            particles.Add(life.At(age));
+        }
+    }
+
+    private static void AddSmokeJet(List<Particle> particles, EmitterStyle style, EmitterEffect effect, in EmitterJet jet, int tick, int seed)
+    {
+        if (jet.IsSteady && style == EmitterStyle.Tr5)
+        {
+            JetParticles.AddStrongSteam(particles, jet.Direction, tick, seed);
             return;
         }
 
-        (float start, float end) = (style, look.Effect) switch
+        ParticleRecipe recipe = SmokeRecipes.Get(style, effect);
+
+        if (!jet.IsSteady)
+            JetParticles.AddPauseSmoke(particles, recipe, jet, tick, seed);
+
+        (float start, float end) = (style, effect) switch
         {
             (EmitterStyle.TombEngine, EmitterEffect.BlackSmoke) => (0.4f, 0.4f),
             (EmitterStyle.TombEngine, EmitterEffect.WhiteSmoke) => (0.4f, 0.25f),
@@ -117,6 +152,10 @@ internal static class EmitterParticles
             _ => (0.38f, 0.19f)
         };
 
-        JetParticles.AddSmoke(particles, recipe, jet, tick ?? new JetRhythm(jet, seed).TypicalTick, seed, start, end);
+        // The particles of Tomb Raider V live shorter, and rise like its white smoke.
+        if (style == EmitterStyle.Tr5)
+            JetParticles.AddSmoke(particles, SmokeRecipes.Get(style, EmitterEffect.WhiteSmoke), jet, tick, seed, new(8.0f, 15.0f), start, end);
+        else
+            JetParticles.AddSmoke(particles, recipe, jet, tick, seed, new(16.0f, 23.0f), start, end);
     }
 }

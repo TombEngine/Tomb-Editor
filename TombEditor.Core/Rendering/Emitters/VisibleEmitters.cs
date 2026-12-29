@@ -21,6 +21,7 @@ internal sealed class VisibleEmitters
     // How far an effect can be from the position of its object.
     private const float Reach = 1.75f * Level.SectorSizeUnit;
     private const float JetReach = 4.0f * Level.SectorSizeUnit;
+    private const float StrongSteamReach = 7.0f * Level.SectorSizeUnit;
 
     /// <summary>An emitter of the frame.</summary>
     /// <param name="Moveable">The object.</param>
@@ -45,8 +46,7 @@ internal sealed class VisibleEmitters
     /// <returns>The emitters, the nearest one first.</returns>
     public IReadOnlyList<Emitter> Find(ReadOnlySpan<Room> rooms, EmitterRules rules, in Matrix4x4 viewProjection, Vector3 eye, bool hideHiddenRooms)
     {
-        _candidates.Clear();
-        _emitters.Clear();
+        Clear();
         _frustum.Update(viewProjection);
 
         foreach (Room room in rooms)
@@ -72,6 +72,28 @@ internal sealed class VisibleEmitters
         return _emitters;
     }
 
+    /// <summary>Forgets the emitters of the last frame, which hold their level.</summary>
+    public void Clear()
+    {
+        _candidates.Clear();
+        _emitters.Clear();
+    }
+
+    /// <summary>Gets how far from the position of its object an emitter can show something.</summary>
+    /// <param name="style">The family of the game.</param>
+    /// <param name="kind">The emitter.</param>
+    /// <param name="ocb">The OCB of the object.</param>
+    internal static float GetReach(EmitterStyle style, EmitterKind kind, short ocb)
+        => kind switch
+        {
+            EmitterKind.SideFlame => JetReach,
+
+            // A negative OCB of the first emitter makes a jet.
+            EmitterKind.Flame when ocb < 0 => JetReach,
+            EmitterKind.Steam when style == EmitterStyle.Tr5 && (ocb & 8) != 0 => StrongSteamReach,
+            _ => Reach
+        };
+
     private void AddCandidates(Room room, EmitterRules rules, Vector3 eye)
     {
         IReadOnlyList<PositionBasedObjectInstance> objects = room.Objects;
@@ -87,10 +109,7 @@ internal sealed class VisibleEmitters
             if (distance >= EndDistance)
                 continue;
 
-            // A negative OCB of the first emitter makes a jet.
-            bool isJet = kind == EmitterKind.SideFlame || (kind == EmitterKind.Flame && moveable.Ocb < 0);
-
-            if (_frustum.Contains(new BoundingSphere(position, isJet ? JetReach : Reach)))
+            if (_frustum.Contains(new BoundingSphere(position, GetReach(rules.Style, kind, moveable.Ocb))))
                 _candidates.Add(new Candidate(moveable, position, distance));
         }
     }

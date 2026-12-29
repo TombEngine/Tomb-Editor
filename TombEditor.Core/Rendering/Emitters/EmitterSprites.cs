@@ -38,6 +38,18 @@ internal sealed class EmitterSprites
     public bool IsEmpty
         => _fire.Length == 0 && _sparks.Length == 0;
 
+    /// <summary>Tells whether an emitter can show something at any time with the sprites that are there.</summary>
+    /// <param name="look">What the emitter shows.</param>
+    public bool CanShow(in EmitterLook look)
+        => look.Effect switch
+        {
+            EmitterEffect.FlameSprite or EmitterEffect.Fire or EmitterEffect.TorchFire => _fire.Length > 0,
+
+            // A small plain fire burns in the pauses of the jet.
+            EmitterEffect.FlameJet when look.Jet is { IsSteady: false } => !IsEmpty,
+            _ => _sparks.Length > 0
+        };
+
     /// <summary>Gets the picture of a flame that is a sprite as a whole.</summary>
     /// <param name="tick">The time.</param>
     /// <param name="frame">The picture.</param>

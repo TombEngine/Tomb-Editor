@@ -52,10 +52,10 @@ internal sealed class EmitterPictures
     /// <returns>The particles, which are good until the next call.</returns>
     public ReadOnlySpan<Picture> Get(in EmitterLook look, int seed)
     {
-        // Each jet has a direction and a rhythm of its own.
+        // Each jet has a direction and a rhythm of its own, and smoke that drifts a direction too.
         List<Picture> pictures = _own;
 
-        if (look.Jet is not null)
+        if (look.Jet is not null || look.Drift != Vector3.Zero)
         {
             pictures.Clear();
         }

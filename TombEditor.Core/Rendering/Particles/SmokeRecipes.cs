@@ -90,6 +90,10 @@ internal static class SmokeRecipes
 
     private static readonly ParticleRecipe s_blackOfTombEngine = s_whiteOfTombEngine with { EndColor = ParticleColor.Gray(102.0f) };
 
+    private static readonly ParticleRecipe s_whiteThatDrifts = LetDrift(s_whiteOfTr4);
+    private static readonly ParticleRecipe s_blackThatDrifts = LetDrift(s_blackOfTr4);
+    private static readonly ParticleRecipe s_steamThatDrifts = LetDrift(s_steamOfTr4);
+
     /// <summary>Gets the particles of rising smoke.</summary>
     /// <param name="style">The family of the game.</param>
     /// <param name="effect">The kind of the smoke.</param>
@@ -106,4 +110,17 @@ internal static class SmokeRecipes
             (_, EmitterEffect.Steam) => s_steamOfTr4,
             _ => s_whiteOfTr4
         };
+
+    /// <summary>Gets the particles of rising smoke that all drift to the same side (<see cref="EmitterLook.Drift"/>), without the speed of the drift.</summary>
+    /// <param name="effect">The kind of the smoke.</param>
+    public static ParticleRecipe GetDrifting(EmitterEffect effect)
+        => effect switch
+        {
+            EmitterEffect.BlackSmoke => s_blackThatDrifts,
+            EmitterEffect.Steam => s_steamThatDrifts,
+            _ => s_whiteThatDrifts
+        };
+
+    private static ParticleRecipe LetDrift(ParticleRecipe recipe)
+        => recipe with { Drift = 0.0f, SideDrag = 5 };
 }

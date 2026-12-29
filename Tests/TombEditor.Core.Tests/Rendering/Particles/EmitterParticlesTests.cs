@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Core.Tests.Rendering.Emitters;
 using TombEditor.Rendering.Particles;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
@@ -56,7 +57,7 @@ public class EmitterParticlesTests
             foreach (Particle particle in Collect(style, look, tick))
             {
                 Assert.IsTrue(particle.Width is > 0.0f and < 2048.0f && particle.Height is > 0.0f and < 2048.0f, $"{tick}: {particle}");
-                Assert.IsTrue(particle.Position.Length() < 4096.0f, $"{tick}: {particle}");
+                Assert.IsTrue(particle.Position.Length() < (style == EmitterStyle.Tr5 && look.Jet is { IsSteady: true } ? 5700.0f : 4096.0f), $"{tick}: {particle}");
                 Assert.IsTrue(particle.Age is > 0.0f and < 1.0f, $"{tick}: {particle}");
                 Assert.IsTrue(Vector3.Clamp(particle.Color, Vector3.Zero, Vector3.One) == particle.Color, $"{tick}: {particle}");
             }
@@ -128,6 +129,96 @@ public class EmitterParticlesTests
     }
 
     [TestMethod]
+    [DataRow(EmitterStyle.Tr4, EmitterEffect.Steam)]
+    [DataRow(EmitterStyle.Tr5, EmitterEffect.Steam)]
+    [DataRow(EmitterStyle.TombEngine, EmitterEffect.WhiteSmoke)]
+    [DataRow(EmitterStyle.TombEngine, EmitterEffect.BlackSmoke)]
+    [DataRow(EmitterStyle.TombEngine, EmitterEffect.Steam)]
+    public void SmokeRisesInThePausesOfItsJet(EmitterStyle style, EmitterEffect effect)
+    {
+        var jet = new EmitterJet(Vector3.UnitX, 30, 93, 120, 120);
+        var rhythm = new JetRhythm(jet, Seed);
+        List<Particle> usual = Collect(style, new EmitterLook(effect, Vector3.Zero), 500);
+
+        for (int tick = 0; tick < 1000; tick++)
+        {
+            List<Particle> particles = Collect(style, new EmitterLook(effect, Vector3.Zero, 1.0f, jet), tick);
+            Assert.IsTrue(particles.Count > 0, $"Nothing at {tick}.");
+
+            // By then, the jet of the last burst is gone, and all that is there was sent out in the pause.
+            if (rhythm.Blows(tick, out int since) || since < 70)
+                continue;
+
+            Assert.IsTrue(Math.Abs(particles.Count - usual.Count) <= 2, $"{tick}: {particles.Count} particles instead of {usual.Count}.");
+            Assert.IsTrue(particles.All(static particle => MathF.Abs(particle.Position.X) < 100.0f), $"{tick}");
+            Assert.IsTrue(particles.Max(static particle => particle.Color.X) > usual.Max(static particle => particle.Color.X) / 2.0f, $"{tick}");
+        }
+    }
+
+    [TestMethod]
+    public void NoSmokeRisesWhileTheJetBlows()
+    {
+        var jet = new EmitterJet(Vector3.UnitX, 93, 93, 1, 1);
+        var rhythm = new JetRhythm(jet, Seed);
+        int tick = Enumerable.Range(0, 200).First(tick => rhythm.Blows(tick, out int since) && since == 80);
+
+        List<Particle> particles = Collect(EmitterStyle.Tr4, new EmitterLook(EmitterEffect.Steam, Vector3.Zero, 1.0f, jet), tick);
+        Assert.IsTrue(particles.Count is > 10 and <= 24, $"{particles.Count} particles.");
+    }
+
+    // The furthest way of a particle, as the game gets it by going through the ticks with its own numbers.
+    [TestMethod]
+    [DataRow(EmitterStyle.Tr4, 0, 1487.0f)]
+    [DataRow(EmitterStyle.Tr4, 45, 1487.0f)]
+    [DataRow(EmitterStyle.Tr5, 0, 5637.0f)]
+    [DataRow(EmitterStyle.Tr5, 45, 1174.0f)]
+    public void SteamBlowsAsFarAsInItsGame(EmitterStyle style, int pause, float most)
+    {
+        var jet = pause == 0 ? EmitterJet.Steady(Vector3.UnitX) : new EmitterJet(Vector3.UnitX, 60, 60, pause, pause);
+        var look = new EmitterLook(EmitterEffect.Steam, Vector3.Zero, 1.0f, jet);
+        float furthest = Enumerable.Range(0, 6000).SelectMany(tick => Collect(style, look, tick)).Max(static particle => particle.Position.X);
+
+        Assert.IsTrue(furthest <= most && furthest > most * 0.95f, $"{furthest}");
+    }
+
+    [TestMethod]
+    public void TheSteadySteamOfTheFifthGameGrowsWithItsForceAndIsThin()
+    {
+        var look = new EmitterLook(EmitterEffect.Steam, Vector3.Zero, 1.0f, EmitterJet.Steady(Vector3.UnitX));
+        List<Particle> particles = Enumerable.Range(0, 2000).SelectMany(tick => Collect(EmitterStyle.Tr5, look, tick)).ToList();
+
+        // It sends out a particle in every other tick, which lives sixteen to nineteen ticks.
+        Assert.IsTrue(particles.Count / 2000.0f is > 7.5f and < 9.0f, $"{particles.Count / 2000.0f} particles at a time.");
+        Assert.IsTrue(particles.Max(static particle => particle.Color.X) is > 0.18f and < 0.2f);
+        Assert.IsTrue(particles.Max(static particle => particle.Width) is > 1900.0f and < 2040.0f);
+
+        List<Particle> old = particles.Where(static particle => particle.Age > 0.9f).ToList();
+        float weak = old.Where(static particle => particle.Position.X < 1000.0f).Average(static particle => particle.Width);
+        float strong = old.Where(static particle => particle.Position.X > 4000.0f).Average(static particle => particle.Width);
+        Assert.IsTrue(weak < 700.0f && strong > 1700.0f, $"{weak} {strong}");
+    }
+
+    [TestMethod]
+    [DataRow(EmitterKind.WhiteSmoke)]
+    [DataRow(EmitterKind.BlackSmoke)]
+    [DataRow(EmitterKind.Steam)]
+    public void SmokeThatDriftsGoesBackwardsAndRises(EmitterKind kind)
+    {
+        var level = new EmitterLevel(TRVersion.Game.TR5);
+        Room room = level.AddRoom(6, 6);
+        EmitterLook usual = EmitterLook.Of(level.Add(room, kind, room.GetLocalCenter()))!.Value;
+        EmitterLook drifting = EmitterLook.Of(level.Add(room, kind, room.GetLocalCenter(), 111, 90.0f))!.Value;
+
+        List<Particle> particles = Enumerable.Range(0, 400).SelectMany(tick => Collect(EmitterStyle.Tr5, drifting, tick)).Where(static particle => particle.Age > 0.9f).ToList();
+        List<Particle> others = Enumerable.Range(0, 400).SelectMany(tick => Collect(EmitterStyle.Tr5, usual, tick)).Where(static particle => particle.Age > 0.9f).ToList();
+
+        // It starts with sixteen units per tick, and a small drag slows it down for about a second.
+        Assert.IsTrue(particles.All(static particle => particle.Position.X is > -480.0f and < -220.0f && MathF.Abs(particle.Position.Z) < 33.0f));
+        Assert.AreEqual(others.Count, particles.Count);
+        Assert.AreEqual(others.Average(static particle => particle.Position.Y), particles.Average(static particle => particle.Position.Y), 1.0f);
+    }
+
+    [TestMethod]
     public void TwoJetsBlowAtDifferentTimes()
     {
         var first = new JetRhythm(s_bursts, 1);
@@ -178,6 +269,7 @@ public class EmitterParticlesTests
             yield return [style, new EmitterLook(EmitterEffect.FlameJet, Vector3.Zero, 1.0f, s_bursts)];
             yield return [style, new EmitterLook(EmitterEffect.FlameJet, Vector3.Zero, 1.0f, EmitterJet.Steady(Vector3.UnitY))];
             yield return [style, new EmitterLook(EmitterEffect.Steam, Vector3.Zero, 1.0f, new EmitterJet(Vector3.UnitX, 30, 93, 45, 45))];
+            yield return [style, new EmitterLook(EmitterEffect.Steam, Vector3.Zero, 1.0f, EmitterJet.Steady(Vector3.UnitX))];
         }
 
         yield return [EmitterStyle.Tr4, new EmitterLook(EmitterEffect.MovingFire, Vector3.Zero)];

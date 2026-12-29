@@ -44,7 +44,8 @@ public sealed class EmitterPictureTests
 
     [TestMethod]
     [DataRow(TRVersion.Game.TR3, "smoke-tr3.png")]
-    [DataRow(TRVersion.Game.TR4, "smoke-tr4-trng-tr5.png")]
+    [DataRow(TRVersion.Game.TR4, "smoke-tr4-trng.png")]
+    [DataRow(TRVersion.Game.TR5, "smoke-tr5.png")]
     [DataRow(TRVersion.Game.TombEngine, "smoke-tombengine.png")]
     public void EverySmokeOfAGameIsInThePicture(TRVersion.Game game, string fileName)
     {
