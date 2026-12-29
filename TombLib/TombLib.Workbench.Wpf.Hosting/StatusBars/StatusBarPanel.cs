@@ -11,7 +11,7 @@ namespace TombLib.Workbench.Wpf.StatusBars;
 /// </summary>
 /// <remarks>
 /// <para>
-/// When the bar gets short, first the text in the middle gives way (unless it is urgent, <see cref="IsUrgentProperty"/>), then the items, down to their button, and then the texts at the left, the last one first. The parts at the right share the room as in a <see cref="DockPanel"/>.
+/// When the bar gets short, first the text in the middle gives way (unless it is urgent, <see cref="IsUrgentProperty"/>), then the items, down to their button, and then the texts at the left, the last one first. Items that an urgent text sent behind the button stay there until it is gone or the bar gets wider, also where the text itself has no room. The parts at the right share the room as in a <see cref="DockPanel"/>.
 /// </para>
 /// <para>A text at the left that gets shorter keeps its room for a moment, and as long as the user drags something, so that nothing beside it moves with every number.</para>
 /// </remarks>
@@ -90,7 +90,7 @@ public sealed class StatusBarPanel : Panel
         double left = _left.Hold(natural);
         double itemsRoom = width - right - left;
 
-        // Where an urgent text finds no room beside the button of the items, they do not come out of it again.
+        // Where an urgent text finds no room beside the button of the items, they do not come out of it again. Items as narrow as the button stay in the bar.
         if (HasUrgentText())
             itemsRoom = MeasureUrgent(itemsRoom - SmallestItemsWidth, height) is > 0.0 and double urgent ? itemsRoom - urgent : SmallestItemsWidth;
 
