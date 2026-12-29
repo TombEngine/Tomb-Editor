@@ -176,6 +176,17 @@ public unsafe sealed class GLCommandList : ICommandList
         _device.Gl.FrontFace(pipelineRes.FrontFace);
         _device.Gl.PolygonMode(TriangleFace.FrontAndBack, pipelineRes.PolygonMode);
 
+        // Depth bias.
+        if (pipelineRes.DepthBias != 0)
+        {
+            _device.Gl.Enable(EnableCap.PolygonOffsetFill);
+            _device.Gl.PolygonOffset(pipelineRes.SlopeScaledDepthBias, pipelineRes.DepthBias);
+        }
+        else
+        {
+            _device.Gl.Disable(EnableCap.PolygonOffsetFill);
+        }
+
         // Blend.
         if (pipelineRes.BlendEnable)
         {

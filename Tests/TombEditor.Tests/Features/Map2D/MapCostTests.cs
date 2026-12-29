@@ -32,9 +32,9 @@ public sealed class MapCostTests
         ["hover"] = (5920, 225000, 60),
         ["pan"] = (5950, 225000, 60),
         ["zoom"] = (5950, 225000, 60),
-        ["drag of a room"] = (61750, 225000, 60),
+        ["drag of a room"] = (62550, 225000, 60),
         ["drag of an area"] = (6150, 225000, 60),
-        ["drag of a room in the depth bar"] = (37500, 225000, 60)
+        ["drag of a room in the depth bar"] = (37900, 225000, 60)
     };
 
     [TestMethod]
