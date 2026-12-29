@@ -23,6 +23,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="ghostBlocks">Checks what is for ghost blocks.</param>
 /// <param name="structure">Checks what adds, moves, resizes, connects and deletes rooms.</param>
 /// <param name="settings">Checks the settings of rooms.</param>
+/// <param name="setup">Checks the settings of the level.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
 /// <param name="triggers">Checks the changes of triggers.</param>
 /// <param name="refusals">Says why a change is refused.</param>
@@ -33,6 +34,7 @@ internal sealed class LevelEditCheck(
     GhostBlockEditCheck ghostBlocks,
     RoomEditCheck structure,
     RoomSettingsCheck settings,
+    LevelSetupCheck setup,
     SectorChangeCheck sectors,
     TriggerEditCheck triggers,
     LevelEditRefusals refusals)
@@ -141,6 +143,13 @@ internal sealed class LevelEditCheck(
                 break;
 
             case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData:
+                break;
+
+            case ChangeSetup changed:
+                if (!targets.Take(typeof(ChangeSetup)))
+                    throw refusals.Create("LevelSetupTwice");
+
+                setup.Apply(changed.Setup, plan.Settings ??= session.Level.Settings.Clone());
                 break;
 
             default:

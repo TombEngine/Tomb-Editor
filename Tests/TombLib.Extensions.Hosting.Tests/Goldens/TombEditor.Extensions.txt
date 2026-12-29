@@ -87,6 +87,10 @@ public sealed record TombEditor.Extensions.ChangeSector : LevelChange
     public int X { get; init; }
     public int Z { get; init; }
 
+public sealed record TombEditor.Extensions.ChangeSetup : LevelChange
+    public ChangeSetup(LevelSetup Setup)
+    public LevelSetup Setup { get; init; }
+
 public sealed record TombEditor.Extensions.ChangeTrigger : LevelChange
     public ChangeTrigger(ObjectId Trigger)
     public SectorArea? Area { get; init; }
@@ -337,6 +341,7 @@ public sealed record TombEditor.Extensions.LevelContent
     public required IReadOnlyList<LevelObject> Objects { get; init; }
     public long Revision { get; init; }
     public required IReadOnlyList<LevelRoom> Rooms { get; init; }
+    public LevelSetup Setup { get; init; }
 
 public sealed record TombEditor.Extensions.LevelEdit
     public LevelEdit(string Title, IReadOnlyList<LevelChange> Changes)
@@ -417,6 +422,12 @@ public enum TombEditor.Extensions.LevelHistoryKind : int
     public RoomId Room { get; init; }
     public string Text { get; init; }
 
+public enum TombEditor.Extensions.LevelLaraType : int
+    Normal = 0
+    Catsuit = 1
+    Divesuit = 2
+    Invisible = 3
+
 public enum TombEditor.Extensions.LevelLightQuality : int
     Default = 0
     Low = 1
@@ -428,6 +439,21 @@ public static class TombEditor.Extensions.LevelMenus
     public static ContextMenuPlace Room { get; }
     public static ContextMenuPlace Sectors { get; }
     public static ContextMenuPlace View { get; }
+
+public sealed record TombEditor.Extensions.LevelMovement
+    public LevelMovement()
+    public bool? CanCrawl { get; init; }
+    public int ClimbHeight { get; init; }
+    public int CrawlHeight { get; init; }
+    public float GrabGap { get; init; }
+    public int Headroom { get; init; }
+    public int JumpGrabRise { get; init; }
+    public int JumpLandingRise { get; init; }
+    public float LandingGap { get; init; }
+    public int SafeDropHeight { get; init; }
+    public int StepHeight { get; init; }
+    public int SwimHeight { get; init; }
+    public int WaterExitHeight { get; init; }
 
 public sealed record TombEditor.Extensions.LevelNotice
     public LevelNotice(long Revision)
@@ -479,6 +505,11 @@ public enum TombEditor.Extensions.LevelObjectKind : int
     GhostBlock = 12
     Trigger = 13
     Portal = 14
+
+public sealed record TombEditor.Extensions.LevelPath
+    public LevelPath(string Text)
+    public string? FullPath { get; init; }
+    public string Text { get; init; }
 
 public sealed record TombEditor.Extensions.LevelPicksNotice
     public LevelPicksNotice()
@@ -582,6 +613,44 @@ public enum TombEditor.Extensions.LevelSectorKind : int
 public sealed record TombEditor.Extensions.LevelSelectionNotice
     public LevelSelectionNotice()
 
+public sealed record TombEditor.Extensions.LevelSetup
+    public LevelSetup()
+    public Vector3? AmbientLight { get; init; }
+    public bool? CompressesTextures { get; init; }
+    public bool? ConvertsFlybys { get; init; }
+    public bool? DithersTextures { get; init; }
+    public string? Engine { get; init; }
+    public bool? ExtraBlendModes { get; init; }
+    public bool? ExtraReverbs { get; init; }
+    public LevelPath? ExtraSprites { get; init; }
+    public bool? FindsSounds { get; init; }
+    public LevelPath? Font { get; init; }
+    public LevelPath? GameDirectory { get; init; }
+    public LevelPath? GameExecutable { get; init; }
+    public LevelPath? GameLevelFile { get; init; }
+    public bool? Has32BitLight { get; init; }
+    public bool? HasFlipGroups { get; init; }
+    public IReadOnlyList<int>? IncludedSounds { get; init; }
+    public LevelLaraType? LaraType { get; init; }
+    public LevelLightQuality? LightQuality { get; init; }
+    public LevelPath? LuaScript { get; init; }
+    public IReadOnlyList<MergedStatic>? MergedStatics { get; init; }
+    public LevelMovement? Movement { get; init; }
+    public bool? OnlySquareSurfaces { get; init; }
+    public bool? PacksFloorDataTightly { get; init; }
+    public bool? PacksTexturesTightly { get; init; }
+    public bool? QuickStart { get; init; }
+    public bool? RemapsAnimatedTextures { get; init; }
+    public bool? RemovesUnusedObjects { get; init; }
+    public IReadOnlyList<LevelPath>? SampleFolders { get; init; }
+    public int? SampleRate { get; init; }
+    public LevelPath? ScriptDirectory { get; init; }
+    public LevelPath? Sky { get; init; }
+    public bool? SortsRooms { get; init; }
+    public LevelTextureDepth? TextureDepth { get; init; }
+    public int? TexturePadding { get; init; }
+    public LevelWeather? Weather { get; init; }
+
 public sealed record TombEditor.Extensions.LevelSound
     public LevelSound(int Number, string Name)
     public bool IsIncluded { get; init; }
@@ -602,6 +671,12 @@ public sealed record TombEditor.Extensions.LevelSurface
     public required CornerHeights Heights { get; init; }
     public IReadOnlyList<CornerHeights> Splits { get; init; }
     public StepEnds? Step { get; init; }
+
+public enum TombEditor.Extensions.LevelTextureDepth : int
+    Default = 0
+    Bit8 = 1
+    Bit16 = 2
+    Bit32 = 3
 
 [Experimental] public sealed record TombEditor.Extensions.LevelTool
     public LevelTool(string Name, string Title, Func<ToolStroke, Task> WorkAsync)
@@ -681,6 +756,11 @@ public sealed record TombEditor.Extensions.LevelWads
     public required IReadOnlyList<LevelWadObject> Objects { get; init; }
     public required IReadOnlyList<LevelSound> Sounds { get; init; }
 
+public enum TombEditor.Extensions.LevelWeather : int
+    Normal = 0
+    Rain = 1
+    Snow = 2
+
 public sealed record TombEditor.Extensions.LightSettings : ObjectSettings
     public LightSettings()
     public bool? CastsShadows { get; init; }
@@ -707,6 +787,13 @@ public sealed record TombEditor.Extensions.LuaPropertyInfo
 public sealed record TombEditor.Extensions.MemoSettings : ObjectSettings
     public MemoSettings()
     public bool? IsAlwaysShown { get; init; }
+
+public sealed record TombEditor.Extensions.MergedStatic
+    public MergedStatic(uint Slot)
+    public bool ClearsShades { get; init; }
+    public bool ShadesAreEffects { get; init; }
+    public uint Slot { get; init; }
+    public bool TintsAmbientLight { get; init; }
 
 [Flags] public enum TombEditor.Extensions.MirrorContents : int
     None = 0

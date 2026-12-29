@@ -51,6 +51,9 @@ internal sealed class LevelEditPlan
     /// <summary>Gets or sets what the extensions keep in the level after the edit, or <see langword="null"/> when that stays.</summary>
     public ExtensionParts? ExtensionParts { get; set; }
 
+    /// <summary>Gets or sets the settings that the level gets, or <see langword="null"/> when they stay. They are a copy that no other change of the edit sees.</summary>
+    public LevelSettings? Settings { get; set; }
+
     /// <summary>Gets the faces that turned out to be missing for their textures, once the changes were made.</summary>
     public List<MissingFace> MissingFaces { get; } = [];
 

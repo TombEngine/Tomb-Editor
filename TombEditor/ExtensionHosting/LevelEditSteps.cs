@@ -75,6 +75,7 @@ internal sealed class LevelEditSteps(
                 lighting.UpdateRooms(unlit);
 
             FindDeleted(before, plan);
+            Change(plan.Settings);
         }, owner, author);
 
     private void Change(ExtensionParts? parts)
@@ -85,6 +86,13 @@ internal sealed class LevelEditSteps(
         history.Push(new ExtensionPartsUndoInstance(history));
         session.Level.ExtensionParts = parts;
         document.MarkChanged();
+    }
+
+    // Last, because everything before was checked with the settings that the level has. The same settings are no change of the level.
+    private void Change(LevelSettings? settings)
+    {
+        if (settings is not null && !LevelSettingsSnapshot.Capture(session.Level, settings).IsSameAs(settings))
+            history.UpdateLevelSettingsWithUndo(settings);
     }
 
     // A copy that took the place of an object that was cut has its id.

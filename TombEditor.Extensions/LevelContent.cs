@@ -19,6 +19,9 @@ public sealed record LevelContent
     /// <summary>Gets the revision that was read, to compare with <see cref="IOpenLevel.Revision"/>.</summary>
     public long Revision { get; init; }
 
+    /// <summary>Gets the settings of the level.</summary>
+    public LevelSetup Setup { get; init; } = new();
+
     /// <summary>Gets the rooms, in the order of their numbers.</summary>
     public required IReadOnlyList<LevelRoom> Rooms { get; init; }
 
