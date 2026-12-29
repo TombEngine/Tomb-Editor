@@ -26,13 +26,14 @@ public static class ExtensionSurfacesServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers what fills the menu, what asks for the values of a command, and what shows how far a command is.
+    /// Registers what fills the menu, what reads the keys that are held for a click, what asks for the values of a command, and what shows how far a command is.
     /// </summary>
     /// <param name="services">The service collection, with <see cref="AddExtensionSurfaces"/>, the command host, the texts of the shortcuts and the dialog host with <see cref="AddExtensionDialogs"/>.</param>
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddExtensionsMenu(this IServiceCollection services)
     {
         services.TryAddSingleton<ExtensionsMenu>();
+        services.TryAddSingleton<IHeldKeys, HeldKeysReader>();
         services.TryAddSingleton<ICommandValuePrompt>(static provider => new CommandValuePrompt(provider.GetRequiredService<DialogHost>));
         services.TryAddSingleton<ICommandProgressWindows>(static provider => new CommandProgressWindows(provider.GetRequiredService<DialogHost>, provider.GetService<IUiDispatcher>()));
 
