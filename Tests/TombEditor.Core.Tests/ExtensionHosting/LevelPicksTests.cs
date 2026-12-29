@@ -46,7 +46,10 @@ public sealed class LevelPicksTests
         Assert.AreEqual(picked, rig.Extension.Texture);
 
         Assert.ThrowsException<ArgumentException>(() => rig.Extension.PickTexture(new PickedTexture(file + "x")));
-        Assert.ThrowsException<ArgumentException>(() => rig.Extension.PickTexture(new PickedTexture(file) { Blend = "Loud" }));
+
+        foreach (string blend in new[] { "Loud", "Normal, Additive", "0", " Normal" })
+            Assert.ThrowsException<ArgumentException>(() => rig.Extension.PickTexture(new PickedTexture(file) { Blend = blend }), blend);
+
         Assert.AreEqual(picked, rig.Extension.Texture);
 
         rig.Extension.PickTexture(new PickedTexture((string?)null));
