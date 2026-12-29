@@ -33,11 +33,15 @@ internal sealed record LevelDoubt(FindingText Name, Room? Room, DoubtReach Reach
 /// </summary>
 internal sealed class LevelDoubts
 {
-    // The flip effects of TRNG (NgCatalog.xml) that move Lara to a start position, and those that run a TriggerGroup or an Organizer of the script, which can do anything.
-    private static readonly int[] s_anywhereEffects = [79, 118, 127, 290, 371, 372, 373, 376, 377, 378];
+    // The flip effects of TRNG (NgCatalog.xml) that move Lara to a start position, and those that run or let run a GlobalTrigger, a TriggerGroup, an Organizer, a Switch or an ItemGroup of the script,
+    // which can do anything.
+    private static readonly int[] s_anywhereEffects = [79, 109, 118, 127, 145, 146, 289, 290, 345, 371, 372, 373, 374, 376, 377, 378];
 
-    // Those that attract Lara, lift her or pull her into a whirl, and those that move objects.
-    private static readonly int[] s_carryingEffects = [134, 135, 136, 158, 349, 350, 137, 138, 139, 140, 141, 142, 143, 144, 167];
+    // Those that attract Lara, lift her or pull her into a whirl, those that move objects, and those that change the floor or the ceiling of the collision.
+    private static readonly int[] s_carryingEffects = [134, 135, 136, 158, 349, 350, 137, 138, 139, 140, 141, 142, 143, 144, 167, .. Enumerable.Range(310, 20)];
+
+    // The actions of TRNG that move an object: an elevator to a floor (27, 28), an animating along an axis (29-36, 63-68) or in a circle (80, 85), any object to a place (40, 56, 57) or toward a side (69-76).
+    private static readonly int[] s_movingActions = [.. Enumerable.Range(27, 10), 40, 56, 57, .. Enumerable.Range(63, 14), 80, 85];
 
     // Those that change the type of a room, so that it can be flooded or drained.
     private static readonly int[] s_roomTypeEffects = [115, 116];
@@ -81,7 +85,7 @@ internal sealed class LevelDoubts
     /// <param name="entered">Tells whether she was in a room, in either of its versions.</param>
     /// <returns>The things.</returns>
     public IEnumerable<FindingText> NamesFor(Func<Room, bool> entered)
-        => All.Where(doubt => doubt.Room is not { } room || entered(room)).Select(static doubt => doubt.Name);
+        => All.Where(doubt => doubt.Room is not { } room || entered(room)).Select(static doubt => doubt.Name).Distinct();
 
     /// <summary>Gets whether something can move Lara anywhere at any time.</summary>
     public bool ReachEverything
@@ -172,11 +176,28 @@ internal sealed class LevelDoubts
                 if (triggers.HasExtraValue && ReachOf(trigger, effect.Key, home) is { } reach)
                     doubts.Add(new LevelDoubt(name, reach.Room, reach.Reach));
             }
+
+            if (triggers.HasExtraValue)
+                doubts.AddRange(room.Triggers.SelectMany(trigger => MovesOf(trigger, room, level.Settings)));
         }
 
         doubts.AddRange(scripts.Where(script => doubts.All(doubt => doubt.Name != script)).ToArray().Select(static script => new LevelDoubt(script, null, DoubtReach.Room)));
 
         return new LevelDoubts(doubts, names, turnsFlipMaps);
+    }
+
+    // An object that an action of TRNG moves: it can come to the room of the trigger, or take Lara along from its own.
+    private static IEnumerable<LevelDoubt> MovesOf(TriggerInstance trigger, Room room, LevelSettings settings)
+    {
+        if (trigger is not { TargetType: TriggerTargetType.ActionNg, TriggerType: not TriggerType.ConditionNg, Timer: TriggerParameterUshort action, Target: MoveableInstance { Room: { } home } moved }
+            || !s_movingActions.Contains(action.Key) || MissingObjects.IsMissing(moved, settings))
+        {
+            return [];
+        }
+
+        FindingText name = PlayabilityText.ActionIn(room, action.Key);
+
+        return new[] { room, home }.Select(LevelSpace.BaseOf).Distinct().Select(from => new LevelDoubt(name, from, DoubtReach.RoomsAround));
     }
 
     // How far a flip effect of TRNG can take Lara, and from which room.

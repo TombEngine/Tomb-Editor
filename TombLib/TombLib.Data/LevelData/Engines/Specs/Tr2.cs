@@ -65,8 +65,7 @@ internal static class Tr2
         {
             CanCrawl = false,
             StartsWithCrawling = false,
-            HasRopesAndPoles = false,
-            CanStartWithQuestItems = true
+            HasRopesAndPoles = false
         },
 
         Lights = new()

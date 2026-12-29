@@ -74,8 +74,7 @@ internal static class Tr4
         {
             CanCrawl = true,
             StartsWithCrawling = true,
-            HasRopesAndPoles = true,
-            CanStartWithQuestItems = true
+            HasRopesAndPoles = true
         },
 
         Lights = new()

@@ -72,8 +72,7 @@ internal static class TombEngine
         {
             CanCrawl = true,
             StartsWithCrawling = true,
-            HasRopesAndPoles = true,
-            CanStartWithQuestItems = true
+            HasRopesAndPoles = true
         },
 
         Lights = new()

@@ -15,16 +15,16 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// </summary>
 /// <remarks>
 /// <para>
-/// Errors are only what holds whatever way Lara takes: a hole whose item the level does not have, and holes that take more of an item than the level has. They are warnings in the engines where she can have the item when the
-/// level starts (<see cref="TombLib.LevelData.Engines.LaraRules.CanStartWithQuestItems"/>), which are all but TR1. Everything that depends on where she gets is a warning: a door or a hole that stays shut or unused, finish
-/// triggers, keys, puzzle items and secrets that she does not get, and rooms that portals join to her room but that she cannot get into (rooms that no portal joins are the finding of <see cref="ReachabilityCheck"/>). So are
-/// a door that no trigger opens and a hole that no key trigger names. Pickups that she does not get are not told.
+/// Nothing that the check finds is an error, since a level can be right all the same. That goes also for a hole whose item the level does not have, and for holes that take more of an item than the level has: TR4, TR5 and
+/// TombEngine keep the items from level to level, the script of TR2, TR3 and TRX gives her some, enemies drop some by the data of the game, and some objects make one, like the Midas hand of TR1 and the dragon of TR2. The other
+/// warnings are a door or a hole that stays shut or unused, that no trigger opens or no key trigger names, finish triggers, keys, puzzle items and secrets that she does not get, and rooms that portals join to her room but
+/// that she cannot get into (rooms that no portal joins are the finding of <see cref="ReachabilityCheck"/>). Pickups that she does not get are not told.
 /// </para>
 /// <para>
 /// Lara's moves follow the reachability limits of the level. The ways that the check cannot judge are pushable blocks, moving platforms, lifts, vehicles, zip lines, bars, springboards, imported geometry,
-/// teleports, falls that hurt her but do not kill her, and scripts and TRNG triggers that move her, turn flip maps, open doors or show items. When it has warnings and the level has any of these, it plays the level a second time with all of them taken as working, and tells one note for
-/// the level instead of the warnings that are gone then. Without a placed Lara the check finds nothing; <see cref="LaraCheck"/> reports that. A door, hole or item that no loaded wad has is the finding of
-/// <see cref="MissingObjectCheck"/>.
+/// teleports, falls that hurt her but do not kill her, and scripts and TRNG triggers that move her or an object, turn flip maps, open doors or show items. When it has warnings and the level has any of
+/// these, it plays the level a second time with all of them taken as working, and tells one note for the level instead of the warnings that are gone then. Without a placed Lara the check finds nothing;
+/// <see cref="LaraCheck"/> reports that. A door, hole or item that no loaded wad has is the finding of <see cref="MissingObjectCheck"/>.
 /// </para>
 /// <para>
 /// What the play does not judge is no finding: a hole that the catalogs pair with no item, and everything that the play depends on when it stopped at its limit of places. Then the check
@@ -105,16 +105,14 @@ public sealed class PlayabilityCheck : ILevelCheck
         if (report.Start is null)
             yield break;
 
-        LevelFindingSeverity itemSeverity = level.Settings.Engine.Lara.CanStartWithQuestItems ? LevelFindingSeverity.Warning : LevelFindingSeverity.Error;
-
         foreach (LockReach hole in report.Locks)
         {
             if (hole.Problem is not (PlayProblem.NotJudged or PlayProblem.Missing) && PlayabilityText.Of(hole, game) is { } text)
-                yield return At(hole.Problem == PlayProblem.ItemMissing ? itemSeverity : LevelFindingSeverity.Warning, hole.Hole, text);
+                yield return At(LevelFindingSeverity.Warning, hole.Hole, text);
         }
 
         foreach (ItemShortage shortage in report.Shortages)
-            yield return At(itemSeverity, shortage.FirstHole, PlayabilityText.Of(shortage, game)) with { Subject = shortage.Item };
+            yield return At(LevelFindingSeverity.Warning, shortage.FirstHole, PlayabilityText.Of(shortage)) with { Subject = shortage.Item };
 
         foreach (DoorReach door in report.Doors)
         {

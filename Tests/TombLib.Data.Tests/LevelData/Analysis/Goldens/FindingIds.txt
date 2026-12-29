@@ -79,6 +79,7 @@ Places.SouthWall
 Places.SouthWest
 Places.UpperPart
 Places.WestWall
+Playability.Action
 Playability.AddFinish
 Playability.AddKeyTrigger
 Playability.AntiTrigger
@@ -90,7 +91,7 @@ Playability.Description
 Playability.DoorAssumed + Playability.DoorsAssumed
 Playability.DoorCodeBits
 Playability.DoorDeviceMissing
-Playability.DoorItemMissing + Playability.DoorItemNotPlaced
+Playability.DoorItemMissing
 Playability.DoorItemNotReached
 Playability.DoorNoTrigger + Playability.DoorNoTriggerOrScript + Playability.DoorOnlyNamed
 Playability.DoorScripted + Playability.DoorsScripted
@@ -146,10 +147,8 @@ Playability.OpenWay
 Playability.OtherTrigger
 Playability.Place
 Playability.PlaceItem
-Playability.PlaceItemOrBring
 Playability.PlaceLara
 Playability.PlaceMore
-Playability.PlaceMoreOrBring
 Playability.PlainTrigger
 Playability.RoomNotJoined
 Playability.RoomNotReached
@@ -160,7 +159,7 @@ Playability.ShowItem
 Playability.Stopped
 Playability.StoppedAfter
 Playability.TightropeTrigger
-Playability.TooFewItems + Playability.TooFewItemsPlaced
+Playability.TooFewItems
 Playability.TriggerAt
 Playability.TriggerAtSectors
 Playability.TriggerOf

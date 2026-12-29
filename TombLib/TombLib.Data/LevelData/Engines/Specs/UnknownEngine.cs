@@ -37,8 +37,7 @@ internal static class UnknownEngine
         Lara = Tr1.Spec.Lara with
         {
             CanCrawl = true,
-            StartsWithCrawling = true,
-            CanStartWithQuestItems = true
+            StartsWithCrawling = true
         },
 
         Lights = Tr1.Spec.Lights with

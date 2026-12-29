@@ -17,12 +17,6 @@ public sealed record LaraRules
     /// <summary>Gets a value indicating whether the engine has ropes and poles that Lara holds on to and jumps off.</summary>
     public required bool HasRopesAndPoles { get; init; }
 
-    /// <summary>
-    /// Gets a value indicating whether Lara can have keys and puzzle items when a level starts. TR4, TR5 and TombEngine keep them from level to level (<c>GF_RESETHUB</c> takes them away in TR4), and the script
-    /// of TR2, TR3 and TRX can give her some (<c>GFE_ADD2INV</c>, <c>give_item</c>). In TR1 she starts with none.
-    /// </summary>
-    public required bool CanStartWithQuestItems { get; init; }
-
     /// <summary>Tells whether a level is judged with crawling.</summary>
     /// <param name="choice">What the builder chose for the level (<see cref="LevelSettings.LaraCanCrawl"/>), or <see langword="null"/> for the start value of the engine.</param>
     /// <returns><see langword="true"/> when the engine lets Lara crawl and the level uses it.</returns>

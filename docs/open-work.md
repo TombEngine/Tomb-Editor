@@ -285,8 +285,9 @@ The numbers are the points of the seventh Windows run, unless another run is nam
 ### Code
 
 - **The check of the way through a level cannot judge everything** (`PlayabilityCheck` in `TombLib.Data/LevelData/Analysis/Checks`).
-  Pushable blocks, moving platforms, lifts, vehicles, zip lines, bars, teleports and scripts that move Lara are not followed. Where they
-  may be the way, the check leaves its warnings out and says so once for the level. Pushable blocks would be the next to follow. The
+  Pushable blocks, moving platforms, lifts, vehicles, zip lines, bars, springboards, teleports, falls that hurt Lara, and scripts and
+  TRNG triggers that move her or an object are not followed. Where they may be the way, the check leaves its warnings out and says so
+  once for the level. Pushable blocks would be the next to follow. The
   distances for ropes and poles are rules of thumb and were not tried in every engine. The other checks leave out on purpose what is
   ordinary: holes in models, objects that reach through a wall, and openings with nothing behind them. What the compiler checks on
   its own is not among them.
