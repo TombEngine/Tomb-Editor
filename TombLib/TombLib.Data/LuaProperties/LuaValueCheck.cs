@@ -3,15 +3,16 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using System.Text.RegularExpressions;
 using TombLib.Utils;
 
 namespace TombLib.LuaProperties;
 
 /// <summary>
 /// Checks Lua values that do not come from the editors. <see cref="LuaValueParser"/> takes a default for what it cannot read, and the scripts of a level hold the text as it is, so a value from
-/// elsewhere must be exactly what an editor could have written.
+/// elsewhere must be exactly what an editor could have written, and Lua must know it.
 /// </summary>
-public static class LuaValueCheck
+public static partial class LuaValueCheck
 {
     /// <summary>Brings a value into the form in which the editors write it.</summary>
     /// <param name="definition">The definition of the property.</param>
@@ -30,7 +31,7 @@ public static class LuaValueCheck
             LuaPropertyType.Int => ReadWhole(text, definition.MinValue, definition.MaxValue) is { } whole ? LuaValueParser.BoxInt(whole) : null,
             LuaPropertyType.Enum => ReadWhole(text, 0, definition.EnumValues.Count - 1) is { } entry ? LuaValueParser.BoxInt(entry) : null,
             LuaPropertyType.Float => ReadNumber(text, definition.MinValue, definition.MaxValue) is { } number ? LuaValueParser.BoxFloat(number) : null,
-            LuaPropertyType.String => IsQuoted(text) ? LuaValueParser.BoxString(LuaValueParser.UnboxString(text)) : null,
+            LuaPropertyType.String => QuotedPattern().IsMatch(text) ? LuaValueParser.BoxString(LuaValueParser.UnboxString(text)) : null,
             LuaPropertyType.Vec2 => ReadAll(GetParts(text, LuaSyntax.Vec2TypePrefix), 2, part => ReadNumber(part, definition.MinValue, definition.MaxValue)) is [var x, var y] ? LuaValueParser.BoxVec2(x, y) : null,
             LuaPropertyType.Vec3 => ReadAll(GetParts(text, LuaSyntax.Vec3TypePrefix), 3, part => ReadNumber(part, definition.MinValue, definition.MaxValue)) is [var x, var y, var z]
                 ? LuaValueParser.BoxVec3(x, y, z)
@@ -90,22 +91,8 @@ public static class LuaValueCheck
     private static float? ReadNumber(string text, double minimum, double maximum)
         => float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out float number) && float.IsFinite(number) && number >= minimum && number <= maximum ? number : null;
 
-    // Whether the text is one string from the first quote to the last.
-    private static bool IsQuoted(string text)
-    {
-        if (text.Length < 2 || text[0] != '"' || text[^1] != '"')
-            return false;
-
-        for (int i = 1; i < text.Length - 1; i++)
-        {
-            if (text[i] == '"')
-                return false;
-
-            // What follows a backslash belongs to it. After the last character, the quote at the end would.
-            if (text[i] == '\\' && ++i == text.Length - 1)
-                return false;
-        }
-
-        return true;
-    }
+    // One string from the first quote to the last. After a backslash comes what Lua 5.4 knows: a letter, a quote or another backslash, the number of a byte in two hexadecimal or up to three decimal
+    // digits, or the number of a character of at most 31 bits.
+    [GeneratedRegex("""\A"(?:[^"\\]|\\(?:[abfnrtvz\\"']|x[0-9A-Fa-f]{2}|[0-9]{1,2}(?![0-9])|[01][0-9]{2}|2[0-4][0-9]|25[0-5]|u\{0*(?:[0-7][0-9A-Fa-f]{7}|[0-9A-Fa-f]{1,7})\}))*"\z""")]
+    private static partial Regex QuotedPattern();
 }
