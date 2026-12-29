@@ -98,7 +98,7 @@ internal sealed partial class PlayPlan
 
     /// <summary>Gets whether there are places to go on from.</summary>
     public bool HasMore
-        => _queue.Count > 0 || _perchQueue.Count > 0 || _swingQueue.Count > 0;
+        => _queue.Count > 0 || _perchQueue.Count > 0 || _swingQueue.Count > 0 || _ropeQueue.Count > 0 || Doubts is not null && _falls.Count > 0;
 
     /// <summary>Lets a door shut sectors of the space, as long as it is not open.</summary>
     /// <param name="door">The door.</param>
@@ -169,7 +169,7 @@ internal sealed partial class PlayPlan
                         return;
                 }
 
-                CrossTightRopes(place, step);
+                GetOnTightRopes(place);
                 CatchSwing(place, step);
                 _takeOffs.Enqueue(place);
             }
@@ -177,6 +177,10 @@ internal sealed partial class PlayPlan
             if (_swingQueue.TryDequeue(out RoomCell swing))
             {
                 SwingFrom(swing, step);
+            }
+            else if (_ropeQueue.TryDequeue(out (TightRope Rope, RoomCell From) walk))
+            {
+                WalkOn(walk.Rope, walk.From, step);
             }
             else if (_perchQueue.TryDequeue(out Perch? perch))
             {
@@ -222,6 +226,13 @@ internal sealed partial class PlayPlan
 
         foreach (RoomCell swing in _swung)
             _swingQueue.Enqueue(swing);
+
+        // The door can be far along a tight rope.
+        foreach ((TightRope Rope, RoomCell Over) walk in _ropesOver.Values.SelectMany(static ropes => ropes))
+            _ropeQueue.Enqueue(walk);
+
+        foreach (RoomCell end in _tightRopes?.Select(static ropes => ropes.Key).Where(_reached.ContainsKey) ?? [])
+            GetOnTightRopes(end);
     }
 
     /// <summary>Gets the place on the floor of a sector that has triggers.</summary>
@@ -257,10 +268,10 @@ internal sealed partial class PlayPlan
         return below.Length == 0 ? supports[0] : below.MaxBy(static place => place.FloorAt(0.5f, 0.5f));
     }
 
-    /// <summary>Lets Lara go on in this plan from where she stood in another one, when a flip map turned the rooms around her.</summary>
+    /// <summary>Lets Lara go on in this plan from where she stood in another one, when a flip map turned the rooms around her. She falls when the floor is lower now.</summary>
     /// <param name="from">The place in the other plan.</param>
     /// <param name="step">The step.</param>
-    /// <returns>Whether that led to a new place.</returns>
+    /// <returns>Whether that led to a new place, or to a fall that hurts her.</returns>
     public bool Arrive(RoomCell from, int step)
     {
         Room room = Space.VersionOf(from.Room);
@@ -268,13 +279,7 @@ internal sealed partial class PlayPlan
         if (IsExhausted || Space.CellOf(room, from.X, from.Z) is not { } cell)
             return false;
 
-        RoomCell place = SupportBelow(cell, from.FloorAt(0.5f, 0.5f) + ItemTolerance) ?? Space.Settle(cell);
-
-        if (_reached.ContainsKey(place))
-            return false;
-
-        Reach(place, step);
-        return true;
+        return DropTo(cell, from.FloorAt(0.5f, 0.5f), from.Room, step);
     }
 
     /// <summary>Gets the places in the column of a sector where Lara stood.</summary>

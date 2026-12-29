@@ -40,7 +40,10 @@ internal sealed partial class PlayPlan
     private ILookup<VectorInt2, RoomCell> _swingsAt = Array.Empty<RoomCell>().ToLookup(static swing => swing.WorldSector);
     private readonly Queue<RoomCell> _swingQueue = new();
     private readonly Dictionary<RoomCell, int> _passed = [];
-    private readonly Dictionary<RoomCell, List<TightRope>> _ropesOver = [];
+
+    // The tight ropes that she walked along over a sector, each with the sector of the room that it is in there.
+    private readonly Dictionary<RoomCell, List<(TightRope Rope, RoomCell Over)>> _ropesOver = [];
+    private readonly Queue<(TightRope Rope, RoomCell From)> _ropeQueue = new();
     private ILookup<RoomCell, TightRope>? _tightRopes;
     private ILookup<VectorInt2, RoomCell>? _placesAt;
 
@@ -73,7 +76,7 @@ internal sealed partial class PlayPlan
     /// <returns>Whether that led to a new place or a new way.</returns>
     public bool ArriveHanging(PlayPlan before, RoomCell column, int step)
     {
-        if (IsExhausted || Space.CellOf(Space.VersionOf(column.Room), column.X, column.Z) is not { } cell)
+        if (IsExhausted)
             return false;
 
         bool led = false;
@@ -83,30 +86,34 @@ internal sealed partial class PlayPlan
             float ceiling = before._swings[column];
             RoomCell[] swings = [.. _swingsAt[column.WorldSector].Where(swing => Math.Abs(_swings[swing] - ceiling) <= MonkeyStep)];
 
-            led |= swings.Length > 0 ? swings.Count(swing => CatchSwingAt(swing, step)) > 0 : DropTo(cell, ceiling - _rules.Profile.Headroom, column.Room, step);
+            led |= swings.Length > 0 ? swings.Count(swing => CatchSwingAt(swing, step)) > 0 : DropFrom(before, column, ceiling - _rules.Profile.Headroom, step);
         }
 
         foreach (Perch perch in before._perches.Where(perch => perch.IsReached && before.Space.Settle(perch.Cell) == column))
         {
+            // She can be anywhere on it, and what is around its lower end can be filled now.
             if (_perches.Find(perch.Meets) is not { } same)
-                led |= DropTo(cell, perch.Bottom, column.Room, step);
+                led |= DropFrom(before, perch.Cell, perch.Bottom, step) | DropFrom(before, perch.Cell, perch.Top, step);
             else if (!same.IsReached)
                 led |= Catch(same, step);
         }
 
-        foreach (TightRope rope in before._ropesOver.GetValueOrDefault(column) ?? [])
+        foreach ((TightRope rope, RoomCell over) in before._ropesOver.GetValueOrDefault(column) ?? [])
         {
-            float height = rope.From.FloorAt(0.5f, 0.5f);
-            RoomCell[] ends = [.. _tightRopes!.SelectMany(static ropes => ropes).Where(rope.IsAlong).Select(static same => same.To).Distinct()];
+            TightRope[] along = [.. _tightRopes!.SelectMany(static ropes => ropes).Where(rope.IsAlong)];
 
-            if (ends.Length == 0)
-                led |= DropTo(cell, height, column.Room, step);
-
-            foreach (RoomCell end in ends)
+            if (along.Length == 0)
             {
-                if (!_reached.ContainsKey(end) && Look(cell, end.WorldSector - cell.WorldSector, height + FlightHeight, over => Pass(over, rope, step)) is not null)
+                led |= DropFrom(before, over, rope.From.FloorAt(0.5f, 0.5f), step);
+            }
+            else if (CellNow(over) is { } cell)
+            {
+                foreach (TightRope same in along)
                 {
-                    Reach(end, step);
+                    if (!Pass(cell, same, step))
+                        continue;
+
+                    _ropeQueue.Enqueue((same, cell));
                     led = true;
                 }
             }
@@ -114,6 +121,14 @@ internal sealed partial class PlayPlan
 
         return led;
     }
+
+    // The sector of another plan in the version of its room that is there now, or null when a wall fills it.
+    private RoomCell? CellNow(RoomCell cell)
+        => Space.CellOf(Space.VersionOf(cell.Room), cell.X, cell.Z);
+
+    // Lets her fall from a height over a sector of another plan, in the room that she was in at that height, whatever is in the rooms below it now. Answers whether that led to a new place.
+    private bool DropFrom(PlayPlan before, RoomCell column, float height, int step)
+        => CellNow(before.Space.Locate(column with { Deck = null }, 0.5f, 0.5f, height) ?? column) is { } cell && DropTo(cell, height, column.Room, step);
 
     // Lets her fall from a height onto what is below it now. Answers whether that led to a new place.
     private bool DropTo(RoomCell cell, float height, Room from, int step)
@@ -138,26 +153,33 @@ internal sealed partial class PlayPlan
         return true;
     }
 
-    private void CrossTightRopes(RoomCell place, int step)
+    private void GetOnTightRopes(RoomCell place)
     {
         foreach (TightRope rope in _tightRopes?[place] ?? [])
-        {
-            if (Look(place, rope.To.WorldSector - place.WorldSector, place.FloorAt(0.5f, 0.5f) + FlightHeight, over => Pass(over, rope, step)) is not null)
-                Reach(rope.To, step);
-        }
+            _ropeQueue.Enqueue((rope, place));
     }
 
-    // Counts the sector of a cell that she walks through on a tight rope as passed.
-    private void Pass(RoomCell over, TightRope rope, int step)
+    // Walks to the end of a tight rope, or as far as nothing is in the way.
+    private void WalkOn(TightRope rope, RoomCell from, int step)
+    {
+        if (Look(from, rope.To.WorldSector - from.WorldSector, rope.From.FloorAt(0.5f, 0.5f) + FlightHeight, over => Pass(over, rope, step)) is not null)
+            Reach(rope.To, step);
+    }
+
+    // Counts the sector of a cell that she walks through on a tight rope as passed. Answers whether she was not there on this rope before.
+    private bool Pass(RoomCell over, TightRope rope, int step)
     {
         RoomCell column = Space.Settle(over);
         _passed.TryAdd(column, step);
 
-        if (!_ropesOver.TryGetValue(column, out List<TightRope>? ropes))
+        if (!_ropesOver.TryGetValue(column, out List<(TightRope, RoomCell)>? ropes))
             _ropesOver[column] = ropes = [];
 
-        if (!ropes.Contains(rope))
-            ropes.Add(rope);
+        if (ropes.Contains((rope, over)))
+            return false;
+
+        ropes.Add((rope, over));
+        return true;
     }
 
     // Catches the ropes and the poles within a running jump from a place, and those over it, and the sectors of a monkey swing within a jump.

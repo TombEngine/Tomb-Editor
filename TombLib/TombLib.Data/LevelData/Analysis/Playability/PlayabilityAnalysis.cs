@@ -267,7 +267,8 @@ public sealed class PlayabilityAnalysis
                 foreach (RoomCell place in plan.Reached.Where(at => at.Value == step).Select(static at => at.Key))
                     led |= target.Arrive(place, step + 1);
 
-                foreach (RoomCell column in plan.Passed.Where(at => at.Value == step).Select(static at => at.Key))
+                // Not only those of this step: she can get over a sector in one way first and in another one later.
+                foreach (RoomCell column in plan.Passed.Where(at => at.Value <= step).Select(static at => at.Key))
                     led |= target.ArriveHanging(plan, column, step + 1);
             }
         }
