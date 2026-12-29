@@ -147,6 +147,32 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	public LevelRowViewModel? FindRow(ProjectLevel level)
 		=> _all.FirstOrDefault(row => IsSame(row.Level, level));
 
+	/// <summary>
+	/// Finds the rows of the levels of a project that can be ahead of the list, which reads the project a moment later. A level that got another name is still in its folder. It comes after the levels that
+	/// kept theirs, because two levels can be in one folder.
+	/// </summary>
+	/// <param name="levels">All levels of the project.</param>
+	/// <returns>The row of each level, or <see langword="null"/> for a level that the list does not have yet.</returns>
+	public IReadOnlyList<LevelRowViewModel?> FindRows(IReadOnlyList<ProjectLevel> levels)
+	{
+		List<LevelRowViewModel> left = [.. _all];
+		var found = new LevelRowViewModel?[levels.Count];
+
+		foreach (Func<ProjectLevel, ProjectLevel, bool> isSame in new Func<ProjectLevel, ProjectLevel, bool>[] { IsSame, IsSameFolder })
+		{
+			for (int index = 0; index < levels.Count; index++)
+			{
+				if (found[index] is not null || left.Find(row => isSame(row.Level, levels[index])) is not { } row)
+					continue;
+
+				_ = left.Remove(row);
+				found[index] = row;
+			}
+		}
+
+		return found;
+	}
+
 	private static bool IsSame(ProjectLevel one, ProjectLevel other)
 		=> IsSameFolder(one, other) && one.Name == other.Name;
 
@@ -552,21 +578,7 @@ public sealed class LevelListViewModel : ObservableObject, IDisposable, IRecipie
 	// new order by moves, so that a list box keeps the container of a row that only changed its place.
 	private void Reconcile(LevelRowViewModel[] fresh)
 	{
-		List<LevelRowViewModel> left = [.. _all];
-		var wanted = new LevelRowViewModel?[fresh.Length];
-
-		// A level that got another name is still in its folder. It comes after the levels that kept theirs, because two levels can be in one folder.
-		foreach (Func<ProjectLevel, ProjectLevel, bool> isSame in new Func<ProjectLevel, ProjectLevel, bool>[] { IsSame, IsSameFolder })
-		{
-			for (int index = 0; index < fresh.Length; index++)
-			{
-				if (wanted[index] is not null || left.Find(row => isSame(row.Level, fresh[index].Level)) is not { } existing)
-					continue;
-
-				_ = left.Remove(existing);
-				wanted[index] = existing;
-			}
-		}
+		IReadOnlyList<LevelRowViewModel?> wanted = FindRows([.. fresh.Select(static row => row.Level)]);
 
 		_all.Clear();
 

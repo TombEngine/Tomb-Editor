@@ -302,18 +302,19 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	/// </returns>
 	public Task<BuildResult> BuildLevelAsync(LevelRowViewModel row)
 	{
-		Project project = _session.Session.Project;
-		ProjectLevel level = project.IndexOf(row.Level) is >= 0 and int index ? project.ListLevels()[index] : row.Level;
+		// The project can be ahead of the row.
+		IReadOnlyList<ProjectLevel> levels = _session.Session.Project.ListLevels();
+		ProjectLevel level = levels.Zip(_list.FindRows(levels)).FirstOrDefault(pair => pair.Second == row).First ?? row.Level;
 		BuildRequest? request = BuildRequest.ForLevel(level);
 
 		if (request is null)
 		{
-			ShowRefusal(row.Name);
+			ShowRefusal(level.Name);
 
 			return Task.FromResult(s_nothingToBuild);
 		}
 
-		return Enqueue(new BuildJob(_text.Format("TombIDE.Shell.LevelManager.Build.Strip.Level", row.Name), request, [row], IsAll: false));
+		return Enqueue(new BuildJob(_text.Format("TombIDE.Shell.LevelManager.Build.Strip.Level", level.Name), request, [row], IsAll: false));
 	}
 
 	/// <summary>
@@ -325,7 +326,8 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	/// </returns>
 	public Task<BuildResult> BuildAllAsync()
 	{
-		BuildRequest? request = BuildRequest.ForProject(_session.Session.Project);
+		Project project = _session.Session.Project;
+		BuildRequest? request = BuildRequest.ForProject(project);
 
 		if (request is null)
 		{
@@ -334,7 +336,7 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 			return Task.FromResult(s_nothingToBuild);
 		}
 
-		return BuildListed(request, _text["TombIDE.Shell.LevelManager.Heading.RebuildAll"], CancellationToken.None);
+		return BuildListed(project, request, _text["TombIDE.Shell.LevelManager.Heading.RebuildAll"], CancellationToken.None);
 	}
 
 	/// <summary>
@@ -347,7 +349,8 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 	/// </returns>
 	public Task<BuildResult> BuildLevelsAsync(IReadOnlyCollection<string> folders, CancellationToken cancellationToken = default)
 	{
-		BuildRequest? request = BuildRequest.ForProject(_session.Session.Project, level => folders.Contains(level.Directory, StringComparer.OrdinalIgnoreCase));
+		Project project = _session.Session.Project;
+		BuildRequest? request = BuildRequest.ForProject(project, level => folders.Contains(level.Directory, StringComparer.OrdinalIgnoreCase));
 
 		if (request is null)
 		{
@@ -356,27 +359,14 @@ public sealed class BuildOutputViewModel : ObservableObject, IDisposable, IRecip
 			return Task.FromResult(s_nothingToBuild);
 		}
 
-		return BuildListed(request, _text["TombIDE.Shell.LevelManager.Heading.RebuildSome"], cancellationToken);
+		return BuildListed(project, request, _text["TombIDE.Shell.LevelManager.Heading.RebuildSome"], cancellationToken);
 	}
 
-	private Task<BuildResult> BuildListed(BuildRequest request, string title, CancellationToken cancellationToken)
+	private Task<BuildResult> BuildListed(Project project, BuildRequest request, string title, CancellationToken cancellationToken)
 	{
-		LevelRowViewModel[] rows = [.. request.Levels.Select(_list.FindRow).OfType<LevelRowViewModel>()];
-
-		// A level that the list does not show any more (it was removed meanwhile) has no row to report to; the build leaves it out.
-		if (rows.Length != request.Levels.Count)
-		{
-			BuildRequest narrowed = new([.. request.Levels.Zip(request.Prj2Files).Where(pair => _list.FindRow(pair.First) is not null).Select(static pair => pair.Second)]) { Levels = [.. rows.Select(static row => row.Level)] };
-
-			if (narrowed.Prj2Files.Count == 0)
-			{
-				ShowRefusal(string.Empty);
-
-				return Task.FromResult(s_nothingToBuild);
-			}
-
-			request = narrowed;
-		}
+		// The list can still be reading what the project has already. A level that has no row in it yet is built all the same, and only the Output pane shows it.
+		IReadOnlyList<LevelRowViewModel?> listed = _list.FindRows(project.ListLevels());
+		LevelRowViewModel[] rows = [.. request.Levels.Select(level => listed[project.IndexOf(level)] ?? LevelRowViewModel.Describe(level, _text))];
 
 		return Enqueue(new BuildJob(title, request, rows, IsAll: true) { Cancellation = cancellationToken });
 	}
