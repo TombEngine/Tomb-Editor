@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using TombLib.LevelData.AddedFaces;
 using TombLib.Utils;
 
 namespace TombLib.LevelData;
@@ -17,20 +18,24 @@ public sealed class RoomPicker(RoomFaces faces)
     private PickBounds? _pickBounds;
 
     /// <summary>Finds the nearest face that a ray hits from the front, within the inclusive distance in room units.</summary>
-    public IntersectionInfo? RayIntersectsGeometry(Ray ray, float maxDistance = float.PositiveInfinity)
+    /// <param name="ray">The ray in the room.</param>
+    /// <param name="maxDistance">The distance.</param>
+    /// <param name="added">The added faces of the room when the faces that they cover are not hit, or <see langword="null"/>.</param>
+    /// <returns>The hit, or <see langword="null"/> for none.</returns>
+    public IntersectionInfo? RayIntersectsGeometry(Ray ray, float maxDistance = float.PositiveInfinity, AddedRoomFaces? added = null)
     {
         int count = faces.SortedFaces.Count;
         var result = new IntersectionInfo { Distance = maxDistance };
 
         if (count <= FacesPerLeaf)
-            return PickFaces(ray, 0, count, ref result) ? result : null;
+            return PickFaces(ray, 0, count, added, ref result) ? result : null;
 
         PickBounds? bounds = _pickBounds;
 
         if (bounds is null || bounds.BuildCount != faces.BuildCount)
             _pickBounds = bounds = new PickBounds(faces.BuildCount, BuildPickBounds(count));
 
-        return PickRange(ray, ray.Direction.Length(), bounds.Boxes, 1, 0, count, ref result) ? result : null;
+        return PickRange(ray, ray.Direction.Length(), bounds.Boxes, 1, 0, count, added, ref result) ? result : null;
     }
 
     // Sector ordering already groups neighboring faces. Keep it intact so shared edges
@@ -70,22 +75,22 @@ public sealed class RoomPicker(RoomFaces faces)
         bounds[node] = new BoundingBox(min - Vector3.One, max + Vector3.One);
     }
 
-    private bool PickRange(Ray ray, float directionLength, BoundingBox[] bounds, int node, int start, int end, ref IntersectionInfo result)
+    private bool PickRange(Ray ray, float directionLength, BoundingBox[] bounds, int node, int start, int end, AddedRoomFaces? added, ref IntersectionInfo result)
     {
         // Box intersections return a ray parameter, while hits of faces use physical distance.
         if (!Collision.RayIntersectsBox(ray, bounds[node], out float entry) || entry * directionLength > result.Distance)
             return false;
 
         if (end - start <= FacesPerLeaf)
-            return PickFaces(ray, start, end, ref result);
+            return PickFaces(ray, start, end, added, ref result);
 
         int middle = (start + end) / 2;
-        bool hit = PickRange(ray, directionLength, bounds, node * 2, start, middle, ref result);
-        hit |= PickRange(ray, directionLength, bounds, node * 2 + 1, middle, end, ref result);
+        bool hit = PickRange(ray, directionLength, bounds, node * 2, start, middle, added, ref result);
+        hit |= PickRange(ray, directionLength, bounds, node * 2 + 1, middle, end, added, ref result);
         return hit;
     }
 
-    private bool PickFaces(Ray ray, int start, int end, ref IntersectionInfo result)
+    private bool PickFaces(Ray ray, int start, int end, AddedRoomFaces? added, ref IntersectionInfo result)
     {
         ReadOnlySpan<Vector3> positions = faces.PositionSpan;
         bool hit = false;
@@ -105,7 +110,7 @@ public sealed class RoomPicker(RoomFaces faces)
                 Vector3 normal = Vector3.Cross(p1 - p0, p2 - p0);
 
                 // Later faces win ties at sector boundaries.
-                if (Vector3.Dot(ray.Direction, normal) <= 0 && distance <= result.Distance)
+                if (Vector3.Dot(ray.Direction, normal) <= 0 && distance <= result.Distance && added?.Covers(face.Id) != true)
                 {
                     result = new IntersectionInfo
                     {
