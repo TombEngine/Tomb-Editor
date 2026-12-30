@@ -97,7 +97,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPieces>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelDrops>().For(extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
-        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name, extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelModes>()));

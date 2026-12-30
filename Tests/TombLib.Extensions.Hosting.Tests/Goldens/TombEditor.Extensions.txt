@@ -372,6 +372,7 @@ public interface TombEditor.Extensions.ILevelHistory
     IReadOnlyList<LevelHistoryEntry> Entries { get; }
     IReadOnlyList<LevelHistoryEntry> EntriesSinceSave { get; }
     bool HasUnsavedChanges { get; }
+    int LostEntryCount { get; }
 
 [Experimental] public interface TombEditor.Extensions.ILevelMarks
     void Clear()
@@ -609,6 +610,7 @@ public enum TombEditor.Extensions.LevelGeometryLight : int
 public sealed record TombEditor.Extensions.LevelHistoryEntry
     public LevelHistoryEntry(LevelHistoryKind Kind, string Title, DateTimeOffset Time)
     public LevelHistoryKind Kind { get; init; }
+    public IReadOnlyList<LevelHistoryRoom> Rooms { get; init; }
     public DateTimeOffset Time { get; init; }
     public string Title { get; init; }
 
@@ -617,6 +619,11 @@ public enum TombEditor.Extensions.LevelHistoryKind : int
     Undone = 1
     Redone = 2
     Saved = 3
+
+public sealed record TombEditor.Extensions.LevelHistoryRoom
+    public LevelHistoryRoom(RoomId Id, string Name)
+    public RoomId Id { get; init; }
+    public string Name { get; init; }
 
 [Experimental] public sealed record TombEditor.Extensions.LevelLabel
     public LevelLabel(RoomId Room, Vector3 PositionInRoom, string Text)

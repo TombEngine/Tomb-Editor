@@ -10,12 +10,33 @@ namespace TombLib.Extensions.Hosting;
 public sealed class ExtensionRuns
 {
     private readonly AsyncLocal<ExtensionRun?> _current = new();
+    private readonly AsyncLocal<string?> _commandCaller = new();
 
     /// <summary>
     /// Gets the run that the caller belongs to, or <see langword="null"/> when it belongs to none. What a command leaves behind when it ends belongs to the work that ran the command, as long as that
     /// goes on.
     /// </summary>
     public ExtensionRun? Current => _current.Value?.Open;
+
+    /// <summary>
+    /// Gets the id of the extension that runs the command of the program that the caller belongs to (<see cref="RunProgramCommandAsync"/>), or <see langword="null"/> for one that the user runs and outside of a command.
+    /// </summary>
+    public string? CommandCaller => _commandCaller.Value;
+
+    /// <summary>
+    /// Runs a command for an extension, so that the program knows whose work the command does.
+    /// </summary>
+    /// <typeparam name="T">What the run answers.</typeparam>
+    /// <param name="extensionId">The id of the extension.</param>
+    /// <param name="run">Runs the command.</param>
+    /// <returns>What the run answers.</returns>
+    public async Task<T> RunProgramCommandAsync<T>(string extensionId, Func<Task<T>> run)
+    {
+        // It ends with this method, whatever the caller does next.
+        _commandCaller.Value = extensionId;
+
+        return await run();
+    }
 
     /// <summary>
     /// Begins a run. The async method that calls this belongs to it from here on, with everything that it calls.
@@ -74,8 +95,10 @@ public sealed class ExtensionRuns
     public void CallOutside(Action action)
     {
         ExtensionRun? run = _current.Value;
+        string? commandCaller = _commandCaller.Value;
 
         _current.Value = null;
+        _commandCaller.Value = null;
 
         try
         {
@@ -84,12 +107,16 @@ public sealed class ExtensionRuns
         finally
         {
             _current.Value = run;
+            _commandCaller.Value = commandCaller;
         }
     }
 
     private ExtensionRun Begin(ExtensionRun run)
     {
         _current.Value = run;
+
+        // The work of an extension is not that of the command that ran it.
+        _commandCaller.Value = null;
 
         return run;
     }

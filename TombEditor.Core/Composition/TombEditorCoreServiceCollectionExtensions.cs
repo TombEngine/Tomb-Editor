@@ -6,6 +6,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Linq;
 using TombEditor.Documents;
+using TombEditor.ExtensionHosting;
 using TombEditor.LevelProblems;
 using TombEditor.Lighting;
 using TombEditor.Modes;
@@ -169,6 +170,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     {
         services.TryAddSingleton<ILevelOpener, LevelOpener>();
         services.TryAddScoped<ILevelDocument, LevelDocument>();
+        services.TryAddSingleton<LevelIds>();
         services.TryAddScoped<LevelHistoryLog>();
 
         return services;
