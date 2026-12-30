@@ -113,7 +113,7 @@ public static class ViewportSettings
 
     public static SettingDescriptor<bool> ShowParticleEffects { get; } = Flag(
         "viewport.showParticleEffects", RenderingGroup, true,
-        "Show particle effects", "Draws the flames, the smoke, the waterfalls and the fireflies of the emitters, as the engine of the level does. They stand still unless the textures and effects are animated.");
+        "Show particle effects", "Draws the flames, the smoke, the waterfalls and the fireflies of the emitters, as the engine of the level does. They stand still unless the textures and effects are animated. An emitter shows its model only where its effect is not shown. A box marks it while it is selected or under the pointer.");
 
     public static SettingDescriptor<bool> ShowLightRadius { get; } = Flag(
         "viewport.showLightRadius", RenderingGroup, true,

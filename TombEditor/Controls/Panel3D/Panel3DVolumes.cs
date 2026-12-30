@@ -17,7 +17,7 @@ using TombLib.WPF.Controls.Rendering;
 
 namespace TombEditor.Controls.Panel3D;
 
-// Volumes under the pointer: the selection tool takes one also by its outline, and the outline shows it before the click.
+// Volumes under the pointer: the selection tool takes one also by its outline, and the outline shows it before the click. The box of an emitter that shows without its model does the same.
 internal partial class Panel3D
 {
     // In pixels at a display scaling of 100%.
@@ -28,11 +28,11 @@ internal partial class Panel3D
     // Where the pointer is while no button is held, or null while it is elsewhere or busy.
     private Point? _pointer;
 
-    // The volume whose outline is lit.
-    private VolumeInstance? _pointedVolume;
+    // The volume whose outline is lit, or the emitter whose box is shown.
+    private PositionBasedObjectInstance? _pointedObject;
 
-    // Whether the view changed since the last frame, so that the next one has to look for the lit volume.
-    private bool _isPointedVolumeOld = true;
+    // Whether the view changed since the last frame, so that the next one has to look for the pointed object.
+    private bool _isPointedObjectOld = true;
 
     // The places of outlines at the pointer, only filled while one is picked.
     private readonly List<OutlinePlace> _outlinePlaces = [];
@@ -48,11 +48,20 @@ internal partial class Panel3D
         => _modes.Tool is { Tool: EditorToolType.Selection, ExtensionTool: null } && _modes.Action is null && !_viewport.FlyMode && _viewport.CameraPreview == CameraPreviewType.None &&
             ShowVolumes && _document.Value.Level.Settings.Engine.Objects.HasVolumes && (ModifierKeys & (Keys.Shift | Keys.Alt)) == Keys.None;
 
+    // Whether the object brushes go on past the objects, which are not picked then. With Alt a press picks the kind of an object for them.
+    private bool PaintsPastObjects
+        => _modes.Mode == EditorMode.ObjectPlacement && _modes.Tool.Tool != EditorToolType.Selection && !ModifierKeys.HasFlag(Keys.Alt);
+
+    // Whether a click selects an emitter by its box.
+    private bool CanTakeHiddenModels
+        => _levelRenderer is { HiddenModels.Count: > 0 } && ShowMoveables && !_viewport.FlyMode && _viewport.CameraPreview == CameraPreviewType.None &&
+            _modes.Tool.ExtensionTool is null && !PaintsPastObjects && !ModifierKeys.HasFlag(Keys.Alt);
+
     /// <inheritdoc/>
     public override void Invalidate()
     {
-        // Something changed, maybe the camera, the level or the selection, so the next frame looks for the volume again.
-        _isPointedVolumeOld = true;
+        // Something changed, maybe the camera, the level or the selection, so the next frame looks for the object again.
+        _isPointedObjectOld = true;
         base.Invalidate();
     }
 
@@ -169,6 +178,10 @@ internal partial class Panel3D
         {
             float nearest = limit;
 
+            // The box of an emitter is only a mark, and what is behind it is seen.
+            if (room.Objects[i] is MoveableInstance moveable && _levelRenderer?.HiddenModels.Contains(moveable) == true)
+                continue;
+
             if (TryPickModel(room.Objects[i], settings, ray, ref nearest, out _) == ModelPick.Hit)
                 return true;
         }
@@ -176,19 +189,28 @@ internal partial class Panel3D
         return false;
     }
 
-    // The volume that a click would select now. One that is selected already has the gizmo.
-    private VolumeInstance? FindPointedVolume()
+    // The volume, or the emitter without its model, that a click would select now. One that is selected already has the gizmo.
+    private PositionBasedObjectInstance? FindPointedObject()
     {
-        if (_pointer is not { } location || PressedButtons != MouseButtons.None || !CanTakeOutlines)
+        if (_pointer is not { } location || PressedButtons != MouseButtons.None)
+            return null;
+
+        (bool takesOutlines, bool takesHiddenModels) = (CanTakeOutlines, CanTakeHiddenModels);
+
+        if (!takesOutlines && !takesHiddenModels)
             return null;
 
         bool pickAnyRoom = _settings.Get(ViewportSettings.SelectObjectsInAnyRoom);
         Ray ray = GetRay(location.X, location.Y);
 
-        CollectOutlinePlaces(ray, location, pickAnyRoom);
+        if (takesOutlines)
+            CollectOutlinePlaces(ray, location, pickAnyRoom);
 
-        // Most of the time no volume is near, and then the rest of the level is not asked.
-        if (_outlinePlaces.Count == 0 && !IsVolumeIconNear(ray, pickAnyRoom))
+        // Most of the time nothing is near, and then the rest of the level is not asked.
+        bool isNear = (takesOutlines && (_outlinePlaces.Count > 0 || IsVolumeIconNear(ray, pickAnyRoom))) ||
+            (takesHiddenModels && _levelRenderer!.HiddenModels.IsAnyHit(_document.Value.Level.Settings, ray));
+
+        if (!isNear)
             return null;
 
         bool isHandle = (CanUseGizmo() && _gizmo?.DoPicking(ray) is not null) ||
@@ -200,7 +222,14 @@ internal partial class Panel3D
             return null;
         }
 
-        return AddOutline(ray, DoPicking(ray, pickAnyRoom, onlyLooks: true)) is PickingResultObject { ObjectInstance: VolumeInstance volume } && !_highlightedObjects.Contains(volume) ? volume : null;
+        PositionBasedObjectInstance? pointed = AddOutline(ray, DoPicking(ray, pickAnyRoom, onlyLooks: true)) is not PickingResultObject picked ? null : picked.ObjectInstance switch
+        {
+            VolumeInstance volume when takesOutlines => volume,
+            MoveableInstance moveable when takesHiddenModels && _levelRenderer!.HiddenModels.Contains(moveable) => moveable,
+            _ => null
+        };
+
+        return pointed is not null && !_highlightedObjects.Contains(pointed) ? pointed : null;
     }
 
     private bool IsVolumeIconNear(Ray ray, bool pickAnyRoom)
@@ -227,12 +256,12 @@ internal partial class Panel3D
     // Returns whether the view has to be drawn again.
     private bool MovePointer(Point? location)
     {
-        VolumeInstance? shown = _pointedVolume;
+        PositionBasedObjectInstance? shown = _pointedObject;
 
         _pointer = location;
-        _pointedVolume = FindPointedVolume();
+        _pointedObject = FindPointedObject();
 
-        return _pointedVolume != shown;
+        return _pointedObject != shown;
     }
 
     // Whether a press is the second one of a double click on the volume that the first one selected.
