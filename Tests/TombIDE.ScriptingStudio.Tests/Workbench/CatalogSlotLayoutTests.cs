@@ -136,6 +136,34 @@ public class CatalogSlotLayoutTests
 	}
 
 	[TestMethod]
+	[DataRow("Vertical", false)]
+	[DataRow("Vertical", true)]
+	[DataRow("Horizontal", false)]
+	[DataRow("Horizontal", true)]
+	public void ACatalogBesideTheDocuments_ComesBackThere_AndTheDocumentsStayOnce(string direction, bool isFirst)
+	{
+		const string documents = "<LayoutDocumentPaneGroup><LayoutDocumentPane /></LayoutDocumentPaneGroup>";
+		const string catalog = """<LayoutAnchorablePane DockHeight="150"><LayoutAnchorable Title="Script Catalog" ContentId="scriptCatalog" /></LayoutAnchorablePane>""";
+
+		// The root panel has the same direction, or the other one, and does not get the catalog.
+		string panels = $"""
+			<LayoutRoot>
+			  <RootPanel Orientation="Vertical">
+			    <LayoutPanel Orientation="Horizontal">
+			      <LayoutAnchorablePane DockWidth="250"><LayoutAnchorable Title="Outline" ContentId="outline" /></LayoutAnchorablePane>
+			      <LayoutPanel Orientation="{direction}">{(isFirst ? catalog + documents : documents + catalog)}</LayoutPanel>
+			    </LayoutPanel>
+			  </RootPanel>
+			</LayoutRoot>
+			""";
+
+		CatalogSlotRewrite changed = CatalogSlotLayout.ReplaceCatalogWithOutline(panels, "Outline");
+		string restored = CatalogSlotLayout.Restore(changed.Panels, changed.Undo!);
+
+		Assert.IsTrue(XNode.DeepEquals(XDocument.Parse(panels), XDocument.Parse(restored)), restored);
+	}
+
+	[TestMethod]
 	public void ARestoredCatalog_WhosePlaceIsGone_IsHiddenNotLost()
 	{
 		CatalogSlotRewrite tabbed = CatalogSlotLayout.ReplaceCatalogWithOutline(CatalogPaneDesignTests.TwoGroupsLayout, "Outline");

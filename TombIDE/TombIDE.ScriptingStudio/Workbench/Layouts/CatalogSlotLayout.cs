@@ -67,7 +67,8 @@ internal sealed class CatalogSlotUndo
 /// <param name="ParentOrientation">The orientation of the parent, or <see langword="null"/> when it has none.</param>
 /// <param name="Siblings">The content ids of the other anchorables of the parent, which tell the parent again.</param>
 /// <param name="IsOutermost">Whether the parent is a part of the layout that every layout has once, such as the root panel.</param>
-internal sealed record CatalogSlotBranch(XElement Element, int Index, string ParentName, string? ParentOrientation, IReadOnlyList<string> Siblings, bool IsOutermost);
+/// <param name="IsBesideDocuments">Whether the parent also holds the documents, which tell the parent again when it has no other anchorables.</param>
+internal sealed record CatalogSlotBranch(XElement Element, int Index, string ParentName, string? ParentOrientation, IReadOnlyList<string> Siblings, bool IsOutermost, bool IsBesideDocuments);
 
 /// <summary>
 /// The way <see cref="CatalogSlotLayout"/> changed a layout.
@@ -107,6 +108,8 @@ internal static class CatalogSlotLayout
 	private const string PreviousIndexAttribute = "PreviousContainerIndex";
 	private const string HiddenName = "Hidden";
 	private const string RootPanelName = "RootPanel";
+	private const string DocumentPaneName = "LayoutDocumentPane";
+	private const string DocumentPaneGroupName = "LayoutDocumentPaneGroup";
 
 	/// <summary>
 	/// Takes the Script Catalog out of the text of a layout.
@@ -241,19 +244,23 @@ internal static class CatalogSlotLayout
 	}
 
 	// A pane of an extension can be gone when the catalog comes back, and a parent that held nothing else with it, so the search goes on to the outside until a pane of the program tells the parent.
+	// It ends before a part that holds the documents, because that part stays in the layout and must not come back a second time.
 	private static IEnumerable<CatalogSlotBranch> FindBranches(XElement pane)
 	{
-		for (XElement element = pane; element.Parent is { } parent && OwnContentIds(element).All(static id => id == StudioPaneIds.ScriptCatalog); element = parent)
+		for (XElement element = pane; element.Parent is { } parent && !HoldsDocuments(element) && OwnContentIds(element).All(static id => id == StudioPaneIds.ScriptCatalog); element = parent)
 		{
 			bool isOutermost = parent.Parent == parent.Document!.Root;
 			string[] siblings = [.. parent.Elements().Where(child => child != element).SelectMany(ContentIds)];
 
-			yield return new CatalogSlotBranch(WithoutExtensions(element), IndexInParent(element), parent.Name.LocalName, (string?)parent.Attribute(OrientationAttribute), siblings, isOutermost);
+			yield return new CatalogSlotBranch(WithoutExtensions(element), IndexInParent(element), parent.Name.LocalName, (string?)parent.Attribute(OrientationAttribute), siblings, isOutermost, HoldsDocuments(parent));
 
 			if (isOutermost)
 				yield break;
 		}
 	}
+
+	private static bool HoldsDocuments(XElement element)
+		=> element.DescendantsAndSelf().Any(static part => part.Name.LocalName is DocumentPaneName or DocumentPaneGroupName);
 
 	private static XElement WithoutExtensions(XElement element)
 	{
@@ -315,7 +322,11 @@ internal static class CatalogSlotLayout
 			// Only the panes of extensions tell the panel, also those that are hidden there.
 			XElement[] neighbors = [.. document.Descendants(AnchorableName).Where(anchorable => branch.Siblings.Contains(IdOf(anchorable))).Select(FindContainer).OfType<XElement>()];
 
-			panels = neighbors.Length == 0 ? [] : panels.Where(panel => !OwnContentIds(panel).Any() && neighbors.All(neighbor => neighbor.Ancestors().Contains(panel)));
+			// With none of them left, the documents tell it: the innermost panel around them that has the orientation.
+			if (neighbors.Length == 0)
+				return branch.IsBesideDocuments ? panels.LastOrDefault(panel => HasOrientation(panel) && HoldsDocuments(panel)) : null;
+
+			panels = panels.Where(panel => !OwnContentIds(panel).Any() && neighbors.All(neighbor => neighbor.Ancestors().Contains(panel)));
 		}
 
 		// The innermost one, if possible with the orientation that it had.
