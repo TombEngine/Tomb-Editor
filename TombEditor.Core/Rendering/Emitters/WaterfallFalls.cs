@@ -88,7 +88,7 @@ internal sealed class WaterfallFalls
         if (cell.Room != room || room.Properties.Type is RoomType.Water or RoomType.Quicksand)
             return 0.0f;
 
-        var column = Column.At(cell);
+        var column = Column.At(space, cell);
 
         for (float depth = 0.0f; depth <= MaxDepth; depth += Step)
         {
@@ -105,7 +105,7 @@ internal sealed class WaterfallFalls
                 if (entered.Room.Properties.Type is RoomType.Water or RoomType.Quicksand)
                     return GetDepthOfSurface(entered, depth);
 
-                column = Column.At(entered);
+                column = Column.At(space, entered);
             }
 
             // A bridge over the last place of the line does not count, because the line came in under it.
@@ -120,7 +120,7 @@ internal sealed class WaterfallFalls
                 if (below.Room.Properties.Type is RoomType.Water or RoomType.Quicksand)
                     return GetDepthOfSurface(below, reached);
 
-                column = Column.At(below);
+                column = Column.At(space, below);
             }
         }
 
@@ -162,9 +162,11 @@ internal sealed class WaterfallFalls
     // A sector with its bridges, and the height over which nothing of it stops a drop.
     private readonly record struct Column(RoomCell Cell, MoveableInstance[] Bridges, float Top)
     {
-        public static Column At(RoomCell cell)
+        // A bridge can hang in the room under its own or stand up into the one above, so the bridges of both count too.
+        public static Column At(LevelSpace space, RoomCell cell)
         {
-            MoveableInstance[] bridges = [.. Pathfinding.Bridges.At(cell.Room, new VectorInt2(cell.X, cell.Z))];
+            Room?[] rooms = [cell.Room, cell.Sector.FloorPortal?.AdjoiningRoom, cell.Sector.CeilingPortal?.AdjoiningRoom];
+            MoveableInstance[] bridges = [.. rooms.OfType<Room>().Select(space.VersionOf).SelectMany(room => Pathfinding.Bridges.At(room, cell.WorldSector - room.SectorPos))];
             return new Column(cell, bridges, bridges.Length > 0 ? float.MaxValue : cell.Room.WorldPos.Y + cell.Floor.Max);
         }
 

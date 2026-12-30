@@ -98,6 +98,31 @@ public sealed class WaterfallFallsTests
         AssertDepths(2048.0f + Lift, Find(emitter));
     }
 
+    // The drops start 2048 units over the opening, and the lower room is 3072 units high.
+    [TestMethod]
+    [DataRow(false, -1024.0f, RoomType.Normal, 3072.0f)]
+    [DataRow(false, 512.0f, RoomType.Normal, 1536.0f, DisplayName = "A bridge of the lower room over the opening")]
+    [DataRow(true, 512.0f, RoomType.Normal, 1536.0f)]
+    [DataRow(true, -1024.0f, RoomType.Normal, 3072.0f, DisplayName = "A bridge of the upper room under the opening")]
+    [DataRow(false, 256.0f, RoomType.Water, 1792.0f, DisplayName = "A bridge of the pool over the water")]
+    [DataRow(true, -1024.0f, RoomType.Water, 2048.0f, DisplayName = "Under water a bridge does not count")]
+    public void ABridgeOfTheRoomAboveOrBelowStopsTheDrops(bool isOfTheUpperRoom, float height, RoomType type, float depth)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder upper = CreateRoom(builder);
+        RoomBuilder lower = CreateRoom(builder, -3072);
+        upper.Portal(s_middle, PortalDirection.Floor, lower.Room);
+        lower.Room.Properties.Type = type;
+
+        (isOfTheUpperRoom ? upper : lower).Add(new MoveableInstance
+        {
+            WadObjectId = new WadMoveableId(FlatBridge),
+            Position = new Vector3(2560.0f, isOfTheUpperRoom ? height : height + 3072.0f, 2560.0f)
+        });
+
+        AssertDepths(depth + Lift, Find(Place(upper, new Vector3(2560.0f, 2048.0f, 2560.0f))));
+    }
+
     [TestMethod]
     [DataRow(RoomType.Water)]
     [DataRow(RoomType.Quicksand)]
@@ -134,6 +159,25 @@ public sealed class WaterfallFallsTests
         Assert.IsTrue(depths[24..56].All(static depth => depth == 2048.0f + Lift), string.Join(' ', depths));
         Assert.IsTrue(depths[56..72].All(static depth => depth == 0.0f), string.Join(' ', depths));
         Assert.IsTrue(depths[72..].All(static depth => depth < 0.0f), string.Join(' ', depths));
+    }
+
+    [TestMethod]
+    public void ARowCanGoThroughSeveralDoorways()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder room = CreateRoom(builder);
+        RoomBuilder next = builder.AddRoom("Next", 4, 6, new VectorInt3(4, 0, 0), ceiling: 5120);
+        RoomBuilder last = builder.AddRoom("Last", 4, 6, new VectorInt3(6, 0, 0), ceiling: 5120);
+        room.Portal(new RectangleInt2(5, 1, 5, 4), PortalDirection.WallPositiveX, next.Room);
+        next.Portal(new RectangleInt2(3, 1, 3, 4), PortalDirection.WallPositiveX, last.Room);
+
+        // Four sectors of the room, two of the next one, two of the last one, and walls.
+        float[] depths = Find(Place(room, new Vector3(3072.0f, 2048.0f, 2560.0f), ocb: 56)).Depths;
+
+        Assert.AreEqual(112, depths.Length);
+        Assert.IsTrue(depths[40..72].All(static depth => depth == 2048.0f + Lift), string.Join(' ', depths));
+        Assert.IsTrue(depths[72..104].All(static depth => depth == 0.0f), string.Join(' ', depths));
+        Assert.IsTrue(depths[104..].All(static depth => depth < 0.0f), string.Join(' ', depths));
     }
 
     [TestMethod]
