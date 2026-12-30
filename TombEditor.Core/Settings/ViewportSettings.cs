@@ -111,6 +111,10 @@ public static class ViewportSettings
         "viewport.showDistanceFog", RenderingGroup, false,
         "Show distance fog", "Draws the fog in the distance in the lighting mode, while the camera flies or is previewed. In TR4 and TRNG it is black while the fog bulbs are shown and has the fog color of the script without them, unless the script turns Volumetric FX on or off itself.");
 
+    public static SettingDescriptor<bool> ShowFlamesAndSmoke { get; } = Flag(
+        "viewport.showFlamesAndSmoke", RenderingGroup, true,
+        "Show flames and smoke", "Draws the flames and the smoke of the emitters, as the engine of the level does. They stand still unless the textures and effects are animated.");
+
     public static SettingDescriptor<bool> ShowLightRadius { get; } = Flag(
         "viewport.showLightRadius", RenderingGroup, true,
         "Show light radius", "Draws the radius of the selected light.");
@@ -215,9 +219,9 @@ public static class ViewportSettings
         "viewport.showEnemyReach", DisplayGroup, false,
         "Draw enemy reach", "Tints the floor that the selected enemy can get to, by the pathfinding boxes of the level.");
 
-    public static SettingDescriptor<bool> AnimateTextures { get; } = Flag(
-        "viewport.animateTextures", DisplayGroup, false,
-        "Animate textures", "Plays the animated textures of the rooms.");
+    public static SettingDescriptor<bool> AnimateTexturesAndEffects { get; } = Flag(
+        "viewport.animateTexturesAndEffects", DisplayGroup, false,
+        "Animate textures and effects", "Plays the animated textures of the rooms, and lets the flames and the smoke of the emitters move while they are shown.");
 
     public static SettingDescriptor<bool> ShowTriggerLinks { get; } = Flag(
         "viewport.showTriggerLinks", DisplayGroup, true,
@@ -299,10 +303,10 @@ public static class ViewportSettings
     [
         Backend, Antialias, HighQualityLightPreview, AllowTexturingInLightingMode, AlwaysShowCurrentRoomBounds, UseRoomEditorDirections, UseSpritesForServiceObjects, ShowFps,
         AnimateGhostBlockUnfolding, FieldOfView, DrawRoomsMaxDepth, LineWidth, ObjectQuality, SafeMode, BilinearFilter, HideTransparentFaces, ShowExtraBlendingModes,
-        ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowFogBulbs, ShowDistanceFog, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
+        ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowFogBulbs, ShowDistanceFog, ShowFlamesAndSmoke, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
         SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
-        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTextures, ShowTriggerLinks,
+        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects, ShowTriggerLinks,
         ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping

@@ -327,6 +327,21 @@ scale of a static mesh whose OCB asks for 2          | 1         | 1         | 1
 rotation about X that a moveable keeps of 30 degrees | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 30
 roll that a moveable keeps of 30 degrees             | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 0         | 30
 slot of the teeth spikes that the OCB turns          | none      | none      | none      | 132       | 117       | none      | none      | none      | 132       | 132       | none
+look of fire and smoke                               | a         | a         | b         | c         | d         | a         | a         | b         | c         | c         | e
+    a = Sprites
+    b = Tr3
+    c = Tr4
+    d = Tr5
+    e = TombEngine
+sprites of a fire                                    | 178       | 252       | 296       | 463       | 458       | 178       | 252       | 296       | 463       | 463       | 1360
+sprites of a jet and of smoke                        | 178       | 252       | 296       | 463       | 458       | 178       | 252       | 296       | 463       | 463       | 1354
+emitters: Flame                                      | 179       | 253       | 330       | 143       | 121       | 179       | 253       | 330       | 143       | 143       | 359
+emitters: TorchFlame                                 | none      | none      | 331       | 144       | 122       | none      | none      | 331       | 144       | 144       | 360
+emitters: FlameGrid                                  | none      | none      | 332       | 145       | 123       | none      | none      | 332       | 145       | 145       | 361
+emitters: SideFlame                                  | none      | none      | 333       | none      | none      | none      | none      | 333       | none      | none      | none
+emitters: WhiteSmoke                                 | none      | none      | 334       | 380       | 363       | none      | none      | 334       | 380       | 380       | 1020
+emitters: BlackSmoke                                 | none      | none      | 335       | 381       | 364       | none      | none      | 335       | 381       | 381       | 1021
+emitters: Steam                                      | none      | none      | 336       | 382       | 365       | none      | none      | 336       | 382       | 382       | 1022
 
 == Objects: names ==                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 can it have a Lua name: moveable                              | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes

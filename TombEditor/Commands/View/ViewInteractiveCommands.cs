@@ -61,7 +61,7 @@ internal sealed class ViewInteractiveCommands(
         table.Add("DrawLightRadius", "Draw light radius", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowLightRadius));
         table.Add("DrawSlideDirections", "Draw slide directions", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowSlideDirections));
         table.Add("DrawEnemyReach", "Draw enemy reach", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowEnemyReach));
-        table.Add("AnimateTextures", "Animate textures", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.AnimateTextures));
+        table.Add("AnimateTexturesAndEffects", "Animate textures and effects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.AnimateTexturesAndEffects));
         table.Add("DrawTriggerLinks", "Draw trigger links", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowTriggerLinks));
         table.Add("GizmoFollowsObject", "Gizmo arrows along the object", CommandType.View, static (view, _) => view.Toggle(GizmoSettings.ArrowsFollowObject));
         table.Add("DrawExtraBlendingModes", "Draw extra blending modes", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowExtraBlendingModes));
@@ -72,6 +72,7 @@ internal sealed class ViewInteractiveCommands(
         table.Add("ShowRoomLightsOnObjects", "Show room lights on objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRoomLightsOnObjects));
         table.Add("ShowFogBulbs", "Show fog bulbs", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowFogBulbs));
         table.Add("ShowDistanceFog", "Show distance fog", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowDistanceFog));
+        table.Add("ShowFlamesAndSmoke", "Show flames and smoke", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowFlamesAndSmoke));
         table.Add("DisableGeometryPicking", "Disable geometry picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForImportedGeometry));
         table.Add("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForHiddenRooms));
         table.Add("DrawAllRooms", "Draw all rooms", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowAllRooms));
