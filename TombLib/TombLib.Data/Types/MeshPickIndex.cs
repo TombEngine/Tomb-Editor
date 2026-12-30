@@ -24,13 +24,28 @@ internal struct MeshPickHit(float limit, bool includeBackfaces)
     public float Distance = limit;
     public int Face = -1;
 
-    public void Consider(int face, float distance)
+    /// <summary>The direction of the triangle that was hit, in any length and to either side.</summary>
+    public Vector3 Normal;
+
+    /// <summary>Gets the direction of the triangle in the world with the length 1, to the side that a ray comes from.</summary>
+    /// <param name="transform">The matrix from the mesh to the world, which stretches all directions alike.</param>
+    /// <param name="ray">The ray in the world.</param>
+    /// <returns>The direction.</returns>
+    public readonly Vector3 GetNormal(Matrix4x4 transform, Ray ray)
+    {
+        var normal = Vector3.Normalize(Vector3.TransformNormal(Normal, transform));
+
+        return Vector3.Dot(normal, ray.Direction) > 0.0f ? -normal : normal;
+    }
+
+    public void Consider(int face, float distance, Vector3 normal)
     {
         // Coincident faces must resolve in source order regardless of spatial traversal order.
         if (distance < Distance || (distance == Distance && face < Face))
         {
             Distance = distance;
             Face = face;
+            Normal = normal;
         }
     }
 }

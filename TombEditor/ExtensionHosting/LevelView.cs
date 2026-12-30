@@ -2,6 +2,7 @@
 
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
@@ -29,14 +30,14 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="requests">Shows whole rooms.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
 internal sealed class LevelView(
-    ILevelSessionHost sessions, ICurrent<ISelectionService> current, ILevelSelection selection, LevelIds ids, ICameraRequests requests, IUiDispatcher? dispatcher = null) : ILevelView
+    ILevelSessionHost sessions, ICurrent<ISelectionService> current, ILevelSelection selection, LevelIds ids, ICameraRequests requests, IUiDispatcher? dispatcher = null)
 {
     private const int MinPictureEdge = 16;
     private const int MaxPictureEdge = 4096;
 
     private readonly RequestTarget<IShownView> _view = new();
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="ILevelView.Camera" />
     public ViewCamera? Camera
         => Read(view => view.Camera is { } camera ? Describe(camera) with { Room = current.Value.Room is { } room ? ids.GetId(room) : null } : null);
 
@@ -46,7 +47,7 @@ internal sealed class LevelView(
     public IDisposable Attach(IShownView view)
         => _view.Attach(view);
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="ILevelView.SetCamera" />
     public bool SetCamera(ViewCamera camera)
     {
         Check(camera);
@@ -60,7 +61,7 @@ internal sealed class LevelView(
         });
     }
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="ILevelView.ShowRoom" />
     public bool ShowRoom(RoomId room)
         => Move(_ =>
         {
@@ -68,7 +69,7 @@ internal sealed class LevelView(
             requests.ResetCamera(room: current.Value.Room);
         });
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="ILevelView.ShowSectors" />
     public bool ShowSectors(RoomId room, SectorArea sectors)
         => Move(view =>
         {
@@ -86,7 +87,7 @@ internal sealed class LevelView(
             view.AimCamera(GetMiddle(instance, new Vector2(sectors.X + (sectors.Width / 2.0f), sectors.Z + (sectors.Length / 2.0f))));
         });
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="ILevelView.ShowObject" />
     public bool ShowObject(ObjectId instance)
         => Move(view =>
         {
@@ -103,23 +104,48 @@ internal sealed class LevelView(
             });
         });
 
-    /// <inheritdoc />
-    public ToolPoint? FindAt(Vector2 point)
-        => point is { X: >= 0.0f and <= 1.0f, Y: >= 0.0f and <= 1.0f } ? Read(view => view.FindAt(point)) : null;
+    /// <summary>Tells what is at a point of the view.</summary>
+    /// <param name="point">The point, from 0 to 1.</param>
+    /// <param name="targets">What is looked for.</param>
+    /// <param name="extension">The id of the extension that asks.</param>
+    /// <returns>What is there, or <see langword="null"/>.</returns>
+    public ToolPoint? FindAt(Vector2 point, ToolTargets targets, string extension)
+        => point is { X: >= 0.0f and <= 1.0f, Y: >= 0.0f and <= 1.0f } ? Read(view => view.FindAt(point, targets, extension)) : null;
 
-    /// <inheritdoc />
-    public ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null)
+    /// <summary>Tells what rays hit, all in one visit to the UI thread.</summary>
+    /// <param name="rays">The rays.</param>
+    /// <param name="room">The only room to look in, or <see langword="null"/> for those that the view shows.</param>
+    /// <param name="targets">What is looked for.</param>
+    /// <param name="extension">The id of the extension that asks.</param>
+    /// <returns>What each ray hits, or <see langword="null"/> for nothing.</returns>
+    /// <exception cref="ArgumentException">A ray has no direction, a number is not finite, or the level does not have the room.</exception>
+    public IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room, ToolTargets targets, string extension)
     {
+        Ray[] checkedRays = [.. rays.Select(CreateRay)];
+
+        return Read(view => view.Find(checkedRays, room is { } id ? FindRoom(id) : null, targets, extension)) ?? new ToolPoint?[checkedRays.Length];
+    }
+
+    /// <summary>Gives an extension the view.</summary>
+    /// <param name="extension">The id of the extension, by which it knows its own added faces.</param>
+    /// <returns>The view.</returns>
+    public ILevelView For(string extension)
+        => new OwnView(this, extension);
+
+    private static Ray CreateRay(ViewRay ray)
+    {
+        Vector3 direction = ray.Direction;
+
         // The length of a very long or a very short direction is no number any more.
         Vector3 way = direction / MathF.Max(MathF.Abs(direction.X), MathF.Max(MathF.Abs(direction.Y), MathF.Abs(direction.Z)));
 
-        if (!IsFinite(origin) || !IsFinite(way))
-            throw new ArgumentException("The ray has no direction, or a number that is not finite.", nameof(direction));
+        if (!IsFinite(ray.Position) || !IsFinite(way))
+            throw new ArgumentException("The ray has no direction, or a number that is not finite.", nameof(ray));
 
-        return Read(view => view.Find(new Ray(origin, Vector3.Normalize(way)), room is { } id ? FindRoom(id) : null));
+        return new Ray(ray.Position, Vector3.Normalize(way));
     }
 
-    /// <inheritdoc />
+    /// <inheritdoc cref="ILevelView.DrawAsync" />
     public Task<ExtensionPicture?> DrawAsync(ViewPicture picture, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(picture);
@@ -218,5 +244,34 @@ internal sealed class LevelView(
         });
 
         return isMoved;
+    }
+
+    private sealed class OwnView(LevelView view, string extension) : ILevelView
+    {
+        public ViewCamera? Camera => view.Camera;
+
+        public bool SetCamera(ViewCamera camera)
+            => view.SetCamera(camera);
+
+        public bool ShowRoom(RoomId room)
+            => view.ShowRoom(room);
+
+        public bool ShowSectors(RoomId room, SectorArea sectors)
+            => view.ShowSectors(room, sectors);
+
+        public bool ShowObject(ObjectId instance)
+            => view.ShowObject(instance);
+
+        public ToolPoint? FindAt(Vector2 point, ToolTargets targets)
+            => view.FindAt(point, targets, extension);
+
+        public ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room, ToolTargets targets)
+            => view.FindAll([new ViewRay(origin, direction)], room, targets, extension)[0];
+
+        public IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room, ToolTargets targets)
+            => view.FindAll(rays, room, targets, extension);
+
+        public Task<ExtensionPicture?> DrawAsync(ViewPicture picture, CancellationToken cancellationToken)
+            => view.DrawAsync(picture, cancellationToken);
     }
 }

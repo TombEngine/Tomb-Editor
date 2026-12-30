@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using TombLib.Extensions;
 
 namespace TombEditor.Extensions;
 
@@ -24,7 +25,10 @@ public sealed record ToolPoint
     /// <summary>Gets the same place in the room, in units from <see cref="LevelRoom.Position"/>.</summary>
     public required Vector3 PositionInRoom { get; init; }
 
-    /// <summary>Gets the sector along X. The outer wall is sector 0. An object can stick out of its room, so for one it can also be outside.</summary>
+    /// <summary>
+    /// Gets the sector along X. The outer wall is sector 0. An object can stick out of its room, so for one it can also be outside. For an added face it is the sector that the face belongs to, also where
+    /// the face reaches out of it.
+    /// </summary>
     public required int SectorX { get; init; }
 
     /// <summary>Gets the sector along Z.</summary>
@@ -39,6 +43,30 @@ public sealed record ToolPoint
     /// </summary>
     public LevelFace? Face { get; init; }
 
+    /// <summary>
+    /// Gets the place on <see cref="Face"/>, or <see langword="null"/> when an object is there. On an added face it is where that point of it belongs to, without the offsets of its corners. It is
+    /// <see langword="null"/> too when a <see cref="FloorBrush"/> was laid on a floor from the side of a step, as are <see cref="Normal"/>, <see cref="Added"/> and <see cref="Texture"/>.
+    /// </summary>
+    public FacePlace? Place { get; init; }
+
+    /// <summary>
+    /// Gets the direction that the surface faces, with the length 1: the one of the triangle that was hit, without the smoothing of the light. It always points to the side that the ray came from, also
+    /// when a face with two sides is seen from behind. It is <see langword="null"/> for moveables, lights and what the view shows as an icon.
+    /// </summary>
+    public Vector3? Normal { get; init; }
+
+    /// <summary>Gets which added face is under the mouse, or <see langword="null"/> when none is. <see cref="Face"/> is the one that it belongs to.</summary>
+    public AddedFaceHit? Added { get; init; }
+
+    /// <summary>Gets the texture under the mouse, or <see langword="null"/> for an object and for a face without a texture.</summary>
+    public ShownTexture? Texture { get; init; }
+
     /// <summary>Gets the object under the mouse, or <see langword="null"/> when a sector is.</summary>
     public ObjectId? Object { get; init; }
+
+    /// <summary>Gets the keys that the user held. Pressing one without moving the mouse gives no new point.</summary>
+    public HeldKeys HeldKeys { get; init; }
+
+    /// <summary>Gets the line from the eye through the mouse, or the ray of a search.</summary>
+    public ViewRay Ray { get; init; }
 }

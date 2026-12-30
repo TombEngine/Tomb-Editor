@@ -44,14 +44,18 @@ internal interface IShownView
 
     /// <summary>Finds what is at a point of the view.</summary>
     /// <param name="point">The point, from 0 to 1.</param>
+    /// <param name="targets">What is looked for.</param>
+    /// <param name="extension">The id of the extension that asks.</param>
     /// <returns>What is there, or <see langword="null"/>.</returns>
-    ToolPoint? FindAt(Vector2 point);
+    ToolPoint? FindAt(Vector2 point, ToolTargets targets, string extension);
 
-    /// <summary>Finds what a ray hits.</summary>
-    /// <param name="ray">The ray, with a direction of the length 1.</param>
+    /// <summary>Finds what rays hit.</summary>
+    /// <param name="rays">The rays, with directions of the length 1.</param>
     /// <param name="room">The only room to look in, or <see langword="null"/> for the ones that the view shows.</param>
-    /// <returns>What it hits, or <see langword="null"/>.</returns>
-    ToolPoint? Find(Ray ray, Room? room);
+    /// <param name="targets">What is looked for.</param>
+    /// <param name="extension">The id of the extension that asks.</param>
+    /// <returns>What each ray hits, or <see langword="null"/> for nothing.</returns>
+    ToolPoint?[] Find(IReadOnlyList<Ray> rays, Room? room, ToolTargets targets, string extension);
 
     /// <summary>Draws a picture of the level and leaves the view as it is.</summary>
     /// <param name="order">What to draw.</param>

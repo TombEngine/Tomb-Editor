@@ -43,6 +43,7 @@
     <Compile Include="../Shared/Characterization/EngineTableExtensions.cs" Link="Shared/Characterization/EngineTableExtensions.cs" />
     <Compile Include="../Shared/Characterization/Golden.cs" Link="Shared/Characterization/Golden.cs" />
     <Compile Include="../Shared/Characterization/Invariant.cs" Link="Shared/Characterization/Invariant.cs" />
+    <Compile Include="../Shared/Characterization/RandomAddedFaces.cs" Link="Shared/Characterization/RandomAddedFaces.cs" />
     <Compile Include="../Shared/Characterization/SectorFields.cs" Link="Shared/Characterization/SectorFields.cs" />
     <Compile Include="../Shared/Characterization/TextChecksum.cs" Link="Shared/Characterization/TextChecksum.cs" />
     <Compile Include="../Shared/Characterization/TriggerLevel.cs" Link="Shared/Characterization/TriggerLevel.cs" />

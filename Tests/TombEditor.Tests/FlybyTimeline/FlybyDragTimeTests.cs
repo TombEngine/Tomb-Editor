@@ -24,10 +24,13 @@ public sealed class FlybyDragTimeTests
     private const double Width = 900.0;
     private const double Height = 110.0;
 
+    // The line at the pointer covers this many pixels at most.
+    private const int PointerLine = 3;
+
     [TestMethod]
     public void ADraggedCameraShowsItsOwnTime() => OnATimeline(static (timeline, control) =>
     {
-        Point from = CenterOf(control, 1);
+        Point from = CenterOf(timeline, control, 1);
 
         Assert.IsNull(control.DragTime);
 
@@ -56,9 +59,9 @@ public sealed class FlybyDragTimeTests
     });
 
     [TestMethod]
-    public void TheLabelStandsOnTheRulerAboveTheCamera() => OnATimeline(static (_, control) =>
+    public void TheLabelStandsOnTheRulerAboveTheCamera() => OnATimeline(static (timeline, control) =>
     {
-        Point from = PlaceOf(control, 1, 7.0);
+        Point from = PlaceOf(timeline, control, 1, 7.0);
 
         Assert.IsNull(FindLabel(control));
 
@@ -66,7 +69,7 @@ public sealed class FlybyDragTimeTests
         WindowMouse.Move(control, new Point(from.X + 60.0, from.Y));
         ShownView.Pump();
 
-        int middle = (int)CenterOf(control, 1).X;
+        int middle = (int)CenterOf(timeline, control, 1).X;
         (int left, int right, int bottom) = FindLabel(control) ?? throw new AssertFailedException("There is no label.");
 
         Assert.IsTrue(left < middle && middle < right, $"The label goes from {left} to {right}, and the camera stands at {middle}.");
@@ -78,9 +81,9 @@ public sealed class FlybyDragTimeTests
     });
 
     [TestMethod]
-    public void TheLabelGoesWhenAnotherWindowTakesTheMouse() => OnATimeline(static (_, control) =>
+    public void TheLabelGoesWhenAnotherWindowTakesTheMouse() => OnATimeline(static (timeline, control) =>
     {
-        Point from = PlaceOf(control, 1, -7.0);
+        Point from = PlaceOf(timeline, control, 1, -7.0);
 
         WindowMouse.Press(control, from);
         WindowMouse.Move(control, new Point(from.X + 60.0, from.Y));
@@ -95,9 +98,9 @@ public sealed class FlybyDragTimeTests
     });
 
     [TestMethod]
-    public void ALostDragLeavesNoLabelForTheNextGesture() => OnATimeline(static (_, control) =>
+    public void ALostDragLeavesNoLabelForTheNextGesture() => OnATimeline(static (timeline, control) =>
     {
-        Point from = PlaceOf(control, 1, 4.0);
+        Point from = PlaceOf(timeline, control, 1, 4.0);
 
         WindowMouse.Press(control, from);
         WindowMouse.Move(control, new Point(from.X + 60.0, from.Y));
@@ -145,36 +148,25 @@ public sealed class FlybyDragTimeTests
         => timeline.BuildTimelineRenderState().Markers[camera].TimeSeconds.ToString("0.00", CultureInfo.InvariantCulture);
 
     // Every test presses at another height: two presses at the same place in a row would be a double click.
-    private static Point PlaceOf(FlybyTimelineControl control, int camera, double below)
+    private static Point PlaceOf(FlybyTimelineViewModel timeline, FlybyTimelineControl control, int camera, double below)
     {
-        Point center = CenterOf(control, camera);
+        Point center = CenterOf(timeline, control, camera);
 
         return new Point(center.X, center.Y + below);
     }
 
-    // The place of a camera on screen, found by the colors that only the markers have.
-    private static Point CenterOf(FlybyTimelineControl control, int camera)
+    // The place of a camera on screen. The line at the pointer can lie over its marker, wherever the pointer of the machine happens to be, so one pixel of the marker is enough.
+    private static Point CenterOf(FlybyTimelineViewModel timeline, FlybyTimelineControl control, int camera)
     {
-        int row = (int)MiddleOfTrack(control);
+        double row = MiddleOfTrack(control);
+        float center = control.TimeToPixel(timeline.BuildTimelineRenderState().Markers[camera].TimeSeconds, (float)control.ActualWidth);
         FlybyTimelinePalette palette = FlybyTimelinePalette.Create();
         Color[] markers = [ColorOf(palette.Marker), ColorOf(palette.MarkerSelected)];
         (int width, _, Func<int, int, Color> pixel) = Draw(control);
-        var centers = new List<double>();
 
-        for (int x = 0; x < width; x++)
-        {
-            int start = x;
+        Assert.IsTrue(Enumerable.Range((int)center - PointerLine, (PointerLine * 2) + 1).Any(x => x >= 0 && x < width && markers.Contains(pixel(x, (int)row))), $"Camera {camera} has a marker at {center}.");
 
-            while (x < width && markers.Contains(pixel(x, row)))
-                x++;
-
-            if (x > start)
-                centers.Add((start + x) / 2.0);
-        }
-
-        Assert.AreEqual(4, centers.Count, "Every camera has a marker on screen.");
-
-        return new Point(centers[camera], row);
+        return new Point(center, row);
     }
 
     private static double MiddleOfTrack(FlybyTimelineControl control)
