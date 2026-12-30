@@ -46,6 +46,10 @@ internal partial class Panel3D
         _levelRenderer.RenderFrame(commands, CreateScene(BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms, _visibility.CollectedRooms);
         _viewAnimation.Schedule(_levelRenderer.NextAnimationChange);
 
+        // The frame looked for the object under the pointer before it knew which emitters show without their model.
+        if (_pointer is not null && _levelRenderer.HiddenModels.HasChanged && FindPointedObject() != _pointedObject)
+            Invalidate();
+
         if (_levelRenderer.HasUnfinishedLight)
             Invalidate();
     }
@@ -79,10 +83,10 @@ internal partial class Panel3D
     internal RenderScene CreateScene(IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
     {
         // The camera, the selection or the tool can be other ones than at the last move of the pointer.
-        if (_isPointedVolumeOld)
-            _pointedVolume = FindPointedVolume();
+        if (_isPointedObjectOld)
+            _pointedObject = FindPointedObject();
 
-        _isPointedVolumeOld = false;
+        _isPointedObjectOld = false;
 
         var frame = new SceneFrame(Camera, _displayedSize, _viewProjection, _modes.Mode) { IsFlipped = _selection.Value.Room is { IsAlternate: true }, IsGameView = IsGameView };
 
@@ -172,7 +176,7 @@ internal partial class Panel3D
             fog: CreateFog(frame),
             triggerLinks: hasHelpers && ShowTriggerLinks ? _triggerLinks.Get(_document.Value, selection) : null,
             selectedVolumeIconSize: isLive ? SelectedVolumeIconSize * RenderingDpi.GetScale(this) : 0.0f,
-            pointedVolume: isLive ? _pointedVolume : null,
+            pointedObject: isLive ? _pointedObject : null,
             pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
             displayScale: isLive ? RenderingDpi.GetScale(this) : 1.0f,
             showParticleEffects: ShowParticleEffects,

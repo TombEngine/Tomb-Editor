@@ -32,8 +32,7 @@ namespace TombEditor.Controls.Panel3D
             }
 
             // Do picking on the scene
-            bool skipObjectPicking = _modes.Mode == EditorMode.ObjectPlacement && _modes.Tool.Tool != EditorToolType.Selection && !ModifierKeys.HasFlag(Keys.Alt);
-            var newPicking = PickForClick(location, _settings.Get(ViewportSettings.SelectObjectsInAnyRoom), skipObjectPicking);
+            var newPicking = PickForClick(location, _settings.Get(ViewportSettings.SelectObjectsInAnyRoom), PaintsPastObjects);
 
             ISelectionService selection = _selection.Value;
 

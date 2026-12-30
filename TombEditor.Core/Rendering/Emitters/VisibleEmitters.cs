@@ -40,6 +40,10 @@ internal sealed class VisibleEmitters
     private readonly List<Emitter> _emitters = [];
     private readonly WaterfallFalls _falls = new();
 
+    /// <summary>Gets the emitters of the frame, the nearest one first.</summary>
+    public IReadOnlyList<Emitter> Emitters
+        => _emitters;
+
     /// <summary>Finds the emitters of a frame.</summary>
     /// <param name="rooms">The rooms that the view shows. An emitter outside of the view can blow into it.</param>
     /// <param name="rules">The rules of the engine.</param>
