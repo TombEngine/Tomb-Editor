@@ -5,6 +5,17 @@ Added.Name
 Added.NotNow
 Added.RunStopped
 Added.StillRunning
+AddedFaces.Description
+AddedFaces.Faces + AddedFaces.OneFace
+AddedFaces.FarInSector + AddedFaces.FarInSectors
+AddedFaces.KeepNear
+AddedFaces.Name
+AddedFaces.NoCollision
+AddedFaces.OneRests
+AddedFaces.OtherTexture
+AddedFaces.PartsInSector + AddedFaces.PartsInSectors
+AddedFaces.Remove
+AddedFaces.Rest
 BentSurfaces.Bent + BentSurfaces.Several + BentSurfaces.SeveralCeilings + BentSurfaces.Step
 BentSurfaces.Description
 BentSurfaces.DiagonalStep

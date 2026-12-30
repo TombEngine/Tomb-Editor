@@ -1,6 +1,7 @@
 ﻿#nullable enable
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,6 +27,10 @@ namespace TombLib.LevelData.Compilers
         private readonly Dictionary<Room, int> _roomRemapping = new Dictionary<Room, int>(ReferenceEqualityComparer.Instance);
         private readonly Dictionary<tr_room_portal, PortalInstance> _portalRemapping = new Dictionary<tr_room_portal, PortalInstance>();
         private readonly List<Room> _roomUnmapping = new List<Room>();
+
+        // How the vertices of the added faces of a room get their light at the portals, for the rooms that have some.
+        private readonly Dictionary<tr_room, AddedVertexLight<tr_room_vertex>> _addedLights = [];
+
         private int _unknownFootstepSectors;
         private Room _firstUnknownFootstepRoom;
 
@@ -138,24 +143,37 @@ namespace TombLib.LevelData.Compilers
 
                     vertices[i] = vertex;
                 }
+
+                foreach (PortalLightFollower follower in _addedLights.GetValueOrDefault(rooms[r])?.Followers ?? [])
+                {
+                    if (matcher.TryGetColor(shadeRoom, follower, out uint color))
+                        vertices[follower.Vertex] = rules.Write(vertices[follower.Vertex], color);
+                }
             });
         }
 
-        private ShadeMatchRoom<uint> ShadeMatchRoomOf(tr_room room, ClassicShadeColorRules rules) => new()
+        private ShadeMatchRoom<uint> ShadeMatchRoomOf(tr_room room, ClassicShadeColorRules rules)
         {
-            InterpolationMode = room.OriginalRoom.Properties.LightInterpolationMode,
-            IsWater = (room.Flags & 1) == 1,
-            AlternateKind = room.AlternateKind,
-            AlternateGroup = room.AlternateGroup,
-            AlternateRoom = room.AlternateRoom,
-            X = room.Info.X,
-            Z = room.Info.Z,
-            Portals = [.. room.Portals.Select(portal => new ShadeMatchPortal(portal.AdjoiningRoom,
-                [.. portal.Vertices.Select(corner => new VectorInt3(corner.X, corner.Y, corner.Z))],
-                _portalRemapping.TryGetValue(portal, out PortalInstance? instance) ? instance.Opacity : null))],
-            Positions = [.. room.Vertices.Select(vertex => new Vector3(vertex.Position.X, vertex.Position.Y, vertex.Position.Z))],
-            Colors = [.. room.Vertices.Select(rules.Read)]
-        };
+            AddedVertexLight<tr_room_vertex>? addedLight = _addedLights.GetValueOrDefault(room);
+            IReadOnlyList<tr_room_vertex> vertices = addedLight is null ? room.Vertices : [.. room.Vertices, .. addedLight.MissingEnds];
+
+            return new ShadeMatchRoom<uint>
+            {
+                InterpolationMode = room.OriginalRoom.Properties.LightInterpolationMode,
+                IsWater = (room.Flags & 1) == 1,
+                AlternateKind = room.AlternateKind,
+                AlternateGroup = room.AlternateGroup,
+                AlternateRoom = room.AlternateRoom,
+                X = room.Info.X,
+                Z = room.Info.Z,
+                Portals = [.. room.Portals.Select(portal => new ShadeMatchPortal(portal.AdjoiningRoom,
+                    [.. portal.Vertices.Select(corner => new VectorInt3(corner.X, corner.Y, corner.Z))],
+                    _portalRemapping.TryGetValue(portal, out PortalInstance? instance) ? instance.Opacity : null))],
+                Positions = [.. vertices.Select(vertex => new Vector3(vertex.Position.X, vertex.Position.Y, vertex.Position.Z))],
+                Colors = [.. vertices.Select(rules.Read)],
+                UnmatchedVertices = addedLight?.UnmatchedVertices ?? FrozenSet<int>.Empty
+            };
+        }
 
         private tr_room BuildRoom(Room room)
         {
@@ -184,6 +202,9 @@ namespace TombLib.LevelData.Compilers
             ConvertStatics(room, newRoom);
             ConvertLights(room, newRoom);
             AddVertexForLights(room, newRoom);
+
+            if (mesh.CreateAddedLight() is { } addedLight)
+                _addedLights.Add(newRoom, addedLight);
 
             return newRoom;
         }
@@ -308,6 +329,7 @@ namespace TombLib.LevelData.Compilers
                 mesh.AddMergedStatics();
 
             mesh.AddImportedGeometry();
+            mesh.AddAddedFaces(laterVertices: _fileEngine.Objects.HasRoomSprites ? room.Objects.OfType<SpriteInstance>().Count() : 0);
             return mesh;
         }
 
@@ -317,8 +339,11 @@ namespace TombLib.LevelData.Compilers
             int faceCount = mesh.Quads.Count + mesh.Triangles.Count;
 
             if (faceCount > maxFaceCount)
-                _progressReporter.ReportWarn("Room '" + room.Name + "' has " + faceCount + " polygons, while limit is around " + maxFaceCount + ". Try to unmerge statics or remove some imported geometry objects.");
+                _progressReporter.ReportWarn("Room '" + room.Name + "' has " + faceCount + " polygons, while limit is around " + maxFaceCount + ". Try to unmerge statics or remove some imported geometry objects." + NoteOfAddedFaces(room));
         }
+
+        private static string NoteOfAddedFaces(Room room)
+            => room.Added?.Faces.Count is > 0 and int count ? " Extensions added " + count + " faces to it." : string.Empty;
 
         // Converts the sprites of a room and adds a vertex for each of them.
         private List<tr_room_sprite> ConvertSprites(Room room, List<tr_room_vertex> vertices)
@@ -364,7 +389,7 @@ namespace TombLib.LevelData.Compilers
             string moreVertices = _level.Settings.Engine.Rooms.MoreRoomVerticesNote is string note ? " " + note : string.Empty;
 
             _progressReporter.ReportWarn("Room '" + room.Name + "' has " + mesh.Vertices.Count + " vertices, but " + _level.Settings.Engine.Name + " has room for " + maxVertexCount +
-                ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it." + moreVertices);
+                ". The game may crash or show wrong faces when Lara sees this room. Split the room, or put fewer imported geometry objects, merged static meshes and sprites into it." + NoteOfAddedFaces(room) + moreVertices);
         }
 
         private void ConvertStatics(Room room, tr_room newRoom)

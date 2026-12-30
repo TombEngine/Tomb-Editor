@@ -37,6 +37,7 @@ public static class LevelChecks
         new PoolEdgeCheck(),
         new FlipRoomsCheck(),
         new UntexturedCheck(),
+        new AddedFacesCheck(),
         new PlayabilityCheck(),
         new SeamLevelCheck()
     ];

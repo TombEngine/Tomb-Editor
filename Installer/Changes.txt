@@ -104,6 +104,7 @@ Tomb Editor - new features:
    They can make several changes one undo step, try a change before they make it, and take back their own newest change.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts, lines, boxes and colored sectors there,
    on the 2D map and in the 2D grid of a room.
+   They can add faces without collision to floors, ceilings and walls, such as rounded ground or rubble, which are lit, textured and built into the level. "Remove added faces" in the Rooms menu removes them.
    They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it.
    They can draw pictures of the level in any size, from the present view or from another camera.
    They can take files that are dropped on the 3D view, when the editor itself does not open their kind.

@@ -153,14 +153,17 @@ namespace TombEditor
         /// <param name="document">The document of the level, which announces the rooms.</param>
         /// <param name="navigation">Selects the rooms.</param>
         /// <param name="offset">How far the rooms are moved from where they were copied, in sectors.</param>
+        /// <param name="hasUnknownData">Whether a newer version copied something with the rooms that this one does not know, which the new rooms are without.</param>
         /// <returns>What had to be repaired in rooms that an older version copied (<see cref="Level.RepairMessage"/>), or <see langword="null"/>.</returns>
-        public string? MergeInto(Level target, EditorUndoManager history, ILevelDocument document, RoomNavigation navigation, VectorInt2 offset)
+        public string? MergeInto(Level target, EditorUndoManager history, ILevelDocument document, RoomNavigation navigation, VectorInt2 offset, out bool hasUnknownData)
         {
             using var step = history.BeginNamedStep(history.Bridge.Texts.Get("StepRooms"));
             using var undo = new RoomStructureUndoInstance(history, []);
 
             var level = CreateLevel();
             var newRooms = level.ExistingRooms;
+
+            hasUnknownData = level.Settings.HasUnknownData;
 
             if (!target.Settings.Engine.Objects.HasVolumes)
             {

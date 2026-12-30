@@ -539,6 +539,8 @@ namespace TombLib.LevelData.IO
                             chunkIO.WriteChunkEnd();
                         }
 
+                        Prj2AddedFacesChunk.Write(chunkIO, room, levelSettingIds.LevelTextures);
+
                         // Write room properties
                         chunkIO.WriteChunkVector3(Prj2Chunks.RoomAmbientLight, room.Properties.AmbientLight);
                         chunkIO.WriteChunkBool(Prj2Chunks.RoomFlagCold, room.Properties.FlagCold);

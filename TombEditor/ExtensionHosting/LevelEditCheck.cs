@@ -7,6 +7,7 @@ using TombEditor.Extensions;
 using TombEditor.Objects;
 using TombEditor.Sessions;
 using TombLib.Extensions.GameData;
+using TombLib;
 using TombLib.Extensions.Hosting;
 using TombLib.IO;
 using TombLib.LevelData;
@@ -28,6 +29,7 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="animations">Checks the changes of animated textures and of the settings of texture files.</param>
 /// <param name="eventSets">Checks the changes of event sets.</param>
 /// <param name="sectors">Checks the changes of sectors.</param>
+/// <param name="addedFaces">Checks the changes of added faces.</param>
 /// <param name="triggers">Checks the changes of triggers.</param>
 /// <param name="refusals">Says why a change is refused.</param>
 internal sealed class LevelEditCheck(
@@ -42,6 +44,7 @@ internal sealed class LevelEditCheck(
     TextureEditCheck animations,
     EventSetCheck eventSets,
     SectorChangeCheck sectors,
+    AddedFaceCheck addedFaces,
     TriggerEditCheck triggers,
     PiecePlacement pieces,
     LevelEditRefusals refusals)
@@ -88,6 +91,9 @@ internal sealed class LevelEditCheck(
         // The rooms have to meet with the heights that they get.
         drafts?.Shape(plan.Sectors);
         structure.CheckPortals(edit, targets, plan, drafts);
+
+        // Which halves a sector has depends on its new shape.
+        CheckAddedFaces(edit, extension, targets, plan, textures, drafts);
 
         var lost = new LostTargets(targets, plan);
 
@@ -170,7 +176,7 @@ internal sealed class LevelEditCheck(
                 plan.Sectors.Add(sectors.Check(sector, home, drafts?.Get(home) ?? home, textures));
                 break;
 
-            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData
+            case AddRoom or CopyRoom or MoveRoom or ResizeRoom or DeleteRoom or AddFlipRoom or DeleteFlipRoom or AddPortal or ChangePortal or DeletePortal or AddTrigger or ChangeTrigger or DeleteTrigger or ChangeOwnData or ChangeAddedFaces
                 or ChangeSetup or AddLevelFile or ReplaceLevelFile or MoveLevelFile or RemoveLevelFile or ChangeTexture or ChangeAnimatedTextures
                 or AddEventSet or ChangeEventSet or DeleteEventSet:
                 break;
@@ -178,6 +184,39 @@ internal sealed class LevelEditCheck(
             default:
                 throw new ArgumentException("The edit has a change of an unknown kind: " + change + ".", nameof(change));
         }
+    }
+
+    private void CheckAddedFaces(LevelEdit edit, ExtensionManifest extension, EditTargets targets, LevelEditPlan plan, LevelTextures textures, RoomDrafts? drafts)
+    {
+        Dictionary<(Room, VectorInt2), Sector>? shapes = null;
+
+        edit.ForEach<ChangeAddedFaces>(change =>
+        {
+            shapes ??= plan.Sectors.Where(static sector => sector.Shape is not null).ToDictionary(static sector => (sector.Room, sector.Position), static sector => sector.Shape!);
+
+            Room home = targets.FindRoom(change.Room);
+            Room resized = drafts?.Get(home) ?? home;
+
+            refusals.CheckArea(new SectorArea(change.X, change.Z, 1, 1), resized);
+
+            Sector sector = resized.Sectors[change.X, change.Z];
+
+            bool isDrawn = resized == home && SectorFaces.Find(home.Drawn, change.X, change.Z, change.Face, isOne: false).Count > 0;
+
+            if (shapes.TryGetValue((home, new VectorInt2(change.X, change.Z)), out Sector? shape))
+            {
+                isDrawn = false;
+                sector = sector.Clone();
+                sector.CopyShapeFrom(shape);
+            }
+
+            AddedFacesPlan next = addedFaces.Check(change, extension, home, sector, isDrawn, textures);
+
+            if (!next.Targets.All(target => targets.Take((home, change.X, change.Z, target, change.Set))))
+                throw refusals.Create(change.Face.Half != SectorCorner.None && !AddedFaceNames.HasHalves(sector, change.Face) ? "AddedTwiceOnFold" : "AddedTwice");
+
+            plan.AddedFaces.Add(next);
+        });
     }
 
     // What changes the settings of the level is made in a copy of them, one after the other.

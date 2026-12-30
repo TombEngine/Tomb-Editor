@@ -9,7 +9,9 @@ namespace TombEditor.Extensions;
 /// </summary>
 /// <param name="Room">The room.</param>
 /// <param name="Revision">The revision that was read, to compare with <see cref="IOpenLevel.Revision"/>.</param>
-/// <param name="Faces">The faces. Where a room is open to another one through a portal, there is none.</param>
+/// <param name="Faces">
+/// The faces. Where a room is open to another one through a portal, there is none. The faces that extensions added to sectors are among them (<see cref="DrawnFace.Added"/>), and a face of a sector that they cover is not.
+/// </param>
 public sealed record DrawnRoom(RoomId Room, long Revision, IReadOnlyList<DrawnFace> Faces);
 
 /// <summary>
@@ -29,6 +31,12 @@ public sealed record DrawnFace(int X, int Z, LevelFace Face, IReadOnlyList<Drawn
 
     /// <summary>Gets the portal that the face covers, such as a surface of water, or <see langword="null"/> for none.</summary>
     public ObjectId? Portal { get; init; }
+
+    /// <summary>
+    /// Gets which added face it is, or <see langword="null"/> for a face of the sector itself. An added face has the place and the name of the face of the sector that it belongs to, also where it reaches out of the sector, and nothing
+    /// in the game collides with it.
+    /// </summary>
+    public AddedFaceHit? Added { get; init; }
 }
 
 /// <summary>

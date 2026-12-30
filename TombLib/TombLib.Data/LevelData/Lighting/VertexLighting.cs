@@ -15,6 +15,9 @@ public static class VertexLighting
     private const float ColorNormalization = 1.0f / 64.0f;
     private const float DistanceMargin = 64.0f;
 
+    /// <summary>The light of a vertex that the game shows as normal brightness, on the scale of the calculation.</summary>
+    internal const float NormalBrightness = 128.0f;
+
     /// <summary>
     /// Gets the lights that the baking of a room uses: the lights of the room whose static switch is on.
     /// </summary>
@@ -55,16 +58,29 @@ public static class VertexLighting
     /// <returns>The light, which is negative for a color or an intensity below zero.</returns>
     public static Vector3 CalculateLightForVertex(Room room, LightInstance light, Vector3 position,
         Vector3 normal, bool legacyPointLightModel, bool highQuality)
+        => CalculateLight(room, light, position, normal, legacyPointLightModel, highQuality, hasShadows: true);
+
+    /// <summary>Calculates what a light adds to a vertex in the baking of rooms if no sector is in the way. The share of the light that gets past the sectors can be multiplied with it.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="light">The light, which adds nothing when it is off.</param>
+    /// <param name="position">The position of the vertex, in the room.</param>
+    /// <param name="normal">The normal of the vertex.</param>
+    /// <returns>The light, on the scale where <see cref="NormalBrightness"/> is normal brightness.</returns>
+    internal static Vector3 CalculateUnshadowedLight(Room room, LightInstance light, Vector3 position, Vector3 normal)
+        => CalculateLight(room, light, position, normal, legacyPointLightModel: true, highQuality: false, hasShadows: false);
+
+    private static Vector3 CalculateLight(Room room, LightInstance light, Vector3 position,
+        Vector3 normal, bool legacyPointLightModel, bool highQuality, bool hasShadows)
     {
         if (!light.Enabled)
             return Vector3.Zero;
 
         return light.Type switch
         {
-            LightType.Point or LightType.Shadow => CalculatePointLight(room, light, position, normal, legacyPointLightModel, highQuality),
+            LightType.Point or LightType.Shadow => CalculatePointLight(room, light, position, normal, legacyPointLightModel, highQuality, hasShadows),
             LightType.Effect => CalculateEffectLight(light, position),
-            LightType.Sun => CalculateSunLight(room, light, position, normal, highQuality),
-            LightType.Spot => CalculateSpotLight(room, light, position, normal, highQuality),
+            LightType.Sun => CalculateSunLight(room, light, position, normal, highQuality, hasShadows),
+            LightType.Spot => CalculateSpotLight(room, light, position, normal, highQuality, hasShadows),
             _ => Vector3.Zero
         };
     }
@@ -74,7 +90,7 @@ public static class VertexLighting
         => distance + DistanceMargin > outerRange * Level.SectorSizeUnit;
 
     private static Vector3 CalculatePointLight(Room room, LightInstance light, Vector3 position,
-        Vector3 normal, bool legacyPointLightModel, bool highQuality)
+        Vector3 normal, bool legacyPointLightModel, bool highQuality, bool hasShadows)
     {
         Vector3 lightVector = position - light.Position;
         float distance = lightVector.Length();
@@ -100,7 +116,7 @@ public static class VertexLighting
         if (dotN <= 0)
             return Vector3.Zero;
 
-        float raytraceResult = LightObstruction.GetRaytraceResult(room, light, position, highQuality);
+        float raytraceResult = hasShadows ? LightObstruction.GetRaytraceResult(room, light, position, highQuality) : 1.0f;
         int diffuse = (int)(light.Intensity * IntensityScale);
         float finalIntensity = Math.Max(0, dotN * attenuation * raytraceResult) * diffuse;
 
@@ -132,7 +148,7 @@ public static class VertexLighting
     }
 
     private static Vector3 CalculateSunLight(Room room, LightInstance light, Vector3 position,
-        Vector3 normal, bool highQuality)
+        Vector3 normal, bool highQuality, bool hasShadows)
     {
         Vector3 lightDirection = light.GetDirection();
         float diffuse = Math.Clamp(-Vector3.Dot(lightDirection, normal), 0.0f, 1.0f);
@@ -140,7 +156,7 @@ public static class VertexLighting
         if (diffuse <= 0)
             return Vector3.Zero;
 
-        float raytraceResult = LightObstruction.GetRaytraceResult(room, light, position, highQuality);
+        float raytraceResult = hasShadows ? LightObstruction.GetRaytraceResult(room, light, position, highQuality) : 1.0f;
         float finalIntensity = diffuse * light.Intensity * IntensityScale * raytraceResult;
 
         if (finalIntensity < 0)
@@ -150,7 +166,7 @@ public static class VertexLighting
     }
 
     private static Vector3 CalculateSpotLight(Room room, LightInstance light, Vector3 position,
-        Vector3 normal, bool highQuality)
+        Vector3 normal, bool highQuality, bool hasShadows)
     {
         float outerRadius = light.OuterRange * Level.SectorSizeUnit;
         float distance = (position - light.Position).Length();
@@ -193,7 +209,7 @@ public static class VertexLighting
         if (surfaceDot <= 0.0f)
             return Vector3.Zero;
 
-        float raytraceResult = LightObstruction.GetRaytraceResult(room, light, position, highQuality);
+        float raytraceResult = hasShadows ? LightObstruction.GetRaytraceResult(room, light, position, highQuality) : 1.0f;
         float finalIntensity = distAttenuation * surfaceDot * coneFactor * light.Intensity * IntensityScale * raytraceResult;
 
         return finalIntensity * light.Color * ColorNormalization;

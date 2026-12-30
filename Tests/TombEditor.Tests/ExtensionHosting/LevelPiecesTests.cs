@@ -1,5 +1,6 @@
 using System.IO;
 using System.Numerics;
+using System.Security.Cryptography;
 using System.Text;
 using TestSupport;
 using TombEditor.Commands.CopyPaste;
@@ -10,6 +11,7 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -111,6 +113,39 @@ public sealed class LevelPiecesTests
         Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
         Assert.AreEqual(512, rig.Attic.Sectors[5, 4].Floor.XnZn);
         AssertStep(rig, before, byHand.Save());
+    }
+
+    [TestMethod]
+    public void Sectors_BringTheirAddedFaces_ButNotThoseOfALaterVersion()
+    {
+        using var rig = new LevelEditRig();
+        var texture = new LevelTexture(rig.Level.Settings, _texture);
+        var area = new TextureArea { Texture = texture, TexCoord1 = new Vector2(64.0f, 0.0f), TexCoord2 = new Vector2(64.0f, 64.0f), TexCoord3 = new Vector2(64.0f, 64.0f) };
+        var faces = new AddedFaceGroup("marked.faces", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 1024), new(1024, 0)], [new(0, 1, 2)], [area]);
+
+        rig.Level.Settings.Textures.Add(texture);
+        rig.Hall.Sectors[2, 3].Looks.AddFaces(faces);
+
+        LevelPiece piece = Pieces(rig).CopySectorsAsync(rig.IdOf(rig.Hall), new SectorArea(2, 3, 1, 1)).Result;
+
+        CollectionAssert.AreEqual(new[] { _texture }, piece.Needs.Textures.ToArray());
+
+        // A flag of the added faces that no version has, behind a checksum that fits.
+        byte[] later = piece.Data.ToArray();
+        int checksum = Enumerable.Range(0, 64).First(start => SHA256.HashData(later.AsSpan(start + SHA256.HashSizeInBytes)).AsSpan().SequenceEqual(later.AsSpan(start, SHA256.HashSizeInBytes)));
+
+        later[later.AsSpan().IndexOf("marked.faces"u8) - 5] |= 0x40;
+        SHA256.HashData(later.AsSpan(checksum + SHA256.HashSizeInBytes), later.AsSpan(checksum));
+
+        string before = rig.Save();
+        LevelEditOutcome refused = rig.Apply(new AddPiece(LevelPiece.Read(later), rig.IdOf(rig.Attic), 3, 3));
+
+        Assert.AreEqual((OutcomeKind.Refused, RefusalKind.NotPossible), (refused.Kind, refused.Refusal));
+        StringAssert.Contains(refused.Reason, "newer version of Tomb Editor");
+        Assert.AreEqual(before, rig.Save());
+
+        Assert.AreEqual(OutcomeKind.Done, rig.Apply(new AddPiece(piece, rig.IdOf(rig.Attic), 3, 3)).Kind);
+        Assert.AreEqual(faces, rig.Attic.Sectors[3, 3].Looks.AddedFaces.Single());
     }
 
     [TestMethod]
