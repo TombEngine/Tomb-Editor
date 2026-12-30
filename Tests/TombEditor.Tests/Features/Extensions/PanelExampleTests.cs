@@ -27,12 +27,19 @@ public sealed class PanelExampleTests
         using var closed = new CancellationTokenSource();
         TextBox text = MakeNotes(folder, level, closed.Token);
 
+        // A level without notes gets no file.
+        level.Save("empty");
+        Assert.IsNull(level.ReadNotes("empty"));
+        level.Open(null);
+
         // A new level has no file yet.
         text.Text = "First";
         level.Save("a");
         Assert.AreEqual("First", level.ReadNotes("a"));
         text.Text = "Of A";
         Assert.AreEqual("Of A", level.ReadNotes("a"), "Each change is saved.");
+        text.Clear();
+        Assert.AreEqual(string.Empty, level.ReadNotes("a"), "The user has deleted the notes.");
 
         // The other level is open a moment before the extension hears of it, and the user goes on typing.
         level.FileName = level.GetFile("b");

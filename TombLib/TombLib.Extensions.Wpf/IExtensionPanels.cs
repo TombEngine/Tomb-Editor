@@ -34,7 +34,8 @@ namespace TombLib.Extensions.Wpf;
 /// </remarks>
 /// <example>
 /// Notes and things to do of the open level, in a file beside it. They are saved with each change, because the text box does not hear that the user goes to a menu or opens another level. By then
-/// <c>IOpenLevel.FileName</c> is that of the new level, so the panel remembers whose notes it shows:
+/// <c>IOpenLevel.FileName</c> is that of the new level, so the panel remembers whose notes it shows. Notes of a level that was never saved are only in the panel, and are lost when another level is opened. Data that
+/// belongs to the level, such as groups of its rooms, is better kept in the level file itself, with <c>IOwnLevelData</c>:
 /// <code>
 /// public sealed class LevelNotes(IExtensionPanels panels, IOpenLevel level) : IExtension
 /// {
@@ -79,10 +80,10 @@ namespace TombLib.Extensions.Wpf;
 ///     private static string Load(string? level)
 ///         =&gt; level is not null &amp;&amp; File.Exists(GetFile(level)) ? File.ReadAllText(GetFile(level)) : string.Empty;
 ///
-///     // A level without a name has no file for its notes yet.
+///     // A level without a name has no file for its notes yet, and one without notes needs none.
 ///     private static void Save(string? level, string notes)
 ///     {
-///         if (level is not null)
+///         if (level is not null &amp;&amp; (notes.Length &gt; 0 || File.Exists(GetFile(level))))
 ///             File.WriteAllText(GetFile(level), notes);
 ///     }
 ///

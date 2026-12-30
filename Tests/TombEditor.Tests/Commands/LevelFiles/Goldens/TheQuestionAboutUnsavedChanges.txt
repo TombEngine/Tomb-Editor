@@ -170,3 +170,22 @@
   level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
   recent files []
   file other.prj2 made
+== NewLevel: Yes, and what hears of the save finds the level that was saved
+  box 'New level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Yes
+  HasUnsavedChangesChanged
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Room 0
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns told while '<folder>\level.prj2' was open
+  level '' TRNG to '$(LevelName).tr4' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file level.prj2 changed

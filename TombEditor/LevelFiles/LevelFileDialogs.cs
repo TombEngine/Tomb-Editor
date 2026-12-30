@@ -6,6 +6,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
+using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Documents;
@@ -61,7 +62,7 @@ internal sealed class LevelFileDialogs(
         return UserDialogs.Show(owner, "Your unsaved changes will be lost. Do you want to save?", caption, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) switch
         {
             MessageBoxOutcome.No => true,
-            MessageBoxOutcome.Yes => Save(owner, false).IsDone,
+            MessageBoxOutcome.Yes => SaveAndTell(owner),
             _ => false
         };
     }
@@ -224,6 +225,17 @@ internal sealed class LevelFileDialogs(
         CommandEnd end = Run(owner, "TombEngine level converter", false, true, (progress, cancellation) => converted = TombEngineConverter.Start(path, progress, cancellation));
 
         return end.IsDone && !string.IsNullOrEmpty(converted) ? Open(owner, converted) : end;
+    }
+
+    // The extensions hear of a save in a turn of its own. The level that was saved must still be the open one then.
+    private bool SaveAndTell(IWindowOwner? owner)
+    {
+        if (!Save(owner, false).IsDone)
+            return false;
+
+        Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.DataBind);
+
+        return true;
     }
 
     // Tells the user what went wrong.
