@@ -8,6 +8,7 @@ using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Tests.Documents;
 
@@ -317,7 +318,7 @@ public class StudioScriptReviewTests
 			async (uri, cancellationToken) => (await Scripts(studio).ReadAsync(uri.LocalPath!, cancellationToken))?.Text,
 			CancellationToken.None));
 
-		StringAssert.Contains(refused.Message, "another window is open");
+		Assert.AreEqual(studio.Services.GetRequiredService<ILocalizationService>()["~TombIDE.ChangeReview.WindowOpen"], refused.Message);
 
 		_prompt.IsBlocked = false;
 		Assert.AreEqual(StudioScriptEditProblem.NotShown, (await Scripts(studio).AskToReviewAsync(TwoPlaces, "Tidy", offersToSave: false, mayShow: static () => false)).Report.Problem);
