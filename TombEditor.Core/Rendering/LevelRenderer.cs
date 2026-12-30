@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombEditor.Rendering.DirectionMarks;
 using TombEditor.Rendering.Emitters;
 using TombEditor.SectorEditing;
 using TombLib;
@@ -82,6 +83,7 @@ public sealed class LevelRenderer : IDisposable
     private readonly List<GhostBlockInstance> _visibleGhosts = [];
     private EditorGeometryRenderer?             _editorGeo;
     private EnemyReachRenderer?                 _enemyReach;
+    private DirectionMarkRenderer?              _directionMarks;
     private TriggerLinkRenderer?                _triggerLinks;
 
     // Reusable per-frame scratch arrays. Keeping these as fields avoids
@@ -298,6 +300,7 @@ public sealed class LevelRenderer : IDisposable
         _emitters  = new EmitterRenderer(_device);
         _editorGeo = new EditorGeometryRenderer(_device, _sectorTextures.SeamCracks);
         _enemyReach = new EnemyReachRenderer(_device);
+        _directionMarks = new DirectionMarkRenderer(_device, geometry);
     }
 
     private BufferHandle CreateViewBuffer(string name)
@@ -476,6 +479,7 @@ public sealed class LevelRenderer : IDisposable
 
             // It lies on the floor, and a flame in front of it has to keep its light.
             _enemyReach?.Render(cl, scene, visibleRooms);
+            _directionMarks?.Render(cl, scene, visibleRooms);
 
             // The solid faces hide what is behind them, and the see-through faces in front of a flame get brighter as if it were nearer.
             if (scene.ShowFlamesAndSmoke && _emitters is not null)
@@ -945,7 +949,11 @@ public sealed class LevelRenderer : IDisposable
         return cached;
     }
 
-    internal void InvalidateGhostBlocks(Room room) => _roomGhosts.Remove(room);
+    internal void InvalidateGhostBlocks(Room room)
+    {
+        _roomGhosts.Remove(room);
+        _directionMarks?.InvalidateFloors();
+    }
 
     private void DropRoomMeshes()
     {
@@ -1020,7 +1028,11 @@ public sealed class LevelRenderer : IDisposable
     }
 
     /// <summary>Refreshes the light at the portals of a room after one of them changed. The faces of the room stay as they are.</summary>
-    internal void InvalidatePortals(Room room) => _portalLight?.Invalidate(room);
+    internal void InvalidatePortals(Room room)
+    {
+        _portalLight?.Invalidate(room);
+        _directionMarks?.InvalidateFloors();
+    }
 
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
@@ -1046,6 +1058,7 @@ public sealed class LevelRenderer : IDisposable
         _selectionMaskRoom = null;
         _objects?.InvalidateAll();
         _enemyReach?.Forget();
+        _directionMarks?.Forget();
     }
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)
@@ -1430,6 +1443,7 @@ public sealed class LevelRenderer : IDisposable
         _emitters?.Dispose();
         _editorGeo?.Dispose();
         _enemyReach?.Dispose();
+        _directionMarks?.Dispose();
         _triggerLinks?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);

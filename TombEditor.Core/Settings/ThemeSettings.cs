@@ -129,6 +129,10 @@ public static class ThemeSettings
         "viewColors.enemyReachBox", View, ColorText.Format(ColorScheme.Default.ColorEnemyReachBox),
         "Enemy reach - Box sectors", "The sectors with the Box flag that the selected enemy can get to while nothing blocks them.");
 
+    public static SettingDescriptor<string> DirectionMark { get; } = Color(
+        "viewColors.directionMark", View, ColorText.Format(ColorScheme.Default.ColorDirectionMark),
+        "Direction marks", "The marks that show how doors and trapdoors open and where balls roll to.");
+
     public static SettingDescriptor<string> RoomsAbove2D { get; } = Color(
         "viewColors.roomsAbove2D", View, ColorText.Format(ColorScheme.Default.Color2DRoomsAbove),
         "2D map - rooms above current", "The rooms above the current room on the 2D map.");
@@ -179,6 +183,7 @@ public static class ThemeSettings
         new(SlideDirection, nameof(ColorScheme.ColorSlideDirection)),
         new(EnemyReach, nameof(ColorScheme.ColorEnemyReach)),
         new(EnemyReachBox, nameof(ColorScheme.ColorEnemyReachBox)),
+        new(DirectionMark, nameof(ColorScheme.ColorDirectionMark)),
         new(RoomsAbove2D, nameof(ColorScheme.Color2DRoomsAbove)),
         new(RoomsBelow2D, nameof(ColorScheme.Color2DRoomsBelow)),
         new(RoomsMoved2D, nameof(ColorScheme.Color2DRoomsMoved))

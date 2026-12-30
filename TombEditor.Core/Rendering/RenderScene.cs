@@ -48,6 +48,9 @@ public readonly struct RenderScene
     public readonly bool               ShowSlideDirections;
     // The floor that the last selected enemy can get to; null draws none.
     public readonly EnemyReachPicture? EnemyReach;
+
+    /// <summary>Whether the marks of doors, trapdoors and balls are drawn, which only the geometry mode has.</summary>
+    public readonly bool               ShowDirectionMarks;
     public readonly bool               ProbeAttributesThroughPortals;
     public readonly bool               HideHiddenRooms;
     public readonly bool               ShowMoveables;
@@ -192,7 +195,8 @@ public readonly struct RenderScene
         float pointedVolumeLineWidth = 2.0f,
         float displayScale = 1.0f,
         bool showFlamesAndSmoke = false,
-        EnemyReachPicture? enemyReach = null)
+        EnemyReachPicture? enemyReach = null,
+        bool showDirectionMarks = false)
     {
         Level                         = level;
         Camera                        = camera;
@@ -208,6 +212,7 @@ public readonly struct RenderScene
         ShowSeamCracks                = showSeamCracks;
         ShowSlideDirections           = showSlideDirections;
         EnemyReach                    = cameraPreview ? null : enemyReach;
+        ShowDirectionMarks            = showDirectionMarks && showMoveables && mode == EditorMode.Geometry && !cameraPreview;
         ProbeAttributesThroughPortals = probeAttributesThroughPortals;
         HideHiddenRooms               = hideHiddenRooms;
         ShowMoveables                 = showMoveables;
