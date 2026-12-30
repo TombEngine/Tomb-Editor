@@ -25,11 +25,11 @@ internal interface IChangeReviewer
 	/// </summary>
 	/// <param name="proposal">The change.</param>
 	/// <param name="readText">Reads the text of a document as the user sees it now.</param>
-	/// <param name="cancellationToken">A token that cancels the wait for the user, as for <see cref="ChooseAsync"/>.</param>
+	/// <param name="cancellationToken">A token that cancels the wait for the user, as for <see cref="ChooseAsync"/>, and also a change that the user has accepted, until it is made.</param>
 	/// <returns>What the user chose.</returns>
 	/// <exception cref="InvalidOperationException">
 	/// A document is too large to review, is named twice, changed meanwhile or could not be opened, another window is open, or the edit failed; nothing was applied. The message is for the user.
 	/// </exception>
-	/// <exception cref="OperationCanceledException">The token was canceled before the window was there.</exception>
+	/// <exception cref="OperationCanceledException">The token was canceled before the window was there, or before an accepted change was made; nothing was applied.</exception>
 	Task<ChangeChoice> ReviewAsync(ChangeProposal proposal, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken);
 }
