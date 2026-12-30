@@ -90,7 +90,9 @@ public enum WadTool.Extensions.EffectFoot : int
 public sealed record WadTool.Extensions.ExportedModel
     public ExportedModel(int AnimationCount)
     public int AnimationCount { get; init; }
+    public IReadOnlyList<string> Files { get; init; }
     public string? Note { get; init; }
+    public IReadOnlyList<string> Remarks { get; init; }
 
 public sealed record WadTool.Extensions.FileAnimation
     public FileAnimation(MoveableAnimation Animation)

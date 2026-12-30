@@ -49,7 +49,7 @@ public sealed class WadModelsTests
         ExportedModel exported = await models.ExportAsync(WadPlace.Destination, s_static, file);
         IWadMesh mesh = await models.ReadAsync(file);
 
-        Assert.AreEqual(new ExportedModel(0), exported);
+        Assert.AreEqual((0, null, 0), (exported.AnimationCount, exported.Note, exported.Remarks.Count));
         Assert.AreEqual(old.Mesh.Polys.Count, mesh.PolygonCount);
         Assert.AreEqual(before, WadTextDump.Dump(wad), "Neither of the two changes the wad.");
 
@@ -148,6 +148,31 @@ public sealed class WadModelsTests
 
         Assert.IsTrue(exported.AnimationCount > 0);
         Assert.IsTrue(new FileInfo(file).Length > 0);
+    }
+
+    [TestMethod]
+    [DataRow(true, ".gltf")]
+    [DataRow(true, ".fbx")]
+    [DataRow(true, ".dae")]
+    [DataRow(true, ".obj")]
+    [DataRow(true, ".mqo")]
+    [DataRow(true, ".x3d")]
+    [DataRow(false, ".obj")]
+    [DataRow(false, ".mqo")]
+    [DataRow(false, ".dae")]
+    [DataRow(false, ".x3d")]
+    [DataRow(false, ".gltf")]
+    public async Task AnExportNamesEveryFileThatItWrote(bool isMoveable, string extension)
+    {
+        using var scope = Open();
+        string file = Path.Combine(_folder, "My model" + extension);
+
+        ExportedModel exported = await CreateModels(scope).ExportAsync(WadPlace.Destination, isMoveable ? s_moveable : s_static, file);
+
+        Assert.AreEqual(file, exported.Files[0]);
+        Assert.IsTrue(exported.Files[^1].EndsWith(".png", StringComparison.Ordinal), "The pictures come last.");
+        CollectionAssert.AreEquivalent(Directory.GetFiles(_folder), exported.Files.ToArray());
+        Assert.AreEqual(isMoveable, exported.Remarks.Count > 0);
     }
 
     [TestMethod]

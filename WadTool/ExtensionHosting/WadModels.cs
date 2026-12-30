@@ -152,13 +152,16 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
             case WadMoveable { Bones.Count: > 0 } moveable:
                 CheckFile(file, MoveableFile.FileExtensions);
 
-                Func<ModelExportOutcome> write = WadModelFiles.Prepare(content.RequireWad(area), moveable, animations is null ? moveable.Animations : [.. animations.Select(number => RequireAnimation(moveable, number))], file, settings);
+                Wad2 wad = content.RequireWad(area);
+                IReadOnlyList<WadAnimation> written = animations is null ? moveable.Animations : [.. animations.Select(number => RequireAnimation(moveable, number))];
+                IReadOnlyList<string> remarks = WadModelFiles.Describe(wad, moveable, file, written.Count > 0);
+                Func<ModelExportOutcome> write = WadModelFiles.Prepare(wad, moveable, written, file, settings);
 
                 return () =>
                 {
                     ModelExportOutcome outcome = write();
 
-                    return new ExportedModel(outcome.AnimationCount) { Note = outcome.SkippedNote };
+                    return new ExportedModel(outcome.AnimationCount) { Files = outcome.Files, Note = outcome.SkippedNote, Remarks = remarks };
                 };
 
             case WadStatic wadStatic:
@@ -173,7 +176,7 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
     {
         CheckFile(file, BaseGeometryExporter.FileExtensions);
 
-        return () => WadMeshFiles.Write(mesh, file, settings) ? new ExportedModel(0) : throw new InvalidOperationException("The mesh is broken and cannot be exported.");
+        return () => new ExportedModel(0) { Files = WadMeshFiles.Write(mesh, file, settings) ?? throw new InvalidOperationException("The mesh is broken and cannot be exported.") };
     }
 
     private static IReadOnlyList<FileAnimation> ReadAnimations(string file, IOGeometrySettings settings, int number, bool isModel)

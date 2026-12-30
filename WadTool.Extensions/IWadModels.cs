@@ -199,8 +199,27 @@ public interface IWadMesh
 /// What an export wrote.
 /// </summary>
 /// <param name="AnimationCount">The number of animations in the file.</param>
+/// <example>
+/// Puts a model and everything that belongs to it into an archive:
+/// <code>
+/// ExportedModel exported = await models.ExportAsync(WadPlace.Destination, slot, file);
+/// using ZipArchive archive = ZipFile.Open(file + ".zip", ZipArchiveMode.Create);
+///
+/// foreach (string written in exported.Files)
+///     archive.CreateEntryFromFile(written, Path.GetFileName(written));
+/// </code>
+/// </example>
 public sealed record ExportedModel(int AnimationCount)
 {
-    /// <summary>Gets what could not be written, as a text for the user, or <see langword="null"/> when everything was.</summary>
+    /// <summary>Gets the full paths of the files that were written: the model first, then the materials or the data that some formats keep in a file of their own, then the pictures.</summary>
+    public IReadOnlyList<string> Files { get; init; } = [];
+
+    /// <summary>Gets which of the chosen animations could not be written, as a text for the user, or <see langword="null"/> when all were.</summary>
     public string? Note { get; init; }
+
+    /// <summary>
+    /// Gets what the file does not hold of a moveable, or holds otherwise than the wad, as English sentences for the user: for example that the format has no place for the state changes, or that the meshes
+    /// are those of its skin.
+    /// </summary>
+    public IReadOnlyList<string> Remarks { get; init; } = [];
 }
