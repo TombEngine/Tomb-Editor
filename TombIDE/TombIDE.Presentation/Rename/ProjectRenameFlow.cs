@@ -25,6 +25,7 @@ public sealed class ProjectRenameFlow
 
 	private readonly IDialogService _dialogs;
 	private readonly IProjectRenamer _renamer;
+	private readonly ProjectRenameSteps _steps;
 	private readonly IProjectSessionManager _manager;
 	private readonly IRecentProjectsStore _recents;
 	private readonly IRecentProjectSummaryReader _summaries;
@@ -55,6 +56,7 @@ public sealed class ProjectRenameFlow
 	{
 		_dialogs = dialogs;
 		_renamer = renamer;
+		_steps = new ProjectRenameSteps(renamer, recents);
 		_manager = manager;
 		_recents = recents;
 		_summaries = summaries;
@@ -93,7 +95,7 @@ public sealed class ProjectRenameFlow
 			if (result is null)
 				return false;
 
-			await FollowAsync(file, name, result);
+			_status.Report(ProjectRenameSteps.Describe(_text, name, result));
 
 			return true;
 		}
@@ -101,7 +103,7 @@ public sealed class ProjectRenameFlow
 		{
 			s_logger.Warn(exception, "The project {0} could not be renamed.", name);
 
-			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], Describe(exception));
+			await _prompts.ShowErrorAsync(_text["TombIDE.Shell.Title"], ProjectRenameSteps.Describe(_text, exception));
 
 			return false;
 		}
@@ -128,17 +130,11 @@ public sealed class ProjectRenameFlow
 
 	private async Task<ProjectRenameResult?> RenameOpenAsync(ShellViewModel shell, ProjectSessionViewModel session, ProjectRenameDialogViewModel dialog)
 	{
-		// The studio asks about its unsaved documents before the project folder moves: the project comes to the front first, so that the question is asked over its own text. That leaves the page in
-		// front, so the pages ask what they have to ask before it.
-		if (dialog.RenameFolder && session.HasUnsavedWork)
-		{
-			if (!await session.RequestLeavePagesAsync(isClosing: false))
-				return null;
+		// The studio asks about its unsaved documents before the project folder moves.
+		if (dialog.RenameFolder && session.HasUnsavedWork && !await ProjectRenameSteps.PrepareQuestionAsync(shell, session))
+			return null;
 
-			shell.BringToFrontForQuestion(session);
-		}
-
-		return await session.RenameAsync(_renamer, dialog.TrimmedName, dialog.RenameFolder);
+		return await _steps.RenameAsync(session, dialog.TrimmedName, dialog.RenameFolder);
 	}
 
 	private async Task<ProjectRenameResult?> RenameClosedAsync(string file, ProjectRenameDialogViewModel dialog)
@@ -154,32 +150,17 @@ public sealed class ProjectRenameFlow
 
 		try
 		{
-			return await session.RenameAsync(_renamer, dialog.TrimmedName, dialog.RenameFolder);
+			ProjectRenameResult result = await session.RenameAsync(_renamer, dialog.TrimmedName, dialog.RenameFolder);
+
+			await _recents.FollowRenameAsync(file, result.Project.FilePath);
+
+			return result;
 		}
 		finally
 		{
 			await _manager.CloseAsync(session);
 		}
 	}
-
-	private async Task FollowAsync(string oldFile, string oldName, ProjectRenameResult result)
-	{
-		string newFile = result.Project.FilePath;
-
-		await _recents.FollowRenameAsync(oldFile, newFile);
-
-		_status.Report(result.OldFileLeftBehind is { } left
-			? _text.Format("TombIDE.Shell.Rename.Project.DoneLeftBehind", oldName, result.Project.Name, left)
-			: _text.Format("TombIDE.Shell.Rename.Project.Done", oldName, result.Project.Name));
-	}
-
-	private string Describe(ProjectChangeException exception) => exception.Problem switch
-	{
-		ProjectChangeProblem.FolderExists => _text.Format("TombIDE.Shell.Rename.Project.ErrorFolderExists", Path.GetFileName(exception.Detail ?? string.Empty), Path.GetDirectoryName(exception.Detail ?? string.Empty) ?? string.Empty),
-		ProjectChangeProblem.FileExists => _text.Format("TombIDE.Shell.Rename.Project.ErrorFileExists", Path.GetFileName(exception.Detail ?? string.Empty)),
-		ProjectChangeProblem.FolderLocked => _text.Format("TombIDE.Shell.Rename.Project.ErrorLocked", exception.Detail ?? string.Empty),
-		_ => _text.Format("TombIDE.Shell.Rename.Project.ErrorFailed", exception.Detail ?? string.Empty, exception.Message)
-	};
 
 	private string Describe(SessionOpenResult result) => result.Status switch
 	{

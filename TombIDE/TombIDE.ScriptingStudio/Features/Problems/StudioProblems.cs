@@ -3,6 +3,7 @@ using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,12 +37,20 @@ internal sealed class StudioProblems(ProblemsService problems, ProblemsAnalysisS
 	}
 
 	/// <inheritdoc/>
-	public async Task<StudioProblemList> ReadAsync(CancellationToken cancellationToken = default)
+	public async Task<StudioProblemList> ReadAsync(TimeSpan? limit = null, CancellationToken cancellationToken = default)
 	{
 		DocumentUri[] open = [.. documents.Layout.Groups.SelectMany(static group => group.Tabs).Select(static tab => tab.DocumentUri).Distinct(documents.IdentityPolicy.Comparer)];
-		HashSet<DocumentUri> pending = await analysis.WaitUntilCurrentAsync(open, s_limit, cancellationToken).ConfigureAwait(true);
+		TimeSpan longest = limit ?? s_limit;
+		long started = Stopwatch.GetTimestamp();
+		HashSet<DocumentUri> pending = await analysis.WaitUntilCurrentAsync(open, longest, cancellationToken).ConfigureAwait(true);
 
-		return new StudioProblemList([.. problems.GetDistinctEntries().Select(ToProblem)], pending.Count == 0);
+		// Not every language says which text it has checked. The wait takes such a one as done when the list stays the same for a moment, which a wait that ran out of time did not see.
+		bool isComplete = pending.Count == 0 && Stopwatch.GetElapsedTime(started) < longest;
+
+		return new StudioProblemList([.. problems.GetDistinctEntries().Select(ToProblem)], isComplete)
+		{
+			Unchecked = [.. pending.Select(static document => document.LocalPath).OfType<string>().Order(StringComparer.OrdinalIgnoreCase)]
+		};
 	}
 
 	/// <inheritdoc/>

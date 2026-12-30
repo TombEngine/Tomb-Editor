@@ -827,6 +827,29 @@ public sealed class ScriptEditorView : UserControl, IScriptEditorCommands, IDisp
 	}
 
 	/// <summary>
+	/// Scrolls until a line can be seen, and unfolds what hides it. The caret and the selection stay where they are.
+	/// </summary>
+	/// <param name="lineNumber">The number of the line, from 1 on. One that the text does not have becomes the nearest one.</param>
+	public void ShowLine(int lineNumber)
+	{
+		if (Editor.Document is not { } document)
+			return;
+
+		var line = document.GetLineByNumber(Math.Clamp(lineNumber, 1, document.LineCount));
+
+		if (Editor.TextArea.TextView.Services.GetService(typeof(FoldingManager)) is FoldingManager folds)
+		{
+			// The first line of a fold is seen while it is folded.
+			foreach (FoldingSection fold in folds.GetFoldingsContaining(line.Offset).Where(fold => fold.IsFolded && fold.StartOffset < line.Offset))
+				fold.IsFolded = false;
+		}
+
+		// An editor that became visible only now has no size yet.
+		UpdateLayout();
+		Editor.ScrollToLine(line.LineNumber);
+	}
+
+	/// <summary>
 	/// Removes the view: it leaves the coordinator it was opened in, then removes the controllers, the margins and the document view.
 	/// Leaving first means the coordinator never refreshes or acknowledges a view whose controllers are going. Dispose the view
 	/// before the feature set of its binding, which owns the providers that the controllers borrow.

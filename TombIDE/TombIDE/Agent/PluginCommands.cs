@@ -194,7 +194,7 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 	{
 		try
 		{
-			await session.ScriptRequests.PluginsChangedAsync(cancellationToken).ConfigureAwait(true);
+			await PluginSteps.TellChangedAsync(session, cancellationToken).ConfigureAwait(true);
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{

@@ -5,6 +5,7 @@ using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Game;
 using TombIDE.Core.Launching;
 using TombIDE.Core.Engines;
+using TombIDE.Core.LevelManager;
 using TombIDE.Core.ProjectSetup;
 using TombIDE.Core.Projects;
 using TombIDE.Presentation.StartPage;
@@ -50,6 +51,7 @@ public partial class LocalizationKeyTests
 			.. Enum.GetValues<EngineUpdateProblem>().Select(static problem => "TombIDE.Shell.EngineUpdate.Failed.Problem." + problem),
 			.. Enum.GetValues<UpdateBlockerKind>().SelectMany(static kind => new[] { "TombIDE.Shell.EngineUpdate.Blocker." + kind, "TombIDE.Shell.EngineUpdate.BlockerShort." + kind }),
 			.. Enum.GetValues<UpdateBlockReason>().Select(static reason => "TombIDE.Shell.EngineUpdate.Notice.Manual." + reason),
+			.. Enum.GetValues<LevelProblem>().Select(static problem => "TombIDE.Shell.LevelManager.Error." + problem),
 			.. new[] { LevelRenameEntries.Script, LevelRenameEntries.Language, LevelRenameEntries.Both }.Select(static entries => "TombIDE.Shell.Rename.Level.ScriptOption." + entries),
 			.. EngineCatalog.BuiltIn.Engines.Where(static engine => engine.OfferedForNewProjects)
 				.SelectMany(static engine => new[] { "TombIDE.Shell.NewProject.Engines." + engine.Id + ".Tagline", "TombIDE.Shell.NewProject.Engines." + engine.Id + ".About" })
