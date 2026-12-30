@@ -16,9 +16,9 @@ using TombLib.Extensions.Hosting;
 namespace TombIDE.ExtensionHosting;
 
 /// <summary>
-/// Reads the TRNG plugins of the open projects for extensions.
+/// Reads the TRNG plugins of the open projects for all extensions, and tells them of the changes.
 /// </summary>
-internal sealed class ProjectPluginLists : IProjectPlugins
+internal sealed class ProjectPluginLists
 {
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -50,10 +50,10 @@ internal sealed class ProjectPluginLists : IProjectPlugins
 		messenger.Register<ProjectPluginLists, PluginsChangedMessage>(this, static (lists, message) => lists._queue.Add(message.Session.Id));
 	}
 
-	/// <inheritdoc/>
+	/// <inheritdoc cref="IProjectPlugins.Changed"/>
 	public event Func<ProjectPluginsNotice, Task>? Changed;
 
-	/// <inheritdoc/>
+	/// <inheritdoc cref="IProjectPlugins.ReadAsync"/>
 	public Task<ProjectPlugins?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default)
 	{
 		return _dispatcher.RunAsync(ReadOnUiThreadAsync, cancellationToken);
@@ -82,7 +82,12 @@ internal sealed class ProjectPluginLists : IProjectPlugins
 		}
 	}
 
-	private static ProjectPlugin Copy(PluginInfo plugin)
+	/// <summary>
+	/// Copies a plugin.
+	/// </summary>
+	/// <param name="plugin">The plugin of Core.</param>
+	/// <returns>The copy.</returns>
+	public static ProjectPlugin Copy(PluginInfo plugin)
 		=> new(plugin.Name, plugin.ScriptName, plugin.DllPath)
 		{
 			Folder = plugin.FolderPath,

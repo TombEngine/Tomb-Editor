@@ -789,6 +789,9 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What a registration fails with, or <see langword="null"/> when it works.</summary>
 	public Exception? RegisterFailure { get; set; }
 
+	/// <summary>What the entry of a plugin fails with, or <see langword="null"/> when it works.</summary>
+	public Exception? PluginFailure { get; set; }
+
 	/// <summary>Gets or sets what reading takes the time of, after the status was looked up, or <see langword="null"/> when it is done at once.</summary>
 	public Task? ReadGate { get; set; }
 
@@ -834,7 +837,7 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	{
 		Calls.Add("plugin " + plugin.PluginName);
 
-		return Task.CompletedTask;
+		return PluginFailure is { } failure ? Task.FromException(failure) : Task.CompletedTask;
 	}
 
 	public Task PluginsChangedAsync(CancellationToken cancellationToken = default)

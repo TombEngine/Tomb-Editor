@@ -79,7 +79,10 @@ public interface TombIDE.Extensions.IProjectLevels
 
 public interface TombIDE.Extensions.IProjectPlugins
     event Func<ProjectPluginsNotice, Task> Changed
+    [Experimental] Task<PluginOutcome> CheckInstallAsync(ProjectId project, string source, CancellationToken cancellationToken = default(CancellationToken))
+    [Experimental] Task<PluginOutcome> InstallAsync(ProjectId project, string source, CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectPlugins?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+    [Experimental] Task<PluginOutcome> RemoveAsync(ProjectId project, string folder, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombIDE.Extensions.IProjectPublishing
     Task<PublishOutcome> PublishAsync(ProjectId project, Release? release = null, IProgress<double>? progress = null, CancellationToken cancellationToken = default(CancellationToken))
@@ -170,6 +173,12 @@ public sealed record TombIDE.Extensions.NewLevel
     public string? DataFileName { get; init; }
     public string Name { get; init; }
     public LevelScriptEntry? ScriptEntry { get; init; }
+
+[Experimental] public sealed record TombIDE.Extensions.PluginOutcome : Outcome
+    public PluginOutcome(OutcomeKind Kind)
+    public ProjectPlugin? Plugin { get; init; }
+    public string? ScriptName { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; }
 
 public abstract record TombIDE.Extensions.ProjectBuildOutcome
     protected ProjectBuildOutcome(BuildEnd End)

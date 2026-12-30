@@ -111,7 +111,10 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   of their game settings.
 - **Archive for extensions.** `IProjectPublishing` reads what the release archive would have in it, and makes it with the steps of the Publish page (`PublishSteps`). TombIDE asks before a file is replaced, and a file that is there
   stays as it was when the work fails or is canceled. A file that comes while the archive is written stays too, and the work fails.
-- **Plugins for extensions.** `IProjectPlugins` lists the TRNG plugins of a project as the Plugin Manager does and tells when they may be different (`PluginsChangedMessage`, which `PluginSteps` sends). It only reads.
+- **Plugins for extensions.** `IProjectPlugins` lists the TRNG plugins of a project as the Plugin Manager does and tells when they may be different (`PluginsChangedMessage`, which `PluginSteps` sends).
+  It also tells whether a zip file or a folder has a plugin that a project can take (`IPluginService.FindLibraryAsync`), installs it, and removes a plugin, with the service of the Plugin Manager. Each extension has a
+  `ProjectPluginChanges` of its own, because the user is asked before each change and the question names the extension. The question comes last: a source without a plugin, an engine without plugins, a project that is
+  busy and a game that runs are refused before it, and looked at again after it. A plugin that cannot be removed gets its library in the engine folder back. TombIDE knows no list of plugins that could be installed.
 - **Scripts for extensions.** An extension works with the script files through the studio of the project (`IStudioAccess`, `OpenStudios`), which starts when it has to, so it sees what the user sees: `IProjectScripts` lists the
   files of the classic scripts, of Lua and of the game flow of TRX, reads their texts with what is not saved yet, tells which file is in front with its selection, its caret and the lines on the screen, hears of changes and shows a place. A name outside of the script
   folder finds nothing. `IScriptEdits` changes several files at once (`ScriptEditing` in the studio): the whole edit is one undo step; a text that had no unsaved changes is saved with it and one that had some keeps them unsaved;

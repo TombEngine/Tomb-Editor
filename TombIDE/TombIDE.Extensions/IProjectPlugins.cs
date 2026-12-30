@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -7,8 +8,8 @@ using TombLib.Extensions;
 namespace TombIDE.Extensions;
 
 /// <summary>
-/// The TRNG plugins of the open projects: what the Plugin Manager of TombIDE lists. An extension can write the credits of a level set from it, or compare the plugins with a list of the newest versions.
-/// It only reads; the user installs and removes the plugins. It can be used on any thread.
+/// The TRNG plugins of the open projects: what the Plugin Manager of TombIDE lists, installs and removes. An extension can write the credits of a level set from it, bring a plugin to its newest version, or give
+/// a new project the plugins that a team works with. It can be used on any thread.
 /// Only TombIDE implements it, and a later version can add members.
 /// </summary>
 /// <remarks>These plugins are parts of the game, made for its engine. They have nothing to do with the extensions of TombIDE.</remarks>
@@ -27,6 +28,60 @@ public interface IProjectPlugins
 	/// <param name="cancellationToken">Cancels the reading.</param>
 	/// <returns>The plugins, or <see langword="null"/> when the project is not open or its folder cannot be read.</returns>
 	Task<ProjectPlugins?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Tells whether a project could get the plugin of a zip file or a folder: whether its engine takes plugins, and whether there is one plugin in it. It asks the user nothing and changes nothing.
+	/// </summary>
+	/// <remarks>TombIDE has no list of plugins to choose from. An extension that knows some, such as those in a folder that a team shares, asks for each.</remarks>
+	/// <param name="project">The project.</param>
+	/// <param name="source">The full path of the zip file or the folder.</param>
+	/// <param name="cancellationToken">Cancels the reading.</param>
+	/// <returns>The outcome, with the plugin that an install would replace. It does not tell what keeps an install from being made at the moment, such as a game that runs.</returns>
+	[Experimental(ExperimentalTypes.Projects)]
+	Task<PluginOutcome> CheckInstallAsync(ProjectId project, string source, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Installs a plugin from a zip file or a folder, as the Plugin Manager does: the files go into the project, over those of an older version, the library goes to the engine, and the scripts get the entry of the
+	/// plugin when they have an <c>[Options]</c> section for it. TombIDE asks the user first, and the question names the extension.
+	/// </summary>
+	/// <param name="project">The project. It comes to the front with the question.</param>
+	/// <param name="source">The full path of the zip file or the folder.</param>
+	/// <param name="cancellationToken">Cancels the work until the files go into the project.</param>
+	/// <returns>
+	/// The outcome, with the plugin as it is now. It is refused when the engine takes no plugins, when there is not one plugin in the source, while the game of the project runs, and when the user did not want it.
+	/// </returns>
+	[Experimental(ExperimentalTypes.Projects)]
+	Task<PluginOutcome> InstallAsync(ProjectId project, string source, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Removes a plugin from a project, as the Plugin Manager does: its folder and its library in the engine folder go to the recycle bin, and its entries in the scripts stay. TombIDE asks the user first, and the
+	/// question names the extension.
+	/// </summary>
+	/// <param name="project">The project. It comes to the front with the question.</param>
+	/// <param name="folder">The full path of the folder of the plugin (<see cref="ProjectPlugin.Folder"/>).</param>
+	/// <param name="cancellationToken">Cancels the work before it is done.</param>
+	/// <returns>The outcome, with the plugin as it was. It is refused when a file of the plugin is in use, while the game of the project runs, and when the user did not want it.</returns>
+	[Experimental(ExperimentalTypes.Projects)]
+	Task<PluginOutcome> RemoveAsync(ProjectId project, string folder, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// What became of a change of the plugins of a project.
+/// </summary>
+/// <param name="Kind">How it ended.</param>
+[Experimental(ExperimentalTypes.Projects)]
+public sealed record PluginOutcome(OutcomeKind Kind) : Outcome(Kind)
+{
+	/// <summary>Gets the name that the scripts have for the plugin, also of one that is not installed, or <see langword="null"/> when no plugin was found.</summary>
+	public string? ScriptName { get; init; }
+
+	/// <summary>
+	/// Gets the plugin of the project that it is about: the installed one, the removed one as it was, or the one that an install would have replaced. It is <see langword="null"/> when the project does not have it.
+	/// </summary>
+	public ProjectPlugin? Plugin { get; init; }
+
+	/// <summary>Gets what the user should know although the change was made, in the language of the user, such as that the library could not go to the engine.</summary>
+	public IReadOnlyList<string> Warnings { get; init; } = [];
 }
 
 /// <summary>

@@ -42,7 +42,7 @@ public class ScriptExtensionTests
 		using System.Linq;
 		using TombIDE.Extensions;
 
-		public sealed class Entry(IOpenProjects projects, IProjectScripts scripts, IScriptEdits edits, IScriptProblems problems, IProjectBuilds builds, IExtensionMessages messages) : IExtension
+		public sealed class Entry(IOpenProjects projects, IProjectScripts scripts, IScriptEdits edits, IScriptProblems problems, IProjectBuilds builds, IProjectPlugins plugins, IExtensionMessages messages) : IExtension
 		{
 			private readonly List<string> _heard = [];
 			private int _answers;
@@ -126,6 +126,15 @@ public class ScriptExtensionTests
 					ActiveScript? active = scripts.GetActive(Project);
 
 					return $"{shown.Kind} {shown.Reason}{Path.GetFileName(active?.File.FileName)} {active?.File.IsOpen} {active?.Selection} caret {active?.Caret?.Line}:{active?.Caret?.Column}";
+				});
+
+				Add("Install", async _ =>
+				{
+					PluginOutcome installed = await plugins.InstallAsync(Project, Path.Combine(projects.Front!.Folder, "Download"));
+
+					string script = (await scripts.GetFilesAsync(Project))!.First(static file => file.FileName.EndsWith("Script.txt", StringComparison.OrdinalIgnoreCase)).FileName;
+
+					return $"{installed.Kind} {installed.Reason}{installed.Plugin?.ScriptName} {installed.Plugin?.IsInEngineFolder} {string.Join("; ", installed.Warnings)} | {(await scripts.ReadAsync(Project, script))!.Text}";
 				});
 
 				Add("Lines", _ => Task.FromResult(scripts.GetActive(Project)?.VisibleLines is { } lines ? $"{lines.First} to {lines.Last}" : "none"));
@@ -245,6 +254,7 @@ public class ScriptExtensionTests
 	private readonly FakeBuildService _builder = new();
 	private readonly ExtensionFolder _folder = new();
 	private readonly Questions _questions = new();
+	private readonly RecordingPrompts _prompts = new();
 	private readonly Reviews _reviews = new();
 
 	private Ide _ide = null!;
@@ -267,7 +277,7 @@ public class ScriptExtensionTests
 
 		_ide = new Ide(
 			_folder,
-			services => Ide.ConfigureStudio(services.AddSingleton<IBuildService>(_builder), studio => studio.AddSingleton<IRecycleBin>(new DeletingBin()).AddSingleton<IMessageBoxService>(_questions).AddSingleton<IChangeReviewPrompt>(_reviews)),
+			services => Ide.ConfigureStudio(services.AddSingleton<IBuildService>(_builder).AddSingleton<IShellPrompts>(_prompts), studio => studio.AddSingleton<IRecycleBin>(new DeletingBin()).AddSingleton<IMessageBoxService>(_questions).AddSingleton<IChangeReviewPrompt>(_reviews)),
 			id);
 		_ = _ide.Start();
 		_ide.Get<ExtensionProgram>().AnnounceReady();
@@ -379,6 +389,33 @@ public class ScriptExtensionTests
 		Assert.IsFalse(File.Exists(extra));
 		_ = Hear("changed Extra.txt own");
 		StringAssert.StartsWith(Ask("Delete"), "Refused NotPossible ");
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void APluginOfTheGameIsInstalledAfterTheQuestion_AndTheScriptsGetIt() => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = Open(EngineIds.Trng);
+		string source = Path.Combine(session.Session.Project.Root, "Download");
+
+		_ = Directory.CreateDirectory(source);
+		File.WriteAllText(Path.Combine(source, "plugin_lanterns.dll"), "library");
+		File.WriteAllText(Path.Combine(session.Session.Project.ScriptDirectory, "Script.txt"), "[Options]\r\n");
+
+		_prompts.ConfirmAnswer = false;
+
+		string declined = Ask("Install");
+
+		StringAssert.StartsWith(declined, "Refused The plugin plugin_lanterns was not installed.");
+		Assert.IsFalse(declined.Split('|')[1].Contains("plugin_lanterns", StringComparison.OrdinalIgnoreCase));
+		StringAssert.StartsWith(_prompts.Confirmations.Single(), "The extension \"Scripts\" wants to install the plugin plugin_lanterns into the project " + session.Name);
+
+		_prompts.ConfirmAnswer = true;
+
+		string installed = Ask("Install");
+
+		StringAssert.StartsWith(installed, "Done plugin_lanterns True  | ");
+		StringAssert.Contains(installed.Split('|')[1], "plugin_lanterns");
 	});
 
 	[TestMethod]
