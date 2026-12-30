@@ -37,6 +37,10 @@ internal sealed class EventSetEditorLevel(
     public int ChangeNumber
         => document.Value.ChangeNumber;
 
+    /// <summary>Tells the editor that something in the event sets changed while the window goes on with them, which is no reason to read them again.</summary>
+    public void MarkChanged()
+        => document.Value.MarkChanged();
+
     /// <summary>Marks the level as saved, for a window that took back all that happened since.</summary>
     public void MarkSaved()
         => document.Value.MarkSaved();
