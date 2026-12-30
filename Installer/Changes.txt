@@ -87,27 +87,30 @@ Tomb Editor - new features:
    They can run the commands of the program, some with values, such as the level to open, the step height and the corners of a raise or the answers before rooms are merged,
    and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
+   They can rotate, mirror, merge and split rooms as the Rooms menu does, while the selection and the camera of the user stay.
    They can select sectors, and one half of a split floor or ceiling alone.
    They can read and change the settings of the level, such as its paths, its engine and how it is built.
    They can open, save, import and export levels, rooms and models by the path of the file. Unsaved work is never dropped without the question.
-   They can add, replace, move and remove the textures, wads and sound catalogs of the level, and add models to it.
+   They can add, replace, move and remove the textures, wads and sound catalogs of the level, and add models to it, each with a scale and a name.
    They can read and change the animated textures, the texture sounds and the bump maps.
    They can read and change event sets with their nodes, and bring node catalogs of their own. A message names the functions of nodes that no catalog has.
    They can tell the number of a room in the compiled level, and give a new room a number of their choice.
    They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them,
-   with their light.
+   with their light. They can also find the samples of the sounds, and all wads that hold an object.
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
    They can build the level, follow the log of a build and learn how it ended.
    They can add checks of their own to "Check level", whose problems are in the list with those of the program, and read what all checks found.
    They can ask which boxes and sectors an enemy gets to, and by which way.
    They can ask how far Lara jumps, whether she makes a jump, and by which way she gets from one sector to another.
-   They can make several changes one undo step, try a change before they make it, and take back their own newest change.
+   They can make several changes and the commands that they run one undo step, try a change before they make it, and take back their own newest change.
+   They can read the history of the changes, with the rooms that each one touched.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts, lines, boxes and colored sectors there,
    on the 2D map and in the 2D grid of a room.
    They can add faces without collision to floors, ceilings and walls, such as rounded ground or rubble, which are lit, textured and built into the level. "Remove added faces" in the Rooms menu removes them.
-   They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it.
-   They can draw pictures of the level in any size, from the present view or from another camera.
+   They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it or under the mouse.
+   They can light chosen rooms, also outside of the lighting mode.
+   They can draw pictures of the level in any size, from the present view or from another camera, and choose the contents, such as the names of the rooms.
    They can take files that are dropped on the 3D view, when the editor itself does not open their kind.
    They can keep objects and sectors in a file and place them again, also in another level.
    They can tell the mode, the tool, the brush and the held modifier keys, and learn what has changed in the level.
@@ -216,11 +219,15 @@ Tomb Editor - fixes:
  * Fixed undo of turning a sector leaving its ghost block turned.
  * Fixed turning and mirroring a room leaving the diagonals of its ghost blocks as they were.
  * Fixed turned and mirrored rooms losing their name and their flip map.
+ * Fixed rooms that are rotated or mirrored together landing one square apart near the origin of the map, so that their portals did not meet any more.
+ * Fixed rotating and mirroring removing the portals between selected rooms when only the flipped side of one of them is selected.
  * Fixed the object brush and the commands that move an object or Lara putting moveables into flipped rooms, where the game never shows them.
  * Fixed the object brush staying on the lower floor on two of the four sides of a step.
  * Fixed the object brush placing, erasing and selecting in the wrong part of the next room when "Place in adjacent rooms" is on and sectors are selected.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
+ * Fixed the name of the new flipped room after a split having a bracket too many.
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
+ * Fixed merging a room with a flipped room and one without: triggers, scripts and the names of statics of the second room reached only the copies in the flipped room.
  * Fixed "Resize room" keeping a wall portal in the middle of a room that grows past it, and asking about lost portals when none are lost.
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
  * Fixed "Add ghost blocks to selected area" saying that there already are some when the area is full of walls.

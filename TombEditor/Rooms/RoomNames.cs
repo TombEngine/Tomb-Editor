@@ -18,9 +18,11 @@ public sealed class RoomNames(ILevelDocument document, EditorUndoManager history
         if (room.Name == name)
             return;
 
-        history.PushRoomNameChanged(room);
+        var undo = new RoomNameUndoInstance(history, room);
 
+        // The history of the level has the new name.
         room.Name = name;
+        history.Push(undo);
         document.AnnounceRoomPropertiesChange(room);
         document.AnnounceRoomListChange();
     }

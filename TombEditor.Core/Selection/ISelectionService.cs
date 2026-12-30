@@ -96,6 +96,14 @@ public interface ISelectionService
     void Forget(ObjectInstance removed);
 
     /// <summary>
+    /// Selects the object that took the place of a selected one, such as the cut part of a trigger after the room got another size. The objects that were selected with it stay selected, and
+    /// <see cref="LastKind"/> stays as it is, because nothing was picked. Nothing happens when the old object is not selected.
+    /// </summary>
+    /// <param name="old">The object that is gone. It is no member of a selected group.</param>
+    /// <param name="current">The object that is there instead, inside a room.</param>
+    void Replace(ObjectInstance old, ObjectInstance current);
+
+    /// <summary>
     /// Records that a spatial object was picked without changing the selected object (a pick with Alt, or one of a group): <see cref="LastKind"/> becomes
     /// <see cref="LastSelectionType.SpatialObject"/>.
     /// </summary>

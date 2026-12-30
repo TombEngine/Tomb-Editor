@@ -208,6 +208,44 @@ public sealed class LevelLightingServiceTests
     }
 
     [TestMethod]
+    public void ChosenRooms_AreLitInEveryMode_InTheQualityThatIsAskedFor()
+    {
+        using var rig = new Rig();
+        Room room = rig.Level.Rooms[0];
+        Room other = rig.AddLitRoom();
+
+        // A wall throws a shadow, whose edge the best quality smooths.
+        room.Sectors[4, 4].Floor.SetHeight(1536);
+        room.Sectors[4, 5].Floor.SetHeight(1536);
+        room.AddObject(rig.Level, new LightInstance(LightType.Point) { Position = new Vector3(2.3f * 1024, 1100, 3.1f * 1024), Intensity = 1, InnerRange = 1, OuterRange = 9, Quality = LightQuality.High });
+        room.Rebuild(relight: false);
+        other.InvalidateLighting();
+
+        rig.Lighting.LightRooms([room, room], inBestQuality: false);
+
+        Vector3[] usual = [.. room.Drawn.Colors];
+
+        Assert.AreEqual((false, true), (room.PendingRelight, other.PendingRelight));
+        CollectionAssert.AreEqual(new[] { room }, rig.Announced.Single().Rooms.ToArray());
+
+        rig.Lighting.LightRooms([room], inBestQuality: true);
+
+        Vector3[] best = [.. room.Drawn.Colors];
+
+        CollectionAssert.AreNotEqual(usual, best);
+        Assert.IsFalse(rig.IsHighQualityPreview);
+        room.RebuildLighting(highQualityLighting: true);
+        CollectionAssert.AreEqual(room.Drawn.Colors.ToArray(), best);
+
+        rig.Lighting.LightRooms([room], inBestQuality: false);
+        CollectionAssert.AreEqual(usual, room.Drawn.Colors.ToArray());
+
+        rig.Announced.Clear();
+        rig.Lighting.LightRooms([], inBestQuality: true);
+        Assert.AreEqual(0, rig.Announced.Count);
+    }
+
+    [TestMethod]
     public void ALightingWhoseSessionEndedChangesNoRoom_AndAnnouncesNothing()
     {
         using var rig = new Rig();
@@ -220,6 +258,7 @@ public sealed class LevelLightingServiceTests
 
         ended.UpdateRoom(room);
         ended.UpdateRooms([room]);
+        ended.LightRooms([room], inBestQuality: true);
         rig.Modes.SwitchMode(EditorMode.Geometry);
         rig.Modes.SwitchMode(EditorMode.Lighting);
 

@@ -110,6 +110,12 @@ public static class NeighborPortals
             oldPortal.Value.Delete();
     }
 
+    /// <summary>Finds the portals of a group of rooms that lead to other rooms.</summary>
+    /// <param name="rooms">The rooms.</param>
+    /// <returns>The portals, each on the side of the group.</returns>
+    public static IReadOnlyList<PortalInstance> FindOutside(IReadOnlySet<Room> rooms)
+        => [.. rooms.SelectMany(static room => room.Portals).Where(portal => !rooms.Contains(portal.AdjoiningRoom))];
+
     /// <summary>Removes the portals of a group of rooms that lead to other rooms, with their opposite portals.</summary>
     /// <param name="level">The level of the rooms.</param>
     /// <param name="rooms">The rooms.</param>
@@ -117,13 +123,7 @@ public static class NeighborPortals
     /// <returns><see langword="false"/> when <paramref name="beforeRemovePortals"/> declined, and all portals are still there.</returns>
     public static bool RemoveOutside(Level level, IEnumerable<Room> rooms, Func<IReadOnlyList<PortalInstance>, bool> beforeRemovePortals)
     {
-        HashSet<Room> roomLookup = new HashSet<Room>(rooms);
-
-        List<PortalInstance> portalsToRemove = new List<PortalInstance>();
-        foreach (Room room in roomLookup)
-            foreach (PortalInstance portal in room.Portals)
-                if (!roomLookup.Contains(portal.AdjoiningRoom))
-                    portalsToRemove.Add(portal);
+        IReadOnlyList<PortalInstance> portalsToRemove = FindOutside(rooms.ToHashSet());
 
         if (portalsToRemove.Count == 0)
             return true;

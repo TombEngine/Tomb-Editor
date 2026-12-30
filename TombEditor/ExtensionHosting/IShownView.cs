@@ -19,7 +19,17 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="Rooms">The rooms.</param>
 /// <param name="Mode">The mode whose look the picture has.</param>
 /// <param name="WithHelpers">Whether the picture has what the view shows only for the work.</param>
-internal sealed record PictureOrder(Size Size, (Vector3 Target, Vector2 Rotation, float Distance)? Camera, IReadOnlyList<Room>? Rooms, EditorMode? Mode, bool WithHelpers);
+internal sealed record PictureOrder(Size Size, (Vector3 Target, Vector2 Rotation, float Distance)? Camera, IReadOnlyList<Room>? Rooms, EditorMode? Mode, bool WithHelpers)
+{
+    /// <summary>Gets the vertical field of view in radians.</summary>
+    public float? FieldOfView { get; init; }
+
+    /// <summary>Gets how many portals deep the rooms behind the given ones are shown too, or <see langword="null"/> for none of them.</summary>
+    public int? PortalDepth { get; init; }
+
+    /// <summary>Gets the contents.</summary>
+    public ViewContents? Contents { get; init; }
+}
 
 /// <summary>
 /// The 3D view as <see cref="LevelView"/> uses it, on the UI thread while a level is open.
@@ -28,6 +38,9 @@ internal interface IShownView
 {
     /// <summary>Gets the camera that the view shows, or <see langword="null"/> before there is one.</summary>
     Camera? Camera { get; }
+
+    /// <summary>Gets what the view shows.</summary>
+    ViewState State { get; }
 
     /// <summary>Gets a value indicating whether the camera is free: the user does not fly, and no preview runs.</summary>
     bool CanMoveCamera { get; }
