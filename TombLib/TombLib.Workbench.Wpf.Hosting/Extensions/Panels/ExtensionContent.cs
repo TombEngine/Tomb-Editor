@@ -58,6 +58,7 @@ public sealed class ExtensionContent : Border
     private enum State
     {
         Empty,
+        Making,
         Made,
         Failed,
         Ended
@@ -91,20 +92,33 @@ public sealed class ExtensionContent : Border
     /// <summary>
     /// Makes the content, unless it is there.
     /// </summary>
-    /// <returns><see langword="false"/> when it failed.</returns>
+    /// <returns><see langword="false"/> when it failed, or was thrown away while it was made.</returns>
+    /// <remarks>The code of the extension can let the program go on meanwhile, for example with a window of its own, so the project can be closed before the content is there.</remarks>
     public bool Make()
     {
-        if (_state is State.Made or State.Ended)
+        if (_state is State.Making or State.Made or State.Ended)
             return _state is State.Made;
 
         var life = new CancellationTokenSource();
+        FrameworkElement? content = null;
         Exception? fault = null;
 
-        _state = State.Empty;
+        _state = State.Making;
         _life = life;
-        _runs.CallOutside(() => fault = Try(() => Insert(_create(life.Token))));
+        _runs.CallOutside(() =>
+        {
+            fault = Try(() => content = _create(life.Token));
 
-        if (fault is null)
+            if (_life != life)
+                Discard(content);
+            else if (fault is null)
+                fault = Try(() => Insert(content));
+        });
+
+        // An extension that stops because of its token has no fault.
+        if (_life != life)
+            _ = ReportFault(fault is OperationCanceledException ? null : fault, "make its content");
+        else if (fault is null)
             _state = State.Made;
         else
             Fail(fault, "make its content");
@@ -276,6 +290,13 @@ public sealed class ExtensionContent : Border
         _ = RemoveChild();
         _ = ReportFault(Try(() => life?.Cancel()), "end its content");
         _ = ReportFault(Try(() => content?.Dispose()), "end its content");
+    }
+
+    // The place was thrown away before the content came. An element that is elsewhere too belongs to that place.
+    private void Discard(FrameworkElement? content)
+    {
+        if (content is IDisposable disposable && GetParent(content) is null)
+            _ = ReportFault(Try(disposable.Dispose), "end its content");
     }
 
     // When a handler of the content throws, WPF stops in the middle and does the rest the second time.

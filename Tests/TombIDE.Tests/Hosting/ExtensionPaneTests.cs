@@ -51,6 +51,7 @@ public class ExtensionPaneTests
 		{
 			private readonly List<string> _told = [];
 			private int _answers;
+			private bool _isSlow;
 
 			public void Register(IExtensionRegistration registration)
 			{
@@ -58,6 +59,7 @@ public class ExtensionPaneTests
 				panels.Add(new ExtensionPanel("tips", "Tips", _ => new TextBlock { Text = "A tip" }) { Side = PanelSide.Left, Size = new(250, 400), IsShownAtFirst = true });
 				Add("Show", async () => { ShowOutcome shown = await panels.ShowAsync("todo"); return shown.Kind + " " + shown.Refusal + " " + panels.IsShown("todo") + " " + shown.Reason; });
 				Add("Hide", async () => (await panels.HideAsync("todo")).Kind + " " + panels.IsShown("todo"));
+				Add("Slow", () => Task.FromResult((_isSlow = true).ToString()));
 				Add("Told", () =>
 				{
 					string told = _told.Count == 0 ? "nothing" : string.Join(", ", _told);
@@ -77,6 +79,15 @@ public class ExtensionPaneTests
 
 				_told.Add("made " + project);
 				place.CancellationToken.Register(() => _told.Add("ended " + project));
+
+				// As with a window of its own, the program goes on meanwhile.
+				if (_isSlow)
+				{
+					var frame = new System.Windows.Threading.DispatcherFrame();
+
+					place.CancellationToken.Register(() => frame.Continue = false);
+					System.Windows.Threading.Dispatcher.PushFrame(frame);
+				}
 
 				return new Content(what => _told.Add(what + " " + project)) { Uid = place.ProjectFolder! };
 			}
@@ -804,9 +815,78 @@ public class ExtensionPaneTests
 			=> WorkbenchKeyBinding.Create(id, KeyScope.Global, new KeyStroke(key, modifiers));
 	});
 
+	[TestMethod]
+	[Timeout(180000)]
+	public void AContentWhoseProjectClosesWhileItIsMade_IsDisposedOnce() => WpfTestHost.Run(() =>
+	{
+		_ = Start();
+
+		ProjectSessionViewModel session = Open(CreateProject("First"));
+		ShellViewModel shell = _ide!.Get<ShellViewModel>();
+		var place = (ExtensionContent)GetPane(GetDock(session), ToDo).Content;
+		string name = Path.GetFileName(session.Session.Project.Root);
+		Task<bool>? closing = null;
+
+		_ = Ask("Slow");
+		_ = Ask("Told");
+		_ = System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(() => closing = shell.CloseSessionAsync(session));
+		Assert.IsFalse(place.Make());
+		Assert.IsTrue(WpfTestHost.Await(closing!));
+		Assert.AreEqual($"made {name}, ended {name}, disposed {name}", Ask("Told"));
+		Assert.IsNull(place.Child);
+		Assert.IsFalse(place.Make());
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void AContentThatIsThrownAwayWhileItIsMade_IsNeverShown() => WpfTestHost.Run(() =>
+	{
+		Ide ide = Start();
+		ExtensionContents contents = ide.Get<ExtensionContents>();
+		ExtensionManifest extension = ide.Get<ExtensionHost>().Running[0].Manifest;
+		ExtensionContent place = null!;
+		int made = 0, disposed = 0;
+		CancellationToken life = default;
+
+		place = contents.Add(extension, token =>
+		{
+			life = token;
+			made++;
+			Assert.IsFalse(place.Make(), "It is made once.");
+			place.End();
+
+			return new Counted(() => disposed++);
+		});
+
+		Assert.IsFalse(place.Make());
+		Assert.IsTrue(life.IsCancellationRequested);
+		Assert.AreEqual((1, 1), (made, disposed));
+		place.End();
+		Assert.IsNull(place.Child);
+		Assert.AreEqual((1, 1), (made, disposed));
+
+		// Stopping because of the token is no fault.
+		place = contents.Add(extension, token =>
+		{
+			place.End();
+			token.ThrowIfCancellationRequested();
+
+			return new Border();
+		});
+		ide.Messages.Errors.Clear();
+		Assert.IsFalse(place.Make());
+		Assert.AreEqual(0, ide.Messages.Errors.Count);
+	});
+
 	private sealed class NoEditor : IEditorFocusProbe
 	{
 		public bool IsEditorFocused => false;
+	}
+
+	private sealed class Counted(Action dispose) : Border, IDisposable
+	{
+		public void Dispose()
+			=> dispose();
 	}
 
 	[TestMethod]
