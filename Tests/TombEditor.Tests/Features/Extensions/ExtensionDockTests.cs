@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Interop;
 using TestSupport;
@@ -266,7 +267,7 @@ public sealed class ExtensionDockTests
 
             CheckIsWhole(isShown: true);
 
-            // It throws as soon as it is hidden: with a click on another tab, and with every load.
+            // It throws as soon as it is hidden: here with a click on another tab, and then with a load.
             content.Tag = "hide";
             CheckIsWhole(isShown: true);
             Load(rig, with);
@@ -310,6 +311,79 @@ public sealed class ExtensionDockTests
 
                 SurfaceRig.Pump();
             }
+        });
+    });
+
+    [TestMethod]
+    [Timeout(240000)]
+    public void AContentHearsOnceThatItIsHiddenAndShown_AndItsOwnVisibilityStays() => StaUiThread.Run(static () =>
+    {
+        using var folder = new ExtensionFolder();
+
+        Use(folder, isOn: true, (rig, dock) =>
+        {
+            ExtensionPanelEntry notes = FindNotes(rig);
+
+            dock.Show(notes);
+            SurfaceRig.Pump();
+
+            var content = (Canvas)notes.Content.Child;
+            var heard = new List<bool>();
+            var source = new Border { Tag = Visibility.Visible };
+            BindingExpressionBase binding = content.SetBinding(UIElement.VisibilityProperty, new Binding(nameof(source.Tag)) { Source = source });
+
+            content.IsVisibleChanged += (_, _) => heard.Add(content.IsVisible);
+
+            Check("another tab", () => FindTextures().IsSelected = true, () => Find(rig)!.IsSelected = true);
+            Check("hidden", () => dock.Hide(notes), () => dock.Show(notes));
+            Check("the side bar", () => Find(rig)!.ToggleAutoHide(), () => Find(rig)!.ToggleAutoHide());
+
+            // What it throws is one fault each time, and three take it out.
+            content.Tag = "hide";
+
+            for (int i = 0; i < 2; i++)
+            {
+                FindTextures().IsSelected = true;
+                SurfaceRig.Pump();
+                Assert.IsFalse(content.IsVisible);
+                Assert.IsTrue(rig.Window.texturePanelView.IsVisible);
+                Find(rig)!.IsSelected = true;
+                SurfaceRig.Pump();
+                Assert.IsTrue(content.IsVisible);
+                Assert.AreSame(content, notes.Content.Child);
+            }
+
+            content.Tag = null;
+
+            // One that hides itself is hidden before and after.
+            source.Tag = Visibility.Collapsed;
+            heard.Clear();
+            FindTextures().IsSelected = true;
+            SurfaceRig.Pump();
+            Find(rig)!.IsSelected = true;
+            SurfaceRig.Pump();
+            Assert.AreEqual(0, heard.Count);
+            Assert.AreEqual(Visibility.Collapsed, content.Visibility);
+
+            void Check(string name, Action hide, Action show)
+            {
+                heard.Clear();
+                hide();
+                SurfaceRig.Pump();
+                Assert.AreEqual("False", string.Join(", ", heard), name);
+                Assert.IsFalse(content.IsVisible, name);
+                show();
+                SurfaceRig.Pump();
+                Find(rig)!.IsSelected = true;
+                SurfaceRig.Pump();
+                Assert.AreEqual("False, True", string.Join(", ", heard), name);
+                Assert.IsTrue(content.IsVisible, name);
+                Assert.AreSame(binding, BindingOperations.GetBindingExpressionBase(content, UIElement.VisibilityProperty), name);
+                Assert.AreEqual(Visibility.Visible, content.Visibility, name);
+            }
+
+            LayoutAnchorable FindTextures()
+                => Panels(rig).Single(static panel => panel.ContentId == "texturePanel");
         });
     });
 

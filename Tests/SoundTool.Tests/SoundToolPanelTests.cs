@@ -134,6 +134,32 @@ public sealed class SoundToolPanelTests
 
     [TestMethod]
     [Timeout(120000)]
+    public void AContentThatThrowsWhenItIsHidden_HasOneFaultEachTime() => StaUiThread.Run(static () =>
+    {
+        using var folder = new ExtensionFolder();
+        using var program = new PanelProgram(folder);
+
+        program.Surface.Show(program.Notes);
+        program.TakeShown();
+
+        var content = (Canvas)program.Notes.Content.Child;
+
+        content.Tag = "hide";
+        program.Surface.Hide(program.Notes);
+        Assert.AreEqual("The extension Panels failed: In IsVisibleChanged.", program.TakeShown());
+        program.Surface.Show(program.Notes);
+        program.Surface.Hide(program.Notes);
+        program.Surface.Show(program.Notes);
+        Assert.AreSame(content, program.Notes.Content.Child, "Two faults do not take it out.");
+
+        program.Surface.Hide(program.Notes);
+        Assert.IsInstanceOfType(program.Notes.Content.Child, typeof(StackPanel), "The third one does.");
+        Assert.AreEqual("cancelled, disposed", program.TakeShown());
+        Assert.AreEqual(0, program.Unhandled.Count);
+    });
+
+    [TestMethod]
+    [Timeout(120000)]
     public void AContentThatCannotBeMadeOrEnded_IsNoFaultOfTheProgram() => StaUiThread.Run(static () =>
     {
         using var folder = new ExtensionFolder();
@@ -366,9 +392,14 @@ public sealed class SoundToolPanelTests
 
         program.Surface.Show(program.Notes);
         Window first = program.WaitForWindow("My_Notes");
+        UIElement content = program.Notes.Content.Child;
+        var heard = new List<bool>();
+
+        content.IsVisibleChanged += (_, _) => heard.Add(content.IsVisible);
 
         program.Surface.Hide(program.Notes);
         Assert.IsFalse(program.Notes.IsShown);
+        Assert.IsFalse(content.IsVisible);
         program.Surface.Show(program.Notes);
         CheckIsShown();
 
@@ -376,6 +407,8 @@ public sealed class SoundToolPanelTests
         program.FindWindow("My_Notes")!.Close();
         program.Surface.Show(program.Notes);
         CheckIsShown();
+
+        Assert.AreEqual("False, True, False, True", string.Join(", ", heard), "The content hears each time that it is hidden and shown.");
 
         void CheckIsShown()
         {

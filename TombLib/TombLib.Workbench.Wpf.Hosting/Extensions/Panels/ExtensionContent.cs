@@ -17,7 +17,8 @@ namespace TombLib.Workbench.Wpf.Extensions.Panels;
 /// </summary>
 /// <remarks>
 /// The content is made when the place is seen for the first time (or with <see cref="Make"/>), and it is the same one when the place is hidden or moves to another part of the window. While the place is hidden, the content is
-/// not in it: so what the content throws when it goes or comes, such as in <see cref="UIElement.IsVisibleChanged"/>, is caught here and does not stop the program in the middle of changing its window.
+/// not in it. The content hears that it is hidden and shown, in <see cref="UIElement.IsVisibleChanged"/>, as it would anywhere else; what it throws then is caught here and does not stop the program in the middle of changing
+/// its window.
 /// </remarks>
 public sealed class ExtensionContent : Border
 {
@@ -50,15 +51,6 @@ public sealed class ExtensionContent : Border
 
         SetResourceReference(BackgroundProperty, ProgramResources.Background);
         SetResourceReference(TextElement.ForegroundProperty, ProgramResources.Text);
-
-        IsVisibleChanged += (_, _) =>
-        {
-            // The place hears of it before its content does.
-            if (!IsVisible)
-                Detach();
-            else if (!_isSuspended)
-                Attach();
-        };
     }
 
     private enum State
@@ -156,6 +148,26 @@ public sealed class ExtensionContent : Border
     }
 
     /// <inheritdoc />
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        if (e.Property != IsVisibleProperty)
+        {
+            base.OnPropertyChanged(e);
+            return;
+        }
+
+        // WPF tells the content in here. A content that was taken out before would hear nothing and go on as if it were seen.
+        Exception? fault = Try(() => base.OnPropertyChanged(e));
+
+        if (!IsVisible)
+            Detach(fault);
+        else if (fault is not null)
+            Fail(fault, "show its content");
+        else if (!_isSuspended)
+            Attach();
+    }
+
+    /// <inheritdoc />
     protected override Size MeasureOverride(Size constraint)
     {
         Size size = default;
@@ -199,9 +211,10 @@ public sealed class ExtensionContent : Border
         }
     }
 
-    private void Detach()
+    // The fault is what the content threw when it heard that it is hidden.
+    private void Detach(Exception? fault = null)
     {
-        if (_state is State.Made && RemoveChild() >= ExtensionContents.FaultLimit)
+        if (_state is State.Made && Math.Max(ReportFault(fault, "hide its content"), RemoveChild()) >= ExtensionContents.FaultLimit)
             TakeOut();
     }
 
