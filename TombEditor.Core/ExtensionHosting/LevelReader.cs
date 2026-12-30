@@ -39,6 +39,7 @@ public sealed class LevelReader(LevelIds ids)
         Engine = EngineCatalog.GetName(level.Settings.GameVersion),
         HasUnsavedChanges = hasUnsavedChanges,
         Revision = revision,
+        LoadReport = ReadLoadReport(level),
         Setup = LevelSetupValues.Read(level.Settings),
         Rooms = [.. level.Rooms.Index().Where(static room => room.Item is not null).Select(room => ReadRoom(room.Item, room.Index))],
         CompiledRooms = [.. FindCompiledRooms(level).Select(ids.GetId)],
@@ -62,6 +63,14 @@ public sealed class LevelReader(LevelIds ids)
     /// <returns>The rooms.</returns>
     internal static IEnumerable<Room> FindCompiledRooms(Level level)
         => level.Settings.Engine.Options.IsUsed(LevelOption.RearrangeVerticalRooms) ? level.GetRearrangedRooms().Where(static room => room is not null) : level.ExistingRooms;
+
+    private static LevelLoadReport? ReadLoadReport(Level level) => level.LoadWarnings is not { } warnings ? null : new LevelLoadReport
+    {
+        IsFromNewerVersion = level.Settings.HasUnknownData,
+        IsDamaged = level.HasDamagedData,
+        Repairs = level.RepairMessage,
+        Warnings = [.. warnings]
+    };
 
     /// <summary>
     /// Reads the files that a level uses.

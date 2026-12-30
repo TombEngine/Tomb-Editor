@@ -125,18 +125,17 @@ public sealed class LevelFileServices(
         CollectClosedLevelLater();
         document.Value.MarkSaved();
 
+        (string Id, string Name)[] keepers = [.. level.ExtensionParts.Parts.Select(static part => (part.Id, part.Name))];
+        string? nodes = MissingNodeFunctions.Find(level.Settings.AllEventSets) is { Count: > 0 } functions
+            ? "No node catalog has these functions, which nodes of the level use: " + string.Join(", ", functions) + ".\nThe nodes are kept as they are. An extension that is not installed or not turned on may have the functions."
+            : null;
+
+        level.LoadWarnings = [.. level.LoadWarnings ?? [], .. new[] { missingExtensions?.Describe(keepers), nodes }.OfType<string>()];
+
         if (level.Settings.HasUnknownData)
             return [NewerVersionWarning];
 
-        List<string> warnings = level.HasDamagedData ? [DamagedWarning] : [];
-
-        if (missingExtensions?.Describe(path, level.ExtensionParts.Parts.Select(static part => (part.Id, part.Name))) is { } missing)
-            warnings.Add(missing);
-
-        if (MissingNodeFunctions.Find(level.Settings.AllEventSets) is { Count: > 0 } functions)
-            warnings.Add("No node catalog has these functions, which nodes of the level use: " + string.Join(", ", functions) + ".\nThe nodes are kept as they are. An extension that is not installed or not turned on may have the functions.");
-
-        return warnings;
+        return [.. new[] { level.HasDamagedData ? DamagedWarning : null, missingExtensions?.Describe(path, keepers), nodes }.OfType<string>()];
     }
 
     /// <summary>
@@ -146,6 +145,7 @@ public sealed class LevelFileServices(
     public void InstallImported(Level level)
     {
         BuildLighting(level);
+        level.LoadWarnings ??= [];
 
         opener.Open(level);
         CollectClosedLevelLater();

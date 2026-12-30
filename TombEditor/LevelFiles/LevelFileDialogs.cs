@@ -183,7 +183,13 @@ internal sealed class LevelFileDialogs(
         {
             Level? level = null;
 
-            CommandEnd end = Run(owner, OpenCaption, true, true, (progress, cancellation) => level = Prj2Loader.LoadFromPrj2(path, progress, cancellation, new Prj2Loader.Settings()));
+            CommandEnd end = Run(owner, OpenCaption, true, true, (progress, cancellation) =>
+            {
+                var reporter = new LoadReporter(progress);
+
+                level = Prj2Loader.LoadFromPrj2(path, reporter, cancellation, new Prj2Loader.Settings());
+                reporter.AddTo(level);
+            });
 
             if (!end.IsDone || level is null)
                 return end;
@@ -235,11 +241,11 @@ internal sealed class LevelFileDialogs(
         DialogHost.Show(options, owner);
 
         return options.DialogResult == true
-            ? Import(owner, options.PrjPath, options.SoundsPath, options.RespectMousepatchOnFlybyHandling, options.UseHalfPixelCorrection, closesWhenDone: false)
+            ? Import(owner, options.PrjPath, options.SoundsPath, options.RespectMousepatchOnFlybyHandling, options.UseHalfPixelCorrection)
             : CommandEnd.Cancelled;
     }
 
-    /// <summary>Imports a level of the original level editor with the options of an extension. The user is only asked about unsaved changes.</summary>
+    /// <summary>Imports a level of the original level editor with the options of an extension. The user is asked about unsaved changes, and about files that cannot be loaded unless the import is unattended.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
     /// <param name="values">The file and the options.</param>
     /// <returns>How it ended.</returns>
@@ -255,15 +261,22 @@ internal sealed class LevelFileDialogs(
             return CommandEnd.Cancelled;
 
         return Import(owner, path, values.Sounds ?? string.Empty, values.RespectMousepatch ?? settings.Get(GeneralSettings.RespectFlybyPatchOnPrjImport),
-            values.HalfPixelCorrection ?? settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport), closesWhenDone: true);
+            values.HalfPixelCorrection ?? settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport), closesWhenDone: true, values.Unattended);
     }
 
-    private CommandEnd Import(IWindowOwner? owner, string path, string soundsPath, bool respectsMousepatch, bool usesHalfPixelCorrection, bool closesWhenDone)
+    // Unattended, no window waits for the user: the one of the import closes in any case, and a file that cannot be loaded is a warning.
+    private CommandEnd Import(
+        IWindowOwner? owner, string path, string soundsPath, bool respectsMousepatch, bool usesHalfPixelCorrection, bool closesWhenDone = false, bool isUnattended = false)
     {
         Level? level = null;
 
-        CommandEnd end = Run(owner, "Import PRJ", closesWhenDone, false, (progress, cancellation) => level = PrjLoader.LoadFromPrj(
-            path, soundsPath, respectsMousepatch, usesHalfPixelCorrection, progress, cancellation));
+        CommandEnd end = Run(owner, "Import PRJ", closesWhenDone, false, (progress, cancellation) =>
+        {
+            var reporter = new LoadReporter(progress, asks: !isUnattended);
+
+            level = PrjLoader.LoadFromPrj(path, soundsPath, respectsMousepatch, usesHalfPixelCorrection, reporter, cancellation);
+            reporter.AddTo(level);
+        }, closesWhenFailed: isUnattended);
 
         if (end.IsDone && level is not null)
             files.InstallImported(level);
@@ -331,9 +344,9 @@ internal sealed class LevelFileDialogs(
             UserDialogs.Show(owner, repair, OpenCaption, MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
-    private CommandEnd Run(IWindowOwner? owner, string title, bool closesWhenDone, bool hidesProgress, Action<IProgressReporter, CancellationToken> work)
+    private CommandEnd Run(IWindowOwner? owner, string title, bool closesWhenDone, bool hidesProgress, Action<IProgressReporter, CancellationToken> work, bool closesWhenFailed = false)
     {
-        var operation = new OperationDialogWindowViewModel(title, closesWhenDone, hidesProgress, work);
+        var operation = new OperationDialogWindowViewModel(title, closesWhenDone, hidesProgress, work, closesWhenFailed: closesWhenFailed);
 
         DialogHost.Show(operation, owner);
 

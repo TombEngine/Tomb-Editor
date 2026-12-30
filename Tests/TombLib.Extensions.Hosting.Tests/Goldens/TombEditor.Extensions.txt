@@ -514,6 +514,7 @@ public sealed record TombEditor.Extensions.LevelContent
     public string? FileName { get; init; }
     public required IReadOnlyList<LevelFile> Files { get; init; }
     public bool HasUnsavedChanges { get; init; }
+    public LevelLoadReport? LoadReport { get; init; }
     public required IReadOnlyList<LevelObject> Objects { get; init; }
     public long Revision { get; init; }
     public required IReadOnlyList<LevelRoom> Rooms { get; init; }
@@ -656,6 +657,13 @@ public enum TombEditor.Extensions.LevelLightQuality : int
     Map = 2
     Grid = 4
     All = 7
+
+public sealed record TombEditor.Extensions.LevelLoadReport
+    public LevelLoadReport()
+    public bool IsDamaged { get; init; }
+    public bool IsFromNewerVersion { get; init; }
+    public string? Repairs { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; }
 
 public static class TombEditor.Extensions.LevelMenus
     public static ContextMenuPlace Object { get; }

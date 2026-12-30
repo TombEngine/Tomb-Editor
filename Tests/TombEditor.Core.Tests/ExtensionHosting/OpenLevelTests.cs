@@ -240,6 +240,26 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void AnExtensionReadsWhatWasFoundWhenTheLevelWasOpened()
+    {
+        using var rig = new Rig();
+
+        Assert.IsNull(rig.Extension.Read().LoadReport, "A new level was read from no file.");
+
+        rig.Level.LoadWarnings = [];
+        Assert.AreEqual((false, false, null, 0), Describe(rig.Extension.Read().LoadReport!));
+
+        rig.Level.LoadWarnings = ["A trigger was left out."];
+        rig.Level.RepairMessage = "A ghost block was flat.";
+        rig.Level.HasDamagedData = rig.Level.Settings.HasUnknownData = true;
+        Assert.AreEqual((true, true, "A ghost block was flat.", 1), Describe(rig.Extension.Read().LoadReport!));
+        Assert.AreEqual("A trigger was left out.", rig.Extension.Read().LoadReport!.Warnings.Single());
+
+        static (bool, bool, string?, int) Describe(LevelLoadReport report)
+            => (report.IsFromNewerVersion, report.IsDamaged, report.Repairs, report.Warnings.Count);
+    }
+
+    [TestMethod]
     public void AnExtensionLearnsWhetherSomethingElseChangedTheFile()
     {
         using var rig = new Rig();

@@ -1629,6 +1629,8 @@
         "SoundsDescription": "It gives the sounds of the level their names.",
         "RespectMousepatch": "Respect T4Larson's mousepatch flyby handling",
         "HalfPixelCorrection": "Use half-pixel UV correction",
+        "Unattended": "Do not wait for the user",
+        "UnattendedImport": "The window of the import closes also when it fails, and a file that cannot be loaded is a warning instead of a question. Unsaved changes are still asked about.",
         "ModelPath": "3D file",
         "Preset": "Export settings",
         "Replace": "Replace a file that exists",

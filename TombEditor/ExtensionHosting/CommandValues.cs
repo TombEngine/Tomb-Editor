@@ -58,7 +58,8 @@ internal sealed class CommandValues(
             new FileOption("path", Text("Path")),
             new FileOption("sounds", Text("Sounds")) { Description = Text("SoundsDescription") },
             new SwitchOption("respectMousepatch", Text("RespectMousepatch"), settings.Get(GeneralSettings.RespectFlybyPatchOnPrjImport)),
-            new SwitchOption("halfPixelCorrection", Text("HalfPixelCorrection"), settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport))
+            new SwitchOption("halfPixelCorrection", Text("HalfPixelCorrection"), settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport)),
+            new SwitchOption("unattended", Text("Unattended")) { Description = Text("UnattendedImport") }
         ],
         "ExportRooms" => [new FileOption("path", Text("ModelPath"), FileOptionKind.FileToSave), GetReplace(), GetExportPreset()],
         "ImportRooms" => [new FileOption("path", Text("ModelPath"))],

@@ -25,9 +25,10 @@ namespace TombEditor.Commands;
 /// <param name="RespectMousepatch">Whether the flyby cameras of an old level are read as with the mouse patch of the old editor.</param>
 /// <param name="HalfPixelCorrection">Whether the textures of an old level get the half pixel correction.</param>
 /// <param name="Preset">The name of the export settings.</param>
+/// <param name="Unattended">Whether no window of the work waits for the user: one that shows the progress closes also after a failure, and what the user would be asked becomes a warning.</param>
 public sealed record InteractiveCommandValues(int? Clicks = null, string? Step = null, string? Path = null, string? Tags = null, bool AllTags = false, string? Corners = null, int? Split = null,
     string? Corner = null, int? Height = null, bool? Overlap = null, bool? Oversize = null, bool? RemovePortals = null, bool? Replace = null, string? Sounds = null, bool? RespectMousepatch = null,
-    bool? HalfPixelCorrection = null, string? Preset = null)
+    bool? HalfPixelCorrection = null, string? Preset = null, bool Unattended = false)
 {
     /// <summary>Gets no values: the command runs as the menu runs it.</summary>
     public static InteractiveCommandValues None { get; } = new();

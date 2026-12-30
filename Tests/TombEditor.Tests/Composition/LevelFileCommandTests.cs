@@ -294,6 +294,7 @@ public class LevelFileCommandTests
 
             CollectionAssert.AreEqual(new[] { "sample.notes", "sample.nameless" }, again.ExtensionParts.Parts.Select(static part => part.Id).ToArray());
             Assert.AreEqual(0, services.Install(again, cellar).Count, "The user knows it.");
+            StringAssert.Contains(again.LoadWarnings!.Single(), "Room Notes, sample.nameless", "An extension can still read it.");
             Assert.AreEqual(1, services.Install(again, Path.Combine(_folder, "Attic.prj2")).Count);
         });
     }

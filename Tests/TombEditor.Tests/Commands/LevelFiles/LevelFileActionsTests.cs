@@ -235,6 +235,26 @@ public sealed class LevelFileActionsTests
         });
 
     [TestMethod]
+    public void ImportPrjUnattended()
+        => StaUiThread.Run(() =>
+        {
+            var log = new FileActionLog("Commands/LevelFiles");
+
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+            log.Write("unsaved changes: Cancel", ["Cancel"], Change, static s => ImportWith(s, new() { Path = CreateOldLevel(s), Unattended = true }));
+            log.Write("files that are gone", [], static _ => { }, static s =>
+            {
+                OldLevelFile.Write(s.PathOf("old.prj"), "lost-walls.tga", "lost-objects.wad");
+
+                return ImportWith(s, new() { Path = s.PathOf("old.prj"), Unattended = true }) + ", warnings about "
+                    + string.Join(", ", new[] { "lost-walls.tga", "lost-objects.wad", "lost-objects.sfx" }.Where(name => s.Workspace.Level.LoadWarnings!.Count(text => text.Contains(name, StringComparison.OrdinalIgnoreCase)) == 1));
+            });
+            log.Write("a file that is no old level", [], Change, static s => ImportWith(s, new() { Path = s.CreateText("text.prj"), Unattended = true }));
+            log.Verify();
+        });
+
+    [TestMethod]
     public void ExportToAFileThatAnExtensionNames()
         => StaUiThread.Run(() =>
         {
