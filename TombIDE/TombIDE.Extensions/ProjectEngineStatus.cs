@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace TombIDE.Extensions;
 
 /// <summary>
@@ -14,6 +16,12 @@ public sealed record ProjectEngineStatus(EngineUpdate Update)
 
 	/// <summary>Gets the newest version that TombIDE has, or <see langword="null"/> when it has none.</summary>
 	public string? Latest { get; init; }
+
+	/// <summary>
+	/// Gets what an update to <see cref="Latest"/> would replace: paths of files and folders that start at the folder of the project. It is empty when TombIDE cannot update the project. An extension can warn
+	/// about a file that the user has changed by hand.
+	/// </summary>
+	public IReadOnlyList<string> ReplacedPaths { get; init; } = [];
 }
 
 /// <summary>

@@ -46,7 +46,7 @@ public class StepOrderTests
 
 		string[] order = [.. StudioSteps.Order(studio.Services.GetServices<IStudioStopStep>()).Select(static step => step.GetType().Name)];
 
-		CollectionAssert.AreEqual(new[] { "ScriptEditing", "DocumentReloadService", "ProblemsCommands", "ExtensionPanes", "AgentBridgeController", "ExplorerStopStep", "SessionPersistence", "DocumentDraftService" }, order);
+		CollectionAssert.AreEqual(new[] { "ScriptReviewing", "ScriptEditing", "DocumentReloadService", "ProblemsCommands", "ExtensionPanes", "AgentBridgeController", "ExplorerStopStep", "SessionPersistence", "DocumentDraftService" }, order);
 	});
 
 	[TestMethod]

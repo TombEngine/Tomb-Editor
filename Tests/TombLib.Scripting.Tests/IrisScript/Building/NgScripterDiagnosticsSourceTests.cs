@@ -10,6 +10,7 @@ using TombLib.Scripting.Building;
 using TombLib.Scripting.IO;
 using TombLib.Scripting.IrisScript;
 using TombLib.Scripting.IrisScript.Building;
+using TombLib.Scripting.Languages;
 using DiagnosticSeverity = Nickelony.CodeKit.Text.Diagnostics.DiagnosticSeverity;
 using NgDiagnosticsProvider = IrisScript.Hosting.IDiagnosticsProvider;
 
@@ -95,6 +96,9 @@ public class NgScripterDiagnosticsSourceTests
 			}
 		}
 
+		public Task<ProjectCheckResult> CheckAsync(CancellationToken cancellationToken = default)
+			=> _dispatcher.Invoke(() => Source.CheckAsync(cancellationToken));
+
 		public void ReportChange()
 			=> _dispatcher.Invoke(Source.HandleProjectChanged);
 
@@ -117,6 +121,61 @@ public class NgScripterDiagnosticsSourceTests
 			_dispatcher.Invoke(Source.Dispose);
 			_dispatcher.Dispose();
 		}
+	}
+
+	[TestMethod]
+	public async Task Check_ReadsTheOpenTexts_AndNamesTheFilesOfTheScript()
+	{
+		using var project = new NgProjectFixture();
+		Dictionary<string, string> buffers = [];
+		using var harness = new Harness(project, () => buffers);
+
+		project.WriteScriptFile("Unused.txt", "nothing");
+
+		ProjectCheckResult clean = await harness.CheckAsync();
+
+		Assert.IsFalse(clean.IsStopped);
+		Assert.IsFalse(clean.Problems.Any(problem => problem.Severity == DiagnosticSeverity.Error), string.Join("; ", clean.Problems));
+		CollectionAssert.AreEquivalent(new[] { "script.txt", "english.txt" }, clean.Files.Select(file => Path.GetFileName(file).ToLowerInvariant()).ToArray());
+
+		buffers[project.ScriptPath] = WithUnknownCommand(NgProjectFixture.ValidScript);
+
+		ProjectCheckResult broken = await harness.CheckAsync();
+		ScriptProblem error = broken.Problems.Single(problem => problem.Severity == DiagnosticSeverity.Error);
+
+		Assert.IsTrue(broken.IsStopped);
+		Assert.AreEqual(5, error.Range?.Start.Line);
+		Assert.AreEqual(0, harness.Updates.Count, "What the source publishes by itself is another matter.");
+	}
+
+	[TestMethod]
+	public async Task Checks_AndAnAnalysisOfTheTyping_DoNotEndEachOther()
+	{
+		using var project = new NgProjectFixture();
+
+		project.WriteScript(WithUnknownCommand(NgProjectFixture.ValidScript));
+
+		using var harness = new Harness(project);
+		Task analysis = harness.AnalyzeAsync();
+		ProjectCheckResult[] checks = await Task.WhenAll(harness.CheckAsync(), harness.CheckAsync()).WaitAsync(s_timeout);
+
+		await analysis;
+		Assert.IsTrue(checks.All(check => check.IsStopped));
+
+		using var cancellation = new CancellationTokenSource();
+
+		cancellation.Cancel();
+		await Assert.ThrowsExceptionAsync<OperationCanceledException>(async () =>
+		{
+			try
+			{
+				await harness.CheckAsync(cancellation.Token);
+			}
+			catch (TaskCanceledException exception)
+			{
+				throw new OperationCanceledException(exception.Message, exception);
+			}
+		});
 	}
 
 	[TestMethod]
