@@ -431,6 +431,7 @@ public interface TombEditor.Extensions.ILevelTextures
     bool ShowSectors(RoomId room, SectorArea sectors)
 
 public interface TombEditor.Extensions.ILevelWads
+    Task<IReadOnlyList<LevelSample>?> FindSamplesAsync(IReadOnlyCollection<int>? sounds = null, CancellationToken cancellationToken = default(CancellationToken))
     Task<LevelWads?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<WadModel?> ReadModelAsync(WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
 
@@ -838,6 +839,12 @@ public enum TombEditor.Extensions.LevelRoomType : int
     Rain = 3
     Snow = 4
 
+public sealed record TombEditor.Extensions.LevelSample
+    public LevelSample(int Sound, string Name)
+    public string? File { get; init; }
+    public string Name { get; init; }
+    public int Sound { get; init; }
+
 public sealed record TombEditor.Extensions.LevelSector
     public LevelSector()
     public required LevelSurface Ceiling { get; init; }
@@ -915,10 +922,14 @@ public sealed record TombEditor.Extensions.LevelSetup
 
 public sealed record TombEditor.Extensions.LevelSound
     public LevelSound(int Number, string Name)
+    public string? Catalog { get; init; }
+    public int Chance { get; init; }
     public bool IsIncluded { get; init; }
     public string Name { get; init; }
     public int Number { get; init; }
+    public int RangeInSectors { get; init; }
     public int SampleCount { get; init; }
+    public int Volume { get; init; }
 
 public enum TombEditor.Extensions.LevelSoundPlay : int
     Always = 0

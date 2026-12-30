@@ -12,6 +12,7 @@ using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using LevelSound = TombEditor.Extensions.LevelSound;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -58,7 +59,7 @@ public sealed class OpenLevelWadsTests
         Assert.AreEqual(Path.Combine(folder, "Second.wad2"), wads.Objects[2].File);
         Assert.AreEqual((0, 1), (wads.Objects[3].MeshCount, wads.Objects[3].SpriteCount));
 
-        CollectionAssert.AreEqual(new[] { new LevelSound(5, "WIND"), new LevelSound(12, "RAIN") { IsIncluded = true, SampleCount = 1 } }, wads.Sounds.ToArray());
+        CollectionAssert.AreEqual(new[] { (5, "WIND", false, 0), (12, "RAIN", true, 1) }, wads.Sounds.Select(static sound => (sound.Number, sound.Name, sound.IsIncluded, sound.SampleCount)).ToArray());
     }
 
     [TestMethod]
@@ -92,6 +93,70 @@ public sealed class OpenLevelWadsTests
         settings.GameVersion = TRVersion.Game.TombEngine;
         settings.Wads[1].Wad.Statics[new WadStaticId(3)].Shatter = true;
         Assert.IsTrue((await rig.Extension.ReadAsync())!.Objects.Single(static item => item.Slot == s_plant).Shatters);
+    }
+
+    [TestMethod]
+    public async Task ASoundHasTheValuesOfTheFirstCatalogThatHasIt_AndOneWithoutACatalogHasItsNameInTheEngine()
+    {
+        using var rig = new Rig();
+        LevelSettings settings = rig.Level.Settings;
+        string folder = Path.GetTempPath();
+
+        settings.SoundCatalogs.Add(CreateCatalog(Path.Combine(folder, "First.xml"), new WadSoundInfo(12) { Name = "RAIN", Volume = 70, RangeInSectors = 6, Chance = 40, Samples = [new WadSample("rain.wav")] }));
+        settings.SoundCatalogs.Add(CreateCatalog(Path.Combine(folder, "Second.xml"), new WadSoundInfo(12) { Name = "OTHER" }, new WadSoundInfo(5) { Name = "WIND" }));
+        settings.SelectedSounds = [3, 12];
+
+        IReadOnlyList<LevelSound> sounds = (await rig.Extension.ReadAsync())!.Sounds;
+
+        CollectionAssert.AreEqual(new[] { 3, 5, 12 }, sounds.Select(static sound => sound.Number).ToArray());
+        Assert.AreEqual(new LevelSound(3, TrCatalog.GetOriginalSoundName(TRVersion.Game.TR4, 3)) { IsIncluded = true }, sounds[0]);
+        Assert.AreNotEqual(string.Empty, sounds[0].Name);
+        Assert.AreEqual((Path.Combine(folder, "Second.xml"), false), (sounds[1].Catalog, sounds[1].IsIncluded));
+        Assert.AreEqual(new LevelSound(12, "RAIN") { IsIncluded = true, SampleCount = 1, Catalog = Path.Combine(folder, "First.xml"), Volume = 70, RangeInSectors = 6, Chance = 40 }, sounds[2]);
+    }
+
+    [TestMethod]
+    public async Task TheSamplesAreLookedForInTheFoldersOfTheLevel_AndBelowThem()
+    {
+        string folder = Directory.CreateTempSubdirectory("samples").FullName;
+
+        try
+        {
+            using var rig = new Rig();
+            LevelSettings settings = rig.Level.Settings;
+            string below = Path.Combine(folder, "Below");
+
+            Directory.CreateDirectory(below);
+            File.WriteAllText(Path.Combine(folder, "rain.wav"), "rain");
+            File.WriteAllText(Path.Combine(below, "wind.wav"), "wind");
+
+            settings.WadSoundPaths.Clear();
+            settings.WadSoundPaths.Add(new WadSoundPath(Path.Combine(folder, "Gone")));
+            settings.WadSoundPaths.Add(new WadSoundPath(folder));
+            settings.SoundCatalogs.Add(CreateCatalog(
+                new WadSoundInfo(12) { Name = "RAIN", Samples = [new WadSample("rain.wav"), new WadSample("storm.wav")] }, new WadSoundInfo(5) { Name = "WIND", Samples = [new WadSample("wind.wav")] }));
+
+            IReadOnlyList<LevelSample> all = (await rig.Extension.FindSamplesAsync())!;
+
+            CollectionAssert.AreEqual(
+                new[] { new LevelSample(5, "wind.wav") { File = Path.Combine(below, "wind.wav") }, new LevelSample(12, "rain.wav") { File = Path.Combine(folder, "rain.wav") }, new LevelSample(12, "storm.wav") },
+                all.ToArray());
+
+            CollectionAssert.AreEqual(all.Take(1).ToArray(), (await rig.Extension.FindSamplesAsync([5, 5, 99]))!.ToArray());
+            Assert.AreEqual(0, (await rig.Extension.FindSamplesAsync([]))!.Count);
+
+            settings.GameVersion = TRVersion.Game.TR2;
+            Assert.IsTrue((await rig.Extension.FindSamplesAsync())!.All(static sample => sample.File is null), "TR2 takes its samples from MAIN.SFX.");
+
+            await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => rig.Extension.FindSamplesAsync(null, new CancellationToken(true)));
+
+            using var closed = new Rig(isOpen: false);
+            Assert.IsNull(await closed.Extension.FindSamplesAsync());
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 
     [TestMethod]
@@ -231,12 +296,16 @@ public sealed class OpenLevelWadsTests
     }
 
     private static ReferencedSoundCatalog CreateCatalog(params WadSoundInfo[] sounds)
+        => CreateCatalog(Path.Combine(Path.GetTempPath(), "Sounds.xml"), sounds);
+
+    private static ReferencedSoundCatalog CreateCatalog(string path, params WadSoundInfo[] sounds)
     {
         var content = new WadSounds();
         content.SoundInfos.AddRange(sounds);
 
         var catalog = new ReferencedSoundCatalog { LoadException = null };
         typeof(ReferencedSoundCatalog).GetProperty(nameof(ReferencedSoundCatalog.Sounds))!.SetValue(catalog, content);
+        typeof(ReferencedSoundCatalog).GetProperty(nameof(ReferencedSoundCatalog.Path))!.SetValue(catalog, path);
 
         return catalog;
     }

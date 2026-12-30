@@ -100,7 +100,7 @@ for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`. Adde
 Files by path (`WadFilesByPath`, `CatalogFiles`) go through the operations of the main window, with the question about unsaved work, but a failure goes only to the extension and shows no message box.
 The animation tools of an extension (`EditAnimations`) use the same code as the animation editor, on key frames that were never turned into the radians of its 3D view, so an untouched frame keeps its exact values.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
-the types of the extensions in the background.
+the types of the extensions in the background. `LuaPropertyInfos` makes the records of Lua properties for both programs, and `FindSamplesAsync` looks for the files of samples off the UI thread, by the rules of the compiler (`LevelSettings.GetSoundPaths`).
 `ILevelBuilds.BuildAsync` runs the command `BuildLevel` like the user, so its questions, its checks and the rule that nothing runs beside it are the same. `LevelBuildDialogs` follows every build with a `LevelBuildLog`, which
 hands the lines of the window on and keeps them for the `LevelBuildOutcome`; the window of a build that an extension asked for closes by itself. `Ended` comes when the window is closed and the level can be changed again.
 `ILevelTextures` reads parts of the texture pictures and changes their files. A loaded `ImageC` of a texture is never written to, so the pixels are copied in the background. A change is the only place where an extension

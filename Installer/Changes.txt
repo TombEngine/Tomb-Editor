@@ -96,7 +96,7 @@ Tomb Editor - new features:
    They can read and change event sets with their nodes, and bring node catalogs of their own. A message names the functions of nodes that no catalog has.
    They can tell the number of a room in the compiled level, and give a new room a number of their choice.
    They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them,
-   with their light.
+   with their light. They can also find the samples of the sounds, and all wads that hold an object.
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
    They can build the level, follow the log of a build and learn how it ended.

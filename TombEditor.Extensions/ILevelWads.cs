@@ -21,6 +21,11 @@ namespace TombEditor.Extensions;
 /// HashSet&lt;WadSlot> known = [.. wads?.Objects.Select(item => item.Slot) ?? []];
 /// LevelObject[] missing = [.. level?.Objects.Where(item => item.Slot is { } slot &amp;&amp; !known.Contains(slot)) ?? []];
 /// </code>
+/// The chosen sounds with samples that the level does not find:
+/// <code>
+/// int[] chosen = [.. wads?.Sounds.Where(sound => sound.IsIncluded).Select(sound => sound.Number) ?? []];
+/// LevelSample[] lost = [.. (await levelWads.FindSamplesAsync(chosen, cancellationToken))?.Where(sample => sample.File is null) ?? []];
+/// </code>
 /// </example>
 public interface ILevelWads
 {
@@ -38,6 +43,15 @@ public interface ILevelWads
     /// <returns>The model, or <see langword="null"/> when no wad of the open level has the slot.</returns>
     /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
     Task<WadModel?> ReadModelAsync(WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Looks for the samples of sounds in the folders for samples of the level and in the folders below them. The editor stays usable meanwhile. TR2 and TR3 levels take their samples from <c>MAIN.SFX</c>, so theirs have no files.
+    /// </summary>
+    /// <param name="sounds">The numbers of the sounds, or <see langword="null"/> for all of <see cref="LevelWads.Sounds"/>. One that no catalog has is left out.</param>
+    /// <param name="cancellationToken">Cancels the search.</param>
+    /// <returns>The samples by the numbers of their sounds, or <see langword="null"/> when no level is open.</returns>
+    /// <exception cref="OperationCanceledException">The search was canceled, or the editor has ended.</exception>
+    Task<IReadOnlyList<LevelSample>?> FindSamplesAsync(IReadOnlyCollection<int>? sounds = null, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -48,7 +62,10 @@ public sealed record LevelWads
     /// <summary>Gets the objects: the moveables, then the static meshes, then the sprite sequences, each by their numbers. When several wads have a slot, the first wad of the level counts, as in the game.</summary>
     public required IReadOnlyList<LevelWadObject> Objects { get; init; }
 
-    /// <summary>Gets the sounds by their numbers.</summary>
+    /// <summary>
+    /// Gets the sounds by their numbers. When several catalogs have a sound, the first catalog of the level counts. One that the user has chosen and that no catalog has is also here, with the name that the engine gives it
+    /// and without a <see cref="LevelSound.Catalog"/>.
+    /// </summary>
     public required IReadOnlyList<LevelSound> Sounds { get; init; }
 }
 
@@ -97,7 +114,7 @@ public sealed record LevelWadObject(WadSlot Slot, string Name, string File)
 public sealed record WadAnimationInfo(string Name, int FrameCount, int State);
 
 /// <summary>
-/// A sound of the catalogs of a level.
+/// A sound of a level.
 /// </summary>
 /// <param name="Number">The number, by which a sound source plays it.</param>
 /// <param name="Name">The name.</param>
@@ -106,6 +123,29 @@ public sealed record LevelSound(int Number, string Name)
     /// <summary>Gets whether the user has chosen it for the level. The compiled level has only those.</summary>
     public bool IsIncluded { get; init; }
 
-    /// <summary>Gets the number of its samples. The game plays one of them.</summary>
+    /// <summary>Gets the number of its samples. The game plays one of them. <see cref="ILevelWads.FindSamplesAsync"/> names them.</summary>
     public int SampleCount { get; init; }
+
+    /// <summary>Gets the full path of the catalog that it comes from, or <see langword="null"/> when no catalog has it. Then all the numbers are 0.</summary>
+    public string? Catalog { get; init; }
+
+    /// <summary>Gets the volume in percent.</summary>
+    public int Volume { get; init; }
+
+    /// <summary>Gets how far it is heard, in sectors.</summary>
+    public int RangeInSectors { get; init; }
+
+    /// <summary>Gets how often it is played when something plays it, in percent.</summary>
+    public int Chance { get; init; }
+}
+
+/// <summary>
+/// A sample of a sound.
+/// </summary>
+/// <param name="Sound">The number of the sound.</param>
+/// <param name="Name">The name of the file in the catalog.</param>
+public sealed record LevelSample(int Sound, string Name)
+{
+    /// <summary>Gets the full path of the file that the level uses for it, or <see langword="null"/> when none of its folders has one.</summary>
+    public string? File { get; init; }
 }

@@ -6,10 +6,13 @@ using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
+using TombLib.LevelData.Analysis.Sounds;
 using TombLib.LevelData.ObjectProperties;
 using TombLib.LuaProperties;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
+using CatalogedSound = TombLib.LevelData.Analysis.Sounds.LevelSound;
+using LevelSound = TombEditor.Extensions.LevelSound;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -23,13 +26,26 @@ public sealed class LevelWadReader
     /// <returns>The list.</returns>
     public LevelWads Read(LevelSettings settings)
     {
-        HashSet<int> chosen = [.. settings.SelectedSounds];
-
         return new LevelWads
         {
             Objects = [.. ReadMoveables(settings), .. ReadStatics(settings), .. ReadSequences(settings)],
-            Sounds = [.. settings.GlobalSoundMap.Select(sound => new LevelSound(sound.Id, sound.Name ?? string.Empty) { IsIncluded = chosen.Contains(sound.Id), SampleCount = sound.Samples.Count })]
+            Sounds = [.. LevelSounds.Of(settings).Select(sound => Create(sound, settings))]
         };
+    }
+
+    /// <summary>Lists the samples of sounds.</summary>
+    /// <param name="settings">The settings of the level.</param>
+    /// <param name="sounds">The numbers of the sounds, or <see langword="null"/> for all.</param>
+    /// <returns>The samples, whose files are not looked for yet, and the folders to look in, the first one first.</returns>
+    public (IReadOnlyList<LevelSample> Samples, IReadOnlyList<string> Folders) FindSamples(LevelSettings settings, IReadOnlySet<int>? sounds)
+    {
+        IEnumerable<WadSoundInfo> meant = LevelSounds.Of(settings).Select(static sound => sound.Info).OfType<WadSoundInfo>().Where(sound => sounds?.Contains(sound.Id) != false);
+
+        return
+        (
+            [.. meant.SelectMany(static sound => sound.Samples.Select(sample => new LevelSample(sound.Id, sample.FileName)))],
+            [.. settings.WadSoundPaths.Select(path => settings.MakeAbsolute(path.Path)).OfType<string>()]
+        );
     }
 
     /// <summary>Finds an object in the wads of a level.</summary>
@@ -90,6 +106,16 @@ public sealed class LevelWadReader
         },
         WadObjectKind.Static => TrCatalog.GetStaticCategory(engine, slot.Number) ?? string.Empty,
         _ => string.Empty
+    };
+
+    private static LevelSound Create(CatalogedSound sound, LevelSettings settings) => new(sound.Id, sound.Name ?? string.Empty)
+    {
+        IsIncluded = sound.Selected,
+        SampleCount = sound.Info?.Samples.Count ?? 0,
+        Catalog = sound.Catalog is { } index ? settings.MakeAbsolute(settings.SoundCatalogs[index].Path) : null,
+        Volume = sound.Info?.Volume ?? 0,
+        RangeInSectors = sound.Info?.RangeInSectors ?? 0,
+        Chance = sound.Info?.Chance ?? 0
     };
 
     private static IReadOnlyList<LuaPropertyInfo> ReadProperties(ItemInstance item, LevelSettings settings)
