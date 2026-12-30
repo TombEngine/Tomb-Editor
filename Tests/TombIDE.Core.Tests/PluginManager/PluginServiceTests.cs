@@ -218,6 +218,7 @@ public class PluginServiceTests
 			() => _service.ListAsync(project),
 			() => _service.InitializeAsync(project),
 			() => _service.DeployAsync(project),
+			() => _service.FindLibraryAsync(project, new PluginSource("x.zip", PluginSourceKind.Archive)),
 			() => _service.InstallAsync(project, new PluginSource("x.zip", PluginSourceKind.Archive))
 		})
 		{
@@ -480,6 +481,36 @@ public class PluginServiceTests
 
 			if (staging is not null && Directory.Exists(staging))
 				Directory.Delete(staging, recursive: true);
+		}
+	}
+
+	[TestMethod]
+	public async Task TheLibraryOfASourceIsFound_AndTheProjectIsNotChanged()
+	{
+		string folder = _workspace.PathOf("downloads/anything");
+
+		_ = FixtureProjects.WriteText(folder, "plugin_ferns.dll", "dll");
+		_ = FixtureProjects.WriteText(folder, "Readme.txt", "text");
+
+		var fromFolder = new PluginSource(folder, PluginSourceKind.Folder);
+		var fromZip = new PluginSource(MakeZip("ferns", ("Ferns/PLUGIN_Moss.dll", "dll"), ("Readme.txt", "text")), PluginSourceKind.Archive);
+
+		Assert.AreEqual("plugin_ferns.dll", await _service.FindLibraryAsync(_project, fromFolder));
+		Assert.AreEqual("PLUGIN_Moss.dll", await _service.FindLibraryAsync(_project, fromZip));
+		Assert.AreEqual(0, (await _service.ListAsync(_project)).Count);
+
+		// The file is free again.
+		File.Delete(fromZip.Path);
+
+		foreach ((PluginSource source, PluginProblem expected) in new[]
+		{
+			(fromZip, PluginProblem.SourceUnreadable),
+			(fromZip with { Kind = PluginSourceKind.Folder }, PluginProblem.SourceUnreadable),
+			(new PluginSource(MakeZip("none", ("Readme.txt", "text")), PluginSourceKind.Archive), PluginProblem.NoLibrary),
+			(new PluginSource(MakeZip("two", ("plugin_a.dll", "dll"), ("plugin_b.dll", "dll")), PluginSourceKind.Archive), PluginProblem.SeveralLibraries)
+		})
+		{
+			Assert.AreEqual(expected, (await Assert.ThrowsExceptionAsync<PluginException>(() => _service.FindLibraryAsync(_project, source))).Problem);
 		}
 	}
 

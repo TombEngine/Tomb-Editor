@@ -690,6 +690,9 @@ internal sealed class SwitchablePluginService(IPluginService inner) : IPluginSer
 	public Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 		=> Inner.InitializeAsync(currentProject, cancellationToken);
 
+	public Task<string> FindLibraryAsync(Project project, PluginSource source, CancellationToken cancellationToken = default)
+		=> Inner.FindLibraryAsync(project, source, cancellationToken);
+
 	public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
 		=> Inner.InstallAsync(project, source, progress, cancellationToken);
 
@@ -729,6 +732,9 @@ internal sealed class GatedPluginService(IPluginService inner) : IPluginService
 
 	public Task<PluginMigrationResult> InitializeAsync(Func<Project> currentProject, CancellationToken cancellationToken = default)
 		=> inner.InitializeAsync(currentProject, cancellationToken);
+
+	public Task<string> FindLibraryAsync(Project project, PluginSource source, CancellationToken cancellationToken = default)
+		=> inner.FindLibraryAsync(project, source, cancellationToken);
 
 	public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
 		=> InstallAsync(() => project, source, progress, cancellationToken);

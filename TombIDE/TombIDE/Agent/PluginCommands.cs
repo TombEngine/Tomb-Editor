@@ -11,7 +11,6 @@ using TombIDE.Core;
 using TombIDE.Core.PluginManager;
 using TombIDE.Presentation.PluginManager;
 using TombIDE.Presentation.Shell;
-using TombIDE.Presentation.Shell.Pages;
 using TombIDE.ScriptingStudio.Agent;
 using TombLib.Workbench.Commands;
 
@@ -137,7 +136,7 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 			}
 		}
 
-		await FollowAsync(session, result.Plugin.FolderPath, CancellationToken.None).ConfigureAwait(true);
+		await PluginSteps.FollowAsync(session, result.Plugin.FolderPath, CancellationToken.None).ConfigureAwait(true);
 
 		return new PluginChangeResult(Describe(result.Plugin), result.DeployWarning, scriptProblem, await ReadAsync(session, CancellationToken.None).ConfigureAwait(true));
 	}
@@ -178,7 +177,7 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 		// The project is changed: a cancellation that comes now does not hide the answer.
 		s_logger.Info("An agent removed the plugin {0} from {1}.", removed.RemovedName, session.Name);
 
-		await FollowAsync(session, select: null, CancellationToken.None).ConfigureAwait(true);
+		await PluginSteps.FollowAsync(session, select: null, CancellationToken.None).ConfigureAwait(true);
 
 		return new PluginChangeResult(Describe(plugin), removed.DeployWarning, ScriptProblem: null, await ReadAsync(session, CancellationToken.None).ConfigureAwait(true));
 	}
@@ -188,20 +187,4 @@ internal sealed class PluginCommands(ShellViewModel shell, IPluginService plugin
 			|| string.Equals(plugin.ScriptName, wanted, StringComparison.OrdinalIgnoreCase)
 			|| string.Equals(plugin.DllFileName, wanted, StringComparison.OrdinalIgnoreCase)
 			|| (Path.IsPathFullyQualified(wanted) && FolderPaths.IsSame(plugin.FolderPath, wanted));
-
-	// The studio reads the plugin mnemonics again and the Plugin Manager its list, as after a change of the user; neither keeps the change from being made.
-	private static async Task FollowAsync(ProjectSessionViewModel session, string? select, CancellationToken cancellationToken)
-	{
-		try
-		{
-			await PluginSteps.TellChangedAsync(session, cancellationToken).ConfigureAwait(true);
-		}
-		catch (Exception exception) when (exception is not OperationCanceledException)
-		{
-			s_logger.Warn(exception, "The Scripting Studio of {0} could not follow a change of the plugins of an agent.", session.Name);
-		}
-
-		if (session.GetPage(ShellPageIds.Plugins) is PluginManagerPageViewModel page)
-			await page.List.ReloadAsync(select).ConfigureAwait(true);
-	}
 }

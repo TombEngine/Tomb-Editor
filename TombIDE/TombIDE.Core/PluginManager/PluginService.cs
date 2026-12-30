@@ -73,6 +73,14 @@ public sealed class PluginService : IPluginService
 	}
 
 	/// <inheritdoc/>
+	public Task<string> FindLibraryAsync(Project project, PluginSource source, CancellationToken cancellationToken = default)
+	{
+		(_, PluginLayout layout) = Require(project);
+
+		return Task.Run(() => PluginInstaller.FindLibrary(source, layout), cancellationToken);
+	}
+
+	/// <inheritdoc/>
 	public Task<PluginInstallResult> InstallAsync(Project project, PluginSource source, IProgress<PluginProgress>? progress = null, CancellationToken cancellationToken = default)
 		=> InstallAsync(() => project, source, progress, cancellationToken);
 
