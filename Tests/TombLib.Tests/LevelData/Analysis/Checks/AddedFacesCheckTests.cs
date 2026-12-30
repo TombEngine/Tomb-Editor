@@ -27,13 +27,17 @@ public class AddedFacesCheckTests
 
         Assert.AreEqual((LevelFindingSeverity.Information, room, null), (finding.Severity, finding.Room, finding.Sector));
         Assert.AreEqual("This room has 1 face that was added by 'Rubble'. Nothing collides with added faces.", finding.Message.ToString());
+        Assert.AreEqual("AddedFaces.Faces", finding.Id, "The message is put together of several texts and can still be ignored.");
 
         Add(room, 2, 1, "test.rubble", "Rubble", [new(0, 1, 2), new(0, 2, 3)]);
         Add(room, 2, 1, "test.dunes", string.Empty, [new(0, 1, 2)]);
         Add(room, 2, 2, "test.dunes", string.Empty, [new(0, 1, 2)], SurfaceHalf.Main);
 
+        finding = Run(level).Single();
+
         Assert.AreEqual("This room has 5 faces that were added by 'Rubble' (3), 'test.dunes' (2). 1 of them is not drawn, because the sector does not have the face any more that it belongs to. Nothing collides with added faces.",
-            Run(level).Single().Message.ToString());
+            finding.Message.ToString());
+        Assert.AreEqual("AddedFaces.Faces", finding.Id);
 
         room.Properties.Hidden = true;
         Assert.AreEqual(0, Run(level).Length, "The compilers do not write the room.");
@@ -83,6 +87,7 @@ public class AddedFacesCheckTests
 
         Assert.AreEqual(new VectorInt2(2, 4), warning.Sector);
         StringAssert.StartsWith(warning.Message.ToString(), "Added faces of 2 sectors reach");
+        Assert.AreEqual("AddedFaces.FarInSector", warning.Id, "Whoever ignores the message of one sector ignores that of several too.");
         CollectionAssert.AreEqual(new[] { "(2, 4) floor, ceiling", "(3, 1) floor, ceiling" }, warning.Places.Select(static place => $"({place.Sector.X}, {place.Sector.Y}) {place.Text}").ToArray());
     }
 

@@ -17,17 +17,17 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// <remarks>The faces can be there on purpose, so nothing of it is an error. The first finding tells a builder who does not have the extension where the faces come from.</remarks>
 public sealed class AddedFacesCheck : ILevelCheck
 {
-    private static readonly FindingFormat s_oneFace = new("AddedFaces.OneFace", "This room has 1 face that was added by {0}.");
+    private static readonly FindingFormat s_oneFace = new("AddedFaces.OneFace", "This room has 1 face that was added by {0}.") { Kind = "AddedFaces.Faces" };
     private static readonly FindingFormat s_faces = new("AddedFaces.Faces", "This room has {0} faces that were added by {1}.");
     private static readonly FindingFormat s_oneRests = new("AddedFaces.OneRests", "1 of them is not drawn, because the sector does not have the face any more that it belongs to.");
     private static readonly FindingFormat s_rest = new("AddedFaces.Rest", "{0} of them are not drawn, because the sectors do not have the faces any more that they belong to.");
     private static readonly FindingFormat s_noCollision = new("AddedFaces.NoCollision", "Nothing collides with added faces.");
     private static readonly FindingFormat s_remove = new("AddedFaces.Remove", "\"Remove added faces\" in the Rooms menu removes them if they are not wanted.");
     private static readonly FindingFormat s_farInSector = new("AddedFaces.FarInSector", "Added faces of sector ({0}, {1}) reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.");
-    private static readonly FindingFormat s_farInSectors = new("AddedFaces.FarInSectors", "Added faces of {0} sectors reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.");
+    private static readonly FindingFormat s_farInSectors = new("AddedFaces.FarInSectors", "Added faces of {0} sectors reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.") { Kind = "AddedFaces.FarInSector" };
     private static readonly FindingFormat s_keepNear = new("AddedFaces.KeepNear", "Keep added faces within half a sector around the room, or add them to a room that is nearer.");
     private static readonly FindingFormat s_partsInSector = new("AddedFaces.PartsInSector", "Added faces of sector ({0}, {1}) show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.");
-    private static readonly FindingFormat s_partsInSectors = new("AddedFaces.PartsInSectors", "Added faces of {0} sectors show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.");
+    private static readonly FindingFormat s_partsInSectors = new("AddedFaces.PartsInSectors", "Added faces of {0} sectors show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.") { Kind = "AddedFaces.PartsInSector" };
     private static readonly FindingFormat s_otherTexture = new("AddedFaces.OtherTexture", "Give the sector another texture, or remove the added faces there. The frames of a normal animation play on parts too.");
 
     /// <summary>The id of the check.</summary>
@@ -103,7 +103,7 @@ public sealed class AddedFacesCheck : ILevelCheck
 
         sentences.Add(s_noCollision);
 
-        return new LevelFinding(CheckId, LevelFindingSeverity.Information, room, null, FindingText.List(sentences, separator: " "), s_remove);
+        return new LevelFinding(CheckId, LevelFindingSeverity.Information, room, null, FindingText.List(sentences, separator: " "), s_remove) { Id = s_faces.Kind };
     }
 
     private static LevelFinding? FindFarCorners(Room room)
