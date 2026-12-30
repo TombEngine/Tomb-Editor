@@ -47,7 +47,8 @@ public sealed class EnemyBoxes(long revision, IReadOnlyList<EnemyBox> items)
 [Experimental(ExperimentalTypes.Ways)]
 public sealed record EnemyBox(int Number, RoomId Room, int Floor)
 {
-    /// <summary>Gets its sectors, room by room. A box whose sectors all belong to other boxes too can have none.</summary>
+    /// <summary>Gets its sectors, room by room. A box whose sectors all belong to other boxes too can have none. The 3D view colors fewer sectors, because these also hold those in doorways and over openings in the floor, and
+    /// for a box that is there with the flip maps on and off, those of the base room and of the flip room.</summary>
     public IReadOnlyList<EnemyBoxPart> Parts { get; init; } = [];
 
     /// <summary>Gets the boxes that an enemy can get to from it, when its own movement allows the step.</summary>
