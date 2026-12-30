@@ -26,5 +26,4 @@ public interface ILevelCheckSource
 /// <param name="Id">The id, unique among all checks, which the findings have (<see cref="LevelFinding.Check"/>).</param>
 /// <param name="Name">The name, a few words for a list to choose from.</param>
 /// <param name="Description">What the check looks for, or <see langword="null"/>.</param>
-/// <param name="Extension">The name of the extension that the check is from, or <see langword="null"/> for one of the program.</param>
-public sealed record LevelCheckEntry(string Id, FindingText Name, FindingText? Description, string? Extension = null);
+public sealed record LevelCheckEntry(string Id, FindingText Name, FindingText? Description);

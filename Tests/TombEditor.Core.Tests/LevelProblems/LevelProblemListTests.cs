@@ -46,7 +46,7 @@ public sealed class LevelProblemListTests
         using var rig = new LevelProblemsRig();
 
         CollectionAssert.AreEqual(LevelChecks.All.Select(static check => check.Id).ToArray(), rig.Problems.Checks.Select(static check => check.Id).ToArray());
-        Assert.IsTrue(rig.Problems.Checks.All(static check => check is { Description: not null, Extension: null }));
+        Assert.IsTrue(rig.Problems.Checks.All(static check => check.Description is not null));
         CollectionAssert.Contains(rig.Problems.Checks.Select(static check => check.Id).ToArray(), PlayabilityCheck.CheckId);
     }
 
@@ -84,6 +84,20 @@ public sealed class LevelProblemListTests
         rig.Check();
 
         Assert.IsFalse(rig.Problems.IsOutdated);
+    }
+
+    [TestMethod]
+    public void AChoiceMarksTheLevelAsChanged_AndLeavesTheListAsItIs()
+    {
+        using var rig = new LevelProblemsRig();
+        rig.Check();
+        rig.Announced.Clear();
+
+        rig.Document.MarkChoiceChanged();
+
+        Assert.IsTrue(rig.Document.HasUnsavedChanges);
+        Assert.IsFalse(rig.Problems.IsOutdated);
+        Assert.AreEqual(0, rig.Announced.Count);
     }
 
     [TestMethod]

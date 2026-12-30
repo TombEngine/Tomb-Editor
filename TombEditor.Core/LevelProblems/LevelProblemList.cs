@@ -29,7 +29,6 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
 
     private int _changes;
     private int _changesBeforeRun;
-    private bool _isIgnoring;
     private volatile bool _isDisposed;
     private volatile CheckRun? _run;
 
@@ -50,7 +49,7 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
         _checks = [.. sources.SelectMany(static source => source.Checks, static (source, check) => (source, check))];
         Checks = [.. _checks.Select(static entry => entry.Check)];
 
-        _messenger.RegisterInSession<LevelProblemList, LevelChangedMessage>(this, session, static (list, _) => list.HandleChange());
+        _messenger.RegisterInSession<LevelProblemList, LevelChangedMessage>(this, session, static (list, change) => list.HandleChange(change));
     }
 
     /// <inheritdoc/>
@@ -195,17 +194,7 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
         foreach ((Room room, var ignored) in state.Rooms)
             room.IgnoredFindings = ignored;
 
-        _isIgnoring = true;
-
-        try
-        {
-            _document.MarkChanged();
-        }
-        finally
-        {
-            _isIgnoring = false;
-        }
-
+        _document.MarkChoiceChanged();
         Announce();
     }
 
@@ -220,10 +209,10 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
     }
 
     // A drag changes the level many times a second, so only the change that makes the list outdated or ends a run is announced.
-    private void HandleChange()
+    private void HandleChange(LevelChangedMessage change)
     {
-        // No check looks at what is ignored.
-        if (_isIgnoring)
+        // No check looks at these.
+        if (change.IsChoice)
             return;
 
         bool wasOutdated = IsOutdated;

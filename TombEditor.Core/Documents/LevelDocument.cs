@@ -67,6 +67,10 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         => SetUnsavedChanges(true);
 
     /// <inheritdoc/>
+    public void MarkChoiceChanged()
+        => SetUnsavedChanges(true, isChoice: true);
+
+    /// <inheritdoc/>
     public void MarkSaved()
         => SetUnsavedChanges(false);
 
@@ -163,7 +167,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
             _lighting.UpdateRooms(Level.ExistingRooms);
     }
 
-    private void SetUnsavedChanges(bool value)
+    private void SetUnsavedChanges(bool value, bool isChoice = false)
     {
         if (_isDisposed)
             return;
@@ -177,6 +181,6 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         }
 
         if (value)
-            _messenger.SendThroughSession(new LevelChangedMessage(), _session);
+            _messenger.SendThroughSession(new LevelChangedMessage(isChoice), _session);
     }
 }
