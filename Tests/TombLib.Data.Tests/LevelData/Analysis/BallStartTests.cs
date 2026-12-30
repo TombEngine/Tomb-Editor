@@ -192,11 +192,14 @@ public class BallStartTests
         RoomBuilder next = builder.AddRoom("Next", Size, Size, new VectorInt3(Size - 2, 0, 0), ceiling: 40 * Click);
         RoomBuilder lower = builder.AddRoom("Lower", Size, Size, new VectorInt3(0, -40 * Click, 0), ceiling: 40 * Click);
 
-        upper.Portal(new RectangleInt2(Size - 1, 1, Size - 1, Size - 2), PortalDirection.WallPositiveX, next.Room);
+        PortalInstance doorway = upper.Portal(new RectangleInt2(Size - 1, 1, Size - 1, Size - 2), PortalDirection.WallPositiveX, next.Room);
         next.Floor(s_inside, -Click);
 
         // 100 units in front of the doorway, behind which the floor is one click lower.
         AssertStart(Vector2.UnitX, upper, At(Size - 2, Middle) + new Vector3(412.0f, 0.0f, 0.0f), "doorway");
+
+        doorway.Opacity = PortalOpacity.SolidFaces;
+        AssertStart(null, upper, At(Size - 2, Middle) + new Vector3(412.0f, 0.0f, 0.0f), "a doorway that nobody can pass");
 
         upper.Portal(new RectangleInt2(1, 1, Middle, Size - 2), PortalDirection.Floor, lower.Room);
         lower.FloorSlope(s_inside, Direction.PositiveZ, 2 * Click, 0);

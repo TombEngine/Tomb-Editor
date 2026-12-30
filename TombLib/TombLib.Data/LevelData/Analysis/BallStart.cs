@@ -80,7 +80,7 @@ public static class BallStart
         int x = (int)MathF.Floor(point.X / Level.SectorSizeUnit);
         int z = (int)MathF.Floor(point.Y / Level.SectorSizeUnit);
 
-        if (space.CellOf(room, x, z) is not { } cell)
+        if (space.CellBeyond(room, new VectorInt2(x, z)) is not { } cell)
             return new Probe(null, IsCertain: true);
 
         // On the edge between the halves of a diagonal step the engines do not agree which half counts.
