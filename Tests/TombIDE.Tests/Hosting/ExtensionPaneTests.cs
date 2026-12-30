@@ -471,6 +471,100 @@ public class ExtensionPaneTests
 	});
 
 	[TestMethod]
+	[Timeout(300000)]
+	[DataRow("column", "on")]
+	[DataRow("column", "hidden")]
+	[DataRow("column", "off")]
+	[DataRow("column", "not installed")]
+	[DataRow("tab", "on")]
+	[DataRow("tab", "hidden")]
+	[DataRow("tab", "off")]
+	[DataRow("tab", "not installed")]
+	public void TheScriptCatalogStaysInALayoutOfTheUser_WhenOnlyAPanelStandsBesideIt(string place, string there) => WpfTestHost.Run(() =>
+	{
+		FixtureProject with = CreateProject("First");
+		FixtureProject without = CreateProject("Second", EngineIds.Ten);
+
+		_ = Start();
+
+		StudioLayoutService layouts = GetLayouts(Open(with));
+		StudioDock dock = layouts.Dock!;
+
+		_ = Ask("Show");
+		dock.Presenter.HidePanel(Tips);
+
+		LayoutAnchorable catalog = GetPane(dock, StudioPaneIds.ScriptCatalog);
+		LayoutAnchorable panel = GetPane(dock, ToDo);
+		var group = new LayoutAnchorablePaneGroup { Orientation = Orientation.Vertical, DockWidth = new GridLength(300.0) };
+
+		catalog.Parent.RemoveChild(catalog);
+		panel.Parent.RemoveChild(panel);
+		group.Children.Add(new LayoutAnchorablePane(catalog));
+
+		if (place == "tab")
+			((LayoutAnchorablePane)group.Children[0]).Children.Add(panel);
+		else
+			group.Children.Add(new LayoutAnchorablePane(panel));
+
+		dock.Manager.Layout.RootPanel.Children.Insert(0, group);
+		dock.Manager.Layout.CollectGarbage();
+		WpfTestHost.Flush();
+
+		string before = DescribeTree(dock);
+		string withoutPanel = before.Replace($"Vertical[{StudioPaneIds.ScriptCatalog} {ToDo}]", StudioPaneIds.ScriptCatalog).Replace($"Tabs[{StudioPaneIds.ScriptCatalog} {ToDo}]", StudioPaneIds.ScriptCatalog);
+		(EditorLayoutState editors, string panels) = layouts.Capture()!.Value;
+
+		Assert.AreNotEqual(before, withoutPanel);
+
+		if (there is "off" or "not installed")
+		{
+			End();
+
+			if (there == "not installed")
+				Directory.Delete(Path.Combine(_folder.Path, "Panels"), recursive: true);
+
+			_ = Start(isTurnedOn: false);
+		}
+
+		// The other project uses the layout and changes nothing else in it, more than once.
+		StudioLayoutService others = GetLayouts(Open(without));
+
+		Assert.IsTrue(others.Layouts.Save("Mine", editors, panels));
+
+		for (int time = 0; time < 2; time++)
+		{
+			Assert.IsTrue(others.Switch("Mine"));
+			WpfTestHost.Flush();
+			Assert.IsFalse(others.Dock!.Manager.Layout.Descendents().OfType<LayoutAnchorable>().Any(static pane => pane.ContentId == StudioPaneIds.ScriptCatalog));
+
+			if (there == "hidden")
+				others.Dock.Presenter.HidePanel(ToDo);
+
+			Assert.IsTrue(others.Switch("Default"));
+		}
+
+		string kept = others.Layouts.Find("Mine")!.Panels;
+
+		if (there == "off")
+		{
+			End();
+			_ = Start(isFirst: false);
+		}
+
+		layouts = GetLayouts(Open(with));
+		Assert.IsTrue(layouts.Layouts.Save("Mine", editors, kept));
+		Assert.IsTrue(layouts.Switch("Mine"));
+		WpfTestHost.Flush();
+		Assert.AreEqual(there is "on" or "off" ? before : withoutPanel, DescribeTree(layouts.Dock!));
+
+		if (there == "hidden")
+		{
+			layouts.Dock!.Presenter.ShowPanel(ToDo);
+			Assert.AreEqual(before, DescribeTree(layouts.Dock));
+		}
+	});
+
+	[TestMethod]
 	[Timeout(180000)]
 	public void ThePaneOfAnExtensionThatIsNotInstalledAnyMoreGoes() => WpfTestHost.Run(() =>
 	{

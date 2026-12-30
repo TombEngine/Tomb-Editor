@@ -37,25 +37,37 @@ internal sealed class CatalogSlotUndo
 	public XElement? RemovedOutline { get; init; }
 
 	/// <summary>
+	/// Gets the id of the pane that held the catalog, or <see langword="null"/>. A pane has one when a hidden anchorable goes back to it.
+	/// </summary>
+	public string? PaneId { get; init; }
+
+	/// <summary>
 	/// Gets the content ids of the other anchorables of the pane that held the catalog.
 	/// </summary>
 	public IReadOnlyList<string> PaneSiblings { get; init; } = [];
 
 	/// <summary>
-	/// Gets the position of the catalog in its pane, or of the pane in its panel when the catalog was alone in it.
+	/// Gets the position of the catalog in its pane.
 	/// </summary>
 	public int Index { get; init; }
 
 	/// <summary>
-	/// Gets the pane that held only the catalog, as the layout had it, or <see langword="null"/>.
+	/// Gets what can come back whole when nothing of the pane is left: the pane that held only the catalog, and what held only that pane, from the inside to the outside. It is empty when a pane of the program stood in the
+	/// pane too.
 	/// </summary>
-	public XElement? SolePane { get; init; }
-
-	/// <summary>
-	/// Gets the content ids of the other anchorables of the panel that held the pane of the catalog, which tell the panel again.
-	/// </summary>
-	public IReadOnlyList<string> PanelSignature { get; init; } = [];
+	public IReadOnlyList<CatalogSlotBranch> Branches { get; init; } = [];
 }
+
+/// <summary>
+/// A part of a layout that held the catalog and no other pane of the program.
+/// </summary>
+/// <param name="Element">The part as the layout had it, without the panes of extensions, which have a place of their own.</param>
+/// <param name="Index">The position of the part in its parent.</param>
+/// <param name="ParentName">The name of the parent.</param>
+/// <param name="ParentOrientation">The orientation of the parent, or <see langword="null"/> when it has none.</param>
+/// <param name="Siblings">The content ids of the other anchorables of the parent, which tell the parent again.</param>
+/// <param name="IsOutermost">Whether the parent is a part of the layout that every layout has once, such as the root panel.</param>
+internal sealed record CatalogSlotBranch(XElement Element, int Index, string ParentName, string? ParentOrientation, IReadOnlyList<string> Siblings, bool IsOutermost);
 
 /// <summary>
 /// The way <see cref="CatalogSlotLayout"/> changed a layout.
@@ -89,7 +101,12 @@ internal static class CatalogSlotLayout
 	private const string ContentIdAttribute = "ContentId";
 	private const string TitleAttribute = "Title";
 	private const string AnchorableName = "LayoutAnchorable";
+	private const string OrientationAttribute = "Orientation";
+	private const string IdAttribute = "Id";
+	private const string PreviousContainerAttribute = "PreviousContainerId";
+	private const string PreviousIndexAttribute = "PreviousContainerIndex";
 	private const string HiddenName = "Hidden";
+	private const string RootPanelName = "RootPanel";
 
 	/// <summary>
 	/// Takes the Script Catalog out of the text of a layout.
@@ -122,6 +139,9 @@ internal static class CatalogSlotLayout
 		{
 			// A visible Outline stays where it is, and a catalog that was hidden is simply gone.
 			undo = CreateRemovalUndo(catalog, pane);
+
+			if (!IsHidden(catalog))
+				MovePlaces(pane, undo.Index + 1, -1);
 
 			Remove(catalog);
 		}
@@ -201,53 +221,132 @@ internal static class CatalogSlotLayout
 
 	private static CatalogSlotUndo CreateRemovalUndo(XElement catalog, XElement pane)
 	{
+		var copy = new XElement(catalog);
+
+		// One that was hidden comes back hidden.
+		if (IsHidden(catalog))
+			return new CatalogSlotUndo { Change = CatalogSlotChange.CatalogRemoved, Catalog = copy };
+
 		string[] siblings = [.. ContentIds(pane).Where(static id => id != StudioPaneIds.ScriptCatalog)];
-
-		if (siblings.Length > 0)
-			return new CatalogSlotUndo { Change = CatalogSlotChange.CatalogRemoved, Catalog = new XElement(catalog), PaneSiblings = siblings, Index = pane.Elements().ToList().IndexOf(catalog) };
-
-		// The catalog is alone in its pane: the pane goes with it, and comes back into the panel that held it.
-		XElement? panel = pane.Parent;
 
 		return new CatalogSlotUndo
 		{
 			Change = CatalogSlotChange.CatalogRemoved,
-			Catalog = new XElement(catalog),
-			SolePane = new XElement(pane),
-			Index = panel is null ? 0 : panel.Elements().ToList().IndexOf(pane),
-			PanelSignature = panel is null ? [] : [.. panel.Elements().Where(child => !ReferenceEquals(child, pane)).SelectMany(OwnContentIds).Order()]
+			Catalog = copy,
+			PaneId = (string?)pane.Attribute(IdAttribute),
+			PaneSiblings = siblings,
+			Index = IndexInParent(catalog),
+			Branches = [.. FindBranches(pane)]
 		};
+	}
+
+	// A pane of an extension can be gone when the catalog comes back, and a parent that held nothing else with it, so the search goes on to the outside until a pane of the program tells the parent.
+	private static IEnumerable<CatalogSlotBranch> FindBranches(XElement pane)
+	{
+		for (XElement element = pane; element.Parent is { } parent && OwnContentIds(element).All(static id => id == StudioPaneIds.ScriptCatalog); element = parent)
+		{
+			bool isOutermost = parent.Parent == parent.Document!.Root;
+			string[] siblings = [.. parent.Elements().Where(child => child != element).SelectMany(ContentIds)];
+
+			yield return new CatalogSlotBranch(WithoutExtensions(element), IndexInParent(element), parent.Name.LocalName, (string?)parent.Attribute(OrientationAttribute), siblings, isOutermost);
+
+			if (isOutermost)
+				yield break;
+		}
+	}
+
+	private static XElement WithoutExtensions(XElement element)
+	{
+		var copy = new XElement(element);
+
+		foreach (XElement anchorable in copy.Descendants(AnchorableName).Where(static anchorable => IsOfExtension(IdOf(anchorable))).ToArray())
+			Remove(anchorable);
+
+		return copy;
 	}
 
 	private static bool TryPutBack(XDocument document, CatalogSlotUndo undo)
 	{
-		if (undo.PaneSiblings.Count > 0)
+		// A pane of the program tells the place better than that of an extension, and one that is shown better than one that is hidden.
+		XElement? pane = FindById(document, undo.PaneId) ?? document.Descendants(AnchorableName)
+			.Where(anchorable => undo.PaneSiblings.Contains(IdOf(anchorable)))
+			.OrderBy(static anchorable => IsOfExtension(IdOf(anchorable)))
+			.ThenBy(IsHidden)
+			.Select(FindContainer)
+			.FirstOrDefault(static container => container is not null);
+
+		if (pane is not null)
 		{
-			XElement? pane = document.Descendants(AnchorableName).FirstOrDefault(anchorable => undo.PaneSiblings.Contains((string?)anchorable.Attribute(ContentIdAttribute) ?? string.Empty) && !IsHidden(anchorable))?.Parent;
-
-			if (pane is null)
-				return false;
-
+			MovePlaces(pane, undo.Index, 1);
 			InsertAt(pane, undo.Index, new XElement(undo.Catalog));
 
 			return true;
 		}
 
-		if (undo.SolePane is null || undo.PanelSignature.Count == 0)
-			return false;
+		foreach (CatalogSlotBranch branch in undo.Branches)
+		{
+			if (FindParent(document, branch) is not { } parent)
+				continue;
 
-		// The panel is the one whose other anchorables are the ones it had.
-		XElement? panel = document.Descendants()
-			.Where(candidate => candidate.Name.LocalName is "LayoutPanel" or "LayoutAnchorablePaneGroup" && !IsHidden(candidate))
-			.LastOrDefault(candidate => candidate.Elements().SelectMany(OwnContentIds).Order().SequenceEqual(undo.PanelSignature));
+			InsertAt(parent, branch.Index, new XElement(branch.Element));
 
-		if (panel is null)
-			return false;
+			return true;
+		}
 
-		InsertAt(panel, undo.Index, new XElement(undo.SolePane));
-
-		return true;
+		return false;
 	}
+
+	private static XElement? FindParent(XDocument document, CatalogSlotBranch branch)
+	{
+		// The root panel and the sides of the window are there once.
+		if (branch.IsOutermost && document.Root!.Elements(branch.ParentName).FirstOrDefault(HasOrientation) is { } outermost)
+			return outermost;
+
+		IEnumerable<XElement> panels = document.Descendants().Where(static element => element.Name.LocalName is RootPanelName or "LayoutPanel" or "LayoutAnchorablePaneGroup" && !IsHidden(element));
+		string[] own = [.. branch.Siblings.Where(static id => !IsOfExtension(id)).Order()];
+
+		if (own.Length > 0)
+		{
+			// The panel is the one whose other anchorables are the ones it had. The user shows and hides the panes of extensions, so they do not count.
+			panels = panels.Where(panel => OwnContentIds(panel).Order().SequenceEqual(own));
+		}
+		else
+		{
+			// Only the panes of extensions tell the panel, also those that are hidden there.
+			XElement[] neighbors = [.. document.Descendants(AnchorableName).Where(anchorable => branch.Siblings.Contains(IdOf(anchorable))).Select(FindContainer).OfType<XElement>()];
+
+			panels = neighbors.Length == 0 ? [] : panels.Where(panel => !OwnContentIds(panel).Any() && neighbors.All(neighbor => neighbor.Ancestors().Contains(panel)));
+		}
+
+		// The innermost one, if possible with the orientation that it had.
+		return panels.OrderBy(HasOrientation).LastOrDefault();
+
+		bool HasOrientation(XElement panel)
+			=> (string?)panel.Attribute(OrientationAttribute) == branch.ParentOrientation;
+	}
+
+	// What holds an anchorable, or for a hidden one what held it, which the dock keeps for it.
+	private static XElement? FindContainer(XElement anchorable)
+		=> IsHidden(anchorable) ? FindById(anchorable.Document!, (string?)anchorable.Attribute(PreviousContainerAttribute)) : anchorable.Parent;
+
+	private static XElement? FindById(XDocument document, string? id)
+		=> id is null ? null : document.Descendants().FirstOrDefault(element => (string?)element.Attribute(IdAttribute) == id);
+
+	// A hidden anchorable goes back to a position in its pane, which the catalog moves when it comes or goes before it.
+	private static void MovePlaces(XElement pane, int first, int by)
+	{
+		if ((string?)pane.Attribute(IdAttribute) is not { } id)
+			return;
+
+		foreach (XElement anchorable in pane.Document!.Descendants(AnchorableName).Where(other => (string?)other.Attribute(PreviousContainerAttribute) == id))
+		{
+			if ((int?)anchorable.Attribute(PreviousIndexAttribute) is { } index && index >= first)
+				anchorable.SetAttributeValue(PreviousIndexAttribute, index + by);
+		}
+	}
+
+	private static int IndexInParent(XElement element)
+		=> element.ElementsBeforeSelf().Count();
 
 	private static void InsertAt(XElement parent, int index, XElement element)
 	{
@@ -273,28 +372,38 @@ internal static class CatalogSlotLayout
 		hidden.Add(anchorable);
 	}
 
-	// The catalog goes; a pane or a panel that it leaves with nothing in it goes too.
+	// The catalog goes; a pane or a panel that it leaves with nothing in it goes too, unless another anchorable goes back there, such as a hidden one.
 	private static void Remove(XElement anchorable)
 	{
+		XElement root = anchorable.AncestorsAndSelf().Last();
 		XElement? parent = anchorable.Parent;
 
 		anchorable.Remove();
 
-		while (parent is not null && !parent.HasElements && parent.Name.LocalName is not "LayoutRoot" and not HiddenName and not "RootPanel")
+		while (parent is not null && !parent.HasElements && parent.Name.LocalName is not "LayoutRoot" and not HiddenName and not RootPanelName && !IsPlaceOfOther(parent))
 		{
 			XElement? next = parent.Parent;
 
 			parent.Remove();
 			parent = next;
 		}
+
+		bool IsPlaceOfOther(XElement pane)
+			=> (string?)pane.Attribute(IdAttribute) is { } id && root.Descendants(AnchorableName).Any(other => (string?)other.Attribute(PreviousContainerAttribute) == id);
 	}
 
 	private static IEnumerable<string> ContentIds(XElement element)
-		=> element.DescendantsAndSelf(AnchorableName).Select(static anchorable => (string?)anchorable.Attribute(ContentIdAttribute)).OfType<string>();
+		=> element.DescendantsAndSelf(AnchorableName).Select(IdOf).Where(static id => id.Length > 0);
 
-	// The user shows and hides the panes of extensions, and a layout can name one that is not there any more, so they tell nothing about a panel.
 	private static IEnumerable<string> OwnContentIds(XElement element)
-		=> ContentIds(element).Where(static id => !id.StartsWith(ExtensionPanelEntry.IdPrefix, StringComparison.Ordinal));
+		=> ContentIds(element).Where(static id => !IsOfExtension(id));
+
+	// The pane of an extension has the same id whether its extension runs or not.
+	private static string IdOf(XElement anchorable)
+		=> ExtensionPanelEntry.RemoveMark((string?)anchorable.Attribute(ContentIdAttribute) ?? string.Empty);
+
+	private static bool IsOfExtension(string id)
+		=> id.StartsWith(ExtensionPanelEntry.IdPrefix, StringComparison.Ordinal);
 
 	private static bool IsHidden(XElement element)
 		=> element.Ancestors().Any(static ancestor => ancestor.Name.LocalName == HiddenName);
