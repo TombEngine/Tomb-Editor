@@ -3,7 +3,7 @@ using System;
 namespace TombLib.Extensions;
 
 /// <summary>
-/// The modifier keys that the user held, for example for a click on a command.
+/// The modifier keys that the user held, for example for a click on a command or while the mouse moved.
 /// </summary>
 [Flags]
 public enum HeldKeys

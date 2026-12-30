@@ -628,7 +628,7 @@ public sealed class ViewportExtensionToolTests
     public void AToolThatWorksOnNothing_IsRefused()
     {
         using var rig = new ExtensionHosting.LevelEditRig();
-        ILevelTools tools = rig.Services.GetRequiredService<LevelTools>().For("Test");
+        ILevelTools tools = rig.Services.GetRequiredService<LevelTools>().For("Test", "Test");
 
         Assert.ThrowsException<ArgumentException>(() => tools.CreateCommand(Tool("Paint", static _ => Task.CompletedTask) with { Targets = ToolTargets.None }));
     }
