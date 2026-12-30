@@ -65,6 +65,20 @@ public sealed class AnimationFrameLinksTests
     }
 
     [TestMethod]
+    [DataRow(0, 0, 9, 1)]
+    [DataRow(0, 0, 8, 0)]
+    [DataRow(5, 5, 9, 1)]
+    [DataRow(5, 6, 9, 0)]
+    [DataRow(10, 0, 9, 0)]
+    public void ARangeThatEndsAfterTheLastFrame_IsCountedWhenItsFramesAreGone(int rangeStart, int first, int last, int expected)
+    {
+        var animation = KeyFrameEditsTests.Animation(keyFrames: 10, 1);
+        AddRange(animation, (ushort)rangeStart, 10);
+
+        Assert.AreEqual(expected, AnimationFrameLinks.MoveRanges(animation, KeyFrameEdits.Delete(animation, first, last)));
+    }
+
+    [TestMethod]
     public void AReversalTurnsOnlyTheRangesInsideItAround()
     {
         var animation = KeyFrameEditsTests.Animation(keyFrames: 6, frameRate: 1);

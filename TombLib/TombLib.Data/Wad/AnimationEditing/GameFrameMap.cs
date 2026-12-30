@@ -51,10 +51,10 @@ public sealed class GameFrameMap
 
     /// <summary>Gets a value indicating whether the edit deleted every frame of a range.</summary>
     /// <param name="first">The first game frame of the range before the edit.</param>
-    /// <param name="last">The last game frame of the range before the edit, not below <paramref name="first"/>.</param>
+    /// <param name="last">The last game frame of the range before the edit, not below <paramref name="first"/>. Many ranges end after the last frame of their animation.</param>
     /// <returns><see langword="true"/> when no frame of the range is left.</returns>
     public bool IsDeleted(int first, int last)
-        => !IsReversed && Apply(_move, first) > Apply(_moveLast, last);
+        => !IsReversed && first <= OldLast && Apply(_move, first) > Apply(_moveLast, Math.Min(last, OldLast));
 
     /// <summary>Gets the end frame of the animation after the edit: an animation that played to its end still does (<see cref="PlaysToEnd"/>), and one that ended earlier ends at the same pose.</summary>
     /// <param name="endFrame">The end frame before the edit.</param>
