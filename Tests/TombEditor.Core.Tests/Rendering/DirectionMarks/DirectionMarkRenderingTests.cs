@@ -545,7 +545,7 @@ public sealed class DirectionMarkRenderingTests
         foreach ((Level shown, string kind, ArcBallCamera camera) in new[]
         {
             (gallery, "doors", LookAt(gallery, new Vector3(5.5f, 0.6f, 5.0f), 0.75f, 0.0f, 9.5f)),
-            (gallery, "slope", LookAt(gallery, new Vector3(9.3f, 0.6f, 2.5f), 0.8f, 0.35f, 4.5f)),
+            (gallery, "slope", LookAt(gallery, new Vector3(8.0f, 0.5f, 2.5f), 0.45f, 0.3f, 5.0f)),
             (corner, "corner", LookAt(corner, new Vector3(3.7f, 1.3f, 3.7f), 0.7f, 4.5f, 6.0f))
         })
         {
@@ -628,14 +628,14 @@ public sealed class DirectionMarkRenderingTests
         RoomBuilder room = builder.AddRoom("Gallery", 12, 10, ceiling: 12 * Click);
         builder.Level.Settings.Wads.Add(CreateWad([.. CreateDoors(), OpeningModel.CreateBall(Boulder, 256.0f)]));
 
-        room.Floor(new RectangleInt2(2, 3, 2, 3), -8 * Click).FloorSlope(new RectangleInt2(8, 1, 8, 3), Direction.PositiveX, Click).FloorSlope(new RectangleInt2(9, 1, 10, 3), Direction.PositiveX, 2 * Click, Click);
+        room.Floor(new RectangleInt2(2, 3, 2, 3), -8 * Click).FloorSlope(new RectangleInt2(7, 1, 7, 3), Direction.PositiveX, Click).FloorSlope(new RectangleInt2(8, 1, 10, 3), Direction.PositiveX, 2 * Click, Click);
         room.Add(CreateMoveable(HingedDoor, 2, 6, 0.0f, 0.0f));
         room.Add(CreateMoveable(DoubleDoor, 4, 6, 0.0f, 0.0f));
         room.Add(CreateMoveable(LiftingDoor, 6, 6, 0.0f, 0.0f));
         room.Add(CreateMoveable(SlidingDoor, 8, 6, 0.0f, 0.0f));
         room.Add(CreateMoveable(Trapdoor, 2, 3, 0.0f, 0.0f));
         room.Add(CreateMoveable(Boulder, 5, 3, 55.0f, 0.0f));
-        room.Add(CreateMoveable(Boulder, 9, 2, 270.0f, 2 * Click));
+        room.Add(CreateMoveable(Boulder, 8, 2, 270.0f, 2 * Click));
 
         return builder.Build();
     }
