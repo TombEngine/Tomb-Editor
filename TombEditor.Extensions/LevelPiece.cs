@@ -10,7 +10,7 @@ namespace TombEditor.Extensions;
 /// A copy of objects or sectors, as the clipboard of the editor has it. It can be kept in a file and placed again later (<see cref="AddPiece"/>), also in another level. <see cref="ILevelPieces"/> makes it.
 /// </summary>
 /// <remarks>
-/// A piece has the full paths of the textures and models that it uses, the one of the level that it was copied from and, with a model, the one of the game folder, so whoever gets the file can read them.
+/// A piece has the full paths of the textures and models that it uses. A piece of objects also has the one of the level that it was copied from and, with a model, the one of the game folder. Whoever gets the file can read them.
 /// </remarks>
 public sealed class LevelPiece
 {
