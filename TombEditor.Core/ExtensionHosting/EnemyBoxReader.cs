@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using TombEditor.Extensions;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
 using TombLib.LevelData.Engines;
+using EnemyZone = TombEditor.Extensions.EnemyZone;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -33,7 +35,13 @@ internal sealed class EnemyBoxReader(LevelIds ids)
             _copies.Add(preview, copy = new Lazy<EnemyBox[]>(() => Copy(preview, rooms)));
         }
 
-        return () => new EnemyBoxes(revision, copy.Value) { IsBoxLimitReached = preview.BoxLimitReached, IsLinkLimitReached = preview.OverlapLimitReached };
+        return () => new EnemyBoxes(revision, copy.Value)
+        {
+            Zones = [.. preview.Zones.Select(static zone => (EnemyZone)zone)],
+            Warnings = [.. preview.Warnings.Select(Read)],
+            IsBoxLimitReached = preview.BoxLimitReached,
+            IsLinkLimitReached = preview.OverlapLimitReached
+        };
     }
 
     private EnemyBox[] Copy(PathfindingPreview preview, (Room Room, int Width, int Length)[] rooms)
@@ -45,15 +53,34 @@ internal sealed class EnemyBoxReader(LevelIds ids)
         {
             Parts = [.. parts[number]],
             Links = [.. preview.OverlapsTo(number).Select(static overlap => new EnemyBoxLink(overlap.From) { IsJump = overlap.Jump, IsMonkeySwing = overlap.Monkey })],
+            Zones = [.. preview.Zones.Select(zone => new EnemyBoxZone((EnemyZone)zone, preview.ZoneOf(zone, flipped: false, number), preview.ZoneOf(zone, flipped: true, number)))],
             IsSlope = box.Slope,
             IsBlockable = box.Blockable,
             IsBlockedAtStart = box.Blockable && isBlockedAtStart,
             IsWater = preview.IsInWater(number, flipped: false),
             IsWaterWhenFlipped = preview.IsInWater(number, flipped: true),
+            IsShallowWater = box.Shallow,
+            HasMonkeySwing = box.Monkey,
             IsThere = box.Unflipped,
             IsThereWhenFlipped = box.Flipped
         })];
     }
+
+    private EnemyBoxWarning Read(PathfindingWarning warning)
+        => new(ReadKind(warning.Kind)) { Place = warning.Room is null ? null : FindPlace(ids.GetId(warning.Room), warning.Sector) };
+
+    private static FindingPlace FindPlace(RoomId room, VectorInt2? sector)
+        => sector is { } known ? FindingPlace.Of(room, known.X, known.Y) : new FindingPlace(room);
+
+    private static EnemyBoxWarningKind ReadKind(PathfindingWarningKind kind) => kind switch
+    {
+        PathfindingWarningKind.PortalLoop => EnemyBoxWarningKind.PortalLoop,
+        PathfindingWarningKind.RoomOutsideMap => EnemyBoxWarningKind.RoomOutsideMap,
+        PathfindingWarningKind.TooFewBoxes => EnemyBoxWarningKind.TooFewBoxes,
+        PathfindingWarningKind.TooManyBoxes => EnemyBoxWarningKind.TooManyBoxes,
+        PathfindingWarningKind.TooManyOverlaps => EnemyBoxWarningKind.TooManyLinks,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The warning has no name for extensions.")
+    };
 
     // Covers the sectors of each box in a room with rectangles. A box that another one overlaps has not all sectors of its own rectangle.
     private IEnumerable<(int Box, EnemyBoxPart Part)> FindParts(PathfindingData data, Room room, int width, int length)

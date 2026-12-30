@@ -267,8 +267,11 @@ public sealed record TombEditor.Extensions.DrawnRoom
 [Experimental] public sealed record TombEditor.Extensions.EnemyBox
     public EnemyBox(int Number, RoomId Room, int Floor)
     public int Floor { get; init; }
+    public int? GetZone(EnemyZone kind, bool isFlipped = false)
+    public bool HasMonkeySwing { get; init; }
     public bool IsBlockable { get; init; }
     public bool IsBlockedAtStart { get; init; }
+    public bool IsShallowWater { get; init; }
     public bool IsSlope { get; init; }
     public bool IsThere { get; init; }
     public bool IsThereWhenFlipped { get; init; }
@@ -278,6 +281,7 @@ public sealed record TombEditor.Extensions.DrawnRoom
     public int Number { get; init; }
     public IReadOnlyList<EnemyBoxPart> Parts { get; init; }
     public RoomId Room { get; init; }
+    public IReadOnlyList<EnemyBoxZone> Zones { get; init; }
 
 [Experimental] public sealed record TombEditor.Extensions.EnemyBoxLink
     public EnemyBoxLink(int Box)
@@ -290,6 +294,25 @@ public sealed record TombEditor.Extensions.DrawnRoom
     public RoomId Room { get; init; }
     public SectorArea Sectors { get; init; }
 
+[Experimental] public sealed record TombEditor.Extensions.EnemyBoxWarning
+    public EnemyBoxWarning(EnemyBoxWarningKind Kind)
+    public EnemyBoxWarningKind Kind { get; init; }
+    public FindingPlace? Place { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.EnemyBoxWarningKind : int
+    PortalLoop = 0
+    RoomOutsideMap = 1
+    TooFewBoxes = 2
+    TooManyBoxes = 3
+    TooManyLinks = 4
+
+[Experimental] public readonly struct TombEditor.Extensions.EnemyBoxZone : IEquatable<EnemyBoxZone>
+    public EnemyBoxZone()
+    public EnemyBoxZone(EnemyZone Kind, int Number, int NumberWhenFlipped)
+    public EnemyZone Kind { get; init; }
+    public int Number { get; init; }
+    public int NumberWhenFlipped { get; init; }
+
 [Experimental] public sealed class TombEditor.Extensions.EnemyBoxes
     public EnemyBoxes(long revision, IReadOnlyList<EnemyBox> items)
     public EnemyBox? Find(LevelPlace place)
@@ -297,6 +320,8 @@ public sealed record TombEditor.Extensions.DrawnRoom
     public bool IsLinkLimitReached { get; init; }
     public IReadOnlyList<EnemyBox> Items { get; }
     public long Revision { get; }
+    public IReadOnlyList<EnemyBoxWarning> Warnings { get; init; }
+    public IReadOnlyList<EnemyZone> Zones { get; init; }
 
 [Experimental] public enum TombEditor.Extensions.EnemyHabitat : int
     Land = 0
