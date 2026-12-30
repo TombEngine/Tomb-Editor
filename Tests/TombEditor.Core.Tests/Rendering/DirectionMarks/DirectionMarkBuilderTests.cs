@@ -189,6 +189,40 @@ public sealed class DirectionMarkBuilderTests
     }
 
     [TestMethod]
+    [DataRow(88u, 4, 250, true)]
+    [DataRow(112u, 4, 64, true)]
+    [DataRow(126u, 4, 128, true)]
+    [DataRow(89u, 9, 250, true)]
+    [DataRow(112u, 5, 256, true)]
+    [DataRow(112u, 4, 256, false)]
+    public void ABoulderOfTR3ThatTheGamePutsDownFirst_HasTheHeadroomFromTheFloor(uint slot, int ceiling, int above, bool rolls)
+    {
+        RoomBuilder room = new LevelBuilder(TRVersion.Game.TR3).AddRoom("Room", Size, Size, ceiling: ceiling * Level.FullClickHeight);
+
+        AddModel(room, OpeningModel.CreateBall(slot, 256));
+        MoveableInstance ball = AddMoveable(room, slot, At(4, 4) + new Vector3(0.0f, above, 0.0f), 90.0f);
+
+        Assert.AreEqual(rolls, Build(room, ball).Insides.Count > 0);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR3, 88u)]
+    [DataRow(TRVersion.Game.TR4, 130u)]
+    [DataRow(TRVersion.Game.TR5, 114u)]
+    [DataRow(TRVersion.Game.TombEngine, 383u)]
+    public void ABallWithoutFaces_HasNoArrow(TRVersion.Game game, uint slot)
+    {
+        RoomBuilder room = new LevelBuilder(game).AddRoom("Room", Size, Size, ceiling: 80 * Click);
+        WadMoveable model = OpeningModel.CreateBall(slot, 256);
+
+        model.Bones[0].Mesh = WadMesh.Empty.Clone();
+        AddModel(room, model);
+        room.FloorSlope(s_inside, Direction.NegativeX, Level.FullClickHeight);
+
+        Assert.AreEqual(0, Build(room, AddMoveable(room, slot, At(4, 4) + new Vector3(0.0f, 1000.0f, 0.0f), 270.0f)).Insides.Count);
+    }
+
+    [TestMethod]
     public void AHangingBoulderHasAFlatArrowBelowIt()
     {
         RoomBuilder room = CreateRoom(TRVersion.Game.TR3);

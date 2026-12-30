@@ -153,6 +153,9 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
     // A boulder that rolls the way it is turned, unless the game stops it at once. One that lies on a bridge or a block has the ground there.
     private void AddTurnedBall(MoveableInstance instance, BoundingBox box, Boulder boulder)
     {
+        if (IsEmpty(box))
+            return;
+
         float turn = MathC.DegToRad(instance.RotationY);
         var direction = new Vector2(MathF.Sin(turn), MathF.Cos(turn));
         float bottom = instance.Position.Y + box.Minimum.Y;
@@ -177,12 +180,16 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
     // A ball that rolls the way the floor leads it. One that hangs in the air falls first. A bridge or another object that it falls on or feels beside it leads it another way.
     private void AddFloorBall(MoveableInstance instance, BoundingBox box, FloorBalls balls)
     {
-        if (FeelsFloorObjects(instance.Position, balls) || BallStart.Find(_space.Space, room, instance.Position, balls) is not { } direction)
+        if (IsEmpty(box) || FeelsFloorObjects(instance.Position, balls) || BallStart.Find(_space.Space, room, instance.Position, balls) is not { } direction)
             return;
 
         float reach = MathF.Max(MathF.Max(box.Maximum.X, box.Maximum.Z), -MathF.Min(box.Minimum.X, box.Minimum.Z));
         AddOnFloor(instance, direction, reach + Gap, instance.Position.Y + box.Minimum.Y, isOnFloor: true);
     }
+
+    // A model without faces has no size to put an arrow beside.
+    private static bool IsEmpty(BoundingBox box)
+        => box.Minimum.X > box.Maximum.X;
 
     private void AddOnFloor(MoveableInstance instance, Vector2 direction, float start, float bottom, bool isOnFloor)
     {
