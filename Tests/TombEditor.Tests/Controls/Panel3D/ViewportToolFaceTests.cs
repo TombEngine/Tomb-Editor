@@ -114,8 +114,8 @@ public sealed class ViewportToolFaceTests
         });
     }
 
-    // From outside and from the middle of the room, and also from below, where the ceilings show.
-    private static void Aim(TestView view, int number, Random random)
+    /// <summary>Looks at the room from outside and from its middle, and also from below, where the ceilings show.</summary>
+    internal static void Aim(TestView view, int number, Random random)
     {
         Room room = view.Room;
         Vector3 target = room.WorldPos + new Vector3((random.NextSingle() * (room.NumXSectors - 2) + 1) * Level.SectorSizeUnit, Height / 2, (random.NextSingle() * (room.NumZSectors - 2) + 1) * Level.SectorSizeUnit);
@@ -127,8 +127,8 @@ public sealed class ViewportToolFaceTests
         view.Panel.CollectVisibleRooms();
     }
 
-    // Slopes, folds, diagonal steps, walls, diagonal walls and splits.
-    private static void Shape(Room room, Random random)
+    /// <summary>Gives a room slopes, folds, diagonal steps, walls, diagonal walls and splits.</summary>
+    internal static void Shape(Room room, Random random)
     {
         for (int x = 1; x < room.NumXSectors - 1; x++)
         {

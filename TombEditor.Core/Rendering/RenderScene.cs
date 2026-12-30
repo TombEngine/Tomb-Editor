@@ -294,13 +294,19 @@ public readonly struct RenderScene
         Lighting,
     }
 
-    public RoomDrawKind DrawKind => Mode switch
+    public RoomDrawKind DrawKind => GetDrawKind(Mode, ShowBrushTextures);
+
+    /// <summary>Tells how the faces of the rooms are drawn in a mode.</summary>
+    /// <param name="mode">The mode.</param>
+    /// <param name="showBrushTextures">Whether the object mode shows textures.</param>
+    /// <returns>How they are drawn.</returns>
+    public static RoomDrawKind GetDrawKind(EditorMode mode, bool showBrushTextures) => mode switch
     {
         // FaceEdit + ObjectPlacement render textures full-bright with no
         // grid; they only differ in cursor / brush behaviour, not in the
         // room mesh build.
         EditorMode.FaceEdit        => RoomDrawKind.Texturing,
-        EditorMode.ObjectPlacement => ShowBrushTextures ? RoomDrawKind.Texturing : RoomDrawKind.Geometry,
+        EditorMode.ObjectPlacement => showBrushTextures ? RoomDrawKind.Texturing : RoomDrawKind.Geometry,
         EditorMode.Lighting        => RoomDrawKind.Lighting,
         _                          => RoomDrawKind.Geometry,
     };

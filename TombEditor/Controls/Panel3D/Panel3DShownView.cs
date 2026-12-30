@@ -41,8 +41,8 @@ internal partial class Panel3D : IShownView
     void IShownView.AimCamera(Vector3 target)
         => MoveCameraTo(target);
 
-    ToolPoint? IShownView.FindAt(Vector2 point)
-        => FindPoint(point.X * ClientSize.Width, point.Y * ClientSize.Height);
+    ToolPoint? IShownView.FindAt(Vector2 point, ToolTargets targets, string extension)
+        => FindPoint(point.X * ClientSize.Width, point.Y * ClientSize.Height, targets, extension);
 
     ExtensionPicture? IShownView.Draw(PictureOrder order)
     {
@@ -80,9 +80,9 @@ internal partial class Panel3D : IShownView
     }
 
     private int DropForExtensions(string[] files, System.Drawing.Point location)
-        => _extensionDrops.Drop(files, () => FindPoint(location.X, location.Y));
+        => _extensionDrops.Drop(files, extension => FindPoint(location.X, location.Y, ToolTargets.Sectors | ToolTargets.Objects, extension));
 
-    private ToolPoint? FindPoint(float x, float y)
+    private ToolPoint? FindPoint(float x, float y, ToolTargets targets, string extension)
     {
         if (!PrepareSearch())
             return null;
@@ -90,20 +90,26 @@ internal partial class Panel3D : IShownView
         // The frame of a camera that was just moved is not drawn yet.
         CollectVisibleRooms();
 
-        Ray ray = GetRay(x, y);
-
-        return DoPicking(ray, pickAnyRoom: true, onlyLooks: true) is { } picking ? DescribePoint(ray, picking) : null;
+        return Find(GetRay(x, y), targets, extension, rooms: null);
     }
 
-    ToolPoint? IShownView.Find(Ray ray, Room? room)
+    ToolPoint?[] IShownView.Find(IReadOnlyList<Ray> rays, Room? room, ToolTargets targets, string extension)
     {
+        var points = new ToolPoint?[rays.Count];
+
         if (!PrepareSearch())
-            return null;
+            return points;
 
         Room[] rooms = room is not null ? [room] : [.. CollectShownRooms()];
 
-        return DoPicking(ray, pickAnyRoom: true, onlyLooks: true, rooms: rooms) is { } picking ? DescribePoint(ray, picking) : null;
+        for (int i = 0; i < points.Length; i++)
+            points[i] = Find(rays[i], targets, extension, rooms);
+
+        return points;
     }
+
+    private ToolPoint? Find(Ray ray, ToolTargets targets, string extension, Room[]? rooms)
+        => PickTargets(targets, ray, anyRoom: true, rooms) is { } picking && IsTarget(targets, picking) ? DescribePoint(ray, picking, extension) : null;
 
     private bool PrepareSearch()
     {
