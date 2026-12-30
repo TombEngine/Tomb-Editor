@@ -42,7 +42,7 @@ internal static class ScriptCopies
 	/// <param name="problem">The line.</param>
 	/// <returns>The copy.</returns>
 	public static ScriptProblem Copy(StudioProblem problem)
-		=> new(problem.FilePath, problem.Range is { } range ? ToTextRange(range) : null, ToKind(problem.Severity), problem.Message) { Source = problem.Source };
+		=> new(problem.FilePath, problem.Range is { } range ? ToTextRange(range) : null, ToKind(problem.Severity), problem.Message) { Source = problem.Source, Code = problem.Code };
 
 	/// <summary>
 	/// Makes a line of the Problems list.
@@ -52,7 +52,7 @@ internal static class ScriptCopies
 	/// <param name="source">The name of the extension.</param>
 	/// <returns>The line.</returns>
 	public static StudioProblem ToStudioProblem(ScriptProblem problem, string? filePath, string source)
-		=> new(filePath, problem.Range is { } range ? ToStudioRange(range) : null, ToSeverity(problem.Kind), problem.Message, source);
+		=> new(filePath, problem.Range is { } range ? ToStudioRange(range) : null, ToSeverity(problem.Kind), problem.Message, source, problem.Code);
 
 	/// <summary>
 	/// Translates a part of a text for an extension.

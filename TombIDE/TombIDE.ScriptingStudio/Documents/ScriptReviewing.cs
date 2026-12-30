@@ -41,7 +41,7 @@ internal sealed class ScriptReviewing(ScriptEditing editing, IChangeReviewer rev
 	/// <summary>
 	/// Shows an edit to the user, when no other review is shown any more. The edit is about the texts as they are then.
 	/// </summary>
-	/// <param name="edit">The edit, whose title describes it.</param>
+	/// <param name="edit">The edit.</param>
 	/// <param name="proposer">Who proposes the edit, in the language of the user.</param>
 	/// <param name="offersToSave">Whether the user can choose to have the files saved.</param>
 	/// <param name="mayShow">Is asked at the moment in which the window would open.</param>
@@ -61,7 +61,7 @@ internal sealed class ScriptReviewing(ScriptEditing editing, IChangeReviewer rev
 			try
 			{
 				turn = await turns.TakeAsync(closing.Token).ConfigureAwait(true);
-				review = await AskInTurnAsync(edit, new ChangeProposal(proposer, edit.Title, []) { OffersToSave = offersToSave, MayShow = mayShow }, closing.Token).ConfigureAwait(true);
+				review = await AskInTurnAsync(edit, new ChangeProposal(proposer, string.IsNullOrWhiteSpace(edit.Description) ? edit.Title : edit.Description, []) { OffersToSave = offersToSave, MayShow = mayShow }, closing.Token).ConfigureAwait(true);
 			}
 			catch (OperationCanceledException) when (_stopping.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 			{
@@ -106,13 +106,15 @@ internal sealed class ScriptReviewing(ScriptEditing editing, IChangeReviewer rev
 				: new StudioScriptEditReport(StudioScriptEditProblem.NotShown));
 		}
 
+		StudioReviewedScript[] shown = [.. choice.Documents.Select(static document => new StudioReviewedScript(document.DocumentUri.LocalPath!, document.AcceptedCount, document.Hunks.Count - document.AcceptedCount))];
+
 		if (!choice.IsAccepted)
-			return new StudioScriptReview(new StudioScriptEditReport(StudioScriptEditProblem.Declined));
+			return new StudioScriptReview(new StudioScriptEditReport(StudioScriptEditProblem.Declined)) { Files = shown };
 
 		return new StudioScriptReview(new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = true })
 		{
 			Edit = new StudioScriptEdit(edit.Title, [.. choice.Documents.SelectMany(GetChosen)]) { Origin = edit.Origin, LeavesUnsaved = !choice.IsSaving },
-			Files = [.. choice.Documents.Select(static document => new StudioReviewedScript(document.DocumentUri.LocalPath!, document.AcceptedCount, document.Hunks.Count - document.AcceptedCount))]
+			Files = shown
 		};
 	}
 

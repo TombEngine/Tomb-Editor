@@ -362,6 +362,7 @@ public static class TombIDE.Extensions.ScriptMenus
 
 public sealed record TombIDE.Extensions.ScriptProblem
     public ScriptProblem(string? FileName, TextRange? Range, MessageKind Kind, string Message)
+    public string? Code { get; init; }
     public string? FileName { get; init; }
     public MessageKind Kind { get; init; }
     public string Message { get; init; }
@@ -377,6 +378,7 @@ public sealed record TombIDE.Extensions.ScriptProblems
 [Experimental] public sealed record TombIDE.Extensions.ScriptReview
     public ScriptReview(ProjectId Project, string Title, IReadOnlyList<ScriptChange> Changes)
     public IReadOnlyList<ScriptChange> Changes { get; init; }
+    public string? Description { get; init; }
     public bool OffersToSave { get; init; }
     public ProjectId Project { get; init; }
     public string Title { get; init; }

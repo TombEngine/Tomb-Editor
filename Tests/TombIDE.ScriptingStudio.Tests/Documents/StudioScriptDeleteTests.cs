@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.MessageBox;
+using Nickelony.Toolkit.RecycleBin;
 using System.IO;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
@@ -133,7 +134,7 @@ public class StudioScriptDeleteTests
 	});
 
 	[TestMethod]
-	public void ADriveWithoutABinIsNamedInTheQuestion() => WpfTestHost.RunAsync(async () =>
+	public void ADriveWithoutABinIsNamedInTheQuestion_AndTheFileStays() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync();
 
@@ -147,10 +148,14 @@ public class StudioScriptDeleteTests
 
 		Assert.AreEqual(2, _messages.Questions.Count);
 		Assert.AreNotEqual(_messages.Questions[0].Message, _messages.Questions[1].Message);
-		Assert.IsTrue(await scripts.DeleteAsync("Extra.txt", null) is { IsChanged: true, IsRecycled: false }, "The file is gone for good.");
+
+		StudioScriptEditReport report = await scripts.DeleteAsync("Extra.txt", null);
+
+		Assert.AreEqual((StudioScriptEditProblem.Failed, false, false), (report.Problem, report.IsChanged, report.IsRecycled));
+		Assert.IsTrue(File.Exists(Path.Combine(studio.ScriptFolder, "Extra.txt")));
 	});
 
-	// Wine has no recycle bin.
+	// Wine has no recycle bin. As the one of Windows, it refuses what it could only delete for good.
 	private sealed class TestBin : IRecycleBin
 	{
 		public List<string> Moved { get; } = [];
@@ -166,6 +171,8 @@ public class StudioScriptDeleteTests
 		{
 			if (Failure is not null)
 				throw Failure;
+
+			WindowsRecycleBin.ThrowUnlessMoved(path, new RecycleResult(HasBin ? RecycleOutcome.Recycled : RecycleOutcome.Refused));
 
 			File.Delete(path);
 			Moved.Add(path);

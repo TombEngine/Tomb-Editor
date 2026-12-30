@@ -10,6 +10,9 @@ namespace TombIDE.ScriptingStudio.Hosting;
 /// <param name="Changes">The changes. The places of all changes of a text are places in the text before the edit.</param>
 public sealed record StudioScriptEdit(string Title, IReadOnlyList<StudioScriptChange> Changes)
 {
+	/// <summary>Gets what a review says about the edit instead of the title, or <see langword="null"/> or a blank text to show the title.</summary>
+	public string? Description { get; init; }
+
 	/// <summary>Gets who makes the edit, which the notices about its files name (<see cref="StudioScriptEventArgs.Origin"/>).</summary>
 	public object? Origin { get; init; }
 

@@ -77,7 +77,7 @@ public class ScriptExtensionTests
 							int column = lines[line].IndexOf("TODO");
 
 							if (column >= 0)
-								points.Add(new ScriptProblem(file.FileName, new TextRange(new TextPlace(line + 1, column + 1), new TextPlace(line + 1, column + 5)), MessageKind.Information, lines[line][column..].Trim()));
+								points.Add(new ScriptProblem(file.FileName, new TextRange(new TextPlace(line + 1, column + 1), new TextPlace(line + 1, column + 5)), MessageKind.Information, lines[line][column..].Trim()) { Code = "open-point" });
 						}
 					}
 
@@ -85,7 +85,7 @@ public class ScriptExtensionTests
 					ScriptProblems list = (await problems.ReadAsync(Project))!;
 
 					return $"{files.Count} files, {string.Join(", ", files.Select(file => file.Language).Distinct())}, {points.Count} points, {isShown}: "
-						+ string.Join("; ", list.Items.Where(item => item.Source.StartsWith("Scripts")).Select(item => $"{Path.GetFileName(item.FileName)} {item.Range!.Value.Start.Line}:{item.Range!.Value.Start.Column} {item.Message} [{item.Source}]"));
+						+ string.Join("; ", list.Items.Where(item => item.Source.StartsWith("Scripts")).Select(item => $"{Path.GetFileName(item.FileName)} {item.Range!.Value.Start.Line}:{item.Range!.Value.Start.Column} {item.Message} [{item.Source}] {item.Code}"));
 				}, ScriptMenus.Editor);
 
 				Add("Clear", _ => Task.FromResult(problems.Set(Project, []).ToString()));
@@ -167,7 +167,7 @@ public class ScriptExtensionTests
 					foreach (ScriptFile file in (await scripts.GetFilesAsync(Project))!)
 						changes.Add(new SetText(file.FileName, (await scripts.ReadAsync(Project, file.FileName))!.Text.Replace("Tomb", "Temple")));
 
-					ScriptReviewOutcome outcome = await edits.ReviewAsync(new ScriptReview(Project, "Rename the tomb", changes) { OffersToSave = true });
+					ScriptReviewOutcome outcome = await edits.ReviewAsync(new ScriptReview(Project, "Rename the tomb", changes) { OffersToSave = true, Description = "The Tomb is a Temple now." });
 
 					return $"{outcome.Kind} {outcome.Refusal} {outcome.RefusedChange} {outcome.Reason}".Trim() + " | "
 						+ string.Join(", ", outcome.Files.OrderBy(file => file.FileName).Select(file => $"{Path.GetFileName(file.FileName)} {file.Applied} {file.LeftOut} {file.IsSaved}"));
@@ -322,7 +322,7 @@ public class ScriptExtensionTests
 		StringAssert.StartsWith(points, $"{count} files, ");
 		StringAssert.Contains(points, $" {count} points, True: ");
 		StringAssert.Contains(points, $"{file} 2:");
-		StringAssert.Contains(points, "TODO: the Tomb [Scripts (extension)]");
+		StringAssert.Contains(points, "TODO: the Tomb [Scripts (extension)] open-point");
 		_ = Hear("problems");
 
 		Assert.AreEqual("Done", Ask("Rename"));
@@ -521,9 +521,9 @@ public class ScriptExtensionTests
 			=> File.ReadAllText(Path.Combine(folder, file));
 
 		_reviews.Answer = static _ => false;
-		Assert.AreEqual("Refused Declined  The proposed changes were rejected. |", Ask("Review"));
+		Assert.AreEqual("Refused Declined  The proposed changes were rejected. | English.txt 0 1 True, Script.txt 0 1 True", Ask("Review"));
 		Assert.AreEqual("Review the change of Scripts (extension)", _reviews.Shown.Single().Texts.Caption);
-		Assert.AreEqual("Rename the tomb", _reviews.Shown[0].Description);
+		Assert.AreEqual("The Tomb is a Temple now.", _reviews.Shown[0].Description);
 
 		_reviews.Answer = static model =>
 		{
