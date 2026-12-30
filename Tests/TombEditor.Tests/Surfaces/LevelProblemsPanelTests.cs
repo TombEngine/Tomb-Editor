@@ -37,7 +37,9 @@ public sealed class LevelProblemsPanelTests
         ILevelProblemList problems = rig.Workspace.Get<ILevelProblemList>();
 
         Assert.IsTrue(panel.IsVisible && panel.IsSelected);
-        Assert.IsNotNull(problems.Running, "The command is over, and the checks go on.");
+
+        // The checks of this small level may be over already, because the panel handles messages while it is shown.
+        Assert.IsTrue(problems.Running is not null || problems.Findings is not null, "The command started the checks.");
 
         UiPump.WaitUntil(() => problems.Running is null, "the end of the checks");
         SurfaceRig.Pump();
