@@ -225,7 +225,7 @@ engines it affects and what changes in an existing level when it is compiled aga
   the corners already in their canonical order, from the top left one on, and not with those of the face. The match then
   said that nothing is turned, so the first vertex of the face always got the first corner of the texture info. A face
   whose texture starts at another corner showed the part turned. That is the usual case, because the texture map starts
-  a selection at the lower left corner. The 3D view asks the same code, so "Animate textures" showed the same fault.
+  a selection at the lower left corner. The 3D view asks the same code, so "Animate textures and effects" showed the same fault.
 - Fix: the part is still cut in the canonical order, but the lookup takes the corners of the face, as for whole frames.
 - What changes in existing levels: only the order of the vertices of such faces (in TombEngine also what is computed
   from it, such as the tangents). The texture infos, the sequences and the pages are the same, because turned faces

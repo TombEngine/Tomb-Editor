@@ -159,7 +159,7 @@ internal sealed class GeometryInteractiveCommands(
         if (split != 0)
             part = GetPart(part, split);
 
-        if (selection.LastKind == LastSelectionType.Sector && modes.Mode == EditorMode.Geometry && selection.Sectors.Valid && selection.Room is { } room)
+        if (selection.LastKind is LastSelectionType.Sector or LastSelectionType.ObjectAfterSector && modes.Mode == EditorMode.Geometry && selection.Sectors.Valid && selection.Room is { } room)
         {
             SectorSelection selected = selection.Sectors;
 

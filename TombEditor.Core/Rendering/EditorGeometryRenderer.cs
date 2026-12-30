@@ -413,12 +413,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
                         break;
                     }
 
-                    case MoveableInstance moveable when scene.ShowBoundingBoxes:
-                        EmitMoveableBox(lines, ref n, moveable, level, highlighted?.Contains(moveable) == true ? selectionColor : BBoxColor);
-                        break;
-
-                    case StaticInstance stat when scene.ShowBoundingBoxes:
-                        EmitStaticBox(lines, ref n, stat, level, highlighted?.Contains(stat) == true ? selectionColor : BBoxColor);
+                    case MoveableInstance or StaticInstance when scene.ShowBoundingBoxes && ObjectBox.TryGet(obj, level.Settings, out Matrix4x4 boxTransform, out Vector3 boxHalfSize):
+                        EmitWireBox(lines, ref n, boxTransform, boxHalfSize, highlighted?.Contains(obj) == true ? selectionColor : BBoxColor);
                         break;
                 }
             }
@@ -1121,33 +1117,6 @@ internal sealed class EditorGeometryRenderer : IDisposable
             v2.Position = c; v2.Color = cc;
         }
         n = i + 3;
-    }
-
-    // ---- Object bounding boxes ---------------------------------------------
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitMoveableBox(Span<LineVertex> v, ref int n, MoveableInstance mov,
-                                        Level level, uint color)
-    {
-        var wad = level.Settings?.WadTryGetMoveable(mov.WadObjectId);
-        if (wad == null || wad.Animations.Count == 0 || wad.Animations[0].KeyFrames.Count == 0)
-            return;
-        var bb = wad.Animations[0].KeyFrames[0].BoundingBox;
-        Matrix4x4 m = Matrix4x4.CreateTranslation(bb.Center) * mov.GameObjectMatrix;
-        EmitWireBox(v, ref n, m, bb.Size * 0.5f, color);
-    }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining | MethodImplOptions.AggressiveOptimization)]
-    private static void EmitStaticBox(Span<LineVertex> v, ref int n, StaticInstance stat,
-                                      Level level, uint color)
-    {
-        var wad = level.Settings?.WadTryGetStatic(stat.WadObjectId);
-        if (wad?.Mesh is null || wad.Mesh.BoundingBox.Size == Vector3.Zero)
-            return;
-
-        var bb = wad.CollisionBox;
-        Matrix4x4 m = Matrix4x4.CreateTranslation(bb.Center * stat.Scale) * stat.RotationPositionMatrix;
-        EmitWireBox(v, ref n, m, bb.Size * stat.Scale * 0.5f, color);
     }
 
     // ============================================ triangle (solid) geometry

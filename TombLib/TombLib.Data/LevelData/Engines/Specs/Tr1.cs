@@ -161,6 +161,7 @@ internal static class Tr1
             SlotsWithHolsterForHead = [2],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr1,
+            Emitters = EmitterSlots.OfTr1,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
