@@ -44,6 +44,24 @@ public interface ILevelBuilds
     Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Builds the level like <see cref="BuildAsync(IProgress{LevelBuildMessage}, CancellationToken)"/>, in the way that the extension names.
+    /// </summary>
+    /// <param name="options">How to build it.</param>
+    /// <param name="progress">Gets the lines of the log while they come, in the background.</param>
+    /// <param name="cancellationToken">Ends the build. The user can end it too.</param>
+    /// <returns>How the build ended, with the reason and the log of one that failed.</returns>
+    /// <exception cref="InvalidOperationException">The program is not ready yet (<see cref="IProgram.Ready"/>).</exception>
+    /// <example>
+    /// Builds the level after each save, and shows a failure in the panel of the extension instead of a window that stays open:
+    /// <code>
+    /// LevelBuildOutcome outcome = await builds.BuildAsync(new LevelBuildOptions { ClosesWhenFailed = true, IsPreview = true });
+    ///
+    /// ShowState(outcome.End == BuildEnd.Failed ? outcome.Reason : null);
+    /// </code>
+    /// </example>
+    Task<LevelBuildOutcome> BuildAsync(LevelBuildOptions options, IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Adds work that is done before each build, such as writing a file that the game needs or checking the level.
     /// </summary>
     /// <param name="step">
@@ -52,6 +70,21 @@ public interface ILevelBuilds
     /// the build goes on; <see cref="LevelBuildRun.Stop"/> ends the build. When the user ends the build, the editor stops waiting, and what a step that goes on still reports is dropped.
     /// </param>
     void AddStep(Func<LevelBuildRun, Task> step);
+}
+
+/// <summary>
+/// How an extension wants the level to be built.
+/// </summary>
+public sealed record LevelBuildOptions
+{
+    /// <summary>
+    /// Gets whether the window of the build closes by itself also when the build failed or the user has ended it. The user does not see then why, so tell it with <see cref="LevelBuildOutcome.Reason"/> and
+    /// <see cref="LevelBuildOutcome.Messages"/>.
+    /// </summary>
+    public bool ClosesWhenFailed { get; init; }
+
+    /// <summary>Gets whether it is the fast build for a preview, as with "Build level and play in preview mode": it leaves out the steps that take long, and the level is not meant for players.</summary>
+    public bool IsPreview { get; init; }
 }
 
 /// <summary>

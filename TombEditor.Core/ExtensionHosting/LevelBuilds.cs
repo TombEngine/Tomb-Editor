@@ -102,11 +102,11 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
     /// Begins to follow a build, on the UI thread.
     /// </summary>
     /// <param name="fileName">The full path of the level file for the game.</param>
-    /// <param name="isPreview">Whether it is the fast build for a preview.</param>
-    /// <returns>The log to give to <see cref="End"/>.</returns>
+    /// <param name="isPreview">Whether the program makes the fast build for a preview. An extension can ask for one too.</param>
+    /// <returns>The log to give to <see cref="End"/>, which knows how to build.</returns>
     public LevelBuildLog Begin(string fileName, bool isPreview)
     {
-        var log = new LevelBuildLog(fileName, isPreview, _request);
+        var log = new LevelBuildLog(fileName, isPreview || _request?.Options.IsPreview == true, _request);
         _request = null;
 
         return log;
@@ -129,10 +129,10 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
     }
 
     // It is the command of the user, so it asks the same and runs beside no other one.
-    private async Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress, CancellationToken cancellationToken)
+    private async Task<LevelBuildOutcome> BuildAsync(LevelBuildOptions options, IProgress<LevelBuildMessage>? progress, CancellationToken cancellationToken)
     {
         IProgramCommands commands = getCommands?.Invoke() ?? throw new InvalidOperationException("The program builds no levels.");
-        var request = new LevelBuildRequest(progress, cancellationToken);
+        var request = new LevelBuildRequest(progress, cancellationToken) { Options = options };
 
         if (cancellationToken.IsCancellationRequested)
             return new LevelBuildOutcome(BuildEnd.Cancelled);
@@ -182,7 +182,14 @@ public sealed class LevelBuilds(ExtensionNotices notices, ExtensionRuns? runs = 
         }
 
         public Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default)
-            => builds.BuildAsync(progress, cancellationToken);
+            => BuildAsync(new LevelBuildOptions(), progress, cancellationToken);
+
+        public Task<LevelBuildOutcome> BuildAsync(LevelBuildOptions options, IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(options);
+
+            return builds.BuildAsync(options, progress, cancellationToken);
+        }
 
         public void AddStep(Func<LevelBuildRun, Task> step)
         {

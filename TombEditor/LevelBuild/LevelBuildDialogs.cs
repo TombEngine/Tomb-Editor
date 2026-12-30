@@ -59,18 +59,30 @@ internal sealed class LevelBuildDialogs(LevelSession session, EditorUndoManager 
         {
             IProgressReporter progress = log.Follow(window);
 
-            builds.RunSteps(path, level.Settings.FastMode, progress, cancellation);
+            builds.RunSteps(path, log.IsPreview, progress, cancellation);
 
             CompilerStatistics numbers = LevelCompilation.Compile(level, path, progress, cancellation);
 
             LevelBuildServices.RaiseCompleted(statistics, numbers);
-            builds.AnnounceFinished(new BuiltLevel(path, level.Settings.FastMode), cancellation);
+            builds.AnnounceFinished(new BuiltLevel(path, log.IsPreview), cancellation);
 
             // Compacts the memory of the compiler.
             GC.Collect();
-        }, cancellationToken: log.CancellationToken);
+        }, cancellationToken: log.CancellationToken, closesWhenFailed: log.ClosesWhenFailed);
 
-        DialogHost.Show(operation, owner);
+        // The compiler asks the settings of the level.
+        bool wasFast = level.Settings.FastMode;
+
+        level.Settings.FastMode = log.IsPreview;
+
+        try
+        {
+            DialogHost.Show(operation, owner);
+        }
+        finally
+        {
+            level.Settings.FastMode = wasFast;
+        }
 
         // The user can also close the window with its own button after the level was built.
         CommandEnd end = operation.State is OperationState.Succeeded ? CommandEnd.Done : operation.GetEnd();

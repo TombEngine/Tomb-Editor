@@ -346,6 +346,7 @@ public interface TombEditor.Extensions.ILevelBackups
 public interface TombEditor.Extensions.ILevelBuilds
     void AddStep(Func<LevelBuildRun, Task> step)
     Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelBuildOutcome> BuildAsync(LevelBuildOptions options, IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelBuildOutcome, Task> Ended
     event Func<BuiltLevel, Task> Finished
 
@@ -474,6 +475,11 @@ public sealed record TombEditor.Extensions.LevelBuildMessage
     public MessageKind Kind { get; init; }
     public double? Share { get; init; }
     public string Text { get; init; }
+
+public sealed record TombEditor.Extensions.LevelBuildOptions
+    public LevelBuildOptions()
+    public bool ClosesWhenFailed { get; init; }
+    public bool IsPreview { get; init; }
 
 public sealed record TombEditor.Extensions.LevelBuildOutcome
     public LevelBuildOutcome(BuildEnd End)
