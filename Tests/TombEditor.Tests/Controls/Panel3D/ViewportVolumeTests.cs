@@ -215,6 +215,29 @@ public sealed class ViewportVolumeTests
             Assert.AreEqual(0, stage.CountLevelPicks(At(stage.Panel, stage.Room, 2, 8)), "No volume is there.");
         });
 
+    /// <summary>A frame that is only drawn because the time of the animations went on has the same volume under the pointer as the one before.</summary>
+    [TestMethod]
+    public void AFrameOfTheAnimations_DoesNotLookForTheVolumeAgain()
+        => WithVolumes((stage) =>
+        {
+            BoxVolumeInstance box = stage.AddBox(4, 4);
+            stage.LookAt(box, 16000.0f);
+            Assert.AreSame(box, stage.Point(stage.OnEdge(box)));
+
+            var goOn = typeof(LevelPanel).GetMethod("RedrawAnimations", Fields)!.CreateDelegate<Action>(stage.Panel);
+            int before = stage.Panel.LevelPickCount;
+
+            goOn();
+            Assert.AreSame(box, stage.Pointed);
+            Assert.AreEqual(before, stage.Panel.LevelPickCount);
+
+            // Anything else can have changed what is there, also while the animations go on.
+            _ = stage.Room.RemoveObject(stage.Workspace.Level, box);
+            stage.Panel.Invalidate();
+            goOn();
+            Assert.IsNull(stage.Pointed);
+        });
+
     /// <summary>The wheel changes the camera, and the pointer moves by a pixel before the frame with that camera is drawn.</summary>
     [TestMethod]
     [DataRow(false)]

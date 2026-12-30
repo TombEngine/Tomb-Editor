@@ -335,7 +335,7 @@ namespace TombEditor.Controls.Panel3D
             _gestureWatch = viewport.WatchGestures(() => IsGestureRunning);
             _extensionAttachment = levelView.Attach(this);
 
-            _viewAnimation = new ViewAnimationTimer(CanAnimate, RedrawLevel);
+            _viewAnimation = new ViewAnimationTimer(CanAnimate, RedrawAnimations);
 
             _viewProjection = Matrix4x4.Identity;
 
