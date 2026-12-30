@@ -5,7 +5,7 @@ using TombLib.LevelData.Compilers.Pathfinding.Preview;
 
 namespace TombEditor.Pathfinding;
 
-/// <summary>A sector of a room, and the one whose floor is seen there. What is shown and what is said both ask the floor that is seen, so they cannot differ.</summary>
+/// <summary>A sector of a room, and the one whose floor is seen there.</summary>
 /// <param name="Room">The room.</param>
 /// <param name="Sector">The sector in the room.</param>
 internal readonly record struct SectorPlace(Room Room, VectorInt2 Sector)
