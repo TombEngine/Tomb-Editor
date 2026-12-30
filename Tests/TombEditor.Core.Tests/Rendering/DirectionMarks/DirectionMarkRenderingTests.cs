@@ -156,6 +156,66 @@ public sealed class DirectionMarkRenderingTests
         }
     }
 
+    [TestMethod]
+    public void ABridgeThatComesMovesAndGoes_RenewsTheArrowOfTheBall()
+    {
+        const uint Bridge = 1340;
+
+        // The ball falls into the lower room, which has the bridge.
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder hall = builder.AddRoom("Hall", 9, 9, ceiling: 40 * Click);
+        RoomBuilder lower = builder.AddRoom("Lower", 9, 9, new VectorInt3(0, -40 * Click, 0), ceiling: 40 * Click);
+        Level level = builder.Level;
+        Room side = lower.Room;
+        level.Settings.Wads.Add(CreateWad([.. CreateDoors(), OpeningModel.CreateBall(FloorBall, 256.0f)]));
+        hall.Portal(s_inside, PortalDirection.Floor, side);
+        TiltToACorner(lower, 1, 1);
+        hall.Add(CreateMoveable(FloorBall, 4, 4, 0.0f, 20 * Click));
+        hall.Add(CreateMoveable(HingedDoor, 2, 6, 0.0f, 0.0f));
+        lower.Add(CreateMoveable(HingedDoor, 2, 2, 0.0f, 0.0f));
+
+        using var device = new RecordingDevice();
+        using var renderer = new DirectionMarkRenderer(device, new WadSceneGeometry());
+
+        byte[] first = Draw(hall.Room);
+        Draw(side);
+
+        MoveableInstance bridge = CreateMoveable(Bridge, 4, 4, 0.0f, 18 * Click);
+        side.AddObject(level, bridge);
+        Assert.IsTrue(Change() is { Length: > 0 } with && with.Length < first.Length, "It came.");
+
+        bridge.Position += new Vector3(2 * Level.SectorSizeUnit, 0.0f, 0.0f);
+        Assert.IsTrue(Change().AsSpan().SequenceEqual(first), "It moved away.");
+        bridge.Position -= new Vector3(2 * Level.SectorSizeUnit, 0.0f, 0.0f);
+        Assert.IsTrue(Change().Length < first.Length, "It is back.");
+
+        bridge.WadObjectId = new WadMoveableId(HingedDoor);
+        Assert.IsTrue(Change().AsSpan().SequenceEqual(first), "It is no bridge any more.");
+        bridge.WadObjectId = new WadMoveableId(Bridge);
+        Assert.IsTrue(Change().Length < first.Length, "It is one again.");
+
+        side.RemoveObject(level, bridge);
+        Assert.IsTrue(Change().AsSpan().SequenceEqual(first), "It is gone.");
+
+        renderer.InvalidateMoveable(Find(hall.Room, HingedDoor));
+        Assert.AreEqual(0, Draw(hall.Room).Length, "A door changes nothing for a ball.");
+        renderer.InvalidateMoveable(bridge);
+        Assert.AreEqual(0, Draw(side).Length, "This room has no ball.");
+
+        byte[] Change()
+        {
+            renderer.InvalidateMoveable(bridge);
+            return Draw(hall.Room);
+        }
+
+        byte[] Draw(Room room)
+        {
+            device.Clear();
+            renderer.Render(device, CreateScene(level), [room]);
+            return device.Written(Vertices).ToArray();
+        }
+    }
+
     // The arrow stands in front of a leaf where there is space, and lies on it where there is none.
     [TestMethod]
     [DataRow(LiftingDoor, 0)]

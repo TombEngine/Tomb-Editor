@@ -13,7 +13,7 @@ namespace TombLib.LevelData.Analysis;
 /// </summary>
 /// <remarks>
 /// A side that is more than a click lower adds nothing, and a side that is more than a click higher, or a wall near it, stops the ball. Tomb Engine looks at the ceiling as well. The turn of the
-/// object has no effect. The answer is only about the start: the way of the ball can bend later. Bridges and other objects under the ball are not looked at.
+/// object has no effect. The answer is only about the start: the way of the ball can bend later. Bridges and other objects that the ball lies on are not looked at.
 /// </remarks>
 public static class BallStart
 {

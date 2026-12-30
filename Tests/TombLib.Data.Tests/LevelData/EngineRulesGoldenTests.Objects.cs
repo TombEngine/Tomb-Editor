@@ -34,6 +34,7 @@ public partial class EngineRulesGoldenTests
         table.Ask("doors that an OCB of 1 raises", static game => string.Join(" ", EngineSpec.Of(game).Objects.OpeningMoveables.RaisedByOcb.Order()));
         table.Ask("boulders that roll the way they are turned", static game => string.Join("; ", EngineSpec.Of(game).Objects.OpeningMoveables.Rolling.OrderBy(static slot => slot.Key).Select(static slot => $"{slot.Key} looks {slot.Value.Ahead?.ToString() ?? "its depth"} ahead, {(slot.Value.Headroom is BoulderHeadroom.None ? "not at the ceiling" : $"needs {slot.Value.Height?.ToString() ?? "its height"} {slot.Value.Headroom}")}")));
         table.Ask("balls that the floor leads, and how far they look", static game => EngineSpec.Of(game).Objects.OpeningMoveables.FloorBalls is { } balls ? $"{string.Join(" ", balls.Slots.Order())}, {balls.FarProbe}{(balls.FeelCeilings ? ", and at the ceiling" : "")}" : "none");
+        table.Ask("objects that a ball lies on or runs against", static game => string.Join(" ", EngineSpec.Of(game).Objects.OpeningMoveables.FloorObjects.Order()));
         table.Ask("look of fire and smoke", static game => EngineSpec.Of(game).Objects.Emitters.Style);
         table.Ask("sprites of a fire", static game => EngineSpec.Of(game).Objects.Emitters.FireSprites);
         table.Ask("sprites of a jet and of smoke", static game => EngineSpec.Of(game).Objects.Emitters.SparkSprites);

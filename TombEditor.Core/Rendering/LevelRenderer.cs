@@ -1034,6 +1034,10 @@ public sealed class LevelRenderer : IDisposable
         _directionMarks?.InvalidateSpace();
     }
 
+    /// <summary>Refreshes what depends on where the moveables are, after one of them came, went or changed.</summary>
+    internal void InvalidateMoveable(MoveableInstance moveable)
+        => _directionMarks?.InvalidateMoveable(moveable);
+
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
         var key = new RoomMeshKey(room, kind);

@@ -22,6 +22,11 @@ public sealed record OpeningMoveables
     /// <summary>Gets the balls that roll where the floor leads them, or <see langword="null"/> when the engine has none.</summary>
     public required FloorBalls? FloorBalls { get; init; }
 
+    /// <summary>
+    /// Gets the slots of the objects that a ball lies on or runs against: bridges, closed trapdoors, floors that fall, platforms, and the blocks that raise the floor they stand on.
+    /// </summary>
+    public required IReadOnlySet<uint> FloorObjects { get; init; }
+
     /// <summary>The OCB of a door that is raised by a cog wheel or a pulley.</summary>
     public const short RaisedOcb = 1;
 

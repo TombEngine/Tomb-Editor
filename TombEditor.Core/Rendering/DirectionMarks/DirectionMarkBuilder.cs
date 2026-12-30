@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
@@ -30,19 +31,32 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
     // A ball whose lowest point is higher above the floor than this does not lie on it.
     private const float NearFloor = Level.FullClickHeight;
 
+    // An object that is higher than another one by less than this is level with it.
+    private const float Even = 4.0f;
+
+    // The least distance of a ceiling from the floor that a ball never feels, with the thickness of a bridge.
+    private const float LowCeiling = 6.0f * Level.FullClickHeight;
+
     // A leaf that moves along its thickness by more than this part has no side that shows the movement.
     private const float MostAlongThickness = 0.5f;
+
+    // Where a ball that the floor leads looks for the floor, in parts of its reach. The places between them are in the same sectors.
+    private static readonly IReadOnlyList<Vector2> s_feltSides = [Vector2.Zero, Vector2.UnitX, -Vector2.UnitX, Vector2.UnitY, -Vector2.UnitY];
 
     private readonly LevelSettings _settings = room.Level.Settings;
     private readonly OpeningMoveables _openings = room.Level.Settings.Engine.Objects.OpeningMoveables;
     private readonly RoomSpace _space = new(room);
     private readonly List<AskedPlace> _askedPlaces = [];
+    private IReadOnlyList<FloorObject>? _floorObjects;
 
     /// <summary>Gets the triangles of the marks that were made.</summary>
     public MarkTriangles Triangles { get; } = new();
 
     /// <summary>Gets the places whose open space decided where the marks are. As long as the answers stay the same, a change of a floor, a ceiling, a wall or a portal moves none of these marks.</summary>
     public IReadOnlyList<AskedPlace> AskedPlaces => _askedPlaces;
+
+    /// <summary>Gets the objects that a ball of the room could lie on or run against, once a ball was there.</summary>
+    public IReadOnlyList<FloorObject> FloorObjects => _floorObjects ?? [];
 
     /// <summary>Makes the marks of an object.</summary>
     /// <param name="instance">The object, which is in the room.</param>
@@ -136,23 +150,34 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
         AddFlat(MarkShape.CreateArrow(MarkShape.ArrowLength), instance.ObjectMatrix, box.Center + (direction * start), direction, across);
     }
 
-    // A boulder that rolls the way it is turned, unless the game stops it at once.
+    // A boulder that rolls the way it is turned, unless the game stops it at once. One that lies on a bridge or a block has the ground there.
     private void AddTurnedBall(MoveableInstance instance, BoundingBox box, Boulder boulder)
     {
         float turn = MathC.DegToRad(instance.RotationY);
         var direction = new Vector2(MathF.Sin(turn), MathF.Cos(turn));
         float bottom = instance.Position.Y + box.Minimum.Y;
 
-        if (_space.GetFloor(instance.Position) is not { } floor || !BoulderStart.Rolls(_space.Space, room, instance.Position, floor, direction, boulder))
+        if (_space.GetFloor(instance.Position) is not { } floor)
             return;
 
-        AddOnFloor(instance, direction, box.Maximum.Z + Gap, bottom, isOnFloor: bottom - floor <= NearFloor);
+        FloorObject[] below = [.. GetFloorObjects(new Vector2(instance.Position.X, instance.Position.Z), instance.Position.Y + NearFloor)];
+        float ground = below.Length > 0 ? MathF.Max(floor, MathF.Min(instance.Position.Y, below.Max(static found => found.Top) - room.WorldPos.Y)) : floor;
+        FloorObject[] ahead = [.. GetFloorObjects(BoulderStart.GetPointAhead(instance.Position, direction, boulder), ground + MathF.Max(boulder.Height ?? 0.0f, NearFloor))];
+
+        // Its height is measured from an object ahead, which is no higher than the ground.
+        if (ahead.Length > 0 && boulder.Headroom is BoulderHeadroom.AboveTheFloorAhead)
+            boulder = boulder with { Headroom = BoulderHeadroom.AboveItsFloor };
+
+        if (ahead.Any(found => found.Top - room.WorldPos.Y > ground + Even) || !BoulderStart.Rolls(_space.Space, room, instance.Position, ground, direction, boulder))
+            return;
+
+        AddOnFloor(instance, direction, box.Maximum.Z + Gap, bottom, isOnFloor: below.Length == 0 && bottom - floor <= NearFloor);
     }
 
-    // A ball that rolls the way the floor leads it. One that hangs in the air falls first.
+    // A ball that rolls the way the floor leads it. One that hangs in the air falls first. A bridge or another object that it falls on or feels beside it leads it another way.
     private void AddFloorBall(MoveableInstance instance, BoundingBox box, FloorBalls balls)
     {
-        if (BallStart.Find(_space.Space, room, instance.Position, balls) is not { } direction)
+        if (FeelsFloorObjects(instance.Position, balls) || BallStart.Find(_space.Space, room, instance.Position, balls) is not { } direction)
             return;
 
         float reach = MathF.Max(MathF.Max(box.Maximum.X, box.Maximum.Z), -MathF.Min(box.Minimum.X, box.Minimum.Z));
@@ -186,6 +211,29 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
         var along = new Vector3(direction.X, 0.0f, direction.Y);
         var from = new Vector3(middle.X, bottom + MarkTriangles.Lift, middle.Y);
         Triangles.AddFlat(MarkShape.CreateArrow(MarkShape.ArrowLength), room.WorldPos + from + (along * start), along, Vector3.Cross(along, Vector3.UnitY));
+    }
+
+    private bool FeelsFloorObjects(Vector3 position, FloorBalls balls)
+    {
+        var middle = new Vector2(position.X, position.Z);
+        float highest = position.Y + NearFloor;
+
+        if (balls.FeelCeilings && _space.GetFloor(position) is { } floor)
+            highest = MathF.Max(highest, floor + LowCeiling);
+
+        return s_feltSides.Any(side => GetFloorObjects(middle + (side * balls.FarProbe), highest).Any());
+    }
+
+    // The bridges and blocks over a point of the room, from its floor up to a height.
+    private IEnumerable<FloorObject> GetFloorObjects(Vector2 point, float highest)
+    {
+        _floorObjects ??= FloorObjectFinder.FindNear(geometry, _space.Space, room);
+
+        if (_floorObjects.Count == 0 || _space.GetFloor(new Vector3(point.X, 0.0f, point.Y)) is not { } floor)
+            return [];
+
+        Vector2 place = point + new Vector2(room.WorldPos.X, room.WorldPos.Z);
+        return _floorObjects.Where(found => found.IsOver(place) && found.Top - room.WorldPos.Y >= floor - Even && found.Bottom - room.WorldPos.Y <= highest);
     }
 
     private bool IsOpen(MoveableInstance instance, Vector3 point)

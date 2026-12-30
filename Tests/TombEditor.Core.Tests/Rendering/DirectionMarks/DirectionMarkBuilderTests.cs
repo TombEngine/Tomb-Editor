@@ -224,6 +224,85 @@ public sealed class DirectionMarkBuilderTests
             => (30 - (2 * x) - z) * Click;
     }
 
+    // The ball lies on the bridge and not on the slope below it, and the game takes the height of the bridge for the floor.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, 130u, 336u)]
+    [DataRow(TRVersion.Game.TR4, 130u, 337u)]
+    [DataRow(TRVersion.Game.TR4, 130u, 122u)]
+    [DataRow(TRVersion.Game.TR5, 114u, 448u)]
+    [DataRow(TRVersion.Game.TombEngine, 383u, 1340u)]
+    [DataRow(TRVersion.Game.TombEngine, 383u, 435u)]
+    public void ABallThatFeelsABridge_HasNoArrow(TRVersion.Game game, uint slot, uint bridgeSlot)
+    {
+        var builder = new LevelBuilder(game);
+        RoomBuilder room = builder.AddRoom("Room", Size, Size, new VectorInt3(3, 4 * Click, 5), ceiling: 80 * Click);
+        RoomBuilder below = builder.AddRoom("Below", Size, Size, new VectorInt3(3, -36 * Click, 5), ceiling: 40 * Click);
+        AddModel(room, OpeningModel.CreateBall(slot, Radius));
+        room.FloorSlope(s_inside, Direction.PositiveX, Click);
+
+        MoveableInstance ball = AddBall(room, At(4, 4) + new Vector3(0.0f, 10 * Click, 0.0f), 0.0f, slot);
+        MoveableInstance bridge = AddMoveable(room, bridgeSlot, At(4, 4) + new Vector3(0.0f, 10 * Click, 0.0f), 0.0f);
+        Assert.IsFalse(HasArrow(), "below the ball");
+
+        // Its side looks at the next sector, and the one behind that is too far away.
+        bridge.Position = At(5, 4) + new Vector3(0.0f, 5 * Click, 0.0f);
+        ball.Position = At(4, 4) + new Vector3(100.0f, 5 * Click, 0.0f);
+        Assert.IsFalse(HasArrow(), "beside the ball");
+        bridge.Position = At(6, 4) + new Vector3(0.0f, 5 * Click, 0.0f);
+        Assert.IsTrue(HasArrow(), "too far away");
+
+        bridge.Position = At(4, 4) + new Vector3(0.0f, 30 * Click, 0.0f);
+        Assert.IsTrue(HasArrow(), "high above the ball");
+
+        // The bridge belongs to the room below, in which the ball would fall.
+        room.Floor(s_inside, 0).Portal(s_inside, PortalDirection.Floor, below.Room);
+        below.FloorSlope(s_inside, Direction.PositiveX, Click);
+        room.Room.RemoveObject(room.Room.Level, bridge);
+        Assert.IsTrue(HasArrow(), "without a bridge");
+        AddMoveable(below, bridgeSlot, At(4, 4) + new Vector3(0.0f, 20 * Click, 0.0f), 0.0f);
+        Assert.IsFalse(HasArrow(), "in the room below");
+
+        bool HasArrow()
+            => Build(room, ball).Insides.Count > 0;
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 38u, 68u, 48u)]
+    [DataRow(TRVersion.Game.TR2, 60u, 117u, 67u)]
+    [DataRow(TRVersion.Game.TR3, 88u, 142u, 97u)]
+    [DataRow(TRVersion.Game.TombEngine, 433u, 1340u, 435u)]
+    public void ABoulderStartsOnABridge_ButNotAgainstABlock(TRVersion.Game game, uint slot, uint bridgeSlot, uint blockSlot)
+    {
+        RoomBuilder room = new LevelBuilder(game).AddRoom("Room", Size, Size, ceiling: 80 * Click);
+        AddModel(room, OpeningModel.CreateBall(slot, Radius));
+        AddModel(room, OpeningModel.CreateBall(blockSlot, 512.0f));
+
+        // The floor below rises in the direction of the boulder and has no effect.
+        room.FloorSlope(s_inside, Direction.PositiveX, Click);
+        var high = new Vector3(0.0f, 10 * Click, 0.0f);
+        MoveableInstance ball = AddBall(room, At(4, 4) + high, 90.0f, slot);
+        ball.Position += new Vector3(300.0f, 0.0f, 0.0f);
+        Assert.AreEqual(0, Build(room, ball).Insides.Count, "up the slope");
+
+        MoveableInstance bridge = AddMoveable(room, bridgeSlot, At(4, 4) + high, 0.0f);
+        AssertArrow(room, ball, 90.0f, FullLength, static (_, _) => (10.0f * Click) - 1.0f);
+
+        MoveableInstance next = AddMoveable(room, bridgeSlot, At(5, 4) + high, 0.0f);
+        AssertArrow(room, ball, 90.0f, FullLength, static (_, _) => (10.0f * Click) - 1.0f);
+
+        next.Position += new Vector3(0.0f, Click / 2.0f, 0.0f);
+        Assert.AreEqual(0, Build(room, ball).Insides.Count, "a higher bridge ahead");
+
+        room.Room.RemoveObject(room.Room.Level, next);
+        room.Room.RemoveObject(room.Room.Level, bridge);
+        room.Floor(s_inside, 0);
+        ball.Position -= high;
+        AssertArrow(room, ball, 90.0f, FullLength, static (_, _) => 0.0f);
+
+        AddMoveable(room, blockSlot, At(5, 4), 0.0f);
+        Assert.AreEqual(0, Build(room, ball).Insides.Count, "a block ahead");
+    }
+
     [TestMethod]
     public void AHingeHasABarOnBothSidesOfTheLeaf_WhichTurnsWithTheDoor()
     {

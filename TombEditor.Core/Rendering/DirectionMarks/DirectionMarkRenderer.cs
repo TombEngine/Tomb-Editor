@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -121,6 +122,17 @@ internal sealed class DirectionMarkRenderer : IDisposable
             marks.IsStale |= marks.HasBalls || marks.AskedPlaces.Count > 0;
     }
 
+    /// <summary>Has to be called after a moveable came, went or changed. A bridge, a trapdoor or a block leads a ball that lies on it or beside it, in whichever room it is.</summary>
+    /// <param name="moveable">The moveable.</param>
+    public void InvalidateMoveable(MoveableInstance moveable)
+    {
+        if (_openings?.FloorObjects.Contains(moveable.WadObjectId.TypeId) != true && !_rooms.Values.Any(marks => marks.FloorObjects.Contains(moveable)))
+            return;
+
+        foreach (RoomMarks marks in _rooms.Values)
+            marks.IsStale |= marks.HasBalls;
+    }
+
     /// <summary>Lets go of all marks. The next frame makes them again.</summary>
     public void Forget()
     {
@@ -220,6 +232,7 @@ internal sealed class DirectionMarkRenderer : IDisposable
         }
 
         marks.AskedPlaces = builder.AskedPlaces;
+        marks.FloorObjects = builder.FloorObjects.Select(static found => found.Instance).ToHashSet();
         MarkTriangles triangles = builder.Triangles;
         Vector3[] vertices = [.. triangles.Edges, .. triangles.Insides];
 
@@ -262,6 +275,9 @@ internal sealed class DirectionMarkRenderer : IDisposable
         public bool HasBalls { get; set; }
 
         public IReadOnlyList<AskedPlace> AskedPlaces { get; set; } = [];
+
+        // They were near when the marks were made. One that has become another object since is known by this alone.
+        public IReadOnlySet<MoveableInstance> FloorObjects { get; set; } = FrozenSet<MoveableInstance>.Empty;
 
         public bool IsStale { get; set; }
     }

@@ -31,6 +31,6 @@ internal sealed class RoomSpace(Room room)
         Vector2 sectors = new Vector2(position.X, position.Z) / Level.SectorSizeUnit;
         var sector = new VectorInt2((int)MathF.Floor(sectors.X), (int)MathF.Floor(sectors.Y));
 
-        return Space.CellOf(room, sector.X, sector.Y) is { } cell ? (cell, sectors - new Vector2(sector.X, sector.Y)) : null;
+        return Space.CellBeyond(room, sector) is { } cell ? (cell, sectors - new Vector2(sector.X, sector.Y)) : null;
     }
 }
