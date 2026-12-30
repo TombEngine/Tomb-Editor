@@ -64,10 +64,19 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
     /// <inheritdoc />
     public async Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default)
     {
-        IOGeometrySettings settings = GetSettings(IOSettingsPresets.GeometryExportSettingsPresets, options?.Preset) with { Export = true };
+        IOGeometrySettings settings = GetExportSettings(options);
         Func<ExportedModel> export = await dispatcher.RunOnUiThreadAsync(() => PrepareExport(WadPlaces.GetArea(place), slot, file, settings, options?.Animations), cancellationToken);
 
         return await Task.Run(export, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<ExportedModel> ExportAsync(IWadMesh mesh, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        if (mesh is not ReadMesh read)
+            throw new ArgumentException("The mesh is not one that WadTool has read or made.", nameof(mesh));
+
+        return await Task.Run(PrepareExport(read.Mesh, file, GetExportSettings(options)), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -153,15 +162,18 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
                 };
 
             case WadStatic wadStatic:
-                CheckFile(file, BaseGeometryExporter.FileExtensions);
-
-                WadMesh mesh = wadStatic.Mesh.Clone();
-
-                return () => WadMeshFiles.Write(mesh, file, settings) ? new ExportedModel(0) : throw new InvalidOperationException("The mesh is broken and cannot be exported.");
+                return PrepareExport(wadStatic.Mesh.Clone(), file, settings);
 
             default:
                 throw new ArgumentException("The slot has nothing that a 3D file can hold.", nameof(slot));
         }
+    }
+
+    private static Func<ExportedModel> PrepareExport(WadMesh mesh, string file, IOGeometrySettings settings)
+    {
+        CheckFile(file, BaseGeometryExporter.FileExtensions);
+
+        return () => WadMeshFiles.Write(mesh, file, settings) ? new ExportedModel(0) : throw new InvalidOperationException("The mesh is broken and cannot be exported.");
     }
 
     private static IReadOnlyList<FileAnimation> ReadAnimations(string file, IOGeometrySettings settings, int number, bool isModel)
@@ -199,6 +211,9 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
         if (isModel && !file.IsANSI())
             throw new ArgumentException($"The path \"{file}\" has characters that the 3D libraries cannot handle.", nameof(file));
     }
+
+    private static IOGeometrySettings GetExportSettings(ModelFileOptions? options)
+        => GetSettings(IOSettingsPresets.GeometryExportSettingsPresets, options?.Preset) with { Export = true };
 
     private static IOGeometrySettings GetSettings(IReadOnlyList<IOGeometrySettingsPreset> presets, string? preset)
         => preset is null

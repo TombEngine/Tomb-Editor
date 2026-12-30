@@ -161,6 +161,7 @@ public interface WadTool.Extensions.IWadModels
     IReadOnlyList<string> AnimationPresets { get; }
     Task<IReadOnlyList<IWadMesh>> CreateAsync(IReadOnlyList<ExtensionMesh> meshes, CancellationToken cancellationToken = default(CancellationToken))
     Task ExportAnimationAsync(WadPlace place, WadSlot slot, int animation, string file, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ExportedModel> ExportAsync(IWadMesh mesh, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
     Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
     IReadOnlyList<string> ExportPresets { get; }
     IReadOnlyList<string> ImportPresets { get; }

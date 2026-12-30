@@ -108,6 +108,37 @@ public sealed class WadModelsTests
     }
 
     [TestMethod]
+    public async Task OneMeshIsWritten_AsTheStaticThatHasIt()
+    {
+        using var scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        IWadModels models = CreateModels(scope);
+        ExtensionMesh data = (await WadModelReader.ReadAsync(wad.Statics[new WadStaticId(5)], "Static", CancellationToken.None))!.Parts[0].Mesh;
+        IWadMesh mesh = (await models.CreateAsync([data]))[0];
+        string bySlot = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "Slot")).FullName, "Mesh.obj");
+        string byMesh = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "Mesh")).FullName, "Mesh.obj");
+        string before = WadTextDump.Dump(wad);
+
+        ExportedModel slot = await models.ExportAsync(WadPlace.Destination, s_static, bySlot);
+
+        // Nothing of a wad is needed.
+        scope.Wads.Destination = null;
+
+        ExportedModel exported = await models.ExportAsync(mesh, byMesh);
+
+        Assert.AreEqual(slot.AnimationCount, exported.AnimationCount);
+        CollectionAssert.AreEqual(ReadFolder(bySlot), ReadFolder(byMesh));
+        Assert.AreEqual(before, WadTextDump.Dump(wad));
+
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ExportAsync(new OtherMesh(), byMesh));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ExportAsync(mesh, Path.Combine(_folder, "Mesh.txt")));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ExportAsync(mesh, byMesh, new ModelFileOptions { Preset = "No such preset" }));
+
+        string[] ReadFolder(string file)
+            => [.. Directory.GetFiles(Path.GetDirectoryName(file)!).Order().Select(static path => Path.GetFileName(path) + " " + Convert.ToHexString(File.ReadAllBytes(path)))];
+    }
+
+    [TestMethod]
     public async Task AMoveableIsWrittenWithItsAnimations_WhenTheFormatTakesThem()
     {
         using var scope = Open();
@@ -156,6 +187,16 @@ public sealed class WadModelsTests
 
         Assert.AreEqual((RefusalKind.NotPossible, "The mesh was read for a wad of another engine. Read it again."), (outcome.Refusal, outcome.Reason));
         Assert.AreEqual(0, scope.Wads.Destination.Statics.Count);
+    }
+
+    private sealed class OtherMesh : IWadMesh
+    {
+        public string Name => "Other";
+
+        public int PolygonCount => 0;
+
+        public ExtensionMesh Read()
+            => throw new NotSupportedException();
     }
 
     private static ToolScope Open()
