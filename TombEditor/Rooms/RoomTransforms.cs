@@ -29,7 +29,7 @@ public sealed class RoomTransforms(
     RoomRebuild roomRebuild)
 {
     /// <summary>Turns or mirrors rooms together with their flip rooms. New rooms take the place of the old ones.</summary>
-    /// <param name="rooms">The rooms.</param>
+    /// <param name="rooms">The rooms, of which each stands for its flip room too.</param>
     /// <param name="transformation">The turn or the mirror.</param>
     /// <param name="confirmOutsidePortalRemoval">Tells whether to go on without the portals that lead to other rooms. It is only asked when there are such portals.</param>
     /// <param name="keepsView">Whether the camera stays and the user has the same things selected as before; otherwise the new rooms are selected, and the camera is reset.</param>
@@ -40,6 +40,8 @@ public sealed class RoomTransforms(
         Func<IReadOnlyList<PortalInstance>, bool> confirmOutsidePortalRemoval,
         bool keepsView = false)
     {
+        rooms = [.. rooms.SelectMany(static room => room.Versions).Distinct()];
+
         // The state is recorded before the question, because the portals that go after it change the rooms outside too, and the undo has to bring those portals back.
         using var undo = new RoomStructureUndoInstance(history, rooms);
 
@@ -51,7 +53,6 @@ public sealed class RoomTransforms(
             return null;
         }
 
-        Room[] oldRooms = [.. rooms.SelectMany(static room => room.Versions).Distinct()];
         IReadOnlyList<Room> newRooms = session.Level.TransformRooms(rooms, transformation);
 
         // The rooms outside have walls where their portals were.
@@ -60,7 +61,7 @@ public sealed class RoomTransforms(
 
         if (keepsView)
         {
-            SelectionFollow.Follow(selection, oldRooms.Zip(newRooms).ToDictionary(static pair => pair.First, static pair => pair.Second),
+            SelectionFollow.Follow(selection, rooms.Zip(newRooms).ToDictionary(static pair => pair.First, static pair => pair.Second),
                 (room, sectors) => SectorRegion.FromRectangles(sectors.ToRectangles().Select(area => transformation.TransformRect(area, room.SectorSize))),
                 keepsArrow: false);
         }

@@ -261,6 +261,23 @@ public sealed class RoomWorkTests
         }
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void OneSideOfAFlipPair_StandsForBoth_SoItsPortalsToTheOtherRoomsStay(bool isFlipped)
+    {
+        using var rig = new RoomEditRig();
+        Room side = isFlipped ? rig.Flipped : rig.Attic;
+
+        IReadOnlyList<Room> turned = rig.Base.Workspace.Get<RoomTransforms>().Transform([rig.Loft, side], s_clockwise, static _ => throw new AssertFailedException("No portal leads to another room."))!;
+        Room loft = rig.Level.Rooms[3];
+        Room attic = rig.Level.Rooms[1];
+
+        Assert.AreEqual(3, turned.Count);
+        Assert.AreEqual(attic, loft.Portals.Single().AdjoiningRoom);
+        CollectionAssert.AreEqual(new[] { loft, loft }, attic.Versions.Select(static version => version.Portals.Single().AdjoiningRoom).ToArray());
+    }
+
     // A portal of the hall that several parts of the split room meet keeps its id once.
     [TestMethod]
     public void ACutPortal_KeepsItsId_AndEveryIdIsThereOnce()
