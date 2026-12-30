@@ -881,12 +881,12 @@ internal partial class MainWindow : Window, IShellCommands
         {
             serializer.LayoutSerializationCallback -= OnLayoutSerializationCallback;
             _suppressTimelineSync = false;
+            _extensionDock.EndLoad();
         }
 
         // Layouts saved by builds that did not (de)serialize the timeline anchorable lack it
         // entirely; re-apply the configured visibility so it is recreated/re-shown right away.
         ApplyFlybyTimelineVisibility();
-        _extensionDock.EndLoad();
         ScheduleFloatingWindowRescue();
     }
 

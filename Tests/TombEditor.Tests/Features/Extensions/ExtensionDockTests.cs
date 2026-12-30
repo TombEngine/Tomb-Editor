@@ -3,10 +3,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Extensions;
@@ -244,6 +246,154 @@ public sealed class ExtensionDockTests
                 => gate.Check(SyntheticKeyEvents.KeyDown(PresentationSource.FromVisual(button)!, key, modifiers));
         });
     });
+
+    [TestMethod]
+    [Timeout(240000)]
+    public void AContentThatThrows_DoesNotStopTheLoadOfALayout() => StaUiThread.Run(static () =>
+    {
+        using var folder = new ExtensionFolder();
+
+        Use(folder, isOn: true, (rig, dock) =>
+        {
+            ExtensionPanelEntry notes = FindNotes(rig);
+            string without = Save(rig);
+
+            dock.Show(notes);
+            SurfaceRig.Pump();
+
+            string with = Save(rig);
+            var content = (Canvas)notes.Content.Child;
+
+            CheckIsWhole(isShown: true);
+
+            // It throws as soon as it is hidden: with a click on another tab, and with every load.
+            content.Tag = "hide";
+            CheckIsWhole(isShown: true);
+            Load(rig, with);
+            content.Tag = null;
+            CheckIsWhole(isShown: true);
+            Assert.AreSame(content, notes.Content.Child, "The content is the one from before.");
+
+            Load(rig, without);
+            CheckIsWhole(isShown: false);
+            Load(rig, with);
+            CheckIsWhole(isShown: true);
+            Assert.AreSame(content, notes.Content.Child);
+
+            // A layout that cannot be read leaves everything as it was.
+            Assert.ThrowsException<TargetInvocationException>(() => Load(rig, "<LayoutRoot>"));
+            SurfaceRig.Pump();
+            CheckIsWhole(isShown: true);
+            Assert.AreSame(content, notes.Content.Child);
+
+            // One that cannot be shown again is replaced, and the panel stays.
+            content.Tag = "show";
+            Load(rig, with);
+            CheckIsWhole(isShown: true);
+            Assert.IsInstanceOfType(notes.Content.Child, typeof(StackPanel));
+            Load(rig, with);
+            CheckIsWhole(isShown: true);
+
+            void CheckIsWhole(bool isShown)
+            {
+                Assert.IsTrue(rig.Window.editorAreaHost.IsVisible, "The main view is there.");
+                Assert.AreEqual(isShown, notes.IsShown);
+                Assert.AreEqual(isShown, notes.Content.IsVisible);
+
+                // The panel of the editor is a tab behind that of the extension.
+                Panels(rig).Single(static panel => panel.ContentId == "texturePanel").IsSelected = true;
+                SurfaceRig.Pump();
+                Assert.IsTrue(rig.Window.texturePanelView.IsVisible, "The panel of the editor is there.");
+
+                if (isShown)
+                    Find(rig)!.IsSelected = true;
+
+                SurfaceRig.Pump();
+            }
+        });
+    });
+
+    [TestMethod]
+    [Timeout(240000)]
+    public void AnExtensionThatShowsItsPanel_LeavesTheKeyboardWhereItIs() => StaUiThread.Run(static () =>
+    {
+        using var folder = new ExtensionFolder();
+
+        Use(folder, isOn: true, (rig, dock) =>
+        {
+            ExtensionPanelEntry notes = FindNotes(rig);
+            Window window = Window.GetWindow(rig.Window.dockManager);
+            var elsewhere = new TextBox();
+            var view = (HwndHost)rig.Window.panel3DHost.Child;
+
+            rig.Window.editorAreaHost.Children.Insert(0, elsewhere);
+            SurfaceRig.Pump();
+
+            Check("docked, the first time");
+            Check("docked, the second time");
+            Find(rig)!.Float();
+            SurfaceRig.Pump();
+            Assert.IsTrue(Find(rig)!.IsFloating);
+            Check("floating");
+
+            // The dock remembers which element of a panel had the focus.
+            Assert.IsTrue(((Canvas)notes.Content.Child).Children[0].Focus());
+            SurfaceRig.Pump();
+            Check("floating, after the user was in it");
+
+            string floating = Save(rig);
+
+            dock.Hide(notes);
+            SurfaceRig.Pump();
+
+            string hidden = Save(rig);
+
+            Load(rig, hidden);
+            Check("floating, the first time after the layout was loaded");
+            Load(rig, floating);
+            Check("floating, after it was loaded and hidden");
+
+            void Check(string name)
+            {
+                dock.Hide(notes);
+                SurfaceRig.Pump();
+                _ = window.Activate();
+                Assert.IsTrue(elsewhere.Focus(), name);
+                SurfaceRig.Pump();
+                Show(name);
+                Assert.AreSame(elsewhere, Keyboard.FocusedElement, name);
+
+                // The 3D view has a window of its own, which has the keyboard without WPF.
+                dock.Hide(notes);
+                SurfaceRig.Pump();
+                _ = window.Activate();
+                _ = SetFocus(view.Handle);
+                SurfaceRig.Pump();
+                Assert.AreEqual(view.Handle, GetFocus(), name);
+                Show(name + ", from the 3D view");
+                Assert.AreEqual(view.Handle, GetFocus(), name + ", from the 3D view");
+            }
+
+            void Show(string name)
+            {
+                object? active = rig.Window.dockManager.ActiveContent;
+
+                Assert.IsTrue(window.IsActive, name + ", before");
+                dock.Show(notes);
+                SurfaceRig.Pump();
+                Assert.IsTrue(notes.IsShown, name);
+                Assert.IsTrue(notes.Content.IsVisible, name);
+                Assert.IsTrue(window.IsActive, name);
+                Assert.AreSame(active, rig.Window.dockManager.ActiveContent, name);
+            }
+        });
+    });
+
+    [DllImport("user32.dll")]
+    private static extern nint GetFocus();
+
+    [DllImport("user32.dll")]
+    private static extern nint SetFocus(nint window);
 
     // The window of the editor with the extension, and with the arrangement that it has when it opens.
     private static void Use(ExtensionFolder folder, bool isOn, Action<SurfaceRig, ExtensionDock> work)
