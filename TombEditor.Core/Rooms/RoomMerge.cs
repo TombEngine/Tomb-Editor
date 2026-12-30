@@ -70,8 +70,9 @@ public sealed class RoomMerge
     /// Merges the rooms: the kept room gets the sectors, the objects and the portals of the others. The other rooms stay in the level, for the caller to delete, and nothing is rebuilt.
     /// </summary>
     /// <param name="level">The level of the rooms.</param>
+    /// <param name="replaced">Hears of each portal, trigger and ghost block that a cut or moved copy takes the place of, first the old one. One that is cut into several parts comes once for each.</param>
     /// <returns>The rooms whose geometry changed: the kept room and the neighbors of all of them.</returns>
-    public IReadOnlyCollection<Room> Run(Level level)
+    public IReadOnlyCollection<Room> Run(Level level, Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced = null)
     {
         HashSet<Room> changed = [.. Rooms.SelectMany(static room => room.Portals).Select(static portal => portal.AdjoiningRoom)];
         var area = RectangleInt2.FromLTRB(_firstSector - Kept.SectorPos - VectorInt2.One, Size - VectorInt2.One);
@@ -80,17 +81,17 @@ public sealed class RoomMerge
         {
             RoomArea.Resize(Kept.AlternateOpposite, level, area,
                 Rooms.Min(static room => (room.AlternateOpposite ?? room).GetLowestCorner()),
-                Rooms.Max(static room => (room.AlternateOpposite ?? room).GetHighestCorner()));
+                Rooms.Max(static room => (room.AlternateOpposite ?? room).GetHighestCorner()), replaced: replaced);
         }
 
-        RoomArea.Resize(Kept, level, area, Rooms.Min(static room => room.GetLowestCorner()), Rooms.Max(static room => room.GetHighestCorner()));
+        RoomArea.Resize(Kept, level, area, Rooms.Min(static room => room.GetLowestCorner()), Rooms.Max(static room => room.GetHighestCorner()), replaced: replaced);
 
-        MergeInto(level, Kept, _merged, _sectors, takeAll: !_isFlipped);
+        MergeInto(level, Kept, _merged, _sectors, takeAll: !_isFlipped, replaced);
 
         if (_isFlipped)
-            MergeInto(level, Kept.AlternateOpposite, [.. _merged.Select(static room => room.AlternateOpposite ?? room)], _flipSectors, takeAll: true);
+            MergeInto(level, Kept.AlternateOpposite, [.. _merged.Select(static room => room.AlternateOpposite ?? room)], _flipSectors, takeAll: true, replaced);
 
-        NeighborPortals.Fixup(level, [Kept], [Kept, .. _merged], ref changed);
+        NeighborPortals.Fixup(level, [Kept], [Kept, .. _merged], ref changed, replaced);
 
         return changed;
     }
@@ -131,7 +132,8 @@ public sealed class RoomMerge
     }
 
     // Everything of a room without a flip room is needed twice, for the kept room and for its flip room, so the first of the two passes copies it.
-    private void MergeInto(Level level, Room target, IReadOnlyList<Room> merged, Dictionary<VectorInt2, Room> sectors, bool takeAll)
+    private void MergeInto(Level level, Room target, IReadOnlyList<Room> merged, Dictionary<VectorInt2, Room> sectors, bool takeAll,
+        Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced)
     {
         // The new sectors would clear only those sectors of a portal between the rooms that both of them have.
         foreach (Room room in merged.Prepend(target))
@@ -183,6 +185,7 @@ public sealed class RoomMerge
                 {
                     target.AddObjectAndSingularPortal(level, part);
                     level.ExtensionParts = level.ExtensionParts.Follow(instance, part);
+                    replaced?.Invoke(instance, part);
                 }
             }
         }

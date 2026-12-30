@@ -87,6 +87,7 @@ Tomb Editor - new features:
    They can run the commands of the program, some with values, such as the level to open, the step height and the corners of a raise or the answers before rooms are merged,
    and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
+   They can rotate, mirror, merge and split rooms as the Rooms menu does, while the selection and the camera of the user stay.
    They can select sectors, and one half of a split floor or ceiling alone.
    They can read and change the settings of the level, such as its paths, its engine and how it is built.
    They can open, save, import and export levels, rooms and models by the path of the file. Unsaved work is never dropped without the question.

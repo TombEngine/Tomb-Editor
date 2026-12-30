@@ -67,6 +67,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddScoped<GhostBlockEditSteps>();
         services.TryAddScoped<RoomEditSteps>();
         services.TryAddScoped<PiecePlacement>();
+        services.TryAddScoped<RoomWork>();
         services.TryAddScoped<LevelEditCheck>();
         services.TryAddScoped<LevelEditPreview>();
         services.TryAddScoped<LevelEditSteps>();

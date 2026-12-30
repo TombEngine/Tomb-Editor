@@ -1042,6 +1042,12 @@ public sealed record TombEditor.Extensions.MemoSettings : ObjectSettings
     public MemoSettings()
     public bool? IsAlwaysShown { get; init; }
 
+public sealed record TombEditor.Extensions.MergeRooms : LevelChange
+    public MergeRooms(IReadOnlyList<RoomId> Rooms)
+    public bool AllowOverlap { get; init; }
+    public bool AllowOversized { get; init; }
+    public IReadOnlyList<RoomId> Rooms { get; init; }
+
 public sealed record TombEditor.Extensions.MergedStatic
     public MergedStatic(uint Slot)
     public bool ClearsShades { get; init; }
@@ -1222,6 +1228,12 @@ public sealed record TombEditor.Extensions.RoomSettings
     public LevelRoomType? Type { get; init; }
     public int? WeatherStrength { get; init; }
 
+public enum TombEditor.Extensions.RoomTurn : int
+    Clockwise = 0
+    Counterclockwise = 1
+    MirrorX = 2
+    MirrorZ = 3
+
 [Experimental] public sealed record TombEditor.Extensions.SectorAddedFaces
     public SectorAddedFaces(int X, int Z, LevelFace Face, AddedFaces Faces)
     public required string Extension { get; init; }
@@ -1286,6 +1298,11 @@ public sealed record TombEditor.Extensions.SinkSettings : ObjectSettings
 public sealed record TombEditor.Extensions.SoundSourceSettings : ObjectSettings
     public SoundSourceSettings()
     public LevelSoundPlay? Play { get; init; }
+
+public sealed record TombEditor.Extensions.SplitRoom : LevelChange
+    public SplitRoom(RoomId Room, SectorArea Area)
+    public SectorArea Area { get; init; }
+    public RoomId Room { get; init; }
 
 public sealed record TombEditor.Extensions.SpriteSettings : ObjectSettings
     public SpriteSettings()
@@ -1404,6 +1421,12 @@ public sealed record TombEditor.Extensions.TriggerValueOffer
     public TriggerValueOffer()
     public IReadOnlyList<TriggerChoice> Choices { get; init; }
     public IReadOnlyList<TriggerNumbers> Numbers { get; init; }
+
+public sealed record TombEditor.Extensions.TurnRooms : LevelChange
+    public TurnRooms(IReadOnlyList<RoomId> Rooms, RoomTurn Turn)
+    public IReadOnlyList<RoomId> Rooms { get; init; }
+    public RoomTurn Turn { get; init; }
+    public bool WithPortals { get; init; }
 
 [Experimental] public sealed record TombEditor.Extensions.ViewCamera
     public ViewCamera(Vector3 Target, float RotationY, float RotationX, float Distance)

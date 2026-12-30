@@ -4,6 +4,8 @@ using System;
 using TombEditor.Extensions;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
+using TombLib.Wad.Catalog;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -69,5 +71,21 @@ internal sealed class LevelEditRefusals(ILocalizationService? text = null)
         return isInside
             ? new RectangleInt2(sectors.X, sectors.Z, sectors.X + sectors.Width - 1, sectors.Z + sectors.Length - 1)
             : throw Create("SectorOutside", room.NumXSectors, room.NumZSectors);
+    }
+
+    /// <summary>Refuses a size that no room can have. An old room can be larger than the engine takes: it need not shrink, but it does not grow either.</summary>
+    /// <param name="size">The size that the room gets.</param>
+    /// <param name="present">The size that it has, or 0 for a new one.</param>
+    /// <param name="settings">The settings of the level.</param>
+    /// <param name="allowOversized">Whether the room can be larger than the engine takes.</param>
+    /// <exception cref="LevelEditRefusedException">The room is too small or too large.</exception>
+    public void CheckRoomSize(VectorInt2 size, VectorInt2 present, LevelSettings settings, bool allowOversized)
+    {
+        const int smallest = RoomResize.MinDimensions;
+        const int highest = RoomResize.MaxOversizedDimensions;
+        int largest = Math.Min(RoomResize.MaxDimensions(settings.Engine.LimitOf(Limit.RoomDimensions), allowOversized), highest);
+
+        if (size.X < smallest || size.Y < smallest || size.X > Math.Max(largest, present.X) || size.Y > Math.Max(largest, present.Y))
+            throw largest < highest ? Create("RoomSizeOfEngine", smallest, largest, highest) : Create("RoomSize", smallest, largest);
     }
 }

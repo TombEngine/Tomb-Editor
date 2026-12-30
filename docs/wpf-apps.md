@@ -88,6 +88,8 @@ The marks of extensions (`ILevelMarks`) are in `LevelMarks`, by room and by view
 2D grid draw theirs with `FlatMarkPainter`, which keeps shaped texts and draws all slanted lines of a color at once. Without marks a view asks one dictionary or finds `null`. `LevelMarksChangedMessage` tells the views to draw
 again. A mark without a color gets the one of the outlines on the map, which follows the theme, and black or white in the grid, whichever can be seen on a floor.
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
+`TurnRooms`, `MergeRooms` and `SplitRoom` are the room work of the menu (`RoomWork`). It runs the same `RoomTransforms`, `RoomMerging` and `RoomSplitting` with `keepsView`, so they send no request to the camera, and `SelectionFollow`
+moves the selection to the rooms and sectors that took the place of the selected ones. Such a change is an edit of its own, because it replaces rooms that the other changes would name. A group makes one step of it with others.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
 A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. Of the commands of the editor, a raise or a lowering of the floor or the ceiling and the texturing change only the
 selected half; all others, also the smooth raise and the raise of an extra split, change the whole sector. An edit shapes the main half with
