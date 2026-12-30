@@ -10,7 +10,7 @@ namespace TombEditor.LevelProblems;
 /// <summary>Gives checks to the list of the problems of a level (<see cref="ILevelProblemList"/>) and runs them. Each registered source adds its own to a run.</summary>
 public interface ILevelCheckSource
 {
-    /// <summary>Gets the checks, in their order.</summary>
+    /// <summary>Gets the checks, in their order. The list asks for them when a run begins, so a source can get more of them.</summary>
     IReadOnlyList<LevelCheckEntry> Checks { get; }
 
     /// <summary>Starts one check of the level. The list calls it for one check after the other, and drops what the check finds when the level changed meanwhile.</summary>
@@ -26,4 +26,8 @@ public interface ILevelCheckSource
 /// <param name="Id">The id, unique among all checks, which the findings have (<see cref="LevelFinding.Check"/>).</param>
 /// <param name="Name">The name, a few words for a list to choose from.</param>
 /// <param name="Description">What the check looks for, or <see langword="null"/>.</param>
-public sealed record LevelCheckEntry(string Id, FindingText Name, FindingText? Description);
+public sealed record LevelCheckEntry(string Id, FindingText Name, FindingText? Description)
+{
+    /// <summary>Gets the id of the extension that has the check, or <see langword="null"/> for one of the program.</summary>
+    public string? Extension { get; init; }
+}

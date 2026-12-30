@@ -25,7 +25,7 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
     private readonly IMessenger _messenger;
     private readonly IUiDispatcher? _dispatcher;
     private readonly TimeProvider _time;
-    private readonly (ILevelCheckSource Source, LevelCheckEntry Check)[] _checks;
+    private readonly ILevelCheckSource[] _sources;
 
     private int _changes;
     private int _changesBeforeRun;
@@ -46,14 +46,13 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
         _messenger = messenger;
         _dispatcher = dispatcher;
         _time = time ?? TimeProvider.System;
-        _checks = [.. sources.SelectMany(static source => source.Checks, static (source, check) => (source, check))];
-        Checks = [.. _checks.Select(static entry => entry.Check)];
+        _sources = [.. sources];
 
         _messenger.RegisterInSession<LevelProblemList, LevelChangedMessage>(this, session, static (list, change) => list.HandleChange(change));
     }
 
     /// <inheritdoc/>
-    public IReadOnlyList<LevelCheckEntry> Checks { get; }
+    public IReadOnlyList<LevelCheckEntry> Checks => [.. _sources.SelectMany(static source => source.Checks)];
 
     /// <inheritdoc/>
     public IReadOnlyList<LevelFinding>? Findings { get; private set; }
@@ -63,7 +62,7 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
 
     /// <inheritdoc/>
     public LevelCheckState? Running
-        => _run is { Number: > 0 } run ? new LevelCheckState(Checks[run.Number - 1], run.Number, Checks.Count, run.Progress, _time.GetElapsedTime(run.StartedAt)) : null;
+        => _run is { Number: > 0 } run ? new LevelCheckState(run.Checks[run.Number - 1].Check, run.Number, run.Checks.Length, run.Progress, _time.GetElapsedTime(run.StartedAt)) : null;
 
     /// <inheritdoc/>
     public LevelCheckEnd? LastEnd { get; private set; }
@@ -97,7 +96,7 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
         if (_run is not null)
             return Task.FromResult(LevelCheckEnd.Busy);
 
-        var run = new CheckRun(Volatile.Read(ref _changes), _time.GetTimestamp());
+        var run = new CheckRun([.. _sources.SelectMany(static source => source.Checks, static (source, check) => (source, check))], Volatile.Read(ref _changes), _time.GetTimestamp());
         _run = run;
         LastEnd = null;
 
@@ -111,7 +110,7 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
 
         while (await _dispatcher.RunOnUiThreadAsync(() => GoOn(run, findings), CancellationToken.None).ConfigureAwait(false))
         {
-            (ILevelCheckSource source, LevelCheckEntry check) = _checks[run.Number - 1];
+            (ILevelCheckSource source, LevelCheckEntry check) = run.Checks[run.Number - 1];
 
             try
             {
@@ -145,7 +144,7 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
             return false;
         }
 
-        if (run.Number < _checks.Length)
+        if (run.Number < run.Checks.Length)
         {
             run.GoTo(run.Number + 1);
 
@@ -232,13 +231,16 @@ public sealed class LevelProblemList : ILevelProblemList, IDisposable
     }
 
     /// <summary>One run of the checks.</summary>
+    /// <param name="checks">The checks, each with what runs it.</param>
     /// <param name="changes">The number of changes of the level before it.</param>
     /// <param name="startedAt">When it began.</param>
-    private sealed class CheckRun(int changes, long startedAt)
+    private sealed class CheckRun((ILevelCheckSource Source, LevelCheckEntry Check)[] checks, int changes, long startedAt)
     {
         // It has no timer and gives out no handle, so it needs no end. A check that still goes on after a stop may ask it.
         private readonly CancellationTokenSource _stop = new();
         private volatile CheckProgress? _progress;
+
+        public (ILevelCheckSource Source, LevelCheckEntry Check)[] Checks => checks;
 
         public int Changes => changes;
 

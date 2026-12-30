@@ -65,6 +65,10 @@ internal sealed class LevelProblemsRig : IDisposable
     public void Open(Level level)
         => _ = _services.GetRequiredService<ILevelOpener>().Open(level);
 
+    /// <summary>Gets a service of the program.</summary>
+    public T GetService<T>() where T : notnull
+        => _services.GetRequiredService<T>();
+
     public void Dispose()
     {
         _services.Dispose();

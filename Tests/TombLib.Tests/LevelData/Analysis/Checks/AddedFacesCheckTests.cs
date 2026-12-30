@@ -88,7 +88,7 @@ public class AddedFacesCheckTests
         Assert.AreEqual(new VectorInt2(2, 4), warning.Sector);
         StringAssert.StartsWith(warning.Message.ToString(), "Added faces of 2 sectors reach");
         Assert.AreEqual("AddedFaces.FarInSector", warning.Id, "Whoever ignores the message of one sector ignores that of several too.");
-        CollectionAssert.AreEqual(new[] { "(2, 4) floor, ceiling", "(3, 1) floor, ceiling" }, warning.Places.Select(static place => $"({place.Sector.X}, {place.Sector.Y}) {place.Text}").ToArray());
+        CollectionAssert.AreEqual(new[] { "(2, 4) floor, ceiling", "(3, 1) floor, ceiling" }, warning.Places.Select(static place => $"({place.Sector!.Value.X}, {place.Sector.Value.Y}) {place.Text}").ToArray());
     }
 
     [TestMethod]

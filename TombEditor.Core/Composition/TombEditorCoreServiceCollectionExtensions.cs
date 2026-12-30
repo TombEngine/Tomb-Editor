@@ -192,7 +192,8 @@ public static class TombEditorCoreServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the picture of where the enemies of a level can get to (<see cref="IEnemyReachService"/>, one per level session): it follows the selection and the changes of the level of its session.
+    /// Registers the picture of where the enemies of a level can get to (<see cref="IEnemyReachService"/>) and the boxes that it is made from (<see cref="PathfindingBoxes"/>), one of each per level session. The picture follows
+    /// the selection and the changes of the level of its session.
     /// </summary>
     /// <param name="services">
     /// The service collection, with the messenger and the level session services of <see cref="AddTombEditorMessenger"/> and <see cref="AddLevelSessionServices"/>, the state of the 3D view and the
@@ -201,6 +202,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorEnemyReach(this IServiceCollection services)
     {
+        services.TryAddScoped<PathfindingBoxes>();
         services.TryAddScoped<IEnemyReachService, EnemyReachService>();
 
         return services.AddStartedWithLevelSession<IEnemyReachService>();

@@ -10,6 +10,7 @@ using System.Linq;
 using System.Windows.Input;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.ExtensionHosting;
 using TombEditor.Features.DockableViews;
 using TombEditor.LevelProblems;
 using TombEditor.Notifications;
@@ -34,7 +35,7 @@ internal sealed record LevelCheckChoice(string? Id, string Label, string? Descri
 /// </summary>
 /// <remarks>
 /// The list orders its rows itself, and not the grid, so that the rows of the places stay below the row of their problem. What was expanded is remembered by the check, the kind of the problem and the room, and is expanded
-/// again when the level is checked again or a filter changes. A problem whose message is ignored in the level or in its room (<see cref="IgnoredFindingEdits"/>) is left out and not counted, unless
+/// again when the level is checked again or a filter changes. Several problems of one kind that a check of an extension finds in a room are told apart by their words and their first place. A problem whose message is ignored in the level or in its room (<see cref="IgnoredFindingEdits"/>) is left out and not counted, unless
 /// <see cref="ShowIgnored"/> is on.
 /// </remarks>
 internal sealed partial class LevelProblemsViewModel : ObservableObject
@@ -229,8 +230,8 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     {
         IReadOnlyList<LevelFinding> findings = _findings ?? [];
 
-        // A room that is gone is let go of as well.
-        _expanded.IntersectWith(findings.Select(ExpansionKey.Of));
+        if (_expanded.Count > 0)
+            KeepExpanded(findings);
 
         IgnoredCount = _ignored.Count(static ignored => ignored is not null);
         ShowIgnoredText = _localization.Format("~TombEditor.LevelProblems.ShowIgnored", IgnoredCount);
@@ -344,9 +345,25 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
         return [.. row.Finding!.Places.Select(place =>
         {
             string text = place.Text.ToString(_localization);
+            string room = place.Room is { } other && other != row.Finding.Room ? other.ToString() : string.Empty;
 
-            return new LevelProblemRow(row, place, text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..]);
+            return new LevelProblemRow(row, place, room, text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..]);
         })];
+    }
+
+    private void KeepExpanded(IReadOnlyList<LevelFinding> findings)
+    {
+        // A problem that is the only one of its kind stays expanded with other words and another first place, as after one of its places was corrected.
+        IEnumerable<LevelFinding> single = findings
+            .Where(static finding => AddedLevelChecks.IsAdded(finding.Check))
+            .GroupBy(static finding => (finding.Check, finding.Id, finding.Room))
+            .Where(static kind => kind.Count() == 1)
+            .Select(static kind => kind.First());
+
+        _expanded.UnionWith([.. single.Where(finding => _expanded.Any(key => key.IsOfKind(finding))).Select(ExpansionKey.Of)]);
+
+        // A room that is gone is let go of as well.
+        _expanded.IntersectWith(findings.Select(ExpansionKey.Of));
     }
 
     private void SetExpanded(LevelProblemRow row, bool isExpanded)
@@ -519,7 +536,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
             return;
 
         if (!_navigation.Value.GoTo(finding, row.Place))
-            _notifications.Notify(_localization.Format("~TombEditor.LevelProblems.RoomIsGone", (row.Parent ?? row).Room), PopupType.Warning);
+            _notifications.Notify(_localization.Format("~TombEditor.LevelProblems.RoomIsGone", row.Room.Length > 0 ? row.Room : row.Parent?.Room ?? string.Empty), PopupType.Warning);
     }
 
     /// <summary>Expands a row that is collapsed, and collapses one that is expanded.</summary>
@@ -563,7 +580,14 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     private readonly record struct ExpansionKey(string Check, string? Text, Room? Room, object? Subject)
     {
         public static ExpansionKey Of(LevelFinding finding)
-            => new(finding.Check, finding.Id, finding.Room, SubjectOf(finding.Object));
+            => new(finding.Check, finding.Id, finding.Room, AddedLevelChecks.IsAdded(finding.Check) ? DescribeAdded(finding) : SubjectOf(finding.Object));
+
+        public bool IsOfKind(LevelFinding finding)
+            => Check == finding.Check && Text == finding.Id && ReferenceEquals(Room, finding.Room);
+
+        // A check of an extension can find several problems of one kind in a room, which only their words and their places tell apart.
+        private static object DescribeAdded(LevelFinding finding)
+            => (finding.Message.ToString(), finding.Object ?? (object?)finding.Sector);
 
         // A room can have the same problem with several kinds of objects and with several portals. An object itself is no key: it is only the first one of its kind, which can be deleted.
         private static object? SubjectOf(ObjectInstance? instance) => instance switch
