@@ -144,7 +144,9 @@ public static class LevelSetupValues
         movement.LandingGap,
         movement.GrabGap,
         movement.JumpLandingRise,
-        movement.JumpGrabRise);
+        movement.JumpGrabRise,
+        movement.RopeGap,
+        movement.PoleGap);
 
     private static void WriteOptions(LevelSetup setup, LevelSettings settings)
     {
@@ -199,6 +201,8 @@ public static class LevelSetupValues
         GrabGap = profile.GrabGap,
         JumpLandingRise = profile.JumpLandingRise,
         JumpGrabRise = profile.JumpGrabRise,
+        RopeGap = profile.RopeGap,
+        PoleGap = profile.PoleGap,
         CanCrawl = canCrawl
     };
 
