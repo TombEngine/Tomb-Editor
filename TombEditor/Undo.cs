@@ -100,13 +100,16 @@ namespace TombEditor
             Rooms.ForEach(room => Sizes.Add(room, room.SectorSize));
 
             Valid = () => Rooms != null && Rooms.All(room => room != null && room.ExistsInLevel && !room.Properties.Locked) &&
-                                           Rooms.All(room => !Parent.Level.GetConnectedRooms(room).Except(Rooms).Any()) &&
+                                           (IsStraightUpOrDown || Rooms.All(room => !Parent.Level.GetConnectedRooms(room).Except(Rooms).Any())) &&
                                            Rooms.All(room => Sizes.ContainsKey(room) && room.SectorSize == Sizes[room]);
             UndoAction = () => new RoomMoves(Parent.Document, Parent.RebuildRoom).Move(Rooms, Delta);
             RedoInstance = () => new MoveRoomsUndoInstance(Parent, Rooms, Delta);
         }
 
         internal override IEnumerable<Room> FindRooms() => Rooms;
+
+        // Only a move sideways tears a portal to a room that stays apart.
+        private bool IsStraightUpOrDown => Delta.X == 0 && Delta.Z == 0;
     }
 
     public class AddRemoveObjectUndoInstance : EditorUndoRedoInstance
