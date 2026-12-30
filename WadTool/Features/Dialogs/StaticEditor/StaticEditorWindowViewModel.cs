@@ -2,7 +2,6 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.Collections.Generic;
@@ -18,7 +17,6 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Notifications;
@@ -33,7 +31,7 @@ namespace WadTool.Features.Dialogs.StaticEditor;
 /// (visibility / collision boxes, transform, lights, shatter attributes) using the WPF
 /// <see cref="PanelRenderingStaticEditor"/> 3D view, committing back to the wad on OK.
 /// </summary>
-public partial class StaticEditorWindowViewModel : DialogViewModel
+public partial class StaticEditorWindowViewModel : EditorDialogViewModel
 {
     private static readonly Logger _logger = LogManager.GetCurrentClassLogger();
 
@@ -669,21 +667,13 @@ public partial class StaticEditorWindowViewModel : DialogViewModel
         if (DialogResult == true || _openedState is null || GetState().Equals(_openedState))
             return true;
 
-        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.StaticEditor.MsgUnsavedChanges"],
-            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No))
-            return false;
-
-        if (answer == MessageBoxOutcome.Yes)
+        return AskToKeepChanges(Owner, AppLocalization.Instance["WadTool.StaticEditor.MsgUnsavedChanges"], () =>
         {
             ApplyTransform();
             PutIntoWad();
-        }
 
-        RecordResult(answer == MessageBoxOutcome.Yes);
-
-        return true;
+            return true;
+        });
     }
 
     [RelayCommand]

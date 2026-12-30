@@ -22,7 +22,7 @@ public class FlybySequenceHelperTests
 		FlybyTestFactory.AddCamera(firstRoom, 3, 0, new Vector3(256.0f, 0.0f, 0.0f));
 		FlybyTestFactory.AddCamera(secondRoom, 7, 9, new Vector3(384.0f, 0.0f, 0.0f));
 
-		var cameras = FlybySequenceHelper.GetCameras(level, 7);
+		var cameras = FlybyPath.GetCameras(level, 7);
 
 		CollectionAssert.AreEqual(new ushort[] { 2, 5, 9 }, cameras.Select(camera => camera.Number).ToArray());
 		Assert.IsTrue(cameras.All(camera => camera.Sequence == 7));
@@ -49,13 +49,13 @@ public class FlybySequenceHelperTests
 	{
 		var freezeCamera = new FlybyCameraInstance
 		{
-			Flags = FlybyConstants.FlagFreezeCamera,
+			Flags = FlybyPath.FlagFreezeCamera,
 			Timer = FlybyTestFactory.FreezeFrames(60)
 		};
 
 		var cutFreezeCamera = new FlybyCameraInstance
 		{
-			Flags = FlybyConstants.FlagFreezeCamera | FlybyConstants.FlagCameraCut,
+			Flags = FlybyPath.FlagFreezeCamera | FlybyPath.FlagCameraCut,
 			Timer = FlybyTestFactory.FreezeFrames(60)
 		};
 

@@ -7,8 +7,6 @@ using System.Linq;
 using TombEditor.Sessions;
 using TombLib.Wad;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.QuickItemGroup;
 
@@ -25,10 +23,8 @@ internal partial class QuickItemGroupWindowViewModel : DialogViewModel
     public IWadObjectId? SelectedValue => SelectedItem?.Id;
 
     public QuickItemGroupWindowViewModel(
-        LevelSession session,
-        ILocalizationService? localizationService = null)
+        LevelSession session)
     {
-        _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
         var settings = session.Level.Settings;
         var version = settings.GameVersion;

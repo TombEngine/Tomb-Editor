@@ -15,7 +15,6 @@ using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Search;
@@ -72,8 +71,8 @@ internal partial class SearchWindowViewModel : DialogViewModel, IDisposable
         ICurrent<RoomNavigation> navigation,
         ICurrent<IPickService> picks,
         ICurrent<SearchResultDeletion> deletion,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        IMessageService messageService,
+        ILocalizationService localizationService)
     {
         _messages = messages;
         _sessions = sessions;
@@ -81,8 +80,8 @@ internal partial class SearchWindowViewModel : DialogViewModel, IDisposable
         _navigation = navigation;
         _picks = picks;
         _deletion = deletion;
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         Scopes = new List<ScopeItem>
         {

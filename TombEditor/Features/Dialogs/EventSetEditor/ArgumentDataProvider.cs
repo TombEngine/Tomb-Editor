@@ -88,8 +88,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _rooms = _level.ExistingRooms;
         }
 
-        public static bool IsListType(ArgumentType type) => type >= ArgumentType.LuaScript;
-
         public static ArgumentListAction ActionFor(ArgumentType type)
         {
             switch (type)

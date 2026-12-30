@@ -1,27 +1,23 @@
-#nullable enable
-
 using Microsoft.Extensions.DependencyInjection;
 using NLog;
-using SoundTool.Commands;
 using System;
 using System.Threading.Tasks;
 using System.Windows;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Commands;
-using TombLib.Workbench.Wpf.Input;
 
-namespace SoundTool.Composition;
+namespace TombLib.Workbench.Wpf.Input;
 
 /// <summary>
-/// Brings the keyboard shortcuts to life: the key bindings are loaded (with the overrides of the user from <c>SoundToolKeyBindings.json</c>), the menus follow
-/// them, and the router sends the key presses of the window to them.
+/// Brings the keyboard shortcuts of a program with one main window to life: the key bindings are loaded (with the overrides of the user), the menus follow them, and a
+/// router sends the key presses of the window to them.
 /// </summary>
-public static class SoundToolKeys
+public static class WindowKeys
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
     /// <summary>
-    /// Loads the key bindings and attaches them to the window. A failure is logged and the program works with its menus and buttons.
+    /// Loads the key bindings and attaches them to the window, until the window closes. A failure is logged and the program works with its menus and buttons.
     /// </summary>
     /// <param name="provider">The services.</param>
     /// <param name="window">The window whose key presses are routed.</param>
@@ -34,6 +30,8 @@ public static class SoundToolKeys
 
             provider.GetRequiredService<ShortcutTexts>().Attach(keys);
 
+            // The router keeps its defaults: a held key does not repeat the command, and AltGr is not Ctrl+Alt. A host that needs other behavior passes
+            // KeyDownHandlingOptions to a router of its own, as Tomb Editor does, so the choice is visible in the code.
             var router = new WorkbenchKeyRouter(keys);
             IDisposable attachment = router.Attach(window);
 

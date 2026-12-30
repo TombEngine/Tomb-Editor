@@ -1,6 +1,6 @@
 # Every finding of the review
 
-All 364 findings of the eleven reports, 84 of them fixed, 13 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
+All 364 findings of the eleven reports, 85 of them fixed, 13 in part. Some appear in two reports. [README.md](README.md) sorts the ones that matter most;
 the duplicates and the dead code of the four scouts are in their own lists there. Set the state here when an entry is done.
 
 Severity: blocker, serious, minor, or cleanup when no user notices it. Effort: S small, M medium, L large, as the reviewer judged it.
@@ -260,7 +260,7 @@ Details: [soundtool-and-shared-ui.md](soundtool-and-shared-ui.md)
 | 24 | Tools for tests live in the shipped library | cleanup | S | open |
 | 25 | Two owners of every size | cleanup | S to M | open |
 | 26 | ThemeManager is built for several dictionaries and has two events | cleanup | S | open |
-| 27 | ResourceLease and CompositeLease without a user | cleanup | S | open |
+| 27 | ResourceLease and CompositeLease without a user | cleanup | S | **fixed** |
 | 28 | Dead code not in the scout lists | cleanup | S | in part: `SaveTo` and the unused color aliases are left |
 | 29 | RenderingPanel.Compatibility keeps the shape of a WinForms control | cleanup | S | open |
 | 30 | Own RelayCommand and Levenshtein in DarkUI | cleanup | S | open |
