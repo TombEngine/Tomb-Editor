@@ -22,7 +22,7 @@ internal static class Tr1X
             HasReverb = true,
             MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
             MaxFlipGroupInRoomPanel = 14,
-            HasSkyAndOutsideInRoomPanel = true,
+            HasSkyAndOutside = true,
             HasCold = true,
             HasDamage = true,
             HasVerticalPortalsToEveryRoom = true,

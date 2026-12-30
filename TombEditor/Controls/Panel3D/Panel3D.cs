@@ -86,13 +86,17 @@ namespace TombEditor.Controls.Panel3D
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowDistanceFog { get; set; }
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool ShowFlamesAndSmoke { get; set; } = true;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowFlyModeCrosshair { get; set; } = true;
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool HideTransparentFaces { get; set; }
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool BilinearFilter { get; set; }
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public bool AnimateTextures { get; set; }
+        public bool AnimateTexturesAndEffects { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool ShowTriggerLinks { get; set; } = true;
 
         // Slide directions and illegal slopes affect the cached sector colors.
 
@@ -328,7 +332,7 @@ namespace TombEditor.Controls.Panel3D
             _gestureWatch = viewport.WatchGestures(() => IsGestureRunning);
             _extensionAttachment = levelView.Attach(this);
 
-            _textureAnimation = new TextureAnimationTimer(CanAnimate, RedrawLevel);
+            _viewAnimation = new ViewAnimationTimer(CanAnimate, RedrawLevel);
 
             _viewProjection = Matrix4x4.Identity;
 
@@ -355,7 +359,7 @@ namespace TombEditor.Controls.Panel3D
                 _gestureWatch?.Dispose();
                 _extensionAttachment?.Dispose();
 
-                _textureAnimation.Dispose();
+                _viewAnimation.Dispose();
                 _levelRenderer?.Dispose();
                 _movementTimer?.Dispose();
                 ExitFlyMode(centerCursor: false);

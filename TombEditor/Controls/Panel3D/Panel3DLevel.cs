@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Windows;
 using TombEditor.Rendering;
 using TombEditor.Selection;
+using TombEditor.Triggers;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Lighting.Fog;
@@ -19,7 +20,8 @@ namespace TombEditor.Controls.Panel3D;
 internal partial class Panel3D
 {
     private readonly WadSceneGeometry _wadGeometry = new();
-    private readonly TextureAnimationTimer _textureAnimation;
+    private readonly ViewAnimationTimer _viewAnimation;
+    private readonly SelectedTriggerLinks _triggerLinks = new();
     private LevelRenderer? _levelRenderer;
 
     // The size of the last drawn frame, and whether the camera flew in it.
@@ -35,16 +37,16 @@ internal partial class Panel3D
 
         var rooms = CollectVisibleRooms();
 
-        TimeSpan? animationTime = AnimateTextures ? _textureAnimation.Time : null;
+        TimeSpan? animationTime = AnimateTexturesAndEffects ? _viewAnimation.Time : null;
 
-        _levelRenderer.RenderFrame(commands, CreateScene(BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms);
-        _textureAnimation.Schedule(_levelRenderer.NextAnimationChange);
+        _levelRenderer.RenderFrame(commands, CreateScene(BuildSceneLabels(rooms, out var heightLine), heightLine, animationTime), rooms, _visibility.CollectedRooms);
+        _viewAnimation.Schedule(_levelRenderer.NextAnimationChange);
 
         if (_levelRenderer.HasUnfinishedLight)
             Invalidate();
     }
 
-    // Nobody watches the textures while another program is in front, the window is minimized, or the 2D map covers the view. Whatever brings the view back asks for a frame.
+    // Nobody watches the animations while another program is in front, the window is minimized, or the 2D map covers the view. Whatever brings the view back asks for a frame.
     private bool CanAnimate()
         => IsVisible && _modes.Mode != EditorMode.Map2D && Window.GetWindow(this) is not { WindowState: WindowState.Minimized } && ForegroundApplication.IsThisOne();
 
@@ -67,7 +69,7 @@ internal partial class Panel3D
     private bool DrawsVolumes => ShowVolumes || !_document.Value.Level.Settings.Engine.Objects.HasVolumes;
 
     // The scene of the last camera as the settings of the view show it.
-    private RenderScene CreateScene(IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
+    internal RenderScene CreateScene(IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
     {
         var view = View;
         ISelectionService selection = _selection.Value;
@@ -135,10 +137,12 @@ internal partial class Panel3D
             crosshairScale: ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
             animationTime: animationTime,
             fog: CreateFog(selection.Room!),
+            triggerLinks: ShowTriggerLinks ? _triggerLinks.Get(_document.Value, selection) : null,
             selectedVolumeIconSize: SelectedVolumeIconSize * RenderingDpi.GetScale(this),
             pointedVolume: _pointedVolume,
             pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
             displayScale: RenderingDpi.GetScale(this),
+            showFlamesAndSmoke: ShowFlamesAndSmoke,
             enemyReach: _enemyReach.Value.Current);
     }
 

@@ -1,5 +1,5 @@
 command: SetRoomCold
-friendly name: Set room to cold (TRNG only)
+friendly name: Set room to cold
 type: Rooms
 case: (primary)
 selection: rooms: fixture=TombEngine mode=Map2D rooms=[0, 1] sectors=none object=none texture=Normal
