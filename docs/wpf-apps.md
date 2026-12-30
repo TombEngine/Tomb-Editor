@@ -101,6 +101,16 @@ The animation tools of an extension (`EditAnimations`) use the same code as the 
 the types of the extensions in the background.
 `ILevelBuilds.BuildAsync` runs the command `BuildLevel` like the user, so its questions, its checks and the rule that nothing runs beside it are the same. `LevelBuildDialogs` follows every build with a `LevelBuildLog`, which
 hands the lines of the window on and keeps them for the `LevelBuildOutcome`; the window of a build that an extension asked for closes by itself. `Ended` comes when the window is closed and the level can be changed again.
+`ILevelChecks` adds checks to "Check level". `AddedLevelChecks` holds them for the program, and `ExtensionCheckSource` runs them for the list of the problems, after those of the program. A check runs in the background as work that may only
+read, and it reads the copies of `IOpenLevel`, so it never sees a level that is half changed. `FoundProblems` looks through what it returns before the UI thread turns it into findings: a room, an object or sectors that the level does not have are left
+out, and a finding without a text or with a wrong code is the failure of the check. A check that tells no progress for two minutes counts as failed too. Nothing can end its code, so it is not started again before it has ended by itself. The id of a finding is `<extension>/<check>/<code>`,
+by which the level keeps what the user ignores. `LevelCheckAccess` runs all checks with the command `CheckLevel` like the user, and tells the extensions when a run came to its end.
+`IEnemyWays` reads the pathfinding boxes and searches the ways of enemies over them. `PathfindingBoxes` makes the boxes of the level of a session once for everybody who asks, the 3D view (`EnemyReachService`) among them, and keeps those that it made
+last: a copy of the level is taken on the UI thread, and the boxes are built from it in the background. A search takes little time and reads the rooms of the level, so it runs on the UI thread. An edit meanwhile makes a question wait for the boxes of the
+new level, so an answer and the revision that it names always belong together. The number of a box means nothing after an edit, and therefore each answer holds the boxes that its numbers belong to.
+`ILaraWays` asks the movement rules of the way check (`MovementRules`, `JumpReach`, `RouteFinder`). `LevelGround` keeps them over the level of a session until it changes. Bridges and shut trapdoors are floors in them (`BridgedSpace`), doors are not looked at.
+There is no copy of a level that the rules could work on. One jump and the moves from one sector are found on the UI thread. A way is searched in the background on the open level with rules of its own, and like the checks of the level it ends without an answer
+when the level changes.
 `ILevelTextures` reads parts of the texture pictures and changes their files. A loaded `ImageC` of a texture is never written to, so the pixels are copied in the background. A change is the only place where an extension
 writes a file of the user that is not its own, so `LevelTexturePixels` asks the user first, each time, with the name of the extension and of the file. `TextureFilePatch` makes the new content before the question and reads it back like the level, so a format
 that cannot hold the pixels is refused. A file whose other pixels would change is refused too (`TextureFileFormat`). The file is no part of the level, so there is no undo step.
@@ -304,17 +314,21 @@ floats over the 3D view (WinForms could also dock it, which nobody used by defau
 in WinForms; hiding and showing a panel from the Window menu restores a usable size.
 
 The panel of the level problems is a tab beside the content browser and the palette. "Check level" runs the registered level checks
-(`ILevelCheck`) once, in a progress window that also keeps the user from changing the level meanwhile, since the checks read it on
-another thread. The list stays until the next check or another level (`ILevelProblemList`, one per level session); after a change
-of the level it says that it is older. While all checks are shown, each lists only its first rows, because the seams can be hundreds.
-A problem at several places of its room (`LevelFinding.Places`) is one row that expands to a row for each place; the numbers count the
+(`ILevelCheckSource`; those of the program are `ILevelCheck`, those of extensions `LevelCheck`) once, on another thread, while the user goes on. A line under the buttons
+says which check runs, how far it is and for how long, with a Stop button. The checks read the open level itself. That does no harm to
+the level, but a check that reads while an edit is made can find nonsense or throw. So a change of the level stops the run, and after
+each check the list looks on the UI thread whether the level changed before it believes anything (`LevelProblemList`). A run that was
+stopped shows nothing of what it found: the old list stays, with a note that says why and that it is older. The list stays until the
+next check or another level (`ILevelProblemList`, one per level session); after a change of the level it says that it is older. While
+all checks are shown, each lists only its first rows, because the seams can be hundreds.
+A problem at several places (`LevelFinding.Places`) is one row that expands to a row for each place; the numbers count the
 problems. The panel orders the rows itself, since the grid would tear the places from their problem.
 A check that fails is a warning in the list and takes nothing from the others.
 
 A message of the checks can be ignored in the level or in one room, with an optional note that says why (the menu of a row). It is known by
 the kind of its text (`LevelFinding.Id`, `FindingFormat.Kind`): the texts for one place and for several, or for another engine, are one kind.
 A problem in several rooms (`LevelFinding.OtherRooms`) is ignored by its rooms when all of them ignore it, so it comes back when it reaches another room.
-A kind never changes once it is released; `Goldens/FindingIds.txt` holds them all, except `CheckFailed.<check>`, which every check can have. The level file
+A kind never changes once it is released; `Goldens/FindingIds.txt` holds them all, except `CheckFailed.<check>`, which every check can have, and those of extensions. The level file
 keeps the ids and the notes with the settings of the level and with each room (`LevelSettings.IgnoredFindings`, `Room.IgnoredFindings`),
 also those that this version does not know. The checks find ignored problems as before; the panel and the status bar leave them out, and
 "Show ignored" lists them greyed. Ignoring is an undo step, and it does not make the list older, since no check looks at it.

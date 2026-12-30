@@ -34,6 +34,12 @@ public interface ILevelDocument
     /// <summary>Marks the level as changed since it was saved; sends <see cref="UnsavedChangesChangedMessage"/> when it was not marked yet.</summary>
     void MarkChanged();
 
+    /// <summary>
+    /// Marks the level as changed like <see cref="MarkChanged"/>, for a choice that the level only keeps for the user: a favorite, a color of the palette, an ignored problem. The level is as good or as bad as before, so what the level
+    /// checks found stays true.
+    /// </summary>
+    void MarkChoiceChanged();
+
     /// <summary>Marks the level as saved; sends <see cref="UnsavedChangesChangedMessage"/> when it was marked as changed.</summary>
     void MarkSaved();
 

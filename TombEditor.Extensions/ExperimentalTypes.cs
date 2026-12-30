@@ -16,4 +16,7 @@ internal static class ExperimentalTypes
 
     /// <summary>The faces without collision that extensions add to sectors.</summary>
     public const string AddedFaces = "TESUITE003";
+
+    /// <summary>The ways of enemies and of Lara.</summary>
+    public const string Ways = "TESUITE004";
 }
