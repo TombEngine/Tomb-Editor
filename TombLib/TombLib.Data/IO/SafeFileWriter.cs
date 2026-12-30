@@ -5,7 +5,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 
-namespace TombLib.Utils;
+namespace TombLib.IO;
 
 /// <summary>
 /// Saves the files of the user from synchronous code. The old file stays whole until the new one is written completely, so an exception, a full disk or a crash in the middle of a save

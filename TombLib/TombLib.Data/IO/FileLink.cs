@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace TombLib.Utils;
+namespace TombLib.IO;
 
 /// <summary>
 /// Finds the file behind a symbolic link, also when it lies on a network share.

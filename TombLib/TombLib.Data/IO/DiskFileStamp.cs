@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 
-namespace TombLib.Utils;
+namespace TombLib.IO;
 
 /// <summary>
 /// A file as it was at one moment, to tell later whether something else wrote it since.

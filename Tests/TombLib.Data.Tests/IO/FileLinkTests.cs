@@ -1,6 +1,6 @@
-using TombLib.Utils;
+using TombLib.IO;
 
-namespace TombLib.Data.Tests.Utils;
+namespace TombLib.Data.Tests.IO;
 
 [TestClass]
 public class FileLinkTests

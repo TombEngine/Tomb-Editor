@@ -1,4 +1,4 @@
-namespace TombLib.Data.Tests.Utils;
+namespace TombLib.Data.Tests.IO;
 
 /// <summary>
 /// The symbolic links that a test needs.

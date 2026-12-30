@@ -1,8 +1,8 @@
 using System.IO;
 using System.Threading;
-using TombLib.Utils;
+using TombLib.IO;
 
-namespace TombLib.Data.Tests.Utils;
+namespace TombLib.Data.Tests.IO;
 
 /// <summary>
 /// A save that ends early leaves the old file as it was, to the last byte, and nothing else in the folder.

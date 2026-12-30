@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
