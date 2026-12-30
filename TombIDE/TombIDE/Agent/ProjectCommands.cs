@@ -14,6 +14,7 @@ using TombIDE.Core.Projects;
 using TombIDE.Core.Projects.Persistence;
 using TombIDE.Core.Recents;
 using TombIDE.Presentation.ProjectSetup;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Agent;
 using TombLib.AgentGuides;
@@ -48,6 +49,8 @@ internal sealed class ProjectCommands(
 	private const string Category = "Projects";
 
 	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
+	private readonly ProjectRenameSteps _renames = new(renamer, recents);
 
 	/// <inheritdoc/>
 	public string Contributor => "agent.projects";
@@ -171,23 +174,16 @@ internal sealed class ProjectCommands(
 				session.HasUnsavedWork))
 		];
 
-		IReadOnlyList<RecentProject> entries = await recents.LoadAsync(cancellationToken).ConfigureAwait(true);
-
-		// The summaries read a file each, which is no work for the UI thread.
-		RecentProjectEntry[] recent = await Task.Run(() => entries.Select(entry => DescribeRecent(entry, open)).ToArray(), cancellationToken).ConfigureAwait(true);
+		IReadOnlyList<ListedProject> entries = await recents.ListAsync(summaries, [.. open.Select(static project => project.ProjectFile)], cancellationToken).ConfigureAwait(true);
+		RecentProjectEntry[] recent = [.. entries.Select(static project => new RecentProjectEntry(
+			project.Entry.ProjectFile,
+			project.Summary?.Name,
+			project.Summary?.EngineId,
+			project.IsOpen,
+			project.IsMissing,
+			project.Entry.LastOpenedUtc))];
 
 		return new ProjectListResult(open, recent);
-	}
-
-	private RecentProjectEntry DescribeRecent(RecentProject entry, IReadOnlyList<OpenProjectEntry> open)
-	{
-		bool missing = entry.IsMissing();
-		bool isOpen = open.Any(project => FolderPaths.IsSame(project.ProjectFile, entry.ProjectFile));
-
-		// A summary of a file that cannot be read has the name of the file and no engine.
-		RecentProjectSummary? summary = missing ? null : summaries.Read(entry.ProjectFile);
-
-		return new RecentProjectEntry(entry.ProjectFile, summary?.Name, summary?.EngineId, isOpen, missing, entry.LastOpenedUtc);
 	}
 
 	private async Task<ProjectTemplateListResult> ListTemplatesAsync(CancellationToken cancellationToken)
@@ -388,7 +384,7 @@ internal sealed class ProjectCommands(
 
 		try
 		{
-			result = await session.RenameAsync(renamer, arguments.NewName ?? string.Empty, arguments.RenameFolder, cancellationToken).ConfigureAwait(true);
+			result = await _renames.RenameAsync(session, arguments.NewName ?? string.Empty, arguments.RenameFolder, cancellationToken: cancellationToken).ConfigureAwait(true);
 		}
 		catch (ProjectSetupException exception)
 		{
@@ -401,8 +397,6 @@ internal sealed class ProjectCommands(
 
 		if (result is null)
 			throw new CommandUnavailableException($"The project '{session.Name}' was not renamed: its Scripting Studio did not agree.");
-
-		await recents.FollowRenameAsync(oldFile, result.Project.FilePath, cancellationToken).ConfigureAwait(true);
 
 		s_logger.Info("An agent renamed the project {0} to {1}.", oldFile, result.Project.Name);
 

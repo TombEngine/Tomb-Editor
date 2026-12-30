@@ -17,9 +17,10 @@ public interface IStudioProblems
 	/// <summary>
 	/// Lists the problems of the scripts as they are now, each once.
 	/// </summary>
-	/// <param name="cancellationToken">A token that cancels the wait for the languages, which check the script a moment after a change.</param>
+	/// <param name="limit">The longest wait for the languages, which check the script a moment after a change, or <see langword="null"/> for the usual one of some seconds.</param>
+	/// <param name="cancellationToken">A token that cancels the wait.</param>
 	/// <returns>The problems.</returns>
-	Task<StudioProblemList> ReadAsync(CancellationToken cancellationToken = default);
+	Task<StudioProblemList> ReadAsync(TimeSpan? limit = null, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Replaces the lines that the host has added under the name of a source.
@@ -33,5 +34,9 @@ public interface IStudioProblems
 /// The problems of the scripts of a project.
 /// </summary>
 /// <param name="Problems">The problems, by file, severity and line.</param>
-/// <param name="IsComplete">Whether the languages have checked every open text as it is now.</param>
-public sealed record StudioProblemList(IReadOnlyList<ScriptProblem> Problems, bool IsComplete);
+/// <param name="IsComplete">Whether the languages have checked every open text as it is now; <see langword="false"/> when the time was over before that was known.</param>
+public sealed record StudioProblemList(IReadOnlyList<ScriptProblem> Problems, bool IsComplete)
+{
+	/// <summary>Gets the paths of the open files whose language says that it has not checked their present text yet.</summary>
+	public IReadOnlyList<string> Unchecked { get; init; } = [];
+}

@@ -82,12 +82,54 @@ public interface IStudioScripts
 	Task<bool> ShowAsync(string path, TextPositionRange? range, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Shows a line of a file in a tab, and leaves the caret and the selection where they are.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <param name="line">The zero-based line. One behind the end of the text becomes the last one.</param>
+	/// <param name="cancellationToken">A token that cancels the opening of the file.</param>
+	/// <returns><see langword="false"/> when the path names no script file, or one that cannot be opened.</returns>
+	/// <remarks>A file that is shown as a table of strings has no caret, so its row is selected.</remarks>
+	Task<bool> ShowLineAsync(string path, int line, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Changes, makes and renames script files as one undo step. A file that has unsaved text gets the change unsaved, and any other file is saved.
 	/// </summary>
 	/// <param name="edit">The changes.</param>
 	/// <param name="cancellationToken">A token that cancels the edit before it is made. One that has begun is made completely.</param>
 	/// <returns>What became of the edit. When there is a problem, everything is as before.</returns>
 	Task<StudioScriptEditReport> EditAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Tells what <see cref="EditAsync"/> would answer at the moment, and changes nothing. What the disk says only when a file is written is not known before.
+	/// </summary>
+	/// <param name="edit">The changes.</param>
+	/// <param name="cancellationToken">A token that cancels the check.</param>
+	/// <returns>The report; <see cref="StudioScriptEditReport.IsChanged"/> says whether the edit would change something.</returns>
+	Task<StudioScriptEditReport> CheckEditAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Tells whether a script file can be deleted at the moment.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <returns>The report.</returns>
+	StudioScriptEditReport CheckDelete(string path);
+
+	/// <summary>
+	/// Asks the user whether to delete a script file, with the question of the File Explorer. A file that cannot be deleted is not asked about.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <param name="cancellationToken">A token that cancels the question.</param>
+	/// <returns>The report; it is <see cref="StudioScriptEditProblem.Declined"/> when the user said no.</returns>
+	Task<StudioScriptEditReport> AskToDeleteAsync(string path, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Deletes a script file as the File Explorer does after its question: into the recycle bin, with its tabs and bookmarks. No undo of the studio brings it back.
+	/// </summary>
+	/// <param name="path">The path of the file.</param>
+	/// <param name="origin">Who deletes the file, for <see cref="StudioScriptEventArgs.Origin"/>, or <see langword="null"/>.</param>
+	/// <param name="cancellationToken">A token that cancels the delete before it is made.</param>
+	/// <returns>The report. When there is a problem, the file is still there.</returns>
+	Task<StudioScriptEditReport> DeleteAsync(string path, object? origin, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

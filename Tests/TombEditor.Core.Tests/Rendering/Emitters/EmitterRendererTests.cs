@@ -7,6 +7,8 @@ using TombEditor.Rendering.Emitters;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorStructs;
+using TombLib.Wad;
 
 namespace TombEditor.Core.Tests.Rendering.Emitters;
 
@@ -184,12 +186,104 @@ public sealed class EmitterRendererTests
         Assert.AreEqual(0, new VisibleEmitters().Find([room], level.Rules, viewProjection, eye - (Vector3.UnitZ * 40000.0f), false).Count);
     }
 
-    private static EmitterView CreateView(TRVersion.Game game, bool hasSprites = true, EmitterKind kind = EmitterKind.Flame)
+    [TestMethod]
+    public void AWaterfallAndFirefliesAreInThePictureAndMove()
+    {
+        foreach ((EmitterKind kind, int ocb) in new[] { (EmitterKind.Waterfall, 4), (EmitterKind.Fireflies, 1), (EmitterKind.Fireflies, -1) })
+        {
+            // The flies are so small that the camera has to be near.
+            using EmitterView view = CreateView(TRVersion.Game.TombEngine, kind: kind, ocb: ocb, size: 512);
+            view.Camera = new ArcBallCamera(new Vector3(3072.0f, 1500.0f, 3072.0f), 0.0f, 0.0f, -1.57f, 1.57f, 1000.0f, 10, 1000000, 0.9f);
+            byte[] without = view.Draw(false);
+            byte[] still = view.Draw(true);
+
+            Assert.IsNull(view.Renderer.NextAnimationChange);
+            AssertSame(still, view.Draw(true));
+
+            byte[] moving = view.Draw(true, s_time);
+            Assert.AreEqual((s_time + s_tick).TotalSeconds, view.Renderer.NextAnimationChange!.Value.TotalSeconds, 0.001);
+            AssertSame(moving, view.Draw(true, s_time));
+            Assert.IsFalse(moving.AsSpan().SequenceEqual(view.Draw(true, s_time + s_tick)));
+
+            // Dark flies darken, and everything else gives light.
+            (Vector3 brighter, Vector3 darker) = EmitterView.Compare(without, still);
+            (Vector3 shown, Vector3 other) = ocb < 0 ? (darker, brighter) : (brighter, darker);
+            Assert.IsTrue(shown.X > 0.5f && other.X < 0.1f, $"{kind} {ocb}: {brighter} {darker}");
+            view.AssertValid();
+        }
+    }
+
+    [TestMethod]
+    [DataRow(EmitterKind.Waterfall)]
+    [DataRow(EmitterKind.Fireflies)]
+    public void WithoutTheSpritesThereIsNoWaterfallAndNoFly(EmitterKind kind)
+    {
+        using EmitterView view = CreateView(TRVersion.Game.TombEngine, hasSprites: false, kind: kind);
+        AssertSame(view.Draw(false), view.Draw(true, s_time));
+        Assert.IsNull(view.Renderer.NextAnimationChange);
+    }
+
+    // The renderer remembers how far the drops fall until it hears of a change.
+    [TestMethod]
+    public void AWaterfallFindsItsNewFloor()
+    {
+        var level = new EmitterLevel(TRVersion.Game.TombEngine);
+        Room room = level.AddRoom(6, 6, ceiling: 5120);
+        level.Add(room, EmitterKind.Waterfall, new Vector3(3072.0f, 4608.0f, 3072.0f), 4);
+        using var view = new EmitterView(level.Level);
+        view.Camera = new ArcBallCamera(new Vector3(3072.0f, 1500.0f, 3072.0f), 0.0f, 0.0f, -1.57f, 1.57f, 4096.0f, 10, 1000000, 0.9f);
+        Vector3 toTheFloor = GetLight();
+
+        var bridge = new MoveableInstance { WadObjectId = new WadMoveableId(1340), Position = new Vector3(3584.0f, 3840.0f, 3584.0f) };
+
+        // The emitter is over the corner of four sectors, and the bridge under one of them takes half of the drops.
+        room.AddObject(level.Level, bridge);
+        view.Renderer.InvalidateWaterfalls();
+        Vector3 toTheBridge = GetLight();
+        Assert.IsTrue(toTheBridge.X < toTheFloor.X * 0.9f, $"{toTheBridge} {toTheFloor}");
+
+        room.RemoveObject(level.Level, bridge);
+
+        foreach (Sector sector in room.Sectors)
+        {
+            if (!sector.IsAnyWall)
+                sector.Floor = new SectorSurface { XnZp = 3840, XpZp = 3840, XpZn = 3840, XnZn = 3840 };
+        }
+
+        level.Paint(room);
+        view.Renderer.InvalidateRoom(room);
+        Assert.IsTrue(GetLight().X < toTheBridge.X * 0.5f);
+        view.AssertValid();
+
+        Vector3 GetLight()
+            => EmitterView.Compare(view.Draw(false), view.Draw(true)).Brighter;
+    }
+
+    // The emitter is over the view, and the water that falls through it is not.
+    [TestMethod]
+    public void AWaterfallFromAboveTheViewIsInThePicture()
+    {
+        var level = new EmitterLevel(TRVersion.Game.TombEngine);
+        Room room = level.AddRoom(6, 6, ceiling: 14 * 1024);
+        level.Add(room, EmitterKind.Waterfall, new Vector3(3072.0f, 13.0f * 1024.0f, 3072.0f), 4);
+        using var view = new EmitterView(level.Level);
+        view.Camera = new ArcBallCamera(new Vector3(3072.0f, 1500.0f, 3072.0f), 0.0f, 0.0f, -1.57f, 1.57f, 4096.0f, 10, 1000000, 0.9f);
+
+        AssertDiffers(view.Draw(false), view.Draw(true, s_time));
+        Assert.IsNotNull(view.Renderer.NextAnimationChange);
+
+        // Beside the water nothing moves, although the reach of the drops is large.
+        view.Camera = new ArcBallCamera(new Vector3(3072.0f + 6000.0f, 1500.0f, 3072.0f), 0.0f, 0.0f, -1.57f, 1.57f, 1000.0f, 10, 1000000, 0.9f);
+        view.Draw(true, s_time);
+        Assert.IsNull(view.Renderer.NextAnimationChange);
+    }
+
+    private static EmitterView CreateView(TRVersion.Game game, bool hasSprites = true, EmitterKind kind = EmitterKind.Flame, int ocb = 0, int size = 256)
     {
         var level = new EmitterLevel(game, hasSprites);
         Room room = level.AddRoom(6, 6);
-        level.Add(room, kind, room.GetLocalCenter());
-        return new EmitterView(level.Level);
+        level.Add(room, kind, room.GetLocalCenter(), ocb);
+        return new EmitterView(level.Level, size, size);
     }
 
     private static void AssertSame(byte[] expected, byte[] actual)

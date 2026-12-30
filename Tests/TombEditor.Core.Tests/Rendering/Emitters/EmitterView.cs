@@ -115,5 +115,5 @@ internal sealed class EmitterView : IDisposable
     private RenderScene CreateScene(bool showsEmitters, TimeSpan? time, bool showsMoveables, bool hidesHiddenRooms, SceneFog? fog, EditorMode mode)
         => new(_level, Camera, _size, Camera.GetViewProjectionMatrix(_size.Width, _size.Height), _rooms[0],
             SectorRegion.Empty, SectorSelection.None.Bounds, ArrowType.EntireFace, _colors, false, false, false, hidesHiddenRooms, showsMoveables, false, false,
-            false, false, false, false, mode, 0.0f, animationTime: time, fog: fog, showFlamesAndSmoke: showsEmitters);
+            false, false, false, false, mode, 0.0f, animationTime: time, fog: fog, showParticleEffects: showsEmitters);
 }

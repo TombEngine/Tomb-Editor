@@ -6,11 +6,14 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.Core.Projects;
+using TombIDE.Core.Recents;
 using TombIDE.Extensions;
+using TombIDE.Presentation.EngineUpdate;
 using TombIDE.Presentation.Shell;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Threading;
 using ProjectLevel = TombIDE.Extensions.ProjectLevel;
+using RecentProject = TombIDE.Extensions.RecentProject;
 
 namespace TombIDE.ExtensionHosting;
 
@@ -21,6 +24,10 @@ internal sealed class OpenProjects : IOpenProjects
 {
 	private readonly ShellViewModel _shell;
 	private readonly ProjectOpening _opening;
+	private readonly ProjectRenaming _renaming;
+	private readonly EngineStatusTracker _engines;
+	private readonly IRecentProjectsStore _recents;
+	private readonly IRecentProjectSummaryReader _summaries;
 	private readonly IUiDispatcher? _dispatcher;
 
 	/// <summary>
@@ -28,12 +35,28 @@ internal sealed class OpenProjects : IOpenProjects
 	/// </summary>
 	/// <param name="shell">Holds the open projects.</param>
 	/// <param name="opening">Opens and closes the projects.</param>
+	/// <param name="renaming">Renames the projects.</param>
+	/// <param name="engines">Knows the versions of the engines.</param>
+	/// <param name="recents">The list of the start page.</param>
+	/// <param name="summaries">Reads a project that is not open.</param>
 	/// <param name="notices">Tells the extensions what changed.</param>
 	/// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-	public OpenProjects(ShellViewModel shell, ProjectOpening opening, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
+	public OpenProjects(
+		ShellViewModel shell,
+		ProjectOpening opening,
+		ProjectRenaming renaming,
+		EngineStatusTracker engines,
+		IRecentProjectsStore recents,
+		IRecentProjectSummaryReader summaries,
+		ExtensionNotices notices,
+		IUiDispatcher? dispatcher = null)
 	{
 		_shell = shell;
 		_opening = opening;
+		_renaming = renaming;
+		_engines = engines;
+		_recents = recents;
+		_summaries = summaries;
 		_dispatcher = dispatcher;
 
 		var watch = new ProjectWatch(shell, dispatcher);
@@ -94,4 +117,34 @@ internal sealed class OpenProjects : IOpenProjects
 	/// <inheritdoc/>
 	public Task<ProjectOutcome> CloseAsync(ProjectId project, CancellationToken cancellationToken = default)
 		=> _dispatcher.RunAsync(() => _opening.CloseAsync(project, cancellationToken), cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<ProjectOutcome> RenameAsync(ProjectId project, ProjectRename rename, CancellationToken cancellationToken = default)
+		=> _dispatcher.RunAsync(() => _renaming.RenameAsync(project, rename, cancellationToken), cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, CancellationToken cancellationToken = default)
+	{
+		return _dispatcher.RunAsync(ReadAsync, cancellationToken);
+
+		async Task<ProjectEngineStatus?> ReadAsync()
+		{
+			if (await _opening.FindStartedAsync(project, cancellationToken).ConfigureAwait(true) is not { } session)
+				return null;
+
+			SessionEngineStatus engine = _engines.For(session);
+
+			await engine.RefreshAsync(force: false).WaitAsync(cancellationToken).ConfigureAwait(true);
+
+			return engine.Status is { } status ? ProjectCopies.Copy(status) : null;
+		}
+	}
+
+	/// <inheritdoc/>
+	public async Task<IReadOnlyList<RecentProject>> GetRecentAsync(CancellationToken cancellationToken = default)
+	{
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return [.. (await _recents.ListAsync(_summaries, [], cancellationToken).ConfigureAwait(true)).Select(ProjectCopies.Copy)];
+	}
 }

@@ -51,7 +51,7 @@ public class PublishServiceTests
 		string path = output ?? OutputPath();
 
 		_ = Directory.CreateDirectory(Path.GetDirectoryName(path) ?? string.Empty);
-		_ = await _service.PublishAsync(project, new PublishRequest(path, readme));
+		_ = await _service.PublishAsync(project, new PublishRequest(path, readme) { Replaces = true });
 
 		using ZipArchive archive = ZipFile.OpenRead(path);
 
@@ -248,7 +248,10 @@ public class PublishServiceTests
 		_ = Directory.CreateDirectory(Path.GetDirectoryName(zip) ?? string.Empty);
 		File.WriteAllText(zip, "an older archive");
 
-		PublishResult result = await _service.PublishAsync(project, new PublishRequest(zip));
+		_ = await Assert.ThrowsExceptionAsync<PublishException>(() => _service.PublishAsync(project, new PublishRequest(zip)));
+		Assert.AreEqual("an older archive", File.ReadAllText(zip), "Nobody agreed to replace it.");
+
+		PublishResult result = await _service.PublishAsync(project, new PublishRequest(zip) { Replaces = true });
 
 		Assert.AreEqual(Path.GetFullPath(zip), result.ArchivePath);
 		Assert.AreEqual(new FileInfo(zip).Length, result.ArchiveSize);
@@ -276,9 +279,24 @@ public class PublishServiceTests
 				cancel.Cancel();
 		});
 
-		await Cancellation.ExpectAsync(() => _service.PublishAsync(project, new PublishRequest(zip), progress, cancel.Token));
+		await Cancellation.ExpectAsync(() => _service.PublishAsync(project, new PublishRequest(zip) { Replaces = true }, progress, cancel.Token));
 
 		Assert.AreEqual("the archive of the last release", File.ReadAllText(zip));
+		Assert.AreEqual(1, Directory.GetFiles(Path.GetDirectoryName(zip) ?? string.Empty).Length, "No partial archive is left");
+	}
+
+	[TestMethod]
+	public async Task AFileThatComesWhileTheArchiveIsWrittenStays()
+	{
+		(_, Project project) = CreateProject(EngineIds.Trle);
+		string zip = OutputPath();
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(zip) ?? string.Empty);
+
+		var progress = new ImmediateProgress<PublishProgress>(_ => File.WriteAllText(zip, "another file"));
+
+		_ = await Assert.ThrowsExceptionAsync<PublishException>(() => _service.PublishAsync(project, new PublishRequest(zip), progress));
+		Assert.AreEqual("another file", File.ReadAllText(zip));
 		Assert.AreEqual(1, Directory.GetFiles(Path.GetDirectoryName(zip) ?? string.Empty).Length, "No partial archive is left");
 	}
 

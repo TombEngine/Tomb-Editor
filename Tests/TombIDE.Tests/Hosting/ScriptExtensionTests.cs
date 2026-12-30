@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.MessageBox;
+using System.Reflection;
 using System.Windows.Controls;
 using TestSupport;
 using TombIDE.Core.Build;
@@ -10,12 +12,15 @@ using TombIDE.Extensions;
 using TombIDE.Fixtures;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
+using TombIDE.ScriptingStudio.Composition;
+using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Studio;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Dialogs;
 using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombIDE.Tests.Hosting;
@@ -121,6 +126,35 @@ public class ScriptExtensionTests
 					return $"{shown.Kind} {shown.Reason}{Path.GetFileName(active?.File.FileName)} {active?.File.IsOpen} {active?.Selection}";
 				});
 
+				Add("ShowLine", async run =>
+				{
+					ScriptFile file = (await scripts.GetFilesAsync(Project))!.First();
+
+					_ = await scripts.ShowAsync(Project, file.FileName, new TextRange(new TextPlace(1, 1), new TextPlace(1, 1)));
+
+					ProjectOutcome shown = await scripts.ShowLineAsync(Project, file.FileName, 300);
+
+					return $"{shown.Kind} {shown.Reason}{scripts.GetActive(Project)?.Selection} {(await scripts.ShowLineAsync(Project, "Missing.txt", 1)).Refusal}";
+				});
+
+				Add("Check", async _ =>
+				{
+					string first = Tell(await edits.CheckAsync(new ScriptEdit(Project, "Try", [new CreateScript("Extra.txt", "; extra")])));
+
+					return first + " | " + Tell(await edits.CheckAsync(new ScriptEdit(Project, "Try", [new CreateScript("Extra.txt", "; extra"), new SetText("Missing.txt", "")])));
+				});
+
+				Add("Create", async _ => Tell(await edits.ApplyAsync(new ScriptEdit(Project, "Extra", [new CreateScript("Extra.txt", "; extra")]))));
+				Add("Delete", async _ => Tell(await edits.DeleteAsync(Project, "Extra.txt")));
+				Add("DeleteMain", async _ => Tell(await edits.DeleteAsync(Project, "Script.txt")));
+
+				Add("Wait", async _ =>
+				{
+					ScriptProblems list = (await problems.ReadAsync(Project, System.TimeSpan.FromMinutes(1)))!;
+
+					return $"{list.IsComplete} {list.Unchecked.Count}";
+				});
+
 				Add("Levels", async _ => Tell(await builds.BuildLevelsAsync(Project, [(await projects.GetLevelsAsync(Project))![0].Folder])));
 				Add("Script", async _ =>
 				{
@@ -131,7 +165,7 @@ public class ScriptExtensionTests
 
 				Add("Heard", _ =>
 				{
-					string heard = string.Join(", ", _heard);
+					string heard = "- " + string.Join(", ", _heard);
 
 					_heard.Clear();
 
@@ -169,6 +203,7 @@ public class ScriptExtensionTests
 	private readonly FixtureWorkspace _workspace = new();
 	private readonly FakeBuildService _builder = new();
 	private readonly ExtensionFolder _folder = new();
+	private readonly Questions _questions = new();
 
 	private Ide _ide = null!;
 
@@ -188,12 +223,35 @@ public class ScriptExtensionTests
 		foreach (string file in GetScripts(project).ToArray())
 			File.WriteAllText(file, file.EndsWith(".json5", StringComparison.Ordinal) ? "{\r\n// TODO: the Tomb\r\n}\r\n" : file.EndsWith(".lua", StringComparison.Ordinal) ? "\r\n-- TODO: the Tomb\r\n" : "\r\n; TODO: the Tomb\r\n");
 
-		_ide = new Ide(_folder, services => services.AddSingleton<IBuildService>(_builder), id);
+		_ide = new Ide(
+			_folder,
+			services => ConfigureStudio(services.AddSingleton<IBuildService>(_builder), studio => studio.AddSingleton<IRecycleBin>(new DeletingBin()).AddSingleton<IMessageBoxService>(_questions)),
+			id);
 		_ = _ide.Start();
 		_ide.Get<ExtensionProgram>().AnnounceReady();
 		Assert.AreEqual(1, _ide.Get<ExtensionHost>().Running.Count, _ide.Get<ExtensionHost>().Failures.FirstOrDefault()?.Reason);
 
 		return WpfTestHost.Await(_ide.Get<ShellViewModel>().OpenProjectAsync(project.TrprojPath)).Session ?? throw new AssertFailedException("The project did not open.");
+	}
+
+	// The script editor has services of its own, and the program gives it none of those that a test replaces.
+	private static void ConfigureStudio(IServiceCollection services, Action<IServiceCollection> configure)
+	{
+		Func<IServiceProvider, object> create = services.Last(static service => service.ServiceType == typeof(StudioContainers)).ImplementationFactory!;
+
+		services.AddSingleton(provider =>
+		{
+			var original = (StudioContainers)create(provider);
+			var program = (Action<IServiceCollection>)typeof(StudioContainers).GetField("_configure", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(original)!;
+
+			WpfTestHost.Await(original.DisposeAsync().AsTask());
+
+			return new StudioContainers(studio =>
+			{
+				program(studio);
+				configure(studio);
+			});
+		});
 	}
 
 	private static IEnumerable<string> GetScripts(FixtureProject project)
@@ -270,6 +328,39 @@ public class ScriptExtensionTests
 
 	[TestMethod]
 	[Timeout(180000)]
+	public void AFileIsDeletedAfterTheQuestion_AndAnEditIsTriedBeforeItIsMade() => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = Open(EngineIds.Trle);
+		string extra = Path.Combine(session.Session.Project.ScriptDirectory, "Extra.txt");
+		string check = Ask("Check");
+
+		StringAssert.StartsWith(check, "Done | Refused NotPossible 1 ");
+		Assert.IsFalse(File.Exists(extra));
+		Assert.AreEqual("Done", Ask("Create"));
+		Assert.AreEqual("True 0", Ask("Wait"));
+		Assert.IsTrue(File.Exists(extra));
+
+		StringAssert.StartsWith(Ask("DeleteMain"), "Refused NotPossible ");
+		Assert.AreEqual(0, _questions.Asked.Count, "A file that cannot be deleted is not asked about.");
+
+		Assert.AreEqual("Refused Declined  The file Extra.txt was not deleted.", Ask("Delete"));
+		Assert.IsTrue(File.Exists(extra));
+
+		_questions.Answer = MessageBoxOutcome.Yes;
+
+		using (session.BeginOperation("Something else"))
+			StringAssert.StartsWith(Ask("Delete"), "Refused Busy ");
+
+		Assert.AreEqual(1, _questions.Asked.Count);
+		_ = Ask("Heard");
+		Assert.AreEqual("Done", Ask("Delete"));
+		Assert.IsFalse(File.Exists(extra));
+		_ = Hear("changed Extra.txt own");
+		StringAssert.StartsWith(Ask("Delete"), "Refused NotPossible ");
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
 	public void TheLinesOfAnExtensionFollowTheScriptsToTheirNewFolder() => WpfTestHost.Run(() =>
 	{
 		ProjectSessionViewModel session = Open(EngineIds.Trle);
@@ -286,7 +377,7 @@ public class ScriptExtensionTests
 			Assert.AreNotEqual(before, folder);
 
 			IStudioAccess studio = WpfTestHost.Await(_ide.Get<OpenStudios>().StartAsync(session, CancellationToken.None))!;
-			StudioProblemList list = WpfTestHost.Await(studio.Problems.ReadAsync(CancellationToken.None));
+			StudioProblemList list = WpfTestHost.Await(studio.Problems.ReadAsync());
 			string[] files = [.. list.Problems.Where(static problem => problem.Message.StartsWith("TODO", StringComparison.Ordinal)).Select(static problem => problem.FilePath!)];
 
 			Assert.AreEqual(2, files.Length);
@@ -314,6 +405,8 @@ public class ScriptExtensionTests
 			StringAssert.StartsWith(shown, "Done ");
 			StringAssert.Contains(shown, ".txt True TextRange { Start = TextPlace { Line = 2, Column = 1 }, End = TextPlace { Line = 2, Column = 5 } }");
 			_ = Hear("active");
+			Assert.AreEqual("Done TextRange { Start = TextPlace { Line = 1, Column = 1 }, End = TextPlace { Line = 1, Column = 1 } } NotPossible", Ask("ShowLine"));
+
 			ProjectSessionViewModel front = _ide.Get<ShellViewModel>().ActiveSession!;
 
 			Assert.AreSame(front.GetPage(ShellPageIds.Script), front.CurrentPage);
@@ -354,4 +447,36 @@ public class ScriptExtensionTests
 		StringAssert.StartsWith(Ask("Script"), "Refused NotPossible ", "A Lua script has nothing to build.");
 		StringAssert.Contains(Ask("Script"), session.Name);
 	});
+
+	// Answers every question of the studio in the same way.
+	private sealed class Questions : IMessageBoxService
+	{
+		public List<string> Asked { get; } = [];
+
+		public MessageBoxOutcome Answer { get; set; } = MessageBoxOutcome.No;
+
+		public Task<MessageBoxOutcome> ShowAsync(string message, string? caption = null, MessageBoxButtons buttons = MessageBoxButtons.OK, MessageBoxIcon icon = MessageBoxIcon.None, MessageBoxDefaultButton defaultButton = MessageBoxDefaultButton.None, CancellationToken cancellationToken = default)
+		{
+			Asked.Add(message);
+
+			return Task.FromResult(Answer);
+		}
+
+		public Task<TOutcome> ShowAsync<TOutcome>(string message, string? caption, MessageBoxIcon icon, IReadOnlyList<MessageBoxButton<TOutcome>> buttons, CancellationToken cancellationToken = default)
+			where TOutcome : struct
+			=> throw new NotSupportedException();
+
+		public Task<MessageBoxPromptResult> PromptAsync(string message, string? caption = null, MessageBoxPromptOptions? prompt = null, MessageBoxIcon icon = MessageBoxIcon.Question, CancellationToken cancellationToken = default)
+			=> throw new NotSupportedException();
+	}
+
+	// Wine has no recycle bin.
+	private sealed class DeletingBin : IRecycleBin
+	{
+		public bool CanRecycle(string path)
+			=> true;
+
+		public void Move(string path)
+			=> File.Delete(path);
+	}
 }

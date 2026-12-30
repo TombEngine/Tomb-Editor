@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 namespace TombIDE.Core.LevelManager;
 
@@ -49,6 +50,18 @@ public static class Prj2Files
 	/// <returns>The full paths; an empty list when the folder is not there or cannot be read.</returns>
 	public static IReadOnlyList<string> ListAll(string folder)
 		=> [.. FolderReader.GetFiles(folder, "*" + Extension).Order(StringComparer.OrdinalIgnoreCase)];
+
+	/// <summary>
+	/// Lists all the <c>.prj2</c> files of a folder one after another, for a search that must not miss one: a folder that cannot be read throws.
+	/// </summary>
+	/// <param name="folder">The folder, which is there.</param>
+	/// <param name="includeSubfolders">Whether the folders below are listed too. A link below the folder is not followed.</param>
+	/// <param name="cancellationToken">A token that cancels the listing.</param>
+	/// <returns>The full paths, in no order.</returns>
+	/// <exception cref="IOException">A folder cannot be read.</exception>
+	/// <exception cref="UnauthorizedAccessException">The user may not read a folder.</exception>
+	public static IEnumerable<string> EnumerateAll(string folder, bool includeSubfolders, CancellationToken cancellationToken = default)
+		=> FolderReader.EnumerateFiles(folder, "*" + Extension, includeSubfolders, cancellationToken);
 
 	private static bool HasDate(string name, int length)
 		=> name.Length >= length && (IsDate(name[..length]) || IsDate(name[^length..]));

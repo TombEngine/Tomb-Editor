@@ -47,10 +47,13 @@ public sealed record PublishPlan(IReadOnlyList<PublishEntry> Entries)
 /// <summary>
 /// What to publish and where to write it.
 /// </summary>
-/// <param name="OutputPath">The zip file to write. A file that is there is replaced when the archive is done; until then it is not touched.</param>
+/// <param name="OutputPath">The zip file to write. A file that is there is not touched before the archive is done, and replaced then only with <see cref="Replaces"/>.</param>
 /// <param name="ReadmeText">The text of the <c>README.txt</c> at the archive root, or <see langword="null"/> (or white space) for an archive without one.</param>
 public sealed record PublishRequest(string OutputPath, string? ReadmeText = null)
 {
+	/// <summary>Gets a value indicating whether a file at <see cref="OutputPath"/> may be replaced, because the user agreed. Otherwise the publish fails, also when the file comes while the archive is written.</summary>
+	public bool Replaces { get; init; }
+
 	/// <summary>
 	/// Gets the size that the README adds to the archive, before it is compressed.
 	/// </summary>

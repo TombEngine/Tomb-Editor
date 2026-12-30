@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.RegularExpressions;
 using TombLib;
 using TombLib.LevelData;
@@ -9,7 +11,7 @@ using TombLib.Wad.Catalog;
 
 namespace TombEditor.Pathfinding;
 
-/// <summary>The flat, tilted and custom bridges of a level, which carry an enemy.</summary>
+/// <summary>The flat, tilted and custom bridges of a level, which carry an enemy and stop the drops of a waterfall.</summary>
 internal static partial class Bridges
 {
     // One turn in the level file.
@@ -21,6 +23,13 @@ internal static partial class Bridges
     /// <returns><see langword="true"/> when its slot is one of a bridge.</returns>
     public static bool IsBridge(TRVersion.Game version, MoveableInstance moveable)
         => TriggerTypeDefaults.OfMoveable(version, moveable.WadObjectId.TypeId) == TriggerType.Dummy;
+
+    /// <summary>Finds the bridges over a sector. The objects of a room stay where they are when its flip room is shown.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="sector">The sector in the room.</param>
+    public static IEnumerable<MoveableInstance> At(Room room, VectorInt2 sector)
+        => room.Objects.Concat(room.AlternateBaseRoom?.Objects ?? []).OfType<MoveableInstance>()
+            .Where(moveable => moveable.SectorPosition == sector && IsBridge(room.Level.Settings.GameVersion, moveable));
 
     /// <summary>
     /// Gets how far the surface of a bridge is under its object at a point, as the engine computes it (tomb4 and tomb5 <c>BridgeTilt1Floor</c>, TRX <c>objects/general/bridge.c</c>, TombEngine
