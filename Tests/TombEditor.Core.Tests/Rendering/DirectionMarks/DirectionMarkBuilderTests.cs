@@ -388,6 +388,38 @@ public sealed class DirectionMarkBuilderTests
         AssertBounds(room, door, new Vector3(-Head, 1056, 480), new Vector3(Head, 1568, 480), triangles: 3);
     }
 
+    // Only the height of the door changes, however it is tilted.
+    [TestMethod]
+    [DataRow(0.0f, 0.0f)]
+    [DataRow(90.0f, 0.0f)]
+    [DataRow(-90.0f, 0.0f)]
+    [DataRow(0.0f, 90.0f)]
+    [DataRow(0.0f, 180.0f)]
+    [DataRow(25.0f, 40.0f)]
+    public void ATiltedDoorThatIsRaised_GoesStraightUpInTheLevel(float rotationX, float roll)
+    {
+        const uint Slot = 850;
+
+        RoomBuilder room = new LevelBuilder(TRVersion.Game.TombEngine).AddRoom("Room", Size, Size, ceiling: 80 * Click);
+        AddModel(room, OpeningModel.CreateHinged(Slot));
+        MoveableInstance door = AddMoveable(room, Slot, At(4, 4) + new Vector3(0.0f, 10 * Click, 0.0f), 70.0f);
+        door.RotationX = rotationX;
+        door.Roll = roll;
+        door.Ocb = 1;
+
+        BoundingBox leaf = OpeningModel.Leaf;
+        Vector3[] corners = [.. Enumerable.Range(0, 8).Select(i => new Vector3((i & 1) == 0 ? leaf.Minimum.X : leaf.Maximum.X, (i & 2) == 0 ? leaf.Minimum.Y : leaf.Maximum.Y, (i & 4) == 0 ? leaf.Minimum.Z : leaf.Maximum.Z))];
+        float top = corners.Max(corner => Vector3.Transform(corner, door.ObjectMatrix).Y);
+        Vector3 middle = Vector3.Transform(leaf.Center, door.ObjectMatrix);
+
+        List<Vector3> arrow = Build(room, door).Insides;
+        Vector3 tip = arrow.MaxBy(static corner => corner.Y);
+
+        Assert.AreEqual(top + 32.0f, arrow.Min(static corner => corner.Y), 2.5f, "It begins above the door.");
+        Assert.AreEqual(top + 32.0f + FullLength, tip.Y, 2.5f, "Its tip is up.");
+        Assert.IsTrue(Vector2.Distance(new Vector2(middle.X, middle.Z), new Vector2(tip.X, tip.Z)) < 0.1f, "It is above the middle.");
+    }
+
     [TestMethod]
     public void WhatHasNoCertainDirection_HasNoMark()
     {

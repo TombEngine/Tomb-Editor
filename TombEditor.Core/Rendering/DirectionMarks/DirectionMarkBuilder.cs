@@ -72,7 +72,7 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
         else if (_openings.FloorBalls?.Slots.Contains(slot) == true)
             AddFloorBall(instance, geometry.GetPoseBounds(moveable, _settings), _openings.FloorBalls);
         else if (instance.Ocb == OpeningMoveables.RaisedOcb && _openings.RaisedByOcb.Contains(slot))
-            AddShift(instance, geometry.GetPoseBounds(moveable, _settings), Vector3.UnitY);
+            AddShift(instance, geometry.GetPoseBounds(moveable, _settings), GetUp(instance));
         else
             AddLeaves(instance, geometry.GetOpening(moveable, _settings));
     }
@@ -247,6 +247,10 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
 
     private void AddFlat(MarkShape shape, Matrix4x4 transform, Vector3 start, Vector3 along, Vector3 across)
         => Triangles.AddFlat(shape, Vector3.Transform(start, transform), Vector3.TransformNormal(along, transform), Vector3.TransformNormal(across, transform));
+
+    // The direction that is up in the level, in the space of an object. A door can be tilted, and the game raises it straight up all the same.
+    private static Vector3 GetUp(MoveableInstance instance)
+        => Matrix4x4.Invert(instance.ObjectMatrix, out Matrix4x4 toObject) ? Vector3.Normalize(Vector3.TransformNormal(Vector3.UnitY, toObject)) : Vector3.UnitY;
 
     private static float GetReach(BoundingBox box, Vector3 direction)
         => Vector3.Dot(box.Size * 0.5f, Vector3.Abs(direction));
