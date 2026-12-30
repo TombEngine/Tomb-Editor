@@ -1,8 +1,14 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using TestSupport;
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.Rooms;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Tests.Surfaces;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
@@ -209,6 +215,60 @@ public sealed class LevelViewTests
         Assert.IsTrue(points.Any(static point => point is null) && points.Count(static point => point is not null) > 100);
         Assert.AreEqual(0, shown.FindAll([]).Count);
         Assert.ThrowsException<ArgumentException>(() => shown.FindAll([rays[0], new ViewRay(default, default)]));
+
+        Task<IReadOnlyList<ToolPoint?>> elsewhere = Task.Run(() => shown.FindAll(rays, view.IdOf(view.Room)));
+
+        view.WaitUntil(() => elsewhere.IsCompleted, "The search from another thread.");
+        CollectionAssert.AreEqual(points.ToArray(), elsewhere.Result.ToArray());
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void WithoutALevel_NothingIsFound() => WithView((view, _) =>
+    {
+        IServiceProvider services = view.Rig.Provider;
+        var closed = new LevelView(new NoLevel(), services.GetRequiredService<ICurrent<ISelectionService>>(), services.GetRequiredService<ILevelSelection>(), services.GetRequiredService<LevelIds>(), services.GetRequiredService<ICameraRequests>());
+        var down = new ViewRay(view.Room.WorldPos + new Vector3(1536.0f, 700.0f, 1536.0f), -Vector3.UnitY);
+
+        using IDisposable attached = closed.Attach(view.Panel);
+        ILevelView shown = closed.For("Test");
+
+        CollectionAssert.AreEqual(new ToolPoint?[] { null, null }, shown.FindAll([down, down]).ToArray());
+        Assert.IsNull(shown.Find(down.Position, down.Direction));
+        Assert.IsNull(shown.FindAt(new Vector2(0.5f, 0.5f)));
+        Assert.IsNull(shown.Camera);
+    });
+
+    // A flip room lies at the place of its room. Without the name of a room, the one that the view shows is searched.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void AFlipRoom_HasItsOwnSets() => WithView((view, shown) =>
+    {
+        Room room = view.Room;
+
+        view.Workspace.Get<FlipRooms>().Make(room, 1);
+
+        Room flipped = room.AlternateRoom!;
+        ViewRay[] down = [new(room.WorldPos + new Vector3(2.5f * 1024, 900, 2.5f * 1024), -Vector3.UnitY)];
+
+        foreach ((Room target, string name) in new[] { (room, "Dry"), (flipped, "Wet") })
+        {
+            target.Sectors[2, 2].Looks.AddFaces(new AddedFaceGroup("test.waves", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 1024), new(1024, 1024), new(1024, 0)], [new(0, 1, 2, 3)]) { Name = name });
+            target.Rebuild(relight: false);
+        }
+
+        view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
+        Assert.AreEqual((view.IdOf(room), "Dry"), Look(view.IdOf(room)));
+        Assert.AreEqual((view.IdOf(flipped), "Wet"), Look(view.IdOf(flipped)));
+
+        view.Panel.CollectVisibleRooms();
+        Assert.AreEqual((view.IdOf(room), "Dry"), Look(null));
+        Assert.IsTrue(shown.ShowRoom(view.IdOf(flipped)));
+        view.Panel.CollectVisibleRooms();
+        Assert.AreEqual((view.IdOf(flipped), "Wet"), Look(null));
+
+        (RoomId, string?) Look(RoomId? place)
+            => shown.FindAll(down, place, ToolTargets.AddedFaces)[0] is { } point ? (point.Room, point.Added?.Set) : default;
     });
 
     [TestMethod]
@@ -288,6 +348,14 @@ public sealed class LevelViewTests
         void Rebuild()
             => level.ExistingRooms.ToList().ForEach(static room => room.Rebuild(relight: false));
     });
+
+    private sealed class NoLevel : ILevelSessionHost
+    {
+        public LevelSession? Current => null;
+
+        public LevelSession Open(Level level)
+            => throw new NotSupportedException();
+    }
 
     private static Room GetOther(TestView view)
         => view.Workspace.Level.ExistingRooms.First(room => room != view.Room && !room.IsAlternate);

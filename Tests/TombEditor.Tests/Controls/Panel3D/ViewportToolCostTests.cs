@@ -61,13 +61,17 @@ public sealed class ViewportToolCostTests
                 if (tool is not null)
                     view.Choose(tool);
 
-                // The first move after a change of the room makes the lookup.
+                // The first search after a change of the room makes the lookup: at the press, or at the first move.
                 view.Room.BuildGeometry();
 
-                TimeSpan first = Measure(view, isStroke, moves: 2).Time;
+                long start = Stopwatch.GetTimestamp();
+
+                Measure(view, isStroke, moves: 2);
+
+                TimeSpan first = Stopwatch.GetElapsedTime(start);
                 (long bytes, TimeSpan time) = Enumerable.Range(0, Rounds).Select(_ => Measure(view, isStroke, Moves)).Aggregate(static (best, next) => (Math.Min(best.Bytes, next.Bytes), best.Time < next.Time ? best.Time : next.Time));
 
-                Console.WriteLine($"COST {view.Room.Added?.Faces.Count ?? 0} faces, {name}: {bytes / Moves} bytes, {time.TotalMicroseconds / Moves:0.0} us; the first two {first.TotalMilliseconds:0.0} ms");
+                Console.WriteLine($"COST {view.Room.Added?.Faces.Count ?? 0} faces, {name}: {bytes / Moves} bytes, {time.TotalMicroseconds / Moves:0.0} us; with the lookup {first.TotalMilliseconds:0.0} ms");
                 Assert.IsTrue(bytes / Moves <= limit, $"{name}: {bytes / Moves} bytes, and the most is {limit}.");
             }
         });

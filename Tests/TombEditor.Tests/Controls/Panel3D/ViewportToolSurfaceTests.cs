@@ -1,9 +1,14 @@
+using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.Numerics;
 using TestSupport;
+using TombEditor.Controls.Panel3D.Gestures;
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Settings;
 using TombLib;
 using TombLib.Extensions;
+using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
@@ -197,6 +202,92 @@ public sealed class ViewportToolSurfaceTests
 
     [TestMethod]
     [Timeout(Patience)]
+    [DataRow(false, 512.0f)]
+    [DataRow(true, 712.0f)]
+    public void ABrushOnTheSideOfAStep_LiesOnTheFloorAboveAsItIsDrawn(bool isCovered, float height)
+    {
+        List<ToolPoint> points = [];
+
+        WithTools([Tool("Brush", stroke => AddAsync(stroke, points)) with { Shape = new FloorBrush(500.0f) }], view =>
+        {
+            Room room = view.Room;
+
+            room.Sectors[6, 3].Floor.SetHeight(512);
+
+            if (isCovered)
+                room.Sectors[6, 3].Looks.AddFaces(CreateFlat(s_own, 200, coversFace: true));
+
+            // A loose set is no ground.
+            room.Sectors[6, 3].Looks.AddFaces(CreateFlat(s_own, 300, name: "Leaf"));
+            room.BuildGeometry();
+            view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
+            view.Choose("Brush");
+
+            // Up to the side of the step from below, where neither the floor above nor a set is in the way.
+            Vector3 side = room.WorldPos + new Vector3(6.0f * 1024.0f, 256.0f, 3.5f * 1024.0f);
+
+            view.Panel.Camera = new ArcBallCamera(side, 0.0f, -MathF.PI / 2.0f, -1.57f, 1.57f, 3000.0f, 1.0f, 1000000.0f, MathC.DegToRad(50.0f));
+            view.Panel.UpdateDisplayedCamera();
+
+            nint middle = ((nint)(view.Panel.ClientSize.Height / 2) << 16) | (nint)(view.Panel.ClientSize.Width / 2);
+
+            Send(view.Panel, MouseMove, 0, middle);
+            Assert.AreEqual(room.WorldPos.Y + height, view.Overlay!.Value.Center.Y, 0.1f);
+            Send(view.Panel, LeftDown, 1, middle);
+            Send(view.Panel, LeftUp, 0, middle);
+            view.WaitForWork();
+
+            ToolPoint point = points.Single();
+
+            Assert.AreEqual((6, 3, LevelFace.Floor), (point.SectorX, point.SectorZ, point.Face));
+            Assert.AreEqual(height, point.PositionInRoom.Y, 0.1f);
+            Assert.AreEqual((null, null, null, null), (point.Added, point.Place, point.Normal, point.Texture));
+        });
+    }
+
+    // The view hides added faces with the textures in the object mode, and a hidden room is passed when the option is on.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void ASetThatIsNotDrawn_IsNotHit()
+    {
+        List<ToolPoint> points = [];
+
+        WithTools([Tool("Everything", stroke => AddAsync(stroke, points)) with { Targets = ToolTargets.Sectors | ToolTargets.AddedFaces }], view =>
+        {
+            view.Room.Sectors[6, 3].Looks.AddFaces(CreateFlat(s_own, 200, coversFace: true, name: "Hill"));
+            view.Room.BuildGeometry();
+            view.Workspace.Modes.SwitchMode(EditorMode.ObjectPlacement);
+
+            SetTextures(true);
+            Assert.AreEqual(("Hill", 200.0f), Press());
+            SetTextures(false);
+            Assert.AreEqual((null, 0.0f), Press());
+            SetTextures(true);
+
+            view.Room.Properties.Hidden = true;
+            view.Panel.DisablePickingForHiddenRooms = false;
+            Assert.AreEqual(("Hill", 200.0f), Press(), "The option is off: a hidden room is drawn and hit as any other.");
+            view.Panel.DisablePickingForHiddenRooms = true;
+            Assert.IsNull(Press());
+
+            void SetTextures(bool isShown)
+                => view.Workspace.Settings.SetAsync(UiStateSettings.ObjectBrushShowTextures, isShown).GetAwaiter().GetResult();
+
+            (string? Set, float Height)? Press()
+            {
+                points.Clear();
+                view.Choose("Everything");
+                view.Press(6, 3);
+                view.Release(6, 3);
+                view.WaitForWork();
+
+                return points.SingleOrDefault() is { } point ? (point.Added?.Set, MathF.Round(point.PositionInRoom.Y, 2)) : null;
+            }
+        });
+    }
+
+    [TestMethod]
+    [Timeout(Patience)]
     public void APoint_TellsTheKeysThatAreHeld()
     {
         List<ToolPoint> points = [];
@@ -263,6 +354,87 @@ public sealed class ViewportToolSurfaceTests
             Vector3 way = points[0].Position - points[0].Ray.Position;
 
             Assert.AreEqual(1.0f, Vector3.Dot(Vector3.Normalize(way), points[0].Ray.Direction), 0.0001f, "The ray of the press goes through the place.");
+        });
+    }
+
+    [TestMethod]
+    [Timeout(Patience)]
+    [DataRow(false, false, false)]
+    [DataRow(true, false, true)]
+    [DataRow(true, true, false)]
+    public void AMove_DrawsTheViewAgainOnlyWhenAShapeCanMove(bool hasShape, bool keepsPress, bool draws)
+        => WithTools([Tool("Pull", static stroke => AddAsync(stroke, [])) with { KeepsPress = keepsPress, Shape = hasShape ? new FloorBrush(500.0f) : null }], view =>
+        {
+            view.Choose("Pull");
+
+            var press = new ToolPoint { Room = view.IdOf(view.Room), Position = default, PositionInRoom = default, SectorX = 2, SectorZ = 2, Ray = default };
+            ExtensionTool tool = view.Workspace.Modes.Tool.ExtensionTool!;
+            var gesture = new ExtensionToolGesture(view.Rig.Provider.GetRequiredService<ToolStrokes>(), tool, tool.Shape, press, _ => press, static () => true);
+
+            gesture.Begin();
+            Assert.AreEqual(draws, gesture.Move(default));
+            gesture.End();
+            view.WaitForWork();
+        });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AToolThatKeepsThePress_StopsWithTheFocusAndWithTheLevel(bool isLevel)
+    {
+        TestView? shown = null;
+        bool isCanceled = false;
+        int count = 0;
+
+        LevelTool tool = Tool("Pull", async stroke =>
+        {
+            try
+            {
+                await foreach (ToolPoint point in stroke.ReadAllAsync())
+                {
+                    await shown!.AddMemoAsync(point.PositionInRoom);
+                    count++;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                isCanceled = true;
+                throw;
+            }
+        }) with { KeepsPress = true, Shape = new SectorPatch(2, 2) };
+
+        WithTools([tool], view =>
+        {
+            shown = view;
+            view.Choose("Pull");
+
+            string before = view.Save();
+
+            view.Press(2, 2);
+            view.Move(5, 5);
+            view.WaitUntil(() => count == 2, "The changes of the press and of the move.");
+
+            if (isLevel)
+            {
+                view.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+                before = view.Save();
+            }
+            else
+            {
+                Send(view.Panel, KillFocus, 0, 0);
+            }
+
+            view.WaitUntil(() => isCanceled, "The tool hears of it.");
+            Assert.IsFalse(view.Panel.IsGestureRunning);
+            view.Move(6, 6);
+            view.Release(6, 6);
+            view.WaitForWork();
+
+            Assert.AreEqual(2, count);
+            Assert.AreEqual(before, view.Save());
+            Assert.IsFalse(view.Workspace.Undo.UndoPossible);
+            Assert.AreEqual(0, view.Errors.Count);
         });
     }
 
