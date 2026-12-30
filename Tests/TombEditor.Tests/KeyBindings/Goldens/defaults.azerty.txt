@@ -214,6 +214,7 @@ ReloadTextures | Global | -
 ReloadWads | Global | -
 RelocateCamera | Global | Alt+W
 RemapTexture | Global | Control+Alt+R
+RemoveAddedFaces | Global | -
 RemoveTextures | Global | -
 RemoveWads | Global | -
 RenameObject | Global | N

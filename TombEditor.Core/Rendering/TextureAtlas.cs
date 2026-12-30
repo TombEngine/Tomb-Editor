@@ -526,7 +526,11 @@ public sealed class TextureAtlas : IDisposable
     }
 
     private static IEnumerable<TextureArea> GetTexturesOfTriangles(Room room)
-        => room.Drawn.GetTriangles().Select(triangle => room.Drawn.TextureOfTriangle(triangle.Face, triangle.FirstVertex));
+    {
+        IEnumerable<TextureArea> textures = room.Drawn.GetTriangles().Select(triangle => room.Drawn.TextureOfTriangle(triangle.Face, triangle.FirstVertex));
+
+        return room.Added is { } added ? textures.Concat(AddedRoomTriangles.Get(added).Select(static triangle => triangle.InAtlas)) : textures;
+    }
 
     private static bool TryComputeRegion(in TextureArea area, out TexRegion region)
     {

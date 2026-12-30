@@ -188,6 +188,9 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         SetVisible(tombEngine || level.IsTRX, "GenerateObjectNames");
         SetVisible(stepHeight, "IncreaseStepHeight", "DecreaseStepHeight");
 
+        // The command for the faces that extensions added came after the old program. No room of the walk has such faces.
+        SetVisible(false, "RemoveAddedFaces");
+
         StepHeightSeparator.Visibility = stepHeight ? Visibility.Visible : Visibility.Collapsed;
     }
 

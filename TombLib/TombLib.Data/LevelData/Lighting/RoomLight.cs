@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.LevelData.AddedFaces;
 
 namespace TombLib.LevelData.Lighting;
 
@@ -77,7 +78,25 @@ public sealed class RoomLight(RoomFaces faces)
         return colors;
     }
 
-    /// <summary>Forgets the colors of <see cref="GetWaitingColors"/>, because something that they depend on changed.</summary>
+    /// <summary>
+    /// Gets the baked colors of the corners of the added faces of a room that waits for its light, as a relight of the room would store them (<see cref="Room.RebuildLighting"/>), without changing the faces. They are
+    /// kept as long as those of <see cref="GetWaitingColors"/>.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="added">Its added faces (<see cref="Room.Added"/>).</param>
+    /// <param name="highQuality">Whether the light is one of high quality.</param>
+    /// <returns>The colors, one for each corner.</returns>
+    public IReadOnlyList<Vector3> GetWaitingAddedColors(Room room, AddedRoomFaces added, bool highQuality)
+    {
+        IReadOnlyList<Vector3> plain = GetWaitingColors(room, highQuality);
+
+        if (_waitingLight is not { AddedColors: { } known })
+            _waitingLight = new WaitingLight(highQuality, plain) { AddedColors = known = AddedFaceLight.Calculate(room, added, plain, highQuality) };
+
+        return known;
+    }
+
+    /// <summary>Forgets the colors of <see cref="GetWaitingColors"/> and <see cref="GetWaitingAddedColors"/>, because something that they depend on changed.</summary>
     internal void ForgetWaitingColors()
         => _waitingLight = null;
 
@@ -173,5 +192,8 @@ public sealed class RoomLight(RoomFaces faces)
         }
     }
 
-    private sealed record WaitingLight(bool IsHighQuality, Vector3[] Colors);
+    private sealed record WaitingLight(bool IsHighQuality, IReadOnlyList<Vector3> Colors)
+    {
+        public IReadOnlyList<Vector3>? AddedColors { get; init; }
+    }
 }

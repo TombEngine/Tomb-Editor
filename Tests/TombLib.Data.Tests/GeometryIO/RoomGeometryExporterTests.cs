@@ -5,6 +5,7 @@ using System.Text;
 using TestSupport;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 using static TestSupport.Invariant;
@@ -75,6 +76,54 @@ public sealed class RoomGeometryExporterTests
         Assert.AreEqual(3, submesh.Polygons.Count);
         Assert.AreEqual(new Vector2(u, v), new Vector2(mesh.UV.Min(static uv => uv.X), mesh.UV.Min(static uv => uv.Y)));
         Assert.IsTrue(File.Exists(submesh.Material.Path), "The picture of the page is written.");
+    }
+
+    [TestMethod]
+    public void FacesThatExtensionsAdded_AreExportedInTheirPlace()
+    {
+        Level plain = CreateLevel(static _ => { });
+        Level covered = CreateLevel(static room => AddedFaceCopies.AddTo(room, coversFaces: true));
+
+        Assert.IsTrue(covered.ExistingRooms.All(static room => room.Added!.Faces.Count > 5));
+
+        // The copies have the corners of the faces that they cover, and their light, but come in another order.
+        CollectionAssert.AreEqual(PolygonsOf(Export(plain)), PolygonsOf(Export(covered)));
+
+        Room annex = plain.ExistingRooms.Last();
+        TextureArea own = Area(new PlainTexture(plain.Settings, "moss.png", 256, 256), 0.0f, 0.0f);
+
+        int before = PolygonsOf(Export(plain)).Length;
+        annex.Sectors[1, 1].Looks.AddFaces(new AddedFaceGroup("test.moss", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 1024), new(1024, 1024), new(1024, 0)],
+            [new(0, 1, 2), new(0, 2, 3), new(0, 1, 2, 3)], [own, TextureArea.None, TextureArea.None]));
+        annex.BuildGeometry();
+
+        RoomExportResult result = Export(plain);
+
+        Assert.AreEqual(before + 3, PolygonsOf(result).Length);
+        Assert.AreEqual(1, PolygonsOf(result).Count(static line => line.StartsWith("moss_0_0.png Triangle", StringComparison.Ordinal)));
+        Assert.IsTrue(File.Exists(Path.Combine(_folder, "moss_0_0.png")));
+
+        static string[] PolygonsOf(RoomExportResult result)
+        {
+            Assert.AreEqual(string.Empty, string.Join('\n', result.Errors));
+
+            return [.. result.Model.Meshes.SelectMany(mesh => mesh.Submeshes.Values.SelectMany(submesh => submesh.Polygons.Select(polygon =>
+                $"{Path.GetFileName(submesh.Material.Path)} {polygon.Shape} {submesh.Material.Name} {string.Join(' ', polygon.Indices.Select(index => $"{V(mesh.Positions[index], 1)}{V(mesh.UV[index])}{V(mesh.Colors[index].To3())}"))}")))
+                .Order(StringComparer.Ordinal)];
+        }
+
+        static Level CreateLevel(Action<Room> change)
+        {
+            Level level = RoomGeometryExporterTests.CreateLevel();
+
+            foreach (Room room in level.ExistingRooms)
+            {
+                change(room);
+                room.Rebuild(relight: true);
+            }
+
+            return level;
+        }
     }
 
     private static Level CreateLevel()

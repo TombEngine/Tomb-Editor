@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using TombLib.LevelData.LevelOptions;
+using TombLib.Utils;
 
 namespace TombLib.LevelData.Compilers.Lighting;
 
@@ -86,6 +87,21 @@ internal sealed class ClassicShadeColorRules : ShadeColorRules<uint>
             return new Vector3((color >> 10) & 0x1f, (color >> 5) & 0x1f, color & 0x1f) / 16.0f;
 
         return new Vector3((color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff) / 128.0f;
+    }
+
+    public override uint FromLight(Vector3 light)
+    {
+        // The colors that were blended are finer than the 8 bits of a grayscale, and so are those between them.
+        if (_grayscale)
+            return Darkest - ToWhole(light.GetLuma() * (Darkest / 2.0f), Darkest);
+
+        if (_format == VertexColorFormat.LightWord)
+            return (ToWhole(light.X * 16.0f, 0x1f) << 10) | (ToWhole(light.Y * 16.0f, 0x1f) << 5) | ToWhole(light.Z * 16.0f, 0x1f);
+
+        return 0xff000000 | (ToWhole(light.X * 128.0f, 0xff) << 16) | (ToWhole(light.Y * 128.0f, 0xff) << 8) | ToWhole(light.Z * 128.0f, 0xff);
+
+        static uint ToWhole(float value, int highest)
+            => (uint)float.Clamp(value + 0.5f, 0.0f, highest);
     }
 
     public override uint Blend(uint otherColor, uint reference)

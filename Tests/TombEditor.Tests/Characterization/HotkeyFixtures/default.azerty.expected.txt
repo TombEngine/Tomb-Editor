@@ -213,6 +213,7 @@ ReloadTextures: -
 ReloadWads: -
 RelocateCamera: Alt+W[87]
 RemapTexture: Ctrl+Alt+R[82]
+RemoveAddedFaces: -
 RemoveTextures: -
 RemoveWads: -
 RenameObject: N[78]
