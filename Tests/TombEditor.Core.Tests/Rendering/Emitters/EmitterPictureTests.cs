@@ -105,7 +105,7 @@ public sealed class EmitterPictureTests
         byte[] picture = view.Draw(true, TimeSpan.FromSeconds(20.0));
         view.Write(fileName, picture);
 
-        (Vector3 brighter, Vector3 darker) = EmitterView.Compare(view.Draw(false), picture);
+        (Vector3 brighter, Vector3 darker) = EmitterView.Compare(view.DrawRooms(), picture);
         Assert.IsTrue((darkens ? darker : brighter).X > 1.0f && (darkens ? brighter : darker).X < 0.1f, $"{brighter} {darker}");
         view.AssertValid();
     }
@@ -117,7 +117,7 @@ public sealed class EmitterPictureTests
         byte[] picture = view.Draw(true);
         view.Write(fileName, picture);
 
-        (Vector3 brighter, Vector3 darker) = EmitterView.Compare(view.Draw(false), picture);
+        (Vector3 brighter, Vector3 darker) = EmitterView.Compare(view.DrawRooms(), picture);
         Assert.IsTrue((brighter + darker).X > 100.0f);
         view.AssertValid();
     }

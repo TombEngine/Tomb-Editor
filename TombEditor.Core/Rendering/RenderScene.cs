@@ -113,9 +113,9 @@ public readonly struct RenderScene
     public readonly float CrosshairScale;
     // The size in pixels of the icon of a selected volume, which is drawn below the gizmo; 0 leaves it as large as the others and above the gizmo.
     public readonly float SelectedVolumeIconSize;
-    // The volume under the pointer, whose outline lights up.
-    public readonly VolumeInstance? PointedVolume;
-    // How many pixels the lines of that outline are thick.
+    // What a click would select and the pointer shows before it: a volume, whose outline lights up, or an emitter whose model is left out, which gets a box.
+    public readonly PositionBasedObjectInstance? PointedObject;
+    // How many pixels the lines of the outline of a volume are thick.
     public readonly float PointedVolumeLineWidth;
 
     /// <summary>The number of pixels of the screen for one pixel at 100% scaling.</summary>
@@ -192,7 +192,7 @@ public readonly struct RenderScene
         SceneFog? fog = null,
         IReadOnlyList<TriggerLink>? triggerLinks = null,
         float selectedVolumeIconSize = 0.0f,
-        VolumeInstance? pointedVolume = null,
+        PositionBasedObjectInstance? pointedObject = null,
         float pointedVolumeLineWidth = 2.0f,
         float displayScale = 1.0f,
         IReadOnlyDictionary<Room, MarkLine[]>? markLines = null,
@@ -256,7 +256,7 @@ public readonly struct RenderScene
         Fog                           = fog;
         TriggerLinks                  = cameraPreview || hideObjectSelection ? null : triggerLinks;
         SelectedVolumeIconSize        = selectedVolumeIconSize;
-        PointedVolume                 = pointedVolume;
+        PointedObject                 = pointedObject;
         PointedVolumeLineWidth        = pointedVolumeLineWidth;
         DisplayScale                  = displayScale;
         ShowRealTintForObjects = showRealTintForObjects;

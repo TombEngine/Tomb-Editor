@@ -330,8 +330,9 @@ internal sealed class ObjectRenderer : IDisposable
     /// <param name="atlas">The textures of the level.</param>
     /// <param name="finishesLight">Whether the light of all objects is made in this frame, for a picture that is drawn once.</param>
     /// <param name="bindFogFaces">Binds what the shader reads for the faces of a kind, in a scene with fog.</param>
+    /// <param name="hiddenModels">The models that are left out.</param>
     public void Render(ICommandList cl, ReadOnlySpan<Room> visibleRooms, in RenderScene scene, TextureAtlas atlas, bool finishesLight = false,
-        Action<ICommandList, FogFaceKind>? bindFogFaces = null)
+        Action<ICommandList, FogFaceKind>? bindFogFaces = null, HiddenModels? hiddenModels = null)
     {
         _atlas = atlas;
         var level = scene.Level;
@@ -422,7 +423,7 @@ internal sealed class ObjectRenderer : IDisposable
                             });
                             break;
                         }
-                    case MoveableInstance mi when scene.ShowMoveables:
+                    case MoveableInstance mi when scene.ShowMoveables && hiddenModels?.Contains(mi) != true:
                         {
                             var mv = level.Settings.WadTryGetMoveable(mi.WadObjectId);
                             if (mv == null) continue;
