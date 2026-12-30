@@ -83,6 +83,7 @@ internal static class Tr1X
 
         Objects = Tr1.Spec.Objects with
         {
+            NeedsLightForSpritePickups = false,
             HasLuaNames = true,
             HasLuaProperties = true
         },

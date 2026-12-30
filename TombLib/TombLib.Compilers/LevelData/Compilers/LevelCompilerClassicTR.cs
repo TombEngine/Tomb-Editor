@@ -368,11 +368,13 @@ namespace TombLib.LevelData.Compilers
                         if (!instance.CanBeColored())
                             instanceColor = Vector3.One;
 
-                        // Calculate TR color
-                        ushort color = instanceColor.Equals(Vector3.One) ? (ushort)0xFFFF : PackLightColor(instanceColor, _level.Settings).Item2;
-
                         // Substitute ID is needed to convert visible menu items to pick-up sprites in TR1-2
                         var realID = TrCatalog.GetSubstituteID(_level.Settings.GameVersion, instance.WadObjectId.TypeId);
+
+                        // Calculate TR color. TR1 takes the mark for no tint as a light when it draws a sprite, and then reads before its light table.
+                        bool isUntinted = instanceColor.Equals(Vector3.One);
+                        bool needsLight = _level.Settings.Engine.Objects.NeedsLightForSpritePickups && realID != instance.WadObjectId.TypeId;
+                        ushort color = isUntinted && !needsLight ? (ushort)0xFFFF : PackLightColor(instanceColor, _level.Settings).Item2;
 
                         _items.Add(new tr_item
                         {

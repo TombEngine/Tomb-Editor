@@ -76,6 +76,12 @@ public sealed record ObjectRules
     /// <summary>Gets a value indicating whether pickups are drawn as sprites, which take a tint whatever their mesh is.</summary>
     public required bool HasSpritePickups { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the game draws a pickup with the light that the level file has for it, also when that is the mark for "no light of its own", which gives it wrong colors.
+    /// A pickup without a tint then gets the light 1.0 in the level file.
+    /// </summary>
+    public bool NeedsLightForSpritePickups { get; init; }
+
     /// <summary>Gets a value indicating whether a room can have sprites.</summary>
     public required bool HasRoomSprites { get; init; }
 

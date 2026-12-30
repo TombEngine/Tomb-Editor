@@ -167,6 +167,7 @@ internal static class Tr1
             HasNoReflectionFlag = false,
             HasItemGroups = false,
             HasSpritePickups = true,
+            NeedsLightForSpritePickups = true,
             HasRoomSprites = true,
             RoomSpriteTint = RoomSpriteTint.Brightness,
             HasVolumes = false,

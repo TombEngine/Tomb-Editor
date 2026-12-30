@@ -155,7 +155,7 @@ boxes: bytes=2004 fnv=69c92210d1e0d8c9
 overlaps: bytes=4 fnv=4d25767f9dce13f5
 zones: bytes=1200 fnv=46201226a6ac2225
 animated textures: bytes=20 fnv=f79a3ae6406cd248
-items: bytes=290 fnv=e04b24509fcaef66
+items: bytes=290 fnv=6dda00bd44139119
 light map: bytes=8192, drawn by the platform
 palette: bytes=768, drawn by the platform
 cinematic frames: bytes=50 fnv=940987bade4e79db
@@ -255,7 +255,7 @@ boxes: bytes=1344 fnv=61dbef4f5bcf9b6f
 overlaps: bytes=408 fnv=fe2029d01c7ebce8
 zones: bytes=804 fnv=c2687f51cf1c167d
 animated textures: bytes=482 fnv=7bb5f72678ed83a9
-items: bytes=48 fnv=02bbcb3269dcefaf
+items: bytes=290 fnv=6dda00bd44139119
 light map: bytes=8192, drawn by the platform
 palette: bytes=768, drawn by the platform
 cinematic frames: bytes=34 fnv=20ac2b4045805357
