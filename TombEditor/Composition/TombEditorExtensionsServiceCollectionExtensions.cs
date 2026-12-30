@@ -26,7 +26,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the host of the extensions (<see cref="ExtensionHost"/>, one for the program) and their page in the options. The host finds and starts nothing by itself: the program does both before the main window is
-    /// made, so a batch build and a start that hands its file to the running editor run no code of an extension.
+    /// made, so a batch build and a start that hands its file to the running editor run no code of an extension. A batch build only takes the node catalogs of those that are turned on (<see cref="ExtensionNodeCatalogs"/>).
     /// </summary>
     /// <param name="services">The service collection, with the level session host and the settings.</param>
     /// <returns>The service collection.</returns>
@@ -41,6 +41,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<LevelWadReader>();
         services.TryAddSingleton<ILevelWads, OpenLevelWads>();
         services.TryAddSingleton<ITriggerCatalog, TriggerCatalog>();
+        services.TryAddSingleton<ILevelEventSets, OpenLevelEventSets>();
         services.TryAddSingleton<LevelSelection>();
         services.TryAddSingleton<ILevelSelection>(static provider => provider.GetRequiredService<LevelSelection>());
         services.TryAddSingleton<IUserActivity, UserActivity>();
@@ -59,6 +60,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddScoped<LevelSetupCheck>();
         services.TryAddScoped<LevelFileCheck>();
         services.TryAddScoped<TextureEditCheck>();
+        services.TryAddScoped<EventSetCheck>();
+        services.TryAddScoped<EventNodeCheck>();
         services.TryAddScoped<TriggerEditCheck>();
         services.TryAddScoped<TriggerEditSteps>();
         services.TryAddScoped<GhostBlockEditSteps>();
@@ -78,6 +81,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<OpenLevelInfo>().For(extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelWads>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ITriggerCatalog>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelEventSets>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelSelection>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelEdits>(extension => ActivatorUtilities.CreateInstance<LevelEdits>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelTextures>(extension => ActivatorUtilities.CreateInstance<LevelTexturePixels>(provider, extension)));
@@ -103,6 +107,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
             provider.GetRequiredService<ICurrent<EditorUndoManager>>(), provider.GetRequiredService<DialogHost>, provider.GetRequiredService<LevelEditRefusals>(), provider.GetRequiredService<InteractiveCommandStates>));
         services.AddProgramCommandValues(static provider => ActivatorUtilities.CreateInstance<CommandValues>(provider).GetAll());
         services.AddExtensionHosting();
+        services.TryAddSingleton<ExtensionNodeCatalogs>();
         services.AddGameDataForExtensions();
 
         services.AddExtensionSurfaces();

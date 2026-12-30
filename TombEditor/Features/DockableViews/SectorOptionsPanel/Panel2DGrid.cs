@@ -9,6 +9,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.ExtensionHosting;
 using TombEditor.Modes;
 using TombEditor.Selection;
 using TombEditor.Settings;
@@ -50,6 +51,7 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
     private ISettings? _settings;
     private ISectorColoring? _coloring;
     private ViewMessages? _messages;
+    private LevelMarks? _marks;
     // The colors that the grid draws with.
     private SettingsSnapshot<ColorScheme>? _colors;
     private readonly DispatcherTimer _dragPanTimer;
@@ -106,16 +108,19 @@ public partial class Panel2DGrid : FrameworkElement, IDisposable
     /// <param name="settings">The settings, with the colors.</param>
     /// <param name="coloring">The colors and the order of the kinds of sector.</param>
     /// <param name="messages">The messages that change what the grid shows.</param>
-    internal void Attach(SectorGridActions actions, ISettings settings, ISectorColoring coloring, ViewMessages messages)
+    /// <param name="marks">What extensions show in the grid.</param>
+    internal void Attach(SectorGridActions actions, ISettings settings, ISectorColoring coloring, ViewMessages messages, LevelMarks marks)
     {
         _actions = actions;
         _settings = settings;
         _coloring = coloring;
         _messages = messages;
+        _marks = marks;
         _colors = new SettingsSnapshot<ColorScheme>(settings, ViewColorScheme.Read);
 
         messages.For(this)
             .On<SectorColoringChangedMessage>(static (grid, _) => grid.InvalidateVisual())
+            .On<LevelMarksChangedMessage>(static (grid, _) => grid.InvalidateVisual())
             .On<GameVersionChangedMessage>(static (grid, _) => grid.InvalidateVisual())
             .On<SectorSelectionChangedMessage>(static (grid, _) => grid.InvalidateVisual())
             .On<RoomSectorPropertiesChangedMessage>(static (grid, _) => grid.InvalidateVisual())

@@ -149,25 +149,40 @@ internal sealed class LevelTexturePixels(
     // The file is written, so nothing cancels this. The watcher of the files would load it too, but later, and only when the user has turned it on.
     private async Task LoadAgainAsync(LevelSession session, string file)
     {
-        LevelSettings settings = session.Level.Settings;
-        List<(LevelTexture Texture, LevelTexture Copy)> textures = await dispatcher.RunOnUiThreadAsync(
-            () => settings.Textures.Where(texture => LevelTextures.IsFile(settings, texture.Path, file)).Select(static texture => (texture, (LevelTexture)texture.Clone())).ToList(), CancellationToken.None).ConfigureAwait(false);
-
-        await Task.Run(() => textures.ForEach(item => item.Copy.Reload(settings))).ConfigureAwait(false);
-
-        await dispatcher.RunOnUiThreadAsync(() => ReferenceEquals(sessions.Current, session) && notices.ChangeAs(extension.Id, () =>
+        while (true)
         {
-            foreach ((LevelTexture texture, LevelTexture copy) in textures)
+            (LevelSettings settings, List<(LevelTexture Texture, LevelTexture Copy)> textures) = await dispatcher.RunOnUiThreadAsync(
+                () => (session.Level.Settings.Clone(), Find().ConvertAll(static texture => (texture, (LevelTexture)texture.Clone()))), CancellationToken.None).ConfigureAwait(false);
+
+            await Task.Run(() => textures.ForEach(item => item.Copy.Reload(settings))).ConfigureAwait(false);
+
+            if (await dispatcher.RunOnUiThreadAsync(() => !ReferenceEquals(sessions.Current, session) || TakeOver(textures), CancellationToken.None).ConfigureAwait(false))
+                return;
+        }
+
+        List<LevelTexture> Find()
+            => session.Level.Settings.Textures.FindAll(texture => LevelTextures.IsFile(session.Level.Settings, texture.Path, file));
+
+        // The user works on while the file is read, and an undo can bring back an old picture. A texture that shows the file in another way by now needs another picture than the one that was read.
+        bool TakeOver(List<(LevelTexture Texture, LevelTexture Copy)> textures)
+        {
+            if (!Find().SequenceEqual(textures.Select(static item => item.Texture), ReferenceEqualityComparer.Instance) || !textures.TrueForAll(static item => ShowTheSame(item.Texture, item.Copy)))
+                return false;
+
+            return notices.ChangeAs(extension.Id, () =>
             {
-                if (LevelTextures.IsFile(settings, texture.Path, file))
+                foreach ((LevelTexture texture, LevelTexture copy) in textures)
                     texture.AssignContent(copy);
-            }
 
-            document.Value.AnnounceLoadedTexturesChange(watchFiles: false);
+                document.Value.AnnounceLoadedTexturesChange(watchFiles: false);
 
-            return true;
-        }), CancellationToken.None).ConfigureAwait(false);
+                return true;
+            });
+        }
     }
+
+    private static bool ShowTheSame(LevelTexture texture, LevelTexture copy)
+        => (texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency) == (copy.Convert512PixelsToDoubleRows, copy.ReplaceMagentaWithTransparency);
 
     private static LevelTexture? FindCopy(LevelSession session, string file)
         => new LevelTextures(session.Level.Settings).FindFile(file) is { } texture ? (LevelTexture)texture.Clone() : null;
