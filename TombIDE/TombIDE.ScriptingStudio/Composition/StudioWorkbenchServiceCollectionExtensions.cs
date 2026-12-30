@@ -88,6 +88,11 @@ public static class StudioWorkbenchServiceCollectionExtensions
 		services.AddScoped<PaneCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<PaneCommands>());
 
+		// A program without extensions gives the studio no panels, and the step does nothing.
+		services.AddScoped<ExtensionPanes>();
+		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<ExtensionPanes>());
+		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<ExtensionPanes>());
+
 		services.AddScoped<StudioParts>();
 		services.AddScoped<PartCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<PartCommands>());

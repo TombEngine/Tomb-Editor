@@ -2,6 +2,7 @@ using System;
 using System.Windows;
 using System.Windows.Input;
 using TombIDE.Presentation.Shell.Commands;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 
 namespace TombIDE.Studio;
 
@@ -60,6 +61,14 @@ public sealed class StudioFocus
 	/// <returns><see langword="true"/> when the key of the command may run.</returns>
 	public bool IsKeyAvailable(string commandId)
 		=> !IsInStudio || (_isAfterStudio && KeepsKeyInStudio(commandId));
+
+	/// <summary>
+	/// Tells whether a key belongs to the panel of an extension that has the focus, so that it is no key of the shell either when the panel makes nothing of it (<see cref="ExtensionContent.TakesKey"/>).
+	/// </summary>
+	/// <param name="e">The press of the key.</param>
+	/// <returns><see langword="true"/> when the key stays in the panel.</returns>
+	public bool IsKeyOfPanel(KeyEventArgs e)
+		=> ExtensionContent.TakesKey(e, _getFocused());
 
 	/// <summary>
 	/// Runs the dispatch of a key that the studio with the focus let through, during which the keys that work from everywhere are available.

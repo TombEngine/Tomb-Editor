@@ -90,6 +90,8 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddExtensionSurfaces();
 		services.AddExtensionsMenu();
 		services.AddExtensionWindows();
+		services.AddExtensionPanels();
+		services.AddSingleton<StudioPanels>();
 		services.AddSingleton<IExtensionsEditor, ExtensionsEditor>();
 
 		// The shell tells about its own commands itself, so only the failures of the others are shown.

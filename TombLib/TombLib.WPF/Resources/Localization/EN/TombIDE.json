@@ -1974,6 +1974,7 @@
 			"NotStartedHere": "The game of {0} was not started by this TombIDE and is not stopped.",
 			"StopFailed": "These programs could not be stopped: {0}",
 			"NoScriptEditor": "The script editor of {0} does not run.",
+			"PanelNeedsProject": "The panels of extensions are in the script editor of a project. Open a project first.",
 			"NoLevels": "{0} has no level that can be built.",
 			"NoSuchLevel": "The folder {0} is not one of a level of the project.",
 			"BuildNotRun": "The build did not run to its end.",

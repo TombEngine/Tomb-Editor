@@ -12,6 +12,12 @@ public sealed class ExtensionPanelEntry
     /// <summary>What the ids of all panels of extensions begin with. No panel of a program begins so.</summary>
     public const string IdPrefix = "ext:";
 
+    /// <summary>What the id of a panel ends with in a layout that hides it only because its extension does not run.</summary>
+    public const string WaitingMark = "#waiting";
+
+    private readonly Func<string?, ExtensionContent> _createContent;
+
+    private ExtensionContent? _content;
     private volatile bool _isShown;
 
     /// <summary>
@@ -19,12 +25,12 @@ public sealed class ExtensionPanelEntry
     /// </summary>
     /// <param name="extension">The extension.</param>
     /// <param name="panel">The panel.</param>
-    /// <param name="content">The place of its content.</param>
-    internal ExtensionPanelEntry(ExtensionManifest extension, ExtensionPanel panel, ExtensionContent content)
+    /// <param name="createContent">Makes the place of a content for the folder of a project, or for <see langword="null"/>.</param>
+    internal ExtensionPanelEntry(ExtensionManifest extension, ExtensionPanel panel, Func<string?, ExtensionContent> createContent)
     {
         Extension = extension;
         Panel = panel;
-        Content = content;
+        _createContent = createContent;
         Id = $"{IdPrefix}{extension.Id}/{panel.Name}";
     }
 
@@ -37,8 +43,8 @@ public sealed class ExtensionPanelEntry
     /// <summary>Gets what the extension says about the panel.</summary>
     public ExtensionPanel Panel { get; }
 
-    /// <summary>Gets the content, which is the same one as long as the program runs.</summary>
-    public ExtensionContent Content { get; }
+    /// <summary>Gets the content of a program that shows the panel once. It is the same one as long as the program runs.</summary>
+    public ExtensionContent Content => _content ??= _createContent(null);
 
     /// <summary>Gets the id under which the program keeps the place of the panel.</summary>
     public string Id { get; }
@@ -62,4 +68,20 @@ public sealed class ExtensionPanelEntry
             IsShownChanged?.Invoke();
         }
     }
+
+    /// <summary>
+    /// Takes the mark off the id of a panel.
+    /// </summary>
+    /// <param name="id">The id in a layout.</param>
+    /// <returns>The id without <see cref="WaitingMark"/>.</returns>
+    public static string RemoveMark(string id)
+        => id.EndsWith(WaitingMark, StringComparison.Ordinal) ? id[..^WaitingMark.Length] : id;
+
+    /// <summary>
+    /// Makes another content, for a program that shows the panel once for each open project. Whoever asks for it ends it with the project (<see cref="ExtensionContent.End"/>).
+    /// </summary>
+    /// <param name="projectFolder">The folder of the project.</param>
+    /// <returns>The place of the content, which is empty until it is needed.</returns>
+    public ExtensionContent CreateContent(string projectFolder)
+        => _createContent(projectFolder);
 }
