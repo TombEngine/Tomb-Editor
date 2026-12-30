@@ -7,6 +7,7 @@ using SoundTool.Extensions;
 using SoundTool.Settings;
 using SoundTool.ViewModels;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Windows;
@@ -63,6 +64,7 @@ public partial class MainWindow : Window
         SoundList.Columns[0].SortDirection = ListSortDirection.Ascending;
         viewModel.GetShownSounds = () => SoundList.Items.OfType<SoundInfoViewModel>();
 
+        viewModel.SelectInList = SelectInList;
         viewModel.ApplySearch = SearchField.ApplySearchText;
         viewModel.CommitInput = TypedNumber.Commit;
         viewModel.CommitFinishedInput = TypedNumber.CommitFinished;
@@ -114,6 +116,15 @@ public partial class MainWindow : Window
             _viewModel.SelectedSounds = [.. ((DataGrid)sender).SelectedItems.OfType<SoundInfoViewModel>()];
     }
 
+    // The grid has the first one already. It reports each row that comes or goes.
+    private void SelectInList(IReadOnlyList<SoundInfoViewModel> sounds)
+    {
+        foreach (SoundInfoViewModel sound in SoundList.SelectedItems.OfType<SoundInfoViewModel>().Except(sounds).ToList())
+            SoundList.SelectedItems.Remove(sound);
+
+        AddToSelection(sounds);
+    }
+
     private void SelectOtherSoundsAgain()
     {
         // While the search hides the sound whose values the window shows, the grid shows no selection: a click on a row must choose that row.
@@ -123,7 +134,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        foreach (SoundInfoViewModel sound in _viewModel.SelectedSounds.Where(_viewModel.ShownSounds.IsShown))
+        AddToSelection(_viewModel.SelectedSounds.Where(_viewModel.ShownSounds.IsShown));
+    }
+
+    private void AddToSelection(IEnumerable<SoundInfoViewModel> sounds)
+    {
+        foreach (SoundInfoViewModel sound in sounds)
         {
             if (!SoundList.SelectedItems.Contains(sound))
                 _ = SoundList.SelectedItems.Add(sound);

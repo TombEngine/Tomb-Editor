@@ -3,6 +3,7 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,6 +14,7 @@ using TombLib.GeometryIO;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Wad.AnimationFiles;
 using TombLib.Wad.ModelFiles;
 using TombLib.Workbench.Threading;
 using WadTool.Extensions;
@@ -34,6 +36,9 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
     public IReadOnlyList<string> ExportPresets { get; } = GetNames(IOSettingsPresets.GeometryExportSettingsPresets);
 
     /// <inheritdoc />
+    public IReadOnlyList<string> AnimationPresets { get; } = GetNames(IOSettingsPresets.AnimationSettingsPresets);
+
+    /// <inheritdoc />
     public async Task<IWadMesh> ReadAsync(string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default)
     {
         CheckFile(file, BaseGeometryImporter.FileExtensions);
@@ -49,12 +54,50 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<IWadMesh>> CreateAsync(IReadOnlyList<ExtensionMesh> meshes, CancellationToken cancellationToken = default)
+    {
+        (WadMeshWriter writer, int pageSize) = await dispatcher.RunOnUiThreadAsync(PrepareWriter, cancellationToken);
+
+        return await Task.Run(() => Create(meshes, writer, pageSize, cancellationToken), cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default)
     {
         IOGeometrySettings settings = GetSettings(IOSettingsPresets.GeometryExportSettingsPresets, options?.Preset) with { Export = true };
-        Func<ExportedModel> export = await dispatcher.RunOnUiThreadAsync(() => PrepareExport(WadPlaces.GetArea(place), slot, file, settings), cancellationToken);
+        Func<ExportedModel> export = await dispatcher.RunOnUiThreadAsync(() => PrepareExport(WadPlaces.GetArea(place), slot, file, settings, options?.Animations), cancellationToken);
 
         return await Task.Run(export, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<FileAnimation>> ReadAnimationsAsync(string file, AnimationFileOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        options ??= new AnimationFileOptions();
+
+        bool isModel = !IsFormat(file, ".anim") && !IsFormat(file, ".trw");
+        CheckFile(file, BaseGeometryImporter.AnimationFileExtensions, isModel);
+
+        IOGeometrySettings settings = GetSettings(IOSettingsPresets.AnimationSettingsPresets, options.Preset ?? WadMeshFiles.GetDefaultAnimationPreset(file, null));
+
+        // The library that reads a 3D file cannot stop, so only the caller goes on.
+        return await Task.Run(() => ReadAnimations(file, settings, options.Number, isModel), cancellationToken).WaitAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task ExportAnimationAsync(WadPlace place, WadSlot slot, int animation, string file, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(file);
+
+        if (!IsFormat(file, ".anim"))
+            throw new ArgumentException($"\"{file}\" is no .anim file.", nameof(file));
+
+        WadArea area = WadPlaces.GetArea(place);
+        WadAnimation copy = await dispatcher.RunOnUiThreadAsync(
+            () => content.RequireObject(area, WadSlots.GetId(slot)) is WadMoveable moveable ? RequireAnimation(moveable, animation).Clone() : throw new ArgumentException("The slot has no animations.", nameof(slot)), cancellationToken);
+
+        if (!await Task.Run(() => WadAnimationFiles.WriteXml(copy, file), cancellationToken))
+            throw new InvalidOperationException($"\"{file}\" could not be written. The log says why.");
     }
 
     /// <summary>
@@ -72,14 +115,35 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
         return (wad.MeshTexInfosUnique.FirstOrDefault(), GetPageSize(wad));
     }
 
-    private Func<ExportedModel> PrepareExport(WadArea area, WadSlot slot, string file, IOGeometrySettings settings)
+    private static ReadMesh[] Create(IReadOnlyList<ExtensionMesh> meshes, WadMeshWriter writer, int pageSize, CancellationToken cancellationToken)
+    {
+        var made = new ReadMesh[meshes.Count];
+
+        for (int i = 0; i < made.Length; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            made[i] = new ReadMesh(writer.Create(meshes[i]), pageSize);
+        }
+
+        return made;
+    }
+
+    private (WadMeshWriter Writer, int PageSize) PrepareWriter()
+    {
+        Wad2 wad = content.RequireWad(WadArea.Destination);
+        (TextureArea placeholder, int pageSize) = PrepareImport();
+
+        return (new WadMeshWriter(placeholder, pageSize, wad.MeshTexturesUnique), pageSize);
+    }
+
+    private Func<ExportedModel> PrepareExport(WadArea area, WadSlot slot, string file, IOGeometrySettings settings, IReadOnlyList<int>? animations)
     {
         switch (content.RequireObject(area, WadSlots.GetId(slot)))
         {
             case WadMoveable { Bones.Count: > 0 } moveable:
                 CheckFile(file, MoveableFile.FileExtensions);
 
-                Func<ModelExportOutcome> write = WadModelFiles.Prepare(content.RequireWad(area), moveable, moveable.Animations, file, settings);
+                Func<ModelExportOutcome> write = WadModelFiles.Prepare(content.RequireWad(area), moveable, animations is null ? moveable.Animations : [.. animations.Select(number => RequireAnimation(moveable, number))], file, settings);
 
                 return () =>
                 {
@@ -100,14 +164,39 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
         }
     }
 
-    private static void CheckFile(string file, IReadOnlyList<FileFormat> formats)
+    private static IReadOnlyList<FileAnimation> ReadAnimations(string file, IOGeometrySettings settings, int number, bool isModel)
+    {
+        IEnumerable<WadAnimation> animations;
+
+        try
+        {
+            animations = isModel ? (WadAnimationFiles.ReadModelAnimations(file, settings) ?? []).Select(AnimationFile.FromModel)
+                : [IsFormat(file, ".trw") ? WadAnimationFiles.ReadTrw(file, number) : WadAnimationFiles.ReadXml(file)];
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            throw new InvalidOperationException($"\"{file}\" could not be read: {exception.Message}", exception);
+        }
+
+        FileAnimation[] read = [.. animations.Where(static animation => animation.KeyFrames.Count > 0).Select(animation => new FileAnimation(WadObjectReader.Read(animation)) { IsComplete = !isModel })];
+
+        return read.Length > 0 ? read : throw new InvalidOperationException($"\"{file}\" has no animation with key frames.");
+    }
+
+    private static WadAnimation RequireAnimation(WadMoveable moveable, int number)
+        => moveable.Animations.ElementAtOrDefault(number) ?? throw new ArgumentException($"The moveable has no animation {number}.", nameof(number));
+
+    private static bool IsFormat(string file, string extension)
+        => Path.GetExtension(file).Equals(extension, StringComparison.OrdinalIgnoreCase);
+
+    private static void CheckFile(string file, IReadOnlyList<FileFormat> formats, bool isModel = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(file);
 
         if (!formats.Matches(file))
             throw new ArgumentException($"The format of \"{file}\" is not one of {string.Join(", ", formats.SelectMany(static format => format.Extensions))}.", nameof(file));
 
-        if (!file.IsANSI())
+        if (isModel && !file.IsANSI())
             throw new ArgumentException($"The path \"{file}\" has characters that the 3D libraries cannot handle.", nameof(file));
     }
 

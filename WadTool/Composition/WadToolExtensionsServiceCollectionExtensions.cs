@@ -40,6 +40,14 @@ public static class WadToolExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenWads>()));
         services.TryAddSingleton<IWadSelection, SelectedWadObjects>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IWadSelection>()));
+        services.TryAddSingleton<WadFileRuns>();
+
+        // These two work with the shell, which needs the extensions itself, so they are made when an extension gets them.
+        services.TryAddSingleton<IWadFiles, WadFilesByPath>();
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(_ => provider.GetRequiredService<IWadFiles>()));
+        services.TryAddSingleton<IReferenceLevel, ReferenceLevelReader>();
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(_ => provider.GetRequiredService<IReferenceLevel>()));
+
         services.TryAddSingleton<IWadModels, WadModels>();
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IWadModels>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IWadEdits>(extension => ActivatorUtilities.CreateInstance<WadEdits>(provider, extension)));

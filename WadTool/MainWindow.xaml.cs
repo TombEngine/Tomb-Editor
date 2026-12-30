@@ -29,6 +29,7 @@ using WadTool.Extensions;
 using WadTool.Features.Main;
 using WadTool.Notifications;
 using WadTool.Operations;
+using WadTool.Selection;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Settings;
@@ -132,6 +133,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
         _messenger.Register<MainWindow, WadSessionChangedMessage>(this, static (window, message) => window.OnWadSessionChanged(message));
         _messenger.Register<MainWindow, WadChangedMessage>(this, static (window, message) => window.OnWadChanged(message));
+        _messenger.Register<MainWindow, TreeSelectionChangedMessage>(this, static (window, message) => window.ShowTreeSelection(message));
         _messenger.Register<MainWindow, MainSelectionChangedMessage>(this, static (window, _) => window.ShowMainSelection());
         _messenger.Register<MainWindow, ReferenceLevelChangedMessage>(this, static (window, _) => window.ShowReferenceLevel());
         _messenger.Register<MainWindow, UnsavedChangesMarkedMessage>(this, static (window, message) => window.OnUnsavedChangesMarked(message));

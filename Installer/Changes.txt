@@ -87,6 +87,9 @@ Tomb Editor - new features:
    They can run the commands of the program, some with values, such as the level to open, and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
    They can select sectors, and one half of a split floor or ceiling alone.
+   They can read and change the settings of the level, such as its paths, its engine and how it is built.
+   They can add, replace, move and remove the textures, wads and sound catalogs of the level.
+   They can read and change the animated textures, the texture sounds and the bump maps.
    They can tell the number of a room in the compiled level, and give a new room a number of their choice.
    They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them.
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
@@ -183,6 +186,7 @@ Tomb Editor - fixes:
  * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.
  * Fixed the color picker opening twice as bright from the palette for a tinted moveable of a Tomb Engine level.
  * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
+ * Fixed the sound catalog beside a wad not being added with the wad in a level that has a file already.
  * Fixed missing files not being found when folder names repeat in their path.
  * Fixed pasting sectors near portals leaving missing faces in the room behind the portal.
  * Fixed faces losing their texture when sectors are pasted into a level that does not have the copied one.
@@ -316,7 +320,7 @@ Tomb Editor - TombEngine and TRX:
 
 WadTool:
  * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
-   They can keep data of their own in the wad file, such as whose work a model is, and read the models as they are. Each of their panels is a window beside the main window.
+   They can keep data of their own in the wad file, such as whose work a model is, open and save wads, read the reference level, find problems of its objects, use the tools of the animation editor and the files of animations, and make, resize, convert and change meshes, statics, sprites, skeletons, animations, animated textures and Lua properties. Each of their panels is a window beside the main window.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
@@ -363,10 +367,12 @@ WadTool:
 
 SoundTool:
  * Added undo and redo.
- * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read the open catalog, find its sample
-   files, change its sounds as one undo step, and add commands to the context menu of the sounds. Each of their panels is a window beside the main window.
+ * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read, open and save the
+   catalog, find its sample files, load the reference project, build and unpack MAIN.SFX, change the sounds as one undo step, select them, and add commands to their context menu. Each of their panels is a window beside the main window.
  * Added changing the ID of a sound from the menus.
  * Fixed unreadable text catalogs not being reported.
+ * Fixed unpacking replacing sample files when the MAIN.SFX does not belong to the catalog.
+ * Fixed samples that cannot be read being left out of the message after a MAIN.SFX build.
 
 TombIDE:
  * Added several open projects at once, a start page, a Command Center, Back and Forward buttons and a keyboard shortcut window.

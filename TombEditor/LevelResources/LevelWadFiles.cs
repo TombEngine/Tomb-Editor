@@ -84,7 +84,7 @@ public sealed class LevelWadFiles(
 
         ForEachInBackground(paths.Length, i =>
         {
-            if (GetCatalogBeside(paths[i]) is { } catalog && File.Exists(catalog))
+            if (ReferencedWadLoader.FindCompanionCatalog(Settings, paths[i]) is { } catalog)
                 catalogs[i] = new ReferencedSoundCatalog(Settings, catalog, dialogs);
         });
 
@@ -102,10 +102,8 @@ public sealed class LevelWadFiles(
         if (wads.Count == 0 || !history.EnsureNoResourceChangePending())
             return false;
 
-        if (wads.Any(static wad => wad.Wad?.HasUnknownData ?? false))
-            notifications.NotifyOrClear("Loaded wad2 is of newer version than your editor.\nSome data was lost. Please use newer version of Tomb Editor.", PopupType.Warning);
-        else if (wads.Any(static wad => wad.Wad?.HasDamagedData ?? false))
-            notifications.NotifyOrClear("Parts of a loaded wad2 are damaged and could not be read.", PopupType.Warning);
+        if (FindDamage(wads) is { } damage)
+            notifications.NotifyOrClear(damage, PopupType.Warning);
 
         void Insert(LevelSettings settings)
         {
@@ -121,7 +119,7 @@ public sealed class LevelWadFiles(
         if (MatchGameVersion(Settings))
         {
             document.AnnounceGameVersionChange();
-            notifications.NotifyOrClear("Game version was changed to " + Settings.GameVersion + " to match loaded wads version.", PopupType.Info);
+            notifications.NotifyOrClear(DescribeNewVersion(Settings), PopupType.Info);
         }
 
         return true;
@@ -135,22 +133,33 @@ public sealed class LevelWadFiles(
     /// <returns><see langword="true"/> when the game version was changed.</returns>
     public bool MatchGameVersion(LevelSettings settings, IEnumerable<Wad2?>? addedWads = null)
     {
+        TRVersion.Game before = settings.GameVersion;
+
+        if (MatchGameVersionQuietly(settings, addedWads) is { } problem)
+            notifications.NotifyOrClear(problem, PopupType.Warning);
+
+        return settings.GameVersion != before;
+    }
+
+    /// <summary>Does the same as <see cref="MatchGameVersion"/> and tells the user nothing.</summary>
+    /// <param name="settings">The settings, of the level or a copy of them.</param>
+    /// <param name="addedWads">Wads that count beside those of the settings; one that is not loaded is <see langword="null"/>.</param>
+    /// <returns>What the user should know when the wads have different versions, or <see langword="null"/>.</returns>
+    public string? MatchGameVersionQuietly(LevelSettings settings, IEnumerable<Wad2?>? addedWads = null)
+    {
         Wad2[] wads = [.. (addedWads ?? []).Concat(settings.Wads.Select(static wad => wad.Wad)).OfType<Wad2>()];
 
         if (wads.Length == 0)
-            return false;
+            return null;
 
         TRVersion.Game version = wads[0].GameVersion.Native();
 
         if (wads.Any(wad => wad.GameVersion.Native() != version))
-        {
-            notifications.NotifyOrClear("Loaded wads have different game version.\nRemove wrong wads or use WadTool to fix the problem.", PopupType.Warning);
-            return false;
-        }
+            return "Loaded wads have different game version.\nRemove wrong wads or use WadTool to fix the problem.";
 
         // A level of an engine that nobody knows could not be opened again.
         if (version == settings.GameVersion.Native() || !Enum.IsDefined(version))
-            return false;
+            return null;
 
         // A wad of TR4 cannot be told from one of an NG engine, so the engine of new levels decides when it is one of those.
         if (version == TRVersion.Game.TR4 && programSettings.Get(GeneralSettings.DefaultGameVersion) is var preferred && preferred.IsNG())
@@ -158,8 +167,25 @@ public sealed class LevelWadFiles(
 
         settings.GameVersion = version;
         settings.ConvertLevelExtension();
-        return true;
+        return null;
     }
+
+    /// <summary>Tells what the user should know of wads that were read with a loss.</summary>
+    /// <param name="wads">The wads.</param>
+    /// <returns>The message, or <see langword="null"/>.</returns>
+    public static string? FindDamage(IEnumerable<ReferencedWad> wads)
+    {
+        if (wads.Any(static wad => wad.Wad?.HasUnknownData ?? false))
+            return "Loaded wad2 is of newer version than your editor.\nSome data was lost. Please use newer version of Tomb Editor.";
+
+        return wads.Any(static wad => wad.Wad?.HasDamagedData ?? false) ? "Parts of a loaded wad2 are damaged and could not be read." : null;
+    }
+
+    /// <summary>Gets the message that the wads gave the level another game version.</summary>
+    /// <param name="settings">The settings, with the new version.</param>
+    /// <returns>The message.</returns>
+    public static string DescribeNewVersion(LevelSettings settings)
+        => "Game version was changed to " + settings.GameVersion + " to match loaded wads version.";
 
     /// <summary>Removes every wad from the level once the user has agreed (<see cref="RemoveAll()"/>).</summary>
     /// <param name="owner">The window that owns the question.</param>
@@ -187,18 +213,6 @@ public sealed class LevelWadFiles(
     private static MessageBoxOutcome AskAboutUnreadable(IWindowOwner owner, string path, Exception exception, bool isOnly)
         => UserDialogs.Show(owner, $"An error occurred while loading object file '{path}'.\nError message: {exception.GetType()}", "Unable to load object file.",
             isOnly ? MessageBoxButtons.RetryCancel : MessageBoxButtons.AbortRetryIgnore, MessageBoxIcon.Error, isOnly ? MessageBoxDefaultButton.Button2 : MessageBoxDefaultButton.Button1);
-
-    private static string? GetCatalogBeside(string path)
-    {
-        path = path.ToLower();
-
-        return Path.GetExtension(path) switch
-        {
-            ".wad" => Path.ChangeExtension(path, ".sfx"),
-            ".wad2" => Path.ChangeExtension(path, ".xml"),
-            _ => null
-        };
-    }
 
     // The loaders ask the user on the thread of the window, so that thread goes on with its messages while it waits for them.
     private static void ForEachInBackground(int count, Action<int> load)

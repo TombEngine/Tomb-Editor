@@ -12,6 +12,7 @@
   </ItemGroup>
   <!-- The architecture tests read the project file of WadTool.Core from the working tree. -->
   <ItemGroup>
+    <Compile Include="../Shared/Characterization/CatalogSetup.cs" Link="Shared/CatalogSetup.cs" />
     <Compile Include="../Shared/ProjectSources.cs" Link="Shared/ProjectSources.cs" />
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
   </ItemGroup>
