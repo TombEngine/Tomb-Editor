@@ -957,7 +957,7 @@ public sealed class LevelRenderer : IDisposable
     }
 
     /// <summary>Looks for the floor under the waterfall emitters again after a moveable changed, which can be a bridge. A change of a room or a portal does so by itself.</summary>
-    private void InvalidateWaterfalls() => _emitters?.ForgetFalls();
+    internal void InvalidateWaterfalls() => _emitters?.ForgetFalls();
 
     private void DropRoomMeshes()
     {
