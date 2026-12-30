@@ -715,7 +715,8 @@ internal partial class MainWindow : Window, IShellCommands
     private void AboutMenu_Click(object sender, RoutedEventArgs e)
     {
         var about = new TombLib.WPF.Features.About.AboutWindow(
-            new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Resources/misc/misc_AboutScreen_800.png")))
+            new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Resources/misc/misc_AboutScreen_800.png")),
+            TombLib.Updates.SuiteApp.TombEditor)
         {
             Owner = this
         };

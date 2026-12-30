@@ -359,10 +359,11 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 	/// <param name="renamer">The service that renames.</param>
 	/// <param name="newName">The new name, as the user typed it.</param>
 	/// <param name="renameFolder">Whether the project folder is renamed after the sanitized name.</param>
+	/// <param name="canStillRename">Looks once more, after the question of the studio and before anything is stopped, whether the folder can move: the question can be there for a long time.</param>
 	/// <param name="cancellationToken">A token that cancels the rename before the project file is replaced.</param>
-	/// <returns>What the rename did, or <see langword="null"/> when the user canceled the question of the studio about its unsaved documents.</returns>
+	/// <returns>What the rename did, or <see langword="null"/> when the user canceled the question of the studio about its unsaved documents or <paramref name="canStillRename"/> said no.</returns>
 	/// <exception cref="ProjectChangeException">The rename cannot be made.</exception>
-	public async Task<ProjectRenameResult?> RenameAsync(IProjectRenamer renamer, string newName, bool renameFolder, CancellationToken cancellationToken = default)
+	public async Task<ProjectRenameResult?> RenameAsync(IProjectRenamer renamer, string newName, bool renameFolder, Func<Task<bool>>? canStillRename = null, CancellationToken cancellationToken = default)
 	{
 		// The folder moves only when its name changes (in case too): a folder that has the name already keeps every path of the studio, so the studio is neither asked nor stopped.
 		bool folderMoves = renameFolder && !string.Equals(Path.GetFileName(Session.Project.Root), ProjectFileNames.Sanitize(newName.Trim()), StringComparison.Ordinal);
@@ -370,7 +371,7 @@ public sealed class ProjectSessionViewModel : ObservableObject, IRecipient<Studi
 		if (!folderMoves || _studio is not { } studio)
 			return await Session.RenameAsync(renamer, newName, renameFolder, cancellationToken);
 
-		if (!await studio.RequestCloseAsync(cancellationToken))
+		if (!await studio.RequestCloseAsync(cancellationToken) || (canStillRename is not null && !await canStillRename()))
 			return null;
 
 		try

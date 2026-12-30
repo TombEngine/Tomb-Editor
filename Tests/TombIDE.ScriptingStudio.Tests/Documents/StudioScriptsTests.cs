@@ -1,3 +1,4 @@
+using ICSharpCode.AvalonEdit.Folding;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
@@ -228,6 +229,49 @@ public class StudioScriptsTests
 		told.Clear();
 		_ = await documents.Closer.CloseAllAsync();
 		await WpfTestHost.WaitUntilAsync(() => told.Contains("open files") && scripts.GetActive() is null, "the closed file was told");
+	});
+
+	[TestMethod]
+	public void ALineIsShown_AndTheCaretStays() => WpfTestHost.RunAsync(async () =>
+	{
+		string text = Script + string.Concat(Enumerable.Range(0, 400).Select(static line => $"; line {line}\r\n"));
+
+		await using StudioHarness studio = await StartAsync(TRVersion.Game.TRNG, "Script.txt", ("Script.txt", text), ("English.txt", "[Strings]\r\nCaves\r\n"));
+
+		var scripts = studio.Services.GetRequiredService<StudioScripts>();
+		ScriptEditorView view = await OpenAsync(studio, "Script.txt");
+
+		view.Editor.Select(1, 3);
+		view.Editor.CaretOffset = 4;
+
+		(int Caret, int Start, int Length) before = (view.Editor.CaretOffset, view.Editor.SelectionStart, view.Editor.SelectionLength);
+		var folds = (FoldingManager)view.Editor.TextArea.TextView.Services.GetService(typeof(FoldingManager))!;
+		FoldingSection fold = folds.CreateFolding(view.Editor.Document.GetLineByNumber(200).Offset, view.Editor.Document.GetLineByNumber(260).EndOffset);
+
+		fold.IsFolded = true;
+
+		// The first line of a fold can be seen, and one inside of it cannot.
+		Assert.IsTrue(await scripts.ShowLineAsync("Script.txt", 199));
+		CheckIsSeen(200);
+		Assert.IsTrue(fold.IsFolded);
+		Assert.IsTrue(await scripts.ShowLineAsync("Script.txt", 249));
+		CheckIsSeen(250);
+		Assert.IsFalse(fold.IsFolded);
+
+		Assert.IsTrue(await scripts.ShowLineAsync("Script.txt", 5000));
+		CheckIsSeen(view.Editor.Document.LineCount);
+		Assert.IsFalse(await scripts.ShowLineAsync(@"..\Notes.txt", 1));
+
+		void CheckIsSeen(int line)
+		{
+			view.UpdateLayout();
+
+			var texts = view.Editor.TextArea.TextView;
+			double top = texts.GetVisualTopByDocumentLine(line);
+
+			Assert.IsTrue(top >= view.Editor.VerticalOffset && top < view.Editor.VerticalOffset + view.Editor.ViewportHeight, $"line {line}: {top}, {view.Editor.VerticalOffset} + {view.Editor.ViewportHeight}");
+			Assert.AreEqual(before, (view.Editor.CaretOffset, view.Editor.SelectionStart, view.Editor.SelectionLength));
+		}
 	});
 
 	[TestMethod]
