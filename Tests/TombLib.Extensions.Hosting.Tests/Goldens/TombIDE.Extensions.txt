@@ -2,8 +2,10 @@ TombIDE.Extensions 1.0.0
 
 public sealed record TombIDE.Extensions.ActiveScript
     public ActiveScript(ScriptFile File, TextRange? Selection)
+    public TextPlace? Caret { get; init; }
     public ScriptFile File { get; init; }
     public TextRange? Selection { get; init; }
+    [Experimental] public LineRange? VisibleLines { get; init; }
 
 public sealed record TombIDE.Extensions.CreateScript : ScriptChange
     public CreateScript(string FileName, string Text)
@@ -156,6 +158,12 @@ public sealed record TombIDE.Extensions.LevelScriptState
     public LevelScriptState(bool HasEntry, bool HasName)
     public bool HasEntry { get; init; }
     public bool HasName { get; init; }
+
+[Experimental] public readonly struct TombIDE.Extensions.LineRange : IEquatable<LineRange>
+    public LineRange()
+    public LineRange(int First, int Last)
+    public int First { get; init; }
+    public int Last { get; init; }
 
 public sealed record TombIDE.Extensions.NewLevel
     public NewLevel(string Name)

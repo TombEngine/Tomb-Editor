@@ -180,7 +180,14 @@ public sealed record StudioScriptText(StudioScriptFile File, string Text, long R
 /// <param name="Selection">
 /// The selection, zero-based, which is empty at the caret when nothing is selected; <see langword="null"/> when the file is shown in another way than as a text, such as a table of strings.
 /// </param>
-public sealed record StudioActiveScript(StudioScriptFile File, TextPositionRange? Selection);
+public sealed record StudioActiveScript(StudioScriptFile File, TextPositionRange? Selection)
+{
+	/// <summary>Gets the caret, zero-based, or <see langword="null"/> when the file is not shown as a text.</summary>
+	public TextPosition? Caret { get; init; }
+
+	/// <summary>Gets the first and the last line that the editor shows, zero-based, or <see langword="null"/> when it is not on the screen or shows no text.</summary>
+	public (int First, int Last)? VisibleLines { get; init; }
+}
 
 /// <summary>
 /// Tells which script file something happened to, and by whom.

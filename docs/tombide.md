@@ -113,7 +113,7 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   stays as it was when the work fails or is canceled. A file that comes while the archive is written stays too, and the work fails.
 - **Plugins for extensions.** `IProjectPlugins` lists the TRNG plugins of a project as the Plugin Manager does and tells when they may be different (`PluginsChangedMessage`, which `PluginSteps` sends). It only reads.
 - **Scripts for extensions.** An extension works with the script files through the studio of the project (`IStudioAccess`, `OpenStudios`), which starts when it has to, so it sees what the user sees: `IProjectScripts` lists the
-  files of the classic scripts, of Lua and of the game flow of TRX, reads their texts with what is not saved yet, tells which file and selection is in front, hears of changes and shows a place. A name outside of the script
+  files of the classic scripts, of Lua and of the game flow of TRX, reads their texts with what is not saved yet, tells which file is in front with its selection, its caret and the lines on the screen, hears of changes and shows a place. A name outside of the script
   folder finds nothing. `IScriptEdits` changes several files at once (`ScriptEditing` in the studio): the whole edit is one undo step; a text that had no unsaved changes is saved with it and one that had some keeps them unsaved;
   an edit with `LeavesUnsaved` saves no text and opens a tab, behind the one in front, for each file that has none;
   and an edit is refused whole, with the number of the change, when a text is not the one that was read (`ExpectedRevision`), a file is read-only, or a place is not there. When a file cannot be written, what was changed

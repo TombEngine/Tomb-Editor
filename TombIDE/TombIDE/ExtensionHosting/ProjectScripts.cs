@@ -94,7 +94,7 @@ internal sealed class ProjectScripts : IProjectScripts
 
 		_dispatcher.RunOnUiThread(() => active = _studios.FindStarted(project)?.Scripts.GetActive());
 
-		return active is null ? null : new ActiveScript(ScriptCopies.Copy(project, active.File), active.Selection is { } selection ? ScriptCopies.ToTextRange(selection) : null);
+		return active is null ? null : ScriptCopies.Copy(project, active);
 	}
 
 	/// <inheritdoc/>

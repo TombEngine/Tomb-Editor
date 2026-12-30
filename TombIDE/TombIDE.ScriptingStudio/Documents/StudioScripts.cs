@@ -137,7 +137,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	public StudioActiveScript? GetActive()
 	{
 		if (_documents.ActiveView is { DocumentUri.LocalPath: { } path } view)
-			return IsScriptFile(path) ? new StudioActiveScript(Describe(path), GetSelection(view)) : null;
+			return IsScriptFile(path) ? Describe(path, view) : null;
 
 		return _documents.ActiveEditor?.DocumentUri?.LocalPath is { } file && IsScriptFile(file) ? new StudioActiveScript(Describe(file), null) : null;
 	}
@@ -384,6 +384,13 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 
 	private void HandleSelectionChanged(object? sender, EventArgs e)
 		=> ActiveChanged?.Invoke(this, EventArgs.Empty);
+
+	private StudioActiveScript Describe(string path, ScriptEditorView view)
+		=> new(Describe(path), GetSelection(view))
+		{
+			Caret = ToPosition(view.Editor.Document, view.Editor.CaretOffset),
+			VisibleLines = view.GetVisibleLines() is { } lines ? (lines.First - 1, lines.Last - 1) : null
+		};
 
 	private static TextPositionRange GetSelection(ScriptEditorView view)
 	{

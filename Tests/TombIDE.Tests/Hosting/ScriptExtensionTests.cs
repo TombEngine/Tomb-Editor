@@ -125,8 +125,10 @@ public class ScriptExtensionTests
 					ProjectOutcome shown = await scripts.ShowAsync(Project, file.FileName, new TextRange(new TextPlace(2, 1), new TextPlace(2, 5)));
 					ActiveScript? active = scripts.GetActive(Project);
 
-					return $"{shown.Kind} {shown.Reason}{Path.GetFileName(active?.File.FileName)} {active?.File.IsOpen} {active?.Selection}";
+					return $"{shown.Kind} {shown.Reason}{Path.GetFileName(active?.File.FileName)} {active?.File.IsOpen} {active?.Selection} caret {active?.Caret?.Line}:{active?.Caret?.Column}";
 				});
+
+				Add("Lines", _ => Task.FromResult(scripts.GetActive(Project)?.VisibleLines is { } lines ? $"{lines.First} to {lines.Last}" : "none"));
 
 				Add("ShowLine", async run =>
 				{
@@ -424,12 +426,18 @@ public class ScriptExtensionTests
 
 			StringAssert.StartsWith(shown, "Done ");
 			StringAssert.Contains(shown, ".txt True TextRange { Start = TextPlace { Line = 2, Column = 1 }, End = TextPlace { Line = 2, Column = 5 } }");
+			StringAssert.EndsWith(shown, " caret 2:1", "The caret goes to the start of the place.");
+			WpfTestHost.WaitUntil(() => Ask("Lines") is "1 to 3" or "2 to 3", "the lines of the short file on the screen");
 			_ = Hear("active");
 			Assert.AreEqual("Done TextRange { Start = TextPlace { Line = 1, Column = 1 }, End = TextPlace { Line = 1, Column = 1 } } NotPossible", Ask("ShowLine"));
 
 			ProjectSessionViewModel front = _ide.Get<ShellViewModel>().ActiveSession!;
 
 			Assert.AreSame(front.GetPage(ShellPageIds.Script), front.CurrentPage);
+
+			_ = front.NavigateTo(ShellPageIds.Levels);
+			WpfTestHost.WaitUntil(() => Ask("Lines") == "none", "the editor behind another page");
+			_ = front.NavigateTo(ShellPageIds.Script);
 
 			ContextMenu? menu = null;
 
