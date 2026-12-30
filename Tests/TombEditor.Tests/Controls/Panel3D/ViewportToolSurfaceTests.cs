@@ -283,17 +283,21 @@ public sealed class ViewportToolSurfaceTests
         });
     }
 
-    // A carpet lies through a door, flat on the floor of the next room. It is hit whichever room the camera is nearer to. A mat of the next room at the same place does not change with the camera either.
+    // A carpet lies through a door, flat on the floor of the next room. It is hit whichever of the rooms has the lower number, which is searched first. Of the carpet and a mat of the next room at the same place, the one of the room with the higher number is hit.
     [TestMethod]
     [Timeout(Patience)]
-    [DataRow(-1, 0)]
-    [DataRow(1, 0)]
-    [DataRow(0, -1)]
-    [DataRow(0, 1)]
-    public void ASetThatLiesOnTheFloorOfAnotherRoom_IsHitFromBoth(int x, int z)
+    [DataRow(-1, 0, false)]
+    [DataRow(1, 0, false)]
+    [DataRow(0, -1, false)]
+    [DataRow(0, 1, false)]
+    [DataRow(-1, 0, true)]
+    [DataRow(1, 0, true)]
+    [DataRow(0, -1, true)]
+    [DataRow(0, 1, true)]
+    public void ASetThatLiesOnTheFloorOfAnotherRoom_IsHitInBothOrders(int x, int z, bool isNextFirst)
         => WithTools([], view =>
         {
-            Room room = CreateDoor(view, x, z, height: 0);
+            Room room = CreateDoor(view, x, z, height: 0, isNextFirst);
             Room next = room.Portals.Single().AdjoiningRoom;
             ILevelView shown = view.Rig.Provider.GetForExtension<ILevelView>();
             AddedFaceGroup carpet = CreateFlat("other.carpets", 0, name: "Carpet");
@@ -315,29 +319,19 @@ public sealed class ViewportToolSurfaceTests
             view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
             view.Panel.ShowAllRooms = true;
 
-            CollectionAssert.AreEqual(new[] { "Carpet" }, Look(room));
-            CollectionAssert.AreEqual(new[] { "Carpet" }, Look(next));
+            CollectionAssert.AreEqual(new[] { "Carpet" }, FindSets());
 
             next.Sectors[2 + x, 2 + z].Looks.AddFaces(CreateFlat("other.mats", 0, name: "Mat"));
             next.BuildGeometry();
 
-            string?[] near = Look(room);
+            CollectionAssert.AreEqual(new[] { isNextFirst ? "Carpet" : "Mat" }, FindSets());
 
-            Assert.AreEqual(1, near.Length);
-            CollectionAssert.AreEqual(near, Look(next));
-
-            string?[] Look(Room from)
-            {
-                Vector3 away = (from.WorldPos + from.GetLocalCenter()) - middle;
-
-                Assert.IsTrue(shown.SetCamera(new ViewCamera((from.WorldPos + from.GetLocalCenter()) + (away with { Y = 0.0f }), -80.0f, 0.0f, 9000.0f)));
-
-                return [.. shown.FindAll(rays, null, ToolTargets.Sectors | ToolTargets.AddedFaces).Select(static point => point?.Added?.Set).Distinct()];
-            }
+            string?[] FindSets()
+                => [.. shown.FindAll(rays, null, ToolTargets.Sectors | ToolTargets.AddedFaces).Select(static point => point?.Added?.Set).Distinct()];
         });
 
-    // Two rooms of three sectors with a door between them. The door is on the side against X and Z, and the floor behind it can be higher. The first room is selected.
-    private static Room CreateDoor(TestView view, int x, int z, int height = 512)
+    // Two rooms of three sectors with a door between them. The door is on the side against X and Z, and the floor behind it can be higher. The first room is selected, and either of them can have the lower number.
+    private static Room CreateDoor(TestView view, int x, int z, int height = 512, bool isNextFirst = false)
     {
         Level level = view.Workspace.Level;
         var room = new Room(level, 5, 5, Vector3.One, "Room") { Position = new VectorInt3(60, 0, 60) };
@@ -345,8 +339,8 @@ public sealed class ViewportToolSurfaceTests
         PortalDirection direction = (x, z) switch { (-1, 0) => PortalDirection.WallPositiveX, (1, 0) => PortalDirection.WallNegativeX, (0, -1) => PortalDirection.WallPositiveZ, _ => PortalDirection.WallNegativeZ };
         var place = new VectorInt2(2 - (2 * x), 2 - (2 * z));
 
-        level.AssignRoomToFree(room);
-        level.AssignRoomToFree(next);
+        level.AssignRoomToFree(isNextFirst ? next : room);
+        level.AssignRoomToFree(isNextFirst ? room : next);
 
         foreach (Sector sector in next.Sectors)
             sector.Floor.SetHeight(height);

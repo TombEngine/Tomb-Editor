@@ -3,8 +3,8 @@
 namespace TombLib.LevelData.AddedFaces;
 
 /// <summary>
-/// Finds the face that a room shows where a ray goes, one of its sectors or an added one. At one place an added face is hit before the one of the sector, and of two added ones the one that the view draws
-/// later: on one face the set that was added later, where a set that is replaced keeps its place.
+/// Finds the face that a room shows where a ray goes, one of its sectors or an added one. At one place an added face is hit before the one of the sector, and of two added ones in one room the one that
+/// the view draws later: on one face the set that was added later, where a set that is replaced keeps its place.
 /// </summary>
 public static class DrawnFacePicker
 {

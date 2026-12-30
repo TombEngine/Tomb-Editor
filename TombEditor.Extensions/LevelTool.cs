@@ -111,8 +111,8 @@ public enum ToolTargets
 
     /// <summary>
     /// The sets of added faces that cover no face, such as plants and cables. Without it the tool works through them. At one place an added face
-    /// is hit before the one of the sector, and of two added ones the one that the view draws later: on one face the set that was added
-    /// later, where a set that is replaced keeps its place.
+    /// is hit before the one of the sector, and of two added ones in one room the one that the view draws later: on one face the set
+    /// that was added later, where a set that is replaced keeps its place.
     /// </summary>
     AddedFaces = 4
 }
