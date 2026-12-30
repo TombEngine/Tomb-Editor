@@ -23,6 +23,7 @@ internal static class Tr3X
             MaxFlipGroupInRoomPanel = 9,
             HasCold = true,
             HasDamage = true,
+            Reverb = ReverbSupport.Played,
             HasVerticalPortalsToEveryRoom = true,
             MoreRoomVerticesNote = null,
             PlaysPipeAsLarge = true

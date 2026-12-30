@@ -22,7 +22,7 @@ internal static class Tr1X
             HasReverb = true,
             MaxFlipGroup = static _ => 9,
             MaxFlipGroupInRoomPanel = 9,
-            HasSkyAndOutsideInRoomPanel = true,
+            HasSkyAndOutside = true,
             HasCold = true,
             HasDamage = true,
             HasVerticalPortalsToEveryRoom = true,

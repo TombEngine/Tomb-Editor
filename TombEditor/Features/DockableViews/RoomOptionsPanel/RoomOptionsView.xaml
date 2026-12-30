@@ -48,7 +48,8 @@
 					<ComboBox
 						Grid.Row="1"
 						ItemsSource="{Binding RoomTypes}"
-						SelectedIndex="{Binding SelectedRoomType}" />
+						SelectedIndex="{Binding SelectedRoomType}"
+						ToolTip="{Binding RoomTypeTooltip}" />
 
 					<Label Grid.Column="1" Content="{tombLib:Localize Flipmap}" />
 					<ComboBox
@@ -86,28 +87,32 @@
 					<CheckBox
 						Content="{tombLib:Localize Skybox}"
 						IsChecked="{Binding Skybox}"
-						IsEnabled="{Binding SupportsHorizon}"
-						ToolTip="{editor:CommandToolTip SetRoomSkybox, Key=SkyboxTooltip}" />
+						IsEnabled="{Binding CanChangeSkybox}"
+						ToolTip="{editor:CommandToolTip SetRoomSkybox, Key=NotInEngineTooltip, OtherKey=SkyboxTooltip, OtherWhen=Rules.HasSkyAndOutside}"
+						ToolTipService.ShowOnDisabled="True" />
 					<CheckBox
 						Grid.Row="1"
 						Content="{tombLib:Localize Wind}"
 						IsChecked="{Binding Wind}"
-						IsEnabled="{Binding SupportsFlagOutside}"
-						ToolTip="{editor:CommandToolTip SetRoomOutside, Key=WindTooltip}" />
+						IsEnabled="{Binding CanChangeWind}"
+						ToolTip="{editor:CommandToolTip SetRoomOutside, Key=NotInEngineTooltip, OtherKey=WindTooltip, OtherWhen=Rules.HasSkyAndOutside}"
+						ToolTipService.ShowOnDisabled="True" />
 
 					<CheckBox
 						Grid.Column="1"
 						Content="{tombLib:Localize Damage}"
 						IsChecked="{Binding Damage}"
-						IsEnabled="{Binding SupportsFlagDamage}"
-						ToolTip="{editor:CommandToolTip SetRoomDamage, Key=DamageTooltip}" />
+						IsEnabled="{Binding CanChangeDamage}"
+						ToolTip="{editor:CommandToolTip SetRoomDamage, Key=NotInEngineTooltip, OtherKey=DamageTooltip, OtherWhen=Rules.HasDamage}"
+						ToolTipService.ShowOnDisabled="True" />
 					<CheckBox
 						Grid.Row="1"
 						Grid.Column="1"
 						Content="{tombLib:Localize Cold}"
 						IsChecked="{Binding Cold}"
-						IsEnabled="{Binding SupportsFlagCold}"
-						ToolTip="{editor:CommandToolTip SetRoomCold, Key=ColdTooltip}" />
+						IsEnabled="{Binding CanChangeCold}"
+						ToolTip="{editor:CommandToolTip SetRoomCold, Key=NotInEngineTooltip, OtherKey=ColdTooltip, OtherWhen=Rules.HasCold}"
+						ToolTipService.ShowOnDisabled="True" />
 
 					<CheckBox
 						Grid.Column="2"
@@ -119,16 +124,18 @@
 						Grid.Column="2"
 						Content="{tombLib:Localize NoLensflare}"
 						IsChecked="{Binding NoLensflare}"
-						IsEnabled="{Binding SupportsNoLensflare}"
-						ToolTip="{editor:CommandToolTip SetRoomNoLensflare, Key=NoLensflareTooltip}" />
+						IsEnabled="{Binding CanChangeNoLensflare}"
+						ToolTip="{editor:CommandToolTip SetRoomNoLensflare, Key=NotInEngineTooltip, OtherKey=NoLensflareTooltip, OtherWhen=Rules.HasLensFlareSwitch}"
+						ToolTipService.ShowOnDisabled="True" />
 
 					<CheckBox
 						Grid.Row="2"
 						Grid.Column="2"
 						Content="{tombLib:Localize NoCaustics}"
 						IsChecked="{Binding NoCaustics}"
-						IsEnabled="{Binding SupportsNoCaustics}"
-						ToolTip="{editor:CommandToolTip SetRoomNoCaustics, Key=NoCausticsTooltip}" />
+						IsEnabled="{Binding CanChangeNoCaustics}"
+						ToolTip="{editor:CommandToolTip SetRoomNoCaustics, Key=NotInEngineTooltip, OtherKey=NoCausticsTooltip, OtherWhen=Rules.HasCausticsSwitch}"
+						ToolTipService.ShowOnDisabled="True" />
 				</spaced:SpacedGrid>
 
 				<spaced:SpacedGrid Grid.Row="4" ColumnDefinitions="60,70,*" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
@@ -255,7 +262,7 @@
 				IsEnabled="{Binding SupportsLightEffect}"
 				ItemsSource="{Binding Effects}"
 				SelectedIndex="{Binding SelectedEffect}"
-				ToolTip="{tombLib:Localize EffectTooltip}" />
+				ToolTip="{Binding EffectTooltip}" />
 			<controls:NumericUpDown
 				Grid.Column="3"
 				IsEnabled="{Binding SupportsLightEffectStrength}"

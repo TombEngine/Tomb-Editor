@@ -13,6 +13,19 @@ damage: enabled in the room panel                                         | no  
 no lens flare: enabled in the room panel                                  | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 no caustics: enabled in the room panel                                    | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 light effect: enabled in the room panel                                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
+light effect: tooltip in the room panel                                   | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | a
+    a = EffectTooltip
+    b = EffectIgnoredTooltip(TR5)
+room type: tooltip in the room panel                                      | a         | a         | a         | a         | a         | a         | a         | a         | b         | b         | a
+    a = none
+    b = WeatherNeedsScriptTooltip
+reverb: tooltip in the room panel                                         | a         | a         | b         | c         | d         | a         | a         | a         | e         | f         | a
+    a = none
+    b = ReverbNotInOriginalTooltip(TR3)
+    c = ReverbNotInOriginalTooltip(TR4)
+    d = ReverbNotInOriginalTooltip(TR5)
+    e = ReverbNeedsPatchTooltip(TRNG)
+    f = ReverbNeedsPatchTooltip(TRNG Community Edition)
 strength of the light effect: enabled in the room panel                   | no        | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes
 names of the light effects in the room panel                              | a         | b         | a         | a         | a         | a         | b         | a         | a         | a         | a
     a = EffectNone, EffectDefault, EffectReflection, EffectGlow, EffectMove, EffectGlowAndMove, EffectMist
@@ -39,8 +52,10 @@ what the room panel shows and says for a snow room                        | a   
     a = nothing
     b = RoomTypeSnow(1)
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TEN: UnsupportedRoomTypeMessage
-outside: the menu item                                                    | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
-skybox: the menu item                                                     | done      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+outside: the menu item                                                    | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Outside flag is not supported in current game version.
+skybox: the menu item                                                     | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Skybox flag is not supported in current game version.
 no lens flare: the menu item                                              | says      | says      | says      | done      | done      | says      | says      | says      | done      | done      | done
     TR1 TR2 TR3 TR1X TR2X TR3X: NL flag is not supported in current game version.
 cold: the menu item                                                       | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
@@ -242,14 +257,18 @@ runs: Climb on North sector side (SetClimbPositiveZ)                         | s
     TR1: Climbing is not supported in current game version.
 runs: Set monkeyswing sector property (SetMonkeyswing)                       | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
     TR1 TR2: Monkeyswing is not supported in current game version.
-runs: Set room to cold (TRNG only) (SetRoomCold)                             | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
+runs: Set room to cold (SetRoomCold)                                         | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
     TR1 TR2 TR3 TR4 TR5: Cold flag is not supported in current game version.
-runs: Set room to damage (TRNG only) (SetRoomDamage)                         | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
+runs: Set room to damage (SetRoomDamage)                                     | says      | says      | says      | says      | says      | done      | done      | done      | done      | done      | done
     TR1 TR2 TR3 TR4 TR5: Damage flag is not supported in current game version.
 runs: Disable caustics in water rooms (SetRoomNoCaustics)                    | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | done
     TR1 TR2 TR3 TR4 TR5 TR1X TR2X TR3X TRNG TRNGCE: No caustics is not supported in current game version.
 runs: Disable global lensflare (SetRoomNoLensflare)                          | says      | says      | says      | done      | done      | says      | says      | says      | done      | done      | done
     TR1 TR2 TR3 TR1X TR2X TR3X: NL flag is not supported in current game version.
+runs: Set to outside (SetRoomOutside)                                        | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Outside flag is not supported in current game version.
+runs: Set skybox (SetRoomSkybox)                                             | says      | done      | done      | done      | done      | done      | done      | done      | done      | done      | done
+    TR1: Skybox flag is not supported in current game version.
 runs: Set trigger triggerer / minecart left (TR3/TRX) (SetTriggerTriggerer)  | says      | says      | done      | done      | done      | done      | done      | done      | done      | done      | done
     TR1 TR2: This flag is not supported in current game version.
 runs: Toggle classic portal mirror effect (ToggleClassicPortalMirror)        | says      | says      | says      | says      | says      | says      | says      | says      | says      | says      | says
