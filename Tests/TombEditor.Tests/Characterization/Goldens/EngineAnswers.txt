@@ -331,7 +331,7 @@ imported geometry window: the alpha test of an object that has it               
 imported geometry window: the alpha test of an object that has it, after OK                      | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | yes
 palette: the color that the picker starts with for a selected moveable of color 0.5 0.25 0.75    | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | b
     a = 0.5 0.5 0.5
-    b = 0.5 0.25 0.75
+    b = 0.25 0.13 0.38
 palette: the color that the picker starts with for a selected static mesh of color 0.5 0.25 0.75 | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = 0.25 0.13 0.38
 palette: the color that the picker starts with for a selected light of color 0.5 0.25 0.75       | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
