@@ -1,6 +1,7 @@
 #nullable enable
 
 using Assimp;
+using System;
 using System.IO;
 using System.Xml.Linq;
 
@@ -28,51 +29,61 @@ namespace TombLib.GeometryIO.Exporters
         public override bool ExportToFile(IOModel model, string filename)
         {
             var directory = Path.GetDirectoryName(filename) ?? string.Empty;
-            var tempFile = Path.Combine(directory, "_proxy.obj");
-            var tempMtlFile = Path.Combine(directory, "_proxy.mtl");
-            var objExporter = new ObjExporter(_settings, _callback);
-            var objData = objExporter.ExportToFile(model, tempFile);
 
-            using var context = AssimpRuntime.CreateContext();
-            Scene scene = context.ImportFile(tempFile,
-                PostProcessPreset.TargetRealTimeFast ^
-                PostProcessSteps.Triangulate);
-
+            // The file has a name of its own, because exports into the folder can run at the same time, and the user can have any file there.
+            var tempFile = Path.Combine(directory, "_proxy-" + Guid.NewGuid().ToString("N") + ".obj");
+            var tempMtlFile = Path.ChangeExtension(tempFile, ".mtl");
             bool isExported = false;
 
-            switch (_exporter)
+            try
             {
-                case Exporter.Collada:
-                    {
-                        isExported = context.ExportFile(scene, filename, "collada");
+                var objExporter = new ObjExporter(_settings, _callback);
+                var objData = objExporter.ExportToFile(model, tempFile);
 
-                        if (!isExported)
-                            break;
+                using var context = AssimpRuntime.CreateContext();
+                Scene scene = context.ImportFile(tempFile,
+                    PostProcessPreset.TargetRealTimeFast ^
+                    PostProcessSteps.Triangulate);
 
-                        // Open up exported collada file and fix all texture filenames to relative
-                        XDocument exported = XDocument.Load(filename);
-                        foreach (var node in exported.DescendantNodes())
-                            if (node is XElement)
-                            {
-                                var element = (XElement)node;
-                                if (element.Name.LocalName == "init_from" && element.Value.EndsWith(".png"))
-                                    element.Value = Path.GetFileName(element.Value);
-                            }
-                        exported.Save(filename);
-                    }
-                    break;
+                // The library names the scene after the file, and the name of the helper file is another one each time.
+                scene.RootNode.Name = "_proxy.obj";
 
-                case Exporter.GLTF2:
-                    isExported = context.ExportFile(scene, filename, "gltf2");
-                    break;
+                switch (_exporter)
+                {
+                    case Exporter.Collada:
+                        {
+                            isExported = context.ExportFile(scene, filename, "collada");
 
-                case Exporter.X3d:
-                    isExported = context.ExportFile(scene, filename, "x3d");
-                    break;
+                            if (!isExported)
+                                break;
+
+                            // Open up exported collada file and fix all texture filenames to relative
+                            XDocument exported = XDocument.Load(filename);
+                            foreach (var node in exported.DescendantNodes())
+                                if (node is XElement)
+                                {
+                                    var element = (XElement)node;
+                                    if (element.Name.LocalName == "init_from" && element.Value.EndsWith(".png"))
+                                        element.Value = Path.GetFileName(element.Value);
+                                }
+                            exported.Save(filename);
+                        }
+                        break;
+
+                    case Exporter.GLTF2:
+                        isExported = context.ExportFile(scene, filename, "gltf2");
+                        break;
+
+                    case Exporter.X3d:
+                        isExported = context.ExportFile(scene, filename, "x3d");
+                        break;
+                }
             }
-
-            File.Delete(tempFile);
-            File.Delete(tempMtlFile);
+            finally
+            {
+                File.Delete(tempFile);
+                File.Delete(tempMtlFile);
+            }
 
             // The other exporters throw as well when the file is read-only or in use.
             if (!isExported)

@@ -37,6 +37,56 @@ public sealed class MeshExportTests
         Assert.AreEqual(0, Directory.GetFiles(_folder).Length, "Nothing is written above the folder.");
     }
 
+    [TestMethod]
+    [DataRow(".gltf")]
+    [DataRow(".dae")]
+    [DataRow(".x3d")]
+    public void AFileOfTheUserStays_AndNoHelperFileIsLeft(string extension)
+    {
+        string[] own = [Path.Combine(_folder, "_proxy.obj"), Path.Combine(_folder, "_proxy.mtl")];
+
+        foreach (string file in own)
+            File.WriteAllText(file, "own");
+
+        Export("Mesh", Path.Combine(_folder, "Mesh" + extension));
+
+        foreach (string file in own)
+            Assert.AreEqual("own", File.ReadAllText(file));
+
+        CollectionAssert.IsSubsetOf(GetFiles(_folder), new[] { "_proxy.obj", "_proxy.mtl", "Mesh" + extension, "Mesh.bin", "Mesh_0.png" });
+
+        string written = File.ReadAllText(Path.Combine(_folder, "Mesh" + extension));
+
+        StringAssert.Contains(written, "Mesh_0.png");
+        Assert.IsFalse(written.Contains(_folder, StringComparison.Ordinal), "The picture is named without its folder.");
+    }
+
+    [TestMethod]
+    [DataRow(".gltf")]
+    [DataRow(".dae")]
+    [DataRow(".x3d")]
+    public void ExportsIntoOneFolderAtOnce_DoNotMeet(string extension)
+    {
+        Parallel.For(0, 8, index => Export("Mesh" + index, Path.Combine(_folder, "Mesh" + index + extension)));
+
+        Assert.AreEqual(8, GetFiles(_folder).Count(file => file.EndsWith(extension, StringComparison.Ordinal)));
+        Assert.AreEqual(0, GetFiles(_folder).Count(static file => file.EndsWith(".obj", StringComparison.Ordinal) || file.EndsWith(".mtl", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
+    public void TheSameMeshGivesTheSameFile()
+    {
+        string file = Path.Combine(_folder, "Mesh.gltf");
+
+        Export("Mesh", file);
+
+        string first = File.ReadAllText(file);
+
+        Export("Mesh", file);
+
+        Assert.AreEqual(first, File.ReadAllText(file));
+    }
+
     private static void Export(string name, string file)
     {
         var texture = new TextureArea
