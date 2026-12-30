@@ -19,8 +19,8 @@ internal static class Tr3X
 
         Rooms = Tr3.Spec.Rooms with
         {
-            MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
-            MaxFlipGroupInRoomPanel = 14,
+            MaxFlipGroup = static _ => 9,
+            MaxFlipGroupInRoomPanel = 9,
             HasCold = true,
             HasDamage = true,
             Reverb = ReverbSupport.Played,
@@ -37,6 +37,7 @@ internal static class Tr3X
         Lights = Tr3.Spec.Lights with
         {
             // TRX draws TR3 with the light of the PlayStation game at first, where an object gets half of the light of its room. In the other lighting models of its settings it gets all of it.
+            // This is intended, so the view shows it.
             ObjectLighting = new Tr3ObjectLighting(shareOfRoomLight: 0.5f)
         },
 
@@ -86,8 +87,7 @@ internal static class Tr3X
         Triggers = Tr3.Spec.Triggers with
         {
             Types = [.. Tr3.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
-            TargetTypes = [.. Tr3.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
-            MaxFlipMap = null
+            TargetTypes = [.. Tr3.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera]
         },
 
         Sounds = Tr3.Spec.Sounds with
