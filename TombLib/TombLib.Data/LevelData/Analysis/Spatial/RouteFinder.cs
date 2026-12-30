@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using System.Threading;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.LevelData.Analysis.Spatial;
@@ -33,7 +35,7 @@ public sealed record RouteResult(
 
 /// <summary>
 /// Finds the easiest route for Lara between two places of a level by the movement rules: walking, crawling, climbing, ladders, safe drops, swimming and
-/// straight running jumps along the axes that land or grab (<see cref="JumpReach"/>), never a jump or fall that hurts her.
+/// running jumps in every direction that land or grab (<see cref="JumpReach"/>), never a jump or fall that hurts her.
 /// </summary>
 /// <remarks>
 /// The search is a shortest path over the places, where a step costs more for the harder moves (a climb more than a walk, a jump more the longer it is), so
@@ -42,6 +44,11 @@ public sealed record RouteResult(
 /// <param name="rules">The movement rules, with the space of the level and the profile.</param>
 public sealed class RouteFinder(MovementRules rules)
 {
+    // A jump falls from its highest point.
+    private static readonly int s_survivedJump = MovementRules.SurvivedFall - LaraJump.Running.Rise;
+
+    private readonly VectorInt2[] _jumpTargets = [.. TargetsWithin(rules.Jumps.Longest)];
+
     /// <summary>
     /// The number of places a search reaches at most by default: more than the places of a large level, and a search that runs on the editor thread
     /// still ends within about a second when the goal cannot be reached.
@@ -52,8 +59,10 @@ public sealed class RouteFinder(MovementRules rules)
     /// <param name="start">The sector Lara starts in.</param>
     /// <param name="goal">The sector she should get to.</param>
     /// <param name="maxPlaces">The number of places the search reaches at most.</param>
+    /// <param name="cancellation">Stops the search.</param>
     /// <returns>The route, or what the search reached.</returns>
-    public RouteResult Find(RoomCell start, RoomCell goal, int maxPlaces = DefaultMaxPlaces)
+    /// <exception cref="OperationCanceledException">The search was stopped.</exception>
+    public RouteResult Find(RoomCell start, RoomCell goal, int maxPlaces = DefaultMaxPlaces, CancellationToken cancellation = default)
     {
         LevelSpace space = rules.Space;
         RoomCell from = space.Settle(start);
@@ -71,6 +80,8 @@ public sealed class RouteFinder(MovementRules rules)
 
         while (queue.TryDequeue(out RoomCell place, out float placeCost))
         {
+            cancellation.ThrowIfCancellationRequested();
+
             if (!done.Add(place))
                 continue;
 
@@ -108,44 +119,69 @@ public sealed class RouteFinder(MovementRules rules)
     }
 
     /// <summary>
-    /// Gets the steps that Lara can take from a place by the rules of the search: the moves across the sides of its sector that she can make, the moves up and down through water,
-    /// and the running jumps along the axes that land or grab without hurting her.
+    /// Gets the steps that Lara can take from a place by the rules of the search: the moves of <see cref="MovesFrom"/> and the jumps of <see cref="JumpsFrom"/>.
     /// </summary>
     /// <param name="place">The place.</param>
     /// <returns>The steps, each with the place it gets to.</returns>
     public IEnumerable<RouteStep> StepsFrom(RoomCell place)
+        => MovesFrom(place).Concat(JumpsFrom(place, static _ => true));
+
+    /// <summary>Gets the moves that Lara can make from a place without a jump: across the sides of its sector, and up and down through water.</summary>
+    /// <param name="place">The place.</param>
+    /// <param name="withHurtingFalls">Whether to give the falls too that hurt her but that she survives (<see cref="MovementRules.SurvivedFall"/>), as moves of <see cref="MoveKind.Fall"/>.</param>
+    /// <returns>The moves, each with the place it gets to.</returns>
+    public IEnumerable<RouteStep> MovesFrom(RoomCell place, bool withHurtingFalls = false)
     {
         foreach (Direction direction in LevelSpace.AxisDirections)
         {
             foreach (Move move in rules.MovesToward(place, direction))
             {
-                if (move.Kind.IsPassable())
+                if (move.Kind.IsPassable() || withHurtingFalls && move.Kind == MoveKind.Fall && -move.Rise <= MovementRules.SurvivedFall)
                     yield return new RouteStep(move, null);
             }
         }
 
         foreach (Move move in rules.VerticalMoves(place))
             yield return new RouteStep(move, null);
+    }
 
+    /// <summary>Gets the running jumps from a place, in every direction, that land or grab without hurting Lara.</summary>
+    /// <param name="place">The place.</param>
+    /// <param name="isWanted">Tells whether a jump to a world sector is of interest; the others are not judged, which takes most of the time.</param>
+    /// <param name="withHurtingFalls">Whether to give the jumps too that end in a fall that hurts her but that she survives.</param>
+    /// <returns>The jumps, each with the place it gets to.</returns>
+    public IEnumerable<RouteStep> JumpsFrom(RoomCell place, Func<VectorInt2, bool> isWanted, bool withHurtingFalls = false)
+    {
         if (place.IsWater)
             yield break;
 
-        int longestGap = (int)MathF.Floor(rules.Profile.GrabGap);
+        VectorInt2 from = place.WorldSector;
 
-        foreach (Direction direction in LevelSpace.AxisDirections)
+        foreach (VectorInt2 offset in _jumpTargets)
         {
-            for (int gap = 1; gap <= longestGap; gap++)
+            if (!isWanted(from + offset))
+                continue;
+
+            foreach (JumpResult jump in JumpReach.JudgeEach(rules, place, from + offset))
             {
-                JumpResult jump = JumpReach.Judge(rules, place, place.WorldSector + LevelSpace.OffsetOf(direction) * (gap + 1));
-
-                // Stopped before the target, so a longer jump is stopped there too.
-                if (jump.Target is null)
-                    break;
-
-                if (jump is { Outcome: not JumpOutcome.CannotReach, Hurts: false, Target: { } landing } && !MovementRules.IsDeadly(landing))
-                    yield return new RouteStep(new Move(place, landing, direction, MoveKind.Jump, jump.Rise, 0.0f), jump);
+                if (jump is { Outcome: not JumpOutcome.CannotReach, Target: { } landing } && !MovementRules.IsDeadly(landing) && (!jump.Hurts || withHurtingFalls && -jump.Rise <= s_survivedJump))
+                    yield return new RouteStep(new Move(place, landing, Direction.None, MoveKind.Jump, jump.Rise, 0.0f), jump);
             }
         }
+    }
+
+    // The sectors around a take-off that a jump can get to by its gap, the near ones first. The sectors beside the take-off are walked to.
+    private static IEnumerable<VectorInt2> TargetsWithin(float longestGap)
+    {
+        int farthest = (int)MathF.Ceiling(longestGap) + 1;
+
+        return from x in Enumerable.Range(-farthest, 2 * farthest + 1)
+               from z in Enumerable.Range(-farthest, 2 * farthest + 1)
+               where Math.Abs(x) + Math.Abs(z) > 1
+               let offset = new VectorInt2(x, z)
+               where JumpReach.GapOf(offset) <= longestGap
+               orderby x * x + z * z
+               select offset;
     }
 
     private static float CostOf(RouteStep step) => step.Move.Kind switch

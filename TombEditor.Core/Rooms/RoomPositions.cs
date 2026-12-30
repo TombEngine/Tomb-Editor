@@ -11,7 +11,7 @@ public static class RoomPositions
     /// <param name="rooms">The rooms.</param>
     /// <param name="delta">The distance: sectors in X and Z, world units in Y.</param>
     /// <returns>
-    /// The rooms whose geometry depends on the move, for the caller to rebuild: the moved ones that a portal connects to a room that stays, and those rooms.
+    /// The rooms whose geometry depends on the move, for the caller to rebuild: the moved ones that a portal connects to a room that stays, and those rooms with their flip rooms.
     /// </returns>
     public static IReadOnlyCollection<Room> Move(IReadOnlySet<Room> rooms, VectorInt3 delta)
     {
@@ -29,7 +29,8 @@ public static class RoomPositions
                 if (rooms.Contains(portal.AdjoiningRoom))
                     continue;
 
-                changed.Add(portal.AdjoiningRoom);
+                // Its flip room has the same portal.
+                changed.UnionWith(portal.AdjoiningRoom.Versions);
                 isAtARoomThatStays = true;
             }
 

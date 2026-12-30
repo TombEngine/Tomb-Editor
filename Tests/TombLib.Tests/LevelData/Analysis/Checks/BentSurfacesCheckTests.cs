@@ -33,7 +33,7 @@ public class BentSurfacesCheckTests
             Assert.IsTrue(findings[0].Room == room && findings[0].Severity == LevelFindingSeverity.Warning && findings[0].Suggestion is not null);
             Assert.AreEqual(new VectorInt2(1, 2), findings[0].Sector);
             StringAssert.StartsWith(findings[0].Message.ToString(), $"3 floors and ceilings of the room are not one plane. {engine.Name} writes one slope");
-            CollectionAssert.AreEqual(new[] { "1,2 floor with a diagonal step", "2,3 floor, ceiling" }, findings[0].Places.Select(static place => $"{place.Sector.X},{place.Sector.Y} {place.Text}").ToArray());
+            CollectionAssert.AreEqual(new[] { "1,2 floor with a diagonal step", "2,3 floor, ceiling" }, findings[0].Places.Select(static place => $"{place.Sector?.X},{place.Sector?.Y} {place.Text}").ToArray());
         }
     }
 

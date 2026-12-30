@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Composition;
 using TombEditor.Features.DockableViews.ContentBrowser;
@@ -127,7 +128,7 @@ public sealed class DockPanelsTests
         DarkUiTestApplication.Install(Application.Current);
         using IDisposable catalog = DoorLuaCatalog.Use(DoorLuaCatalog.Speed);
         using var services = new DialogServiceScope();
-        using var workspace = Workspace.Create();
+        using var workspace = Workspace.Create(thread: new DispatcherSynchronizationContext());
         FrameworkElement? view = panel == "no panel" ? null : MakePanel(workspace, panel);
 
         // The controls of a panel make their rows only in a window.
@@ -173,7 +174,7 @@ public sealed class DockPanelsTests
 
         if (view is LevelProblemsView problems)
         {
-            workspace.Get<ILevelProblemList>().Check();
+            workspace.CheckLevel();
             SurfaceRig.Pump();
 
             var panel = (LevelProblemsViewModel)problems.DataContext;
@@ -444,7 +445,7 @@ public sealed class DockPanelsTests
         {
             var panel = (LevelProblemsViewModel)window.levelProblemsView.DataContext;
             bool isEmpty = panel.Rows.Count == 0;
-            workspace.Get<ILevelProblemList>().Check();
+            workspace.CheckLevel();
             SurfaceRig.Pump();
             panel.SelectedRow = panel.Rows.First(row => row.Finding?.Room is { } room && room != workspace.Room);
             panel.GoToCommand.Execute(null);

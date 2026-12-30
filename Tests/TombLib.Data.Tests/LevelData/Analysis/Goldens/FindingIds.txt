@@ -1,4 +1,10 @@
 # The first key of a line is the id of the kind, by which a message is ignored; the others are texts of the same kind. A released id never changes and is never given to another kind.
+Added.DidNotEnd
+Added.More
+Added.Name
+Added.NotNow
+Added.RunStopped
+Added.StillRunning
 AddedFaces.Description
 AddedFaces.Faces + AddedFaces.OneFace
 AddedFaces.FarInSector + AddedFaces.FarInSectors
@@ -90,6 +96,7 @@ Places.SouthWall
 Places.SouthWest
 Places.UpperPart
 Places.WestWall
+Playability.Action
 Playability.AddFinish
 Playability.AddKeyTrigger
 Playability.AntiTrigger
@@ -112,9 +119,11 @@ Playability.DoubtHoles
 Playability.DoubtItem
 Playability.DoubtItems
 Playability.EventSet
+Playability.FarTrigger
 Playability.FindOut
 Playability.FinishDoubt
 Playability.FinishNotReached
+Playability.FlipEffect
 Playability.HeavyAntiTrigger
 Playability.HeavySwitchTrigger
 Playability.HoleItemMissing
@@ -122,6 +131,9 @@ Playability.HoleItemNotReached
 Playability.HoleNoTrigger + Playability.HoleNoTriggerOrScript
 Playability.HoleNotJudged
 Playability.HoleTriggerNotReached
+Playability.HoleWithOtherItem
+Playability.HurtingFall
+Playability.ImportedGeometry
 Playability.InRoom
 Playability.ItemCannotBeReached
 Playability.ItemHidden
@@ -129,10 +141,13 @@ Playability.ItemInWall
 Playability.ItemNotReached
 Playability.ItemsCannotBeReached
 Playability.ItsItem
+Playability.LeftOut + Playability.SeveralLeftOut
 Playability.LevelScript
 Playability.Limits
 Playability.LoadDevice
 Playability.LoadWad
+Playability.ManyFlipMaps
+Playability.ManyPlaces
 Playability.Missing
 Playability.MoveDoorItem
 Playability.MoveDoorTrigger
@@ -149,11 +164,14 @@ Playability.NoStart
 Playability.OpenDoor
 Playability.OpenRoom
 Playability.OpenWay
+Playability.OpenWayToPickup
 Playability.OtherTrigger
+Playability.PickupNotReached + Playability.PickupsNotReached
 Playability.Place
 Playability.PlaceItem
 Playability.PlaceLara
 Playability.PlaceMore
+Playability.PlacesLookedAt
 Playability.PlainTrigger
 Playability.RoomNotJoined
 Playability.RoomNotReached
@@ -169,6 +187,7 @@ Playability.TriggerAt
 Playability.TriggerAtSectors
 Playability.TriggerOf
 Playability.TriggerWithTarget
+Playability.TryIt
 Playability.Wall
 PoolEdges.Description
 PoolEdges.FloorSquare + PoolEdges.CeilingSquare

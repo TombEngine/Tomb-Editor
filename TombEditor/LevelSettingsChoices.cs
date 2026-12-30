@@ -45,7 +45,7 @@ internal sealed class LevelSettingsChoices(LevelSession session, ILevelDocument 
 
         history.Push(new PaletteUndoInstance(history));
         settings.Palette = palette;
-        document.MarkChanged();
+        document.MarkChoiceChanged();
     }
 
     /// <summary>Adds an item of the content browser to the favorites or removes it.</summary>
@@ -56,6 +56,6 @@ internal sealed class LevelSettingsChoices(LevelSession session, ILevelDocument 
         LevelSettings settings = session.Level.Settings;
 
         if (isFavorite ? settings.Favorites.Add(key) : settings.Favorites.Remove(key))
-            document.MarkChanged();
+            document.MarkChoiceChanged();
     }
 }
