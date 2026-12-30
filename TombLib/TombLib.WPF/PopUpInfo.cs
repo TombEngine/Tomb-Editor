@@ -336,7 +336,8 @@ public class PopUpInfo : IDisposable
             _message.Text = message;
 
             // Re-measure now so the animation immediately works with the final size.
-            UpdateLayout();
+            if (Environment.GetEnvironmentVariable("TE_KEEP_LAYOUT") == "1")
+                UpdateLayout();
         }
 
         [DllImport("user32.dll")]
