@@ -12,6 +12,7 @@ using TombEditor.Extensions;
 using TombEditor.LevelFiles;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
