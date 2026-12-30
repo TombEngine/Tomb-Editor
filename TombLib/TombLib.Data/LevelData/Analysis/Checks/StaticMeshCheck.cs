@@ -9,7 +9,7 @@ namespace TombLib.LevelData.Analysis.Checks;
 
 /// <summary>
 /// Checks the placed static meshes for what their wad says about them: one that reaches further from its origin than the level file holds (<see cref="ObjectReach"/>), one in a slot
-/// that the game has no place for (<see cref="StaticSlots"/>), and a large one that nothing collides with (<see cref="WalkThroughStatics"/>), the largest first, as an information, since a light beam or a bush is meant so. Each static mesh is one finding, at the first place where it stands.
+/// that the game has no place for (<see cref="StaticSlots"/>), and a large one that nothing collides with (<see cref="WalkThroughStatics"/>), the largest first, as an information, since a light beam or a bush is meant so. Each static mesh is one finding, at the first place where it stands. Those in such a slot that are not placed are one finding of the level.
 /// </summary>
 public sealed class StaticMeshCheck : ILevelCheck
 {
@@ -57,6 +57,9 @@ public sealed class StaticMeshCheck : ILevelCheck
                     slotProblem, StaticSlots.AdviceFor(settings.Engine)) { Object = instances[0], OtherRooms = OtherRoomsOf(instances) };
             }
         }
+
+        if (StaticSlots.ProblemOfUnplaced(level) is { } unplacedProblem)
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, null, null, unplacedProblem, StaticSlots.AdviceForUnplaced);
 
         var walkThrough = new WalkThroughStatics(level);
 

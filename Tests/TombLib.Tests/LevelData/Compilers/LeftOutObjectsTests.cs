@@ -106,13 +106,16 @@ public class LeftOutObjectsTests
     }
 
     [TestMethod]
-    [DataRow(TRVersion.Game.TR1, 1)]
-    [DataRow(TRVersion.Game.TR1X, 0)]
-    public void AStaticInASlotThatTr1DoesNotHaveIsOneWarningPerKind(TRVersion.Game version, int expected)
+    [DataRow(TRVersion.Game.TR1, false, 1, 1)]
+    [DataRow(TRVersion.Game.TR1, true, 1, 0)]
+    [DataRow(TRVersion.Game.TR1X, false, 0, 0)]
+    public void AStaticInASlotThatTr1DoesNotHaveIsOneWarningPerKind_AndThoseThatAreNotPlacedAreOneTogether(TRVersion.Game version, bool removesUnused, int expected, int expectedUnplaced)
     {
-        CompiledLevel compiled = Compile(version, static hall =>
+        CompiledLevel compiled = Compile(version, hall =>
         {
-            foreach (uint slot in new uint[] { 49, 50 })
+            hall.Room.Level.Settings.RemoveUnusedObjects = removesUnused;
+
+            foreach (uint slot in new uint[] { 49, 50, 58, 70 })
             {
                 var id = new WadStaticId(slot);
                 var wad = new Wad2 { GameVersion = hall.Room.Level.Settings.GameVersion };
@@ -125,10 +128,11 @@ public class LeftOutObjectsTests
             Static(hall, 50, 3);
         });
 
-        string[] warnings = [.. compiled.Warnings.Where(static warning => warning.Contains("in the slot", StringComparison.Ordinal))];
+        string[] warnings = [.. compiled.Warnings.Where(static warning => warning.Contains("in the slot ", StringComparison.Ordinal))];
 
         Assert.AreEqual(expected, warnings.Length, string.Join(Environment.NewLine, compiled.Warnings));
         Assert.IsTrue(expected == 0 || (warnings[0].Contains("slot 50, but TR1", StringComparison.Ordinal) && warnings[0].Contains("(2 placed", StringComparison.Ordinal) && warnings[0].Contains("(2,5)", StringComparison.Ordinal)));
+        Assert.AreEqual(expectedUnplaced, compiled.Warnings.Count(static warning => warning.Contains("in the slots 58, 70, but TR1", StringComparison.Ordinal)));
     }
 
     // The state is the floor data of the level, word by word.

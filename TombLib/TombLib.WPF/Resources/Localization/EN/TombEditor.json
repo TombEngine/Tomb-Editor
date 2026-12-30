@@ -1883,7 +1883,9 @@
             "NoCollision": "Lara walks through the static mesh {0}, {1:0} x {2:0} x {3:0} units large: it has no collision box.",
             "GiveBox": "Give it a collision box in WadTool, unless she is meant to walk through it.",
             "SlotTooHigh": "The static mesh {0} is in the slot {1}, but {2} has places for 0 to {3} only. The game can crash, or show another mesh or none.",
-            "MoveToSlot": "Move it to a slot from 0 to {0} in WadTool."
+            "MoveToSlot": "Move it to a slot from 0 to {0} in WadTool.",
+            "UnplacedSlotsTooHigh": "The level file also gets static meshes that are not placed, in the slots {0}, but {1} has places for 0 to {2} only. The game can crash, or show another mesh or none.",
+            "LeaveOutUnplaced": "Turn on \"Remove unused objects from compiled level\" in the level settings, or delete them from the wad in WadTool."
         },
         "Sounds": {
             "Name": "Sounds",
