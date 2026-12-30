@@ -360,7 +360,7 @@ public static class Program
             start.AddNodeCatalogs(extensionsRun: true);
 
             var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
-            using var openLevel = new OpenLevelMark();
+            using OpenLevelMark openLevel = services.GetRequiredService<OpenLevelMark>();
 
             // The other windows see which level file this one has open.
             start.ShowOpenFile(openLevel.Set);

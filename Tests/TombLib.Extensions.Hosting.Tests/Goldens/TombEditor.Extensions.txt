@@ -429,9 +429,11 @@ public interface TombEditor.Extensions.IOpenLevel
     event Func<LevelNotice, Task> Changed
     string? FileName { get; }
     Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default(CancellationToken))
+    Task<bool> IsOpenElsewhereAsync(string path, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelNotice, Task> Opened
     Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelFileState?> ReadFileStateAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
     long Revision { get; }
     event Func<LevelNotice, Task> Saved
@@ -586,6 +588,11 @@ public enum TombEditor.Extensions.LevelFileKind : int
     Font = 4
     Sky = 5
     ExtraSprites = 6
+
+public enum TombEditor.Extensions.LevelFileState : int
+    Unchanged = 0
+    Changed = 1
+    Missing = 2
 
 public enum TombEditor.Extensions.LevelFocus : int
     None = 0

@@ -16,7 +16,7 @@ namespace TombEditor.LevelFiles;
 /// The mark is a named object of the Windows session, which the system removes when the window ends, also after a crash, so no stale mark is left behind as with a file. Other programs of the suite find it with
 /// <see cref="OpenLevelFiles"/>.
 /// </remarks>
-internal sealed class OpenLevelMark : IDisposable
+public sealed class OpenLevelMark : IDisposable
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
@@ -40,6 +40,29 @@ internal sealed class OpenLevelMark : IDisposable
         {
             s_logger.Warn(exception, "It is unknown whether another window has \"{0}\" open.", path);
             return false;
+        }
+    }
+
+    /// <summary>Tells whether another window has a level file open, also when this window has it open too.</summary>
+    /// <param name="path">The full path of the file.</param>
+    /// <returns><see langword="true"/> when another window has the file open.</returns>
+    public bool IsOpenElsewhere(string path)
+    {
+        if (!IsSameFile(path, _path))
+            return IsOpenInAnotherWindow(path, ownPath: null);
+
+        // The marks of two windows are one object of the system, which nobody can count, so this window takes its own away for the moment of the question.
+        string? own = _path;
+
+        Set(null);
+
+        try
+        {
+            return IsOpenInAnotherWindow(path, ownPath: null);
+        }
+        finally
+        {
+            Set(own);
         }
     }
 

@@ -8,6 +8,7 @@ using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Extensions;
+using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
@@ -37,6 +38,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<LevelReader>();
         services.TryAddSingleton<SectorReader>();
         services.TryAddSingleton<DrawnRoomReader>();
+        services.TryAddSingleton<OpenLevelMark>();
         services.TryAddSingleton<OpenLevelInfo>();
         services.TryAddSingleton<IOpenLevel>(static provider => provider.GetRequiredService<OpenLevelInfo>());
         services.TryAddSingleton<LevelWadReader>();
