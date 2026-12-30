@@ -30,6 +30,7 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
     private const string UnpackedPrefix = "unpacked-";
 
     private static readonly TimeSpan s_turnLimit = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan s_moveTime = TimeSpan.FromMilliseconds(100);
 
     private readonly string _changes = Path.Combine(environment.Folder, ".changes");
 
@@ -57,7 +58,19 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
     /// <returns>What the description file of the installed extension says, or <see langword="null"/> when it is not installed.</returns>
     /// <exception cref="InvalidDataException">The extension cannot be installed, because its place is taken; the message tells the user why.</exception>
     public ExtensionManifest? FindInstalled(ExtensionPackage package)
-        => FindPlace(package.Manifest).Installed;
+    {
+        try
+        {
+            return FindPlace(package.Manifest).Installed;
+        }
+        catch (InvalidDataException) when (Directory.Exists(_changes))
+        {
+            // Another program may just be moving the extension to its place, which takes a moment.
+            Thread.Sleep(s_moveTime);
+
+            return FindPlace(package.Manifest).Installed;
+        }
+    }
 
     /// <summary>
     /// Installs an extension. One that is installed already is replaced and stays turned on or off; a new one is turned off in every program.
