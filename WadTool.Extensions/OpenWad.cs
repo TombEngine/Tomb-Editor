@@ -19,6 +19,11 @@ public sealed record OpenWad
     /// <summary>Gets whether the wad has changes that its file does not hold.</summary>
     public required bool HasUnsavedChanges { get; init; }
 
+    /// <summary>
+    /// Gets whether the file holds something that WadTool could not read, because the file is damaged or comes from a newer version. A save over the file would lose it for good.
+    /// </summary>
+    public bool HasLostData { get; init; }
+
     /// <summary>Gets the objects: the moveables, then the statics, then the sprite sequences, each by their numbers.</summary>
     public required IReadOnlyList<WadObject> Objects { get; init; }
 }

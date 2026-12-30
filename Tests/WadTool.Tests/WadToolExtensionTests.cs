@@ -497,6 +497,34 @@ public class WadToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void WhatAnExtensionSelects_IsSelectedInTheListOfTheWindow()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using WadToolTestHost host = Create(folder);
+            MainWindow window = host.Provider.GetRequiredService<MainWindow>();
+            var selection = host.Provider.GetRequiredService<IWadSelection>();
+
+            host.Wads.Destination = WadFixture.Create();
+            host.Wads.Source = WadFixture.CreateSource();
+            selection.Select(WadPlace.Destination, [new WadSlot(WadObjectKind.Static, 6), new WadSlot(WadObjectKind.Static, 5)]);
+            CollectionAssert.AreEqual(new IWadObjectId[] { new WadStaticId(5), new WadStaticId(6) }, window.treeDestWad.SelectedWadObjectIds.ToArray());
+            Assert.AreEqual(new WadStaticId(5), host.Workspace.MainSelection?.Id);
+            Assert.IsNotNull(window.treeDestWad.ContextMenu);
+
+            selection.Select(WadPlace.Source, [new WadSlot(WadObjectKind.Static, WadFixture.SourceStaticId)]);
+            CollectionAssert.AreEqual(new IWadObjectId[] { new WadStaticId(WadFixture.SourceStaticId) }, window.treeSourceWad.SelectedWadObjectIds.ToArray());
+            Assert.AreEqual(WadArea.Source, host.Workspace.MainSelection?.WadArea);
+
+            selection.Select(WadPlace.Destination, []);
+            Assert.AreEqual(0, window.treeDestWad.SelectedWadObjectIds.Count());
+
+            window.treeDestWad.Select(new WadStaticId(6));
+            Assert.AreEqual(new WadSlot(WadObjectKind.Static, 6), selection.Get(WadPlace.Destination).Single());
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void WithoutExtensionsTheMenuIsHidden()
         => StaUiThread.Run(static () =>
         {

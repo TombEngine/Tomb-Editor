@@ -102,7 +102,7 @@ public sealed class EditorStartTests
                 HasExtensionHost = true;
                 return ActivatorUtilities.CreateInstance<ExtensionHost>(provider);
             });
-            services.AddTombEditorState();
+            services.AddLocatedDialogServices().AddTombEditorState();
             Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         }
 

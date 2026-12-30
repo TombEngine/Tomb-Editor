@@ -3,6 +3,7 @@ using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib;
@@ -10,6 +11,7 @@ using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.WadValidation;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.Threading;
@@ -128,14 +130,74 @@ public sealed class OpenWads : IOpenWads, IDisposable
         return await read.ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public Task<StaticValues?> ReadStaticAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+        => ReadObjectAsync(place, slot, static wadObject => wadObject is WadStatic wadStatic ? WadObjectReader.Read(wadStatic) : null, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<SpriteImage>?> ReadSpritesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+        => await ReadObjectAsync(place, slot, static wadObject => (wadObject as WadSpriteSequence)?.Sprites.ToArray(), cancellationToken).ConfigureAwait(false) is { } sprites
+            ? await Task.Run(() => WadObjectReader.Read(sprites), cancellationToken).ConfigureAwait(false)
+            : null;
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<SkeletonBone>?> ReadSkeletonAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+        => ReadObjectAsync(place, slot, static wadObject => wadObject is WadMoveable moveable ? WadObjectReader.Read(moveable.Bones) : null, cancellationToken);
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<MoveableAnimation>?> ReadAnimationsAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+        => await ReadObjectAsync(place, slot, static wadObject => (wadObject as WadMoveable)?.Animations.ConvertAll(static animation => animation.Clone()), cancellationToken).ConfigureAwait(false) is { } animations
+            ? await Task.Run(() => animations.ConvertAll(WadObjectReader.Read), cancellationToken).ConfigureAwait(false)
+            : null;
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<WadAnimatedTexture>?> ReadAnimatedTexturesAsync(WadPlace place, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        return await _dispatcher.RunOnUiThreadAsync(() => _workspace.Get(area)?.Wad.AnimatedTextureSets.ConvertAll(static set => set.Clone()), cancellationToken).ConfigureAwait(false) is { } sets
+            ? await Task.Run(() => WadObjectReader.Read(sets), cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<WadLuaProperty>?> ReadLuaPropertiesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        return _dispatcher.RunOnUiThreadAsync(
+            () => _workspace.Get(area)?.Wad is { } wad && Find(wad, slot) is { } wadObject ? WadLuaProperties.Read(wadObject, wad.GameVersion) : null, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<ObjectProblem>?> FindProblemsAsync(WadPlace place, IEnumerable<WadSlot>? slots = null, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+        IWadObjectId[]? ids = slots is null ? null : [.. slots.Where(static slot => Enum.IsDefined(slot.Kind)).Select(WadSlots.GetId)];
+
+        return _dispatcher.RunOnUiThreadAsync<IReadOnlyList<ObjectProblem>?>(
+            () => _workspace.Get(area) is { } session ? [.. WadValidator.Validate(session.Wad, ids).Select(WadObjectReader.Read)] : null, cancellationToken);
+    }
+
     /// <summary>
     /// Stops listening.
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
 
+    private Task<T?> ReadObjectAsync<T>(WadPlace place, WadSlot slot, Func<IWadObject, T?> read, CancellationToken cancellationToken)
+        where T : class
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        return _dispatcher.RunOnUiThreadAsync(() => Find(_workspace.Get(area)?.Wad, slot) is { } wadObject ? read(wadObject) : null, cancellationToken);
+    }
+
+    private static IWadObject? Find(Wad2? wad, WadSlot slot)
+        => Enum.IsDefined(slot.Kind) ? wad?.TryGet(WadSlots.GetId(slot)) : null;
+
     private static Task<WadModel?> ReadModel(Wad2? wad, WadSlot slot, CancellationToken cancellationToken)
-        => Enum.IsDefined(slot.Kind) && wad?.TryGet(WadSlots.GetId(slot)) is { } content
+        => wad is not null && Find(wad, slot) is { } content
             ? WadModelReader.ReadAsync(content, WadSlots.GetName(slot, wad.GameVersion), cancellationToken)
             : Task.FromResult<WadModel?>(null);
 
@@ -150,6 +212,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
             Engine = EngineCatalog.GetName(wad.GameVersion.Native()),
             Revision = revision,
             HasUnsavedChanges = document.HasUnsavedChanges,
+            HasLostData = wad.HasUnknownData || wad.HasDamagedData,
             Objects =
             [
                 .. wad.Moveables.Values.Select(moveable => new WadObject
@@ -159,6 +222,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
                     MeshCount = moveable.Bones.Count,
                     PolygonCount = moveable.Bones.Sum(static bone => bone.Mesh?.Polys.Count ?? 0),
                     Lighting = GetLighting(moveable.Bones.Select(static bone => bone.Mesh).OfType<WadMesh>()),
+                    Scale = moveable.ScaleNote?.Factors ?? Vector3.One,
                     AnimationCount = moveable.Animations.Count
                 }),
                 .. wad.Statics.Values.Select(wadStatic => new WadObject
@@ -167,7 +231,8 @@ public sealed class OpenWads : IOpenWads, IDisposable
                     Name = TrCatalog.GetStaticName(wad.GameVersion, wadStatic.Id.TypeId),
                     MeshCount = 1,
                     PolygonCount = wadStatic.Mesh.Polys.Count,
-                    Lighting = GetLighting([wadStatic.Mesh])
+                    Lighting = GetLighting([wadStatic.Mesh]),
+                    Scale = wadStatic.ScaleNote?.Factors ?? Vector3.One
                 }),
                 .. wad.SpriteSequences.Values.Select(sequence => new WadObject
                 {

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
+using TombLib.Extensions.GameData;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.Texturing;
@@ -90,7 +91,7 @@ internal sealed class TextureEditCheck(LevelSession session, LevelEditRefusals r
 
     private AnimatedTextureSet Create(AnimatedTexture texture, LevelSettings next)
     {
-        if (AnimatedTextureValues.FindType(texture.Kind) is not { } type || !next.Engine.Textures.Plays(type))
+        if (AnimatedTextureKinds.FindType(texture.Kind) is not { } type || !next.Engine.Textures.Plays(type))
             throw refusals.Create("AnimatedKind", texture.Kind);
 
         var set = new AnimatedTextureSet { AnimationType = type, Name = string.IsNullOrEmpty(texture.Name) ? null : texture.Name };

@@ -28,6 +28,7 @@ using WadTool.Extensions;
 using WadTool.Features.Main;
 using WadTool.Notifications;
 using WadTool.Operations;
+using WadTool.Selection;
 using WadTool.Services;
 using WadTool.Sessions;
 using WadTool.Settings;
@@ -128,6 +129,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
         _messenger.Register<MainWindow, WadSessionChangedMessage>(this, static (window, message) => window.OnWadSessionChanged(message));
         _messenger.Register<MainWindow, WadChangedMessage>(this, static (window, message) => window.OnWadChanged(message));
+        _messenger.Register<MainWindow, TreeSelectionChangedMessage>(this, static (window, message) => window.ShowTreeSelection(message));
         _messenger.Register<MainWindow, MainSelectionChangedMessage>(this, static (window, _) => window.ShowMainSelection());
         _messenger.Register<MainWindow, ReferenceLevelChangedMessage>(this, static (window, _) => window.ShowReferenceLevel());
         _messenger.Register<MainWindow, UnsavedChangesMarkedMessage>(this, static (window, message) => window.OnUnsavedChangesMarked(message));
@@ -183,33 +185,33 @@ public partial class MainWindow : Window, IWadToolWindow
     private ContextMenu BuildMoveableContextMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(NewContextMenuItem("Edit animations...", "Misc/animations", WadToolCommandIds.ObjectEdit));
-        menu.Items.Add(NewContextMenuItem("Edit skeleton...", "Misc/skeleton", WadToolCommandIds.ObjectEditSkeleton));
-        menu.Items.Add(NewContextMenuItem("Edit meshes...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
-        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
-        menu.Items.Add(NewContextMenuItem("Export 3D model...", "General/Export", WadToolCommandIds.ObjectExportModel));
-        menu.Items.Add(NewContextMenuItem("Resize...", "Misc/resize", WadToolCommandIds.ObjectResizeModel));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditAnimations", "Misc/animations", WadToolCommandIds.ObjectEdit));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditSkeleton", "Misc/skeleton", WadToolCommandIds.ObjectEditSkeleton));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditMeshes", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditProperties", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
+        menu.Items.Add(NewContextMenuItem("Main.ExportModel", "General/Export", WadToolCommandIds.ObjectExportModel));
+        menu.Items.Add(NewContextMenuItem("Main.ResizeModel", "Misc/resize", WadToolCommandIds.ObjectResizeModel));
         menu.Items.Add(new Separator());
-        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
-        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.ChangeSlot", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.DeleteObject", "General/trash", WadToolCommandIds.ObjectDelete));
         return menu;
     }
 
     private ContextMenu BuildStaticsContextMenu()
     {
         var menu = new ContextMenu();
-        menu.Items.Add(NewContextMenuItem("Edit object...", "General/edit", WadToolCommandIds.ObjectEdit));
-        menu.Items.Add(NewContextMenuItem("Edit mesh...", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
-        menu.Items.Add(NewContextMenuItem("Edit properties...", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
-        menu.Items.Add(NewContextMenuItem("Resize...", "Misc/resize", WadToolCommandIds.ObjectResizeModel));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditObject", "General/edit", WadToolCommandIds.ObjectEdit));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditMesh", "Misc/wireframe", WadToolCommandIds.ToolsMeshEditor));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.EditProperties", "Misc/properties_16xLG", WadToolCommandIds.ObjectEditProperties));
+        menu.Items.Add(NewContextMenuItem("Main.ResizeModel", "Misc/resize", WadToolCommandIds.ObjectResizeModel));
         menu.Items.Add(new Separator());
-        menu.Items.Add(NewContextMenuItem("Change slot...", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
-        menu.Items.Add(NewContextMenuItem("Delete object", "General/trash", WadToolCommandIds.ObjectDelete));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.ChangeSlot", "General/Find-and-replace", WadToolCommandIds.ObjectChangeSlot));
+        menu.Items.Add(NewContextMenuItem("ObjectMenu.DeleteObject", "General/trash", WadToolCommandIds.ObjectDelete));
         return menu;
     }
 
-    private MenuItem NewContextMenuItem(string text, string iconId, string commandId)
-        => new() { Header = text, Icon = new Image { Source = IconSources.LoadLive(iconId) }, Command = Commands[commandId] };
+    private MenuItem NewContextMenuItem(string textKey, string iconId, string commandId)
+        => new() { Header = AppLocalization.Instance["WadTool." + textKey], Icon = new Image { Source = IconSources.LoadLive(iconId) }, Command = Commands[commandId] };
 
     // A new empty wad becomes the destination at the start when the options ask for one; it has no file, so it starts unsaved.
     private void ShowInitialState()
@@ -389,7 +391,7 @@ public partial class MainWindow : Window, IWadToolWindow
 
         // Add "Clear recent files" option
         openRecentMenu.Items.Add(new Separator());
-        openRecentMenu.Items.Add(new MenuItem { Header = "Clear recent file list", Command = Commands[WadToolCommandIds.FileClearRecent] });
+        openRecentMenu.Items.Add(new MenuItem { Header = AppLocalization.Instance["WadToolCommands.FileClearRecent"], Command = Commands[WadToolCommandIds.FileClearRecent] });
 
         // Disable menu item, if list is empty
         openRecentMenu.IsEnabled = openRecentMenu.Items.Count > 2;

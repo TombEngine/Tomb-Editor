@@ -8,6 +8,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Viewport;
@@ -123,7 +124,7 @@ public class PaletteGrid : FrameworkElement
         if (_edits.Value.ColorOfSelectedObject is not { } objectColor)
             return;
 
-        var normalizedColor = objectColor / 2.0f;
+        var normalizedColor = objectColor.ToShownColor();
         var color = new ColorC(
             (byte)(normalizedColor.X * 255.0f),
             (byte)(normalizedColor.Y * 255.0f),
@@ -244,7 +245,7 @@ public class PaletteGrid : FrameworkElement
             return;
 
         _viewport?.HideSelection(true);
-        edits.ColorSelectedObject(SelectedColor.ToFloat3Color() * 2.0f);
+        edits.ColorSelectedObject(SelectedColor.ToFloat3Color().ToStoredColor());
     }
 
     private void PickColorFromDialog(bool onlyFromPalette = true)

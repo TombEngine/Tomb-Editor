@@ -95,6 +95,8 @@ selected half; all others, also the smooth raise and the raise of an extra split
 `IOpenLevel.ReadDrawnAsync` gives the faces of a room from `room.Drawn`, so with diagonal steps, folds and portals as the 3D view shows them, and with the light of `PortalLight`, which matches the rooms at their portals as
 the compiled level does. Outside the lighting mode the rooms are not lit after a change, so `ILevelLighting.GetLight` calculates the light of an outdated room
 for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`.
+Files by path (`WadFilesByPath`, `CatalogFiles`) go through the operations of the main window, with the question about unsaved work, but a failure goes only to the extension and shows no message box.
+The animation tools of an extension (`EditAnimations`) use the same code as the animation editor, on key frames that were never turned into the radians of its 3D view, so an untouched frame keeps its exact values.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
 the types of the extensions in the background.
 `ILevelBuilds.BuildAsync` runs the command `BuildLevel` like the user, so its questions, its checks and the rule that nothing runs beside it are the same. `LevelBuildDialogs` follows every build with a `LevelBuildLog`, which

@@ -13,7 +13,6 @@ using TombEditor.Viewport;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.FlybyCamera;
@@ -79,14 +78,14 @@ internal partial class FlybyCameraWindowViewModel : DialogViewModel
         IViewportService viewport,
         ICameraRequests camera,
         ISelectionService selection,
-        ILocalizationService? localizationService = null)
+        ILocalizationService localizationService)
     {
         _level = session.Level;
         _viewport = viewport;
         _camera = camera;
         _selection = selection;
         _session = new FlybyCameraEditSession(_level, flyByCamera);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _localizationService = localizationService.WithKeysFor(this);
 
         CameraRules rules = _level.Settings.Engine.Cameras;
 

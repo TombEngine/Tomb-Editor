@@ -274,7 +274,6 @@ public sealed class CommandUndoTests
             .AddSingleton(work.Rig.Provider.GetRequiredService<DialogHost>())
             .AddSingleton<ILocalizationService>(static _ => new LocalizationService())
             .AddSingleton(scope.Messages)
-            .AddSingleton<IColorPickerService>(static _ => new ColorPickerService())
             .BuildServiceProvider();
 
         ServiceLocator.Configure(provider);
@@ -345,7 +344,7 @@ public sealed class CommandUndoTests
             var extension = new RunningExtension(new("Test.A", "A", "1.0", "Someone", string.Empty, "A.dll"), AppContext.BaseDirectory, [command.Command], []);
             var other = new RunningExtension(new("Test.B", "B", "1.0", "Someone", string.Empty, "B.dll"), AppContext.BaseDirectory, [name], []);
 
-            using SurfaceRig rig = SurfaceRig.Create(configure: services => services.AddSingleton(new ExtensionCommands([extension, other])));
+            using SurfaceRig rig = SurfaceRig.Create(configure: services => services.AddSingleton(new ExtensionCommands([extension, other])).AddSingleton<IColorPickerService>(new ColorPickerService()));
 
             rig.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
             work = new Work(rig, command);

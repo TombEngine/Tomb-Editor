@@ -31,7 +31,7 @@ public partial class MainViewModel
             var result = MainSfxFile.Write(CreateArchive().SoundInfos, version, samplePath, filename);
 
             _settings.Update(current => current with { LastMainSfxSamplePath = samplePath, LastMainSfxPath = filename });
-            _messages.ShowInformation("MAIN.SFX compiled successfully." + (result.MissingSamples.Count > 0 ? "\nSome samples were not found and will not play in game." : string.Empty));
+            _messages.ShowInformation("MAIN.SFX compiled successfully." + (result.MissingSamples.Count > 0 ? "\nSome samples were not found or could not be read and will not play in game." : string.Empty));
         });
     }
 

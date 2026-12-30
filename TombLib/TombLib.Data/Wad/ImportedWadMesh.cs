@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib.GeometryIO;
 using TombLib.Utils;
+using TombLib.Wad.SkeletonEditing;
 
 namespace TombLib.Wad;
 
@@ -19,9 +20,6 @@ namespace TombLib.Wad;
 /// </remarks>
 internal sealed class ImportedWadMesh(string name, int maxSharedTextureSize, TextureArea placeholderTexture)
 {
-    // About the smallest strength that fits into a byte (1 / 255). Smoothing in 3D programs leaves weaker ones.
-    private const float SmallestStrength = 0.004f;
-
     private readonly WadMesh _mesh = new() { Name = name };
 
     // The vertices of the mesh at each position, first added first.
@@ -168,34 +166,7 @@ internal sealed class ImportedWadMesh(string name, int maxSharedTextureSize, Tex
         private static Vector3 Round(Vector3 value)
             => new((float)Math.Round(value.X, 3), (float)Math.Round(value.Y, 3), (float)Math.Round(value.Z, 3));
 
-        // Takes the bones that hold a vertex most, in the order in which the model has them, so that their strengths add up to 1.
         private static VertexWeight TakeStrongestBones(List<KeyValuePair<int, float>> bones)
-        {
-            var weight = new VertexWeight();
-
-            var strongest = bones
-                .Select(static (bone, place) => (Index: bone.Key, Strength: bone.Value, Place: place))
-                .Where(static bone => !(bone.Strength < SmallestStrength))
-                .OrderByDescending(static bone => bone.Strength)
-                .Take(weight.Index.Length)
-                .OrderBy(static bone => bone.Place)
-                .ToList();
-
-            for (int i = 0; i < strongest.Count; i++)
-            {
-                weight.Index[i] = strongest[i].Index;
-                weight.Weight[i] = strongest[i].Strength;
-            }
-
-            float total = weight.Weight[0] + weight.Weight[1] + weight.Weight[2] + weight.Weight[3];
-
-            if (total != 0.0f)
-            {
-                for (int i = 0; i < weight.Weight.Length; i++)
-                    weight.Weight[i] /= total;
-            }
-
-            return weight;
-        }
+            => BoneWeights.TakeStrongest(bones.Select(static bone => (bone.Key, bone.Value)));
     }
 }

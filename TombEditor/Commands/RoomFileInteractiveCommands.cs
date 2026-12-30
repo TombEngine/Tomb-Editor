@@ -19,7 +19,6 @@ using TombLib.Workbench.Commands;
 using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.ViewModels;
 
 namespace TombEditor.Commands;
 
@@ -42,17 +41,12 @@ internal sealed class RoomFileInteractiveCommands(LevelSession session, ISelecti
         if (AskForExportFile(owner) is not { } fileName)
             return CommandEnd.Cancelled;
 
-        var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryExportSettingsPresets, new() { Export = true, ExportRoom = true });
-
-        viewModel.SelectPreset(settings.Get(UiStateSettings.GeometryExportPreset));
-        DialogHost.Show(viewModel, owner);
-
-        if (viewModel.DialogResult != true)
+        if (GeometrySettingsPrompt.Ask(IOSettingsPresets.GeometryExportSettingsPresets, new() { Export = true, ExportRoom = true }, settings.Get(UiStateSettings.GeometryExportPreset), owner) is not { } chosen)
             return CommandEnd.Cancelled;
 
-        _ = settings.SetAsync(UiStateSettings.GeometryExportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
+        _ = settings.SetAsync(UiStateSettings.GeometryExportPreset, chosen.Preset ?? string.Empty);
 
-        return Export(fileName, viewModel.GetCurrentSettings());
+        return Export(fileName, chosen.Settings);
     }
 
     private CommandEnd Export(IWindowOwner? owner, string fileName, bool? replaces, string? presetName)

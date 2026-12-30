@@ -13,6 +13,7 @@ using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Undo;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
 using TombLib.LevelData.IO;

@@ -3,6 +3,7 @@ using System.IO;
 using TombEditor.Extensions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
+using TombLib.IO;
 using TombLib.Imaging;
 using TombLib.LevelData;
 using TombLib.Utils;
