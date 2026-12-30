@@ -13,7 +13,7 @@ namespace TombEditor.Extensions;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The level is taken as it is when it begins: bridges, shut trapdoors and floors that break are floors, and doors, blocks and enemies are not in the way. The flip maps are off, but a place in a flip room turns that of the
+/// Jumps, moves and ways take the level as it is when it begins: bridges, shut trapdoors and floors that break are floors, and doors, blocks and enemies are not in the way. The flip maps are off, but a place in a flip room turns that of the
 /// room on. A place over an opening in the floor means where she falls to.
 /// </para>
 /// <para>The limits are rules of thumb. What scripts change in the game is not known.</para>
@@ -62,4 +62,27 @@ public interface ILaraWays
     /// </returns>
     /// <exception cref="OperationCanceledException">The search was canceled, or the editor has ended.</exception>
     Task<LaraWayOutcome> FindWayAsync(LevelPlace from, LevelPlace to, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Plays the level through from the start of Lara, with its doors, keys, triggers and flip maps, as the check "Playability" of "Check level" does. It takes up to some seconds in a large level; the user goes on
+    /// meanwhile.
+    /// </summary>
+    /// <param name="options">What to take for granted, or <see langword="null"/> for the level as it is, of which the check tells too.</param>
+    /// <param name="cancellationToken">Cancels it.</param>
+    /// <returns>
+    /// What was found. It is refused with <see cref="RefusalKind.Changed"/> when the level was changed or closed meanwhile, with <see cref="RefusalKind.NotPossible"/> when the level has no Lara, she starts in a wall, or a door or a
+    /// place of the options is not there, and with <see cref="RefusalKind.NothingOpen"/> when no level is open.
+    /// </returns>
+    /// <exception cref="OperationCanceledException">It was canceled, or the editor has ended.</exception>
+    /// <example>
+    /// Lists the keys and where they lie, in the order in which the player gets them:
+    /// <code>
+    /// if ((await lara.WalkThroughAsync()).Walkthrough is { } found)
+    /// {
+    ///     foreach (WalkthroughItem key in found.Items.Where(item => item.Kind == WalkthroughItemKind.Key).OrderBy(key => key.Step ?? int.MaxValue))
+    ///         help.AppendLine($"{key.Name}: {roomNames[key.Place.Room]} ({key.Place.X}, {key.Place.Z})");
+    /// }
+    /// </code>
+    /// </example>
+    Task<WalkthroughOutcome> WalkThroughAsync(WalkthroughOptions? options = null, CancellationToken cancellationToken = default);
 }

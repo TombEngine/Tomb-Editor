@@ -113,6 +113,8 @@ A box has its zone for each kind of movement of the engine (`EnemyBox.Zones`) an
 `ILaraWays` asks the movement rules of the way check (`MovementRules`, `JumpReach`, `RouteFinder`). `LevelGround` keeps them over the level of a session until it changes. Bridges and shut trapdoors are floors in them (`BridgedSpace`), doors are not looked at.
 There is no copy of a level that the rules could work on. One jump and the moves from one sector are found on the UI thread. A way is searched in the background on the open level with rules of its own, and like the checks of the level it ends without an answer
 when the level changes.
+`ILaraWays.WalkThroughAsync` plays the level through in the same way (`LevelGround.SearchAsync`). `WalkthroughReader` copies what `PlayabilityCheck.Judge` gives, from which the check makes its messages too, so both say the same. What the check leaves out of its
+messages because Lara may get there on a way that it cannot judge is marked as doubtful in the records.
 `ILevelTextures` reads parts of the texture pictures and changes their files. A loaded `ImageC` of a texture is never written to, so the pixels are copied in the background. A change is the only place where an extension
 writes a file of the user that is not its own, so `LevelTexturePixels` asks the user first, each time, with the name of the extension and of the file. `TextureFilePatch` makes the new content before the question and reads it back like the level, so a format
 that cannot hold the pixels is refused. A file whose other pixels would change is refused too (`TextureFileFormat`). The file is no part of the level, so there is no undo step.

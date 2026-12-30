@@ -82,11 +82,14 @@ internal static class PlayableLevel
     /// <param name="x">The sector on X.</param>
     /// <param name="z">The sector on Z.</param>
     /// <param name="rotation">The angle that it is turned by.</param>
+    /// <param name="isInWads">Whether a wad of the level has it.</param>
     /// <returns>The object.</returns>
-    public static MoveableInstance Place(RoomBuilder room, string name, int x, int z, float rotation = 0.0f)
+    public static MoveableInstance Place(RoomBuilder room, string name, int x, int z, float rotation = 0.0f, bool isInWads = true)
     {
         var id = new WadMoveableId(TrCatalog.GetItemIndex(TRVersion.Game.TombEngine, name, out _)!.Value);
-        InMemoryWad.AddMoveable(room.Room.Level.Settings, id);
+
+        if (isInWads)
+            InMemoryWad.AddMoveable(room.Room.Level.Settings, id);
 
         return room.Add(new MoveableInstance
         {
