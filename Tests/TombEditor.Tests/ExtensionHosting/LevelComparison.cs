@@ -26,7 +26,8 @@ internal sealed class LevelComparison
         IOpenLevel level = rig.Extension;
 
         _content = level.ReadAsync().Result!;
-        _rooms = _content.Rooms.ToDictionary(static room => room.Id, room => Write(room) + Write(level.ReadSectorsAsync(room.Id).Result! with { Revision = 0 }));
+        _rooms = _content.Rooms.ToDictionary(static room => room.Id, room => Write(room) + Write(level.ReadSectorsAsync(room.Id).Result! with { Revision = 0 })
+            + Write(rig.Services.GetForExtension<ILevelAddedFaces>().ReadAsync(room.Id).Result! with { Revision = 0 }));
         _objects = _content.Objects.ToDictionary(static instance => instance.Id, static instance => Write(instance with { Description = string.Empty }) + Write((object?)instance.Settings));
 
         _parts = new Dictionary<LevelParts, string>

@@ -565,7 +565,8 @@ namespace TombLib.LevelData
                         }
                     }
 
-                    sector.Looks.ChangeAddedTextures(texture => askIfTextureToRemove((LevelTexture)texture.Texture!) ? TextureArea.None : texture);
+                    if (sector.Looks.ChangeAddedTextures(texture => askIfTextureToRemove((LevelTexture)texture.Texture!) ? TextureArea.None : texture) > 0)
+                        isChanged[index] = true;
                 }
 
                 room.Rebuild(relight: true, highQualityLighting: true);
