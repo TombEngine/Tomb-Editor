@@ -8,10 +8,10 @@ public enum DistanceFogFormula
     /// <summary>Not known, so that no fog is shown.</summary>
     None,
 
-    /// <summary>TR2: the light gets lower with the depth, so that a face of the light 1.0 is black after four sectors of fog and a brighter one later.</summary>
+    /// <summary>TR1 and TR2: the light gets lower with the depth, so that a face of the light 1.0 is black after four sectors of fog and a brighter one later.</summary>
     LowersLightByDepth,
 
-    /// <summary>TR1, TR3 and TR4: the picture fades to the fog color with the depth, which is measured straight ahead.</summary>
+    /// <summary>TR3 and TR4: the picture fades to the fog color with the depth, which is measured straight ahead.</summary>
     FadesByDepth,
 
     /// <summary>TRX: the picture fades to the fog color with the distance from the camera.</summary>

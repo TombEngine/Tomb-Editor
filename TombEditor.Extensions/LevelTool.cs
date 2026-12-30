@@ -74,15 +74,25 @@ public sealed record LevelTool(string Name, string Title, Func<ToolStroke, Task>
     public bool AllRooms { get; init; }
 
     /// <summary>
-    /// Gets the shape that the tool begins with, or <see langword="null"/> for a tool that works at one place and draws nothing. A tool with a shape works on sectors only, and one with a
-    /// <see cref="SectorPatch"/> only in the selected room. <see cref="ILevelTools.SetShape"/> changes it.
+    /// Gets a value indicating whether a stroke keeps what was pressed: all its points name the same place, and only <see cref="ToolPoint.Ray"/> and <see cref="ToolPoint.HeldKeys"/> follow the mouse, also where nothing
+    /// is under it. For a tool that pulls something, such as a height or a lamp along its wall. Otherwise each point is what is under the mouse, which can be what the tool itself has just moved there.
+    /// </summary>
+    public bool KeepsPress { get; init; }
+
+    /// <summary>
+    /// Gets the shape that the tool begins with, or <see langword="null"/> for a tool that works at one place and draws nothing. The shapes lie on sectors, so <see cref="Targets"/> of a tool with one is
+    /// <see cref="ToolTargets.Sectors"/> alone, and a tool with a <see cref="SectorPatch"/> works only in the selected room. <see cref="ILevelTools.SetShape"/> changes it.
     /// </summary>
     public ToolShape? Shape { get; init; }
 }
 
 /// <summary>
-/// What a tool works on. A later version can add some.
+/// What a tool works on, or a search in the 3D view looks for. A later version can add some.
 /// </summary>
+/// <remarks>
+/// Added faces are hit where the view shows them. The geometry mode shows the faces of the sectors, which are what collides, and so does the object mode while its textures are off.
+/// The holes of a texture count as the face, for sectors and for added faces: a click between the leaves of a plant hits the plant.
+/// </remarks>
 [Experimental(ExperimentalTypes.Tools)]
 [Flags]
 public enum ToolTargets
@@ -90,9 +100,19 @@ public enum ToolTargets
     /// <summary>Nothing.</summary>
     None = 0,
 
-    /// <summary>The floors, ceilings and walls of the sectors. Without <see cref="Objects"/> the tool works through the objects that stand before them.</summary>
+    /// <summary>
+    /// The floors, ceilings and walls of the sectors as they are drawn: where a set of added faces covers one (<see cref="AddedFaces.CoversFace"/>), that set is hit. Without <see cref="Objects"/> the tool
+    /// works through the objects that stand before them.
+    /// </summary>
     Sectors = 1,
 
     /// <summary>The objects. A sector before an object hides it.</summary>
-    Objects = 2
+    Objects = 2,
+
+    /// <summary>
+    /// The sets of added faces that cover no face, such as plants and cables. Without it the tool works through them. At one place an added face
+    /// is hit before the one of the sector, and of two added ones in one room the one that the view draws later: on one face the set
+    /// that was added later, where a set that is replaced keeps its place.
+    /// </summary>
+    AddedFaces = 4
 }

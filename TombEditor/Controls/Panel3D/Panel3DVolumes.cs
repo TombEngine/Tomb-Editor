@@ -169,7 +169,7 @@ internal partial class Panel3D
         {
             float nearest = limit;
 
-            if (TryPickModel(room.Objects[i], settings, ray, ref nearest) == ModelPick.Hit)
+            if (TryPickModel(room.Objects[i], settings, ray, ref nearest, out _) == ModelPick.Hit)
                 return true;
         }
 

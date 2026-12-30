@@ -25,10 +25,11 @@ internal sealed class LevelTools(IModeService modes, ILocalizationService? text 
     private readonly ILocalizationService _text = text ?? new LocalizationService();
 
     /// <summary>Gets the tools as an extension knows them.</summary>
+    /// <param name="extensionId">The id of the extension.</param>
     /// <param name="extension">The name of the extension, which the user sees.</param>
     /// <returns>What makes the commands.</returns>
-    public ILevelTools For(string extension)
-        => new ExtensionTools(this, extension);
+    public ILevelTools For(string extensionId, string extension)
+        => new ExtensionTools(this, extensionId, extension);
 
     /// <summary>Tells whether a command of an extension chooses a tool.</summary>
     /// <param name="command">The command.</param>
@@ -36,7 +37,7 @@ internal sealed class LevelTools(IModeService modes, ILocalizationService? text 
     public static bool IsTool(ExtensionCommand command)
         => command.RunAsync.Target is Choice;
 
-    private sealed class ExtensionTools(LevelTools tools, string extension) : ILevelTools
+    private sealed class ExtensionTools(LevelTools tools, string extensionId, string extension) : ILevelTools
     {
         private readonly ConcurrentDictionary<string, ExtensionTool> _tools = new(StringComparer.Ordinal);
 
@@ -45,12 +46,12 @@ internal sealed class LevelTools(IModeService modes, ILocalizationService? text 
             ArgumentNullException.ThrowIfNull(tool);
             ArgumentNullException.ThrowIfNull(tool.WorkAsync);
 
-            if ((tool.Targets & (ToolTargets.Sectors | ToolTargets.Objects)) == ToolTargets.None)
+            if ((tool.Targets & (ToolTargets.Sectors | ToolTargets.Objects | ToolTargets.AddedFaces)) == ToolTargets.None)
                 throw new ArgumentException($"The tool '{tool.Name}' works on nothing.", nameof(tool));
 
             CheckShape(tool, tool.Shape);
 
-            var added = new ExtensionTool(extension, tool);
+            var added = new ExtensionTool(extensionId, extension, tool);
             var choice = new Choice(tools, added);
 
             _tools[tool.Name] = added;
