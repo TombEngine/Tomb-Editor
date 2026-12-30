@@ -150,14 +150,18 @@ public sealed class EmitterModelTests
         Assert.AreEqual(models, view.Draw(0).Models);
     }
 
-    // A dark red takes the light of the flames. Their smoke shows nearby only.
+    // A dark red takes the light of the flames, also of the small ones in the pauses of a jet. Their smoke shows nearby only.
     [TestMethod]
-    [DataRow(15.0f, 0.2f, 0)]
-    [DataRow(17.0f, 0.2f, 1)]
-    [DataRow(17.0f, 0.4f, 0)]
-    public void ADarkFireFarAwayKeepsTheModel(float sectors, float red, int models)
+    [DataRow(0, 15.0f, 0.2f, 0)]
+    [DataRow(0, 17.0f, 0.2f, 1)]
+    [DataRow(0, 17.0f, 0.4f, 1)]
+    [DataRow(0, 17.0f, 0.6f, 0)]
+    [DataRow(-80, 15.0f, 0.2f, 0)]
+    [DataRow(-80, 17.0f, 0.2f, 1)]
+    public void ADarkFireFarAwayKeepsTheModel(int ocb, float sectors, float red, int models)
     {
         using var view = new View(TRVersion.Game.TombEngine, EmitterKind.Flame);
+        view.Emitter.Ocb = (short)ocb;
         view.Emitter.Color = new Vector3(red * 2.0f, 0.0f, 0.0f);
         view.SetDistance(sectors * Sector);
         Assert.AreEqual(models, view.Draw(0).Models);

@@ -231,10 +231,10 @@ internal sealed class EmitterRenderer : IDisposable
         if (GetTint(emitter, style) is not { } tint)
             return true;
 
-        // The smoke of a fire, which has no tint, is left out from this distance on.
-        bool isFireWithoutSmoke = emitter.Look.Effect == EmitterEffect.Fire && emitter.Distance >= SimpleDistance;
+        // From this distance on, a fire has no smoke, which would show whatever the color is. A jet has such a fire in its pauses.
+        bool isFireWithoutSmoke = emitter.Look.Effect is EmitterEffect.Fire or EmitterEffect.FlameJet && emitter.Distance >= SimpleDistance;
 
-        return !(isFireWithoutSmoke ? EmitterTint.IsBlackForFire(tint.Color) : EmitterTint.IsBlack(tint.Color));
+        return !(isFireWithoutSmoke ? EmitterTint.IsDark(tint.Color) : EmitterTint.IsBlack(tint.Color));
     }
 
     // How much of its light an emitter has in the frame, or 0 when it shows nothing.
