@@ -150,6 +150,10 @@ public sealed class FloatingToolbox : Popup, IDisposable
     // A popup keeps the scale that it opened with, so it opens again on a screen of another scale, once the window has its new size.
     private void OnOwnerDpiChanged(object sender, DpiChangedEventArgs e)
     {
+        // An image raises the same event when it is measured for the first time, such as the icons of a menu that opens.
+        if (e.OriginalSource != _owner)
+            return;
+
         IsOpen = false;
         _ = Dispatcher.BeginInvoke(UpdateVisibility, DispatcherPriority.Loaded);
     }

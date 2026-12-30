@@ -6,6 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using DarkUI.WPF.CustomControls;
 using DarkUI.WPF.Tests.Infrastructure;
@@ -200,6 +201,30 @@ public class FloatingToolboxTests
             ElementKit.Settle();
 
             Assert.IsFalse(toolbox.IsOpen);
+        });
+
+    [TestMethod]
+    public void AMenuWithIconsThatOpensForTheFirstTime_LeavesTheToolboxOpen()
+        => Run((owner, toolbox) =>
+        {
+            var picture = new WriteableBitmap(16, 16, 96.0, 96.0, PixelFormats.Bgra32, null);
+            var menu = new MenuItem { Header = "File", Items = { new MenuItem { Header = "New", Icon = new Image { Source = picture } } } };
+            int events = 0;
+            int openings = 0;
+
+            ((Border)owner.Content).Child = new Menu { Items = { menu } };
+            toolbox.IsShown = true;
+            ElementKit.Settle();
+            owner.DpiChanged += (_, _) => events++;
+            toolbox.Opened += (_, _) => openings++;
+            menu.IsSubmenuOpen = true;
+            ElementKit.Settle();
+
+            Assert.IsTrue(events > 0, "The icon tells the window about a scale.");
+            Assert.AreEqual(0, openings, "It was not closed and opened again.");
+            AssertOverItsWindow(owner, toolbox);
+
+            menu.IsSubmenuOpen = false;
         });
 
     private static void RaiseDpiChanged(Window window)
