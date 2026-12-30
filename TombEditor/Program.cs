@@ -157,13 +157,15 @@ public static class Program
 
                 if (batchFile is not null && batchReport is not null)
                 {
+                    start.AddNodeCatalogs(extensionsRun: false);
+
                     // An update waits until the build ends.
                     _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
                     exitCode = BatchBuildCommand.Run(batchFile, batchReport, ActivatorUtilities.CreateInstance<EditorLevelBuilder>(provider), pumpDispatcher: true);
                 }
                 else
                 {
-                    RunEditor(application, provider, settings, args, startFile, log, messages, lostKeys);
+                    RunEditor(application, provider, start, settings, args, startFile, log, messages, lostKeys);
                     FlushSettings(settingsHost);
                 }
             }
@@ -341,12 +343,13 @@ public static class Program
         }
     }
 
-    private static void RunEditor(Application application, IServiceProvider services, ISettings settings, string[] args, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
+    private static void RunEditor(Application application, IServiceProvider services, EditorStart start, ISettings settings, string[] args, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
     {
         try
         {
             var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(services);
             extensions.Start(args);
+            start.AddNodeCatalogs(extensionsRun: true);
 
             var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
             using var openLevel = new OpenLevelMark();

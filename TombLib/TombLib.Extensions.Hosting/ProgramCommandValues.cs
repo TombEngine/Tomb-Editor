@@ -19,6 +19,11 @@ namespace TombLib.Extensions.Hosting;
 public sealed record ProgramCommandValues(string CommandId, Func<IReadOnlyList<ExtensionOption>> GetOptions)
 {
     /// <summary>
+    /// Gets the names of the values that the command goes without: when an extension leaves out such a value, the command does not get the default of the option, but works out its own.
+    /// </summary>
+    public IReadOnlyList<string> Optional { get; init; } = [];
+
+    /// <summary>
     /// Makes the arguments of the command.
     /// </summary>
     /// <param name="values">The values by their names. One that is missing has its default.</param>
@@ -33,6 +38,9 @@ public sealed record ProgramCommandValues(string CommandId, Func<IReadOnlyList<E
 
         foreach (ExtensionOption option in options)
         {
+            if (!values.ContainsKey(option.Name) && Optional.Contains(option.Name))
+                continue;
+
             string text = ExtensionOptionValues.ToText(values.GetValueOrDefault(option.Name) ?? ExtensionOptionValues.GetDefault(option));
 
             if (!ExtensionOptionValues.TryParse(option, text, out object? value) || !CanBe(option, value))
