@@ -11,7 +11,7 @@ namespace TombEditor.Extensions;
 /// <remarks>The event is raised on the UI thread, shortly after the change. Several changes in a row can be one notice.</remarks>
 public interface ILevelSelection
 {
-    /// <summary>Raised after something else was selected, and after another level was opened.</summary>
+    /// <summary>Raised after something else was selected, also when the same objects or sectors were selected again after the other kind, and after another level was opened.</summary>
     event Func<LevelSelectionNotice, Task> Changed;
 
     /// <summary>Gets the selected rooms, the one that the editor works in first. The list is empty when no level is open.</summary>
@@ -22,6 +22,9 @@ public interface ILevelSelection
 
     /// <summary>Gets the selected sectors of the first room as rectangles that do not overlap, or none. A sector of which a half is selected counts whole.</summary>
     IReadOnlyList<SectorArea> Sectors { get; }
+
+    /// <summary>Gets what the user selected last. Both objects and sectors can be selected at the same time, and most commands take what came last.</summary>
+    LevelSelectionKind LastSelected { get; }
 
     /// <summary>
     /// Gets the sectors of which only one half of the floor or of the ceiling is selected, or none. The commands of the editor that raise or lower the floor or the ceiling, or put a texture
@@ -64,6 +67,21 @@ public interface ILevelSelection
     /// <exception cref="ArgumentException">Some of the sectors are outside of the room, or one has no such half.</exception>
     /// <exception cref="InvalidOperationException">No level is open, or it has no rooms.</exception>
     void SelectSectors(IReadOnlyList<SectorArea> sectors, IReadOnlyList<HalfSector> halves);
+}
+
+/// <summary>
+/// What can be selected in a level.
+/// </summary>
+public enum LevelSelectionKind
+{
+    /// <summary>Nothing.</summary>
+    None,
+
+    /// <summary>Objects.</summary>
+    Objects,
+
+    /// <summary>Sectors.</summary>
+    Sectors
 }
 
 /// <summary>

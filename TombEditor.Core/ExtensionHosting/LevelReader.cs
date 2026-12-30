@@ -40,6 +40,15 @@ public sealed class LevelReader(LevelIds ids)
     };
 
     /// <summary>
+    /// Reads some objects of a level, on the UI thread.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <param name="wanted">The objects. One that is not in the level is left out.</param>
+    /// <returns>The copies, in the order of the level.</returns>
+    public IReadOnlyList<LevelObject> ReadObjects(Level level, IReadOnlySet<ObjectId> wanted)
+        => wanted.Count == 0 ? [] : [.. level.ExistingRooms.SelectMany(static room => room.AnyObjects).Where(instance => wanted.Contains(ids.GetId(instance))).Select(instance => ReadObject(level.Settings, instance))];
+
+    /// <summary>
     /// Gets the sectors of a rectangle.
     /// </summary>
     /// <param name="area">The rectangle, whose corners both count.</param>

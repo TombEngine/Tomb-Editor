@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Documents;
@@ -107,6 +108,22 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
         => _dispatcher.RunOnUiThreadAsync(Read, cancellationToken);
 
     /// <inheritdoc />
+    public Task<LevelObjects?> ReadObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default)
+    {
+        HashSet<ObjectId> wanted = [.. objects];
+
+        return _dispatcher.RunOnUiThreadAsync(() =>
+        {
+            if (_sessions.Current is not { } session)
+                return null;
+
+            _log.LookThrough(session.Level);
+
+            return new LevelObjects(Revision, _reader.ReadObjects(session.Level, wanted));
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
         => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _sectors.Read(session.Level, room, Revision) : null, cancellationToken);
 
@@ -190,6 +207,10 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
         /// <inheritdoc />
         public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
             => level.ReadAsync(cancellationToken);
+
+        /// <inheritdoc />
+        public Task<LevelObjects?> ReadObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default)
+            => level.ReadObjectsAsync(objects, cancellationToken);
 
         /// <inheritdoc />
         public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)

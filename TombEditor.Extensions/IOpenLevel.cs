@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -39,10 +40,10 @@ public interface IOpenLevel
     /// <example>
     /// A table of objects that follows the level:
     /// <code>
-    /// LevelChanges? changes = await level.GetChangesSinceAsync(shown.Revision);
-    ///
-    /// if (changes is null || changes.Parts.HasFlag(LevelParts.Objects))
-    ///     Show(await level.ReadAsync(), changes?.Objects);
+    /// if (await level.GetChangesSinceAsync(shown.Revision) is not { } changes)
+    ///     ShowAll(await level.ReadAsync());
+    /// else if (await level.ReadObjectsAsync(changes.Objects) is { } changed)
+    ///     Replace(changes.Objects, changed.Objects);
     /// </code>
     /// </example>
     Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default);
@@ -55,6 +56,15 @@ public interface IOpenLevel
     /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
     /// <remarks>On the UI thread the content is there at once, so nothing can change the level before an <c>await</c> goes on.</remarks>
     Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads some objects, such as those that <see cref="LevelChanges.Objects"/> names. It takes much less time than <see cref="ReadAsync"/>.
+    /// </summary>
+    /// <param name="objects">The objects.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>A copy of what they hold then, or <see langword="null"/> when no level is open.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
+    Task<LevelObjects?> ReadObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Reads the sectors of one room, with their heights, flags and textures. Read only the rooms that are needed; a large level has many thousand sectors.
@@ -75,6 +85,13 @@ public interface IOpenLevel
     /// <exception cref="OperationCanceledException">The read was canceled, or the editor has ended.</exception>
     Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default);
 }
+
+/// <summary>
+/// Some objects of a level.
+/// </summary>
+/// <param name="Revision">The revision of the level then (<see cref="IOpenLevel.Revision"/>).</param>
+/// <param name="Objects">The objects in the order of the level. One that the level does not have is missing.</param>
+public sealed record LevelObjects(long Revision, IReadOnlyList<LevelObject> Objects);
 
 /// <summary>
 /// Tells that something happened to the open level.

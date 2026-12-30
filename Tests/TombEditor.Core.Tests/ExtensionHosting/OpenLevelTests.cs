@@ -388,6 +388,67 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void AnExtensionReadsWhatWasSelectedLast_AndHearsOfIt()
+    {
+        using var rig = new Rig();
+        var memo = new MemoInstance();
+        var sectors = new SectorSelection { Region = new TombLib.RectangleInt2(1, 1, 2, 2) };
+
+        rig.Hall.AddObject(rig.Level, memo);
+        rig.Selected.SelectRooms([rig.Hall]);
+        Assert.AreEqual(LevelSelectionKind.None, rig.Selection.LastSelected);
+
+        rig.Selected.SelectSectors(sectors);
+        Assert.AreEqual(LevelSelectionKind.Sectors, rig.Selection.LastSelected);
+        rig.Selected.SelectObject(memo);
+        Assert.AreEqual(LevelSelectionKind.Objects, rig.Selection.LastSelected);
+
+        // Nothing but the order is another one then.
+        string heard = rig.Heard;
+        rig.Selected.SelectSectors(sectors);
+        Assert.AreEqual(LevelSelectionKind.Sectors, rig.Selection.LastSelected);
+        Assert.AreEqual(heard + ", Selected", rig.Heard);
+
+        rig.Selected.ClearSectors();
+        Assert.AreEqual(LevelSelectionKind.Objects, rig.Selection.LastSelected, "The object is still selected.");
+        rig.Selected.SelectSectors(sectors);
+        rig.Selected.SelectObject(memo);
+        rig.Selected.SelectObject(null);
+        Assert.AreEqual(LevelSelectionKind.Sectors, rig.Selection.LastSelected, "The sectors are still selected.");
+        rig.Selected.ClearSectors();
+        Assert.AreEqual(LevelSelectionKind.None, rig.Selection.LastSelected);
+    }
+
+    [TestMethod]
+    public void AnExtensionReadsTheObjectsThatItAsksFor()
+    {
+        using var rig = new Rig();
+        Room attic = AddRoom(rig.Level, 1, "Attic");
+        var memo = new MemoInstance { Text = "First" };
+        var other = new MemoInstance { Text = "Second" };
+        var trigger = new TriggerInstance(new TombLib.RectangleInt2(1, 1, 1, 1));
+
+        rig.Hall.AddObject(rig.Level, memo);
+        attic.AddObject(rig.Level, other);
+        attic.AddObject(rig.Level, trigger);
+
+        LevelContent content = rig.Extension.Read()!;
+        LevelObjects read = Read(trigger, memo);
+
+        CollectionAssert.AreEqual(new[] { rig.Ids.GetId(memo), rig.Ids.GetId(trigger) }, read.Objects.Select(static instance => instance.Id).ToArray());
+        Assert.AreEqual((content.Revision, "First"), (read.Revision, read.Objects[0].Text));
+        Assert.AreEqual(0, Read().Objects.Count);
+
+        rig.Hall.RemoveObject(rig.Level, memo);
+        rig.Document.AnnounceObjectChange(memo, ObjectChangeType.Remove, rig.Hall);
+        Assert.AreEqual(0, Read(memo).Objects.Count);
+        Assert.IsTrue(rig.Extension.GetChangesSinceAsync(read.Revision).Result!.Objects.Contains(rig.Ids.GetId(memo)), "The revision is one to ask with.");
+
+        LevelObjects Read(params ObjectInstance[] objects)
+            => rig.Extension.ReadObjectsAsync([.. objects.Select(rig.Ids.GetId)]).Result!;
+    }
+
+    [TestMethod]
     public void AnExtensionSelectsHalves_WhereASurfaceHasThem()
     {
         using var rig = new Rig();
@@ -480,6 +541,8 @@ public sealed class OpenLevelTests
 
         Assert.IsNull(rig.Extension.Read());
         Assert.IsNull(rig.Extension.ReadSectors(new RoomId(1)));
+        Assert.IsNull(rig.Extension.ReadObjectsAsync([new ObjectId(1)]).Result);
+        Assert.AreEqual(LevelSelectionKind.None, rig.Selection.LastSelected);
         Assert.AreEqual(0, rig.Selection.Rooms.Count + rig.Selection.Objects.Count + rig.Selection.Sectors.Count);
         Assert.ThrowsException<InvalidOperationException>(() => rig.Selection.SelectObjects([]));
     }
