@@ -36,6 +36,7 @@ TombLib.Extensions.Wpf 1.0.0
 [Experimental] public sealed class TombLib.Extensions.Wpf.PanelPlace
     public PanelPlace()
     public CancellationToken CancellationToken { get; init; }
+    public string? ProjectFolder { get; init; }
 
 [Experimental] public enum TombLib.Extensions.Wpf.PanelSide : int
     Left = 0

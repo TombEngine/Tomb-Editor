@@ -9,7 +9,7 @@ namespace TombLib.Extensions;
 /// <see cref="ICommandStates"/>, <see cref="IExtensionMessages"/>, <see cref="IExtensionLog"/>, <see cref="IExtensionQuestions"/>, <see cref="IExtensionStatusBar"/>, <see cref="IExtensionOptions"/>, <see cref="IExtensionTexts"/>, <see cref="IExtensionFiles"/> and
 /// <see cref="IEngineCatalog"/>, and the library of a program, such as
 /// <c>TombEditor.Extensions</c>, names the others. So a DLL that uses only this library can serve several programs.
-/// <c>TombLib.Extensions.Wpf</c> has the windows, which are in every program, and the panels, which are not in TombIDE.
+/// <c>TombLib.Extensions.Wpf</c> has the windows and the panels, which are in every program.
 /// It can also name what another extension offers with <see cref="IExtensionRegistration.Share{T}"/>. A service that is not there ends the start, unless its parameter is nullable or has a
 /// default: then the class gets <see langword="null"/> or the default. That is how an extension for several programs names what only some of them have. The DLL with the type has to be there all the same, so an extension that can also work with another one keeps a copy of
 /// the shared DLL in its own folder.

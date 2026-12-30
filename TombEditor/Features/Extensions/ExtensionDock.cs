@@ -9,8 +9,6 @@ using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
-using System.Windows.Threading;
 using TombLib.Extensions.Hosting;
 using TombLib.Extensions.Wpf;
 using TombLib.Workbench.Wpf.Extensions;
@@ -26,7 +24,7 @@ namespace TombEditor.Features.Extensions;
 /// A panel is in the layout only once it was shown, so a layout without extensions is as it always was. The layouts of the user store it like every other panel.
 /// </para>
 /// <para>
-/// A layout can name a panel whose extension does not run, because it is turned off or has failed. The panel is hidden then and keeps its place, with a mark at its id (<see cref="WaitingMark"/>) when it was shown. Once the extension runs
+/// A layout can name a panel whose extension does not run, because it is turned off or has failed. The panel is hidden then and keeps its place, with a mark at its id (<see cref="ExtensionPanelEntry.WaitingMark"/>) when it was shown. Once the extension runs
 /// again, a panel with the mark is shown where it was. The panel of an extension that is not installed any more goes.
 /// </para>
 /// </remarks>
@@ -35,9 +33,6 @@ namespace TombEditor.Features.Extensions;
 /// <param name="settings">Remembers which panels the editor has had.</param>
 public sealed class ExtensionDock(ExtensionPanels panels, ExtensionIcons icons, IExtensionWindowSettings settings) : IPanelSurface
 {
-    /// <summary>What the id of a panel ends with that is hidden only because its extension does not run.</summary>
-    public const string WaitingMark = "#waiting";
-
     private readonly List<LayoutAnchorable> _followed = [];
 
     private DockingManager? _dock;
@@ -93,7 +88,7 @@ public sealed class ExtensionDock(ExtensionPanels panels, ExtensionIcons icons, 
         if (contentId is null || !contentId.StartsWith(ExtensionPanelEntry.IdPrefix, StringComparison.OrdinalIgnoreCase))
             return null;
 
-        string id = RemoveMark(contentId);
+        string id = ExtensionPanelEntry.RemoveMark(contentId);
 
         return panels.Find(id)?.Content ?? (panels.IsInstalled(id) ? new Border() : (object?)null);
     }
@@ -108,7 +103,7 @@ public sealed class ExtensionDock(ExtensionPanels panels, ExtensionIcons icons, 
 
         foreach (LayoutAnchorable anchorable in GetAnchorables().ToArray())
         {
-            if (panels.Find(RemoveMark(anchorable.ContentId)) is { } panel)
+            if (panels.Find(ExtensionPanelEntry.RemoveMark(anchorable.ContentId)) is { } panel)
                 Restore(_dock, anchorable, panel);
             else
                 Wait(anchorable);
@@ -140,9 +135,6 @@ public sealed class ExtensionDock(ExtensionPanels panels, ExtensionIcons icons, 
     public void Hide(ExtensionPanelEntry panel)
         => Find(panel)?.Hide();
 
-    private static string RemoveMark(string contentId)
-        => contentId.EndsWith(WaitingMark, StringComparison.Ordinal) ? contentId[..^WaitingMark.Length] : contentId;
-
     private static AnchorableShowStrategy GetStrategy(PanelSide side) => side switch
     {
         PanelSide.Left => AnchorableShowStrategy.Left,
@@ -158,31 +150,6 @@ public sealed class ExtensionDock(ExtensionPanels panels, ExtensionIcons icons, 
         _ => "texturePanel"
     };
 
-    // The dock makes a panel that was hidden the active one, and its floating window would become the active window. The user may be working in the 3D view.
-    private static void ShowWithoutFocus(DockingManager dock, LayoutAnchorable anchorable)
-    {
-        object? active = dock.ActiveContent;
-        IInputElement? focused = Keyboard.FocusedElement;
-        Window[] windows = [.. dock.FloatingWindows.Where(static window => window is { IsVisible: false, ShowActivated: true })];
-
-        foreach (Window window in windows)
-            window.ShowActivated = false;
-
-        anchorable.Show();
-
-        // WPF shows the window in a turn of its own.
-        dock.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
-        {
-            foreach (Window window in windows)
-                window.ShowActivated = true;
-        });
-
-        dock.ActiveContent = active;
-
-        if (focused is not null && focused != Keyboard.FocusedElement)
-            _ = Keyboard.Focus(focused);
-    }
-
     private IEnumerable<LayoutAnchorable> GetAnchorables()
         => (_dock?.Layout.Descendents().OfType<LayoutAnchorable>() ?? []).Where(static anchorable => anchorable.ContentId?.StartsWith(ExtensionPanelEntry.IdPrefix, StringComparison.OrdinalIgnoreCase) == true);
 
@@ -191,7 +158,7 @@ public sealed class ExtensionDock(ExtensionPanels panels, ExtensionIcons icons, 
 
     private void Restore(DockingManager dock, LayoutAnchorable anchorable, ExtensionPanelEntry panel)
     {
-        bool isWaiting = anchorable.ContentId != RemoveMark(anchorable.ContentId);
+        bool isWaiting = anchorable.ContentId != ExtensionPanelEntry.RemoveMark(anchorable.ContentId);
 
         Describe(anchorable, panel);
 
@@ -206,7 +173,7 @@ public sealed class ExtensionDock(ExtensionPanels panels, ExtensionIcons icons, 
         if (anchorable.IsHidden)
             return;
 
-        anchorable.ContentId = RemoveMark(anchorable.ContentId) + WaitingMark;
+        anchorable.ContentId = ExtensionPanelEntry.RemoveMark(anchorable.ContentId) + ExtensionPanelEntry.WaitingMark;
         anchorable.Hide();
     }
 
@@ -250,7 +217,7 @@ public sealed class ExtensionDock(ExtensionPanels panels, ExtensionIcons icons, 
     private static void Show(DockingManager dock, LayoutAnchorable anchorable, ExtensionPanel panel)
     {
         if (anchorable.IsHidden)
-            ShowWithoutFocus(dock, anchorable);
+            DockWithoutFocus.Run(dock, anchorable.Show);
 
         // The dock leaves a panel hidden when the group is gone that it was in.
         if (anchorable.IsHidden)

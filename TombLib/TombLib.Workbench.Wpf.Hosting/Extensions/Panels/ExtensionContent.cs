@@ -1,9 +1,11 @@
+using Nickelony.Toolkit.KeyBindings.Wpf;
 using System;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
 using TombLib.Extensions.Hosting;
@@ -78,6 +80,15 @@ public sealed class ExtensionContent : Border
     }
 
     /// <summary>
+    /// Tells whether a key belongs to the content that has the keyboard focus, so that no command of the program takes it: a key without Ctrl and Alt, and the keys that select, copy, paste and delete.
+    /// </summary>
+    /// <param name="e">The press of the key.</param>
+    /// <param name="focused">The element with the focus, or <see langword="null"/>.</param>
+    /// <returns><see langword="false"/> for the keys of the program, and when the focus is outside of the contents.</returns>
+    public static bool TakesKey(KeyEventArgs e, DependencyObject? focused)
+        => IsContentKey(e.GetPressedKey(), e.KeyboardDevice.Modifiers) && Find(focused) is not null;
+
+    /// <summary>
     /// Makes the content, unless it is there.
     /// </summary>
     /// <returns><see langword="false"/> when it failed.</returns>
@@ -137,7 +148,7 @@ public sealed class ExtensionContent : Border
     /// <summary>
     /// Throws the content away for good.
     /// </summary>
-    internal void End()
+    public void End()
     {
         if (_state is State.Ended)
             return;
@@ -192,6 +203,11 @@ public sealed class ExtensionContent : Border
 
         return base.ArrangeOverride(finalSize);
     }
+
+    // The keys that lists, tables and texts use, whatever the extension has in its panel.
+    private static bool IsContentKey(Key key, ModifierKeys modifiers)
+        => ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt)) == 0 && key is not (Key.LeftAlt or Key.RightAlt))
+            || (modifiers == ModifierKeys.Control && key is Key.A or Key.C or Key.X or Key.V or Key.Insert or Key.Delete or Key.Back);
 
     // A link in a text is no visual, and the root of a popup has only a logical parent.
     private static DependencyObject? GetParent(DependencyObject element)
