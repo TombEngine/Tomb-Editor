@@ -71,7 +71,14 @@ public sealed class ExtensionInstaller(ExtensionEnvironment environment, ILogger
     public bool Install(ExtensionPackage package, IEnumerable<RunningExtension> running)
     {
         // What is refused leaves nothing behind, and what another program has just installed counts too.
-        _ = FindPlace(package.Manifest);
+        try
+        {
+            _ = FindPlace(package.Manifest);
+        }
+        catch (InvalidDataException) when (Directory.Exists(_changes))
+        {
+            // Another program may just be moving the extension to its place. The look below, when it is our turn, decides.
+        }
 
         using FileStream turn = TakeTurn();
         (string folder, ExtensionManifest? installed) = FindPlace(package.Manifest);
