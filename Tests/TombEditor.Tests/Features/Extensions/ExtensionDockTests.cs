@@ -16,6 +16,7 @@ using TombEditor.Extensions;
 using TombEditor.Features.Extensions;
 using TombEditor.Settings;
 using TombEditor.Tests.Surfaces;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Extensions.Wpf;
 using TombLib.Utils;
@@ -384,6 +385,86 @@ public sealed class ExtensionDockTests
 
             LayoutAnchorable FindTextures()
                 => Panels(rig).Single(static panel => panel.ContentId == "texturePanel");
+        });
+    });
+
+    [TestMethod]
+    [Timeout(240000)]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AContentThatShowsOrHidesItsOwnPanel_WhenItIsHiddenOrShown_LeavesOnePanel(bool isShown) => StaUiThread.Run(() =>
+    {
+        using var folder = new ExtensionFolder();
+
+        Use(folder, isOn: true, (rig, dock) =>
+        {
+            ExtensionPanelEntry notes = FindNotes(rig);
+            IExtensionPanels panels = rig.Provider.GetRequiredService<ExtensionPanels>().For(notes.Extension);
+
+            rig.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+            dock.Show(notes);
+            SurfaceRig.Pump();
+
+            var content = (Canvas)notes.Content.Child;
+            Task<ShowOutcome>? asked = null;
+            bool isAsking = false;
+
+            content.IsVisibleChanged += (_, _) =>
+            {
+                if (!isAsking || content.IsVisible == isShown)
+                    return;
+
+                isAsking = false;
+                asked = AskAsync();
+            };
+
+            // The dock hides and shows it in the first step or in the second one.
+            Check("another tab", () => Panels(rig).Single(static panel => panel.ContentId == "texturePanel").IsSelected = true, () => Find(rig)!.IsSelected = true);
+            Check("hidden", () => dock.Hide(notes), () => dock.Show(notes));
+            Check("the side bar", () => Find(rig)!.ToggleAutoHide(), () => { });
+            Check("floating", () => Find(rig)!.Float(), () => { });
+            Check("floating, hidden", () => dock.Hide(notes), () => dock.Show(notes));
+
+            void Check(string name, Action first, Action second)
+            {
+                asked = null;
+                isAsking = true;
+                first();
+                SurfaceRig.Pump();
+                second();
+                SurfaceRig.Pump();
+
+                if (asked is not null)
+                {
+                    StaUiThread.Wait(asked, TimeSpan.FromSeconds(30));
+                    Assert.AreNotEqual(OutcomeKind.Refused, asked.Result.Kind, name + ": " + asked.Result.Reason);
+                }
+
+                isAsking = false;
+                SurfaceRig.Pump();
+                Assert.AreEqual(1, Panels(rig).Count(static panel => panel.ContentId == NotesId), name);
+                Assert.IsNotInstanceOfType(notes.Content.Child, typeof(StackPanel), name);
+                Assert.AreEqual(!Find(rig)!.IsHidden, notes.IsShown, name);
+
+                // The next way begins with the panel at its place.
+                dock.Show(notes);
+                SurfaceRig.Pump();
+                Assert.IsTrue(content.IsVisible, name);
+                Assert.AreSame(content, notes.Content.Child, name);
+            }
+
+            // As an extension does it, which goes on in the UI thread.
+            async Task<ShowOutcome> AskAsync()
+            {
+                Thread thread = Thread.CurrentThread;
+                Task<ShowOutcome> call = isShown ? panels.ShowAsync("notes") : panels.HideAsync("notes");
+
+                Assert.IsFalse(call.IsCompleted);
+                ShowOutcome outcome = await call;
+                Assert.AreSame(thread, Thread.CurrentThread);
+
+                return outcome;
+            }
         });
     });
 

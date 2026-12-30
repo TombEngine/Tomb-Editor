@@ -19,6 +19,7 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Extensions.Wpf;
 using TombLib.Utils;
@@ -155,6 +156,40 @@ public sealed class SoundToolPanelTests
         program.Surface.Hide(program.Notes);
         Assert.IsInstanceOfType(program.Notes.Content.Child, typeof(StackPanel), "The third one does.");
         Assert.AreEqual("cancelled, disposed", program.TakeShown());
+        Assert.AreEqual(0, program.Unhandled.Count);
+    });
+
+    [TestMethod]
+    [Timeout(120000)]
+    public void PanelsAreShownAndHiddenInTheOrderOfTheCalls_AndACancelInTimeKeepsThemAsTheyAre() => StaUiThread.Run(static () =>
+    {
+        using var folder = new ExtensionFolder();
+        using var program = new PanelProgram(folder);
+        IExtensionPanels panels = program.Panels.For(program.Notes.Extension);
+
+        Task<ShowOutcome>[] calls = [panels.ShowAsync("notes"), panels.HideAsync("notes"), panels.HideAsync("notes"), panels.ShowAsync("notes")];
+        Assert.IsFalse(program.Notes.IsShown, "Nothing happens in the turn of the caller.");
+        StaUiThread.Wait(Task.WhenAll(calls), TimeSpan.FromSeconds(30));
+        Assert.AreEqual("Done, Done, Unchanged, Done", string.Join(", ", calls.Select(static call => call.Result.Kind)));
+        Assert.IsTrue(program.Notes.IsShown);
+
+        using var cancellation = new CancellationTokenSource();
+        Task<ShowOutcome> cancelled = panels.HideAsync("notes", cancellation.Token);
+        cancellation.Cancel();
+        Assert.ThrowsException<TaskCanceledException>(() => StaUiThread.Wait(cancelled, TimeSpan.FromSeconds(30)));
+        StaUiThread.Wait(panels.ShowAsync("notes"), TimeSpan.FromSeconds(30));
+        Assert.IsTrue(program.Notes.IsShown);
+
+        // It asks in the middle of being hidden.
+        var content = (Canvas)program.Notes.Content.Child;
+        Task<ShowOutcome>? asked = null;
+
+        content.IsVisibleChanged += (_, _) => asked ??= panels.ShowAsync("notes");
+        StaUiThread.Wait(panels.HideAsync("notes"), TimeSpan.FromSeconds(30));
+        StaUiThread.Wait(asked!, TimeSpan.FromSeconds(30));
+        Assert.AreEqual(OutcomeKind.Done, asked!.Result.Kind);
+        Assert.IsTrue(content.IsVisible);
+        Assert.AreSame(content, program.Notes.Content.Child);
         Assert.AreEqual(0, program.Unhandled.Count);
     });
 

@@ -108,7 +108,8 @@ public interface IExtensionPanels
     void Add(ExtensionPanel panel);
 
     /// <summary>
-    /// Shows a panel and brings it to the front. In Tomb Editor the user keeps the keyboard focus where it is. It can be called on any thread.
+    /// Shows a panel and brings it to the front. In Tomb Editor the user keeps the keyboard focus where it is. It can be called on any thread. The panel is shown
+    /// in a turn of its own, also when the extension calls this on the UI thread: use <c>await</c>, because a wait that holds the UI thread never ends.
     /// </summary>
     /// <param name="name">The name of the panel.</param>
     /// <param name="cancellationToken">Gives up as long as the panel is not shown.</param>
@@ -120,7 +121,7 @@ public interface IExtensionPanels
     Task<ShowOutcome> ShowAsync(string name, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Hides a panel, whose content stays. It can be called on any thread.
+    /// Hides a panel, whose content stays. It can be called on any thread, and hides the panel in a turn of its own, as <see cref="ShowAsync"/>.
     /// </summary>
     /// <param name="name">The name of the panel.</param>
     /// <param name="cancellationToken">Gives up as long as the panel is not hidden.</param>

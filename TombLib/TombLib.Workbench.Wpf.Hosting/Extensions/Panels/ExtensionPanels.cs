@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Extensions.Wpf;
-using TombLib.Workbench.Threading;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombLib.Workbench.Wpf.Extensions.Panels;
@@ -119,7 +118,34 @@ public sealed class ExtensionPanels(
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, program.CancellationToken);
 
-        return await dispatcher.RunOnUiThreadAsync(() => SetShown(entry, isShown), cancellation.Token).ConfigureAwait(false);
+        cancellation.Token.ThrowIfCancellationRequested();
+
+        if (dispatcher is null)
+            return SetShown(entry, isShown);
+
+        // The caller goes on in its own thread.
+        var shown = new TaskCompletionSource<ShowOutcome>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await using CancellationTokenRegistration registration = cancellation.Token.Register(() => shown.TrySetCanceled(cancellation.Token));
+
+        // Also on the UI thread in a turn of its own: the content can ask while the program is hiding or showing it, and a second change in the middle of the first one breaks the panel.
+        dispatcher.Post(() =>
+        {
+            // A cancel that comes later is too late.
+            if (!registration.Unregister())
+                return;
+
+            try
+            {
+                shown.SetResult(SetShown(entry, isShown));
+            }
+            catch (Exception exception)
+            {
+                shown.SetException(exception);
+            }
+        });
+
+        return await shown.Task.ConfigureAwait(false);
     }
 
     private ShowOutcome SetShown(ExtensionPanelEntry entry, bool isShown)
