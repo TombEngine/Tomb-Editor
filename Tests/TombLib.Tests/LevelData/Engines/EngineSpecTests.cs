@@ -37,7 +37,7 @@ public class EngineSpecTests
             Assert.AreEqual(settings.GameVersion, settings.Engine.Version, "The spec keeps the number, by which the catalogs are asked.");
             Assert.AreEqual(number.ToString(CultureInfo.InvariantCulture), settings.Engine.Name);
             Assert.IsTrue(settings.Engine.Rooms.HasLightEffect);
-            Assert.IsTrue(settings.Engine.Rooms.HasSkyAndOutsideInRoomPanel);
+            Assert.IsTrue(settings.Engine.Rooms.HasSkyAndOutside);
             Assert.IsTrue(settings.Engine.Sectors.HasClimbing);
             Assert.IsTrue(settings.Engine.Lara.CanCrawl);
             Assert.IsFalse(settings.Engine.Sectors.HasTriangles);
