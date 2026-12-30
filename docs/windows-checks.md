@@ -1933,7 +1933,7 @@ direction turned around, for the light and the bump maps on them.
       game. A bridge that belongs to the room below but stands over the opening stops them too. Without a floor within 18 sectors, over quicksand, under water and beyond a doorway of its room, there is only mist where the drops start, as in the game. Move the bridge, the floor or the emitter, change the
       room below to water and show the flip rooms: the waterfall follows at once.
     - Tomb Engine, `FIREFLY_EMITTER` with OCB 0, 1, 8 and -8: tiny flies, which blink, in a swarm that is about as wide as in the game. They fly on other ways than in the game, where these are random.
-    - These differ from the game on purpose: values that a script sets for the waterfall do not count, closed doors do not stop the drops, and drops that start under the floor are not there. The flies have no tails, do not flee from Lara, take no light of the room, and
+    - These differ from the game on purpose: values that a script sets for the waterfall do not count, closed doors, trapdoors, crumbling floors, platforms and blocks do not stop the drops, and drops that start under the floor are not there. The flies have no tails, do not flee from Lara, take no light of the room, and
       each emitter has all of its 20 flies, while the game has 92 in the whole level.
 
 ## Slide directions as in the engines
