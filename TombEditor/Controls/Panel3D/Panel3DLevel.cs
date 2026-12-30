@@ -143,7 +143,8 @@ internal partial class Panel3D
             pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
             displayScale: RenderingDpi.GetScale(this),
             showFlamesAndSmoke: ShowFlamesAndSmoke,
-            enemyReach: _enemyReach.Value.Current);
+            enemyReach: _enemyReach.Value.Current,
+            showDirectionMarks: ShowDirectionMarks);
     }
 
     // The fog shows the light of the game, so only the lighting mode has it. The distance needs a camera that stands where the one of the game can.

@@ -126,6 +126,7 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         SetChecked("AnimateTexturesAndEffects", _workspace.Settings.Get(ViewportSettings.AnimateTexturesAndEffects));
         SetChecked("DrawEnemyReach", _workspace.Settings.Get(ViewportSettings.ShowEnemyReach));
         SetChecked("DrawTriggerLinks", _workspace.Settings.Get(ViewportSettings.ShowTriggerLinks));
+        SetChecked("DrawDirectionMarks", _workspace.Settings.Get(ViewportSettings.ShowDirectionMarks));
         SetChecked("ShowRoomLightsOnObjects", _workspace.Settings.Get(ViewportSettings.ShowRoomLightsOnObjects));
         SetChecked("ShowFogBulbs", _workspace.Settings.Get(ViewportSettings.ShowFogBulbs));
         SetChecked("ShowDistanceFog", _workspace.Settings.Get(ViewportSettings.ShowDistanceFog));

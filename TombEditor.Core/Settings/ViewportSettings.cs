@@ -227,6 +227,10 @@ public static class ViewportSettings
         "viewport.showTriggerLinks", DisplayGroup, true,
         "Draw trigger links", "Draws lines from the selected trigger, or the triggers on the selected sectors, to what they act on, or to the selected object from its triggers.");
 
+    public static SettingDescriptor<bool> ShowDirectionMarks { get; } = Flag(
+        "viewport.showDirectionMarks", DisplayGroup, true,
+        "Draw direction marks", "Marks in the geometry mode the hinge of doors and trapdoors, the way that a door slides, and where a ball rolls to. A ball that stays where it is on its floor has no mark.");
+
     public static SettingDescriptor<bool> ShowCardinalDirections { get; } = Flag(
         "viewport.showCardinalDirections", DisplayGroup, false,
         "Draw cardinal directions", "Writes the cardinal directions around the current room.");
@@ -307,7 +311,7 @@ public static class ViewportSettings
         SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
         DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects, ShowTriggerLinks,
-        ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
+        ShowDirectionMarks, ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping
     ];

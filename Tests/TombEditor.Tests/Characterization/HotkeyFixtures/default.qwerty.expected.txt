@@ -60,6 +60,7 @@ DisableHiddenRoomPicking: -
 DrawAllRooms: -
 DrawBoundingBoxes: -
 DrawCardinalDirections: -
+DrawDirectionMarks: -
 DrawEnemyReach: -
 DrawExtraBlendingModes: -
 DrawFlyModeCrosshair: -

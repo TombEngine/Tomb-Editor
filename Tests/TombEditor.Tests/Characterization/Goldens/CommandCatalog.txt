@@ -1,4 +1,4 @@
-commands: 359
+commands: 360
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -62,6 +62,7 @@ DisableHiddenRoomPicking | View | Disable hidden room picking | -
 DrawAllRooms | View | Draw all rooms | -
 DrawBoundingBoxes | View | Draw bounding boxes | -
 DrawCardinalDirections | View | Draw cardinal directions | -
+DrawDirectionMarks | View | Draw direction marks | -
 DrawEnemyReach | View | Draw enemy reach | -
 DrawExtraBlendingModes | View | Draw extra blending modes | -
 DrawFlyModeCrosshair | View | Draw crosshair in fly mode | -
@@ -421,6 +422,7 @@ View > Show real tint for objects [ShowRealTintForObjects]
 View > Animate textures and effects [AnimateTexturesAndEffects]
 View > Draw enemy reach [DrawEnemyReach]
 View > Draw trigger links [DrawTriggerLinks]
+View > Draw direction marks [DrawDirectionMarks]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
 View > Show fog bulbs [ShowFogBulbs]
 View > Show distance fog [ShowDistanceFog]
@@ -583,10 +585,11 @@ DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDire
 DrawEnemyReach | DrawEnemyReach | Toggle | flag viewport.showEnemyReach
 AnimateTexturesAndEffects | AnimateTexturesAndEffects | Toggle | flag viewport.animateTexturesAndEffects
 DrawTriggerLinks | DrawTriggerLinks | Toggle | flag viewport.showTriggerLinks
+DrawDirectionMarks | DrawDirectionMarks | Toggle | flag viewport.showDirectionMarks
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
-DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawTriggerLinks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowFlamesAndSmoke
+DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawTriggerLinks DrawDirectionMarks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowFlamesAndSmoke
 DrawObjects | - | Menu | menu DrawMoveables DrawStatics DrawImportedGeometry DrawGhostBlocks DrawVolumes DrawBoundingBoxes DrawOtherObjects DrawLightRadius
 FlipMap | ToggleFlipMap | Toggle | -
 Copy | Copy | Button | -

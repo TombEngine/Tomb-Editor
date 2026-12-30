@@ -371,6 +371,7 @@
 "WadTool/Resources/volume_up-16.png","Objects/speaker","matched"
 "WadTool/Resources/wireframe-16.png","Misc/wireframe","matched"
 "","Actions/DistanceFog","svg-only"
+"","Actions/DrawDirectionMarks","svg-only"
 "","Actions/DrawEffects","svg-only"
 "","Actions/DrawSeamCracks","svg-only"
 "","Actions/DrawTriggerLinks","svg-only"

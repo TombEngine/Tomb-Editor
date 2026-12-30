@@ -97,6 +97,8 @@ namespace TombEditor.Controls.Panel3D
         public bool AnimateTexturesAndEffects { get; set; }
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowTriggerLinks { get; set; } = true;
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool ShowDirectionMarks { get; set; } = true;
 
         // Slide directions and illegal slopes affect the cached sector colors.
 
