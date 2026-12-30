@@ -215,12 +215,27 @@ internal sealed class EmitterRenderer : IDisposable
 
     // Tells whether an effect that has its light also shows on the screen, which one that is colored black or is very small does not.
     private static bool CanBeSeen(in VisibleEmitters.Emitter emitter, EmitterStyle style)
-        => emitter.Look.Effect switch
+    {
+        switch (emitter.Look.Effect)
         {
-            EmitterEffect.Fireflies => emitter.Distance < FliesDistance && !EmitterTint.IsBlack(emitter.Look.Color),
-            EmitterEffect.DarkFlies => emitter.Distance < FliesDistance,
-            _ => GetTint(emitter, style) is not { } tint || !EmitterTint.IsBlack(tint.Color)
-        };
+            case EmitterEffect.Fireflies:
+                return emitter.Distance < FliesDistance && !EmitterTint.IsBlack(emitter.Look.Color);
+
+            case EmitterEffect.DarkFlies:
+                return emitter.Distance < FliesDistance;
+
+            case EmitterEffect.Waterfall:
+                return !EmitterTint.IsBlack(emitter.Look.Color);
+        }
+
+        if (GetTint(emitter, style) is not { } tint)
+            return true;
+
+        // The smoke of a fire, which has no tint, is left out from this distance on.
+        bool isFireWithoutSmoke = emitter.Look.Effect == EmitterEffect.Fire && emitter.Distance >= SimpleDistance;
+
+        return !(isFireWithoutSmoke ? EmitterTint.IsBlackForFire(tint.Color) : EmitterTint.IsBlack(tint.Color));
+    }
 
     // How much of its light an emitter has in the frame, or 0 when it shows nothing.
     private float GetBrightness(in VisibleEmitters.Emitter emitter, in RenderScene scene)

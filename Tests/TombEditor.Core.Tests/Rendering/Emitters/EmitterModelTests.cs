@@ -133,7 +133,7 @@ public sealed class EmitterModelTests
         }
     }
 
-    // Black light adds nothing to the picture. The mist of a waterfall stays gray, and dark flies take light away.
+    // Black light adds nothing to the picture. Dark flies take light away.
     [TestMethod]
     [DataRow(EmitterKind.Steam, 0, 0.0f, 1)]
     [DataRow(EmitterKind.Flame, 0, 0.0f, 1)]
@@ -141,11 +141,25 @@ public sealed class EmitterModelTests
     [DataRow(EmitterKind.Flame, -2, 0.3f, 0)]
     [DataRow(EmitterKind.Fireflies, 0, 0.0f, 1)]
     [DataRow(EmitterKind.Fireflies, -4, 0.0f, 0)]
-    [DataRow(EmitterKind.Waterfall, 2, 0.0f, 0)]
+    [DataRow(EmitterKind.Waterfall, 2, 0.0f, 1)]
+    [DataRow(EmitterKind.Waterfall, 2, 0.3f, 0)]
     public void AnEffectThatIsColoredBlackKeepsTheModel(EmitterKind kind, int ocb, float shade, int models)
     {
         using var view = new View(TRVersion.Game.TombEngine, kind, ocb);
         view.Emitter.Color = new Vector3(shade);
+        Assert.AreEqual(models, view.Draw(0).Models);
+    }
+
+    // A dark red takes the light of the flames. Their smoke shows nearby only.
+    [TestMethod]
+    [DataRow(15.0f, 0.2f, 0)]
+    [DataRow(17.0f, 0.2f, 1)]
+    [DataRow(17.0f, 0.4f, 0)]
+    public void ADarkFireFarAwayKeepsTheModel(float sectors, float red, int models)
+    {
+        using var view = new View(TRVersion.Game.TombEngine, EmitterKind.Flame);
+        view.Emitter.Color = new Vector3(red * 2.0f, 0.0f, 0.0f);
+        view.SetDistance(sectors * Sector);
         Assert.AreEqual(models, view.Draw(0).Models);
     }
 

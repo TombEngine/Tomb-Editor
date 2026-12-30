@@ -13,10 +13,18 @@ internal readonly record struct EmitterTint(EmitterEffect Effect, Vector3 Color)
     // Less than this of the color of a particle cannot be told from none.
     private const float LeastColor = 0.05f;
 
+    // A dark tint takes more from the flames of a plain fire than from other particles (Apply).
+    private const float LeastFireColor = 0.3f;
+
     /// <summary>Tells whether a color takes nearly all light from the particles.</summary>
     /// <param name="color">The color as the engine reads it, where one half leaves everything as it is.</param>
     public static bool IsBlack(Vector3 color)
         => MathF.Max(color.X, MathF.Max(color.Y, color.Z)) < LeastColor;
+
+    /// <summary>Tells whether a color can take nearly all light from the flames of a plain fire. Its smoke stays as it is.</summary>
+    /// <param name="color">The color as the engine reads it, where one half leaves everything as it is.</param>
+    public static bool IsBlackForFire(Vector3 color)
+        => MathF.Max(color.X, MathF.Max(color.Y, color.Z)) < LeastFireColor;
 
     /// <summary>Finds the tint of an emitter.</summary>
     /// <param name="moveable">The object.</param>
