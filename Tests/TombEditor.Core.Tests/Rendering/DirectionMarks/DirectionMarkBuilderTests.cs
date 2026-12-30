@@ -208,6 +208,42 @@ public sealed class DirectionMarkBuilderTests
         Assert.AreEqual(rolls, Build(room, ball).Insides.Count > 0);
     }
 
+    // The surface is the floor that the game knows first, so the boulder does not move up before it is put down.
+    [TestMethod]
+    [DataRow(88u, 3)]
+    [DataRow(89u, 8)]
+    [DataRow(112u, 3)]
+    [DataRow(112u, 4)]
+    [DataRow(126u, 4)]
+    public void ABoulderOfTR3OnTheSurfaceOfShallowWater_IsPutDownFirst(uint slot, int ceiling)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR3);
+        RoomBuilder room = builder.AddRoom("Room", Size, Size, ceiling: ceiling * Click);
+        RoomBuilder below = builder.AddRoom("Below", Size, Size, new VectorInt3(0, -Click, 0), ceiling: Click);
+
+        room.Portal(s_inside, PortalDirection.Floor, below.Room);
+        AddModel(room, OpeningModel.CreateBall(slot, 256));
+
+        Assert.AreNotEqual(0, Build(room, AddMoveable(room, slot, At(4, 4), 90.0f)).Insides.Count);
+        Assert.AreEqual(0, Build(room, AddMoveable(room, slot, At(4, 4) + new Vector3(0.0f, 1.0f, 0.0f), 90.0f)).Insides.Count);
+    }
+
+    // One click over the middle of a slope of two clicks is level with the highest corner of the sector.
+    [TestMethod]
+    [DataRow(0, true)]
+    [DataRow(1, false)]
+    public void ABoulderOfTR3OverASlope_IsPutDownFirst_WhenNoCornerIsBelowIt(int higher, bool rolls)
+    {
+        RoomBuilder room = new LevelBuilder(TRVersion.Game.TR3).AddRoom("Room", Size, Size, ceiling: 80 * Click);
+        room.FloorSlope(s_inside, Direction.PositiveX, 2 * Click);
+
+        Vector3 middle = room.Room.GetFloorMidpointPosition(4, 4);
+        room.Ceiling(s_inside, (int)middle.Y + (4 * Click) + 255);
+        AddModel(room, OpeningModel.CreateBall(112, 256));
+
+        Assert.AreEqual(rolls, Build(room, AddMoveable(room, 112, middle + new Vector3(0.0f, Click + higher, 0.0f), 270.0f)).Insides.Count > 0);
+    }
+
     [TestMethod]
     [DataRow(TRVersion.Game.TR3, 88u)]
     [DataRow(TRVersion.Game.TR4, 130u)]

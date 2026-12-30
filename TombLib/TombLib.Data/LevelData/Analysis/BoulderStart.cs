@@ -16,11 +16,8 @@ public static class BoulderStart
     // Equal floors may differ by this much after the sums. A floor that is higher by any more stops the boulder.
     private const float Same = 0.05f;
 
-    // In TR3, a boulder moves up by this much in its first frame, before the game looks ahead.
+    // In TR3, a boulder in the air moves up by this much in the first frame of its fall.
     private const float FirstRise = 4.0f;
-
-    // TR3 then puts a boulder down that is at most one click over the ground.
-    private const float PutDown = Level.FullClickHeight - FirstRise;
 
     /// <summary>Gives the point that a boulder looks at.</summary>
     /// <param name="position">The position of the boulder in its room.</param>
@@ -57,11 +54,21 @@ public static class BoulderStart
         float bottom = boulder.Headroom switch
         {
             BoulderHeadroom.AboveItsFloor => ground,
-            BoulderHeadroom.AboveItself => position.Y - ground <= PutDown ? ground : position.Y + FirstRise,
+            BoulderHeadroom.AboveItself => IsPutDown(room, position, ground) ? ground : position.Y + FirstRise,
             BoulderHeadroom.AboveTheFloorAhead => floor,
             _ => float.NegativeInfinity
         };
 
         return ceiling + Same >= bottom + boulder.Height.GetValueOrDefault() && (boulder.Headroom is BoulderHeadroom.None || ceiling + Same >= ground);
+    }
+
+    // TR3 puts a boulder down that is at most one click over the ground, before it looks ahead. The boulder has moved up by then, unless it starts no higher than the highest corner
+    // of its sector: the height that the game knows first, which is the surface for a boulder on water.
+    private static bool IsPutDown(Room room, Vector3 position, float ground)
+    {
+        bool rises = room.GetSectorTry((int)MathF.Floor(position.X / Level.SectorSizeUnit), (int)MathF.Floor(position.Z / Level.SectorSizeUnit)) is not { } sector
+            || position.Y > sector.Floor.Max + Same;
+
+        return position.Y + (rises ? FirstRise : 0.0f) - ground <= Level.FullClickHeight + Same;
     }
 }
