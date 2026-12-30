@@ -93,7 +93,12 @@ public sealed class LevelWadFiles(
 
         List<ReferencedWad> added = [.. wads.OfType<ReferencedWad>()];
 
-        return AddLoaded(added, [.. catalogs.OfType<ReferencedSoundCatalog>()]) ? added : [];
+        List<ReferencedSoundCatalog> addedCatalogs = [.. catalogs.OfType<ReferencedSoundCatalog>()];
+
+        // The user can save the level into another folder meanwhile.
+        LevelFileMove.KeepFiles(settings, Settings, added, addedCatalogs);
+
+        return AddLoaded(added, addedCatalogs) ? added : [];
     }
 
     /// <summary>Puts loaded wads and their sound catalogs before those of the level, and changes the game version to the one of the wads when they ask for it (<see cref="MatchGameVersion"/>).</summary>

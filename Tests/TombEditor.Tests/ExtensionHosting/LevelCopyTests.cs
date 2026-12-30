@@ -6,6 +6,7 @@ using TombEditor.AutoSave;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Extensions;
 using TombEditor.LevelResources;
+using TombEditor.Tests.Composition;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.Extensions;
@@ -217,6 +218,7 @@ public sealed class LevelCopyTests
         });
 
     [TestMethod]
+    [Timeout(120000)]
     public void WadsThatTheUserAddsMeanwhile_AreFoundInTheFolderOfTheLevel()
         => Run(rig =>
         {
@@ -249,6 +251,73 @@ public sealed class LevelCopyTests
 
                 copies += Write(rig, copy, replaces: true).Kind is OutcomeKind.Done ? 1 : 0;
                 _ = dispatcher.BeginInvoke(DispatcherPriority.Background, WriteCopies);
+            }
+        });
+
+    [TestMethod]
+    [Timeout(120000)]
+    public void WadsThatAreAddedDuringASaveIntoAnotherFolder_KeepTheirFiles()
+        => Run(rig =>
+        {
+            SaveLevel(rig);
+
+            string other = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "Other")).FullName, "level.prj2");
+            string[] wads = [.. Enumerable.Range(0, 20).Select(static i => $"wad{i}.wad2")];
+
+            foreach (string wad in wads)
+            {
+                Wad2Writer.SaveToFile(new Wad2 { GameVersion = rig.Level.Settings.GameVersion }, Path.Combine(_folder, wad));
+                File.WriteAllText(Path.Combine(_folder, Path.ChangeExtension(wad, ".xml")), "<WadSounds><SoundInfos /></WadSounds>");
+            }
+
+            var files = ActivatorUtilities.CreateInstance<LevelFileServices>(rig.Services, new RecordedRecentLevelFiles());
+
+            _ = Dispatcher.CurrentDispatcher.BeginInvoke(() => files.WriteTo(other));
+
+            IReadOnlyList<ReferencedWad> added = rig.Workspace.Get<LevelWadFiles>().Add(null!, wads.Select(static wad => $@"$(LevelDirectory)\{wad}"));
+            LevelSettings settings = rig.Level.Settings;
+
+            Assert.AreEqual(other, settings.LevelFilePath);
+            Assert.AreEqual((20, 20), (added.Count, settings.SoundCatalogs.Count));
+            Assert.IsTrue(added.All(wad => File.Exists(settings.MakeAbsolute(wad.Path))));
+            Assert.IsTrue(settings.SoundCatalogs.All(catalog => File.Exists(settings.MakeAbsolute(catalog.Path))));
+        });
+
+    [TestMethod]
+    [Timeout(120000)]
+    public void ABackupDuringASaveIntoAnotherFolder_HoldsThePathsOfOneFolder()
+        => Run(rig =>
+        {
+            SaveLevel(rig);
+
+            string other = Directory.CreateDirectory(Path.Combine(_folder, "Sub", "Other")).FullName;
+            var files = ActivatorUtilities.CreateInstance<LevelFileServices>(rig.Services, new RecordedRecentLevelFiles());
+            var options = new AutoSaveOptions(false, " ", "yyyy-MM-dd HH-mm-ss", false, 1);
+            var time = new DateTime(2026, 5, 4, 3, 2, 1, DateTimeKind.Local);
+            using var stop = new CancellationTokenSource();
+
+            Task<List<string>> writing = Task.Run(() =>
+            {
+                List<string> written = [];
+
+                do
+                    written.Add(AutoSaveBackups.Write(rig.Level, _folder, options, time.AddSeconds(written.Count)));
+                while (!stop.IsCancellationRequested);
+
+                return written;
+            });
+
+            for (int i = 0; i < 40; i++)
+                files.WriteTo(Path.Combine(i % 2 == 0 ? other : _folder, "level.prj2"));
+
+            stop.Cancel();
+
+            foreach (string backup in writing.GetAwaiter().GetResult())
+            {
+                LevelSettings settings = Read(backup).Settings;
+                settings.LevelFilePath = backup;
+
+                Assert.IsTrue(File.Exists(settings.MakeAbsolute(settings.Textures[0].Path)), settings.Textures[0].Path);
             }
         });
 
