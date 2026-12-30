@@ -191,6 +191,7 @@ namespace TombEditor.Controls.Panel3D
         private readonly EnemyReachText _enemyReachText = new();
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
         private readonly DroppedFiles _droppedFiles;
+        private readonly LevelDrops _extensionDrops;
         private readonly ILocalizationService _localization;
         private readonly IDisposable? _cameraAttachment;
         private readonly IDisposable? _gestureWatch;
@@ -297,6 +298,7 @@ namespace TombEditor.Controls.Panel3D
             LevelView levelView,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
             DroppedFiles droppedFiles,
+            LevelDrops extensionDrops,
             ILocalizationService localization,
             SplitHighlightKeys? splitKeys = null)
         {
@@ -324,6 +326,7 @@ namespace TombEditor.Controls.Panel3D
             _enemyReach = enemyReach;
             _createGizmo = createGizmo;
             _droppedFiles = droppedFiles;
+            _extensionDrops = extensionDrops;
             _localization = localization;
             _splitKeys = splitKeys;
 

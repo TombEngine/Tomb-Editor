@@ -481,6 +481,8 @@ public sealed class RoomEditsTests
         var place = new Vector3(60 * SectorSize, 0, 0);
         Workspace workspace = rig.Base.Workspace;
 
+        rig.Base.ChecksChanges = true;
+
         Action[] work =
         [
             () => Edit(new AddRoom(place, 8, 8, 2048) { Id = tower }, new AddRoom(place + new Vector3(0, -2048, 0), 8, 8, 2048) { Id = shaft }, new AddPortal(tower, PortalSide.Floor, new SectorArea(2, 2, 3, 3), shaft), new AddObject(LevelObjectKind.Memo, tower, place) { Id = memo }),

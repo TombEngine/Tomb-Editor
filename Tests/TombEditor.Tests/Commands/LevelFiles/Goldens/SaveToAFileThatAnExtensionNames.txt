@@ -1,0 +1,63 @@
+== a new file
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns done
+  level '<folder>\new.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files [<folder>\new.prj2]
+  file new.prj2 made
+== the file of the level
+  HasUnsavedChangesChanged
+  returns done
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files []
+  file level.prj2 changed
+== a file that is there, which is not to be replaced
+  returns The file "<folder>\other.prj2" exists already.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== a file that is there, which is to be replaced
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns done
+  level '<folder>\other.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files [<folder>\other.prj2]
+  file other.prj2 changed
+== a file that is there, with nothing said: Yes
+  box 'Save level' [Yes, No*] The file "<folder>\other.prj2" exists already.|Do you want to replace it? -> Yes
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns done
+  level '<folder>\other.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files [<folder>\other.prj2]
+  file other.prj2 changed
+== a file that is there, with nothing said: No
+  box 'Save level' [Yes, No*] The file "<folder>\other.prj2" exists already.|Do you want to replace it? -> No
+  returns The user cancelled the command.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== a file that is there, with nothing said: X
+  box 'Save level' [Yes, No*] The file "<folder>\other.prj2" exists already.|Do you want to replace it? -> X
+  returns The user cancelled the command.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== an imported level beside a level of its name
+  box 'Save level' [Yes, No*] The file "<folder>\level.prj2" exists already.|Do you want to replace it? -> No
+  returns The user cancelled the command.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== a file with another end
+  returns The name of a level file ends with .prj2: "<folder>\new.prj"
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== a folder that is gone
+  Message Error: There was an error while saving project file.|Exception: Could not find a part of the path '<folder>\gone\.<name>.tmp'.
+  returns There was an error while saving project file.
+Exception: Could not find a part of the path '<folder>\gone\.<name>.tmp'.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== a read-only level
+  Message Warning: Project is in read-only mode because it was created in newer version of Tomb Editor.|Use newest Tomb Editor version to edit and save this project.
+  returns Project is in read-only mode because it was created in newer version of Tomb Editor.
+Use newest Tomb Editor version to edit and save this project.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []

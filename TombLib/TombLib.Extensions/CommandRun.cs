@@ -23,6 +23,12 @@ public sealed class CommandRun
     public IReadOnlyDictionary<string, object> Values { get; init; } = new Dictionary<string, object>();
 
     /// <summary>
+    /// Gets the modifier keys that the user held when a click in the menu or on a button started the command, for example to work the other way around with Shift. There are none when a key started it,
+    /// because they belong to the shortcut then, or when an extension did.
+    /// </summary>
+    public HeldKeys HeldKeys { get; init; }
+
+    /// <summary>
     /// Gets or sets what the command answers to an extension that ran it (<see cref="CommandOutcome.Answer"/>), or <see langword="null"/> for nothing. The user does not see it.
     /// </summary>
     public string? Answer { get; set; }

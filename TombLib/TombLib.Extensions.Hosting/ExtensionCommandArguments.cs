@@ -8,7 +8,8 @@ namespace TombLib.Extensions.Hosting;
 /// What the command host takes for a run of a command of an extension.
 /// </summary>
 /// <param name="Values">The texts of the values (<see cref="ExtensionOptionValues.ToText"/>) by their names, or <see langword="null"/> when the user started the command and is asked for them.</param>
-internal sealed record ExtensionCommandArguments(IReadOnlyDictionary<string, string>? Values = null)
+/// <param name="IsFromExtension">Whether an extension runs the command, and not the user.</param>
+internal sealed record ExtensionCommandArguments(IReadOnlyDictionary<string, string>? Values = null, bool IsFromExtension = false)
 {
     /// <summary>
     /// Reads the values for a command.
