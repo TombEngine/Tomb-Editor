@@ -45,17 +45,31 @@ internal static class UnknownEngine
             ObjectColorDepth = LightColorDepth.Bits15
         },
 
+        Fog = Tr1.Spec.Fog with { DistanceFormula = DistanceFogFormula.FadesByDepth },
+
         Textures = Tr1.Spec.Textures with
         {
             HasDoubleSidedFaces = true,
             HasFaceForEachSide = false
         },
 
+        // What is known of the original program only.
+        Objects = Tr1.Spec.Objects with
+        {
+            MaxStaticSlot = null,
+            NeedsLightForSpritePickups = false
+        },
+
         Triggers = Tr1.Spec.Triggers with
         {
             Types = TriggerRules.ClassicTypes,
             MisreadTypes = [],
-            MaxFlipMap = null
+            MaxFlipMap = null,
+            HarmlessFlipEffects = null,
+            NeedsFlipForEffects = false,
+            IgnoresTimerOfEffects = false,
+            FinishesToNextLevelOnly = false,
+            HasFixedLevelOrder = false
         },
 
         Files = Tr1.Spec.Files with

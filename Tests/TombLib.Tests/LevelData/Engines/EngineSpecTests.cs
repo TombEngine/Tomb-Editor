@@ -42,6 +42,14 @@ public class EngineSpecTests
             Assert.IsTrue(settings.Engine.Lara.CanCrawl);
             Assert.IsFalse(settings.Engine.Sectors.HasTriangles);
             Assert.IsFalse(settings.Engine.Lights.HasColor);
+
+            // These are facts of the original program of TR1.
+            Assert.IsNull(settings.Engine.Objects.MaxStaticSlot);
+            Assert.IsFalse(settings.Engine.Objects.NeedsLightForSpritePickups);
+            Assert.IsNull(settings.Engine.Triggers.HarmlessFlipEffects);
+            Assert.IsFalse(settings.Engine.Triggers.NeedsFlipForEffects);
+            Assert.IsFalse(settings.Engine.Triggers.FinishesToNextLevelOnly);
+            Assert.AreEqual(DistanceFogFormula.FadesByDepth, settings.Engine.Fog.DistanceFormula);
         }
     }
 
