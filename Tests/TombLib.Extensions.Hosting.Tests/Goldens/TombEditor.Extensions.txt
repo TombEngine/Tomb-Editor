@@ -264,6 +264,114 @@ public sealed record TombEditor.Extensions.DrawnRoom
     public long Revision { get; init; }
     public RoomId Room { get; init; }
 
+[Experimental] public sealed record TombEditor.Extensions.EnemyBox
+    public EnemyBox(int Number, RoomId Room, int Floor)
+    public int Floor { get; init; }
+    public bool IsBlockable { get; init; }
+    public bool IsBlockedAtStart { get; init; }
+    public bool IsSlope { get; init; }
+    public bool IsThere { get; init; }
+    public bool IsThereWhenFlipped { get; init; }
+    public bool IsWater { get; init; }
+    public bool IsWaterWhenFlipped { get; init; }
+    public IReadOnlyList<EnemyBoxLink> Links { get; init; }
+    public int Number { get; init; }
+    public IReadOnlyList<EnemyBoxPart> Parts { get; init; }
+    public RoomId Room { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyBoxLink
+    public EnemyBoxLink(int Box)
+    public int Box { get; init; }
+    public bool IsJump { get; init; }
+    public bool IsMonkeySwing { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyBoxPart
+    public EnemyBoxPart(RoomId Room, SectorArea Sectors)
+    public RoomId Room { get; init; }
+    public SectorArea Sectors { get; init; }
+
+[Experimental] public sealed class TombEditor.Extensions.EnemyBoxes
+    public EnemyBoxes(long revision, IReadOnlyList<EnemyBox> items)
+    public EnemyBox? Find(LevelPlace place)
+    public bool IsBoxLimitReached { get; init; }
+    public bool IsLinkLimitReached { get; init; }
+    public IReadOnlyList<EnemyBox> Items { get; }
+    public long Revision { get; }
+
+[Experimental] public enum TombEditor.Extensions.EnemyHabitat : int
+    Land = 0
+    LandAndWater = 1
+    Water = 2
+    Air = 3
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyMovement
+    public EnemyMovement(EnemyZone Zone, int StepUp, int Drop)
+    public bool AvoidsBoxFlag { get; init; }
+    public int Drop { get; init; }
+    public EnemyHabitat Habitat { get; init; }
+    public bool IgnoresZones { get; init; }
+    public EnemyMovement? InWater { get; init; }
+    public bool Jumps { get; init; }
+    public int StepUp { get; init; }
+    public bool UsesMonkeySwings { get; init; }
+    public bool Varies { get; init; }
+    public EnemyZone Zone { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyReach
+    public EnemyReach(EnemyBoxes Boxes, int Start, IReadOnlyList<int> Free, IReadOnlyList<int> ThroughBlockable)
+    public EnemyBoxes Boxes { get; init; }
+    public IReadOnlyList<int> Free { get; init; }
+    public int Start { get; init; }
+    public IReadOnlyList<int> ThroughBlockable { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyReachOutcome : Outcome
+    public EnemyReachOutcome(OutcomeKind Kind)
+    public EnemyReach? Reach { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemySearch
+    public ObjectId? Enemy { get; }
+    public static EnemySearch From(ObjectId enemy)
+    public static EnemySearch From(WadSlot enemy, LevelPlace start)
+    public bool IsFlipped { get; init; }
+    public EnemyMovement? Movement { get; init; }
+    public WadSlot? Slot { get; }
+    public LevelPlace? Start { get; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyWay
+    public EnemyWay(EnemyWayEnd End)
+    public EnemyWayEnd End { get; init; }
+    public IReadOnlyList<EnemyWayStep> Steps { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.EnemyWayEnd : int
+    Free = 0
+    ThroughBlockable = 1
+    StartOutside = 2
+    GoalOutside = 3
+    OtherZone = 4
+    NotConnected = 5
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyWayOutcome : Outcome
+    public EnemyWayOutcome(OutcomeKind Kind)
+    public EnemyBoxes? Boxes { get; init; }
+    public EnemyWay? Way { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyWayStep
+    public EnemyWayStep(int Box, int Rise)
+    public int Box { get; init; }
+    public bool IsBlockable { get; init; }
+    public bool IsJump { get; init; }
+    public bool IsMonkeySwing { get; init; }
+    public int Rise { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.EnemyZone : int
+    Skeleton = 0
+    Basic = 1
+    Crocodile = 2
+    Water = 3
+    Amphibious = 4
+    Human = 5
+    Flyer = 6
+
 [Flags] public enum TombEditor.Extensions.EventActivators : int
     None = 0
     Player = 1
@@ -311,6 +419,15 @@ public sealed record TombEditor.Extensions.FaceTexture
     public IReadOnlyList<string> Files { get; init; }
     public ToolPoint? Point { get; init; }
 
+public sealed record TombEditor.Extensions.FindingPlace
+    public FindingPlace(RoomId Room)
+    public ObjectId? Object { get; init; }
+    public static FindingPlace Of(LevelObject instance)
+    public static FindingPlace Of(RoomId room, int x, int z)
+    public RoomId Room { get; init; }
+    public SectorArea? Sectors { get; init; }
+    public string? Text { get; init; }
+
 [Experimental] public sealed record TombEditor.Extensions.FloorBrush : ToolShape
     public FloorBrush(float Radius)
     public bool IsSquare { get; init; }
@@ -341,6 +458,19 @@ public sealed record TombEditor.Extensions.HalfSector
     public int X { get; init; }
     public int Z { get; init; }
 
+[Experimental] public interface TombEditor.Extensions.IEnemyWays
+    Task<EnemyReachOutcome> FindReachAsync(EnemySearch search, CancellationToken cancellationToken = default(CancellationToken))
+    Task<EnemyWayOutcome> FindWayAsync(EnemySearch search, LevelPlace goal, CancellationToken cancellationToken = default(CancellationToken))
+    Task<EnemyBoxes?> ReadBoxesAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<EnemyMovement?> ReadMovementAsync(ObjectId enemy, CancellationToken cancellationToken = default(CancellationToken))
+    Task<EnemyMovement?> ReadMovementAsync(WadSlot enemy, CancellationToken cancellationToken = default(CancellationToken))
+
+[Experimental] public interface TombEditor.Extensions.ILaraWays
+    Task<LaraWayOutcome> FindWayAsync(LevelPlace from, LevelPlace to, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LaraJump?> ReadJumpAsync(LevelPlace from, LevelPlace to, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<LaraJumpLimit>?> ReadJumpLimitsAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<LaraMove>?> ReadMovesAsync(LevelPlace from, CancellationToken cancellationToken = default(CancellationToken))
+
 [Experimental] public interface TombEditor.Extensions.ILevelAddedFaces
     Task<RoomAddedFaces?> ReadAsync(RoomId room, CancellationToken cancellationToken = default(CancellationToken))
 
@@ -353,6 +483,12 @@ public interface TombEditor.Extensions.ILevelBuilds
     Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelBuildOutcome, Task> Ended
     event Func<BuiltLevel, Task> Finished
+
+public interface TombEditor.Extensions.ILevelChecks
+    void Add(LevelCheck check)
+    event Func<LevelCheckNotice, Task> Checked
+    Task<LevelCheckResult?> ReadResultAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelCheckOutcome> RunAsync(CancellationToken cancellationToken = default(CancellationToken))
 
 [Experimental] public interface TombEditor.Extensions.ILevelDrops
     void Add(IReadOnlyCollection<string> fileExtensions, Func<FileDrop, Task> handler)
@@ -456,6 +592,72 @@ public sealed record TombEditor.Extensions.ImportedGeometrySettings : ObjectSett
     public bool? IsHidden { get; init; }
     public LevelGeometryLight? Light { get; init; }
 
+[Experimental] public sealed record TombEditor.Extensions.LaraJump
+    public LaraJump(LaraJumpEnd End)
+    public LevelPlace? BlockedAt { get; init; }
+    public LaraJumpEnd End { get; init; }
+    public float Gap { get; init; }
+    public float GapMargin { get; init; }
+    public bool Hurts { get; init; }
+    public LaraJumpObstacle Obstacle { get; init; }
+    public int Rise { get; init; }
+    public int RiseMargin { get; init; }
+    public LevelPlace? Target { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.LaraJumpEnd : int
+    Lands = 0
+    Grabs = 1
+    Misses = 2
+
+[Experimental] public sealed record TombEditor.Extensions.LaraJumpLimit
+    public LaraJumpLimit(int Rise)
+    public float? Gap { get; init; }
+    public float? GrabGap { get; init; }
+    public float? LandingGap { get; init; }
+    public int Rise { get; init; }
+    public float? SwingGap { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.LaraJumpObstacle : int
+    None = 0
+    Wall = 1
+    Floor = 2
+    LowCeiling = 3
+    TooFar = 4
+    TooHigh = 5
+    NoEdge = 6
+    InWater = 7
+    Slope = 8
+
+[Experimental] public sealed record TombEditor.Extensions.LaraMove
+    public LaraMove(LevelPlace From, LevelPlace To, LaraMoveKind Kind)
+    public LevelPlace From { get; init; }
+    public LaraJump? Jump { get; init; }
+    public LaraMoveKind Kind { get; init; }
+    public int Rise { get; init; }
+    public LevelPlace To { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.LaraMoveKind : int
+    Walk = 0
+    Crawl = 1
+    Climb = 2
+    Ladder = 3
+    Drop = 4
+    Jump = 5
+    Swim = 6
+    EnterWater = 7
+    LeaveWater = 8
+
+[Experimental] public sealed record TombEditor.Extensions.LaraWay
+    public LaraWay(bool IsFound)
+    public LevelPlace? Closest { get; init; }
+    public bool IsCutShort { get; init; }
+    public bool IsFound { get; init; }
+    public IReadOnlyList<LaraMove> Steps { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.LaraWayOutcome : Outcome
+    public LaraWayOutcome(OutcomeKind Kind)
+    public LaraWay? Way { get; init; }
+
 public sealed record TombEditor.Extensions.LevelBackup
     public LevelBackup(string FileName, DateTimeOffset Time)
     public string FileName { get; init; }
@@ -509,6 +711,33 @@ public sealed record TombEditor.Extensions.LevelChanges
     public required LevelParts Parts { get; init; }
     public required long Revision { get; init; }
     public required IReadOnlySet<RoomId> Rooms { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCheck
+    public LevelCheck(string Name, string Title, Func<LevelCheckRun, Task<IReadOnlyList<LevelFinding>>> FindAsync)
+    public string? Description { get; init; }
+    public Func<LevelCheckRun, Task<IReadOnlyList<LevelFinding>>> FindAsync { get; init; }
+    public string Name { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCheckNotice
+    public LevelCheckNotice(LevelCheckResult Result)
+    public LevelCheckResult Result { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCheckOutcome : Outcome
+    public LevelCheckOutcome(OutcomeKind Kind)
+    public LevelCheckResult? Result { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCheckResult
+    public LevelCheckResult(long Revision, IReadOnlyList<LevelProblem> Items)
+    public IReadOnlyList<string> FailedChecks { get; init; }
+    public bool IsOutdated { get; init; }
+    public IReadOnlyList<LevelProblem> Items { get; init; }
+    public long Revision { get; init; }
+
+public sealed class TombEditor.Extensions.LevelCheckRun
+    public LevelCheckRun()
+    public CancellationToken CancellationToken { get; init; }
+    public IProgress<CommandProgress> Progress { get; init; }
 
 public sealed record TombEditor.Extensions.LevelContent
     public LevelContent()
@@ -593,6 +822,15 @@ public enum TombEditor.Extensions.LevelFileKind : int
     Font = 4
     Sky = 5
     ExtraSprites = 6
+
+public sealed record TombEditor.Extensions.LevelFinding
+    public LevelFinding(string Code, MessageKind Kind, string Text)
+    public string Code { get; init; }
+    public MessageKind Kind { get; init; }
+    public IReadOnlyList<FindingPlace> OtherPlaces { get; init; }
+    public FindingPlace? Place { get; init; }
+    public string? Suggestion { get; init; }
+    public string Text { get; init; }
 
 public enum TombEditor.Extensions.LevelFocus : int
     None = 0
@@ -770,6 +1008,14 @@ public sealed class TombEditor.Extensions.LevelPiece
     public static LevelPiece Read(ReadOnlyMemory<byte> data)
     public int Width { get; }
 
+[Experimental] public readonly struct TombEditor.Extensions.LevelPlace : IEquatable<LevelPlace>
+    public LevelPlace()
+    public LevelPlace(RoomId Room, int X, int Z)
+    public int? Height { get; init; }
+    public RoomId Room { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
+
 public sealed record TombEditor.Extensions.LevelPortal
     public LevelPortal(PortalSide Side, LevelPortalOpacity Opacity, LevelPortalEffect Effect, MirrorContents Mirrored)
     public LevelPortalEffect Effect { get; init; }
@@ -790,6 +1036,15 @@ public enum TombEditor.Extensions.LevelPortalShade : int
     Default = 0
     Smooth = 1
     Sharp = 2
+
+public sealed record TombEditor.Extensions.LevelProblem
+    public LevelProblem(string Check, string CheckTitle, LevelFinding Finding)
+    public string Check { get; init; }
+    public string CheckTitle { get; init; }
+    public string? Extension { get; init; }
+    public LevelFinding Finding { get; init; }
+    public bool IsIgnored { get; init; }
+    public string? Note { get; init; }
 
 public sealed record TombEditor.Extensions.LevelRoom
     public LevelRoom()

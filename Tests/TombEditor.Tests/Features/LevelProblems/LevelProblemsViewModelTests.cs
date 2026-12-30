@@ -231,6 +231,46 @@ public class LevelProblemsViewModelTests
     });
 
     [TestMethod]
+    public void APlaceInAnotherRoomNamesTheRoom_AndIsSelectedWithAllItsSectors() => WithWorkspace(static workspace =>
+    {
+        Room first = workspace.Room;
+        var other = new Room(workspace.Level, 8, 8, first.Properties.AmbientLight, "Cellar");
+        workspace.Level.AssignRoomToFree(other);
+
+        LevelFindingPlace[] places =
+        [
+            new(new VectorInt2(2, 3), "here") { Room = first, Area = new RectangleInt2(2, 3, 3, 4) },
+            new(new VectorInt2(1, 2), "there") { Room = other, Area = new RectangleInt2(1, 2, 4, 2) },
+            new(null, "everywhere") { Room = other }
+        ];
+
+        var list = new StubProblems(workspace, [Finding("few", LevelFindingSeverity.Error) with { Room = first, Sector = places[0].Sector, Area = places[0].Area, Places = places, OtherRooms = [other] }]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+
+        CollectionAssert.AreEqual(new[] { string.Empty, other.ToString(), other.ToString() }, panel.Rows.Skip(1).Select(static row => row.Room).ToArray());
+        CollectionAssert.AreEqual(new[] { "2, 3", "1, 2", string.Empty }, panel.Rows.Skip(1).Select(static row => row.Sector).ToArray());
+
+        GoTo(0, first, new RectangleInt2(2, 3, 3, 4));
+        GoTo(2, other, new RectangleInt2(1, 2, 4, 2));
+        GoTo(1, first, new RectangleInt2(2, 3, 3, 4));
+        GoTo(3, other, null);
+        panel.Cleanup();
+
+        void GoTo(int row, Room room, RectangleInt2? area)
+        {
+            panel.SelectedRow = panel.Rows[row];
+            panel.GoToCommand.Execute(null);
+
+            Assert.AreSame(room, workspace.Room);
+
+            if (area is { } sectors)
+                Assert.AreEqual((sectors.Start, sectors.End), (workspace.Selection.Sectors.Start, workspace.Selection.Sectors.End));
+        }
+    });
+
+    [TestMethod]
     public void TheArrowKeysMoveThroughTheRowsAsInATree() => WithWorkspace(static workspace =>
     {
         var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), Finding("few", LevelFindingSeverity.Warning)]);
@@ -334,6 +374,56 @@ public class LevelProblemsViewModelTests
 
         void AssertExpanded(params bool[] expected)
             => CollectionAssert.AreEqual(expected, Kinds().Select(static row => row.IsExpanded).ToArray());
+    });
+
+    [TestMethod]
+    public void OfTwoProblemsThatACheckOfAnExtensionFindsInARoom_OnlyTheExpandedOneStaysSo() => WithWorkspace(static workspace =>
+    {
+        // The same words at two places, and other words at the first one.
+        LevelFinding first = AtPlaces("test.first/doors", workspace.Room, (2, 3), (4, 4)) with { Id = "test.first/doors/no-key" };
+        LevelFinding second = AtPlaces("test.first/doors", workspace.Room, (5, 3), (6, 4)) with { Id = "test.first/doors/no-key" };
+        var list = new StubProblems(workspace, [first, second, first with { Message = "Something else is wrong." }]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+        AssertExpanded(true, false, false);
+
+        // A filter makes the rows anew, and so does another check, which finds the same again.
+        panel.ShowInformation = false;
+        AssertExpanded(true, false, false);
+
+        list.Findings = [.. list.Findings!.Select(static finding => finding with { })];
+        list.Announce();
+        AssertExpanded(true, false, false);
+        panel.Cleanup();
+
+        void AssertExpanded(params bool[] expected)
+            => CollectionAssert.AreEqual(expected, panel.Rows.Where(static row => !row.IsPlace).Select(static row => row.IsExpanded).ToArray());
+    });
+
+    [TestMethod]
+    [DataRow("few")]
+    [DataRow("test.first/doors")]
+    public void AProblemStaysExpanded_WhenItsFirstPlaceIsCorrectedAndItsWordsChange(string check) => WithWorkspace(workspace =>
+    {
+        LevelFinding finding = AtPlaces(check, workspace.Room, (2, 3), (4, 4), (5, 5)) with { Id = check + "/no-key" };
+        LevelFinding corrected = AtPlaces(check, workspace.Room, (4, 4), (5, 5)) with { Id = check + "/no-key", Message = "2 doors have no key." };
+        var list = new StubProblems(workspace, [finding]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+
+        list.Findings = [corrected];
+        list.Announce();
+        Assert.IsTrue(panel.Rows[0].IsExpanded);
+        Assert.AreEqual(3, panel.Rows.Count, "The problem and its two places.");
+
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+        list.Findings = [finding];
+        list.Announce();
+        Assert.IsFalse(panel.Rows[0].IsExpanded, "What the user collapsed stays so.");
+        panel.Cleanup();
     });
 
     [TestMethod]

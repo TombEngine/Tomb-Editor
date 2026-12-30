@@ -45,7 +45,7 @@ public sealed class EnemyReachServiceTests
 
         // It remembers the enemy that was selected meanwhile, and the level is read as it is now.
         rig.Switch(true);
-        Assert.AreEqual(EnemyReachState.Building, rig.Picture.State);
+        Assert.AreEqual(EnemyReachState.Building, rig.Announced[0]);
         Assert.AreEqual(16, rig.WaitForPicture().Floor.SectorCount);
 
         rig.Switch(false);

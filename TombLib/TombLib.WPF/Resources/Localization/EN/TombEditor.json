@@ -1850,6 +1850,17 @@
         "Other": "other commands",
         "Unavailable": "Not available right now."
     },
+    "LevelWays": {
+        "NoLevel": "No level is open.",
+        "NoObject": "The object is not in the level, or it is no moveable.",
+        "NoPlace": "The room is not in the level, or the sector is outside the room.",
+        "InWall": "The start or the goal is in a wall.",
+        "Changed": "The level was changed during the search.",
+        "StartOutside": "No enemy can be at the start.",
+        "UnknownEnemy": "It is not known how this object finds its way.",
+        "OtherMovement": "The engine of the level has no such movement.",
+        "TooManyBoxes": "The level has more pathfinding boxes than its engine takes, so no enemy finds its way."
+    },
     "LevelProblems": {
         "CheckLevel": "Check level",
         "Running": "Checking {0} of {1}: {2} - {3}",
@@ -2276,6 +2287,14 @@
             "SectorOfRoom": "sector ({0}, {1}) of the room '{2}'"
         },
         "CheckFailed": "This check failed, so its problems are not in the list: {0}",
+        "Added": {
+            "Name": "{0}: {1}",
+            "DidNotEnd": "It did not end, and has not said how far it is for {0} seconds.",
+            "StillRunning": "It is still busy with an earlier check of the level.",
+            "More": "This check found {0} more problems, which are not in the list.",
+            "RunStopped": "The check of the level was stopped.",
+            "NotNow": "The level cannot be checked by a check itself or by the work before a build."
+        },
         "PlacedObjects": {
             "Once": "It is placed at {0}.",
             "Several": "It is placed {0} times in the room."
