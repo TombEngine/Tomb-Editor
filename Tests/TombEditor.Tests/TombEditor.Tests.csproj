@@ -61,4 +61,7 @@
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
   </ItemGroup>
 
+  <!-- The extensions that come with the programs are tested as the programs find them, in their folders. -->
+  <Import Project="..\..\Extensions\SuppliedExtensions.targets" />
+
 </Project>

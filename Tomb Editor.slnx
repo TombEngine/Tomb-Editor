@@ -13,6 +13,14 @@
       <Platform Solution="*|x86" Project="x86" />
     </Project>
   </Folder>
+  <Folder Name="/Extensions/">
+    <File Path="Extensions/Directory.Build.props" />
+    <File Path="Extensions/SuppliedExtensions.targets" />
+    <Project Path="Extensions/TombEditor.TriggerLinks/TombEditor.TriggerLinks.csproj">
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".editorconfig" />
     <File Path="Directory.Build.props" />

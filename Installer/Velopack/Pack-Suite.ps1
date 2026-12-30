@@ -115,7 +115,7 @@ $topFilePatterns = @(
 )
 
 # The data folders, copied whole (after the exclusions below).
-$dataFolders = @('Assets', 'Catalogs', 'Configs', 'Rendering', 'Resources', 'TIDE', 'runtimes')
+$dataFolders = @('Assets', 'Catalogs', 'Configs', 'Extensions', 'Rendering', 'Resources', 'TIDE', 'runtimes')
 
 # What never ships, wherever it is.
 $excludedFilePatterns = @('*.pdb', '*.prj2', '*.prj', '*Log.txt', '*.log', '*.vshost.*', '*.tmp')
@@ -149,6 +149,10 @@ $required = [ordered]@{
     'Resources\tide_file.ico'        = 'the file type icon of .trproj (SuiteShellIntegration)'
     'Resources\Localization'         = 'the language files (TombLib.WPF localization)'
     'Resources\Themes'               = 'the color themes (TombLib.Theming.Wpf)'
+    'Extensions\TombEditor.TriggerLinks\extension.json'           = 'the description of the extension for the links of triggers (SuiteUserData.SuppliedExtensionsFolder)'
+    'Extensions\TombEditor.TriggerLinks\TombEditor.TriggerLinks.dll' = 'the extension for the links of triggers'
+    'Extensions\TombEditor.TriggerLinks\Icons\links.png'          = 'the icon of its command'
+    'Extensions\TombEditor.TriggerLinks\Texts\en.json'            = 'its texts'
     'Assets\Wads'                    = 'the wads of a new Tomb Engine project (IdeResources.AssetsDirectory)'
     # The scripting providers. The language configuration and the TextMate grammar of each language: IScriptLanguage assets, ScriptResourceArea.Configs (GameFlowLanguage.cs, IrisScriptLanguage.cs,
     # LuaLanguage.cs, TrxLanguage.cs).

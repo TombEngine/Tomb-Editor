@@ -1,0 +1,18 @@
+{
+  "draw": "Draw trigger links",
+  "drawDescription": "Shows arrows in the 3D view from the selected triggers to the objects that they act on, and from its triggers to a selected object. The options of the extension say which ones and how.",
+  "which": "Links",
+  "allModes": "Show in all modes",
+  "allModesDescription": "Also while you texture, light and place objects. Otherwise the links are there in the geometry mode only.",
+  "onlyTriggers": "Only for selected triggers",
+  "onlyTriggersDescription": "A selected object shows nothing then. A trigger, sectors with triggers and a volume with events do.",
+  "onlyRoom": "Only in the current room",
+  "onlyRoomDescription": "Leaves out links whose trigger or object is in another room than the selected one.",
+  "look": "Look",
+  "arrow": "Arrow head",
+  "arrowDescription": "Shows at which end the object is.",
+  "schemeColor": "Use the trigger color of the color scheme",
+  "schemeColorDescription": "The links change along with the color scheme of the 3D view.",
+  "color": "Color",
+  "colorDescription": "The color of the links while they do not use the one of the color scheme."
+}
