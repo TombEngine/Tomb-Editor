@@ -63,6 +63,18 @@ public sealed class PanelExampleTests
         text.Text = "Of a new one";
         Assert.AreEqual("Of A, typed late, Of B, Of C", string.Join(", ", new[] { "a", "b", "c" }.Select(level.ReadNotes)));
 
+        // Notes that cannot be read are not replaced, neither by those of the level before nor by new ones.
+        using (File.Open(Path.ChangeExtension(level.GetFile("b"), ".notes.txt"), FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.ThrowsException<IOException>(() => level.Open("b"));
+
+        Assert.AreEqual((string.Empty, false), (text.Text, text.IsEnabled));
+        level.Save("b");
+        Assert.AreEqual("Of B", level.ReadNotes("b"));
+        level.Open("b");
+        Assert.AreEqual(("Of B", true), (text.Text, text.IsEnabled));
+        level.Open(null);
+        text.Text = "Of a new one";
+
         closed.Cancel();
         level.Open("b");
         Assert.AreEqual("Of a new one", text.Text, "It hears nothing more once it was thrown away.");

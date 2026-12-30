@@ -19,6 +19,14 @@ namespace TombEditor.ExtensionHosting;
 public sealed class LevelReader(LevelIds ids)
 {
     /// <summary>
+    /// Gets the file of a level.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <returns>The full path, or <see langword="null"/> when the level was neither read from its file nor saved to it. An imported level names a file that can hold another level.</returns>
+    public static string? GetFileName(Level level)
+        => level.KnownFile is not null && level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
+
+    /// <summary>
     /// Reads a level, on the UI thread.
     /// </summary>
     /// <param name="level">The level.</param>
@@ -27,7 +35,7 @@ public sealed class LevelReader(LevelIds ids)
     /// <returns>The copy.</returns>
     public LevelContent Read(Level level, bool hasUnsavedChanges, long revision) => new()
     {
-        FileName = level.Settings.LevelFilePath is { Length: > 0 } file ? file : null,
+        FileName = GetFileName(level),
         Engine = EngineCatalog.GetName(level.Settings.GameVersion),
         HasUnsavedChanges = hasUnsavedChanges,
         Revision = revision,

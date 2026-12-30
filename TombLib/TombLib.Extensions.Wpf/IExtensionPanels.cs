@@ -57,8 +57,12 @@ namespace TombLib.Extensions.Wpf;
 ///
 ///         Task ShowNotes(LevelNotice? notice = null)
 ///         {
+///             // When the file cannot be read, the box stays empty and locked, so nothing replaces the notes in the file.
 ///             shown = null;
+///             text.Clear();
+///             text.IsEnabled = false;
 ///             text.Text = Load(level.FileName);
+///             text.IsEnabled = true;
 ///             shown = level.FileName;
 ///
 ///             return Task.CompletedTask;
@@ -67,7 +71,7 @@ namespace TombLib.Extensions.Wpf;
 ///         // The level has its first name now, or another one.
 ///         Task FollowName(LevelNotice notice)
 ///         {
-///             if (level.FileName != shown)
+///             if (text.IsEnabled &amp;&amp; level.FileName != shown)
 ///             {
 ///                 shown = level.FileName;
 ///                 Save(shown, text.Text);

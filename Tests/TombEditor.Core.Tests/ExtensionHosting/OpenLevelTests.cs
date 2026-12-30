@@ -224,6 +224,20 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void ALevelHasAFileName_WhenItWasReadFromThatFileOrSavedToIt()
+    {
+        using var rig = new Rig();
+        string file = typeof(OpenLevelTests).Assembly.Location;
+
+        // An import names the file beside the old one, which can hold another level.
+        rig.Level.Settings.LevelFilePath = file;
+        Assert.AreEqual((null, null), (rig.Extension.FileName, rig.Extension.Read()!.FileName));
+
+        rig.Level.KnownFile = DiskFileStamp.Read(file);
+        Assert.AreEqual((file, file), (rig.Extension.FileName, rig.Extension.Read()!.FileName));
+    }
+
+    [TestMethod]
     [DataRow(TRVersion.Game.TR1X)]
     [DataRow(TRVersion.Game.TR4)]
     [DataRow(TRVersion.Game.TRNG)]

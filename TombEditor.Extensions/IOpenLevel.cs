@@ -23,7 +23,7 @@ public interface IOpenLevel
     /// <summary>Raised after the user saved the level. An automatic backup is no save, see <see cref="ILevelBackups"/>.</summary>
     event Func<LevelNotice, Task> Saved;
 
-    /// <summary>Gets the full path of the level file, or <see langword="null"/> when the level was never saved. Ask each time, because another level can be opened.</summary>
+    /// <summary>Gets the full path of the level file, or <see langword="null"/> when the level was never saved, such as a new or an imported one. Ask each time, because another level can be opened.</summary>
     string? FileName { get; }
 
     /// <summary>Gets a number that grows with each change and with each level that is opened. As long as it is the same as <see cref="LevelContent.Revision"/>, that content is up to date.</summary>

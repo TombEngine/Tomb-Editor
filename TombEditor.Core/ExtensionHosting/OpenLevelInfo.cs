@@ -80,7 +80,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     }
 
     /// <inheritdoc />
-    public string? FileName => _sessions.Current?.Level.Settings.LevelFilePath is { Length: > 0 } file ? file : null;
+    public string? FileName => _sessions.Current is { } session ? LevelReader.GetFileName(session.Level) : null;
 
     /// <inheritdoc />
     public long Revision => Interlocked.Read(ref _revision);
