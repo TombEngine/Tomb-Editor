@@ -11,7 +11,7 @@ namespace TombEditor.Selection;
 /// <remarks>
 /// <para>
 /// A change is committed first and then announced on the messenger of the program (<see cref="RoomSelectionChangedMessage"/>, <see cref="ObjectSelectionChangedMessage"/>,
-/// <see cref="SectorSelectionChangedMessage"/>, <see cref="SectorHighlightChangedMessage"/>). All values are one state, so a change of the rooms and the sectors that it clears
+/// <see cref="SectorSelectionChangedMessage"/>, <see cref="SectorHighlightChangedMessage"/>, <see cref="LastSelectionKindChangedMessage"/>). All values are one state, so a change of the rooms and the sectors that it clears
 /// is one step: a recipient of the room message already reads the sectors as cleared. The values can be read on any thread; the changes are made on the UI thread.
 /// </para>
 /// <para>
@@ -48,7 +48,7 @@ public interface ISelectionService
     /// <summary>Gets the sectors that the pointer highlights, or <see cref="SectorSelection.None"/>.</summary>
     SectorSelection HighlightedSectors { get; }
 
-    /// <summary>Gets what was selected last: sectors, a spatial object, or nothing yet.</summary>
+    /// <summary>Gets what was selected last: sectors, a spatial object, a trigger or a portal after sectors, or nothing yet.</summary>
     LastSelectionType LastKind { get; }
 
     /// <summary>
@@ -67,7 +67,8 @@ public interface ISelectionService
 
     /// <summary>
     /// Selects an object, or none. A spatial object (<see cref="ISpatial"/>) makes <see cref="LastKind"/> <see cref="LastSelectionType.SpatialObject"/>, also when it is already
-    /// selected, because selecting it again after sectors makes it the target of the next raise. The sectors stay selected.
+    /// selected, because selecting it again after sectors makes it the target of the next raise. Any other object that is selected after sectors makes it
+    /// <see cref="LastSelectionType.ObjectAfterSector"/>. The sectors stay selected.
     /// </summary>
     /// <param name="instance">The object, which is inside a room of the level, or <see langword="null"/> for none.</param>
     /// <exception cref="System.ArgumentException">The object is not inside a room of the level.</exception>

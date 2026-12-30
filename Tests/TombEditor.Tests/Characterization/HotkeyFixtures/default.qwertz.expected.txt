@@ -24,7 +24,7 @@ AddTexture: -
 AddTrigger: T[84]
 AddTriggerWithBookmark: Shift+T[84]
 AddWad: -
-AnimateTextures: -
+AnimateTexturesAndEffects: -
 ApplyRoomProperties: -
 AssignAndClipboardScriptId: -
 AverageCeiling: Ctrl+Alt+J[74]
@@ -75,6 +75,7 @@ DrawRoomNames: -
 DrawSeamCracks: -
 DrawSlideDirections: -
 DrawStatics: -
+DrawTriggerLinks: -
 DrawVolumes: -
 DrawWhiteTextureLightingOnly: -
 DuplicateRoom: Ctrl+Shift+Alt+U[85]
@@ -284,6 +285,7 @@ SharpRandomFloorUp: Ctrl+Alt+E[69]
 ShowCommandPalette: Ctrl+Shift+P[80]
 ShowContentBrowser: -
 ShowDistanceFog: -
+ShowFlamesAndSmoke: -
 ShowFlybyTimeline: -
 ShowFogBulbs: -
 ShowImportedGeometryBrowser: -

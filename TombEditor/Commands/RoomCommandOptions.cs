@@ -5,25 +5,25 @@ namespace TombEditor.Commands;
 /// <summary>A flag or a state of a room that a command sets or toggles.</summary>
 public enum RoomFlag
 {
-    /// <summary>The room is outside (wind, rain and snow fall in it).</summary>
+    /// <summary>The room is outside: wind blows in it, and rain and snow fall. TR1 does not know it.</summary>
     Outside,
 
-    /// <summary>The room shows the sky.</summary>
+    /// <summary>The room shows the sky. TR1 does not know it.</summary>
     Skybox,
 
-    /// <summary>The global lens flare is off in the room (TR4 and later).</summary>
+    /// <summary>The global lens flare is off in the room (TR4, TR5, TRNG and Tomb Engine).</summary>
     NoLensflare,
 
     /// <summary>The room is left out of the pathfinding of the game.</summary>
     NoPathfinding,
 
-    /// <summary>The room is cold (TRNG and later).</summary>
+    /// <summary>The room is cold (TRNG, TRX and Tomb Engine).</summary>
     Cold,
 
     /// <summary>The room has no caustics when it is a water room (Tomb Engine).</summary>
     NoCaustics,
 
-    /// <summary>The room hurts (TRNG and later).</summary>
+    /// <summary>The room hurts (TRNG, TRX and Tomb Engine).</summary>
     Damage,
 
     /// <summary>The position of the room is locked, so that it does not move.</summary>
