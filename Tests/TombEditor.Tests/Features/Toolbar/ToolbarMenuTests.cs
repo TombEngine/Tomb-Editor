@@ -31,7 +31,7 @@ public sealed class ToolbarMenuTests
         {
             ContextMenu menu = Find(toolbar, ToolbarButtonRegistry.DrawEffectsToken);
 
-            Assert.AreEqual("AnimateTextures DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog",
+            Assert.AreEqual("AnimateTextures DrawTriggerLinks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog",
                 string.Join(' ', menu.Items.Cast<Control>().Select(static item => item is MenuItem entry ? EditorMenu.GetCommand(entry) : "|")));
         });
 

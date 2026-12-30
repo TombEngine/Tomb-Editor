@@ -79,6 +79,7 @@ public sealed class LevelRenderer : IDisposable
     private readonly List<GhostBlockInstance> _visibleGhosts = [];
     private EditorGeometryRenderer?             _editorGeo;
     private EnemyReachRenderer?                 _enemyReach;
+    private TriggerLinkRenderer?                _triggerLinks;
 
     // Reusable per-frame scratch arrays. Keeping these as fields avoids
     // a fresh managed allocation on every Bindings / SetVertexBuffers /
@@ -523,6 +524,9 @@ public sealed class LevelRenderer : IDisposable
                 foreach (var (mesh, firstInstance) in _drawnRooms)
                     DrawRoom(cl, mesh, mesh.SolidEnd, mesh.VertexCount, firstInstance);
             }
+
+            if (scene.TriggerLinks is { Count: > 0 })
+                (_triggerLinks ??= new TriggerLinkRenderer(_device)).Render(cl, scene);
 
             selectedIcons.DrawBelowGizmo(cl);
 
@@ -1345,6 +1349,7 @@ public sealed class LevelRenderer : IDisposable
         _sprites?.Dispose();
         _editorGeo?.Dispose();
         _enemyReach?.Dispose();
+        _triggerLinks?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);
         if (_viewCbAdditive.IsValid)           _device.Destroy(_viewCbAdditive);
