@@ -564,9 +564,37 @@ public sealed class ExtensionDockTests
     public void ThrowSilent() => TryMessage(true, true, false, silent: true);
 
     [TestMethod]
+    public void AgainGoneOld()
+    {
+        Environment.SetEnvironmentVariable("TE_KEEP_LAYOUT", "1");
+        TryMessage(false, true, false, earlier: 90);
+    }
+
+    [TestMethod]
+    public void AgainShownOld()
+    {
+        Environment.SetEnvironmentVariable("TE_KEEP_LAYOUT", "1");
+        TryMessage(false, true, false, earlier: 2);
+    }
+
+    [TestMethod]
+    public void AgainGoneNew()
+    {
+        Environment.SetEnvironmentVariable("TE_KEEP_LAYOUT", "0");
+        TryMessage(false, true, false, earlier: 90);
+    }
+
+    [TestMethod]
+    public void AgainShownNew()
+    {
+        Environment.SetEnvironmentVariable("TE_KEEP_LAYOUT", "0");
+        TryMessage(false, true, false, earlier: 2);
+    }
+
+    [TestMethod]
     public void ThrowVisible() => TryMessage(true, true, false, left: 0);
 
-    private static void TryMessage(bool sideBar, bool throws, bool notify, bool silent = false, double left = -10000) => StaUiThread.Run(() =>
+    private static void TryMessage(bool sideBar, bool throws, bool notify, bool silent = false, double left = -10000, int earlier = 0) => StaUiThread.Run(() =>
     {
         using var folder = new ExtensionFolder();
 
@@ -577,6 +605,15 @@ public sealed class ExtensionDockTests
 
             LayoutAnchorable Texture() => Panels(rig).Single(static panel => panel.ContentId == "texturePanel");
             var content = (Canvas)FindNotes(rig).Content.Child;
+
+            if (earlier > 0)
+                rig.Provider.GetRequiredService<TombEditor.Notifications.INotificationService>().Notify("Saved it", TombLib.Utils.PopupType.Info, true);
+
+            for (int wait = 0; wait < earlier; wait++)
+            {
+                SurfaceRig.Pump();
+                Thread.Sleep(20);
+            }
 
             for (int i = 0; i < 3; i++)
             {

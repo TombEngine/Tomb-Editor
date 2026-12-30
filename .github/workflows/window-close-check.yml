@@ -6,7 +6,7 @@ on:
     branches: [claude/window-close-check]
 
 concurrency:
-  group: window-close-check
+  group: window-close-check-2
   cancel-in-progress: true
 
 jobs:
@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        filter: ["FullyQualifiedName~ThrowWithoutSideBar", "FullyQualifiedName~ThrowVisible", "FullyQualifiedName~AContentHearsOnce", "FullyQualifiedName~ExtensionDockTests", "FullyQualifiedName~TombEditor"]
+        filter: ["FullyQualifiedName~AgainGoneOld", "FullyQualifiedName~AgainShownOld", "FullyQualifiedName~AgainGoneNew", "FullyQualifiedName~AgainShownNew"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
