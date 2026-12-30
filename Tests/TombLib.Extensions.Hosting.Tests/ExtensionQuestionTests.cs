@@ -108,6 +108,38 @@ public sealed class ExtensionQuestionTests
 
     [TestMethod]
     [Timeout(30000)]
+    public async Task AQuestionComesOverTheWindowOfItsExtension_AndNotOverThatOfAnotherOneWithTheSameName()
+    {
+        using var rig = new Rig();
+        ExtensionManifest owner = Rig.Describe("Export");
+
+        // The window of the extension waits for the user, so nobody else has a turn.
+        var end = new TaskCompletionSource<QuestionOutcome>();
+        Task<QuestionOutcome> window = rig.Questions.ShowInTurnAsync(owner, (_, _) => end.Task, static (_, _) => new QuestionOutcome(OutcomeKind.Refused), default);
+
+        rig.Questions.SetOwnWindow(owner, new object());
+
+        Task<QuestionOutcome> other = rig.Questions.For(Rig.Describe("Export", "other.Export")).AskAsync(s_question);
+
+        Assert.AreEqual(0, rig.Windows.Open.Count);
+
+        Task<QuestionOutcome> own = rig.For("Export").AskAsync(s_question);
+
+        rig.Windows.Open.Single().Answer("Yes");
+        Assert.AreEqual("Yes", (await own).Answer);
+        rig.Questions.SetOwnWindow(owner, null);
+        end.SetResult(new QuestionOutcome(OutcomeKind.Done));
+        await window;
+
+        while (rig.Windows.Open.Count == 0)
+            await Task.Delay(1);
+
+        rig.Windows.Open.Single().Answer("No");
+        Assert.AreEqual("No", (await other).Answer);
+    }
+
+    [TestMethod]
+    [Timeout(30000)]
     public async Task AQuestionThatIsTakenBack_LeavesTheTurnToTheNextOne()
     {
         using var rig = new Rig();
@@ -174,7 +206,7 @@ public sealed class ExtensionQuestionTests
     {
         using var rig = new ExtensionRig();
 
-        Assert.AreEqual(RefusalKind.NotPossible, (await rig.Get<ExtensionQuestions>().For("A").AskAsync(s_question)).Refusal);
+        Assert.AreEqual(RefusalKind.NotPossible, (await rig.Get<ExtensionQuestions>().For(new ExtensionManifest("test.A", "A", "1.0", "Someone", string.Empty, "A.dll")).AskAsync(s_question)).Refusal);
     }
 
     // The kind of the exception depends on whether the question had its turn.
@@ -194,17 +226,20 @@ public sealed class ExtensionQuestionTests
 
     private sealed class Rig : IDisposable
     {
-        private readonly ExtensionQuestions _questions;
-
         public Rig()
-            => _questions = new ExtensionQuestions(Program.Get<ExtensionProgram>(), Program.Get<ExtensionRuns>(), Windows);
+            => Questions = new ExtensionQuestions(Program.Get<ExtensionProgram>(), Program.Get<ExtensionRuns>(), Windows);
 
         public ExtensionRig Program { get; } = new();
 
         public RecordedWindows Windows { get; } = new();
 
-        public IExtensionQuestions For(string extension)
-            => _questions.For(extension);
+        public ExtensionQuestions Questions { get; }
+
+        public static ExtensionManifest Describe(string name, string? id = null)
+            => new(id ?? "test." + name, name, "1.0", "Someone", string.Empty, name + ".dll");
+
+        public IExtensionQuestions For(string name)
+            => Questions.For(Describe(name));
 
         public void Dispose()
             => Program.Dispose();

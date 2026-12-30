@@ -106,7 +106,7 @@ public sealed class ExtensionWindows(
     }
 
     private Task<WindowOutcome> ShowDialogAsync(ExtensionManifest extension, ExtensionWindow window, CancellationToken cancellationToken)
-        => questions.ShowInTurnAsync(extension.Name, (owner, token) => Task.FromResult(ShowDialog(extension, window, owner as Window, token)), static (kind, reason) => Refuse(kind, reason), cancellationToken);
+        => questions.ShowInTurnAsync(extension, (owner, token) => Task.FromResult(ShowDialog(extension, window, owner as Window, token)), static (kind, reason) => Refuse(kind, reason), cancellationToken);
 
     private WindowOutcome ShowDialog(ExtensionManifest extension, ExtensionWindow window, Window? owner, CancellationToken cancellationToken)
     {
@@ -118,9 +118,9 @@ public sealed class ExtensionWindows(
 
         created.Opened += (_, _) =>
         {
-            object? before = questions.SetOwnWindow(extension.Name, Window.GetWindow(created.Content));
+            object? before = questions.SetOwnWindow(extension, Window.GetWindow(created.Content));
 
-            leave = () => questions.SetOwnWindow(extension.Name, before);
+            leave = () => questions.SetOwnWindow(extension, before);
         };
 
         using (cancellationToken.Register(() => Post(() => created.Close(isAccepted: false))))
