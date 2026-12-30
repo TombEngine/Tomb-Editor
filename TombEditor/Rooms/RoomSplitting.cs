@@ -67,7 +67,7 @@ public sealed class RoomSplitting(
             Room newFlipRoom = RoomSplit.Split(flipRoom, level, area, newRoom, replaced);
 
             level.AssignRoomToFree(newFlipRoom);
-            newFlipRoom.Name = "Room " + slot + " Split from " + flipRoom.Name + ")";
+            newFlipRoom.Name = "Room " + slot + " (split from " + flipRoom.Name + ")";
         }
 
         changed.Add(room);

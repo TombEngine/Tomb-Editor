@@ -220,6 +220,7 @@ Tomb Editor - fixes:
  * Fixed the object brush staying on the lower floor on two of the four sides of a step.
  * Fixed the object brush placing, erasing and selecting in the wrong part of the next room when "Place in adjacent rooms" is on and sectors are selected.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
+ * Fixed the name of the new flipped room after a split having a bracket too many.
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
  * Fixed merging a room with a flipped room and one without: triggers, scripts and the names of statics of the second room reached only the copies in the flipped room.
  * Fixed "Resize room" keeping a wall portal in the middle of a room that grows past it, and asking about lost portals when none are lost.
