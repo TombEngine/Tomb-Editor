@@ -15,11 +15,6 @@ public static class FlybyConstants
     /// </summary>
     public const float SpeedScale = TickRate / 100.0f;
 
-    // Native camera flags.
-
-    public const int FlagCameraCut = FlybyPath.FlagCameraCut;
-    public const int FlagFreezeCamera = 1 << 8;
-
     // Spline constants.
 
     /// <summary>

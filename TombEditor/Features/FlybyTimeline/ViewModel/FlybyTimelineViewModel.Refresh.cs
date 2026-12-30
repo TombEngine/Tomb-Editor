@@ -107,7 +107,7 @@ internal partial class FlybyTimelineViewModel
             return;
         }
 
-        var cameras = FlybySequenceHelper.GetCameras(_level.Level, SelectedSequence.Value);
+        var cameras = FlybyPath.GetCameras(_level.Level, SelectedSequence.Value);
         _cachedVisibleCameras = [.. cameras];
 
         var duplicateNumbers = cameras
@@ -150,7 +150,7 @@ internal partial class FlybyTimelineViewModel
     /// </summary>
     private void RenumberSequence(ushort sequence, FlybyCameraInstance? excludeFromEvent = null)
     {
-        var cameras = FlybySequenceHelper.GetCameras(_level.Level, sequence);
+        var cameras = FlybyPath.GetCameras(_level.Level, sequence);
         var oldTargetByNumber = BuildCameraLookupByNumber(cameras);
 
         _isApplyingProperty = true;
@@ -199,7 +199,7 @@ internal partial class FlybyTimelineViewModel
     {
         foreach (var camera in cameras)
         {
-            if ((camera.Flags & FlybyConstants.FlagCameraCut) == 0)
+            if ((camera.Flags & FlybyPath.FlagCameraCut) == 0)
                 continue;
 
             ushort originalFlags = camera.Flags;
@@ -211,7 +211,7 @@ internal partial class FlybyTimelineViewModel
             }
             else
             {
-                camera.Flags = (ushort)(camera.Flags & ~FlybyConstants.FlagCameraCut);
+                camera.Flags = (ushort)(camera.Flags & ~FlybyPath.FlagCameraCut);
                 camera.Timer = 0;
             }
 

@@ -77,7 +77,7 @@ public sealed class ShellWindowPlacement
 
 		try
 		{
-			_ = settings.UpdateAsync(current => current with { MainWindow = placement }).GetAwaiter().GetResult();
+			_ = settings.Update(current => current with { MainWindow = placement });
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

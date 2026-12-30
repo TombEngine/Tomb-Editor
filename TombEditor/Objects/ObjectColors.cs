@@ -8,7 +8,6 @@ using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombEditor.Viewport;
 using TombLib.LevelData;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Objects;
@@ -18,7 +17,8 @@ namespace TombEditor.Objects;
 /// <param name="history">The undo history of the level.</param>
 /// <param name="lighting">Lights the rooms of changed lights again.</param>
 /// <param name="viewport">Hides the frame of the selection while the user tries out colors.</param>
-public sealed class ObjectColors(ILevelDocument document, EditorUndoManager history, ILevelLighting lighting, IViewportService viewport)
+/// <param name="picker">Asks the user for a color.</param>
+public sealed class ObjectColors(ILevelDocument document, EditorUndoManager history, ILevelLighting lighting, IViewportService viewport, IColorPickerService picker)
 {
     /// <summary>Gives an object a color, without an undo step.</summary>
     /// <param name="instance">The object. A group gives the color to each of its objects that can have one.</param>
@@ -40,13 +40,13 @@ public sealed class ObjectColors(ILevelDocument document, EditorUndoManager hist
             ? [.. group.OfType<IColorable>().Select(static member => (member, member.Color))]
             : [(instance, instance.Color)];
 
-        Vector3 shown = instance.Color * 0.5f;
+        Vector3 shown = instance.Color.ToShownColor();
 
         viewport.HideSelection(true);
 
         try
         {
-            Vector3? picked = ServiceLocator.ResolveService<IColorPickerService>().PickColor(shown, color => Apply(instance, color * 2.0f));
+            Vector3? picked = picker.PickColor(shown, color => Apply(instance, color.ToStoredColor()));
 
             foreach ((IColorable member, Vector3 color) in before)
                 member.Color = color;
@@ -56,7 +56,7 @@ public sealed class ObjectColors(ILevelDocument document, EditorUndoManager hist
                 if (recordUndo && instance is PositionBasedObjectInstance positioned)
                     history.PushObjectPropertyChanged(positioned);
 
-                Apply(instance, newColor * 2.0f);
+                Apply(instance, newColor.ToStoredColor());
             }
             else
             {

@@ -429,6 +429,16 @@
         "CopySelectedObjectsToDestination2": "Copy selected objects to destination wad, choosing the slot",
         "AddObjectToDifferentSlot": "Add object to different slot"
     },
+    "ObjectMenu": {
+        "EditAnimations": "Edit animations...",
+        "EditSkeleton": "Edit skeleton...",
+        "EditMeshes": "Edit meshes...",
+        "EditObject": "Edit object...",
+        "EditMesh": "Edit mesh...",
+        "EditProperties": "Edit properties...",
+        "ChangeSlot": "Change slot...",
+        "DeleteObject": "Delete object"
+    },
     "MeshEditor": {
         "OK": "OK",
         "Cancel": "Cancel",
@@ -515,7 +525,8 @@
         "Materials": "Materials",
         "EditMaterials": "Edit materials",
         "AnimatedTextures": "Animated textures",
-        "EditAnimatedTextureSets": "Edit animated texture sets"
+        "EditAnimatedTextureSets": "Edit animated texture sets",
+        "MsgUnsavedChanges": "You have unsaved changes. Do you want to save changes to current mesh?"
     },
     "StaticEditor": {
         "Import": "Import",
@@ -615,6 +626,9 @@
     },
     "CopyObjects": {
         "NoCounterpart": "{0} has no counterpart in {1}. Choose the slot that it goes to, or cancel to copy nothing."
+    },
+    "UnsavedChanges": {
+        "Caption": "Confirm"
     },
     "WadFiles": {
         "ChangedFileCaption": "File has changed",

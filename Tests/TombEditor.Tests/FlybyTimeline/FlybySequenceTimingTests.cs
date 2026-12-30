@@ -28,7 +28,7 @@ public class FlybySequenceTimingTests
 			new Vector3(0.0f, 0.0f, 1024.0f),
 			new Vector3(0.0f, 0.0f, 2048.0f));
 
-		cameras[1].Flags = FlybyConstants.FlagFreezeCamera;
+		cameras[1].Flags = FlybyPath.FlagFreezeCamera;
 		cameras[1].Timer = FlybyTestFactory.FreezeFrames(30);
 
 		var timing = FlybySequenceTiming.Build(cameras, useSmoothPause: false);
@@ -46,7 +46,7 @@ public class FlybySequenceTimingTests
 			new Vector3(0.0f, 0.0f, 1024.0f),
 			new Vector3(0.0f, 0.0f, 2048.0f));
 
-		cameras[1].Flags = FlybyConstants.FlagFreezeCamera;
+		cameras[1].Flags = FlybyPath.FlagFreezeCamera;
 		cameras[1].Timer = FlybyTestFactory.FreezeFrames(30);
 
 		var standardTiming = FlybySequenceTiming.Build(cameras, useSmoothPause: false);
@@ -66,7 +66,7 @@ public class FlybySequenceTimingTests
 			new Vector3(0.0f, 0.0f, 2048.0f),
 			new Vector3(0.0f, 0.0f, 3072.0f));
 
-		cameras[3].Flags = FlybyConstants.FlagFreezeCamera;
+		cameras[3].Flags = FlybyPath.FlagFreezeCamera;
 		cameras[3].Timer = FlybyTestFactory.FreezeFrames(15);
 
 		var timing = FlybySequenceTiming.Build(cameras, useSmoothPause: false);
@@ -85,7 +85,7 @@ public class FlybySequenceTimingTests
 			new Vector3(0.0f, 0.0f, 2048.0f),
 			new Vector3(0.0f, 0.0f, 3072.0f));
 
-		cameras[1].Flags = FlybyConstants.FlagCameraCut;
+		cameras[1].Flags = FlybyPath.FlagCameraCut;
 		cameras[1].Timer = 3;
 
 		var timing = FlybySequenceTiming.Build(cameras, useSmoothPause: false);
@@ -111,7 +111,7 @@ public class FlybySequenceTimingTests
 		cameras[2].Number = 4;
 		cameras[3].Number = 6;
 
-		cameras[1].Flags = FlybyConstants.FlagCameraCut;
+		cameras[1].Flags = FlybyPath.FlagCameraCut;
 		cameras[1].Timer = 4;
 
 		var timing = FlybySequenceTiming.Build(cameras, useSmoothPause: false);
@@ -138,7 +138,7 @@ public class FlybySequenceTimingTests
 		cameras[2].Number = 2;
 		cameras[3].Number = 4;
 
-		cameras[0].Flags = FlybyConstants.FlagCameraCut;
+		cameras[0].Flags = FlybyPath.FlagCameraCut;
 		cameras[0].Timer = 2;
 
 		var timing = FlybySequenceTiming.Build(cameras, useSmoothPause: false);
@@ -157,9 +157,9 @@ public class FlybySequenceTimingTests
 			new Vector3(0.0f, 0.0f, 2048.0f),
 			new Vector3(0.0f, 0.0f, 3072.0f));
 
-		cameras[1].Flags = FlybyConstants.FlagCameraCut;
+		cameras[1].Flags = FlybyPath.FlagCameraCut;
 		cameras[1].Timer = 3;
-		cameras[2].Flags = FlybyConstants.FlagFreezeCamera;
+		cameras[2].Flags = FlybyPath.FlagFreezeCamera;
 		cameras[2].Timer = FlybyTestFactory.FreezeFrames(30);
 
 		var timing = FlybySequenceTiming.Build(cameras, useSmoothPause: true);
@@ -180,9 +180,9 @@ public class FlybySequenceTimingTests
 			new Vector3(0.0f, 0.0f, 3072.0f),
 			new Vector3(0.0f, 0.0f, 4096.0f));
 
-		cameras[1].Flags = FlybyConstants.FlagCameraCut;
+		cameras[1].Flags = FlybyPath.FlagCameraCut;
 		cameras[1].Timer = 3;
-		cameras[3].Flags = FlybyConstants.FlagFreezeCamera;
+		cameras[3].Flags = FlybyPath.FlagFreezeCamera;
 		cameras[3].Timer = FlybyTestFactory.FreezeFrames(30);
 
 		var timing = FlybySequenceTiming.Build(cameras, useSmoothPause: true);

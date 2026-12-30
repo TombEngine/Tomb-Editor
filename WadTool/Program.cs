@@ -19,6 +19,7 @@ using TombLib.Wad.Catalog;
 using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.Workbench.Wpf.Extensions.Panels;
+using TombLib.Workbench.Wpf.Input;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -129,7 +130,7 @@ internal static class Program
                 themes.StartWatching();
 
                 // The keys load without blocking the window; a failure is logged and the menus and buttons work.
-                _ = WadToolKeys.StartAsync(provider, mainWindow);
+                _ = WindowKeys.StartAsync(provider, mainWindow);
                 extensions.ShowFailures();
 
                 if (startup.ReferenceLevel is not null)

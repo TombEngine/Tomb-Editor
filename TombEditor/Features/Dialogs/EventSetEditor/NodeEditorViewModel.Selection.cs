@@ -11,11 +11,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
     // Multi-selection, group moving and selection-based commands of the node editor.
     public partial class NodeEditorViewModel
     {
+        // In the order in which they were selected.
         private readonly List<NodeViewModel> _selectedNodes = [];
         private List<(NodeViewModel Node, double Left, double Top)> _moveOrigins = [];
-
-        /// <summary>All selected nodes in selection order.</summary>
-        public IReadOnlyList<NodeViewModel> SelectedNodes => _selectedNodes;
 
         /// <summary>The last selected node, target of single-node actions (rename, color).</summary>
         public NodeViewModel? SelectedNode => _selectedNodes.Count > 0 ? _selectedNodes[^1] : null;
