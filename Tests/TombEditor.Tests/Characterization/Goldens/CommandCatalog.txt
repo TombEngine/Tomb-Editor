@@ -1,4 +1,4 @@
-commands: 357
+commands: 358
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -26,7 +26,7 @@ AddTexture | Textures | Add texture... | -
 AddTrigger | Objects | Add trigger... | T[84]
 AddTriggerWithBookmark | Objects | Add trigger with bookmarked object | Shift+T[84]
 AddWad | Objects | Add wad... | -
-AnimateTextures | View | Animate textures | -
+AnimateTexturesAndEffects | View | Animate textures and effects | -
 ApplyRoomProperties | Rooms | Apply room properties... | -
 AssignAndClipboardScriptId | Objects | Assign and copy script ID to clipboard | -
 AverageCeiling | Geometry | Average ceiling | Ctrl+Alt+J[74]
@@ -305,6 +305,7 @@ SharpRandomFloorUp | Geometry | Sharp random floor up | Ctrl+Alt+E[69]
 ShowCommandPalette | General | Command palette... | Ctrl+Shift+P[80]
 ShowContentBrowser | Windows | Show content browser | -
 ShowDistanceFog | View | Show distance fog | -
+ShowFlamesAndSmoke | View | Show flames and smoke | -
 ShowFlybyTimeline | Windows | Flyby timeline | -
 ShowFogBulbs | View | Show fog bulbs | -
 ShowImportedGeometryBrowser | Windows | Show imported geometry browser | -
@@ -416,12 +417,13 @@ View > Relocate camera [RelocateCamera]
 View > Toggle fly mode [ToggleFlyMode]
 View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
-View > Animate textures [AnimateTextures]
+View > Animate textures and effects [AnimateTexturesAndEffects]
 View > Draw enemy reach [DrawEnemyReach]
 View > Draw trigger links [DrawTriggerLinks]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
 View > Show fog bulbs [ShowFogBulbs]
 View > Show distance fog [ShowDistanceFog]
+View > Show flames and smoke [ShowFlamesAndSmoke]
 Rooms > New room > New room up [NewRoomUp]
 Rooms > New room > New room down [NewRoomDown]
 Rooms > New room > New room left [NewRoomLeft]
@@ -572,16 +574,17 @@ DrawStaticTint | ShowRealTintForObjects | Toggle | flag viewport.showRealTintFor
 DrawRoomLightsOnObjects | ShowRoomLightsOnObjects | Toggle | flag viewport.showRoomLightsOnObjects
 DrawFogBulbs | ShowFogBulbs | Toggle | flag viewport.showFogBulbs
 DrawDistanceFog | ShowDistanceFog | Toggle | flag viewport.showDistanceFog
+DrawFlamesAndSmoke | ShowFlamesAndSmoke | Toggle | flag viewport.showFlamesAndSmoke
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
 DrawEnemyReach | DrawEnemyReach | Toggle | flag viewport.showEnemyReach
-AnimateTextures | AnimateTextures | Toggle | flag viewport.animateTextures
+AnimateTexturesAndEffects | AnimateTexturesAndEffects | Toggle | flag viewport.animateTexturesAndEffects
 DrawTriggerLinks | DrawTriggerLinks | Toggle | flag viewport.showTriggerLinks
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
-DrawEffects | - | Menu | menu AnimateTextures DrawTriggerLinks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog
+DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawTriggerLinks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowFlamesAndSmoke
 DrawObjects | - | Menu | menu DrawMoveables DrawStatics DrawImportedGeometry DrawGhostBlocks DrawVolumes DrawBoundingBoxes DrawOtherObjects DrawLightRadius
 FlipMap | ToggleFlipMap | Toggle | -
 Copy | Copy | Button | -

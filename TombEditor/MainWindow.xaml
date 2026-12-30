@@ -103,12 +103,13 @@
                 <Separator />
                 <MenuItem editor:EditorMenu.Command="DrawWhiteTextureLightingOnly" />
                 <MenuItem editor:EditorMenu.Command="ShowRealTintForObjects" />
-                <MenuItem editor:EditorMenu.Command="AnimateTextures" />
+                <MenuItem editor:EditorMenu.Command="AnimateTexturesAndEffects" />
                 <MenuItem editor:EditorMenu.Command="DrawEnemyReach" />
                 <MenuItem editor:EditorMenu.Command="DrawTriggerLinks" />
                 <MenuItem editor:EditorMenu.Command="ShowRoomLightsOnObjects" />
                 <MenuItem editor:EditorMenu.Command="ShowFogBulbs" />
                 <MenuItem editor:EditorMenu.Command="ShowDistanceFog" />
+                <MenuItem editor:EditorMenu.Command="ShowFlamesAndSmoke" />
             </MenuItem>
 
             <MenuItem Header="Rooms">
