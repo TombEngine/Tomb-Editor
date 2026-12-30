@@ -283,6 +283,25 @@ public sealed record EditAnimations(WadSlot Slot, IReadOnlyList<AnimationWork> W
 public sealed record SetAnimatedTextures(IReadOnlyList<WadAnimatedTexture> Textures) : WadChange;
 
 /// <summary>
+/// Changes the file that a picture of the wad comes from, for all faces and all frames that show it. No file is written: <see cref="IWadModels.ExportPictureAsync"/> does that. An edit can do it once for each picture.
+/// </summary>
+/// <param name="Picture">The picture, as <see cref="IOpenWads.ReadPicturesAsync"/> reads it.</param>
+/// <param name="File">
+/// The full path of the file, or <see langword="null"/> to keep the picture only in the wad. The wad shows what the file has, and loads it each time that it is opened. So the file must be there, and it cannot be smaller than what
+/// the faces show.
+/// </param>
+/// <example>
+/// Finds the pictures again after their folder was moved:
+/// <code>
+/// IReadOnlyList&lt;WadPicture&gt; pictures = await wads.ReadPicturesAsync(WadPlace.Destination) ?? [];
+/// IEnumerable&lt;WadPicture&gt; missing = pictures.Where(item =&gt; item.File is not null &amp;&amp; !File.Exists(item.File));
+///
+/// await edits.ApplyAsync(new WadEdit("Find the pictures", [.. missing.Select(item =&gt; new SetPictureFile(item.Picture, Path.Combine(newFolder, Path.GetFileName(item.File!))))]));
+/// </code>
+/// </example>
+public sealed record SetPictureFile(ExtensionPicture Picture, string? File) : WadChange;
+
+/// <summary>
 /// Changes what the extension keeps in the file of the wad, which <see cref="IOwnWadData"/> reads. An edit can do it once.
 /// </summary>
 /// <param name="Data">The data, which replaces what was there, or <see langword="null"/> to keep nothing any more.</param>

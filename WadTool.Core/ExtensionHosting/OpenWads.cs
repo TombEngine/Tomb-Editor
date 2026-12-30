@@ -161,6 +161,16 @@ public sealed class OpenWads : IOpenWads, IDisposable
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<WadPicture>?> ReadPicturesAsync(WadPlace place, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        return await _dispatcher.RunOnUiThreadAsync(() => _workspace.Get(area)?.Wad.MeshTexturesUnique.ToArray(), cancellationToken).ConfigureAwait(false) is { } textures
+            ? await Task.Run(() => WadObjectReader.Read(textures), cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<WadLuaProperty>?> ReadLuaPropertiesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
     {
         WadArea area = WadPlaces.GetArea(place);

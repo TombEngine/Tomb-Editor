@@ -1,0 +1,155 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using TestSupport;
+using TombLib.Extensions;
+using TombLib.Extensions.GameData;
+using TombLib.Utils;
+using TombLib.Wad;
+using WadTool.ExtensionHosting;
+using WadTool.Extensions;
+using WadTool.Tests.Characterization;
+
+namespace WadTool.Tests.ExtensionHosting;
+
+/// <summary>
+/// The pictures of a wad that an extension reads, and the files that it gives them.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class WadPictureEditsTests
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("wad-pictures-").FullName;
+
+    [TestCleanup]
+    public void DeleteFolder()
+        => Directory.Delete(_folder, true);
+
+    [TestMethod]
+    public async Task APictureBecomesAFileOfItsOwn_AndGoesBackIntoTheWad()
+    {
+        using ToolScope scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        WadPicture[] pictures = await ReadAsync(scope);
+        string file = Path.Combine(_folder, "Water.png");
+        string before = WadTextDump.Dump(wad);
+        byte[] saved = WadBytes.Save(wad);
+
+        Assert.AreEqual(wad.MeshTexturesUnique.Count, pictures.Length);
+        Assert.IsTrue(pictures.All(static picture => picture.File is null));
+
+        // The checker is on faces and in an animated texture.
+        ExtensionPicture picture = pictures.Single(static picture => picture.Picture is { Width: 32, Height: 32 }).Picture;
+
+        await CreateModels(scope).ExportPictureAsync(picture, file);
+
+        WadEditOutcome outcome = scope.CreateEdits("Painter").Apply("Own file", new SetPictureFile(picture, file));
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.AreEqual(before, WadTextDump.Dump(wad), "The wad shows the same.");
+        CollectionAssert.AreEqual(new[] { (picture, (string?)file) }, (await ReadAsync(scope)).Where(static picture => picture.File is not null).Select(static picture => (picture.Picture, picture.File)).ToArray());
+        CollectionAssert.AreNotEqual(saved, WadBytes.Save(wad));
+        UndoRedo.AssertExact(scope, before, saved);
+
+        Assert.AreEqual(OutcomeKind.Unchanged, scope.CreateEdits("Painter").Apply("Own file", new SetPictureFile(picture, file)).Kind);
+
+        outcome = scope.CreateEdits("Painter").Apply("Into the wad", new SetPictureFile(picture, null));
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        CollectionAssert.AreEqual(saved, WadBytes.Save(wad), "Nothing is left of the file.");
+        Assert.AreEqual(OutcomeKind.Unchanged, scope.CreateEdits("Painter").Apply("Into the wad", new SetPictureFile(picture, null)).Kind);
+    }
+
+    [TestMethod]
+    public async Task TheWadShowsWhatTheFileHas_AsAfterTheNextLoad()
+    {
+        using ToolScope scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        ExtensionPicture picture = (await ReadAsync(scope)).Single(static picture => picture.Picture is { Width: 32, Height: 32 }).Picture;
+        string file = Path.Combine(_folder, "New.png");
+        string wadFile = Path.Combine(_folder, "Wad.wad2");
+        string before = WadTextDump.Dump(wad);
+
+        WadFixture.GradientTexture(64, 32, seed: 5).Image.SaveToFile(file);
+
+        WadEditOutcome outcome = scope.CreateEdits("Painter").Apply("New picture", new SetPictureFile(picture, file));
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+
+        WadPicture[] pictures = await ReadAsync(scope);
+
+        Assert.IsFalse(pictures.Any(item => item.Picture.Equals(picture)));
+        Assert.AreEqual((64, 32), pictures.Where(item => item.File == file).Select(static item => (item.Picture.Width, item.Picture.Height)).Single());
+
+        Wad2Writer.SaveToFile(wad, wadFile);
+
+        Wad2 loaded = Wad2Loader.LoadFromFile(wadFile, withSounds: true);
+
+        Assert.AreEqual(WadTextDump.Dump(loaded), WadTextDump.Dump(wad));
+        CollectionAssert.AreEquivalent(pictures.Select(static item => item.File).ToArray(), WadObjectReader.Read(loaded.MeshTexturesUnique).Select(static item => item.File).ToArray());
+        UndoRedo.AssertExact(scope, before);
+    }
+
+    [TestMethod]
+    public async Task WhatTheWadCannotShow_IsRefusedAndNothingIsDone()
+    {
+        using ToolScope scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        ExtensionPicture picture = (await ReadAsync(scope)).Single(static picture => picture.Picture is { Width: 64, Height: 64 }).Picture;
+        byte[] saved = WadBytes.Save(wad);
+        string small = Path.Combine(_folder, "Small.png");
+        string large = Path.Combine(_folder, "Large.png");
+        string broken = Path.Combine(_folder, "Broken.png");
+
+        WadFixture.StripeTexture(8, 8).Image.SaveToFile(small);
+        WadFixture.StripeTexture(2049, 8).Image.SaveToFile(large);
+        File.WriteAllText(broken, "nothing");
+
+        AssertRefused("The picture file " + broken + " could not be read.", new SetPictureFile(picture, broken));
+        AssertRefused("The picture file " + Path.Combine(_folder, "No.png") + " could not be read.", new SetPictureFile(picture, Path.Combine(_folder, "No.png")));
+        AssertRefused("The picture " + small + " is too large, or smaller than what the faces show of the present one.", new SetPictureFile(picture, small));
+        AssertRefused("The picture " + large + " is too large, or smaller than what the faces show of the present one.", new SetPictureFile(picture, large));
+        AssertRefused("The meshes and the animated textures of the wad do not show this picture.", new SetPictureFile(new ExtensionPicture(1, 1, [1, 2, 3, 4]), null));
+        AssertRefused("The edit gives a picture two files.", new SetPictureFile(picture, null), new SetPictureFile(picture, null));
+        AssertRefused("The picture file Small.png could not be read.", new SetPictureFile(picture, "Small.png"));
+
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => CreateModels(scope).ExportPictureAsync(picture, Path.Combine(_folder, "Picture.jpg")));
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => CreateModels(scope).ExportPictureAsync(picture, Path.Combine(_folder, "None", "Picture.png")));
+
+        void AssertRefused(string reason, params WadChange[] changes)
+        {
+            WadEditOutcome outcome = scope.CreateEdits("Painter").Apply("Refused", changes);
+
+            Assert.AreEqual((OutcomeKind.Refused, reason), (outcome.Kind, outcome.Reason));
+            CollectionAssert.AreEqual(saved, WadBytes.Save(wad));
+        }
+    }
+
+    [TestMethod]
+    public void TheNameOfAPageIsNoFile()
+    {
+        WadTexture texture = WadFixture.CheckerTexture(8, 8);
+        ImageC image = texture.Image;
+
+        Assert.IsNull(texture.FilePath);
+
+        image.FileName = "old.wad_Page_0";
+        Assert.IsNull(new WadTexture(image).FilePath);
+
+        image.FileName = Path.Combine(_folder, "Page.png");
+        Assert.AreEqual(image.FileName, new WadTexture(image).FilePath);
+    }
+
+    private static ToolScope Open()
+        => new() { Wads = { Destination = WadFixture.Create() } };
+
+    private static async Task<WadPicture[]> ReadAsync(ToolScope scope)
+        => [.. (await ActivatorUtilities.CreateInstance<OpenWads>(scope.Services, scope.CreateNotices()).ReadPicturesAsync(WadPlace.Destination))!];
+
+    private static WadModels CreateModels(ToolScope scope)
+        => ActivatorUtilities.CreateInstance<WadModels>(scope.Services);
+}

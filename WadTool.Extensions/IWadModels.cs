@@ -151,6 +151,25 @@ public interface IWadModels
     /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
     /// <exception cref="InvalidOperationException">No wad is open in the place, or the file could not be written.</exception>
     Task ExportAnimationAsync(WadPlace place, WadSlot slot, int animation, string file, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes a picture to a <c>.png</c> file, for example before <see cref="SetPictureFile"/> makes it a file of its own. An existing file is replaced.
+    /// </summary>
+    /// <param name="picture">The picture.</param>
+    /// <param name="file">The full path of the file.</param>
+    /// <param name="cancellationToken">Cancels an export that has not begun to write.</param>
+    /// <returns>The export.</returns>
+    /// <example>
+    /// Gives a picture of the wad a file beside it:
+    /// <code>
+    /// await models.ExportPictureAsync(picture, file);
+    /// await edits.ApplyAsync(new WadEdit("Write a picture", [new SetPictureFile(picture, file)]));
+    /// </code>
+    /// </example>
+    /// <exception cref="ArgumentException">The file is no <c>.png</c> file.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled.</exception>
+    /// <exception cref="InvalidOperationException">The file could not be written.</exception>
+    Task ExportPictureAsync(ExtensionPicture picture, string file, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

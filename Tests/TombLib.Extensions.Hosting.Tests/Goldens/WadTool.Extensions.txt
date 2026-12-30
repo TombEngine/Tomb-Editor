@@ -126,6 +126,7 @@ public interface WadTool.Extensions.IOpenWads
     Task<OpenWad?> ReadAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<WadLuaProperty>?> ReadLuaPropertiesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<WadPicture>?> ReadPicturesAsync(WadPlace place, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<SkeletonBone>?> ReadSkeletonAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<SpriteImage>?> ReadSpritesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
     Task<StaticValues?> ReadStaticAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default(CancellationToken))
@@ -165,6 +166,7 @@ public interface WadTool.Extensions.IWadModels
     Task ExportAnimationAsync(WadPlace place, WadSlot slot, int animation, string file, CancellationToken cancellationToken = default(CancellationToken))
     Task<ExportedModel> ExportAsync(IWadMesh mesh, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
     Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task ExportPictureAsync(ExtensionPicture picture, string file, CancellationToken cancellationToken = default(CancellationToken))
     IReadOnlyList<string> ExportPresets { get; }
     IReadOnlyList<string> ImportPresets { get; }
     Task<IReadOnlyList<FileAnimation>> ReadAnimationsAsync(string file, AnimationFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
@@ -388,6 +390,11 @@ public sealed record WadTool.Extensions.SetOwnData : WadChange
     public SetOwnData(ExtensionData? Data)
     public ExtensionData? Data { get; init; }
 
+public sealed record WadTool.Extensions.SetPictureFile : WadChange
+    public SetPictureFile(ExtensionPicture Picture, string? File)
+    public string? File { get; init; }
+    public ExtensionPicture Picture { get; init; }
+
 public sealed record WadTool.Extensions.SetSprites : WadChange
     public SetSprites(WadSlot Slot, IReadOnlyList<SpriteImage> Sprites)
     public WadSlot Slot { get; init; }
@@ -567,6 +574,11 @@ public sealed record WadTool.Extensions.WadObject
     public Vector3 Scale { get; init; }
     public required WadSlot Slot { get; init; }
     public int SpriteCount { get; init; }
+
+public sealed record WadTool.Extensions.WadPicture
+    public WadPicture(ExtensionPicture Picture)
+    public string? File { get; init; }
+    public ExtensionPicture Picture { get; init; }
 
 public readonly struct WadTool.Extensions.WadPlace : IEquatable<WadPlace>
     public WadPlace()

@@ -121,6 +121,24 @@ public sealed class WadModels(WadContentService content, Configuration configura
             throw new InvalidOperationException($"\"{file}\" could not be written. The log says why.");
     }
 
+    /// <inheritdoc />
+    public async Task ExportPictureAsync(ExtensionPicture picture, string file, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(file);
+
+        if (!IsFormat(file, ".png"))
+            throw new ArgumentException($"\"{file}\" is no .png file.", nameof(file));
+
+        try
+        {
+            await Task.Run(() => WadMeshWriter.CreateImage(picture).SaveToFile(file), cancellationToken);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException($"\"{file}\" could not be written: {exception.Message}", exception);
+        }
+    }
+
     /// <summary>
     /// Gets the size of the largest picture that the faces of a mesh can share in the engine of a wad.
     /// </summary>

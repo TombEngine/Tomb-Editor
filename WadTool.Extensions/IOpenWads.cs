@@ -118,6 +118,16 @@ public interface IOpenWads
     Task<IReadOnlyList<WadAnimatedTexture>?> ReadAnimatedTexturesAsync(WadPlace place, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Reads the pictures that the meshes and the animated textures of a wad show, each once, with the files that they come from. Sprites have pictures of their own (<see cref="ReadSpritesAsync"/>). WadTool stays usable
+    /// meanwhile, but the pictures of a large wad take a lot of memory.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The pictures, or <see langword="null"/> when no wad is open there.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<WadPicture>?> ReadPicturesAsync(WadPlace place, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads the Lua properties that a moveable or a static can have, with the values of the wad. <see cref="SetLuaProperties"/> changes them.
     /// </summary>
     /// <param name="place">The place of the wad.</param>

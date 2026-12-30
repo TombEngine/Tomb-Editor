@@ -140,6 +140,14 @@ internal static class WadObjectReader
         }
     }
 
+    /// <summary>
+    /// Copies the textures of a wad.
+    /// </summary>
+    /// <param name="textures">The textures.</param>
+    /// <returns>The pictures with their files.</returns>
+    public static IReadOnlyList<WadPicture> Read(IEnumerable<WadTexture> textures)
+        => [.. textures.Select(static texture => new WadPicture(WadModelReader.ReadPicture(texture.Image)) { File = texture.FilePath })];
+
     private static MoveableFrame Read(WadKeyFrame keyFrame)
         => new(keyFrame.Offset, [.. keyFrame.Angles.Select(static angle => angle.Rotations)]) { CollisionBox = new WadBox(keyFrame.BoundingBox.Minimum, keyFrame.BoundingBox.Maximum) };
 
