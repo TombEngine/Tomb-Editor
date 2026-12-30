@@ -102,7 +102,7 @@ public sealed class FogRenderingTests
             {
                 foreach (float light in new[] { 0.5f, 1.0f, 1.75f })
                 {
-                    if (!HasBrightLight(version, light))
+                    if (!HasBrightLight(version, face, light))
                         continue;
 
                     Room room = CreateRoom(version, face, light);
@@ -121,6 +121,7 @@ public sealed class FogRenderingTests
 #if !WINDOWS
     [TestCategory("Vulkan")]
 #endif
+    [DataRow(TRVersion.Game.TR1)]
     [DataRow(TRVersion.Game.TR2)]
     [DataRow(TRVersion.Game.TR3)]
     [DataRow(TRVersion.Game.TR3X)]
@@ -348,8 +349,10 @@ public sealed class FogRenderingTests
             => MathF.Abs((place / 1024.0f) - MathF.Round(place / 1024.0f)) < 0.2f;
     }
 
-    private static bool HasBrightLight(TRVersion.Game version, float light)
-        => light <= EngineSpec.Of(version).Lights.MaxRoomLight;
+    // A game whose fog lowers the light takes from all the light of a room, also from what is too bright to show.
+    private static bool HasBrightLight(TRVersion.Game version, Face face, float light)
+        => light <= EngineSpec.Of(version).Lights.MaxRoomLight
+            || (EngineSpec.Of(version).Fog.DistanceFormula == DistanceFogFormula.LowersLightByDepth && face is Face.Normal or Face.SeeThrough or Face.Additive);
 
     private static void AssertLooksAsInTheGame(Room room, Face face, float light, OffscreenSurface surface, LevelRenderer renderer, string message, LevelFog? script = null)
     {

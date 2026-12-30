@@ -94,6 +94,9 @@ public sealed class TriggerCheck : ILevelCheck
             yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, timer.Sector, timer.Describe(settings), timerAdvice) { Object = timer.Setup };
         }
 
+        foreach (LoneFlipEffect effect in LoneFlipEffect.In(settings, room))
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, effect.Sector, effect.Describe(settings), LoneFlipEffect.Advice) { Object = effect.Trigger };
+
         // A trigger covers several sectors, so the same two triggers can meet more than once.
         var met = new HashSet<(TriggerInstance Setup, TriggerInstance Trigger)>();
         var awaiting = new HashSet<TriggerInstance>();
@@ -184,7 +187,7 @@ public sealed class TriggerCheck : ILevelCheck
     {
         TriggerTargetType.Object => true,
         TriggerTargetType.FinishLevel => settings.Engine.Triggers.HasFinishTimer,
-        TriggerTargetType.FlipEffect => !settings.Engine.Triggers.KeepsTimerOfEffects,
+        TriggerTargetType.FlipEffect => !settings.Engine.Triggers.KeepsTimerOfEffects && !settings.Engine.Triggers.IgnoresTimerOfEffects,
         _ => false
     };
 

@@ -58,8 +58,9 @@ public class RoomRulesTests
         Assert.AreEqual(0, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR2 }));
         Assert.AreEqual(0, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR3 }));
         Assert.AreEqual(14, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TRNG }));
-        Assert.AreEqual(14, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR1X }));
-        Assert.AreEqual(9, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR1X, TrxUseAlternateGroups = true }));
+        Assert.AreEqual(9, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR1X }));
+        Assert.AreEqual(9, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR2X }));
+        Assert.AreEqual(9, MaxFlipGroup(new LevelSettings { GameVersion = TRVersion.Game.TR3X, TrxUseAlternateGroups = true }));
     }
 
     private static int ReverbCount(LevelSettings settings)

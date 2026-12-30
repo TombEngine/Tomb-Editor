@@ -94,7 +94,7 @@ can a room have a reverb, asked of the room                         | no        
 can a room have a reverb, asked of the engine                       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 how many reverbs are offered                                        | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5
 how many reverbs are offered, with the extra reverbs on             | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
-highest flip group offered                                          | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip group offered                                          | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
 highest flip group offered, with the TRX flip groups on             | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
 is the ambient light only gray                                      | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
 ambient light that is kept of an orange one                         | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
@@ -190,20 +190,20 @@ the target of a trigger with the target type Camera                      | a    
     a = CamerasInLevel
 the target of a trigger with the target type Sink                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = SinksInLevel
-the target of a trigger with the target type FlipMap                     | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
+the target of a trigger with the target type FlipMap                     | a         | a         | a         | a         | b         | a         | a         | a         | b         | b         | b
     a = LinearModel
     b = AnyNumber
-the target of a trigger with the target type FlipOn                      | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
+the target of a trigger with the target type FlipOn                      | a         | a         | a         | a         | b         | a         | a         | a         | b         | b         | b
     a = LinearModel
     b = AnyNumber
-the target of a trigger with the target type FlipOff                     | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
+the target of a trigger with the target type FlipOff                     | a         | a         | a         | a         | b         | a         | a         | a         | b         | b         | b
     a = LinearModel
     b = AnyNumber
 the target of a trigger with the target type Target                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = MoveablesInLevel
-the target of a trigger with the target type FinishLevel                 | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | a
-    a = AnyNumber
-    b = a list of 1
+the target of a trigger with the target type FinishLevel                 | a         | b         | b         | b         | a         | b         | b         | b         | b         | b         | b
+    a = a list of 1
+    b = AnyNumber
 the target of a trigger with the target type PlayAudio                   | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
 the target of a trigger with the target type FlipEffect                  | a         | a         | a         | b         | a         | a         | a         | a         | c         | c         | a
     a = AnyNumber
@@ -293,7 +293,7 @@ the timer of a second trigger with the target Object is reported as ignored     
 the timer of a second trigger with the target FlipMap is reported as ignored                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 the timer of a second trigger with the target FinishLevel is reported as ignored            | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 the timer of a second trigger with the target PlayAudio is reported as ignored              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
-the timer of a second trigger with the target FlipEffect is reported as ignored             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
+the timer of a second trigger with the target FlipEffect is reported as ignored             | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
 the timer of a second trigger with the target Secret is reported as ignored                 | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 the timer of a second trigger with the target ActionNg is reported as ignored               | none      | none      | none      | none      | none      | none      | none      | none      | no        | no        | none
 the timer of a second trigger with the target TimerfieldNg is reported as ignored           | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none

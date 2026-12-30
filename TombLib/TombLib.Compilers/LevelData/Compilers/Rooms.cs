@@ -553,6 +553,10 @@ namespace TombLib.LevelData.Compilers
                 return;
             }
 
+            // TRX gets the flip maps of the rooms beside the level file, and only when the level uses them. GetRoomAlternateGroup warns then.
+            if (_level.Settings.Engine.Options.IsUsed(LevelOption.TrxUseAlternateGroups))
+                return;
+
             foreach (Room room in _roomUnmapping.Where(room => room.AlternateRoom != null && room.AlternateGroup > maxFlipMap))
                 _progressReporter.ReportWarn("Room '" + room + "' has the flip map " + room.AlternateGroup + ", but " + _level.Settings.Engine.Name + " has room for 0 to " + maxFlipMap + " only. The trigger that flips it changes other data of the game. Give the room and its triggers a flip map from 0 to " + maxFlipMap + ".");
         }

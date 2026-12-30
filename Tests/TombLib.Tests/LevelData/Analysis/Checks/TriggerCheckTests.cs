@@ -91,6 +91,63 @@ public class TriggerCheckTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 0, true)]
+    [DataRow(TRVersion.Game.TR1, 4, false)]
+    [DataRow(TRVersion.Game.TR1, 11, false)]
+    [DataRow(TRVersion.Game.TR1, 12, true)]
+    [DataRow(TRVersion.Game.TR1, 13, true)]
+    [DataRow(TRVersion.Game.TR1, 14, true)]
+    [DataRow(TRVersion.Game.TR1, 16, false)]
+    [DataRow(TRVersion.Game.TR1, 17, true)]
+    [DataRow(TRVersion.Game.TR1X, 0, false)]
+    [DataRow(TRVersion.Game.TR2, 17, false)]
+    public void AFlipEffectThatTr1CannotRunIsAWarning(TRVersion.Game version, int effect, bool found)
+    {
+        Rig rig = Rig.Create(version);
+        rig.Add(TriggerTargetType.FlipMap, target: new TriggerParameterUshort(0));
+        rig.Add(TriggerTargetType.FlipEffect, target: new TriggerParameterUshort((ushort)effect), timer: 5);
+
+        LevelFinding[] findings = rig.Run().Where(static finding => finding.Message.ToString().Contains("names the flip effect", StringComparison.Ordinal)).ToArray();
+
+        Assert.AreEqual(found ? 1 : 0, findings.Length);
+        Assert.IsTrue(!found || findings[0].Suggestion!.ToString().Contains("4, 5, 6, 7, 8, 9, 10, 11, 15, 16,", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, true)]
+    [DataRow(TRVersion.Game.TR2, false)]
+    [DataRow(TRVersion.Game.TR1X, false)]
+    public void AFlipEffectOfTr1WithoutAFlipMapInItsSectorIsAWarning(TRVersion.Game version, bool found)
+    {
+        Rig rig = Rig.Create(version);
+        rig.Add(TriggerTargetType.FlipEffect, target: new TriggerParameterUshort(5), area: new RectangleInt2(2, 2, 3, 2));
+
+        Assert.AreEqual(found ? 1 : 0, rig.Run().Length, "It covers two sectors and is one finding.");
+
+        rig.Add(TriggerTargetType.FlipOn, target: new TriggerParameterUshort(0), area: new RectangleInt2(2, 2, 2, 2));
+        LevelFinding[] findings = rig.Run();
+
+        Assert.AreEqual(found ? 1 : 0, findings.Length);
+        Assert.IsTrue(!found || findings[0].Sector == new VectorInt2(3, 2), "Only one of the two sectors flips the rooms.");
+
+        rig.Add(TriggerTargetType.FlipMap, target: new TriggerParameterUshort(0), area: new RectangleInt2(3, 2, 3, 2));
+
+        Assert.AreEqual(0, rig.Run().Length);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 0)]
+    [DataRow(TRVersion.Game.TR1X, 1)]
+    public void TheTimerOfAFlipEffectIsNotMissedInTr1_WhichDoesNotReadIt(TRVersion.Game version, int expected)
+    {
+        Rig rig = Rig.Create(version);
+        rig.Add(TriggerTargetType.FlipMap, target: new TriggerParameterUshort(0));
+        rig.Add(TriggerTargetType.FlipEffect, target: new TriggerParameterUshort(5), timer: 7);
+
+        Assert.AreEqual(expected, rig.Run().Count(static finding => finding.Message.ToString().Contains("the timer 7", StringComparison.Ordinal)));
+    }
+
+    [TestMethod]
     public void ATriggerWhoseEventSetIsGoneIsAnError_AndOneWithItsSetPasses()
     {
         Rig rig = Rig.Create(TRVersion.Game.TombEngine);
