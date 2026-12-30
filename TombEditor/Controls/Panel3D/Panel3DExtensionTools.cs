@@ -81,6 +81,9 @@ internal partial class Panel3D
         BeginGesture(shape is SectorPatch patch
             ? new SectorPatchGesture(_strokes, tool, patch, point, FindPoint, IsChosen, _selection, room)
             : new ExtensionToolGesture(_strokes, tool, shape, point, FindPoint, IsChosen));
+
+        // The brush can have come to another place since the last move, and stays there when the tool keeps the press.
+        Invalidate();
     }
 
     // Shows the shape of the tool under the pointer before the press. When the tool has lost its shape, the one that was shown goes away.
