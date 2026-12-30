@@ -67,6 +67,17 @@ public sealed class LeavingALevelTests
         Application.Current.MainWindow = window;
         SurfaceRig.PumpUntilIdle();
 
+        nint main = new WindowInteropHelper(window).Handle;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        void Log(string text) => Console.WriteLine($"{clock.ElapsedMilliseconds} {text} enabled={IsWindowEnabled(main)} visible={IsWindowVisible(main)} state={window.WindowState} windows={string.Join("/", Application.Current.Windows.Cast<Window>().Select(w => w.GetType().Name + (w.IsVisible ? "+" : "-")))}");
+        HwndSource.FromHwnd(main).AddHook((nint h, int m, nint wp, nint lp, ref bool handled) =>
+        {
+            if (m is WmSysCommand or 0x000A or 0x0010 or 0x0018 or 0x0046)
+                Log($"message {m:X} {wp:X} handled={handled}");
+            return 0;
+        });
+        Log("tier " + (System.Windows.Media.RenderCapability.Tier >> 16));
+
         window.Closing += (_, e) =>
         {
             heard.Add("close");
@@ -75,6 +86,7 @@ public sealed class LeavingALevelTests
         messenger.Register<LevelSavedMessage>(heard, (_, _) =>
         {
             heard.Add("saved " + GetName());
+            Log("saved, " + during);
             Interrupt(window, during, other);
         });
         messenger.Register<LevelOpenedMessage>(heard, (_, _) => heard.Add("opened " + GetName()));
@@ -143,6 +155,7 @@ public sealed class LeavingALevelTests
             }
 
             SurfaceRig.PumpUntilIdle();
+            Log($"end {what} {isExit}: {string.Join(", ", heard)}");
             Assert.AreEqual(expected, string.Join(", ", heard), $"{what}, {(isExit ? "at the end" : "for a new level")}");
             Assert.AreEqual(0, answers.Left.Count);
         }
@@ -164,7 +177,7 @@ public sealed class LeavingALevelTests
 
         if (during is Event.Close)
         {
-            _ = PostMessage(handle, WmSysCommand, ScClose, 0);
+            Console.WriteLine($"posted {PostMessage(handle, WmSysCommand, ScClose, 0)} {Marshal.GetLastPInvokeError()}");
         }
         else if (during is Event.File)
         {
@@ -178,5 +191,11 @@ public sealed class LeavingALevelTests
     }
 
     [DllImport("user32.dll")]
+    private static extern bool IsWindowEnabled(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(nint window);
+
+    [DllImport("user32.dll", SetLastError = true)]
     private static extern bool PostMessage(nint window, int message, nint wParam, nint lParam);
 }
