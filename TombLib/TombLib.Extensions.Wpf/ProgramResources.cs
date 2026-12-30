@@ -20,13 +20,13 @@ public static class ProgramResources
     // Properties and no constants: the compiler would write a constant into the extension, which would then keep an old key.
 
     /// <summary>Gets the key of the ground of panels and windows, a <see cref="Brush"/>.</summary>
-    public static object Background { get; } = "Brush_Background";
+    public static object Background { get; } = "Brush_Surface";
 
     /// <summary>Gets the key of the ground of something that stands out from it, a <see cref="Brush"/>.</summary>
-    public static object RaisedBackground { get; } = "Brush_Background_High";
+    public static object RaisedBackground { get; } = "Brush_Surface_Raised";
 
     /// <summary>Gets the key of the ground of something that lies deeper, such as a list, a <see cref="Brush"/>.</summary>
-    public static object SunkenBackground { get; } = "Brush_Background_Low";
+    public static object SunkenBackground { get; } = "Brush_Surface_Sunken";
 
     /// <summary>Gets the key of the lines around and between things, a <see cref="Brush"/>.</summary>
     public static object Border { get; } = "Brush_Border";
@@ -47,7 +47,7 @@ public static class ProgramResources
     public static object Selection { get; } = "Brush_Selection";
 
     /// <summary>Gets the key of the text on <see cref="Selection"/>, a <see cref="Brush"/>.</summary>
-    public static object SelectedText { get; } = "Brush_Text_OnHighlight";
+    public static object SelectedText { get; } = "Brush_Selection_Text";
 
     /// <summary>Gets the key of the small distance between things that belong together, a <see cref="Thickness"/>.</summary>
     public static object SmallSpace { get; } = "Metric_SmallThickness";
