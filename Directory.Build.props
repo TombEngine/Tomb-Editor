@@ -12,7 +12,7 @@
          XML documentation file has to be known before the C# targets are read, so the rules are imported at that point. -->
     <CustomBeforeMicrosoftCSharpTargets>$(MSBuildThisFileDirectory)StrictLibrary.targets</CustomBeforeMicrosoftCSharpTargets>
     <!-- The types for extensions that can still change (ExperimentalTypes of TombEditor.Extensions). The programs and their tests change along with them. -->
-    <NoWarn>$(NoWarn);TESUITE001;TESUITE002</NoWarn>
+    <NoWarn>$(NoWarn);TESUITE001;TESUITE002;TESUITE004</NoWarn>
     <Configurations Condition="'$(Configurations)' == ''">Debug;Release</Configurations>
     <Platforms Condition="'$(Platforms)' == ''">x64;x86</Platforms>
     <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'Any CPU' or '$(Platform)' == 'AnyCPU'">x64</Platform>

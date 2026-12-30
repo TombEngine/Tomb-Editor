@@ -226,6 +226,114 @@ public sealed record TombEditor.Extensions.DrawnRoom
     public long Revision { get; init; }
     public RoomId Room { get; init; }
 
+[Experimental] public sealed record TombEditor.Extensions.EnemyBox
+    public EnemyBox(int Number, RoomId Room, int Floor)
+    public int Floor { get; init; }
+    public bool IsBlockable { get; init; }
+    public bool IsBlockedAtStart { get; init; }
+    public bool IsSlope { get; init; }
+    public bool IsThere { get; init; }
+    public bool IsThereWhenFlipped { get; init; }
+    public bool IsWater { get; init; }
+    public bool IsWaterWhenFlipped { get; init; }
+    public IReadOnlyList<EnemyBoxLink> Links { get; init; }
+    public int Number { get; init; }
+    public IReadOnlyList<EnemyBoxPart> Parts { get; init; }
+    public RoomId Room { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyBoxLink
+    public EnemyBoxLink(int Box)
+    public int Box { get; init; }
+    public bool IsJump { get; init; }
+    public bool IsMonkeySwing { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyBoxPart
+    public EnemyBoxPart(RoomId Room, SectorArea Sectors)
+    public RoomId Room { get; init; }
+    public SectorArea Sectors { get; init; }
+
+[Experimental] public sealed class TombEditor.Extensions.EnemyBoxes
+    public EnemyBoxes(long revision, IReadOnlyList<EnemyBox> items)
+    public EnemyBox? Find(LevelPlace place)
+    public bool IsBoxLimitReached { get; init; }
+    public bool IsLinkLimitReached { get; init; }
+    public IReadOnlyList<EnemyBox> Items { get; }
+    public long Revision { get; }
+
+[Experimental] public enum TombEditor.Extensions.EnemyHabitat : int
+    Land = 0
+    LandAndWater = 1
+    Water = 2
+    Air = 3
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyMovement
+    public EnemyMovement(EnemyZone Zone, int StepUp, int Drop)
+    public bool AvoidsBoxFlag { get; init; }
+    public int Drop { get; init; }
+    public EnemyHabitat Habitat { get; init; }
+    public bool IgnoresZones { get; init; }
+    public EnemyMovement? InWater { get; init; }
+    public bool Jumps { get; init; }
+    public int StepUp { get; init; }
+    public bool UsesMonkeySwings { get; init; }
+    public bool Varies { get; init; }
+    public EnemyZone Zone { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyReach
+    public EnemyReach(EnemyBoxes Boxes, int Start, IReadOnlyList<int> Free, IReadOnlyList<int> ThroughBlockable)
+    public EnemyBoxes Boxes { get; init; }
+    public IReadOnlyList<int> Free { get; init; }
+    public int Start { get; init; }
+    public IReadOnlyList<int> ThroughBlockable { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyReachOutcome : Outcome
+    public EnemyReachOutcome(OutcomeKind Kind)
+    public EnemyReach? Reach { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemySearch
+    public ObjectId? Enemy { get; }
+    public static EnemySearch From(ObjectId enemy)
+    public static EnemySearch From(WadSlot enemy, LevelPlace start)
+    public bool IsFlipped { get; init; }
+    public EnemyMovement? Movement { get; init; }
+    public WadSlot? Slot { get; }
+    public LevelPlace? Start { get; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyWay
+    public EnemyWay(EnemyWayEnd End)
+    public EnemyWayEnd End { get; init; }
+    public IReadOnlyList<EnemyWayStep> Steps { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.EnemyWayEnd : int
+    Free = 0
+    ThroughBlockable = 1
+    StartOutside = 2
+    GoalOutside = 3
+    OtherZone = 4
+    NotConnected = 5
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyWayOutcome : Outcome
+    public EnemyWayOutcome(OutcomeKind Kind)
+    public EnemyBoxes? Boxes { get; init; }
+    public EnemyWay? Way { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.EnemyWayStep
+    public EnemyWayStep(int Box, int Rise)
+    public int Box { get; init; }
+    public bool IsBlockable { get; init; }
+    public bool IsJump { get; init; }
+    public bool IsMonkeySwing { get; init; }
+    public int Rise { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.EnemyZone : int
+    Skeleton = 0
+    Basic = 1
+    Crocodile = 2
+    Water = 3
+    Amphibious = 4
+    Human = 5
+    Flyer = 6
+
 [Flags] public enum TombEditor.Extensions.EventActivators : int
     None = 0
     Player = 1
@@ -305,6 +413,13 @@ public sealed record TombEditor.Extensions.HalfSector
     public LevelFace Face { get; init; }
     public int X { get; init; }
     public int Z { get; init; }
+
+[Experimental] public interface TombEditor.Extensions.IEnemyWays
+    Task<EnemyReachOutcome> FindReachAsync(EnemySearch search, CancellationToken cancellationToken = default(CancellationToken))
+    Task<EnemyWayOutcome> FindWayAsync(EnemySearch search, LevelPlace goal, CancellationToken cancellationToken = default(CancellationToken))
+    Task<EnemyBoxes?> ReadBoxesAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<EnemyMovement?> ReadMovementAsync(ObjectId enemy, CancellationToken cancellationToken = default(CancellationToken))
+    Task<EnemyMovement?> ReadMovementAsync(WadSlot enemy, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombEditor.Extensions.ILevelBackups
     event Func<LevelBackupFailure, Task> Failed
@@ -771,6 +886,13 @@ public sealed class TombEditor.Extensions.LevelPiece
     public PieceNeeds Needs { get; }
     public static LevelPiece Read(ReadOnlyMemory<byte> data)
     public int Width { get; }
+
+[Experimental] public readonly struct TombEditor.Extensions.LevelPlace : IEquatable<LevelPlace>
+    public LevelPlace()
+    public LevelPlace(RoomId Room, int X, int Z)
+    public RoomId Room { get; init; }
+    public int X { get; init; }
+    public int Z { get; init; }
 
 public sealed record TombEditor.Extensions.LevelPortal
     public LevelPortal(PortalSide Side, LevelPortalOpacity Opacity, LevelPortalEffect Effect, MirrorContents Mirrored)

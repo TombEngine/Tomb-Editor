@@ -1838,6 +1838,15 @@
         "Other": "other commands",
         "Unavailable": "Not available right now."
     },
+    "LevelWays": {
+        "NoLevel": "No level is open.",
+        "NoObject": "The object is not in the level, or it is no moveable.",
+        "NoPlace": "The room is not in the level, or the sector is outside the room.",
+        "StartOutside": "No enemy can be at the start.",
+        "UnknownEnemy": "It is not known how this object finds its way.",
+        "OtherMovement": "The engine of the level has no such movement.",
+        "TooManyBoxes": "The level has more pathfinding boxes than its engine takes, so no enemy finds its way."
+    },
     "LevelProblems": {
         "CheckLevel": "Check level",
         "Running": "Checking {0} of {1}: {2} - {3}",
