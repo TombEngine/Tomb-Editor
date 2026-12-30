@@ -134,6 +134,7 @@
             "SplitRoom": "Split room",
             "MergeRoomsHorizontally": "Merge rooms horizontally",
             "DeleteRooms": "Delete rooms",
+            "RemoveAddedFaces": "Remove added faces",
             "MoveRooms": "Move rooms",
             "MoveRoomUp": "Move rooms up",
             "MoveRoomUp4Clicks": "Move rooms up (4 clicks)",
@@ -1761,6 +1762,20 @@
         "NoBlend": "The engine of the level has no blend mode '{0}'.",
         "TextureOutside": "A corner of the texture is outside of the picture, which is {0} by {1} pixels large.",
         "TextureEmpty": "The part of the texture has no area.",
+        "AddedTwice": "The added faces of a face are changed twice.",
+        "AddedTwiceOnFold": "Both halves of a folded floor or ceiling have their added faces together, and these are changed twice.",
+        "AddedSetName": "The name of a set of added faces can have {0} characters.",
+        "AddedData": "What an extension keeps with a set of added faces can be up to {0} KB large.",
+        "AddedToHalves": "The surface has a diagonal step, so added faces belong to one of its halves.",
+        "AddedToWhole": "The surface has no such half, because it is flat or its diagonal goes the other way.",
+        "AddedTooMany": "A face of a sector can have {0} added corners and {1} added faces.",
+        "AddedNone": "Added faces that cover the face of a sector need at least one triangle or quad.",
+        "AddedPlace": "The place of an added corner has to be from 0 to {0}.",
+        "AddedPlaceOfHalf": "The place of an added corner is not on the half that it belongs to.",
+        "AddedOffset": "An added corner can be up to {0} units away from its place in each direction.",
+        "AddedColor": "The color of an added corner has to be of numbers from 0 up.",
+        "AddedCorners": "An added face has three or four different corners out of the {0} that are given.",
+        "AddedInvisible": "An added face cannot be invisible.",
         "TextureFileOtherPicture": "The texture file '{0}' was loaded again since its picture was read.",
         "TextureFileOtherFile": "The texture file '{0}' has changed since the editor loaded it. Reload the textures first.",
         "TextureFileReadOnly": "The texture file '{0}' is read-only.",
@@ -1769,6 +1784,10 @@
         "TextureFileTitle": "Change a texture file",
         "TextureFileQuestion": "{0} wants to change {1} pixels of the texture file\n\n{2}\n\nThe file is overwritten, and undo does not bring the old picture back. Change it?",
         "TextureFileDeclined": "You did not want the texture file to be changed."
+    },
+    "Clipboard": {
+        "NewerSectors": "The sectors were copied in a newer version of Tomb Editor and have something that this version does not know. Nothing was pasted, because it would be lost. Paste them in the newer version.",
+        "NewerRooms": "The rooms were copied in a newer version of Tomb Editor and have something that this version does not know. They were added without it. Undo takes them away again."
     },
     "PasteTextures": {
         "NotInMap": "Textures cannot be pasted in the 2D map. Go to another view and select sectors.",
@@ -2065,6 +2084,22 @@
             "DefaultTexture": "{0} faces have the default texture of the level in rooms that mostly have other textures. A new face gets it by itself, so nobody may have chosen it there: {1}.",
             "RoomWithCount": "{0} ({1})",
             "LookAtFaces": "Look at the faces, and texture those that a change of the shape added."
+        },
+        "AddedFaces": {
+            "Name": "Added faces",
+            "Description": "Looks for faces without collision that extensions added to rooms, and names the extensions. Those that reach far out of their room can vanish in the game, and parts of a texture that scrolls or plays a video stand still.",
+            "OneFace": "This room has 1 face that was added by {0}.",
+            "Faces": "This room has {0} faces that were added by {1}.",
+            "OneRests": "1 of them is not drawn, because the sector does not have the face any more that it belongs to.",
+            "Rest": "{0} of them are not drawn, because the sectors do not have the faces any more that they belong to.",
+            "NoCollision": "Nothing collides with added faces.",
+            "Remove": "\"Remove added faces\" in the Rooms menu removes them if they are not wanted.",
+            "FarInSector": "Added faces of sector ({0}, {1}) reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.",
+            "FarInSectors": "Added faces of {0} sectors reach more than half a sector out of the box of the room. The game can leave them out while the room itself is not in view.",
+            "KeepNear": "Keep added faces within half a sector around the room, or add them to a room that is nearer.",
+            "PartsInSector": "Added faces of sector ({0}, {1}) show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.",
+            "PartsInSectors": "Added faces of {0} sectors show parts of a texture that scrolls or plays a video. The game moves only a whole picture, so the parts stand still.",
+            "OtherTexture": "Give the sector another texture, or remove the added faces there. The frames of a normal animation play on parts too."
         },
         "Volumes": {
             "Name": "Volumes without a use",

@@ -20,4 +20,7 @@ internal abstract class ShadeColorRules<TColor> where TColor : struct
 
     /// <summary>Gets the light that a vertex color stands for, as <see cref="RoomFaces.Colors"/> holds it: 1 is normal brightness.</summary>
     public abstract Vector3 ToLight(TColor color);
+
+    /// <summary>Gets the vertex color that stands for a light, as near as the compiler can write it. A light from <see cref="ToLight"/> gives its color back.</summary>
+    public abstract TColor FromLight(Vector3 light);
 }

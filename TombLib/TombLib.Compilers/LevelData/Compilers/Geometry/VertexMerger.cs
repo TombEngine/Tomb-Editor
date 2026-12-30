@@ -42,4 +42,11 @@ public sealed class VertexMerger<TVertex> where TVertex : notnull
         _indices.Add(vertex, index);
         return index;
     }
+
+    /// <summary>Gets the index of a vertex equal to <paramref name="vertex"/> that this merger added before.</summary>
+    /// <param name="vertex">The vertex.</param>
+    /// <param name="index">The index in the list.</param>
+    /// <returns><see langword="true"/> when there is one.</returns>
+    public bool TryGet(TVertex vertex, out int index)
+        => _indices.TryGetValue(vertex, out index);
 }

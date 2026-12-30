@@ -106,6 +106,27 @@ WallPortal: set
     Clone: none
     ReplaceGeometry: none
     ReplaceGeometry of a border wall: none
+_addedFaces: count 2
+_addedFaces.Corners: (0,256 10,20,30 0.5,0.25,1.5) (0,1024 0,0,0 1,1,1) (1024,1024 0,0,0 1,1,1) (1024,0 0,0,0 1,1,1) | (1024,0 0,0,0 1,1,1) (1024,512 0,0,0 1,1,1) (512,0 0,0,0 1,1,1)
+    quarter turn: (0,256 -30,20,10 0.5,0.25,1.5) (0,1024 0,0,0 1,1,1) (1024,1024 0,0,0 1,1,1) (1024,0 0,0,0 1,1,1) | (1024,1024 0,0,0 1,1,1) (512,1024 0,0,0 1,1,1) (1024,512 0,0,0 1,1,1)
+    mirror: (1024,256 -10,20,30 0.5,0.25,1.5) (1024,1024 0,0,0 1,1,1) (0,1024 0,0,0 1,1,1) (0,0 0,0,0 1,1,1) | (0,0 0,0,0 1,1,1) (0,512 0,0,0 1,1,1) (512,0 0,0,0 1,1,1)
+_addedFaces.CoversFace: True | False
+_addedFaces.Data: 3:0100FF | none
+_addedFaces.ExtensionId: test.wall | test.floor
+_addedFaces.ExtensionName: Test wall | 
+_addedFaces.Faces: 0-1-2-3 0-1-2 | 0-1-2
+    mirror: 0-3-2-1 0-2-1 | 0-2-1
+_addedFaces.IsLitByRoom: False | True
+_addedFaces.IsSmooth: False | True
+_addedFaces.Name: Ledge | 
+_addedFaces.Target: Wall_NegativeX_QA | Floor.Step
+    quarter turn: Wall_NegativeZ_QA | Floor.Step
+    mirror: Wall_PositiveX_QA | Floor.Step
+_addedFaces.Textures: textures/sector.png[Subtract True 48,64-64,80 49,65 57,66 58,75 51,76] none | 
+    mirror: textures/sector.png[Subtract True 48,64-64,80 49,65 51,76 58,75 57,66] none | 
+_addedFaces.Turn: mirrored, 3 turns | 0 turns
+    quarter turn: mirrored, 0 turns | 1 turns
+    mirror: 1 turns | mirrored, 0 turns
 _faceTextures: Wall_NegativeX_QA Ceiling_Triangle2 Wall_Diagonal_Middle Floor_Triangle2
     quarter turn: Floor Wall_Diagonal_Middle Ceiling Wall_NegativeZ_QA
     mirror: Ceiling_Triangle2 Wall_Diagonal_Middle Floor_Triangle2 Wall_PositiveX_QA
