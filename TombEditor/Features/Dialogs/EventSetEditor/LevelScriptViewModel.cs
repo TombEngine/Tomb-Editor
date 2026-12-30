@@ -2,11 +2,10 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.IO;
-using System.Windows.Data;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF;
@@ -24,17 +23,15 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private readonly EventSetEditorLevel _level;
         private readonly ILocalizationService _localizationService;
         private Event? _event;
-        private bool _lockEvent;
 
         public ObservableCollection<string> Functions { get; } = [];
 
-        /// <summary>Function list narrowed by <see cref="SearchText"/>.</summary>
-        public ICollectionView FilteredFunctions { get; }
+        /// <summary>Gets the functions that <see cref="SearchText"/> leaves, with the one of the event selected.</summary>
+        public FilteredSelection<string> ShownFunctions { get; }
 
         [ObservableProperty] private string _searchText = string.Empty;
         [ObservableProperty] private string _notifyText = string.Empty;
         [ObservableProperty] private bool _canBrowse;
-        [ObservableProperty] private string? _selectedFunction;
         [ObservableProperty] private string _missingFunctionText = string.Empty;
 
         public bool HasFunctions => Functions.Count > 0;
@@ -47,9 +44,10 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _level = level;
             _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
-            FilteredFunctions = CollectionViewSource.GetDefaultView(Functions);
-            FilteredFunctions.Filter = item => item is string name &&
-                (SearchText.Length == 0 || name.Contains(SearchText, System.StringComparison.OrdinalIgnoreCase));
+            ShownFunctions = new FilteredSelection<string>(Functions,
+                name => SearchText.Length == 0 || name.Contains(SearchText, StringComparison.OrdinalIgnoreCase),
+                () => string.IsNullOrEmpty(_event?.Function) ? null : _event.Function,
+                Assign);
 
             Reload();
         }
@@ -92,10 +90,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>Re-reads values that may have been changed through the other editor mode.</summary>
         public void RefreshFromEvent()
         {
-            _lockEvent = true;
-            SelectedFunction = string.IsNullOrEmpty(_event?.Function) ? null : _event.Function;
-            _lockEvent = false;
-
+            ShownFunctions.ShowChosen();
             UpdateMissingFunction();
             OnPropertyChanged(nameof(HasEvent));
             OnPropertyChanged(nameof(Argument));
@@ -142,27 +137,20 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             RefreshFromEvent();
         }
 
-        partial void OnSearchTextChanged(string value)
-        {
-            // Filtering the selected function out of the list must not unassign it from the event.
-            _lockEvent = true;
-            FilteredFunctions.Refresh();
-            _lockEvent = false;
-
-            RefreshFromEvent();
-        }
+        partial void OnSearchTextChanged(string value) => ShownFunctions.Refresh();
 
         partial void OnNotifyTextChanged(string value) => OnPropertyChanged(nameof(HasNotify));
 
         partial void OnMissingFunctionTextChanged(string value) => OnPropertyChanged(nameof(HasMissingFunction));
 
-        partial void OnSelectedFunctionChanged(string? value)
+        private void Assign(string? function)
         {
-            if (_event is null || _lockEvent)
+            if (_event is null)
                 return;
 
-            _event.Function = value ?? string.Empty;
+            _event.Function = function ?? string.Empty;
             MissingFunctionText = string.Empty;
+            ShownFunctions.ShowChosen();
         }
 
         private void UpdateMissingFunction()
@@ -178,14 +166,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         [RelayCommand]
-        public void Unassign()
-        {
-            SelectedFunction = null;
-            if (_event is not null)
-                _event.Function = string.Empty;
-
-            MissingFunctionText = string.Empty;
-        }
+        public void Unassign() => Assign(null);
 
         [RelayCommand]
         private void Browse()

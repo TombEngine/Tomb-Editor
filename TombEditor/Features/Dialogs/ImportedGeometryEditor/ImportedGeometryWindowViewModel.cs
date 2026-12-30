@@ -15,6 +15,7 @@ using TombEditor.Documents;
 using TombEditor.Events;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.LevelResources;
+using TombEditor.Lighting;
 using TombEditor.Objects;
 using TombEditor.Settings;
 using TombLib.LevelData;
@@ -22,7 +23,6 @@ using TombLib.Services;
 using TombLib.Workbench.Settings;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WpfColor = System.Windows.Media.Color;
 
@@ -86,15 +86,16 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             ISettings settings,
             ResourceReplacement resources,
             ObjectColors colors,
-            IDialogService? dialogService = null,
-            ILocalizationService? localizationService = null)
+            IMessageService messageService,
+            IDialogService dialogService,
+            ILocalizationService localizationService)
         {
             _instance = instance;
             _messages = messages;
             _colors = colors;
             WindowPlaces = new SettingsWindowPlacementStore(settings);
-            _messageService = ServiceLocator.ResolveService<IMessageService>();
-            _localizationService = ServiceLocator.ResolveService(localizationService)
+            _messageService = messageService;
+            _localizationService = localizationService
                 .WithKeysFor(this);
 
             OldLevelSettings = levelSettings;
@@ -104,7 +105,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             _oldColor = instance.Color;
 
             _lightingModel = instance.LightingModel;
-            _color = _oldShownColor = (instance.Color * 0.5f).ToWPFColor();
+            _color = _oldShownColor = instance.Color.ToShownColor().ToWPFColor();
             _sharpEdges = instance.SharpEdges;
             _hidden = instance.Hidden;
             _useAlphaTest = HasAlphaTest && instance.UseAlphaTestInsteadOfAlphaBlend;
@@ -112,7 +113,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
             foreach (var geometry in NewLevelSettings.ImportedGeometries)
                 Geometries.Add(new ImportedGeometryRow(NewLevelSettings, geometry, resources));
 
-            _geometryListEditor = new ImportedGeometryListEditor(NewLevelSettings, Geometries, settings, resources, ServiceLocator.ResolveService(dialogService), _messageService);
+            _geometryListEditor = new ImportedGeometryListEditor(NewLevelSettings, Geometries, settings, resources, dialogService, _messageService);
 
             if (_currentModel != null)
                 SelectedGeometry = Geometries.FirstOrDefault(g => g.Object.UniqueID == _currentModel);
@@ -192,7 +193,7 @@ namespace TombEditor.Features.Dialogs.ImportedGeometryEditor
 
             // The shown color has fewer digits than the one of the object, which stays as it is until another one is picked.
             if (Color != _oldShownColor)
-                _instance.Color = new Vector3(Color.R / 255.0f, Color.G / 255.0f, Color.B / 255.0f) * 2.0f;
+                _instance.Color = new Vector3(Color.R / 255.0f, Color.G / 255.0f, Color.B / 255.0f).ToStoredColor();
 
             _instance.SharpEdges = SharpEdges;
             _instance.Hidden = Hidden;

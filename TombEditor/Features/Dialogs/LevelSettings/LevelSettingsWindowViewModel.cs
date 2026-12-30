@@ -20,6 +20,7 @@ using TombEditor.Events;
 using TombEditor.Features.Dialogs.TexturePreview;
 using TombEditor.Features.Dialogs.WadPreview;
 using TombEditor.LevelResources;
+using TombEditor.Lighting;
 using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Placeables;
@@ -69,9 +70,10 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             LevelWindows windows,
             ViewMessages messages,
             ISettings appSettings,
-            IDialogService? dialogService = null,
-            IColorPickerService? colorPickerService = null,
-            ILocalizationService? localizationService = null)
+            IDialogService dialogService,
+            IMessageService messageService,
+            IColorPickerService colorPickerService,
+            ILocalizationService localizationService)
         {
             _session = session;
             _history = history;
@@ -79,12 +81,10 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             _wads = wads;
             _windows = windows;
             _messages = messages;
-            _dialogService = ServiceLocator.ResolveService(dialogService);
-            _colorPickerService = ServiceLocator.ResolveService(colorPickerService);
-            _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+            _dialogService = dialogService;
+            _colorPickerService = colorPickerService;
+            _localizationService = localizationService.WithKeysFor(this);
             _settings = session.Level.Settings.Clone();
-
-            IMessageService messageService = ServiceLocator.ResolveService<IMessageService>();
 
             TrxTextureDepths = new[]
             {
@@ -607,16 +607,16 @@ namespace TombEditor.Features.Dialogs.LevelSettings
             set { if (int.TryParse(value, out int rate)) { _settings.CustomSampleRate = rate; OnPropertyChanged(); } }
         }
 
-        public WpfColor AmbientLightColor => (_settings.DefaultAmbientLight * 0.5f).ToWPFColor();
+        public WpfColor AmbientLightColor => _settings.DefaultAmbientLight.ToShownColor().ToWPFColor();
 
         [RelayCommand]
         private void PickAmbientLight()
         {
-            Vector3? pickedColor = _colorPickerService.PickColor(_settings.DefaultAmbientLight * 0.5f);
+            Vector3? pickedColor = _colorPickerService.PickColor(_settings.DefaultAmbientLight.ToShownColor());
             if (pickedColor == null)
                 return;
 
-            _settings.DefaultAmbientLight = pickedColor.Value * 2.0f;
+            _settings.DefaultAmbientLight = pickedColor.Value.ToStoredColor();
             OnPropertyChanged(nameof(AmbientLightColor));
         }
 

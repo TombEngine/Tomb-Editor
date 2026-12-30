@@ -46,6 +46,7 @@ namespace TombEditor.Commands.Objects;
 /// <param name="split">Splits the objects of sectors.</param>
 /// <param name="colors">Colors objects.</param>
 /// <param name="transforms">Moves objects.</param>
+/// <param name="picker">Asks the user for a color.</param>
 internal sealed class ObjectInteractiveCommands(
     LevelSession session,
     ISelectionService selection,
@@ -54,7 +55,8 @@ internal sealed class ObjectInteractiveCommands(
     ObjectProperties properties,
     SectorObjectSplit split,
     ObjectColors colors,
-    ObjectTransforms transforms)
+    ObjectTransforms transforms,
+    IColorPickerService picker)
 {
     /// <summary>
     /// Adds the entries of the type <see cref="CommandType.Objects"/> to the command table, in the order that the keyboard layout dialog and the default hotkeys show. The four that manage the wads and
@@ -251,7 +253,7 @@ internal sealed class ObjectInteractiveCommands(
     /// <returns><see langword="false"/> when the user cancelled.</returns>
     public bool PickColorOfStaticMeshes()
     {
-        if (ServiceLocator.ResolveService<IColorPickerService>().PickColor(Vector3.Zero) is not { } color)
+        if (picker.PickColor(Vector3.Zero) is not { } color)
             return false;
 
         ColorStaticMeshes(color);

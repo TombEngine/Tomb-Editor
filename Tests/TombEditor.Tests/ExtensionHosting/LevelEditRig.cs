@@ -64,7 +64,7 @@ internal sealed class LevelEditRig : IDisposable
     private (ServiceProvider Services, Workspace Workspace) Open(Level level)
     {
         ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Quiet()).AddSingleton<IUserActivity>(User).AddSingleton<IMessageService>(Messages)
-            .AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish())).AddTombEditorState().BuildServiceProvider();
+            .AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish())).AddLocatedDialogServices().AddTombEditorState().BuildServiceProvider();
         var workspace = new Workspace(services, level);
 
         workspace.Document.MarkSaved();

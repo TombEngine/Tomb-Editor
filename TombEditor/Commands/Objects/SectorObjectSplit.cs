@@ -4,15 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using TombEditor.Documents;
-using TombEditor.Modes;
+using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
-using TombEditor.Settings;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.RoomEditing;
 using TombLib.Utils;
-using TombLib.Workbench.Settings;
 
 namespace TombEditor.Commands.Objects;
 
@@ -23,9 +21,8 @@ namespace TombEditor.Commands.Objects;
 /// <param name="history">The undo history of the level.</param>
 /// <param name="document">Announces the changes of the level.</param>
 /// <param name="selection">The selection of the user.</param>
-/// <param name="modes">The mode, the tool and the action of the editor.</param>
-/// <param name="settings">Gives the options of the user.</param>
-public sealed class SectorObjectSplit(LevelSession session, EditorUndoManager history, ILevelDocument document, ISelectionService selection, IModeService modes, ISettings settings)
+/// <param name="rebuild">Builds the geometry of the rooms after their portals changed.</param>
+public sealed class SectorObjectSplit(LevelSession session, EditorUndoManager history, ILevelDocument document, ISelectionService selection, RoomRebuild rebuild)
 {
     /// <summary>Splits a sector based object at the border of an area: the part inside the area becomes an object of its own.</summary>
     /// <param name="target">The object.</param>
@@ -80,7 +77,7 @@ public sealed class SectorObjectSplit(LevelSession session, EditorUndoManager hi
 
             NeighborPortals.Fixup(session.Level, [room], [room], ref relevantRooms);
 
-            Parallel.ForEach(relevantRooms, relevantRoom => relevantRoom.Rebuild(modes.ShouldRelight(), settings.Get(ViewportSettings.HighQualityLightPreview)));
+            Parallel.ForEach(relevantRooms, rebuild.Rebuild);
 
             foreach (Room relevantRoom in relevantRooms)
                 document.AnnounceRoomPropertiesChange(relevantRoom);

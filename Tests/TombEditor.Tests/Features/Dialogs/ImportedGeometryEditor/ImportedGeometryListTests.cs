@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Dialogs;
 using TestSupport;
@@ -118,7 +119,7 @@ public class ImportedGeometryListTests
             using var scope = new DialogServiceScope();
             var settings = rig.Workspace.Level.Settings;
 
-            Mock.Get(scope.Messages).SetReturnsDefault(true);
+            Mock.Get(rig.Provider.GetRequiredService<IMessageService>()).SetReturnsDefault(true);
             settings.ImportedGeometries.Clear();
 
             for (int index = 0; index < 3; index++)

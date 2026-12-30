@@ -14,7 +14,6 @@ using TombLib.Extensions.Hosting;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Input;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.KeyboardLayout;
@@ -65,13 +64,13 @@ public partial class KeyboardLayoutWindowViewModel : DialogViewModel
     public KeyboardLayoutWindowViewModel(
         KeyBindingEditSession session,
         IEnumerable<ExtensionCommandEntry> extensionCommands,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        IMessageService messageService,
+        ILocalizationService localizationService)
     {
         _session = session;
         ShownRows = new FilteredSelection<HotkeyRow>(Rows, MatchesSearch, () => SelectedRow, row => SelectedRow = row);
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         foreach (var cmd in CommandHandler.Commands)
             Rows.Add(new HotkeyRow { Name = cmd.Name, FriendlyName = cmd.FriendlyName, TypeName = cmd.Type.ToString() });

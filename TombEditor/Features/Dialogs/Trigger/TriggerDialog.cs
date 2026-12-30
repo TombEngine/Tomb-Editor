@@ -21,7 +21,7 @@ namespace TombEditor.Features.Dialogs.Trigger;
 /// <param name="navigation">Shows the objects and the rooms that a trigger names.</param>
 /// <param name="placing">Puts new triggers on sectors.</param>
 /// <param name="editing">Edits an object in its window.</param>
-/// <param name="windows">Shows the window.</param>
+/// <param name="windows">Makes and shows the window.</param>
 internal sealed class TriggerDialog(
     LevelSession session,
     ISettings settings,
@@ -64,9 +64,12 @@ internal sealed class TriggerDialog(
 
     // The links of the window to objects and rooms show them in the editor.
     private TriggerWindowViewModel CreateViewModel(TriggerInstance trigger)
-        => new(trigger, session.Level)
-        {
-            SelectObject = navigation.ShowObject,
-            SelectRoom = navigation.SelectRoom
-        };
+    {
+        TriggerWindowViewModel viewModel = windows.Create<TriggerWindowViewModel>(trigger, session.Level);
+
+        viewModel.SelectObject = navigation.ShowObject;
+        viewModel.SelectRoom = navigation.SelectRoom;
+
+        return viewModel;
+    }
 }

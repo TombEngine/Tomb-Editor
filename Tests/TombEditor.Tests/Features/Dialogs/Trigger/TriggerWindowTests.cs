@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using DarkUI.WPF.CustomControls;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Nickelony.Toolkit.Dialogs;
 using TestSupport;
@@ -10,7 +11,6 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.NG;
 using TombLib.WPF.CustomControls;
-using TombLib.WPF.Services;
 using TombLib.WPF.ViewModels;
 
 namespace TombEditor.Tests.Features.Dialogs.Trigger;
@@ -34,13 +34,13 @@ public class TriggerWindowTests
 
             var trigger = new TriggerInstance(new RectangleInt2(1, 1, 1, 1)) { TargetType = TriggerTargetType.Camera, Target = camera };
             string line = $"TGROUP_ELSE + $2000,{NgCatalog.Instance.FlipEffectTrigger.MainList.Keys.First()},0";
-            var dialogs = Mock.Get(ServiceLocator.ResolveService<IDialogService>());
+            var dialogs = Mock.Get(rig.Provider.GetRequiredService<IDialogService>());
 
             dialogs.Setup(static service => service.ShowDialogAsync(It.IsAny<INotifyPropertyChanged>(), It.IsAny<IDialogViewModel<bool>>(), It.IsAny<DialogOptions?>()))
                 .Callback((INotifyPropertyChanged owner, IDialogViewModel<bool> box, DialogOptions? options) => ((InputBoxWindowViewModel)box).Value = line)
                 .ReturnsAsync(true);
 
-            var viewModel = new TriggerWindowViewModel(trigger, rig.Workspace.Level);
+            var viewModel = rig.Workspace.MakeWindow<TriggerWindowViewModel>(trigger, rig.Workspace.Level);
             int imported = 0;
 
             viewModel.TriggerImported += _ => imported++;

@@ -206,7 +206,7 @@ public sealed class FlybySequenceTiming
 
         for (int i = 0; i < cameras.Count; i++)
         {
-            if (!FlybySequenceHelper.TryResolveCutTargetIndex(cameras, i, out int targetIndex))
+            if (!FlybyPath.TryResolveCutTargetIndex(cameras, i, out int targetIndex))
                 continue;
 
             cutBypassDurations[i] = Math.Max(0, cameraTimes[targetIndex] - cameraTimes[i]);
@@ -345,7 +345,7 @@ public sealed class FlybySequenceTiming
             if (!boundary.HasCut || boundary.NextCameraIndex >= numCameras)
                 continue;
 
-            if (!FlybySequenceHelper.TryResolveCutTargetIndex(cameras, boundary.NextCameraIndex, out int targetCameraIndex))
+            if (!FlybyPath.TryResolveCutTargetIndex(cameras, boundary.NextCameraIndex, out int targetCameraIndex))
                 continue;
 
             if (targetCameraIndex <= boundary.NextCameraIndex || targetCameraIndex > numSegments)
@@ -394,13 +394,13 @@ public sealed class FlybySequenceTiming
         int nextCameraIndex = processedBoundary + 1;
         ushort nextFlags = cameras[nextCameraIndex].Flags;
         short nextTimer = cameras[nextCameraIndex].Timer;
-        bool hasCut = (nextFlags & FlybyConstants.FlagCameraCut) != 0;
+        bool hasCut = (nextFlags & FlybyPath.FlagCameraCut) != 0;
 
         return new SequenceBoundaryInfo
         {
             NextCameraIndex = nextCameraIndex,
             HasCut = hasCut,
-            HasFreeze = !hasCut && (nextFlags & FlybyConstants.FlagFreezeCamera) != 0 && nextTimer > 0,
+            HasFreeze = !hasCut && (nextFlags & FlybyPath.FlagFreezeCamera) != 0 && nextTimer > 0,
         };
     }
 
