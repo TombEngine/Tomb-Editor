@@ -62,7 +62,7 @@ namespace TombEditor.Controls.Panel3D
             if (ShowCardinalDirections && selection.Room is { } selectedRoom)
                 AddCardinalDirections(labels, selectedRoom, overlay);
 
-            // --- FPS, selected object and enemy reach (top-left, screen-space)
+            // --- FPS and selected object (top-left, screen-space) ------------
             AddDebugString(labels, selected, overlay);
 
             // --- Selected object detailed tag -------------------------------
@@ -86,6 +86,10 @@ namespace TombEditor.Controls.Panel3D
 
                 if (drag is not null)
                     text = string.IsNullOrEmpty(text) ? drag : text.TrimEnd() + "\n" + drag;
+
+                // The preview of a camera shows the level as the game does, without the floor of the enemy.
+                if (_viewport.CameraPreview == CameraPreviewType.None && _enemyReachText.Describe(_enemyReach.Value.Current, selected) is { } reach)
+                    text = text?.TrimEnd() + "\n" + reach;
 
                 if (!string.IsNullOrEmpty(text) && TryGetLabelAnchor(selected, out Vector3 anchor))
                     labels.Add(TextLabel.World(text, anchor, _textWhite, overlay,
@@ -158,10 +162,6 @@ namespace TombEditor.Controls.Panel3D
 
             if (selected != null)
                 debug += "Selected Object: " + selected.ToShortString() + "\n";
-
-            // The preview of a camera shows the level as the game does, without the floor of the enemy.
-            if (_viewport.CameraPreview == CameraPreviewType.None && _enemyReachText.Describe(_enemyReach.Value.Current, _selection.Value) is { } reach)
-                debug += reach;
 
             if (GetFogNote() is not FogNote.None and var note)
                 debug = debug.TrimEnd('\n') + "\n" + _localization[GetFogNoteKey(note)];

@@ -22,29 +22,42 @@ namespace TombEditor.Tests.Controls.Panel3D;
 public sealed class EnemyReachViewTests
 {
     [TestMethod]
-    public void TheCommandSwitchesTheTextOverTheViewAndTheFloor() => WithView(null, (rig, panel, _) =>
+    public void TheCommandSwitchesTheFloorAndTheTextInTheLabelOfTheSelectedEnemy() => WithView(null, (rig, panel, _) =>
     {
         Workspace workspace = rig.Workspace;
 
         // Without the names of the slots every object is one that nothing is known about.
         CatalogSetup.EnsureLoaded();
-        workspace.Document.AnnounceObjectChange(AddEnemy(workspace), ObjectChangeType.Add);
-        Assert.AreEqual(0, GetTexts(panel).Length);
+        panel.ShowMoveables = true;
+
+        MoveableInstance enemy = AddEnemy(workspace);
+        Room room = enemy.Room;
+
+        workspace.Document.AnnounceObjectChange(enemy, ObjectChangeType.Add);
+        workspace.Selection.SelectObject(enemy);
+
+        string[] corner = GetCornerTexts(panel, room);
+        string label = GetObjectLabel(panel, room);
 
         HostedCommands.GetCommand("DrawEnemyReach", workspace.Get<ILevelSessionHost>()).Execute(null);
         Assert.IsTrue(workspace.Settings.GetValue(ViewportSettings.ShowEnemyReach) is true);
-        StringAssert.Contains(GetTexts(panel).Single(), "select an enemy");
-
-        // The name of the selected object stays in the first line, and the text about the enemy goes below it.
-        workspace.Selection.SelectObject(workspace.Selection.Room!.Objects.OfType<MoveableInstance>().Last());
         WaitForFloor(rig);
 
-        string text = GetTexts(panel).Single();
-        StringAssert.StartsWith(text, "Selected Object: ");
-        StringAssert.Contains(text.Split('\n')[1], "can get to the marked floor");
+        // The text follows what the label said before, and the corner of the view says nothing about it.
+        StringAssert.StartsWith(GetObjectLabel(panel, room), label.TrimEnd() + "\nCan get to the marked floor");
+        CollectionAssert.AreEqual(corner, GetCornerTexts(panel, room));
+
+        // The floor stays when something else is selected, the text does not.
+        workspace.Selection.SelectObject(null);
+        Assert.AreEqual(enemy, workspace.Get<IEnemyReachService>().Current.Enemy);
+        Assert.IsFalse(GetAllTexts(panel, room).Any(static text => text.Contains("marked floor")));
+
+        workspace.Selection.SelectObject(enemy);
+        WaitForFloor(rig);
+        StringAssert.Contains(GetObjectLabel(panel, room), "marked floor");
 
         HostedCommands.GetCommand("DrawEnemyReach", workspace.Get<ILevelSessionHost>()).Execute(null);
-        Assert.IsFalse(GetTexts(panel).Single().Contains("marked floor"));
+        Assert.AreEqual(label, GetObjectLabel(panel, room));
     });
 
     [TestMethod]
@@ -85,6 +98,15 @@ public sealed class EnemyReachViewTests
         return enemy;
     }
 
-    private static string[] GetTexts(LevelPanel panel)
-        => [.. panel.BuildSceneLabels(panel.CollectVisibleRooms(), out _).Where(static label => label.ScreenSpace).Select(static label => label.Text)];
+    private static string[] GetCornerTexts(LevelPanel panel, Room room)
+        => [.. GetLabels(panel, room).Where(static label => label.ScreenSpace).Select(static label => label.Text)];
+
+    private static string GetObjectLabel(LevelPanel panel, Room room)
+        => GetLabels(panel, room).Single(static label => !label.ScreenSpace).Text;
+
+    private static string[] GetAllTexts(LevelPanel panel, Room room)
+        => [.. GetLabels(panel, room).Select(static label => label.Text)];
+
+    private static IEnumerable<TextLabel> GetLabels(LevelPanel panel, Room room)
+        => panel.BuildSceneLabels([room], out _);
 }
