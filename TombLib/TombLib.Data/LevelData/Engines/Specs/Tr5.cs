@@ -166,6 +166,7 @@ internal static class Tr5
             SlotsWithHolsterForHead = [3, 4, 5],
             TeethSpikesSlot = 117,
             SleepingMoveables = SleepingSlots.OfTr5,
+            OpeningMoveables = OpeningSlots.OfTr5,
             Emitters = EmitterSlots.OfTr5,
             HasStaticOcb = false,
             HasStaticScale = false,

@@ -30,6 +30,10 @@ public partial class EngineRulesGoldenTests
         table.Ask("rotation about X that a moveable keeps of 30 degrees", static game => Placed(game, new MoveableInstance { RotationX = 30.0f }).RotationX);
         table.Ask("roll that a moveable keeps of 30 degrees", static game => Placed(game, new MoveableInstance { Roll = 30.0f }).Roll);
         table.Ask("slot of the teeth spikes that the OCB turns", static game => EngineSpec.Of(game).Objects.TeethSpikesSlot);
+        table.Ask("doors and trapdoors that open with an animation", static game => string.Join(" ", EngineSpec.Of(game).Objects.OpeningMoveables.OpenStates.OrderBy(static slot => slot.Key).Select(static slot => $"{slot.Key}:{string.Join("+", slot.Value)}")));
+        table.Ask("doors that an OCB of 1 raises", static game => string.Join(" ", EngineSpec.Of(game).Objects.OpeningMoveables.RaisedByOcb.Order()));
+        table.Ask("boulders that roll the way they are turned", static game => string.Join(" ", EngineSpec.Of(game).Objects.OpeningMoveables.Rolling.Order()));
+        table.Ask("balls that the floor leads, and how far they look", static game => EngineSpec.Of(game).Objects.OpeningMoveables.FloorBalls is { } balls ? $"{string.Join(" ", balls.Slots.Order())}, {balls.FarProbe}{(balls.FeelCeilings ? ", and at the ceiling" : "")}" : "none");
         table.Ask("look of fire and smoke", static game => EngineSpec.Of(game).Objects.Emitters.Style);
         table.Ask("sprites of a fire", static game => EngineSpec.Of(game).Objects.Emitters.FireSprites);
         table.Ask("sprites of a jet and of smoke", static game => EngineSpec.Of(game).Objects.Emitters.SparkSprites);

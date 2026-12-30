@@ -86,6 +86,7 @@ internal static class Tr2X
 
         Objects = Tr2.Spec.Objects with
         {
+            OpeningMoveables = OpeningSlots.OfTr2X,
             HasLuaNames = true,
             HasLuaProperties = true
         },

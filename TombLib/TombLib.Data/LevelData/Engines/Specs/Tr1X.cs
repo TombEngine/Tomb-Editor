@@ -83,6 +83,7 @@ internal static class Tr1X
 
         Objects = Tr1.Spec.Objects with
         {
+            OpeningMoveables = OpeningSlots.OfTr1X,
             HasLuaNames = true,
             HasLuaProperties = true
         },

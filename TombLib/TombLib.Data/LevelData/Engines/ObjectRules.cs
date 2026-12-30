@@ -49,6 +49,9 @@ public sealed record ObjectRules
     /// <summary>Gets the moveables that do nothing until something sets them off, as the sources of the engine tell.</summary>
     public required SleepingMoveables SleepingMoveables { get; init; }
 
+    /// <summary>Gets the doors, trapdoors and boulders whose way of moving is known, as the sources of the engine tell.</summary>
+    public required OpeningMoveables OpeningMoveables { get; init; }
+
     /// <summary>Gets the moveables that send out fire or smoke, and its sprites.</summary>
     public required EmitterRules Emitters { get; init; }
 

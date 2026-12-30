@@ -77,6 +77,7 @@ internal static class Tr3X
 
         Objects = Tr3.Spec.Objects with
         {
+            OpeningMoveables = OpeningSlots.OfTr3X,
             // The engine reads the color of the sprite and draws it without.
             RoomSpriteTint = RoomSpriteTint.None,
             HasLuaNames = true,
