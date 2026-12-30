@@ -197,6 +197,48 @@ public class ExtensionPaneTests
 		return pane.IsHidden ? "hidden" : $"{(pane.IsAutoHidden ? "side bar" : pane.IsFloating ? "floating" : "docked")} {neighbors}";
 	}
 
+	// The panels as they stand, without the empty places of the panes that are hidden and what holds only one thing.
+	private static string DescribeTree(StudioDock dock)
+	{
+		return Describe(dock.Manager.Layout.RootPanel);
+
+		static string Describe(ILayoutElement element)
+		{
+			if (element is LayoutAnchorable pane)
+				return pane.ContentId;
+
+			if (element is ILayoutDocumentPane)
+				return "documents";
+
+			string[] children = [.. ((ILayoutContainer)element).Children.Select(Describe).Where(static child => child.Length > 0)];
+
+			return children.Length < 2 ? string.Concat(children) : $"{(element is ILayoutOrientableGroup group ? group.Orientation : "Tabs")}[{string.Join(" ", children)}]";
+		}
+	}
+
+	// What the dock does when the user drops a pane at the bottom of the documents or of the whole window.
+	private static void DropAtTheBottom(StudioDock dock, string id, bool isBelowEverything)
+	{
+		LayoutRoot layout = dock.Manager.Layout;
+		LayoutAnchorable pane = GetPane(dock, id);
+
+		pane.Parent.RemoveChild(pane);
+
+		var group = new LayoutAnchorablePaneGroup(new LayoutAnchorablePane(pane)) { DockHeight = new GridLength(150.0) };
+		ILayoutElement above = isBelowEverything ? layout.RootPanel : layout.RootPanel.Descendents().OfType<LayoutDocumentPaneGroup>().First();
+		var column = new LayoutPanel { Orientation = Orientation.Vertical };
+
+		if (isBelowEverything)
+			layout.RootPanel = column;
+		else
+			above.Parent.ReplaceChild(above, column);
+
+		column.Children.Add((ILayoutPanelElement)above);
+		column.Children.Add(group);
+		layout.CollectGarbage();
+		WpfTestHost.Flush();
+	}
+
 	private string Ask(string command)
 	{
 		string answer = _ide!.Ask(command);
@@ -349,6 +391,83 @@ public class ExtensionPaneTests
 
 		if (place == "floating")
 			Assert.AreEqual(220.0, dock.Manager.FloatingWindows.Single(static window => window.IsVisible).Width, 1.0);
+	});
+
+	[TestMethod]
+	[Timeout(300000)]
+	[DataRow("Classic", false)]
+	[DataRow("Classic", true)]
+	[DataRow("Default", false)]
+	[DataRow("Default", true)]
+	public void ALayoutFromBeforeTheExtension_KeepsItsDirectionAndOrder(string name, bool isBelowEverything) => WpfTestHost.Run(() =>
+	{
+		FixtureProject project = CreateProject("First");
+
+		_ = Start(isTurnedOn: false);
+
+		StudioLayoutService layouts = GetLayouts(Open(project));
+
+		Assert.IsTrue(layouts.Switch(name));
+		WpfTestHost.Flush();
+		DropAtTheBottom(layouts.Dock!, StudioPaneIds.Output, isBelowEverything);
+
+		string before = DescribeTree(layouts.Dock!);
+		(EditorLayoutState editors, string panels) = layouts.Capture()!.Value;
+
+		StringAssert.StartsWith(before, isBelowEverything || name == "Classic" ? "Vertical[" : "Horizontal[");
+		End();
+		_ = Start(isFirst: false);
+
+		ProjectSessionViewModel session = Open(project);
+
+		layouts = GetLayouts(session);
+		Assert.AreEqual(before, DescribeTree(layouts.Dock!), "The start of the project.");
+
+		// One of the user, which is chosen.
+		Assert.IsTrue(layouts.Layouts.Save("Mine", editors, panels));
+		Assert.IsTrue(layouts.Switch("Default"));
+		Assert.IsTrue(layouts.Switch("Mine"));
+		WpfTestHost.Flush();
+		Assert.AreEqual(before, DescribeTree(layouts.Dock!), "A layout that is chosen.");
+
+		// Each pane has its default place, and the rest stands as before.
+		_ = Ask("Show");
+		Assert.IsTrue(layouts.Dock!.Presenter.IsPanelVisible(ToDo));
+		layouts.Dock.Presenter.HidePanel(ToDo);
+		WpfTestHost.Flush();
+		Assert.AreEqual(before, DescribeTree(layouts.Dock));
+		layouts.Dock.Presenter.ShowPanel(Tips);
+		WpfTestHost.Flush();
+
+		string withTips = DescribeTree(layouts.Dock);
+
+		Assert.AreEqual(before, withTips.Replace($"Horizontal[{Tips} {before}]", before).Replace(Tips + " ", string.Empty).Replace(" " + Tips, string.Empty).Replace("Tabs[outline]", "outline"));
+
+		if (withTips.StartsWith("Horizontal[" + Tips, StringComparison.Ordinal))
+			Assert.AreEqual(250.0, ((LayoutAnchorablePane)GetPane(layouts.Dock, Tips).Parent).DockWidth.Value);
+
+		layouts.Dock.Presenter.HidePanel(Tips);
+		End();
+
+		// What was saved is good for a start without the extension.
+		_ = Start(isTurnedOn: false);
+		Assert.AreEqual(before, DescribeTree(GetDock(Open(project))));
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void ALayoutThatCannotBeRead_LeavesTheDirectionOfTheDock() => WpfTestHost.Run(() =>
+	{
+		_ = Start();
+
+		StudioLayoutService layouts = GetLayouts(Open(CreateProject("First")));
+
+		DropAtTheBottom(layouts.Dock!, StudioPaneIds.Output, isBelowEverything: true);
+
+		string before = DescribeTree(layouts.Dock!);
+
+		Assert.IsFalse(layouts.Apply(new EditorLayoutState(), "<LayoutRoot", "broken"));
+		Assert.AreEqual(before, DescribeTree(layouts.Dock!));
 	});
 
 	[TestMethod]

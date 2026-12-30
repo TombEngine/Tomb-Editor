@@ -127,9 +127,12 @@ internal sealed class ExtensionPanes(StudioLayoutService layouts, IStudioPaneReg
 
 		try
 		{
-			DockWithoutFocus.Run(dock.Manager, () => AddPlaces(dock.Presenter, named.Values));
-			restore(named.Values.Any(static pane => pane.IsWaiting) ? ExtensionPaneText.ChangeIds(text, ExtensionPanelEntry.RemoveMark) : text);
-			DockWithoutFocus.Run(dock.Manager, () => ShowNamed(dock.Presenter, named));
+			// The presenter has a place to find for a pane that it does not have yet, and for one that the text does not name.
+			if (named.Count == _contents.Count + _places.Count && _contents.Keys.Concat(_places).All(named.ContainsKey))
+				Change();
+			else
+				DockDirection.Keep(dock.Manager, Change);
+
 			Follow(dock);
 		}
 		finally
@@ -141,6 +144,13 @@ internal sealed class ExtensionPanes(StudioLayoutService layouts, IStudioPaneReg
 		}
 
 		RaiseChanged();
+
+		void Change()
+		{
+			DockWithoutFocus.Run(dock.Manager, () => AddPlaces(dock.Presenter, named.Values));
+			restore(named.Values.Any(static pane => pane.IsWaiting) ? ExtensionPaneText.ChangeIds(text, ExtensionPanelEntry.RemoveMark) : text);
+			DockWithoutFocus.Run(dock.Manager, () => ShowNamed(dock.Presenter, named));
+		}
 	}
 
 	private void Add(StudioDock dock, ExtensionPanelEntry entry)
