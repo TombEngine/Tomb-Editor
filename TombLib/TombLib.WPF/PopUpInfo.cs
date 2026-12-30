@@ -34,6 +34,7 @@ public class PopUpInfo : IDisposable
     private System.Drawing.Point _parentPosition;
 
     private ToastWindow? _window;
+    private DispatcherOperation? _opening;
 
     public PopUpInfo()
     {
@@ -122,22 +123,42 @@ public class PopUpInfo : IDisposable
         // Clear opacity to prevent flicker
         _window.Opacity = 0.0;
 
+        // A message can come while WPF changes another window, such as from a panel that fails as it is hidden. Opening this transparent one in the middle of that breaks the drawing of all windows.
         if (!_window.IsVisible)
         {
-            new WindowInteropHelper(_window) { Owner = owner };
-            _window.Show();
+            CancelOpening();
+            _opening = _window.Dispatcher.BeginInvoke(() => Open(owner));
         }
+    }
+
+    private void Open(IntPtr owner)
+    {
+        _opening = null;
+
+        if (_window is null or { IsVisible: true })
+            return;
+
+        new WindowInteropHelper(_window) { Owner = owner };
+        _window.Show();
     }
 
     public void Hide()
     {
+        CancelOpening();
         _animTimer.Stop();
         if (_window is { IsLoaded: true })
             _window.Hide();
     }
 
+    private void CancelOpening()
+    {
+        _opening?.Abort();
+        _opening = null;
+    }
+
     public void Dispose()
     {
+        CancelOpening();
         _animTimer.Stop();
         _animTimer.Tick -= UpdateTimer;
         _window?.Close();

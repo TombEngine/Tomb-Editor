@@ -187,9 +187,9 @@ internal sealed class AnimationEditorTrace : IDisposable
 
     private PopUpInfo? Popup => Field(Field(_editor, "_context")!, "_popup") as PopUpInfo;
 
-    // The popup is a window of its own, with the title over the message.
+    // The popup is a window of its own, with the title over the message. It opens once the action is done.
     private string? PopupText
-        => Popup is { } popup && Field(popup, "_window") is Window { IsVisible: true } window
+        => Popup is { } popup && Field(popup, "_window") is Window window && (window.IsVisible || Field(popup, "_opening") is not null)
             ? string.Join(": ", LogicalTree.Descendants(window).OfType<TextBlock>().Select(static block => block.Text))
             : null;
 
