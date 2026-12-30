@@ -238,6 +238,35 @@ public sealed class ViewportVolumeTests
             Assert.IsNull(stage.Pointed);
         });
 
+    /// <summary>A held key or an action takes the light away and gives it back while the pointer rests and only the animations draw.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void AFrameOfTheAnimations_FollowsWhatAClickWouldTake(bool isAction)
+        => WithVolumes((stage) =>
+        {
+            BoxVolumeInstance box = stage.AddBox(4, 4);
+            Assert.AreSame(box, stage.Point(stage.OnEdge(box)));
+
+            var goOn = typeof(LevelPanel).GetMethod("RedrawAnimations", Fields)!.CreateDelegate<Action>(stage.Panel);
+
+            if (isAction)
+                stage.Workspace.Modes.SetAction(new EditorActionRelocateCamera());
+            else
+                stage.Keys.Hold(shift: true);
+
+            goOn();
+            Assert.IsNull(stage.Pointed);
+
+            if (isAction)
+                stage.Workspace.Modes.SetAction(null);
+            else
+                stage.Keys.Hold();
+
+            goOn();
+            Assert.AreSame(box, stage.Pointed);
+        });
+
     /// <summary>The wheel changes the camera, and the pointer moves by a pixel before the frame with that camera is drawn.</summary>
     [TestMethod]
     [DataRow(false)]

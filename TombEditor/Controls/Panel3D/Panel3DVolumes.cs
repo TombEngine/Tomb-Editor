@@ -34,6 +34,9 @@ internal partial class Panel3D
     // Whether the view changed since the last frame, so that the next one has to look for the lit volume.
     private bool _isPointedVolumeOld = true;
 
+    // Whether the pointer could take an outline when the lit volume was looked for.
+    private bool _couldTakeOutlines;
+
     // The places of outlines at the pointer, only filled while one is picked.
     private readonly List<OutlinePlace> _outlinePlaces = [];
 
@@ -179,7 +182,9 @@ internal partial class Panel3D
     // The volume that a click would select now. One that is selected already has the gizmo.
     private VolumeInstance? FindPointedVolume()
     {
-        if (_pointer is not { } location || PressedButtons != MouseButtons.None || !CanTakeOutlines)
+        _couldTakeOutlines = CanTakeOutlines;
+
+        if (_pointer is not { } location || PressedButtons != MouseButtons.None || !_couldTakeOutlines)
             return null;
 
         bool pickAnyRoom = _settings.Get(ViewportSettings.SelectObjectsInAnyRoom);
