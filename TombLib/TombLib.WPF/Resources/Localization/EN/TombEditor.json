@@ -2042,7 +2042,7 @@
         },
         "Playability": {
             "Name": "Playability",
-            "Description": "Looks for what keeps Lara from playing the level to its end: doors and holes whose switch, trigger, key or puzzle item she does not reach, and keys, puzzle items, secrets and rooms that she does not get to. It cannot judge pushable blocks, vehicles, moving platforms and scripts that move her, and says so where they may be the way.",
+            "Description": "Looks for what keeps Lara from playing the level to its end: doors and holes whose switch, trigger, key or puzzle item she does not reach, and keys, puzzle items, secrets and rooms that she does not get to. Other pickups that she does not get to are told as a note. It cannot judge pushable blocks, vehicles, moving platforms and scripts that move her, and says so where they may be the way.",
             "Limits": "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the reachability limits of the level; she also swings along monkey swings, jumps from ropes and poles, and walks over tight ropes, bridges and trapdoors, and flip maps turn as their triggers say. Pushable blocks, vehicles, moving platforms, teleports and scripts that move her are not followed.",
             "LeftOut": "1 problem is not told, because Lara may get there on a way that this check cannot judge: {0}.",
             "SeveralLeftOut": "{0} problems are not told, because Lara may get there on a way that this check cannot judge: {1}.",
@@ -2109,6 +2109,9 @@
             "ItemHidden": "Lara does not get the item {0}: it starts invisible and no trigger that she sets off shows it, or she cannot get to it.",
             "ShowItem": "Add a trigger that names it where Lara gets to, or make it visible.",
             "ItemNotReached": "Lara cannot get to the item {0} from her start with the doors that she can open.",
+            "PickupNotReached": "Lara cannot get to the pickup {0} from her start.",
+            "PickupsNotReached": "Lara cannot get to {0} pickups of the room from her start: {1}.",
+            "OpenWayToPickup": "Open a way there, move it where she gets to, or leave it if it is only there to be seen. {0}",
             "OpenWay": "Open a way to it, or move it where she gets to. {0}",
             "SecretNotReached": "Lara cannot find secret {0}: she sets off no sector of its trigger.",
             "MoveTrigger": "Move the trigger where she gets to, or open a way to it. {0}",

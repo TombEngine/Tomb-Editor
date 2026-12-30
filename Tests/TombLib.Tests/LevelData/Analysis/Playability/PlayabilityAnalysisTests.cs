@@ -138,10 +138,10 @@ public partial class PlayabilityAnalysisTests
         Assert.IsNull(report.Items.Single().ReachedAt);
 
         LevelFinding[] findings = [.. new PlayabilityCheck().Run(level.Level)];
-        Assert.AreEqual(2, findings.Length);
-        Assert.IsTrue(findings.All(static finding => finding.Severity == LevelFindingSeverity.Warning));
+        CollectionAssert.AreEqual(new[] { LevelFindingSeverity.Warning, LevelFindingSeverity.Warning, LevelFindingSeverity.Information }, findings.Select(static finding => finding.Severity).ToArray());
         Assert.AreEqual(new VectorInt2(6, 2), findings[0].Sector, "The finding of the door is at the door.");
         Assert.AreSame(level.East.Room, findings[1].Room, "Portals join the room behind the door to Lara's room, so not getting in is this check's finding.");
+        Assert.AreEqual(PickupNote, findings[2].Id);
     }
 
     [TestMethod]

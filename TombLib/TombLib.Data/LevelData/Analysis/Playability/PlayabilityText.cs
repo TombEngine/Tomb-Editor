@@ -127,6 +127,9 @@ public static class PlayabilityText
         "Lara does not get the item {0}: it starts invisible and no trigger that she sets off shows it, or she cannot get to it.");
     private static readonly FindingFormat s_showItem = new("Playability.ShowItem", "Add a trigger that names it where Lara gets to, or make it visible.");
     private static readonly FindingFormat s_itemNotReached = new("Playability.ItemNotReached", "Lara cannot get to the item {0} from her start with the doors that she can open.");
+    private static readonly FindingFormat s_pickupNotReached = new("Playability.PickupNotReached", "Lara cannot get to the pickup {0} from her start.");
+    private static readonly FindingFormat s_pickupsNotReached = new("Playability.PickupsNotReached", "Lara cannot get to {0} pickups of the room from her start: {1}.") { Kind = "Playability.PickupNotReached" };
+    private static readonly FindingFormat s_openWayToPickup = new("Playability.OpenWayToPickup", "Open a way there, move it where she gets to, or leave it if it is only there to be seen. {0}");
     private static readonly FindingFormat s_openWay = new("Playability.OpenWay", "Open a way to it, or move it where she gets to. {0}");
 
     private static readonly FindingFormat s_secretNotReached = new("Playability.SecretNotReached", "Lara cannot find secret {0}: she sets off no sector of its trigger.");
@@ -383,6 +386,17 @@ public static class PlayabilityText
             return new PlayText(s_itemHidden.With(name), s_showItem);
 
         return new PlayText(s_itemNotReached.With(name), WithLimits(s_openWay));
+    }
+
+    /// <summary>Tells that Lara does not get pickups that she does not need.</summary>
+    /// <param name="pickups">The pickups of one room, at least one.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The text.</returns>
+    internal static PlayText PickupsNotReached(IReadOnlyList<MoveableInstance> pickups, TRVersion.Game game)
+    {
+        FindingText names = FindingText.List(pickups.Select(pickup => NameOf(pickup, game)).Distinct(), MaxNamed);
+
+        return new PlayText(pickups.Count == 1 ? s_pickupNotReached.With(names) : s_pickupsNotReached.With(pickups.Count, names), WithLimits(s_openWayToPickup));
     }
 
     /// <summary>Tells that Lara does not set off a trigger of a secret or of the finish.</summary>

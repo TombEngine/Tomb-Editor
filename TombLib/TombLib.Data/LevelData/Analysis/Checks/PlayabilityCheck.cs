@@ -18,7 +18,8 @@ namespace TombLib.LevelData.Analysis.Checks;
 /// Nothing that the check finds is an error, since a level can be right all the same. That goes also for a hole whose item the level does not have, and for holes that take more of an item than the level has: TR4, TR5 and
 /// TombEngine keep the items from level to level, the script of TR2, TR3 and TRX gives her some, enemies drop some by the data of the game, and some objects make one, like the Midas hand of TR1 and the dragon of TR2. The other
 /// warnings are a door or a hole that stays shut or unused, that no trigger opens or no key trigger names, finish triggers, keys, puzzle items and secrets that she does not get, and rooms that portals join to her room but
-/// that she cannot get into (rooms that no portal joins are the finding of <see cref="ReachabilityCheck"/>). Pickups that she does not get are not told.
+/// that she cannot get into (rooms that no portal joins are the finding of <see cref="ReachabilityCheck"/>). A pickup that she does not need, such as ammunition or a medipack, is only a note (<see cref="UnreachedPickups"/>),
+/// and it is left out where one of the ways below may lead to it.
 /// </para>
 /// <para>
 /// Lara's moves follow the reachability limits of the level. The ways that the check cannot judge are pushable blocks, moving platforms, lifts, vehicles, zip lines, bars, springboards, imported geometry,
@@ -53,7 +54,7 @@ public sealed class PlayabilityCheck : ILevelCheck
 
     /// <inheritdoc />
     public FindingText Description { get; } = new FindingFormat("Playability.Description",
-        "Looks for what keeps Lara from playing the level to its end: doors and holes whose switch, trigger, key or puzzle item she does not reach, and keys, puzzle items, secrets and rooms that she does not get to. It cannot judge pushable blocks, vehicles, moving platforms and scripts that move her, and says so where they may be the way.");
+        "Looks for what keeps Lara from playing the level to its end: doors and holes whose switch, trigger, key or puzzle item she does not reach, and keys, puzzle items, secrets and rooms that she does not get to. Other pickups that she does not get to are told as a note. It cannot judge pushable blocks, vehicles, moving platforms and scripts that move her, and says so where they may be the way.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -73,17 +74,32 @@ public sealed class PlayabilityCheck : ILevelCheck
         PlayabilityReport report = analysis.Play();
         List<Judged> found = [.. Judge(report, level)];
 
-        // The second run can only take away what depends on where she gets to.
-        if (report.Exhausted || found.All(static judged => judged.IsCertain || judged.Finding.Severity != LevelFindingSeverity.Warning))
+        if (report.Exhausted)
+            return found.Select(static judged => judged.Finding);
+
+        // The second run can only take away what depends on where she gets to. It is not made for pickups alone.
+        bool hasDoubtful = found.Any(static judged => !judged.IsCertain && judged.Finding.Severity == LevelFindingSeverity.Warning);
+        IReadOnlyList<MoveableInstance> pickups = UnreachedPickups.Of(report, level);
+
+        if (!hasDoubtful && pickups.Count == 0)
             return found.Select(static judged => judged.Finding);
 
         LevelDoubts doubts = LevelDoubts.Of(level);
+        pickups = [.. pickups.Where(pickup => doubts.Names.PlaceOf(pickup, level.Settings.GameVersion) is null)];
+
+        if (!hasDoubtful)
+        {
+            HashSet<Room> entered = [.. report.Reached.Keys.Select(static place => LevelSpace.BaseOf(place.Room))];
+            bool mayLeadOn = report.HurtingFalls.Count > 0 || report.FarTriggers.Count > 0 || report.LeftFlipMapsOut || report.HolesOfMissingItems.Any() || doubts.NamesFor(entered.Contains).Any();
+
+            return found.Select(static judged => judged.Finding).Concat(mayLeadOn ? [] : PickupFindings(pickups, level));
+        }
 
         // What would bring her the items that she does not get.
         FindingText[] bringers = [.. report.Items.Where(static item => item is { ReachedAt: null, Missing: false }).Select(item => doubts.WhatBrings(item.Item)).OfType<FindingText>()];
 
         if (doubts.All.Count == 0 && bringers.Length == 0 && report.HurtingFalls.Count == 0 && report.FarTriggers.Count == 0 && !report.LeftFlipMapsOut && !report.HolesOfMissingItems.Any())
-            return found.Select(static judged => judged.Finding);
+            return found.Select(static judged => judged.Finding).Concat(PickupFindings(pickups, level));
 
         PlayabilityReport generous = analysis.PlayOn(doubts);
 
@@ -99,7 +115,19 @@ public sealed class PlayabilityCheck : ILevelCheck
             kept.Add(new LevelFinding(CheckId, LevelFindingSeverity.Information, null, null, text.Message, text.Suggestion));
         }
 
-        return kept;
+        return generous.Exhausted ? kept : kept.Concat(PickupFindings([.. pickups.Intersect(UnreachedPickups.Of(generous, level))], level));
+    }
+
+    // One for each room, so that a room full of them is one line.
+    private static IEnumerable<LevelFinding> PickupFindings(IReadOnlyList<MoveableInstance> pickups, Level level)
+    {
+        foreach (IGrouping<Room?, MoveableInstance> room in pickups.GroupBy(static pickup => pickup.Room))
+        {
+            MoveableInstance[] missed = [.. room];
+            PlayText text = PlayabilityText.PickupsNotReached(missed, level.Settings.GameVersion);
+
+            yield return new LevelFinding(CheckId, LevelFindingSeverity.Information, room.Key, missed[0].SectorPosition, text.Message, text.Suggestion) { Object = missed[0], Places = PlacedObjects.Places(missed) };
+        }
     }
 
     // What the second run took as working, in words.

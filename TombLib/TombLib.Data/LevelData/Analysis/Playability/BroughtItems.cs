@@ -50,7 +50,11 @@ internal static class BroughtItems
         return brought;
     }
 
-    private static FindingText? CarrierOf(MoveableInstance item, LevelSettings settings)
+    /// <summary>Finds the enemy that carries an item.</summary>
+    /// <param name="item">The item.</param>
+    /// <param name="settings">The settings of the level.</param>
+    /// <returns>The enemy in words, or <see langword="null"/> when none stands where the item lies.</returns>
+    public static FindingText? CarrierOf(MoveableInstance item, LevelSettings settings)
     {
         EnemyRules enemies = settings.Engine.Enemies;
 

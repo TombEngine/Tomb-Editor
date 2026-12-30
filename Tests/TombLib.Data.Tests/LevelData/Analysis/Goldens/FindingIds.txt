@@ -147,7 +147,9 @@ Playability.NoStart
 Playability.OpenDoor
 Playability.OpenRoom
 Playability.OpenWay
+Playability.OpenWayToPickup
 Playability.OtherTrigger
+Playability.PickupNotReached + Playability.PickupsNotReached
 Playability.Place
 Playability.PlaceItem
 Playability.PlaceLara
