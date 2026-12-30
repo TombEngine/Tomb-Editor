@@ -148,7 +148,7 @@ public sealed class EmitterMotionTests
 
                     // A waterfall has particles of every age at every time, and here it falls as deep as the game looks.
                     if (look.Waterfall is not null)
-                        WaterfallParticles.AddTo(particles, look, [WaterfallFalls.MaxDepth], WaterfallFalls.MaxDepth, 1.0f, 500, 1234);
+                        WaterfallParticles.AddTo(particles, look, [WaterfallFalls.MaxDepth], 1.0f, 500, 1234);
 
                     for (int tick = 0; tick < 1500 && look.Waterfall is null; tick++)
                         EmitterParticles.AddTo(particles, level.Rules.Style, look, tick, 1234);

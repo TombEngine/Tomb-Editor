@@ -101,7 +101,7 @@ internal sealed class EmitterRenderer : IDisposable
         for (int index = emitters.Count - 1; index >= 0; index--)
             isActive |= TryAdd(emitters[index], rules.Style, tick, scene);
 
-        // Between two frames, nothing here may hold the level.
+        // Between two frames, only the falls of the waterfalls hold the level, until they are forgotten (ForgetFalls).
         _visible.Clear();
 
         if (_quadCount > 0)

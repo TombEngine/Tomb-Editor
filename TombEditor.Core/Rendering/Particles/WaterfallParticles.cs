@@ -25,17 +25,21 @@ internal static class WaterfallParticles
     /// <param name="particles">The particles. Their places are measured from the middle of the row in which the drops start.</param>
     /// <param name="look">What the emitter shows.</param>
     /// <param name="depths">How far the drops fall in each part of the row, from one end to the other. The drops of a part with a negative depth start in a wall and are not there.</param>
-    /// <param name="deepest">The largest of these depths.</param>
     /// <param name="share">The part of the drops to add, up to 1, which keeps many waterfalls within <see cref="MaxParticles"/>.</param>
     /// <param name="tick">The time.</param>
     /// <param name="seed">What tells one emitter from another.</param>
-    public static void AddTo(List<Particle> particles, in EmitterLook look, ReadOnlySpan<float> depths, float deepest, float share, int tick, int seed)
+    public static void AddTo(List<Particle> particles, in EmitterLook look, ReadOnlySpan<float> depths, float share, int tick, int seed)
     {
         if (look.Waterfall is not { } waterfall)
             return;
 
         int drops = GetDrops(waterfall.Width);
         int shown = (int)MathF.Ceiling(drops * share);
+        float deepest = 0.0f;
+
+        foreach (float depth in depths)
+            deepest = MathF.Max(deepest, depth);
+
         int oldest = GetOldest(deepest);
 
         for (int age = oldest; age > 0; age--)

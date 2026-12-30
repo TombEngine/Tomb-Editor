@@ -80,7 +80,7 @@ internal sealed class EmitterPictures
         _particles.Clear();
 
         if (fall is not null)
-            WaterfallParticles.AddTo(_particles, look, fall.Depths, fall.Deepest, _shareOfWater, _tick ?? EmitterParticles.TypicalTick, seed);
+            WaterfallParticles.AddTo(_particles, look, fall.Depths, _shareOfWater, _tick ?? EmitterParticles.TypicalTick, seed);
         else
             EmitterParticles.AddTo(_particles, _style, look, _tick, seed);
 
