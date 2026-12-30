@@ -344,8 +344,9 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
         return [.. row.Finding!.Places.Select(place =>
         {
             string text = place.Text.ToString(_localization);
+            string room = place.Room is { } other && other != row.Finding.Room ? other.ToString() : string.Empty;
 
-            return new LevelProblemRow(row, place, text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..]);
+            return new LevelProblemRow(row, place, room, text.Length == 0 ? text : char.ToUpper(text[0], CultureInfo.CurrentCulture) + text[1..]);
         })];
     }
 
@@ -519,7 +520,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
             return;
 
         if (!_navigation.Value.GoTo(finding, row.Place))
-            _notifications.Notify(_localization.Format("~TombEditor.LevelProblems.RoomIsGone", (row.Parent ?? row).Room), PopupType.Warning);
+            _notifications.Notify(_localization.Format("~TombEditor.LevelProblems.RoomIsGone", row.Room.Length > 0 ? row.Room : row.Parent?.Room ?? string.Empty), PopupType.Warning);
     }
 
     /// <summary>Expands a row that is collapsed, and collapses one that is expanded.</summary>

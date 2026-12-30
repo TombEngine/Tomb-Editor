@@ -25,12 +25,13 @@ public sealed class LevelProblemNavigation(LevelSession session, ISelectionServi
     /// <returns><see langword="false"/> when the problem has no room, or a room that is no longer in the level; nothing is selected then.</returns>
     public bool GoTo(LevelFinding finding, LevelFindingPlace? place = null)
     {
-        if (finding.Room is not { } room || !session.Level.Rooms.Contains(room))
+        if ((place?.Room ?? finding.Room) is not { } room || !session.Level.Rooms.Contains(room))
             return false;
 
         navigation.SelectRoom(room);
 
         VectorInt2? sector = place is null ? finding.Sector : place.Sector;
+        RectangleInt2? area = place is null ? finding.Area : place.Area;
         float? height = null;
 
         if ((place is null ? finding.Object : place.Object) is { } instance && instance.Room == room)
@@ -49,7 +50,7 @@ public sealed class LevelProblemNavigation(LevelSession session, ISelectionServi
             selection.SelectObject(null);
 
             if (sector is { } found && !room.CoordinateInvalid(found))
-                selection.SelectSectors(new SectorSelection { Start = found, End = found });
+                selection.SelectSectors(new SectorSelection { Start = found, End = area is { } several && !room.CoordinateInvalid(several.End) ? several.End : found });
         }
 
         if (sector is { } shown && !room.CoordinateInvalid(shown))

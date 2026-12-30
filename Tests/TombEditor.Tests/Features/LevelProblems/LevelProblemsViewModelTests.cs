@@ -231,6 +231,46 @@ public class LevelProblemsViewModelTests
     });
 
     [TestMethod]
+    public void APlaceInAnotherRoomNamesTheRoom_AndIsSelectedWithAllItsSectors() => WithWorkspace(static workspace =>
+    {
+        Room first = workspace.Room;
+        var other = new Room(workspace.Level, 8, 8, first.Properties.AmbientLight, "Cellar");
+        workspace.Level.AssignRoomToFree(other);
+
+        LevelFindingPlace[] places =
+        [
+            new(new VectorInt2(2, 3), "here") { Room = first, Area = new RectangleInt2(2, 3, 3, 4) },
+            new(new VectorInt2(1, 2), "there") { Room = other, Area = new RectangleInt2(1, 2, 4, 2) },
+            new(null, "everywhere") { Room = other }
+        ];
+
+        var list = new StubProblems(workspace, [Finding("few", LevelFindingSeverity.Error) with { Room = first, Sector = places[0].Sector, Area = places[0].Area, Places = places, OtherRooms = [other] }]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+
+        CollectionAssert.AreEqual(new[] { string.Empty, other.ToString(), other.ToString() }, panel.Rows.Skip(1).Select(static row => row.Room).ToArray());
+        CollectionAssert.AreEqual(new[] { "2, 3", "1, 2", string.Empty }, panel.Rows.Skip(1).Select(static row => row.Sector).ToArray());
+
+        GoTo(0, first, new RectangleInt2(2, 3, 3, 4));
+        GoTo(2, other, new RectangleInt2(1, 2, 4, 2));
+        GoTo(1, first, new RectangleInt2(2, 3, 3, 4));
+        GoTo(3, other, null);
+        panel.Cleanup();
+
+        void GoTo(int row, Room room, RectangleInt2? area)
+        {
+            panel.SelectedRow = panel.Rows[row];
+            panel.GoToCommand.Execute(null);
+
+            Assert.AreSame(room, workspace.Room);
+
+            if (area is { } sectors)
+                Assert.AreEqual((sectors.Start, sectors.End), (workspace.Selection.Sectors.Start, workspace.Selection.Sectors.End));
+        }
+    });
+
+    [TestMethod]
     public void TheArrowKeysMoveThroughTheRowsAsInATree() => WithWorkspace(static workspace =>
     {
         var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), Finding("few", LevelFindingSeverity.Warning)]);

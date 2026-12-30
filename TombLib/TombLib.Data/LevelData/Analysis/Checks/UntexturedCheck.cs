@@ -230,7 +230,7 @@ public sealed class UntexturedCheck : ILevelCheck
     private static LevelFinding Finding(Room room, IReadOnlyList<(VectorInt2 Sector, SectorFace Face)> faces, LevelFindingSeverity severity, bool isBlank)
     {
         IReadOnlyList<LevelFindingPlace> places = LevelFindingPlace.OfSectors(faces.OrderBy(static entry => entry.Face).Select(static entry => (entry.Sector, PlaceTexts.Face(entry.Face))));
-        VectorInt2 first = places.Count == 0 ? faces[0].Sector : places[0].Sector;
+        VectorInt2 first = places.FirstOrDefault()?.Sector ?? faces[0].Sector;
 
         FindingText problem = places.Count == 0
             ? OfOneSector(faces.Count == 1, isBlank).With(first.X, first.Y, PlaceTexts.Faces(faces.Select(static entry => entry.Face).Order()), faces.Count, PlaceholderTexture.FileName)
