@@ -62,11 +62,18 @@ public sealed class PlayabilityCheck : ILevelCheck
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level, IProgress<FindingText>? progress, CancellationToken cancellation)
-    {
-        if (LaraStart.Of(level) is null)
-            return [];
+        => LaraStart.Of(level) is null ? [] : Judge(level, PlayabilityAssumptions.None, progress, cancellation).Findings;
 
-        var analysis = new PlayabilityAnalysis(level, PlayabilityAssumptions.None, MaxPlaces, cancellation);
+    /// <summary>Plays the level through and gives all that the check found out, of which <see cref="Run(Level, IProgress{FindingText}, CancellationToken)"/> gives the findings.</summary>
+    /// <param name="level">The level, which the check reads and does not change.</param>
+    /// <param name="assumptions">The ways, the open doors and the flip maps that the caller vouches for.</param>
+    /// <param name="progress">Hears from time to time how far the check is, on any thread; <see langword="null"/> when nobody wants to know.</param>
+    /// <param name="cancellation">Stops the check.</param>
+    /// <exception cref="OperationCanceledException">The check was cancelled with <paramref name="cancellation"/>.</exception>
+    /// <returns>The verdict.</returns>
+    public PlayabilityVerdict Judge(Level level, PlayabilityAssumptions assumptions, IProgress<FindingText>? progress = null, CancellationToken cancellation = default)
+    {
+        var analysis = new PlayabilityAnalysis(level, assumptions, MaxPlaces, cancellation);
 
         // The clock asks, so that following a place costs nothing more.
         using Timer? clock = progress is null ? null : new Timer(_ => progress.Report(PlayabilityText.PlacesLookedAt(analysis.PlacesReached)), null, s_progressInterval, s_progressInterval);
@@ -75,14 +82,14 @@ public sealed class PlayabilityCheck : ILevelCheck
         List<Judged> found = [.. Judge(report, level)];
 
         if (report.Exhausted)
-            return found.Select(static judged => judged.Finding);
+            return new PlayabilityVerdict(report, FindingsOf(found));
 
         // The second run can only take away what depends on where she gets to. It is not made for pickups alone.
         bool hasDoubtful = found.Any(static judged => !judged.IsCertain && judged.Finding.Severity == LevelFindingSeverity.Warning);
         IReadOnlyList<MoveableInstance> pickups = UnreachedPickups.Of(report, level);
 
         if (!hasDoubtful && pickups.Count == 0)
-            return found.Select(static judged => judged.Finding);
+            return Conclude(report, FindingsOf(found), [], [], level);
 
         LevelDoubts doubts = LevelDoubts.Of(level);
         pickups = [.. pickups.Where(pickup => doubts.Names.PlaceOf(pickup, level.Settings.GameVersion) is null)];
@@ -92,30 +99,42 @@ public sealed class PlayabilityCheck : ILevelCheck
             HashSet<Room> entered = [.. report.Reached.Keys.Select(static place => LevelSpace.BaseOf(place.Room))];
             bool mayLeadOn = report.HurtingFalls.Count > 0 || report.FarTriggers.Count > 0 || report.LeftFlipMapsOut || report.HolesOfMissingItems.Any() || doubts.NamesFor(entered.Contains).Any();
 
-            return found.Select(static judged => judged.Finding).Concat(mayLeadOn ? [] : PickupFindings(pickups, level));
+            return Conclude(report, FindingsOf(found), [], mayLeadOn ? [] : pickups, level);
         }
 
         // What would bring her the items that she does not get.
         FindingText[] bringers = [.. report.Items.Where(static item => item is { ReachedAt: null, Missing: false }).Select(item => doubts.WhatBrings(item.Item)).OfType<FindingText>()];
 
         if (doubts.All.Count == 0 && bringers.Length == 0 && report.HurtingFalls.Count == 0 && report.FarTriggers.Count == 0 && !report.LeftFlipMapsOut && !report.HolesOfMissingItems.Any())
-            return found.Select(static judged => judged.Finding).Concat(PickupFindings(pickups, level));
+            return Conclude(report, FindingsOf(found), [], pickups, level);
 
         PlayabilityReport generous = analysis.PlayOn(doubts);
 
         // A door that opened only with an item that the level does not have is told all the same when that was its problem.
         IEnumerable<object> waiting = report.Doors.Where(static door => door.Problem == PlayProblem.ItemMissing).Select(static door => door.Door).Intersect(generous.DoorsOfMissingItems);
         HashSet<object> remaining = [.. Judge(generous, level).Select(static judged => judged.Subject), .. waiting];
-        List<LevelFinding> kept = [.. found.Where(judged => judged.Finding.Severity != LevelFindingSeverity.Warning || remaining.Contains(judged.Subject)).Select(static judged => judged.Finding)];
-        int leftOut = found.Count - kept.Count;
+        ILookup<bool, Judged> byLeftOut = found.ToLookup(judged => judged.Finding.Severity == LevelFindingSeverity.Warning && !remaining.Contains(judged.Subject));
+        Judged[] leftOut = [.. byLeftOut[true]];
+        List<LevelFinding> kept = FindingsOf(byLeftOut[false]);
 
-        if (leftOut > 0)
+        if (leftOut.Length > 0)
         {
-            PlayText text = PlayabilityText.LeftOut(leftOut, bringers.Concat(WaysOf(report, generous, doubts, level.Settings.GameVersion)));
+            PlayText text = PlayabilityText.LeftOut(leftOut.Length, bringers.Concat(WaysOf(report, generous, doubts, level.Settings.GameVersion)));
             kept.Add(new LevelFinding(CheckId, LevelFindingSeverity.Information, null, null, text.Message, text.Suggestion));
         }
 
-        return generous.Exhausted ? kept : kept.Concat(PickupFindings([.. pickups.Intersect(UnreachedPickups.Of(generous, level))], level));
+        return Conclude(report, kept, leftOut, generous.Exhausted ? [] : [.. pickups.Intersect(UnreachedPickups.Of(generous, level))], level);
+    }
+
+    private static List<LevelFinding> FindingsOf(IEnumerable<Judged> found)
+        => [.. found.Select(static judged => judged.Finding)];
+
+    // Tells the pickups last. Those that Lara does not get and that are not told are as doubtful as the problems that are left out.
+    private static PlayabilityVerdict Conclude(PlayabilityReport report, List<LevelFinding> findings, IReadOnlyList<Judged> leftOut, IReadOnlyList<MoveableInstance> pickups, Level level)
+    {
+        IEnumerable<object> untold = report.Items.Where(static item => item is { Role: PlayRole.Pickup, ReachedAt: null, Missing: false, Place: not null }).Select(static item => item.Item).Except(pickups);
+
+        return new PlayabilityVerdict(report, [.. findings, .. PickupFindings(pickups, level)]) { Doubtful = new HashSet<object>(leftOut.Select(static judged => judged.Subject).Concat(untold)) };
     }
 
     // One for each room, so that a room full of them is one line.
