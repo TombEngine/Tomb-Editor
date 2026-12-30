@@ -5,10 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Threading.Tasks;
 using TombEditor.Documents;
 using TombEditor.Lighting;
-using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Objects;
 using TombEditor.Rooms;
@@ -387,28 +385,7 @@ namespace TombEditor
 
             Valid = () => (Room != null && Room.ExistsInLevel && Room.SectorSize == Area.Size);
 
-            UndoAction = () =>
-            {
-                Parent.SuspendRendering();
-
-                try
-                {
-                    TakeBack();
-                    Room.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview));
-                    Parent.Document.AnnounceRoomGeometryChange(Room);
-                    Parent.Document.AnnounceRoomSectorPropertiesChange(Room);
-
-                    var relevantRooms = room.Portals.Select(p => p.AdjoiningRoom).Distinct();
-                    Parallel.ForEach(relevantRooms, r => r.Rebuild(parent.ShouldRelight, parent.Settings.Get(ViewportSettings.HighQualityLightPreview)));
-
-                    foreach (Room relevantRoom in relevantRooms)
-                        Parent.Document.AnnounceRoomGeometryChange(relevantRoom);
-                }
-                finally
-                {
-                    Parent.ResumeRendering();
-                }
-            };
+            UndoAction = () => RoomsGeometryUndoInstance.TakeBack(Parent, [this]);
             RedoInstance = () => new GeometryUndoInstance(Parent, Room);
         }
 
@@ -459,15 +436,15 @@ namespace TombEditor
     /// undo and redo that play them. One manager belongs to one level session, so the history ends with its level.
     /// </summary>
     /// <remarks>
-    /// The steps restore through the services of the session and the program: the level document (<see cref="Document"/>), the selection (<see cref="Selection"/>), the mode
-    /// (<see cref="ShouldRelight"/>), the lighting of the rooms (<see cref="Lighting"/>), the settings, the notifications and the requests to the main window. The document also
+    /// The steps restore through the services of the session and the program: the level document (<see cref="Document"/>), the selection (<see cref="Selection"/>), the
+    /// rebuild of the rooms (<see cref="RoomRebuild"/>), the lighting of the rooms (<see cref="Lighting"/>), the settings, the notifications and the requests to the main window. The document also
     /// announces what a step changed. Every change of the history is announced with
     /// <see cref="UndoStackChangedMessage"/>; once the session ended, the manager records and announces nothing.
     /// </remarks>
     public class EditorUndoManager : UndoManager, IDisposable
     {
         private readonly LevelSession _session;
-        private readonly IModeService _modes;
+        private readonly RoomRebuild _rebuild;
         private readonly IShellCommands _shell;
         private readonly IMessenger _messenger;
         private readonly UndoBlocks _blocks = new();
@@ -487,9 +464,9 @@ namespace TombEditor
         /// <param name="document">The level document of the session, which applies the level settings that a step restores and announces what it changed.</param>
         /// <param name="lighting">The lighting of the rooms of the session, which lights the rooms whose lights a step restored.</param>
         /// <param name="selection">The selection of the session, which some steps restore.</param>
-        /// <param name="modes">The mode of the editor, which tells whether a restored room is lit at once.</param>
+        /// <param name="rebuild">Builds the geometry of the rooms that a step restored.</param>
         /// <param name="shell">The requests to the main window, which stops drawing the 3D view while a step rebuilds rooms.</param>
-        /// <param name="settings">The settings, which give the depth of the history and the quality of the light preview.</param>
+        /// <param name="settings">The settings, which give the depth of the history.</param>
         /// <param name="notifications">The notifications, which tell the user why a step did not play.</param>
         /// <param name="messenger">The messenger of the program, on which every change of the history is announced.</param>
         /// <param name="texts">The words of the history in the language of the user.</param>
@@ -499,7 +476,7 @@ namespace TombEditor
             ILevelDocument document,
             ILevelLighting lighting,
             ISelectionService selection,
-            IModeService modes,
+            RoomRebuild rebuild,
             IShellCommands shell,
             ISettings settings,
             INotificationService notifications,
@@ -509,7 +486,7 @@ namespace TombEditor
             : base(settings.Get(GeneralSettings.UndoDepth))
         {
             _session = session;
-            _modes = modes;
+            _rebuild = rebuild;
             _shell = shell;
             _messenger = messenger;
             Document = document;
@@ -544,9 +521,6 @@ namespace TombEditor
 
         /// <summary>Gets the notifications, which tell the user what a step could not do.</summary>
         public INotificationService Notifications { get; }
-
-        /// <summary>Gets a value that tells whether a restored room is lit at once (the lighting mode).</summary>
-        public bool ShouldRelight => _modes.ShouldRelight();
 
         /// <summary>
         /// The history that holds the steps (the stacks of the base class are not used): see <see cref="LegacyUndoBridge"/>.
@@ -650,7 +624,7 @@ namespace TombEditor
 
         /// <summary>Builds the geometry of a room again, with its lighting in the lighting mode.</summary>
         internal void RebuildRoom(Room room)
-            => room.Rebuild(ShouldRelight, Settings.Get(ViewportSettings.HighQualityLightPreview));
+            => _rebuild.Rebuild(room);
 
         /// <summary>Takes an object out of its room, with the triggers that point at it.</summary>
         internal void RemoveObject(ObjectInstance instance)

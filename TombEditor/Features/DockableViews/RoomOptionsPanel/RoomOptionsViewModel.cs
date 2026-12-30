@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.Lighting;
 using TombEditor.Notifications;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -424,7 +425,7 @@ internal partial class RoomOptionsViewModel : ObservableObject
 
     public bool Hidden => Room.Properties.Hidden;
 
-    public Color AmbientLightColor => (Room.Properties.AmbientLight * 0.5f).ToWPFColor();
+    public Color AmbientLightColor => Room.Properties.AmbientLight.ToShownColor().ToWPFColor();
 
     /// <summary>Gets what the rooms of the engine of the level can have.</summary>
     public RoomRules Rules => Level.Settings.Engine.Rooms;

@@ -25,7 +25,7 @@ public sealed class ObjectWindowEditingTests
     {
         AssertIsOneStep(
             new CameraInstance { MoveTimer = 3 },
-            static (camera, _) => new CameraWindowViewModel(camera),
+            static (camera, workspace) => workspace.MakeWindow<CameraWindowViewModel>(camera),
             static viewModel => (viewModel.MoveTimer, viewModel.GlideOut) = (9, true),
             static viewModel => viewModel.ConfirmCommand.Execute(null),
             static camera => (camera.CameraMode, camera.MoveTimer, camera.GlideOut));
@@ -71,7 +71,7 @@ public sealed class ObjectWindowEditingTests
             new TriggerInstance(new RectangleInt2(2, 2, 3, 3)) { TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort(0), Timer = new TriggerParameterUshort(0), CodeBits = 31 },
             static (trigger, workspace) =>
             {
-                var viewModel = new TriggerWindowViewModel(trigger, workspace.Level);
+                var viewModel = workspace.MakeWindow<TriggerWindowViewModel>(trigger, workspace.Level);
 
                 // The view gives the parameters of the trigger to the view model when it opens.
                 viewModel.LoadTrigger(trigger);

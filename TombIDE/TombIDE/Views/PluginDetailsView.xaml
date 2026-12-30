@@ -4,6 +4,7 @@
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:converters="clr-namespace:TombIDE.Converters"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -22,7 +23,7 @@
 
 			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 			<converters:FileImageConverter x:Key="FileImage" />
-			<converters:BoolToDoubleConverter
+			<darkUI:BoolToDoubleConverter
 				x:Key="BannerRowMaxHeight"
 				FalseValue="0"
 				TrueValue="Infinity" />

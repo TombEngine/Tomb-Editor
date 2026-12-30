@@ -3,7 +3,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using Nickelony.Toolkit.MessageBox;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -12,7 +11,6 @@ using TombLib.Graphics;
 using TombLib.Services;
 using TombLib.Wad;
 using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 using WadTool.Editors;
 
 namespace WadTool.Features.Dialogs.AnimCommandsEditor;
@@ -22,7 +20,7 @@ namespace WadTool.Features.Dialogs.AnimCommandsEditor;
 /// command list is kept in sync with the grid on every change (sending <see cref="AnimCommandsPreviewedMessage"/>),
 /// a backup is taken on open and restored on Cancel, and OK/Apply commit through the undo manager.
 /// </summary>
-public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
+public partial class AnimCommandsEditorWindowViewModel : EditorDialogViewModel
 {
     private readonly AnimationEditor _editor;
     private AnimationNode _animation;
@@ -243,18 +241,12 @@ public partial class AnimCommandsEditorWindowViewModel : DialogViewModel
         if (DialogResult == true || !HasChanges)
             return true;
 
-        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.AnimCommandsEditor.MsgUnsavedChanges"],
-            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No))
-            return false;
-
-        if (answer == MessageBoxOutcome.Yes)
+        return AskToKeepChanges(Owner, AppLocalization.Instance["WadTool.AnimCommandsEditor.MsgUnsavedChanges"], () =>
+        {
             ApplyChanges();
 
-        RecordResult(answer == MessageBoxOutcome.Yes);
-
-        return true;
+            return true;
+        });
     }
 
     /// <summary>Asks about changed commands before the editor closes, and closes the window with the answer. A window without changes stays open, because the editor can still stay open itself.</summary>

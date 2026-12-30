@@ -24,7 +24,7 @@ public sealed class SelectionAllocationTests
     public void AHighlightAndASelectionTakeFewBytes_HoweverManyViewsListen()
     {
         ISettings settings = TestSettings.Quiet();
-        using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddLocatedDialogServices().AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var workspace = new Workspace(services, Level.CreateSimpleLevel(), new SynchronizationContext());
 
         // Two of each, so that every step is a change.

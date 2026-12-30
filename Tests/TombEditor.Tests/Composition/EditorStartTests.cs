@@ -84,7 +84,7 @@ public sealed class EditorStartTests
             var services = new ServiceCollection();
 
             services.AddSingleton(settings);
-            services.AddTombEditorState();
+            services.AddLocatedDialogServices().AddTombEditorState();
             Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         }
 

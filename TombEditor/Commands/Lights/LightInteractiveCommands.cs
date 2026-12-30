@@ -1,6 +1,7 @@
 #nullable enable
 
 using System.Numerics;
+using TombEditor.Lighting;
 using TombEditor.Modes;
 using TombEditor.Picks;
 using TombEditor.Sessions;
@@ -37,7 +38,7 @@ internal sealed class LightInteractiveCommands(LevelSession session, IModeServic
     /// <param name="type">The type of the light.</param>
     public void BeginPlacement(LightType type)
     {
-        Vector3 color = type == LightType.FogBulb && !session.Level.Settings.Engine.Lights.HasFogBulbColor ? Vector3.One : (Vector3)picks.PaletteColor * 2.0f;
+        Vector3 color = type == LightType.FogBulb && !session.Level.Settings.Engine.Lights.HasFogBulbColor ? Vector3.One : ((Vector3)picks.PaletteColor).ToStoredColor();
 
         modes.SetAction(new EditorActionPlace(false, (_, _) => new LightInstance(type) { Color = color }));
     }

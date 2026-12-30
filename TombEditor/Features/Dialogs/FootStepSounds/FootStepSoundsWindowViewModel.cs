@@ -14,8 +14,6 @@ using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.FootStepSounds;
 
@@ -57,14 +55,12 @@ internal partial class FootStepSoundsWindowViewModel : DialogViewModel
         ILevelDocument document,
         EditorUndoManager undo,
         TextureMapSource mapSource,
-        ILocalizationService? localizationService = null,
         LevelTexture? texture = null)
     {
         _session = session;
         _document = document;
         _undoStep = new TextureTileMapsUndoStep(undo);
         MapSource = mapSource;
-        _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
         SoundTypes = TextureFootStep.GetNames(_session.Level.Settings).ToList();
 

@@ -77,14 +77,8 @@ internal sealed class MessageListener : IDisposable
 
         // The main window.
         static messages => messages.On<ShellActivatedMessage>(Hear),
-        static messages => messages.On<RenderingSuspendedMessage>(Hear),
-        static messages => messages.On<RenderingResumedMessage>(Hear),
-        static messages => messages.On<QuitRequestedMessage>(Hear),
         static messages => messages.On<ToolWindowToggleRequestedMessage>(Hear),
         static messages => messages.On<LayoutSwitchRequestedMessage>(Hear),
-        static messages => messages.On<DefaultControlRequestedMessage>(Hear),
-        static messages => messages.On<CommandPaletteRequestedMessage>(Hear),
-        static messages => messages.On<PaletteResetRequestedMessage>(Hear),
         static messages => messages.On<NotificationPostedMessage>(Hear),
         static messages => messages.On<NotificationsClearedMessage>(Hear)
     ];

@@ -187,11 +187,11 @@ internal partial class FlybyTimelineViewModel
             TimeSeconds = timing.GetCameraTime(index),
             IsDuplicate = item.IsDuplicateIndex,
             IsSelected = selectedIndices.Contains(index),
-            HasCameraCut = (camera.Flags & FlybyConstants.FlagCameraCut) != 0,
+            HasCameraCut = (camera.Flags & FlybyPath.FlagCameraCut) != 0,
             IsInCutBypass = cutBypassedSegments.Contains(index),
             CutBypassDuration = timing.GetCutBypassDuration(index),
             SegmentDuration = index < timing.CameraCount - 1 ? timing.GetSegmentDuration(index) : 0.0f,
-            HasFreeze = (camera.Flags & FlybyConstants.FlagFreezeCamera) != 0,
+            HasFreeze = (camera.Flags & FlybyPath.FlagFreezeCamera) != 0,
             FreezeDuration = timing.GetFreezeDuration(index)
         };
     }
@@ -211,7 +211,7 @@ internal partial class FlybyTimelineViewModel
 
         for (int i = 0; i < cameras.Count; i++)
         {
-            if (!FlybySequenceHelper.TryResolveCutTargetIndex(cameras, i, out int targetIndex))
+            if (!FlybyPath.TryResolveCutTargetIndex(cameras, i, out int targetIndex))
                 continue;
 
             for (int j = i; j < targetIndex && j < cameras.Count - 1; j++)

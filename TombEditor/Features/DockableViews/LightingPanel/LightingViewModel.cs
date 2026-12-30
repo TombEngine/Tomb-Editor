@@ -10,6 +10,7 @@ using System.Windows.Media;
 using TombEditor.Commands.Lights;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.Lighting;
 using TombEditor.Lights;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -51,7 +52,7 @@ internal partial class LightingViewModel : ObservableObject
         get
         {
             if (SelectedObject is LightInstance light)
-                return new Vector4(light.Color * 0.5f, 1.0f).ToWPFColor();
+                return new Vector4(light.Color.ToShownColor(), 1.0f).ToWPFColor();
 
             return Colors.Transparent;
         }

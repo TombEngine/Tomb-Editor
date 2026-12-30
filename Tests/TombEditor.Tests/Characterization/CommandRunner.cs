@@ -119,6 +119,12 @@ internal static partial class CommandRunner
                 }
             });
 
+            using IDisposable window = workspace.Get<ShellCommands>().Attach(new RequestWindow(request =>
+            {
+                lock (sync)
+                    (Environment.CurrentManagedThreadId == threadId ? events : foreignEvents).Add(request);
+            }));
+
             string before = LevelTextDump.Create(workspace.Level);
             string beforeWithoutUiState = withoutUiState ? LevelTextDump.Create(workspace.Level, LevelDumpOptions.WithoutUiState) : string.Empty;
             string stateBefore = DescribeEditor(workspace);
@@ -231,7 +237,6 @@ internal static partial class CommandRunner
         {
             ToolWindowToggleRequestedMessage toggle => toggle.Name,
             LayoutSwitchRequestedMessage layout => layout.LayoutIndex.ToString(CultureInfo.InvariantCulture),
-            DefaultControlRequestedMessage control => control.ContainerName,
             FlyModeToggledMessage fly => fly.On.ToString(),
             CameraPreviewToggledMessage preview => preview.On.ToString(),
             StepHeightChangedMessage step => $"{step.Previous} -> {step.Current}",
