@@ -76,7 +76,6 @@ DrawRoomNames | Global | -
 DrawSeamCracks | Global | -
 DrawSlideDirections | Global | -
 DrawStatics | Global | -
-DrawTriggerLinks | Global | -
 DrawVolumes | Global | -
 DrawWhiteTextureLightingOnly | Global | -
 DuplicateRoom | Global | Control+Shift+Alt+U

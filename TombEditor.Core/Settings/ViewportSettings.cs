@@ -223,10 +223,6 @@ public static class ViewportSettings
         "viewport.animateTexturesAndEffects", DisplayGroup, false,
         "Animate textures and effects", "Plays the animated textures of the rooms, and lets the flames and the smoke of the emitters move while they are shown.");
 
-    public static SettingDescriptor<bool> ShowTriggerLinks { get; } = Flag(
-        "viewport.showTriggerLinks", DisplayGroup, true,
-        "Draw trigger links", "Draws lines from the selected trigger, or the triggers on the selected sectors, to what they act on, or to the selected object from its triggers.");
-
     public static SettingDescriptor<bool> ShowCardinalDirections { get; } = Flag(
         "viewport.showCardinalDirections", DisplayGroup, false,
         "Draw cardinal directions", "Writes the cardinal directions around the current room.");
@@ -306,7 +302,7 @@ public static class ViewportSettings
         ShowLightingWhiteTextureOnly, ShowRealTintForObjects, ShowRoomLightsOnObjects, ShowFogBulbs, ShowDistanceFog, ShowFlamesAndSmoke, ShowLightRadius, SelectObjectsInAnyRoom, AutoswitchCurrentRoom,
         SelectSplitSectorHalves, RaiseConnectedDiagonalHalves, AutoBookmarkSelectedObject, DisablePickingForImportedGeometry, DisablePickingForHiddenRooms, ResetCameraOnRoomSwitch,
         AnimateCameraOnDoubleClickRoomSwitch, AnimateCameraOnRelocation, AnimateCameraOnReset, FlyModeMoveSpeed, ShowFlyModeCrosshair, FontName, FontSize, FontIsBold,
-        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects, ShowTriggerLinks,
+        DrawFontOverlays, ShowRoomNames, ShowPortals, ShowHorizon, ShowAllRooms, ShowIllegalSlopes, ShowSeamCracks, ShowSlideDirections, ShowEnemyReach, AnimateTexturesAndEffects,
         ShowCardinalDirections, ShowMoveables, ShowStatics, ShowImportedGeometry, ShowGhostBlocks, ShowVolumes, ShowBoundingBoxes, ShowOtherObjects, NavigationSpeedKeyRotate, NavigationSpeedKeyZoom,
         NavigationSpeedMouseWheelZoom, NavigationSpeedMouseZoom, NavigationSpeedMouseTranslate, NavigationSpeedMouseRotate, DragMouseSensitivity, InvertMouseZoom,
         CursorWarping

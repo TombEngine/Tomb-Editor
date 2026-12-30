@@ -1,4 +1,4 @@
-commands: 359
+commands: 358
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -77,7 +77,6 @@ DrawRoomNames | View | Draw room names | -
 DrawSeamCracks | View | Draw seam cracks | -
 DrawSlideDirections | View | Draw slide directions | -
 DrawStatics | View | Draw statics | -
-DrawTriggerLinks | View | Draw trigger links | -
 DrawVolumes | View | Draw volumes | -
 DrawWhiteTextureLightingOnly | View | Draw untextured in Lighting Mode | -
 DuplicateRoom | Rooms | Duplicate rooms | Ctrl+Shift+Alt+U[85]
@@ -420,7 +419,6 @@ View > Draw untextured in Lighting Mode [DrawWhiteTextureLightingOnly]
 View > Show real tint for objects [ShowRealTintForObjects]
 View > Animate textures and effects [AnimateTexturesAndEffects]
 View > Draw enemy reach [DrawEnemyReach]
-View > Draw trigger links [DrawTriggerLinks]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
 View > Show fog bulbs [ShowFogBulbs]
 View > Show distance fog [ShowDistanceFog]
@@ -582,11 +580,10 @@ DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
 DrawEnemyReach | DrawEnemyReach | Toggle | flag viewport.showEnemyReach
 AnimateTexturesAndEffects | AnimateTexturesAndEffects | Toggle | flag viewport.animateTexturesAndEffects
-DrawTriggerLinks | DrawTriggerLinks | Toggle | flag viewport.showTriggerLinks
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
-DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawTriggerLinks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowFlamesAndSmoke
+DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowFlamesAndSmoke
 DrawObjects | - | Menu | menu DrawMoveables DrawStatics DrawImportedGeometry DrawGhostBlocks DrawVolumes DrawBoundingBoxes DrawOtherObjects DrawLightRadius
 FlipMap | ToggleFlipMap | Toggle | -
 Copy | Copy | Button | -
