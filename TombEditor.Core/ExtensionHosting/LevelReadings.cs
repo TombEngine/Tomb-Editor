@@ -47,7 +47,7 @@ internal sealed class LevelReadings(Level level, LevelIds ids)
     {
         LevelParts parts = LevelParts.None;
         HashSet<Texture?> replaced = new(_textures.Where(texture => before._textures.TryGetValue(texture.Key, out string? file) && file != texture.Value).Select(static texture => texture.Key), ReferenceEqualityComparer.Instance);
-        Room[] rooms = replaced.Count > 0 ? [.. level.ExistingRooms.Where(room => room.Drawn.SortedFaces.Any(face => replaced.Contains(room.Drawn.TextureOf(face).Texture)))] : [];
+        Room[] rooms = replaced.Count > 0 ? [.. level.ExistingRooms.Where(room => Shows(room, replaced))] : [];
 
         if (rooms.Length > 0)
             parts |= LevelParts.FaceTextures;
@@ -66,4 +66,9 @@ internal sealed class LevelReadings(Level level, LevelIds ids)
 
         return (parts, rooms);
     }
+
+    // The added faces are taken from the sectors, because an extension also reads those that rest.
+    private static bool Shows(Room room, HashSet<Texture?> textures)
+        => room.Drawn.SortedFaces.Any(face => textures.Contains(room.Drawn.TextureOf(face).Texture))
+            || room.Sectors.Cast<Sector>().Any(sector => sector.Looks.AddedFaces.Any(group => group.Textures.Any(texture => textures.Contains(texture.Texture))));
 }

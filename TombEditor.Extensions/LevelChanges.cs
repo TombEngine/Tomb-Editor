@@ -15,7 +15,7 @@ public sealed record LevelChanges
     /// <summary>Gets the parts of the level that changed.</summary>
     public required LevelParts Parts { get; init; }
 
-    /// <summary>Gets the rooms that changed, came or went. A room counts for its settings, textures and sectors with the triggers and portals on them, not for the other objects in it.</summary>
+    /// <summary>Gets the rooms that changed, came or went. A room counts for its settings, textures and sectors with the added faces, triggers and portals on them, not for the other objects in it.</summary>
     public required IReadOnlySet<RoomId> Rooms { get; init; }
 
     /// <summary>Gets the objects that changed, came or went, also those that came or went with a room or were moved by it. <see cref="LevelObject.Description"/> does not count, because it has names from elsewhere.</summary>
@@ -34,7 +34,7 @@ public enum LevelParts
     /// <summary>Rooms came or went, or have other numbers, here or in the compiled level (<see cref="LevelContent.CompiledRooms"/>).</summary>
     RoomList = 1,
 
-    /// <summary>The heights and the floors, ceilings and walls of sectors, and with them the size of a room and the textures of the faces that came or went.</summary>
+    /// <summary>The heights and the floors, ceilings and walls of sectors, the faces that extensions added, and with them the size of a room and the textures of the faces that came or went.</summary>
     RoomGeometry = 2,
 
     /// <summary>The flags of sectors, such as monkey swings and climbable walls.</summary>

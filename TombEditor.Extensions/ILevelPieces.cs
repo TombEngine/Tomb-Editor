@@ -33,7 +33,7 @@ public interface ILevelPieces
     Task<LevelPiece> CopyObjectsAsync(IReadOnlyCollection<ObjectId> objects, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Copies sectors with their heights, flags and textures. Objects, triggers and portals on them are not in the piece, and neither is a texture whose file is missing.
+    /// Copies sectors with their heights, flags and textures, and with the faces that extensions added. Objects, triggers and portals on them are not in the piece, and neither is a texture whose file is missing.
     /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="sectors">The sectors.</param>
@@ -69,7 +69,7 @@ public interface ILevelPieces
 /// </para>
 /// <para>
 /// Sectors that would lie on the outer walls at the far ends of the room, or behind them, are left out, and so is a copied outer wall where the room has none. When no sector is left
-/// the edit is refused.
+/// the edit is refused, and so is a piece whose sectors have something that only a later version of the editor knows.
 /// </para>
 /// </remarks>
 public sealed record AddPiece(LevelPiece Piece, RoomId Room, int X, int Z) : LevelChange;

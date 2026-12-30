@@ -9,6 +9,7 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
@@ -86,12 +87,14 @@ public sealed class LevelChangesTests
     }
 
     [TestMethod]
-    public void ATextureOfAnotherFile_IsAChangeOfTheRoomsAndTheAnimationsThatShowIt()
+    [DataRow(false, DisplayName = "On a sector")]
+    [DataRow(true, DisplayName = "On an added face")]
+    public void ATextureOfAnotherFile_IsAChangeOfTheRoomsAndTheAnimationsThatShowIt(bool isAdded)
     {
         using LevelEditRig rig = CreateRig();
         LevelTexture texture = AddTexture(rig, "a.png");
 
-        Paint(rig.Hall, texture);
+        Paint(rig.Hall, texture, isAdded);
         rig.Level.Settings.AnimatedTextureSets.Add(Animate(texture));
 
         LevelComparison before = LevelComparison.Read(rig);
@@ -111,14 +114,16 @@ public sealed class LevelChangesTests
     }
 
     [TestMethod]
-    [DataRow(false, DisplayName = "By an extension")]
-    [DataRow(true, DisplayName = "By hand")]
-    public void ATextureThatGoes_IsAChangeOfTheRoomsThatShowedIt(bool byHand)
+    [DataRow(false, false, DisplayName = "By an extension")]
+    [DataRow(true, false, DisplayName = "By hand")]
+    [DataRow(false, true, DisplayName = "By an extension, on an added face")]
+    [DataRow(true, true, DisplayName = "By hand, on an added face")]
+    public void ATextureThatGoes_IsAChangeOfTheRoomsThatShowedIt(bool byHand, bool isAdded)
     {
         using LevelEditRig rig = CreateRig();
         LevelTexture texture = AddTexture(rig, "a.png");
 
-        Paint(rig.Attic, texture);
+        Paint(rig.Attic, texture, isAdded);
         rig.ChecksChanges = true;
 
         string level = rig.Save();
@@ -133,10 +138,14 @@ public sealed class LevelChangesTests
 
         string after = rig.Save();
 
+        before = LevelComparison.Read(rig);
         rig.Workspace.Undo.Undo();
         Assert.AreEqual(level, rig.Save());
+        before.AssertNamed(rig);
+        before = LevelComparison.Read(rig);
         rig.Workspace.Undo.Redo();
         Assert.AreEqual(after, rig.Save());
+        before.AssertNamed(rig);
     }
 
     [TestMethod]
@@ -300,9 +309,15 @@ public sealed class LevelChangesTests
         return instance;
     }
 
-    private static void Paint(Room room, LevelTexture texture)
+    private static void Paint(Room room, LevelTexture texture, bool isAdded = false)
     {
-        room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, new TextureArea { Texture = texture, TexCoord1 = new(0.0f, 64.0f), TexCoord2 = new(64.0f, 64.0f), TexCoord3 = new(64.0f, 0.0f) });
+        var area = new TextureArea { Texture = texture, TexCoord1 = new(0.0f, 64.0f), TexCoord2 = new(64.0f, 64.0f), TexCoord3 = new(64.0f, 0.0f) };
+
+        if (isAdded)
+            room.Sectors[2, 2].Looks.AddFaces(new AddedFaceGroup("marked.faces", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 1024), new(1024, 1024), new(1024, 0)], [new(0, 1, 2, 3)], [area]));
+        else
+            room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, area);
+
         room.BuildGeometry();
     }
 
