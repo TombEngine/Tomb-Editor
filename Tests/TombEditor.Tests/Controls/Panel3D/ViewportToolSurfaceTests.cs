@@ -6,6 +6,7 @@ using TestSupport;
 using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Navigation;
 using TombEditor.Settings;
 using TombLib;
 using TombLib.Extensions;
@@ -202,67 +203,160 @@ public sealed class ViewportToolSurfaceTests
         });
     }
 
+    // The brush goes up a step, and stays before a wall with a raised lower part and before a door to a room with a higher floor. Each is looked at from the side that X and Z tell.
     [TestMethod]
     [Timeout(Patience)]
-    [DataRow(false, -1, 0)]
-    [DataRow(false, 1, 0)]
-    [DataRow(false, 0, -1)]
-    [DataRow(false, 0, 1)]
-    [DataRow(true, -1, 0)]
-    [DataRow(true, 1, 0)]
-    [DataRow(true, 0, -1)]
-    [DataRow(true, 0, 1)]
-    public void ABrushOnTheSideOfAStep_LiesOnTheFloorAboveAsItIsDrawn(bool isCovered, int x, int z)
+    [DataRow("Step", -1, 0)]
+    [DataRow("Step", 1, 0)]
+    [DataRow("Step", 0, -1)]
+    [DataRow("Step", 0, 1)]
+    [DataRow("Covered step", -1, 0)]
+    [DataRow("Covered step", 1, 0)]
+    [DataRow("Covered step", 0, -1)]
+    [DataRow("Covered step", 0, 1)]
+    [DataRow("Wall", -1, 0)]
+    [DataRow("Wall", 1, 0)]
+    [DataRow("Wall", 0, -1)]
+    [DataRow("Wall", 0, 1)]
+    [DataRow("Door", -1, 0)]
+    [DataRow("Door", 1, 0)]
+    [DataRow("Door", 0, -1)]
+    [DataRow("Door", 0, 1)]
+    public void ABrushOnAnUprightSide_LiesOnTheNextFloorAsItIsDrawn(string kind, int x, int z)
     {
         List<ToolPoint> points = [];
-        float height = isCovered ? 712.0f : 512.0f;
 
         WithTools([Tool("Brush", stroke => AddAsync(stroke, points)) with { Shape = new FloorBrush(500.0f) }], view =>
         {
-            Room room = view.Room;
+            Room room = kind == "Door" ? CreateDoor(view, x, z) : view.Room;
+            (int X, int Z) raised = kind == "Door" ? (2 - (2 * x), 2 - (2 * z)) : (6, 3);
+            bool isStep = kind is "Step" or "Covered step";
+            Sector sector = room.Sectors[raised.X, raised.Z];
 
-            room.Sectors[6, 3].Floor.SetHeight(512);
+            if (kind != "Door")
+                sector.Floor.SetHeight(512);
 
-            if (isCovered)
-                room.Sectors[6, 3].Looks.AddFaces(CreateFlat(s_own, 200, coversFace: true));
+            if (kind == "Wall")
+                sector.Type = SectorType.Wall;
+
+            if (kind == "Covered step")
+                sector.Looks.AddFaces(CreateFlat(s_own, 200, coversFace: true));
 
             // A loose set is no ground.
-            room.Sectors[6, 3].Looks.AddFaces(CreateFlat(s_own, 300, name: "Leaf"));
+            sector.Looks.AddFaces(CreateFlat(s_own, 300, name: "Leaf"));
             room.BuildGeometry();
             view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
             view.Choose("Brush");
 
-            // Up to the side of the step from below, where neither the floor above nor a set is in the way.
-            Vector3 side = room.WorldPos + new Vector3((6.5f + (x * 0.5f)) * 1024.0f, 256.0f, (3.5f + (z * 0.5f)) * 1024.0f);
+            // Neither the floor above nor a set is in the way.
+            Vector3 side = room.WorldPos + new Vector3((raised.X + 0.5f + (x * 0.5f)) * 1024.0f, 256.0f, (raised.Z + 0.5f + (z * 0.5f)) * 1024.0f);
 
             view.Panel.Camera = new ArcBallCamera(side, 0.0f, MathF.Atan2(x, z), -1.57f, 1.57f, 2000.0f, 1.0f, 1000000.0f, MathC.DegToRad(50.0f));
             view.Panel.UpdateDisplayedCamera();
+            view.Panel.CollectVisibleRooms();
 
             nint middle = ((nint)(view.Panel.ClientSize.Height / 2) << 16) | (nint)(view.Panel.ClientSize.Width / 2);
+            float height = kind switch { "Step" => 512.0f, "Covered step" => 712.0f, _ => 0.0f };
 
             Send(view.Panel, MouseMove, 0, middle);
             Assert.AreEqual(room.WorldPos.Y + height, view.Overlay!.Value.Center.Y, 0.1f);
-
-            // The brush of the editor goes up in the same way, to the floor itself.
-            Assert.AreEqual((6, 3), PickEditorBrush());
             Send(view.Panel, LeftDown, 1, middle);
             Send(view.Panel, LeftUp, 0, middle);
             view.WaitForWork();
 
             ToolPoint point = points.Single();
 
-            Assert.AreEqual((6, 3, LevelFace.Floor), (point.SectorX, point.SectorZ, point.Face));
+            Assert.AreEqual((view.IdOf(room), isStep ? raised : (raised.X + x, raised.Z + z), LevelFace.Floor), (point.Room, (point.SectorX, point.SectorZ), point.Face));
             Assert.AreEqual(height, point.PositionInRoom.Y, 0.1f);
             Assert.AreEqual((null, null, null, null), (point.Added, point.Place, point.Normal, point.Texture));
 
-            (int, int) PickEditorBrush()
-            {
-                MethodInfo pick = view.Panel.GetType().GetMethod("PickBrushFloorPosition", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                (Vector3 place, Room _) = ((Vector3, Room))pick.Invoke(view.Panel, [new System.Drawing.Point((int)(middle & 0xFFFF), (int)(middle >> 16))])!;
+            // The brush of the editor goes the same way, to the floor itself.
+            view.Workspace.Modes.SwitchMode(EditorMode.ObjectPlacement);
+            view.Workspace.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Brush });
+            Send(view.Panel, MouseMove, 0, middle);
 
-                return ((int)((place.X - room.WorldPos.X) / 1024.0f), (int)((place.Z - room.WorldPos.Z) / 1024.0f));
+            Vector4 brush = view.Overlay!.Value.Center;
+
+            Assert.AreEqual(isStep ? 512.0f : 0.0f, brush.Y - room.WorldPos.Y, 0.1f);
+            Assert.AreEqual(point.Position.X, brush.X, 0.1f);
+            Assert.AreEqual(point.Position.Z, brush.Z, 0.1f);
+        });
+    }
+
+    // A carpet lies through a door, flat on the floor of the next room. It is hit whichever room the camera is nearer to. A mat of the next room at the same place does not change with the camera either.
+    [TestMethod]
+    [Timeout(Patience)]
+    [DataRow(-1, 0)]
+    [DataRow(1, 0)]
+    [DataRow(0, -1)]
+    [DataRow(0, 1)]
+    public void ASetThatLiesOnTheFloorOfAnotherRoom_IsHitFromBoth(int x, int z)
+        => WithTools([], view =>
+        {
+            Room room = CreateDoor(view, x, z, height: 0);
+            Room next = room.Portals.Single().AdjoiningRoom;
+            ILevelView shown = view.Rig.Provider.GetForExtension<ILevelView>();
+            AddedFaceGroup carpet = CreateFlat("other.carpets", 0, name: "Carpet");
+            AddedFaceGroup moved = new(carpet.ExtensionId, carpet.Target, [.. carpet.Corners.Select(corner => corner with { OffsetX = (short)(-512 * x), OffsetZ = (short)(-512 * z) })], carpet.Faces) { Name = carpet.Name };
+            var random = new Random(5);
+
+            // The half of the sector behind the door that the carpet reaches.
+            Vector3 middle = room.WorldPos + new Vector3((2.5f - (1.75f * x)) * 1024.0f, 0.0f, (2.5f - (1.75f * z)) * 1024.0f);
+            ViewRay[] rays = [.. Enumerable.Range(0, 200).Select(_ =>
+            {
+                Vector3 target = middle + new Vector3(random.Next(-200, 200) + 0.3f, 0.0f, random.Next(-200, 200) + 0.7f);
+                Vector3 start = target + new Vector3(random.Next(-150, 150), random.Next(300, 900), random.Next(-150, 150));
+
+                return new ViewRay(start, target - start);
+            })];
+
+            room.Sectors[2 - x, 2 - z].Looks.AddFaces(moved);
+            room.BuildGeometry();
+            view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
+            view.Panel.ShowAllRooms = true;
+
+            CollectionAssert.AreEqual(new[] { "Carpet" }, Look(room));
+            CollectionAssert.AreEqual(new[] { "Carpet" }, Look(next));
+
+            next.Sectors[2 + x, 2 + z].Looks.AddFaces(CreateFlat("other.mats", 0, name: "Mat"));
+            next.BuildGeometry();
+
+            string?[] near = Look(room);
+
+            Assert.AreEqual(1, near.Length);
+            CollectionAssert.AreEqual(near, Look(next));
+
+            string?[] Look(Room from)
+            {
+                Vector3 away = (from.WorldPos + from.GetLocalCenter()) - middle;
+
+                Assert.IsTrue(shown.SetCamera(new ViewCamera((from.WorldPos + from.GetLocalCenter()) + (away with { Y = 0.0f }), -80.0f, 0.0f, 9000.0f)));
+
+                return [.. shown.FindAll(rays, null, ToolTargets.Sectors | ToolTargets.AddedFaces).Select(static point => point?.Added?.Set).Distinct()];
             }
         });
+
+    // Two rooms of three sectors with a door between them. The door is on the side against X and Z, and the floor behind it can be higher. The first room is selected.
+    private static Room CreateDoor(TestView view, int x, int z, int height = 512)
+    {
+        Level level = view.Workspace.Level;
+        var room = new Room(level, 5, 5, Vector3.One, "Room") { Position = new VectorInt3(60, 0, 60) };
+        var next = new Room(level, 5, 5, Vector3.One, "Next") { Position = room.Position - new VectorInt3(3 * x, 0, 3 * z) };
+        PortalDirection direction = (x, z) switch { (-1, 0) => PortalDirection.WallPositiveX, (1, 0) => PortalDirection.WallNegativeX, (0, -1) => PortalDirection.WallPositiveZ, _ => PortalDirection.WallNegativeZ };
+        var place = new VectorInt2(2 - (2 * x), 2 - (2 * z));
+
+        level.AssignRoomToFree(room);
+        level.AssignRoomToFree(next);
+
+        foreach (Sector sector in next.Sectors)
+            sector.Floor.SetHeight(height);
+
+        room.AddObject(level, new PortalInstance(new RectangleInt2(place, place), direction, next));
+        room.Rebuild(relight: false);
+        next.Rebuild(relight: false);
+        view.Workspace.Get<RoomNavigation>().SelectRoom(room);
+
+        return room;
     }
 
     // The view hides added faces with the textures in the object mode, and a hidden room is passed when the option is on.

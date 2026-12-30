@@ -39,16 +39,20 @@ internal static class BrushFloor
             sector.Floor.XpZp * x * z;
     }
 
-    /// <summary>Goes from the side of a step onto the floor above. The side lies on the edge between two sectors, and the one that the ray goes into has that floor.</summary>
+    /// <summary>
+    /// Goes from the side of a step onto the floor above. The side lies on the edge between two sectors, and the one that the ray goes into has that floor. Where it has none, as at a wall or at a step
+    /// behind a door, the place is on the floor before the side.
+    /// </summary>
     /// <param name="room">The room.</param>
     /// <param name="side">The place on the side, in the level.</param>
     /// <param name="direction">The direction of the ray that hits the side.</param>
-    /// <returns>The place one unit further, in the level, or the same one where no floor is.</returns>
+    /// <returns>The place one unit behind or before the side, in the level.</returns>
     public static Vector3 GoOntoStep(Room room, Vector3 side, Vector3 direction)
     {
-        Vector3 above = side + new Vector3(Math.Sign(direction.X), 0.0f, Math.Sign(direction.Z));
+        var step = new Vector3(Math.Sign(direction.X), 0.0f, Math.Sign(direction.Z));
+        Vector3 above = side + step - room.WorldPos;
 
-        return GetHeight(room, new Vector2(above.X - room.WorldPos.X, above.Z - room.WorldPos.Z)) is null ? side : above;
+        return GetHeight(room, new Vector2(above.X, above.Z)) is null ? side - step : side + step;
     }
 
     /// <summary>Gets the height at which an object stands on the lowest floor under the corners of its box.</summary>
