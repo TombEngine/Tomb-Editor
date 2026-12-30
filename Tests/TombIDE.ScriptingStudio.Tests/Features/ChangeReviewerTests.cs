@@ -203,7 +203,7 @@ public class ChangeReviewerTests
 			EditorTab tab = (await documents.OpenAsync(path))!;
 			ScriptEditorView view = DocumentSession.GetView(tab)!;
 
-			// While the user reads the review, the document changes (a reload, an automation, the user typing).
+			// While the user reads the review, the document changes (a reload, a command, the user typing).
 			prompt.Answer = async _ =>
 			{
 				DocumentEditResult typed = await documents.ApplyEditAsync(new WorkspaceEdit([new TextDocumentEdit(uri, [new TextEdit(new TextPositionRange(new TextPosition(0, 0), new TextPosition(0, 0)), "typed ")])]), "typing", saveOpenCleanDocuments: false, CancellationToken.None);
