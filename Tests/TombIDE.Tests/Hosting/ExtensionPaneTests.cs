@@ -1,6 +1,8 @@
 using AvalonDock.Layout;
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.Toolkit.Commands;
 using Nickelony.Toolkit.EditorGroups;
+using Nickelony.Toolkit.KeyBindings;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -23,8 +25,10 @@ using TombLib.Extensions.Hosting;
 using TombLib.Extensions.Wpf;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.DependencyInjection;
+using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.Workbench.Wpf.Extensions.Panels;
+using TombLib.Workbench.Wpf.Input;
 using EngineIds = TombIDE.Fixtures.EngineIds;
 
 namespace TombIDE.Tests.Hosting;
@@ -747,6 +751,63 @@ public class ExtensionPaneTests
 			return e.Handled;
 		}
 	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void AKeyThatAPanelLeavesUnused_IsNoKeyOfTheProgramEither() => WpfTestHost.Run(() =>
+	{
+		Ide ide = Start();
+		StudioDock dock = GetDock(Open(CreateProject("First")));
+		var ran = new List<string>();
+		using var host = new CommandHost();
+
+		_ = host.Register("test", [Create("launch"), Create("extension"), Create("switch")]);
+
+		WorkbenchKeyBindings keys = WpfTestHost.Await(WorkbenchKeyBindings.CreateAsync(
+			host,
+			[Bind("launch", KeyCode.F4, KeyModifiers.None), Bind("extension", KeyCode.F9, KeyModifiers.None), Bind("switch", KeyCode.P, KeyModifiers.Control | KeyModifiers.Alt)],
+			Path.Combine(_folder.Path, "keys.json"),
+			new NoEditor()));
+		using IDisposable fallThrough = StudioKeyFallThrough.Attach(_window!, keys, ide.Get<StudioFocus>());
+
+		_ = Ask("Show");
+
+		TextBox box = VisualTree.FindAll<TextBox>(GetContent(dock, ToDo)!).First();
+
+		_ = Keyboard.Focus(box);
+		Assert.IsTrue(box.IsKeyboardFocused);
+		Assert.AreEqual("switch", Press());
+
+		dock.FocusPane(StudioPaneIds.Explorer);
+		WpfTestHost.Flush();
+		Assert.IsNull(ExtensionContent.Find(Keyboard.FocusedElement as DependencyObject));
+		Assert.IsTrue(ide.Get<StudioFocus>().IsInStudio);
+		Assert.AreEqual("launch, extension, switch", Press());
+
+		string Press()
+		{
+			var focused = (UIElement)Keyboard.FocusedElement;
+
+			ran.Clear();
+			_ = SyntheticKeyEvents.Press(focused, Key.F4);
+			_ = SyntheticKeyEvents.Press(focused, Key.F9);
+			_ = SyntheticKeyEvents.Press(focused, Key.P, ModifierKeys.Control | ModifierKeys.Alt);
+			WpfTestHost.Flush();
+
+			return string.Join(", ", ran);
+		}
+
+		CommandDescriptor Create(string id)
+			=> CommandDescriptor.CreateWithoutResult(id, CommandKind.Action, (_, _) => { ran.Add(id); return Task.CompletedTask; }).WithTitle(id);
+
+		static WorkbenchKeyBinding Bind(string id, KeyCode key, KeyModifiers modifiers)
+			=> WorkbenchKeyBinding.Create(id, KeyScope.Global, new KeyStroke(key, modifiers));
+	});
+
+	private sealed class NoEditor : IEditorFocusProbe
+	{
+		public bool IsEditorFocused => false;
+	}
 
 	[TestMethod]
 	[Timeout(180000)]
