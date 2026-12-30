@@ -15,6 +15,7 @@
     <PackageReference Include="Nickelony.Toolkit.Commands.Mcp" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.Commands.Surface" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.KeyBindings" Version="$(NickelonyVersion)" />
+    <PackageReference Include="Nickelony.Toolkit.LocalPaths" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.MessageBox" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.OperationTracking" Version="$(NickelonyVersion)" />
     <PackageReference Include="Nickelony.Toolkit.QuickPick" Version="$(NickelonyVersion)" />

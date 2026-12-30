@@ -716,6 +716,61 @@ public class SoundToolCatalogExtensionTests
         });
 
     [TestMethod]
+    [Timeout(60000)]
+    public void AnExtensionSelectsSounds_AsClicksDo()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            var selection = host.Provider.GetRequiredService<ISoundSelection>();
+            MainWindow window = Show(host);
+
+            try
+            {
+                long revision = host.Provider.GetRequiredService<IOpenCatalog>().Revision;
+
+                selection.Select([3, 1]);
+                AssertSelected(3, 1);
+
+                // The sound that stays keeps its place in the selection of the grid, and the other one goes.
+                selection.Select([1, 2]);
+                AssertSelected(1, 2);
+                selection.Select([1]);
+                AssertSelected(1);
+
+                host.ViewModel.SearchText = "ONE";
+                Settle();
+                Assert.ThrowsException<ArgumentException>(() => selection.Select([4, 99]));
+                Assert.AreEqual("ONE", host.ViewModel.SearchText);
+                AssertSelected(1);
+
+                selection.Select([1, 4]);
+                AssertSelected(1, 4);
+                Assert.AreEqual(string.Empty, host.ViewModel.SearchText);
+
+                selection.Select([]);
+                AssertSelected();
+                Assert.AreEqual(revision, host.Provider.GetRequiredService<IOpenCatalog>().Revision);
+
+                selection.Select([2, 4]);
+                host.ViewModel.DeleteSounds();
+                Assert.AreEqual("1, 3", string.Join(", ", host.ViewModel.Sounds.Select(static sound => sound.Id)));
+            }
+            finally
+            {
+                Close(host, window);
+            }
+
+            void AssertSelected(params int[] ids)
+            {
+                Settle();
+                CollectionAssert.AreEqual(ids, selection.Get().ToArray(), string.Join(", ", selection.Get()));
+                CollectionAssert.AreEquivalent(ids, window.SoundList.SelectedItems.OfType<SoundInfoViewModel>().Select(static sound => sound.Id).ToArray());
+                Assert.AreEqual(ids.Length == 0 ? null : ids[0], host.ViewModel.SelectedSound?.Id);
+            }
+        });
+
+    [TestMethod]
     [DataRow("Quieter", "Typing: Done 25")]
     [DataRow("Rename", "Typing: Done 50")]
     [Timeout(60000)]
