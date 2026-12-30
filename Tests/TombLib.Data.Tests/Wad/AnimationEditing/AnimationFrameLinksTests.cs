@@ -46,6 +46,25 @@ public sealed class AnimationFrameLinksTests
     }
 
     [TestMethod]
+    [DataRow(1, 0, 1, true)]
+    [DataRow(1, 0, 2, false)]
+    [DataRow(1, 0, 9, true)]
+    [DataRow(2, 1, 2, true)]
+    [DataRow(2, 0, 4, false)]
+    public void ARangeAtTheStartWhoseFramesAreGone_IsCountedToo(int frameRate, int first, int last, bool isEmptied)
+    {
+        // The first two key frames are deleted, or all when the range has the whole animation.
+        bool isWhole = last == 9;
+        var animation = KeyFrameEditsTests.Animation(keyFrames: isWhole ? 10 : 6, (byte)frameRate);
+        var range = AddRange(animation, (ushort)first, (ushort)last);
+
+        int emptied = AnimationFrameLinks.MoveRanges(animation, KeyFrameEdits.Delete(animation, 0, isWhole ? 9 : 1));
+
+        Assert.AreEqual(isEmptied ? 1 : 0, emptied);
+        Assert.AreEqual((0, 0), (range.InFrame, range.OutFrame));
+    }
+
+    [TestMethod]
     public void AReversalTurnsOnlyTheRangesInsideItAround()
     {
         var animation = KeyFrameEditsTests.Animation(keyFrames: 6, frameRate: 1);

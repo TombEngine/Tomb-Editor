@@ -87,7 +87,7 @@ public sealed class GameFrameMap
     /// <param name="frameRate">The game frames per key frame before the edit.</param>
     /// <param name="newFrameRate">The game frames per key frame after the edit.</param>
     /// <param name="newKeyFrameCount">The number of key frames after the edit.</param>
-    /// <param name="lastPlaces">The places for the frames that end something, or <see langword="null"/> when they are the same.</param>
+    /// <param name="lastPlaces">The places for the frames that end something, or <see langword="null"/> when they are the same. A place of -1 means that no key frame is left there or before.</param>
     /// <returns>The map.</returns>
     internal static GameFrameMap FromPlaces(double[] places, int frameRate, int newFrameRate, int newKeyFrameCount, double[]? lastPlaces = null)
     {
@@ -151,9 +151,9 @@ public sealed class GameFrameMap
     internal static int LastFrame(int keyFrameCount, int frameRate)
         => Math.Max(keyFrameCount - 1, 0) * Math.Max(frameRate, 1);
 
-    // A frame of the animation stays one: rounding must not take it past the last one.
+    // A frame of the animation stays one: rounding must not take it past the last one, and an end before the start goes to the start.
     private int Limit(Func<int, int> move, int frame)
-        => frame > OldLast ? Apply(move, frame) : Math.Min(Apply(move, frame), NewLast);
+        => frame > OldLast ? Apply(move, frame) : Math.Clamp(Apply(move, frame), 0, NewLast);
 
     private int Apply(Func<int, int> move, int frame)
         => frame > OldLast ? NewLast + frame - OldLast : move(Math.Max(frame, 0));
