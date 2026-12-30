@@ -110,6 +110,8 @@ public sealed class LeftoverValuesTests
 
     [TestMethod]
     [DataRow(17, "names the flip effect 17, which TR1 cannot run")]
+    [DataRow(12, "names the flip effect 12, which does not end in TR1: Lara cannot draw a weapon")]
+    [DataRow(13, "names the flip effect 13, which does not end in TR1: the rooms flip in every frame")]
     [DataRow(5, "TR1 starts a flip effect only when the same sector also flips the rooms")]
     public void AFlipEffectThatTr1DoesNotRunAsItIsMeant_IsWrittenAsItIsWithAWarning(int effect, string warning)
         => AssertWritten(TRVersion.Game.TR1, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort((ushort)effect), Timer = new TriggerParameterUshort(0) },
@@ -123,10 +125,10 @@ public sealed class LeftoverValuesTests
     [TestMethod]
     public void AFinishTriggerOfTr1WithTheNumberOfALevel_IsWrittenAsItIsWithAWarning()
         => AssertWritten(TRVersion.Game.TR1, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) },
-            typeWord: 0x04, action: (7 << 10) | 3, warning: "finishes the level with the number 3, but TR1 always goes to the next level");
+            typeWord: 0x04, action: (7 << 10) | 3, warning: "finishes the level with the number 3, but TR1 always goes to the next level, whatever");
 
     [TestMethod]
-    [DataRow(TriggerTargetType.FinishLevel, 7, "finishes the level with the number 3, but TR5 always goes to the next level")]
+    [DataRow(TriggerTargetType.FinishLevel, 7, "finishes the level with the number 3, but TR5 always goes to the next level of the script")]
     [DataRow(TriggerTargetType.Secret, 10, "has the target type Secret, but TR5 does nothing with it")]
     public void ATriggerThatTr5DoesNotReadAsItIsMeant_IsWrittenAsItIsWithAWarning(TriggerTargetType targetType, int function, string warning)
         => AssertWritten(TRVersion.Game.TR5, new TriggerInstance(OneSector) { TargetType = targetType, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) },

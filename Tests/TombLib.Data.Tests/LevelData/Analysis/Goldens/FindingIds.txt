@@ -229,6 +229,8 @@ Triggers.AddFlipMap
 Triggers.CodeBitsValue
 Triggers.Description
 Triggers.EffectNeedsFlip
+Triggers.EffectWithoutEnd
+Triggers.EffectWithoutWeapon
 Triggers.ExtraMisread
 Triggers.ExtraMisreadAndCut
 Triggers.ExtraRange
@@ -254,12 +256,14 @@ Triggers.LeftOut
 Triggers.MakeTarget
 Triggers.Name
 Triggers.NameEventSet
+Triggers.NextFileOnly
 Triggers.NextLevelOnly
 Triggers.NoEventSet
 Triggers.NoOneShotValue
 Triggers.NoValue
 Triggers.OneShotValue
 Triggers.OrderInScript
+Triggers.OrderOfFiles
 Triggers.OtherType
 Triggers.PickupIgnored + Triggers.PickupNotNoticed
 Triggers.ReplaceIt

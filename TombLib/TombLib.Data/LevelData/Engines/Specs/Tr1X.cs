@@ -105,7 +105,8 @@ internal static class Tr1X
             HasSignedTimer = true,
 
             // The number names a level of the script, and 0 stands for the next one.
-            FinishesToNextLevelOnly = false
+            FinishesToNextLevelOnly = false,
+            HasFixedLevelOrder = false
         },
 
         Sounds = Tr1.Spec.Sounds with

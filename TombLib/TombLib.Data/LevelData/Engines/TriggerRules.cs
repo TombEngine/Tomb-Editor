@@ -66,6 +66,9 @@ public sealed record TriggerRules
     /// </summary>
     public required bool FinishesToNextLevelOnly { get; init; }
 
+    /// <summary>Gets a value indicating whether the program has the file names of the levels and their order in itself. Otherwise they are in a script.</summary>
+    public bool HasFixedLevelOrder { get; init; }
+
     /// <summary>
     /// Gets the highest flip map that a trigger can name, or <see langword="null"/> for any number. The editor offers no higher one; a trigger that has one keeps it, and the compiler writes it with a
     /// warning. In the engines where all rooms flip together, each number still has its own code bits.
@@ -76,7 +79,7 @@ public sealed record TriggerRules
     public required FlipEffectSet FlipEffects { get; init; }
 
     /// <summary>
-    /// Gets the flip effects that the game can run from a trigger, or <see langword="null"/> where none is known to do harm. The compiler writes a trigger with another one, with a warning
+    /// Gets the flip effects that the game can run from a trigger and that end by themselves, or <see langword="null"/> where none is known to do harm. The compiler writes a trigger with another one, with a warning
     /// (<see cref="TombLib.LevelData.Triggers.TriggerMisreads"/>).
     /// </summary>
     public IReadOnlyList<ushort>? HarmlessFlipEffects { get; init; }

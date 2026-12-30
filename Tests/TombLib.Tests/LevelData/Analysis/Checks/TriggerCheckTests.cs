@@ -93,7 +93,8 @@ public class TriggerCheckTests
     [TestMethod]
     [DataRow(TRVersion.Game.TR1, 0, true)]
     [DataRow(TRVersion.Game.TR1, 4, false)]
-    [DataRow(TRVersion.Game.TR1, 12, false)]
+    [DataRow(TRVersion.Game.TR1, 11, false)]
+    [DataRow(TRVersion.Game.TR1, 12, true)]
     [DataRow(TRVersion.Game.TR1, 13, true)]
     [DataRow(TRVersion.Game.TR1, 14, true)]
     [DataRow(TRVersion.Game.TR1, 16, false)]
@@ -109,7 +110,7 @@ public class TriggerCheckTests
         LevelFinding[] findings = rig.Run().Where(static finding => finding.Message.ToString().Contains("names the flip effect", StringComparison.Ordinal)).ToArray();
 
         Assert.AreEqual(found ? 1 : 0, findings.Length);
-        Assert.IsTrue(!found || findings[0].Suggestion!.ToString().Contains("4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16", StringComparison.Ordinal));
+        Assert.IsTrue(!found || findings[0].Suggestion!.ToString().Contains("4, 5, 6, 7, 8, 9, 10, 11, 15, 16,", StringComparison.Ordinal));
     }
 
     [TestMethod]

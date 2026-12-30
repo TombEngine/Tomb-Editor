@@ -214,8 +214,9 @@ internal static class Tr1
             MaxFlipMap = 9,
             FlipEffects = FlipEffectSet.AnyNumber,
 
-            // The table of the game ends at 16. 0 to 3 and 14 need an object, which a trigger does not give, and 13 flips the rooms in every frame.
-            HarmlessFlipEffects = [4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16],
+            // The table of the game ends at 16. 0 to 3 and 14 need an object, which a trigger does not give. 12 and 13 never end: in every frame, 12 empties the hands of Lara and 13 flips the rooms.
+            // 16 ends after about 4 seconds, in which it flips the rooms five times, so they are then as they were before the trigger.
+            HarmlessFlipEffects = [4, 5, 6, 7, 8, 9, 10, 11, 15, 16],
             NeedsFlipForEffects = true,
             IgnoresTimerOfEffects = true,
             HasFloodSound = false,
@@ -227,6 +228,7 @@ internal static class Tr1
             HasFinishTimer = false,
             NeedsOcbForPickup = false,
             FinishesToNextLevelOnly = true,
+            HasFixedLevelOrder = true,
             HasOneShotEffects = false,
             HasOneShotAudio = true
         },
