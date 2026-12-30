@@ -72,6 +72,7 @@ public sealed class RoomSplitting(
 
         foreach (Room changedRoom in changed)
         {
+            document.AnnounceRoomGeometryChange(changedRoom);
             document.AnnounceRoomPropertiesChange(changedRoom);
             document.AnnounceRoomSectorPropertiesChange(changedRoom);
         }

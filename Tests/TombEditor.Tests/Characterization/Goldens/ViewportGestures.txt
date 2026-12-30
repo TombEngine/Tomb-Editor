@@ -1410,16 +1410,23 @@ UndoStackChangedMessage
 ToolChangedMessage
 SectorSelectionChangedMessage
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2287,16 +2294,23 @@ SectorHighlightChangedMessage
 
 == a room is dug at the floor
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2308,16 +2322,23 @@ SectorHighlightChangedMessage
 
 == a room is dug at the floor with Shift
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2328,30 +2349,44 @@ SectorHighlightChangedMessage
 
 == a room is dug at the floor with Ctrl
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSectorPropertiesChangedMessage x2
 UndoStackChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame) x2
   Room 5 (dug below): 4 by 4 sectors at <5, -3072, 5>, heights 0 to 3072
 
 == a room is dug at the floor with Alt
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2388,16 +2423,23 @@ UndoStackChangedMessage
 
 == a room is dug at the ceiling
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2408,16 +2450,23 @@ SectorHighlightChangedMessage
 
 == a room is dug at the ceiling with Shift
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2428,30 +2477,44 @@ SectorHighlightChangedMessage
 
 == a room is dug at the ceiling with Ctrl
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSectorPropertiesChangedMessage x2
 UndoStackChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame) x2
   Room 5 (dug above): 4 by 4 sectors at <5, 5120, 5>, heights -2048 to 1024
 
 == a room is dug at the ceiling with Alt
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2488,17 +2551,24 @@ UndoStackChangedMessage
 
 == a room is dug at the south wall
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2510,6 +2580,7 @@ SectorHighlightChangedMessage
 
 == a room is dug at the south wall and dragged against the room
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
@@ -2524,17 +2595,24 @@ SectorHighlightChangedMessage
 
 == a room is dug at the south wall with Shift
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2546,31 +2624,45 @@ SectorHighlightChangedMessage
 
 == a room is dug at the south wall with Ctrl
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSectorPropertiesChangedMessage x2
 UndoStackChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 (a frame) x2
   Room 5 (dug back): 4 by 5 sectors at <5, 0, -3>, heights 0 to 3072
 
 == a room is dug at the south wall with Alt
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2606,17 +2698,24 @@ UndoStackChangedMessage
 
 == a room is dug at the west wall
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2628,17 +2727,24 @@ SectorHighlightChangedMessage
 
 == a room is dug at the north wall
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2650,17 +2756,24 @@ SectorHighlightChangedMessage
 
 == a room is dug at the east wall
 RoomListChangedMessage
+RoomGeometryChangedMessage x2
 RoomSelectionChangedMessage
 SectorSelectionChangedMessage
 UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
+RoomGeometryChangedMessage
+RoomSectorPropertiesChangedMessage
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)

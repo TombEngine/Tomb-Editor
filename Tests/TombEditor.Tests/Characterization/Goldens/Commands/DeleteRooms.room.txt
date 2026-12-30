@@ -16,6 +16,7 @@ events:
   SelectedRoomChangedEvent [1]
   ResetCameraEvent
   RoomListChangedEvent
+  RoomGeometryChangedEvent room 2
   RoomGeometryChangedEvent room 1
   UndoStackChangedEvent undo=True redo=False
   MessageEvent

@@ -203,6 +203,75 @@ public sealed class TriggerLinksExtensionTests
         Assert.AreEqual(0, rig.Errors.Count, string.Join(' ', rig.Errors));
     });
 
+    [TestMethod]
+    [DataRow(3, false, DisplayName = "A room that gets smaller")]
+    [DataRow(-3, true, DisplayName = "A room that gets larger")]
+    public void TheBorderOfATrigger_FollowsACrop(int start, bool isOnNewSector) => Run([Id], rig =>
+    {
+        Workspace workspace = rig.Rig.Workspace;
+        Room room = rig.Door.Room;
+
+        foreach (int x in Enumerable.Range(1, room.NumXSectors - 2))
+        {
+            foreach (int z in Enumerable.Range(1, room.NumZSectors - 2))
+                room.Sectors[x, z].Floor.SetHeight(x * 256);
+        }
+
+        room.BuildGeometry();
+        workspace.Get<ObjectDeletion>().Delete([rig.Trigger]);
+        AddTrigger(6);
+        workspace.Selection.SelectObject(rig.Door);
+        rig.WaitForLinks(1);
+        string before = Show();
+        int width = room.NumXSectors;
+
+        workspace.Get<RoomCropping>().Crop(room, new RectangleInt2(start, 0, room.NumXSectors - 1, room.NumZSectors - 1), true);
+
+        if (isOnNewSector)
+        {
+            foreach (TriggerInstance old in room.Triggers.ToArray())
+                workspace.Get<ObjectDeletion>().Delete([old]);
+
+            AddTrigger(room.NumXSectors - 2);
+        }
+
+        AssertShown("after the crop");
+
+        while (workspace.Undo.UndoPossible && room.NumXSectors != width)
+            workspace.Undo.Undo();
+
+        workspace.Selection.SelectObject(rig.Door);
+        AssertShown("after the undo");
+        Assert.AreEqual(before, Show());
+        Assert.AreEqual(0, rig.Errors.Count, string.Join(' ', rig.Errors));
+
+        void AddTrigger(int x)
+        {
+            var trigger = new TriggerInstance(new RectangleInt2(x, 6, x, 6)) { Target = rig.Door };
+
+            room.AddObject(workspace.Level, trigger);
+            workspace.Document.AnnounceObjectChange(trigger, ObjectChangeType.Add);
+        }
+
+        // Turned off and on again, the extension reads the whole level anew.
+        void AssertShown(string message)
+        {
+            rig.WaitForMoment();
+            rig.WaitForLinks(1);
+            string shown = Show();
+
+            rig.RunCommand();
+            rig.WaitForLinks(0);
+            rig.RunCommand();
+            rig.WaitForLinks(1);
+            Assert.AreEqual(Show(), shown, message);
+            Assert.AreEqual(1 + 4, rig.Lines!.Values.Single().Length);
+        }
+
+        string Show()
+            => string.Join(' ', rig.Lines!.Values.Single().Where(static line => line.FromObject is null).Select(static line => $"{line.From}-{line.To}"));
+    });
+
     private static Vector3 GetEnd(MarkLine line)
         => line.TryGetEnds(line.FromObject!.Room, out _, out Vector3 to) ? to : throw new AssertFailedException("The line has no end.");
 
