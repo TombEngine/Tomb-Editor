@@ -38,7 +38,7 @@ internal sealed partial class WadEditPlan
         try
         {
             foreach (AnimationWork work in change.Work)
-                Fit(index, () => Run(index, edited, work));
+                Fit(index, () => Run(index, edited, work, change.MovesFrameLinks));
         }
         catch (ArgumentException exception)
         {
@@ -49,10 +49,21 @@ internal sealed partial class WadEditPlan
         Place(edited);
     }
 
-    private void Run(int index, WadMoveable edited, AnimationWork work)
+    private void Run(int index, WadMoveable edited, AnimationWork work, bool movesAll)
     {
         switch (work)
         {
+            case InsertFrames insert:
+                Insert(index, edited, insert, movesAll);
+                break;
+
+            case DeleteFrames delete:
+                WadAnimation shortened = TakeAnimation(index, edited, delete.Animation, needsFrames: false);
+                KeyFrameRange deleted = RequireRange(index, shortened, delete.Animation, delete.Range, minimum: 1);
+
+                Follow(edited, delete.Animation, KeyFrameEdits.Delete(shortened, deleted.First, deleted.Last), movesAll);
+                break;
+
             case MirrorFrames mirror:
                 Mirror(index, edited, TakeAnimation(index, edited, mirror.Animation), GetRange(index, edited, mirror.Animation, mirror.Range));
                 break;
@@ -61,7 +72,7 @@ internal sealed partial class WadEditPlan
                 WadAnimation reversed = TakeAnimation(index, edited, reverse.Animation);
                 KeyFrameRange turned = GetRange(index, edited, reverse.Animation, reverse.Range);
 
-                AnimationFrameLinks.MoveCommands(reversed, KeyFrameEdits.Reverse(reversed, turned.First, turned.Last));
+                Follow(edited, reverse.Animation, KeyFrameEdits.Reverse(reversed, turned.First, turned.Last), movesAll, movesCommands: true);
                 break;
 
             case SlowDownAnimation slow:
@@ -71,7 +82,7 @@ internal sealed partial class WadEditPlan
                     throw new UnfitValueException(nameof(slow.Factor), slow.Factor);
 
                 WadAnimationImport.RequireLength(((slowed.KeyFrames.Count - 1L) * slow.Factor) + 1, slowed.FrameRate);
-                AnimationFrameLinks.MoveCommands(slowed, KeyFrameEdits.Resample(slowed, slow.Factor));
+                Follow(edited, slow.Animation, KeyFrameEdits.Resample(slowed, slow.Factor), movesAll, movesCommands: true);
                 break;
 
             case AddEveryGameFrame add:
@@ -83,7 +94,7 @@ internal sealed partial class WadEditPlan
                 break;
 
             case InterpolateFrames interpolate:
-                Interpolate(index, TakeAnimation(index, edited, interpolate.Animation), interpolate);
+                Interpolate(index, edited, interpolate, movesAll);
                 break;
 
             case SplitAnimation split:
@@ -123,8 +134,43 @@ internal sealed partial class WadEditPlan
             Warn(_text["~WadToolCommands.ExtensionEditMirrorDoubtful"]);
     }
 
-    private void Interpolate(int index, WadAnimation animation, InterpolateFrames change)
+    // Lets what names a game frame of an animation follow its poses. By hand only some of the tools take the commands along.
+    private void Follow(WadMoveable edited, int number, GameFrameMap map, bool movesAll, bool movesCommands = false)
     {
+        WadAnimation animation = edited.Animations[number];
+
+        if (movesAll || movesCommands)
+            AnimationFrameLinks.MoveCommands(animation, map);
+
+        if (!movesAll)
+            return;
+
+        if (AnimationFrameLinks.MoveRanges(animation, map) is > 0 and var emptied)
+            Warn(_text.Format("~WadToolCommands.ExtensionEditRangesEmptied", number, emptied));
+
+        _ = MoveLinks(edited, other => AnimationFrameLinks.MoveLinks(other, number, map));
+    }
+
+    private void Insert(int index, WadMoveable edited, InsertFrames change, bool movesAll)
+    {
+        WadAnimation animation = TakeAnimation(index, edited, change.Animation, needsFrames: false);
+
+        if (change.KeyFrame < 0 || change.KeyFrame > animation.KeyFrames.Count)
+            throw new UnfitValueException(nameof(change.KeyFrame), change.KeyFrame);
+
+        if (change.Frames.Count == 0)
+            throw new UnfitValueException(nameof(change.Frames), 0);
+
+        WadAnimationImport.RequireLength((long)animation.KeyFrames.Count + change.Frames.Count, animation.FrameRate);
+
+        WadKeyFrame[] keyFrames = [.. new AnimationWriter(edited.Bones.Count, _wad.GameVersion, []).CreateKeyFrames(change.Frames, animation)];
+
+        Follow(edited, change.Animation, KeyFrameEdits.Insert(animation, change.KeyFrame, keyFrames), movesAll);
+    }
+
+    private void Interpolate(int index, WadMoveable edited, InterpolateFrames change, bool movesAll)
+    {
+        WadAnimation animation = TakeAnimation(index, edited, change.Animation);
         int count = animation.KeyFrames.Count;
         bool closesLoop = change.Last == 0 && change.First == count - 1 && count > 1;
 
@@ -135,7 +181,7 @@ internal sealed partial class WadEditPlan
             throw new UnfitValueException(nameof(change.Count), change.Count);
 
         WadAnimationImport.RequireLength(count + (long)change.Count - (closesLoop ? 0 : change.Last - change.First - 1), animation.FrameRate);
-        _ = KeyFrameEdits.Interpolate(animation, change.First, change.Last, change.Count);
+        Follow(edited, change.Animation, KeyFrameEdits.Interpolate(animation, change.First, change.Last, change.Count), movesAll);
     }
 
     private void Split(int index, WadMoveable edited, WadAnimation first, SplitAnimation change)

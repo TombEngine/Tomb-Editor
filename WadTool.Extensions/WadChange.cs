@@ -266,7 +266,25 @@ public sealed record SetAnimations(WadSlot Slot) : WadChange
 /// new EditAnimations(slot, [new MirrorFrames(3), new FitCollisionBoxes(3)])
 /// </code>
 /// </example>
-public sealed record EditAnimations(WadSlot Slot, IReadOnlyList<AnimationWork> Work) : WadChange;
+public sealed record EditAnimations(WadSlot Slot, IReadOnlyList<AnimationWork> Work) : WadChange
+{
+    /// <summary>
+    /// Gets whether everything that names a game frame goes where its pose goes when <see cref="InsertFrames"/>, <see cref="DeleteFrames"/>, <see cref="InterpolateFrames"/>, <see cref="SlowDownAnimation"/> or
+    /// <see cref="ReverseFrames"/> move the poses: the commands, the frames of the state changes, and the links of all animations of the moveable to the animation. Without it only the commands move,
+    /// as in the editor, and only when an animation is slowed down or turned around. The other work moves everything already, or moves no pose.
+    /// </summary>
+    /// <remarks>
+    /// The frames of a state change whose poses were all deleted become the one frame that took their place, and a warning says so. When frames are turned around, only the frames of a state change that are
+    /// turned as a whole move, and no link does: an animation that starts another one starts it at the same time as before.
+    /// </remarks>
+    /// <example>
+    /// Cuts the still key frames at the start of a recording, with the sounds, the state changes and the links following:
+    /// <code>
+    /// new EditAnimations(slot, [new DeleteFrames(3, new KeyFrameRange(0, 11))]) { MovesFrameLinks = true }
+    /// </code>
+    /// </example>
+    public bool MovesFrameLinks { get; init; }
+}
 
 /// <summary>
 /// Changes the animated textures of the wad. The list replaces the present one, so give the ones that stay too, as <see cref="IOpenWads.ReadAnimatedTexturesAsync"/> reads them. Those are not checked again. An edit

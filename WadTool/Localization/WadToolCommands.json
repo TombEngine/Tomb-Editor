@@ -89,6 +89,7 @@
   "ExtensionEditNoFrames": "The animation {0} has no key frames, or some that do not fit the bones of the moveable.",
   "ExtensionEditNoRange": "The animation {0} does not have the key frames {1} to {2}, or they are too few.",
   "ExtensionEditNoSplit": "An animation can be split only between its first and its last key frame, but not at {0}.",
+  "ExtensionEditRangesEmptied": "Animation {0}: all frames of {1} state changes were deleted. They have the one frame now that took their place.",
   "ExtensionEditMirrorDoubtful": "The mirrored animation can be wrong, because the bones of some models are not found in pairs. Please check it.",
   "ExtensionEditUnbalanced": "The mesh tree of {0} is unbalanced: {1}.",
   "ExtensionEditNoSource": "No wad is open in the place to copy from.",

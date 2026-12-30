@@ -67,12 +67,18 @@ public sealed record WadTool.Extensions.CreateObject : WadChange
     public CreateObject(WadSlot Slot)
     public WadSlot Slot { get; init; }
 
+public sealed record WadTool.Extensions.DeleteFrames : AnimationWork
+    public DeleteFrames(int Animation, KeyFrameRange Range)
+    public int Animation { get; init; }
+    public KeyFrameRange Range { get; init; }
+
 public sealed record WadTool.Extensions.DeleteObject : WadChange
     public DeleteObject(WadSlot Slot)
     public WadSlot Slot { get; init; }
 
 public sealed record WadTool.Extensions.EditAnimations : WadChange
     public EditAnimations(WadSlot Slot, IReadOnlyList<AnimationWork> Work)
+    public bool MovesFrameLinks { get; init; }
     public WadSlot Slot { get; init; }
     public IReadOnlyList<AnimationWork> Work { get; init; }
 
@@ -182,6 +188,12 @@ public sealed record WadTool.Extensions.ImportFrames : AnimationWork
     public ImportFrames(int Animation, FileAnimation Source)
     public int Animation { get; init; }
     public FileAnimation Source { get; init; }
+
+public sealed record WadTool.Extensions.InsertFrames : AnimationWork
+    public InsertFrames(int Animation, int KeyFrame, IReadOnlyList<MoveableFrame> Frames)
+    public int Animation { get; init; }
+    public IReadOnlyList<MoveableFrame> Frames { get; init; }
+    public int KeyFrame { get; init; }
 
 public sealed record WadTool.Extensions.InterpolateFrames : AnimationWork
     public InterpolateFrames(int Animation, int First, int Last, int Count)
