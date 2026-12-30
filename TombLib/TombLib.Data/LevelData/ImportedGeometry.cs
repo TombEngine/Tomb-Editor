@@ -167,7 +167,14 @@ namespace TombLib.LevelData
             /// <summary>Tests the rendered triangles and updates the nearest hit in world units.</summary>
             public bool TryPick(Matrix4x4 transform, Ray ray, ref float nearest, bool alphaTest = false,
                 bool bilinearFilter = false, bool hideTransparentFaces = false)
+                => TryPick(transform, ray, ref nearest, out _, alphaTest, bilinearFilter, hideTransparentFaces);
+
+            /// <summary>Tests the rendered triangles as the other method does, and tells which way the triangle faces.</summary>
+            public bool TryPick(Matrix4x4 transform, Ray ray, ref float nearest, out Vector3 normal, bool alphaTest = false,
+                bool bilinearFilter = false, bool hideTransparentFaces = false)
             {
+                normal = default;
+
                 if (!ray.TryToLocal(transform, out var local, out float scale))
                     return false;
 
@@ -192,6 +199,7 @@ namespace TombLib.LevelData
                     return false;
 
                 nearest = hit.Distance / scale;
+                normal = hit.GetNormal(transform, ray);
                 return true;
             }
 

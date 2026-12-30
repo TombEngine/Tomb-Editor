@@ -90,6 +90,40 @@ public sealed class PlainFaceTests
         Assert.IsTrue(common > 1000, $"{common} common edges");
     }
 
+    // The way back from a point to its place. Points are rounded to whole units, so on a low wall the place can be another one with nearly the same point.
+    [TestMethod]
+    public void APointOfAFaceLeadsBackToItsPlace()
+    {
+        var random = new Random(5);
+        int compared = 0;
+
+        foreach ((Room room, _, AddedFaceTarget target, PlainFace face) in RandomFaces())
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                AddedFaceCorner place = Place(random.Next(Size + 1), random.Next(Size + 1));
+
+                if (!face.Contains(place))
+                    continue;
+
+                Vector3 position = face.GetPosition(place);
+                RoomFace drawn = face.Locate(place).Face;
+                Vector2 found = PlainFace.Of(room.Plain, drawn)!.FindPlace(position);
+
+                Assert.IsTrue(found is { X: >= 0.0f and <= Size, Y: >= 0.0f and <= Size });
+
+                if (target.IsWall)
+                    Assert.IsTrue(Vector3.Distance(position, face.GetPosition(Place((int)MathF.Round(found.X), (int)MathF.Round(found.Y)))) < 4.0f, $"{target}: {place} and {found}");
+                else
+                    Assert.AreEqual(new Vector2(place.Along, place.Up), found, target.ToString());
+
+                compared++;
+            }
+        }
+
+        Assert.IsTrue(compared > 5000, $"{compared} places");
+    }
+
     // The left side of a wall is the left one for who stands in front of it, and up is up.
     [TestMethod]
     public void AWallRunsFromLeftToRightAsTheRoomSeesIt()

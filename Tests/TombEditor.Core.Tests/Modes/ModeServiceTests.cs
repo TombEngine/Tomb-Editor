@@ -168,7 +168,7 @@ public sealed class ModeServiceTests
     {
         using var rig = new Rig();
         List<ToolChangedMessage> changes = rig.Record<ToolChangedMessage>();
-        var tool = new ExtensionTool("Test", new LevelTool("Paint", "Paint", static _ => Task.CompletedTask));
+        var tool = new ExtensionTool("Test", "Test", new LevelTool("Paint", "Paint", static _ => Task.CompletedTask));
 
         rig.Modes.SwitchMode(EditorMode.FaceEdit);
         rig.Modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection });

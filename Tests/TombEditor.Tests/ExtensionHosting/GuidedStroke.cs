@@ -21,7 +21,7 @@ internal sealed class GuidedStroke
     {
         _rig = rig;
         Strokes = rig.Services.GetRequiredService<ToolStrokes>();
-        Stroke = Strokes.Begin(new ExtensionTool("Test", new LevelTool("Paint", "Paint", WorkAsync)), null, new ToolPoint { Room = rig.IdOf(room ?? rig.Hall), Position = default, PositionInRoom = default, SectorX = 1, SectorZ = 1 });
+        Stroke = Strokes.Begin(new ExtensionTool("Test", "Test", new LevelTool("Paint", "Paint", WorkAsync)), null, new ToolPoint { Room = rig.IdOf(room ?? rig.Hall), Position = default, PositionInRoom = default, SectorX = 1, SectorZ = 1 });
     }
 
     public ToolStrokes Strokes { get; }

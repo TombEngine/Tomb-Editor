@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
+using TombLib.LevelData.SectorStructs;
 
 namespace TombLib.LevelData.AddedFaces;
 
@@ -104,6 +105,33 @@ internal sealed class PlainFace
             if (room.Plain.TryGet(new FaceId(x, z, face), out RoomFace drawn))
                 found.Add(drawn);
         }
+    }
+
+    /// <summary>Makes the face of a sector from one that a room draws, such as one that was hit.</summary>
+    /// <param name="faces">The faces of the room.</param>
+    /// <param name="face">The face, for a floor of two triangles one of them.</param>
+    /// <returns>The face, or <see langword="null"/> when it belongs to no sector.</returns>
+    public static PlainFace? Of(RoomFaces faces, in RoomFace face)
+        => face.Id.TryGetSector(out SectorFaceIdentity sector) ? new PlainFace(faces, sector.Position.X, sector.Position.Y, [face], sector.Face.IsWall()) : null;
+
+    /// <summary>Finds the place on the face of a point, the opposite of <see cref="GetPosition"/>.</summary>
+    /// <param name="position">The point in the room, on the face.</param>
+    /// <returns>The place along and up, from 0 to <see cref="AddedFaceCorner.PlaceSize"/>.</returns>
+    public Vector2 FindPlace(Vector3 position)
+    {
+        double along = position.X - _origin.X;
+        double up = position.Z - _origin.Z;
+
+        if (_wall is not null)
+        {
+            along = Math.Clamp(_wall.ShareOf(position) * AddedFaceCorner.PlaceSize, 0.0, AddedFaceCorner.PlaceSize);
+            (double lower, double upper) = GetHeights(along);
+
+            // The tip of a wall of three corners has no height.
+            up = upper > lower ? (position.Y - lower) / (upper - lower) * AddedFaceCorner.PlaceSize : 0.0;
+        }
+
+        return Vector2.Clamp(new Vector2((float)along, (float)up), Vector2.Zero, new Vector2(AddedFaceCorner.PlaceSize));
     }
 
     /// <summary>Tells whether the face has a place. A half of a floor does not have all of them, and neither does a floor beside a triangular portal.</summary>

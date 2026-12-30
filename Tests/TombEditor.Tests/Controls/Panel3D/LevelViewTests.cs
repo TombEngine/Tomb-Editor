@@ -1,11 +1,21 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using TestSupport;
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.Rooms;
+using TombEditor.Selection;
+using TombEditor.Sessions;
 using TombEditor.Tests.Surfaces;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
+using TombLib.LevelData.SectorEnums;
+using TombLib.Utils;
+using TombLib.Wad;
 using static TombEditor.Tests.Controls.Panel3D.ExtensionToolStage;
 
 namespace TombEditor.Tests.Controls.Panel3D;
@@ -192,6 +202,160 @@ public sealed class LevelViewTests
         Assert.ThrowsException<ArgumentException>(() => shown.Find(new Vector3(float.NaN), Vector3.UnitY));
         Assert.ThrowsException<ArgumentException>(() => shown.Find(place, Vector3.UnitY, new RoomId(-1)));
     });
+
+    // The rays go down from under the ceiling over the whole room, some beside it.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void ManyRays_HitWhatEachHitsAlone() => WithView((view, shown) =>
+    {
+        ViewRay[] rays = [.. from x in Enumerable.Range(0, 24) from z in Enumerable.Range(0, 24) select new ViewRay(view.Room.WorldPos + new Vector3((x * 500) - 300, 900, (z * 500) - 300), new Vector3(0.1f, -3.0f, 0.2f))];
+        IReadOnlyList<ToolPoint?> points = shown.FindAll(rays, view.IdOf(view.Room));
+
+        CollectionAssert.AreEqual(rays.Select(ray => shown.Find(ray.Position, ray.Direction, view.IdOf(view.Room))).ToArray(), points.ToArray());
+        Assert.IsTrue(points.Any(static point => point is null) && points.Count(static point => point is not null) > 100);
+        Assert.AreEqual(0, shown.FindAll([]).Count);
+        Assert.ThrowsException<ArgumentException>(() => shown.FindAll([rays[0], new ViewRay(default, default)]));
+
+        Task<IReadOnlyList<ToolPoint?>> elsewhere = Task.Run(() => shown.FindAll(rays, view.IdOf(view.Room)));
+
+        view.WaitUntil(() => elsewhere.IsCompleted, "The search from another thread.");
+        CollectionAssert.AreEqual(points.ToArray(), elsewhere.Result.ToArray());
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void WithoutALevel_NothingIsFound() => WithView((view, _) =>
+    {
+        IServiceProvider services = view.Rig.Provider;
+        var closed = new LevelView(new NoLevel(), services.GetRequiredService<ICurrent<ISelectionService>>(), services.GetRequiredService<ILevelSelection>(), services.GetRequiredService<LevelIds>(), services.GetRequiredService<ICameraRequests>());
+        var down = new ViewRay(view.Room.WorldPos + new Vector3(1536.0f, 700.0f, 1536.0f), -Vector3.UnitY);
+
+        using IDisposable attached = closed.Attach(view.Panel);
+        ILevelView shown = closed.For("Test");
+
+        CollectionAssert.AreEqual(new ToolPoint?[] { null, null }, shown.FindAll([down, down]).ToArray());
+        Assert.IsNull(shown.Find(down.Position, down.Direction));
+        Assert.IsNull(shown.FindAt(new Vector2(0.5f, 0.5f)));
+        Assert.IsNull(shown.Camera);
+    });
+
+    // A flip room lies at the place of its room. Without the name of a room, the one that the view shows is searched.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void AFlipRoom_HasItsOwnSets() => WithView((view, shown) =>
+    {
+        Room room = view.Room;
+
+        view.Workspace.Get<FlipRooms>().Make(room, 1);
+
+        Room flipped = room.AlternateRoom!;
+        ViewRay[] down = [new(room.WorldPos + new Vector3(2.5f * 1024, 900, 2.5f * 1024), -Vector3.UnitY)];
+
+        foreach ((Room target, string name) in new[] { (room, "Dry"), (flipped, "Wet") })
+        {
+            target.Sectors[2, 2].Looks.AddFaces(new AddedFaceGroup("test.waves", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 1024), new(1024, 1024), new(1024, 0)], [new(0, 1, 2, 3)]) { Name = name });
+            target.Rebuild(relight: false);
+        }
+
+        view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
+        Assert.AreEqual((view.IdOf(room), "Dry"), Look(view.IdOf(room)));
+        Assert.AreEqual((view.IdOf(flipped), "Wet"), Look(view.IdOf(flipped)));
+
+        view.Panel.CollectVisibleRooms();
+        Assert.AreEqual((view.IdOf(room), "Dry"), Look(null));
+        Assert.IsTrue(shown.ShowRoom(view.IdOf(flipped)));
+        view.Panel.CollectVisibleRooms();
+        Assert.AreEqual((view.IdOf(flipped), "Wet"), Look(null));
+
+        (RoomId, string?) Look(RoomId? place)
+            => shown.FindAll(down, place, ToolTargets.AddedFaces)[0] is { } point ? (point.Room, point.Added?.Set) : default;
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void AModel_HasTheDirectionOfItsTriangle_AndAnIconHasNone() => WithView((view, shown) =>
+    {
+        // A square that is tilted, so that turning and stretching the model shows in its direction.
+        var square = new WadPolygon { Shape = WadPolygonShape.Quad, Index0 = 0, Index1 = 1, Index2 = 2, Index3 = 3, Texture = new TextureArea { Texture = new WadTexture(ImageC.CreateNew(1, 1)) } };
+        var mesh = new WadMesh { VertexPositions = [new(-400, 0, -400), new(400, 300, -400), new(400, 300, 400), new(-400, 0, 400)], Polys = [square] };
+        var wad = new Wad2 { GameVersion = TRVersion.Game.TombEngine };
+        var model = new StaticInstance { WadObjectId = new WadStaticId(900), Position = new Vector3(5000.0f, 300.0f, 5000.0f), RotationY = 30.0f, Scale = 1.5f };
+
+        wad.Statics.Add(model.WadObjectId, new WadStatic(model.WadObjectId) { Mesh = mesh });
+        view.Workspace.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
+        view.Panel.ShowStatics = true;
+        view.Room.AddObject(view.Workspace.Level, model);
+
+        ToolPoint above = Look(new Vector3(0, 900, 0), -Vector3.UnitY);
+        ToolPoint beside = Look(new Vector3(100, 900, 0), -Vector3.UnitY);
+        ToolPoint behind = Look(new Vector3(0, 900, 100), -Vector3.UnitY);
+        ToolPoint below = Look(new Vector3(0, -900, 0), Vector3.UnitY);
+        Vector3 normal = above.Normal!.Value;
+
+        Assert.AreEqual(1.0f, normal.Length(), 0.001f);
+        Assert.IsTrue(normal.Y is > 0.8f and < 0.99f);
+        Assert.AreEqual(0.0f, Vector3.Dot(normal, beside.Position - above.Position), 0.05f);
+        Assert.AreEqual(0.0f, Vector3.Dot(normal, behind.Position - above.Position), 0.05f);
+        AssertNear(-normal, below.Normal!.Value, 0.001f);
+
+        ToolPoint Look(Vector3 from, Vector3 direction)
+        {
+            ToolPoint point = shown.Find(model.WorldPosition + from, direction)!;
+
+            Assert.AreEqual((view.IdOf(model), null, null, null), (point.Object, point.Face, point.Place, point.Texture));
+
+            return point;
+        }
+
+        var memo = new MemoInstance { Position = new Vector3(3000.0f, 333.0f, 3000.0f) };
+
+        view.Room.AddObject(view.Workspace.Level, memo);
+        shown.SetCamera(new ViewCamera(memo.WorldPosition, 0.0f, 0.0f, 2000.0f));
+
+        ToolPoint icon = shown.FindAt(new Vector2(0.5f, 0.5f))!;
+
+        Assert.AreEqual((view.IdOf(memo), null, null, null), (icon.Object, icon.Normal, icon.Place, icon.Texture));
+    });
+
+    // Through an open portal the ray goes on into the next room. A surface on it is a face, and a set can cover that one.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void APortal_IsOnlyInTheWayWhereItIsDrawn() => WithView((view, shown) =>
+    {
+        Level level = view.Workspace.Level;
+        var below = new Room(level, 10, 10, Vector3.One, "Below") { Position = new VectorInt3(60, 0, 60) };
+        var above = new Room(level, 10, 10, Vector3.One, "Above") { Position = below.Position + new VectorInt3(0, below.GetHighestCorner(), 0) };
+        var portal = new PortalInstance(new RectangleInt2(2, 2, 3, 3), PortalDirection.Ceiling, above);
+
+        level.AssignRoomToFree(below);
+        level.AssignRoomToFree(above);
+        below.AddObject(level, portal);
+        below.Sectors[2, 2].Looks.AddFaces(new AddedFaceGroup("test.waves", new AddedFaceTarget(SectorFace.Ceiling), [new(0, 0), new(0, 1024), new(1024, 1024), new(1024, 0)], [new(3, 2, 1, 0)]) { CoversFace = true, Name = "Waves" });
+        view.Workspace.Modes.SwitchMode(EditorMode.FaceEdit);
+        Rebuild();
+
+        Assert.IsNull(Look(view.IdOf(below)), "The portal is a hole.");
+        Assert.AreEqual((view.IdOf(above), LevelFaceKind.Ceiling), (Look(view.IdOf(above))?.Room, Look(view.IdOf(above))!.Face!.Kind));
+
+        portal.Opacity = PortalOpacity.TraversableFaces;
+        Rebuild();
+
+        Assert.AreEqual((view.IdOf(below), LevelFace.Ceiling, "Waves"), (Look(view.IdOf(below))?.Room, Look(view.IdOf(below))?.Face, Look(view.IdOf(below))?.Added?.Set));
+
+        ToolPoint? Look(RoomId room)
+            => shown.Find(below.WorldPos + new Vector3(2.5f * 1024, 500, 2.5f * 1024), Vector3.UnitY, room);
+
+        void Rebuild()
+            => level.ExistingRooms.ToList().ForEach(static room => room.Rebuild(relight: false));
+    });
+
+    private sealed class NoLevel : ILevelSessionHost
+    {
+        public LevelSession? Current => null;
+
+        public LevelSession Open(Level level)
+            => throw new NotSupportedException();
+    }
 
     private static Room GetOther(TestView view)
         => view.Workspace.Level.ExistingRooms.First(room => room != view.Room && !room.IsAlternate);
