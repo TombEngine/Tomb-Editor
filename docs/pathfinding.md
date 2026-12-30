@@ -41,7 +41,7 @@ classic engines leads into water but not out of it, so it only joins a pool to i
 number, which comes from the order of the rooms. The crocodile and the rat of TR1 change their shape at the shore, but their
 zone on land ends there, and the zone of the rat in water too.
 
-The answer for a selected sector and the line round the floor take the floor that is seen at a sector (`SectorPlace`):
+The line round the floor takes the floor that is seen at a sector (`SectorPlace`):
 behind a doorway, and down through every opening, also one in half of a sector. The box of the upper sector itself can be
 another one. Over a pool the classic engines have a box for the dry room and one for the water, and over a flip room the
 upper room only has the box of the level without flips.

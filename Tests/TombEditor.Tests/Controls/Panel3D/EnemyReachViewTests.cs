@@ -46,6 +46,7 @@ public sealed class EnemyReachViewTests
         // The text follows what the label said before, and the corner of the view says nothing about it.
         StringAssert.StartsWith(GetObjectLabel(panel, room), label.TrimEnd() + "\nCan get to the marked floor");
         CollectionAssert.AreEqual(corner, GetCornerTexts(panel, room));
+        Assert.IsTrue(GetObjectLabel(panel, room).Split('\n').All(static line => line.Length <= 60), "The label starts at the enemy, so long lines would leave the view.");
 
         // The floor stays when something else is selected, the text does not.
         workspace.Selection.SelectObject(null);

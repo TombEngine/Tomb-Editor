@@ -29,6 +29,9 @@ namespace TombEditor.Controls.Panel3D
 
         // Object tags sit 10 pixels right of and below the anchor, as in the classic renderer.
         private static readonly Vector2 _objectTagOffset = new(10f, 10f);
+        // The sentences of a tag are broken after this many characters, because a tag starts at its object and would leave the view.
+        private const int LongestTagLine = 60;
+
         private static readonly Vector2 _alignTopLeft    = new(0f, 0f);
         private static readonly Vector2 _alignCenter     = new(0.5f, 0.5f);
 
@@ -89,7 +92,7 @@ namespace TombEditor.Controls.Panel3D
 
                 // The preview of a camera shows the level as the game does, without the floor of the enemy.
                 if (_viewport.CameraPreview == CameraPreviewType.None && _enemyReachText.Describe(_enemyReach.Value.Current, selected) is { } reach)
-                    text = text?.TrimEnd() + "\n" + reach;
+                    text = text?.TrimEnd() + "\n" + LabelText.BreakLines(reach, LongestTagLine);
 
                 if (!string.IsNullOrEmpty(text) && TryGetLabelAnchor(selected, out Vector3 anchor))
                     labels.Add(TextLabel.World(text, anchor, _textWhite, overlay,
