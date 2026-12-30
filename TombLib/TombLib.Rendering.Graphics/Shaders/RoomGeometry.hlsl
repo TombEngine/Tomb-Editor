@@ -49,10 +49,12 @@ cbuffer ViewParams : register(b0)
     // holds halves: SelectionMask then says which parts of which sectors of that
     // rectangle are selected.
     uint SelectionMasked;
-    // Three numbers, because a vector would not keep its place in OpenGL.
+    // The brightest light that the game shows, when the vertices have all of their light because the
+    // fog takes from it before the game cuts it off; else 0, and the vertices are cut off already.
+    float MaxRoomLight;
+    // Two numbers, because a vector would not keep its place in OpenGL.
     uint RoomPadding0;
     uint RoomPadding1;
-    uint RoomPadding2;
 #define FOG_CONSTANTS
     #include "Fog.hlsli"
 };
@@ -111,6 +113,8 @@ struct VsOut
     // Atlas start and end of the arrow and its fit flags (Arrows[].w >> 1), or zero
     // when the face shows no arrow fitted into a half.
     nointerpolation uint3 Arrow : TEXCOORD4;
+    // The light above MaxRoomLight, which shows only where the fog has lowered the light.
+    float SpareLight : TEXCOORD5;
 };
 
 // Per-axis derivative length, used as the "resolution" of the grid UV in
@@ -193,6 +197,8 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
     bool addsLight = (input.Layer & AddedLightBits) == AddedLightBits;
     bool invisible = !addsLight && (input.Layer & InvisibleFaceBit) != 0u;
 
+    o.SpareLight = 0.0;
+
     // Apply game-specific precision before interpolation. Faces in their sector colors are not lit.
     if (RoomLightMode >= 0 && !sectorFace)
     {
@@ -201,6 +207,14 @@ VsOut vs_main(VsIn input, uint activeRoom : SV_InstanceID)
             light = floor(light * 32.0) / 32.0;
         else if (RoomLightMode == 2)
             light = dot(light, float3(0.2126, 0.7152, 0.0722));
+
+        if (MaxRoomLight > 0.0)
+        {
+            // The second face has the light above 1.0 alone.
+            float limit = addsLight ? MaxRoomLight - 1.0 : MaxRoomLight;
+            o.SpareLight = max(light.r - limit, 0.0);
+            light = min(light, min(limit, 1.0));
+        }
 
         o.Color.rgb = light;
     }
@@ -357,7 +371,7 @@ float4 ps_main(VsOut input) : SV_Target
             if ((input.Layer & AddedLightOut) != 0u)
                 faceKind = (input.Layer & TextureIsAddedOut) != 0u ? AdditiveLightFace : LightFace;
 
-            rgb = ShadeInFog(texel, input.Color.rgb, input.WorldPosition, faceKind);
+            rgb = ShadeInFog(texel, input.Color.rgb, input.SpareLight, input.WorldPosition, faceKind);
         }
 
         outColor = float4(rgb * texA, texA);
@@ -416,7 +430,7 @@ float4 ps_main(VsOut input) : SV_Target
 
             [branch]
             if (HasFog())
-                below = ShadeInFog(sampled.rgb, 1.0, input.WorldPosition, NormalFace);
+                below = ShadeInFog(sampled.rgb, 1.0, input.SpareLight, input.WorldPosition, NormalFace);
 
             below *= sampled.a;
             float3 selection = outline * 0.1 * sampled.a;

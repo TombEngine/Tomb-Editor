@@ -20,6 +20,7 @@ public sealed class AddedRoomFaces
     private readonly HashSet<FaceId> _covered;
 
     private Vector3[] _colors;
+    private AddedFacePicker? _picker;
 
     /// <param name="ambientLight">The ambient light of the room, which the faces have until the lights are baked, as the plain faces do.</param>
     internal AddedRoomFaces(RoomFaces plain, List<AddedRoomFace> faces, List<AddedRoomCorner> corners, HashSet<FaceId> covered, IReadOnlyList<PlacedFaceGroup> placed, Vector3 ambientLight)
@@ -64,6 +65,9 @@ public sealed class AddedRoomFaces
     /// <summary>Gets <see cref="Corners"/> as a span, for code that reads many of them.</summary>
     internal ReadOnlySpan<AddedRoomCorner> CornerSpan => CollectionsMarshal.AsSpan(_corners);
 
+    /// <summary>Gets the faces of the sectors.</summary>
+    internal RoomFaces Plain => _plain;
+
     /// <summary>Gets the groups that do not rest, in the order of their faces, for the next build of the room.</summary>
     internal IReadOnlyList<PlacedFaceGroup> Placed { get; }
 
@@ -84,6 +88,16 @@ public sealed class AddedRoomFaces
     /// <returns><see langword="true"/> when the face is not drawn.</returns>
     public bool Covers(FaceId face)
         => _covered.Contains(face);
+
+    /// <summary>
+    /// Finds the nearest added face that a ray hits, and of several at one place the one that the view draws last: on one face the set that was added last, where a set that is replaced keeps its place. A face is hit from the back too when its texture has two sides.
+    /// </summary>
+    /// <param name="ray">The ray in the room, with a direction of the length 1.</param>
+    /// <param name="maxDistance">The distance that the face has to be nearer than.</param>
+    /// <param name="withLoose">Whether the faces that cover none of a sector are hit too, such as plants.</param>
+    /// <returns>The face and its distance, or <see langword="null"/> when the ray hits none.</returns>
+    public (AddedRoomFace Face, float Distance)? Pick(Ray ray, float maxDistance, bool withLoose)
+        => (_picker ??= new AddedFacePicker(this)).Pick(ray, maxDistance, withLoose);
 
     /// <summary>Gets the texture of a face: its own one, or the part that the face of the sector shows at this place now.</summary>
     /// <param name="face">The face.</param>
