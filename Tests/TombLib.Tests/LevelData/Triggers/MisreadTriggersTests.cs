@@ -43,9 +43,11 @@ public class MisreadTriggersTests
     }
 
     [TestMethod]
-    public void AFinishTriggerOfTr5OffersTheNextLevelOnly_AndKeepsAnotherNumber()
+    [DataRow(TRVersion.Game.TR1)]
+    [DataRow(TRVersion.Game.TR5)]
+    public void AFinishTriggerOffersTheNextLevelOnly_WhereTheGameTakesNoOther_AndKeepsAnotherNumber(TRVersion.Game version)
     {
-        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR5);
+        Level level = Level.CreateSimpleLevel(version);
         var existing = new TriggerInstance(RectangleInt2.Zero) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) };
 
         CollectionAssert.AreEqual(new[] { "0: The next level" }, ChoicesFor(null));
@@ -58,5 +60,15 @@ public class MisreadTriggersTests
 
         string[] ChoicesFor(TriggerInstance? trigger)
             => [.. NgParameterInfo.GetTargetRange(level.Settings, TriggerType.Trigger, TriggerTargetType.FinishLevel, null, null, trigger).BuildList(level)!.OfType<TriggerParameterUshort>().Select(static choice => $"{choice.Key}: {choice.Name}")];
+    }
+
+    [TestMethod]
+    public void AFinishTriggerOfTr1XGoesToTheLevelThatItNames()
+    {
+        var settings = new LevelSettings { GameVersion = TRVersion.Game.TR1X };
+        var existing = new TriggerInstance(RectangleInt2.Zero) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) };
+
+        Assert.AreEqual(NgParameterKind.AnyNumber, NgParameterInfo.GetTargetRange(settings, TriggerType.Trigger, TriggerTargetType.FinishLevel, null, null).Kind);
+        Assert.AreEqual(0, TriggerMisreads.Of(settings, existing).Count());
     }
 }

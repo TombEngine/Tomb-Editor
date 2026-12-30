@@ -61,7 +61,7 @@ public sealed record TriggerRules
     public IReadOnlyList<TriggerTargetType> IgnoredTargetTypes { get; init; } = [];
 
     /// <summary>
-    /// Gets a value indicating whether the engine always goes to the next level of its script, whatever number a trigger that finishes the level has. The editor offers no other number then. TR3
+    /// Gets a value indicating whether the engine always goes to the next level, whatever number a trigger that finishes the level has. The editor offers no other number then. TR3
     /// ignores the number too, but there the editor still offers any.
     /// </summary>
     public required bool FinishesToNextLevelOnly { get; init; }

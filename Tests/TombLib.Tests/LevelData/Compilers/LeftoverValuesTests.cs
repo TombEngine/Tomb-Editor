@@ -114,6 +114,11 @@ public sealed class LeftoverValuesTests
             typeWord: 0x04 | (9 << 8), action: (3 << 10) | 2, warning: "is of the type Antitrigger, but TR1 does not have it and takes it as Trigger");
 
     [TestMethod]
+    public void AFinishTriggerOfTr1WithTheNumberOfALevel_IsWrittenAsItIsWithAWarning()
+        => AssertWritten(TRVersion.Game.TR1, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) },
+            typeWord: 0x04, action: (7 << 10) | 3, warning: "finishes the level with the number 3, but TR1 always goes to the next level");
+
+    [TestMethod]
     [DataRow(TriggerTargetType.FinishLevel, 7, "finishes the level with the number 3, but TR5 always goes to the next level")]
     [DataRow(TriggerTargetType.Secret, 10, "has the target type Secret, but TR5 does nothing with it")]
     public void ATriggerThatTr5DoesNotReadAsItIsMeant_IsWrittenAsItIsWithAWarning(TriggerTargetType targetType, int function, string warning)

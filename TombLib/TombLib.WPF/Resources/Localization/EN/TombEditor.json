@@ -1940,8 +1940,8 @@
             "UseType": "Use the type {0}, or delete the trigger.",
             "IgnoredSecret": "The trigger '{0}' has the target type {1}, but {2} does nothing with it, so no secret is counted.",
             "GoldRose": "Delete the trigger. A secret of {0} is a gold rose (slot 223) that Lara picks up.",
-            "NextLevelOnly": "The trigger '{0}' finishes the level with the number {1}, but {2} always goes to the next level of the script.",
-            "OrderInScript": "Put the levels into this order in the script, and give the trigger the number 0.",
+            "NextLevelOnly": "The trigger '{0}' finishes the level with the number {1}, but {2} always goes to the next level.",
+            "OrderInScript": "Put the levels into this order, and give the trigger the number 0.",
             "FlipMapTooHigh": "The trigger '{0}' names the flip map {1}, but {2} has room for 0 to {3} only. The game changes other data of its own instead, so the rooms may not flip as meant, or something else may break.",
             "FlipMapRange": "Give the trigger a flip map from 0 to {0}."
         },

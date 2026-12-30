@@ -219,7 +219,7 @@ internal static class Tr1
             HasSignedTimer = false,
             HasFinishTimer = false,
             NeedsOcbForPickup = false,
-            FinishesToNextLevelOnly = false,
+            FinishesToNextLevelOnly = true,
             HasOneShotEffects = false,
             HasOneShotAudio = true
         },

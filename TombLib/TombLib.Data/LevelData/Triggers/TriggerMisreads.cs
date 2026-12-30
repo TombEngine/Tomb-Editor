@@ -23,8 +23,8 @@ public static class TriggerMisreads
     private static readonly FindingFormat s_useType = new("Triggers.UseType", "Use the type {0}, or delete the trigger.");
     private static readonly FindingFormat s_ignoredSecret = new("Triggers.IgnoredSecret", "The trigger '{0}' has the target type {1}, but {2} does nothing with it, so no secret is counted.");
     private static readonly FindingFormat s_goldRose = new("Triggers.GoldRose", "Delete the trigger. A secret of {0} is a gold rose (slot 223) that Lara picks up.");
-    private static readonly FindingFormat s_nextLevelOnly = new("Triggers.NextLevelOnly", "The trigger '{0}' finishes the level with the number {1}, but {2} always goes to the next level of the script.");
-    private static readonly FindingFormat s_orderInScript = new("Triggers.OrderInScript", "Put the levels into this order in the script, and give the trigger the number 0.");
+    private static readonly FindingFormat s_nextLevelOnly = new("Triggers.NextLevelOnly", "The trigger '{0}' finishes the level with the number {1}, but {2} always goes to the next level.");
+    private static readonly FindingFormat s_orderInScript = new("Triggers.OrderInScript", "Put the levels into this order, and give the trigger the number 0.");
     private static readonly FindingFormat s_flipMapTooHigh = new("Triggers.FlipMapTooHigh", "The trigger '{0}' names the flip map {1}, but {2} has room for 0 to {3} only. The game changes other data of its own instead, so the rooms may not flip as meant, or something else may break.");
     private static readonly FindingFormat s_flipMapRange = new("Triggers.FlipMapRange", "Give the trigger a flip map from 0 to {0}.");
 

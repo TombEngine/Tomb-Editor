@@ -201,9 +201,9 @@ the target of a trigger with the target type FlipOff                     | a    
     b = AnyNumber
 the target of a trigger with the target type Target                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = MoveablesInLevel
-the target of a trigger with the target type FinishLevel                 | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | a
-    a = AnyNumber
-    b = a list of 1
+the target of a trigger with the target type FinishLevel                 | a         | b         | b         | b         | a         | b         | b         | b         | b         | b         | b
+    a = a list of 1
+    b = AnyNumber
 the target of a trigger with the target type PlayAudio                   | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
 the target of a trigger with the target type FlipEffect                  | a         | a         | a         | b         | a         | a         | a         | a         | c         | c         | a
     a = AnyNumber

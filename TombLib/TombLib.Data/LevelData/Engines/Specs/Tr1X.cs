@@ -97,7 +97,10 @@ internal static class Tr1X
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
             MisreadTypes = [],
             TargetTypes = [.. Tr1.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
-            HasSignedTimer = true
+            HasSignedTimer = true,
+
+            // The number names a level of the script, and 0 stands for the next one.
+            FinishesToNextLevelOnly = false
         },
 
         Sounds = Tr1.Spec.Sounds with
