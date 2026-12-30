@@ -17,7 +17,8 @@ namespace WadTool.Settings;
 public static class WadToolSettingsChanges
 {
     /// <summary>Gets the names of the properties that have no counterpart in the configuration.</summary>
-    public static IReadOnlyList<string> WithoutConfiguration { get; } = [nameof(WadToolSettings.RecentFiles), nameof(WadToolSettings.ExtensionsTurnedOn), nameof(WadToolSettings.ExtensionOptions)];
+    public static IReadOnlyList<string> WithoutConfiguration { get; } =
+        [nameof(WadToolSettings.RecentFiles), nameof(WadToolSettings.ExtensionsTurnedOn), nameof(WadToolSettings.ExtensionsHiddenInStatusBar), nameof(WadToolSettings.ExtensionOptions)];
 
     private static readonly PropertyInfo[] s_values = [.. typeof(WadToolSettings)
         .GetProperties(BindingFlags.Public | BindingFlags.Instance)

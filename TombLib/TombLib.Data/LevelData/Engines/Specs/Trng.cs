@@ -31,6 +31,7 @@ internal static class Trng
         Rooms = Tr4.Spec.Rooms with
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand, RoomType.Rain, RoomType.Snow],
+            Reverb = ReverbSupport.WithPatch,
             HasCold = true,
             HasDamage = true,
             MaxFlipGroup = static _ => 14,

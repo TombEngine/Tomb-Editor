@@ -218,6 +218,61 @@
         </GroupBox>
     </DataTemplate>
 
+    <!--  The answer stands beside the button. A screen reader reads it when it comes.  -->
+    <DataTemplate DataType="{x:Type local:ButtonOptionRow}">
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+            <spaced:SpacedDockPanel HorizontalSpacing="{StaticResource Metric_SmallThicknessWidth}">
+                <Button
+                    VerticalAlignment="Top"
+                    AutomationProperties.HelpText="{Binding Description}"
+                    AutomationProperties.Name="{Binding Title}"
+                    Command="{Binding RunCommand}"
+                    DockPanel.Dock="Left">
+                    <TextBlock Text="{Binding Title}" />
+                </Button>
+                <Button
+                    VerticalAlignment="Top"
+                    Command="{Binding RunCancelCommand}"
+                    Content="{tomb:Localize ~Common.Cancel}"
+                    DockPanel.Dock="Left"
+                    Visibility="{Binding RunCommand.IsRunning, Converter={StaticResource BoolToVisConverter}}" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock
+                        AutomationProperties.LiveSetting="Polite"
+                        Text="{tomb:Localize ~TombLib.Extensions.ButtonBusy}"
+                        Visibility="{Binding RunCommand.IsRunning, Converter={StaticResource BoolToVisConverter}}" />
+                    <TextBlock
+                        AutomationProperties.LiveSetting="Polite"
+                        Text="{tomb:Localize ~TombLib.Extensions.ButtonDone}"
+                        Visibility="{Binding IsDone, Converter={StaticResource BoolToVisConverter}}" />
+                    <TextBlock
+                        AutomationProperties.LiveSetting="Polite"
+                        Foreground="{DynamicResource Brush_Text_Error}"
+                        Text="{tomb:Localize ~TombLib.Extensions.ButtonFailed}"
+                        Visibility="{Binding IsFailed, Converter={StaticResource BoolToVisConverter}}" />
+                    <TextBlock
+                        AutomationProperties.LiveSetting="Polite"
+                        Text="{Binding Answer.Text}"
+                        TextWrapping="Wrap">
+                        <TextBlock.Style>
+                            <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasFailed}" Value="True">
+                                        <Setter Property="Foreground" Value="{DynamicResource Brush_Text_Error}" />
+                                    </DataTrigger>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </StackPanel>
+            </spaced:SpacedDockPanel>
+            <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Description}" />
+        </spaced:SpacedStackPanel>
+    </DataTemplate>
+
     <!--  Any row: indented when it hangs on a switch, and gray while that is off.  -->
     <DataTemplate x:Key="OptionRow">
         <Grid IsEnabled="{Binding IsEnabled}">

@@ -26,6 +26,11 @@ public sealed record RoomRules
     /// </summary>
     public required bool HasFlickerAndSunset { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the original game shows nothing of the light effect that a room can have, as TR5.
+    /// </summary>
+    public required bool IgnoresLightEffect { get; init; }
+
     /// <summary>Gets a value indicating whether the engine makes the vertices of a water room glow by itself. A level then holds no glow for a water room that has the default light effect.</summary>
     public required bool GlowsWaterItself { get; init; }
 
@@ -34,8 +39,13 @@ public sealed record RoomRules
     /// </summary>
     public required bool HasVertexEffects { get; init; }
 
-    /// <summary>Gets a value indicating whether a room has a reverb.</summary>
+    /// <summary>
+    /// Gets a value indicating whether a room of a level file has a reverb. Not every game with such a file plays it: see <see cref="Reverb"/>.
+    /// </summary>
     public required bool HasReverb { get; init; }
+
+    /// <summary>Gets which games play the reverb of a room. It means nothing where <see cref="HasReverb"/> is <see langword="false"/>.</summary>
+    public required ReverbSupport Reverb { get; init; }
 
     /// <summary>
     /// Gets the number of reverbs that a room of a level can be given; a reverb is a number from 0 to one less. An engine without reverb still has a number here, so ask <see cref="HasReverb"/> first.
@@ -64,9 +74,9 @@ public sealed record RoomRules
     public required int MaxFlipGroupInRoomPanel { get; init; }
 
     /// <summary>
-    /// Gets a value indicating whether the room options panel offers the flags for the sky and for a room that is outside.
+    /// Gets a value indicating whether a room can show the sky and be outside. TR1 knows neither; its level file holds them all the same.
     /// </summary>
-    public required bool HasSkyAndOutsideInRoomPanel { get; init; }
+    public required bool HasSkyAndOutside { get; init; }
 
     /// <summary>Gets a value indicating whether a room can turn the lens flare off.</summary>
     public required bool HasLensFlareSwitch { get; init; }

@@ -1,5 +1,5 @@
 command: SetRoomCold
-friendly name: Set room to cold (TRNG only)
+friendly name: Set room to cold
 type: Rooms
 case: tr2
 selection: tr2-sectors: fixture=Tr2 mode=Geometry rooms=[0] sectors=(2,2)-(5,4) object=none texture=Normal
