@@ -4,6 +4,8 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
 using TombLib.Extensions.Hosting;
 using TombLib.Extensions.Wpf;
 using TombLib.WPF.Services.Abstract;
@@ -13,7 +15,10 @@ namespace TombLib.Workbench.Wpf.Extensions.Panels;
 /// <summary>
 /// The place of a content that the code of an extension makes: the inside of a panel or of a window. When the content cannot be made, laid out or drawn, a text with a button to try again stands there, and the program goes on.
 /// </summary>
-/// <remarks>The content is made when the place is seen for the first time (or with <see cref="Make"/>), and it stays when the place is hidden or moves to another part of the window.</remarks>
+/// <remarks>
+/// The content is made when the place is seen for the first time (or with <see cref="Make"/>), and it is the same one when the place is hidden or moves to another part of the window. While the place is hidden, the content is
+/// not in it: so what the content throws when it goes or comes, such as in <see cref="UIElement.IsVisibleChanged"/>, is caught here and does not stop the program in the middle of changing its window.
+/// </remarks>
 public sealed class ExtensionContent : Border
 {
     private readonly Func<CancellationToken, FrameworkElement> _create;
@@ -23,6 +28,9 @@ public sealed class ExtensionContent : Border
 
     private State _state = State.Empty;
     private CancellationTokenSource? _life;
+
+    private FrameworkElement? _content;
+    private bool _isSuspended;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="ExtensionContent"/> class.
@@ -45,8 +53,11 @@ public sealed class ExtensionContent : Border
 
         IsVisibleChanged += (_, _) =>
         {
-            if (IsVisible && _state is State.Empty)
-                Make();
+            // The place hears of it before its content does.
+            if (!IsVisible)
+                Detach();
+            else if (!_isSuspended)
+                Attach();
         };
     }
 
@@ -62,6 +73,19 @@ public sealed class ExtensionContent : Border
     public ExtensionManifest Extension { get; }
 
     /// <summary>
+    /// Finds the place that an element is in.
+    /// </summary>
+    /// <param name="element">The element, or <see langword="null"/>.</param>
+    /// <returns>The place, or <see langword="null"/> for an element of the program.</returns>
+    public static ExtensionContent? Find(DependencyObject? element)
+    {
+        while (element is not null and not ExtensionContent)
+            element = GetParent(element);
+
+        return element as ExtensionContent;
+    }
+
+    /// <summary>
     /// Makes the content, unless it is there.
     /// </summary>
     /// <returns><see langword="false"/> when it failed.</returns>
@@ -71,32 +95,38 @@ public sealed class ExtensionContent : Border
             return _state is State.Made;
 
         var life = new CancellationTokenSource();
-        FrameworkElement? content = null;
         Exception? fault = null;
 
         _state = State.Empty;
         _life = life;
-        _runs.CallOutside(() => fault = Try(() =>
-        {
-            content = _create(life.Token);
-            Child = content;
-        }));
+        _runs.CallOutside(() => fault = Try(() => Insert(_create(life.Token))));
 
-        if (fault is null && content is null)
-        {
-            _all.Report(Extension, $"The extension {Extension.Name} made no content.", new InvalidOperationException("There is no content."));
-            TakeOut();
-        }
-        else if (fault is not null)
-        {
-            Fail(fault, "make its content");
-        }
-        else
-        {
+        if (fault is null)
             _state = State.Made;
-        }
+        else
+            Fail(fault, "make its content");
 
         return _state is State.Made;
+    }
+
+    /// <summary>
+    /// Takes the content out until <see cref="Resume"/>, also when the place is seen meanwhile, because the program rebuilds what is around it.
+    /// </summary>
+    public void Suspend()
+    {
+        _isSuspended = true;
+        Detach();
+    }
+
+    /// <summary>
+    /// Brings the content back after <see cref="Suspend"/>, at once or when the place is seen again.
+    /// </summary>
+    public void Resume()
+    {
+        _isSuspended = false;
+
+        if (IsVisible)
+            Attach();
     }
 
     /// <summary>
@@ -151,6 +181,10 @@ public sealed class ExtensionContent : Border
         return base.ArrangeOverride(finalSize);
     }
 
+    // A link in a text is no visual, and the root of a popup has only a logical parent.
+    private static DependencyObject? GetParent(DependencyObject element)
+        => (element is Visual or Visual3D ? VisualTreeHelper.GetParent(element) : null) ?? LogicalTreeHelper.GetParent(element);
+
     // The code of an extension can throw anything.
     private static Exception? Try(Action action)
     {
@@ -165,10 +199,37 @@ public sealed class ExtensionContent : Border
         }
     }
 
+    private void Detach()
+    {
+        if (_state is State.Made && RemoveChild() >= ExtensionContents.FaultLimit)
+            TakeOut();
+    }
+
+    // WPF refuses an element that is elsewhere too, but only after the place has taken it, and then the place could not give it back.
+    private void Insert(FrameworkElement? content)
+    {
+        if (content is null)
+            throw new InvalidOperationException("There is no content.");
+
+        if (GetParent(content) is not null)
+            throw new InvalidOperationException("The content is in another panel or window already. Each of them needs an element of its own.");
+
+        _content = content;
+        Child = content;
+    }
+
+    private void Attach()
+    {
+        if (_state is State.Empty)
+            Make();
+        else if (_state is State.Made && Child is null && Try(() => Insert(_content)) is { } fault)
+            Fail(fault, "show its content");
+    }
+
     // The place cannot show the content either way. A fault of the program itself goes on to where the program asks the user about its faults.
     private void Fail(Exception fault, string work)
     {
-        if (FaultOrigin.Find(fault, typeof(ExtensionContent)).IsProgram)
+        if (FaultOrigin.Find(fault, typeof(ExtensionContent), ExtensionFaults.IsLayoutCall).IsProgram)
             Dispatcher.BeginInvoke(() => ExceptionDispatchInfo.Throw(fault));
         else
             _all.Report(Extension, $"The extension {Extension.Name} failed to {work}.", fault);
@@ -179,19 +240,26 @@ public sealed class ExtensionContent : Border
     private void Release()
     {
         CancellationTokenSource? life = _life;
-        var content = Child as IDisposable;
+        var content = _content as IDisposable;
 
         _life = null;
-        ReportFault(Try(() => Child = null));
-        ReportFault(Try(() => life?.Cancel()));
-        ReportFault(Try(() => content?.Dispose()));
+        _content = null;
+        _ = RemoveChild();
+        _ = ReportFault(Try(() => life?.Cancel()), "end its content");
+        _ = ReportFault(Try(() => content?.Dispose()), "end its content");
     }
 
-    private void ReportFault(Exception? fault)
+    // When a handler of the content throws, WPF stops in the middle and does the rest the second time.
+    private int RemoveChild()
     {
-        if (fault is not null)
-            _all.Report(Extension, $"The extension {Extension.Name} failed to end its content.", fault);
+        int count = ReportFault(Try(() => Child = null), "hide its content");
+
+        return Child is null ? count : ReportFault(Try(() => Child = null), "hide its content");
     }
+
+    // Gives how many faults count now, and 0 without one.
+    private int ReportFault(Exception? fault, string work)
+        => fault is null ? 0 : _all.Report(Extension, $"The extension {Extension.Name} failed to {work}.", fault);
 
     private StackPanel CreateNote()
     {

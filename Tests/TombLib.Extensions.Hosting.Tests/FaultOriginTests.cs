@@ -53,16 +53,25 @@ public sealed class FaultOriginTests
         Assert.AreEqual("program", await FindAsync(() => call(static () => Array.Empty<int>().First())), "The program has asked .NET for what is not there.");
         Assert.AreEqual("program", await FindAsync(() => callLater(static () => Wrap(static () => throw new FormatException()))));
         Assert.AreEqual(default, FaultOrigin.Find(new FormatException("It was never thrown.")));
+
+        // What fails inside a step of the platform is not the fault of the program that asked for the step.
+        static bool IsStep(MethodBase method) => method.DeclaringType == typeof(int) && method.Name == nameof(int.Parse);
+
+        Assert.AreEqual("program", await FindAsync(static () => int.Parse("no number")));
+        Assert.AreEqual("nobody", await FindAsync(static () => int.Parse("no number"), IsStep));
+        Assert.AreEqual("nobody", await FindAsync(() => call(static () => int.Parse("no number")), IsStep), "The extension is farther away than the program.");
+        Assert.AreEqual("test.Faults", await FindAsync(failInside, IsStep));
+        Assert.AreEqual("program", await FindAsync(static () => throw new FormatException(), IsStep));
     }
 
-    private static Task<string> FindAsync(Action action)
+    private static Task<string> FindAsync(Action action, Func<MethodBase, bool>? isStep = null)
         => FindAsync(() =>
         {
             action();
             return Task.CompletedTask;
-        });
+        }, isStep);
 
-    private static async Task<string> FindAsync(Func<Task> action)
+    private static async Task<string> FindAsync(Func<Task> action, Func<MethodBase, bool>? isStep = null)
     {
         try
         {
@@ -70,7 +79,7 @@ public sealed class FaultOriginTests
         }
         catch (Exception exception)
         {
-            FaultOrigin origin = FaultOrigin.Find(exception);
+            FaultOrigin origin = FaultOrigin.Find(exception, isStep: isStep);
 
             return origin.IsProgram ? "program" : origin.Extension?.Id ?? "nobody";
         }

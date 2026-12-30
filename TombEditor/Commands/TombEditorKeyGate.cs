@@ -8,8 +8,6 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Media3D;
 using TombEditor.Features.FlybyTimeline.UI;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions.Panels;
@@ -104,7 +102,7 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
         if (IsTextRelevant(keyData) && !_focus.IsEditorFocused && !isChordInList)
             return KeyGateDecision.Ignore;
 
-        if (IsContentKey(keyData) && IsInExtension(focused))
+        if (IsContentKey(keyData) && ExtensionContent.Find(focused as DependencyObject) is not null)
             return KeyGateDecision.Ignore;
 
         if (focused is FlybyTimelineControl && IsTimelineKey(keyData))
@@ -134,21 +132,6 @@ public sealed class TombEditorKeyGate : IWorkbenchKeyGate
     private static bool IsContentKey(Keys keyData)
         => (!keyData.HasFlag(Keys.Control) && !keyData.HasFlag(Keys.Alt))
             || keyData is (Keys.Control | Keys.A) or (Keys.Control | Keys.C) or (Keys.Control | Keys.X) or (Keys.Control | Keys.V) or (Keys.Control | Keys.Insert) or (Keys.Control | Keys.Delete) or (Keys.Control | Keys.Back);
-
-    private static bool IsInExtension(IInputElement? focused)
-    {
-        for (var element = focused as DependencyObject; element is not null; element = GetParent(element))
-        {
-            if (element is ExtensionContent)
-                return true;
-        }
-
-        return false;
-    }
-
-    // A link in a text is no visual.
-    private static DependencyObject? GetParent(DependencyObject element)
-        => (element is Visual or Visual3D ? VisualTreeHelper.GetParent(element) : null) ?? LogicalTreeHelper.GetParent(element);
 
     // The flyby timeline has its own Delete, Space and Select all shortcuts (renumbering, single undo, playback).
     private static bool IsTimelineKey(Keys keyData)

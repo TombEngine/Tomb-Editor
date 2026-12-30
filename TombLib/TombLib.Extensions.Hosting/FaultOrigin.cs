@@ -12,7 +12,7 @@ namespace TombLib.Extensions.Hosting;
 /// Whose code an exception comes from, as its stack tells it.
 /// </summary>
 /// <param name="Extension">The extension whose fault it is, or <see langword="null"/>.</param>
-/// <param name="IsProgram">Whether it is a fault of the program. When it is neither, only code of .NET and WPF was on the stack.</param>
+/// <param name="IsProgram">Whether it is a fault of the program. When it is neither, only .NET and WPF had a part in it.</param>
 /// <remarks>
 /// The code nearest to the place where the exception was thrown decides, so a fault of the program stays one when an extension has called it. The one exception is what the program throws on purpose because it was called the wrong
 /// way, such as with a name that does not exist: that is a fault of the extension that called.
@@ -27,8 +27,12 @@ public readonly record struct FaultOrigin(ExtensionManifest? Extension, bool IsP
     /// </summary>
     /// <param name="exception">The exception, which was thrown.</param>
     /// <param name="catcher">The type of the program that called the extension and caught the exception, whose methods do not count, or <see langword="null"/>.</param>
+    /// <param name="isStep">
+    /// Tells the methods with which WPF does a step of its own, such as the layout of one element, or <see langword="null"/>. When everything inside such a step is of the platform, the program around it is not at fault: a list of
+    /// the program lays out a row that an extension has described wrongly.
+    /// </param>
     /// <returns>The origin.</returns>
-    public static FaultOrigin Find(Exception exception, Type? catcher = null)
+    public static FaultOrigin Find(Exception exception, Type? catcher = null, Func<MethodBase, bool>? isStep = null)
     {
         MethodBase[] methods = [.. GetInnermostFirst(exception).SelectMany(GetMethods).Where(method => catcher is null || !IsWithin(method.DeclaringType, catcher))];
 
@@ -38,7 +42,7 @@ public readonly record struct FaultOrigin(ExtensionManifest? Extension, bool IsP
         ExtensionManifest? extension = calls.FirstOrDefault(static call => call.Extension is not null).Extension;
         (MethodBase? nearest, ExtensionManifest? nearestExtension, _) = calls.FirstOrDefault(static call => call.Extension is not null || call.IsProgram);
 
-        if (nearest is null)
+        if (nearest is null || (nearestExtension is null && isStep is not null && methods.TakeWhile(method => method != nearest).Any(isStep)))
             return default;
 
         return nearestExtension is null && !(extension is not null && IsRefusalOfCall(exception, methods, nearest))
