@@ -14,7 +14,9 @@ namespace WadTool.Extensions;
 /// <example>
 /// A command that moves the selected statics to the end of the list:
 /// <code>
-/// OpenWad wad = await wads.ReadAsync(WadPlace.Destination, run.CancellationToken);
+/// if (await wads.ReadAsync(WadPlace.Destination, run.CancellationToken) is not { } wad)
+///     return;
+///
 /// uint free = wad.Objects.Where(item =&gt; item.Slot.Kind == WadObjectKind.Static).Max(item =&gt; item.Slot.Number) + 1;
 ///
 /// WadEditOutcome outcome = await edits.ApplyAsync(new WadEdit("Move to the end",
