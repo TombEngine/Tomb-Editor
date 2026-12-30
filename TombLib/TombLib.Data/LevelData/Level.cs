@@ -553,6 +553,7 @@ namespace TombLib.LevelData
                 Room room = rooms[index];
 
                 foreach (Sector sector in room.Sectors)
+                {
                     foreach (SectorFace face in sector.GetFaceTextures().Keys)
                     {
                         TextureArea currentTextureArea = sector.GetFaceTexture(face);
@@ -563,6 +564,10 @@ namespace TombLib.LevelData
                             isChanged[index] = true;
                         }
                     }
+
+                    sector.Looks.ChangeAddedTextures(texture => askIfTextureToRemove((LevelTexture)texture.Texture!) ? TextureArea.None : texture);
+                }
+
                 room.Rebuild(relight: true, highQualityLighting: true);
             });
 

@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -41,6 +42,9 @@ internal sealed class ShadeMatchRoom<TColor> where TColor : struct
 
     /// <summary>Gets the color of each vertex, as the compiler reads it to blend it with the color of another room.</summary>
     public required TColor[] Colors { get; init; }
+
+    /// <summary>Gets the indices of the vertices that keep out of the matching, although they can lie on a portal: those of added faces (<see cref="AddedVertexLight{TVertex}"/>).</summary>
+    public IReadOnlySet<int> UnmatchedVertices { get; init; } = FrozenSet<int>.Empty;
 
     /// <summary>Gets, for each vertex, whether it lies in the box of a portal whose colors are matched.</summary>
     public bool[] OnPortal => _onPortal ??= new bool[Positions.Length];

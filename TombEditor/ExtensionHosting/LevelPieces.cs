@@ -75,7 +75,9 @@ internal sealed class LevelPieces(ILevelSessionHost sessions, ICurrent<LevelClip
             {
                 for (int z = area.Y0; z <= area.Y1; z++)
                 {
-                    foreach (TextureArea texture in source.Sectors[x, z].GetFaceTextures().Values)
+                    Sector sector = source.Sectors[x, z];
+
+                    foreach (TextureArea texture in sector.GetFaceTextures().Values.Concat(sector.Looks.AddedFaces.SelectMany(static group => group.Textures)))
                     {
                         if (texture.Texture?.Image.FileName is { Length: > 0 } file)
                             textures.Add(file);

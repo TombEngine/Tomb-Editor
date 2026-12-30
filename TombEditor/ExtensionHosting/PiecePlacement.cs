@@ -55,7 +55,12 @@ internal sealed class PiecePlacement(LevelClipboard clipboard, ObjectPlacement o
         {
             SectorsClipboardData copied = ClipboardHelper.FromBytes<SectorsClipboardData>(change.Piece.Content) ?? throw refusals.Create("PieceDamaged");
 
-            return SectorClipboard.GetArea(room, sector, within: null, copied.GetSectors(room.Level.Settings.Textures)) is null
+            Sector[,] made = copied.GetSectors(room.Level.Settings.Textures, out bool hasUnknownData);
+
+            if (hasUnknownData)
+                throw refusals.Create("PieceNewer");
+
+            return SectorClipboard.GetArea(room, sector, within: null, made) is null
                 ? throw refusals.Create("PieceOutside")
                 : new PiecePlan(room, sector) { Sectors = copied };
         }

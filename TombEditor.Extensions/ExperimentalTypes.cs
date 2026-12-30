@@ -13,4 +13,7 @@ internal static class ExperimentalTypes
 
     /// <summary>The marks in the views of the level.</summary>
     public const string Marks = "TESUITE002";
+
+    /// <summary>The faces without collision that extensions add to sectors.</summary>
+    public const string AddedFaces = "TESUITE003";
 }

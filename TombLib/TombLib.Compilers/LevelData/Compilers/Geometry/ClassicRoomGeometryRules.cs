@@ -49,4 +49,12 @@ internal sealed class ClassicRoomGeometryRules : RoomGeometryRules<tr_room_verte
 
         return trVertex;
     }
+
+    public override bool HasPlace(Room room, Vector3 position)
+    {
+        return IsShort(position.X) && IsShort(-(position.Y + room.WorldPos.Y)) && IsShort(position.Z);
+
+        static bool IsShort(float value)
+            => value is >= short.MinValue and <= short.MaxValue;
+    }
 }

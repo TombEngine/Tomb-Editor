@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.Compilers.Geometry;
 using TombLib.LevelData.Compilers.TombEngine;
 using TombLib.LevelData.Compilers.Util;
@@ -18,6 +19,10 @@ namespace TombLib.LevelData.Compilers.TexturePacking.Preview;
 /// <remarks>It keeps what it found, so make a new one when the animated texture sets or the engine of the level change.</remarks>
 public sealed class RoomTextureAnimations
 {
+    // The corners of an added face that the vertices of its triangles are.
+    private static readonly byte[] s_cornersOfTriangle = [0, 1, 2];
+    private static readonly byte[] s_cornersOfQuad = [0, 1, 2, 0, 2, 3];
+
     private readonly TextureAnimations _animations;
     private readonly TextureRules _rules;
     private readonly bool _isTombEngine;
@@ -57,14 +62,36 @@ public sealed class RoomTextureAnimations
 
         foreach (WrittenRoomFace face in RoomGeometryFaces.Written(room, _rules.MaxFaceSpan, null))
         {
-            if (Ask(face.FrontTexture, face.IsTriangle) is not { } answer || _animationOfTexInfo[answer.TexInfoIndex] is not { } animation)
-                continue;
-
-            faces.Add(new AnimatedRoomFace(face.Face, GetCorners(room.Drawn.CornersOfVertices(face.Face), face.IsTriangle, answer), animation));
+            Add(face.Face.FirstVertex, face.FrontTexture, face.IsTriangle, room.Drawn.CornersOfVertices(face.Face));
         }
 
         faces.Sort(static (first, second) => first.FirstVertex.CompareTo(second.FirstVertex));
+
+        if (room.Added is { } added && !room.Properties.Hidden)
+            AddAddedFaces(added);
+
         return faces;
+
+        void AddAddedFaces(AddedRoomFaces added)
+        {
+            foreach (AddedRoomTriangle triangle in added.GetTriangles())
+            {
+                if (!triangle.IsFirstOfFace)
+                    continue;
+
+                TextureArea texture = added.TextureOf(triangle.Face);
+                bool isTriangle = triangle.Face.CornerCount == 3;
+
+                if (!texture.TextureIsInvisible && !texture.TextureIsUnavailable)
+                    Add(triangle.FirstVertex, texture, isTriangle, isTriangle ? s_cornersOfTriangle : s_cornersOfQuad);
+            }
+        }
+
+        void Add(int firstVertex, TextureArea texture, bool isTriangle, ReadOnlySpan<byte> cornersOfVertices)
+        {
+            if (Ask(texture, isTriangle) is { } answer && _animationOfTexInfo[answer.TexInfoIndex] is { } animation)
+                faces.Add(new AnimatedRoomFace(firstVertex, GetCorners(cornersOfVertices, isTriangle, answer), animation, texture.DoubleSided));
+        }
     }
 
     private FaceTexture? Ask(TextureArea area, bool isTriangle)
