@@ -50,7 +50,7 @@ internal sealed class AnimatedRoomMesh : IDisposable
                 numbers.Add(pictures, number = checked((ushort)numbers.Count));
 
             ref int start = ref next[(int)pictures.Pass];
-            bool doubleSided = room.Drawn.TextureOf(face.Face).DoubleSided;
+            bool doubleSided = face.IsDoubleSided;
 
             for (int triangle = 0; triangle < face.Corners.Count; triangle += 3)
             {

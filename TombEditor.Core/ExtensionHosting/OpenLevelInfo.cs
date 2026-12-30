@@ -94,13 +94,22 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
 
     /// <inheritdoc />
     public Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default)
-        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _drawn.Read(session.Level, room, Revision, _lighting.Value) : null, cancellationToken);
+        => ReadDrawnAsync(room, string.Empty, cancellationToken);
+
+    /// <summary>Gives the level to one extension.</summary>
+    /// <param name="extension">The id of the extension.</param>
+    /// <returns>The level, whose drawn faces tell which ones the extension added.</returns>
+    public IOpenLevel For(string extension)
+        => new OwnView(this, extension);
 
     /// <summary>
     /// Stops listening.
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
+
+    private Task<DrawnRoom?> ReadDrawnAsync(RoomId room, string extension, CancellationToken cancellationToken)
+        => _dispatcher.RunOnUiThreadAsync(() => _sessions.Current is { } session ? _drawn.Read(session.Level, room, Revision, _lighting.Value, extension) : null, cancellationToken);
 
     private Func<LevelNotice, Task>? GetHandlers(Notice notice) => notice switch
     {
@@ -121,4 +130,47 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
     // Work in the background can mark the level as changed.
     private void Add(Notice notice)
         => _dispatcher.RunOnUiThread(() => _queue.Add(notice));
+
+    /// <summary>The level as one extension sees it. All but its own added faces is the same for every extension.</summary>
+    private sealed class OwnView(OpenLevelInfo level, string extension) : IOpenLevel
+    {
+        /// <inheritdoc />
+        public event Func<LevelNotice, Task> Opened
+        {
+            add => level.Opened += value;
+            remove => level.Opened -= value;
+        }
+
+        /// <inheritdoc />
+        public event Func<LevelNotice, Task> Changed
+        {
+            add => level.Changed += value;
+            remove => level.Changed -= value;
+        }
+
+        /// <inheritdoc />
+        public event Func<LevelNotice, Task> Saved
+        {
+            add => level.Saved += value;
+            remove => level.Saved -= value;
+        }
+
+        /// <inheritdoc />
+        public string? FileName => level.FileName;
+
+        /// <inheritdoc />
+        public long Revision => level.Revision;
+
+        /// <inheritdoc />
+        public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
+            => level.ReadAsync(cancellationToken);
+
+        /// <inheritdoc />
+        public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
+            => level.ReadSectorsAsync(room, cancellationToken);
+
+        /// <inheritdoc />
+        public Task<DrawnRoom?> ReadDrawnAsync(RoomId room, CancellationToken cancellationToken = default)
+            => level.ReadDrawnAsync(room, extension, cancellationToken);
+    }
 }

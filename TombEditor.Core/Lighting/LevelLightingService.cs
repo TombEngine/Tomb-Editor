@@ -89,6 +89,15 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
         => room.PendingRelight ? room.RoomLight.GetWaitingColors(room, _settings.Get(ViewportSettings.HighQualityLightPreview)) : room.Drawn.Colors;
 
     /// <inheritdoc/>
+    public IReadOnlyList<Vector3> GetAddedLight(Room room)
+    {
+        if (room.Added is not { } added)
+            return [];
+
+        return room.PendingRelight ? room.RoomLight.GetWaitingAddedColors(room, added, _settings.Get(ViewportSettings.HighQualityLightPreview)) : added.Colors;
+    }
+
+    /// <inheritdoc/>
     public void FollowPreviewQuality()
     {
         if (_isDisposed)

@@ -46,22 +46,12 @@ internal sealed class FaceTextureCheck(LevelSession session, LevelEditRefusals r
         return plans;
     }
 
-    // A half is a part of the whole surface.
-    private static bool IsSameFace(LevelFace first, LevelFace second)
-        => first == second || (first.Kind == second.Kind && first.Kind != LevelFaceKind.Wall && (first.Half == SectorCorner.None || second.Half == SectorCorner.None));
-
-    // What a face shows already is not checked, because an old level can hold what the editor would not make, and it keeps what extensions do not see of it.
-    private static TextureArea? FindShown(FaceTexture given, Room room, VectorInt2 position, LevelTextures files)
-    {
-        if (SectorFaces.Find(room.Drawn, position.X, position.Y, given.Face, isOne: true) is not [SectorFace face])
-            return null;
-
-        TextureArea shown = room.GetSector(position).GetFaceTexture(face);
-
-        return files.Create(shown) == given.Texture ? shown : null;
-    }
-
-    private TextureArea Find(PickedTexture? texture, LevelTextures files)
+    /// <summary>Checks a texture and finds it in the level.</summary>
+    /// <param name="texture">The texture of the extension, or <see langword="null"/> for none.</param>
+    /// <param name="files">The textures of the level.</param>
+    /// <returns>The texture.</returns>
+    /// <exception cref="LevelEditRefusedException">The texture is not possible.</exception>
+    public TextureArea Find(PickedTexture? texture, LevelTextures files)
     {
         if (texture?.File is not { } file)
             return files.Find(texture);
@@ -80,5 +70,20 @@ internal sealed class FaceTextureCheck(LevelSession session, LevelEditRefusals r
         TextureArea area = files.Find(texture);
 
         return area.TextureIsDegenerate ? throw refusals.Create("TextureEmpty") : area;
+    }
+
+    // A half is a part of the whole surface.
+    private static bool IsSameFace(LevelFace first, LevelFace second)
+        => first == second || (first.Kind == second.Kind && first.Kind != LevelFaceKind.Wall && (first.Half == SectorCorner.None || second.Half == SectorCorner.None));
+
+    // What a face shows already is not checked, because an old level can hold what the editor would not make, and it keeps what extensions do not see of it.
+    private static TextureArea? FindShown(FaceTexture given, Room room, VectorInt2 position, LevelTextures files)
+    {
+        if (SectorFaces.Find(room.Drawn, position.X, position.Y, given.Face, isOne: true) is not [SectorFace face])
+            return null;
+
+        TextureArea shown = room.GetSector(position).GetFaceTexture(face);
+
+        return files.Create(shown) == given.Texture ? shown : null;
     }
 }

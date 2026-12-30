@@ -38,6 +38,18 @@ public static class SectorFaces
         return (face.IsFloor() ? s_floorHalves : s_ceilingHalves)[(int)GetHalf(faces, drawn) - (int)SectorCorner.NorthWest];
     }
 
+    /// <summary>Gets the name of a wall.</summary>
+    /// <param name="wall">The wall.</param>
+    /// <returns>The name.</returns>
+    public static LevelFace GetWallName(SectorFace wall)
+        => s_walls[wall];
+
+    /// <summary>Finds the wall of a name, whether a sector has it or not.</summary>
+    /// <param name="name">The name.</param>
+    /// <returns>The wall, or <see langword="null"/> when there is none.</returns>
+    public static SectorFace? FindWall(LevelFace name)
+        => s_facesOfWalls.TryGetValue(name, out SectorFace wall) ? wall : null;
+
     /// <summary>
     /// Finds the faces of a sector that a room draws under a name.
     /// </summary>

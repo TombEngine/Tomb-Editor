@@ -50,7 +50,10 @@ public sealed record LevelPicksNotice;
 /// <summary>
 /// A part of a texture file, as faces get it.
 /// </summary>
-/// <param name="File">The full path of the file, or <see langword="null"/> for the texture that makes a face invisible, whose other values count for nothing.</param>
+/// <param name="File">
+/// The full path of the file, or <see langword="null"/> for the texture that makes a face invisible, whose other values count for nothing. A later version can have textures that are no file here, so an extension that reads
+/// the file itself allows for one that is not there.
+/// </param>
 public sealed record PickedTexture(string? File)
 {
     /// <summary>Gets the first corner in pixels. The corners go around the part.</summary>
