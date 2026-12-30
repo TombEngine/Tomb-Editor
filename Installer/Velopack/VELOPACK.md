@@ -21,7 +21,7 @@ The script:
    `BuildRelease`, which keeps whatever earlier builds left there.
 2. Copies only what its allowlist names into a fresh staging folder, `artifacts\velopack\work\stage`. It ships the executables by name, the
    assemblies and their runtime files, the satellite resource folders, and the data folders `Assets`, `Catalogs`, `Configs` (only the shipped
-   `Languages`), `Rendering`, `Resources`, `TIDE` and `runtimes\win-x64`. It fails on anything else at the top of the publish, and on a missing
+   `Languages`), `Extensions` (those that come with the programs), `Rendering`, `Resources`, `TIDE` and `runtimes\win-x64`. It fails on anything else at the top of the publish, and on a missing
    required file. Symbols (`.pdb`), logs, levels (`.prj2`), the File Association tool of older builds and folders of other target frameworks never ship. The list of
    what ships is written to `artifacts\velopack\work\stage-<version>.txt`.
 3. Packs the staging folder with vpk into `artifacts\velopack\releases\<channel>`. When that folder already holds earlier releases of the channel,
