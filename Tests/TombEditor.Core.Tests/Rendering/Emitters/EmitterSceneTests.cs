@@ -158,7 +158,7 @@ public sealed class EmitterSceneTests
     private static RenderScene CreateScene(Level level, Camera camera, Room selected, int tick, bool showsFlames = true, EnemyReachPicture? reach = null)
         => new(level, camera, new Size(Size, Size), camera.GetViewProjectionMatrix(Size, Size), selected, SectorRegion.Empty, default, default,
             new SectorColoringInfo(ColorScheme.Default), false, false, false, false, true, false, false, false, false, false, false, EditorMode.FaceEdit, 0.0f,
-            animationTime: EmitterParticles.GetStart(tick), showFlamesAndSmoke: showsFlames, enemyReach: reach);
+            animationTime: EmitterParticles.GetStart(tick), showParticleEffects: showsFlames, enemyReach: reach);
 
     // The enemy gets to all sectors of the room but those beside the walls.
     private static EnemyReachPicture CreateReach(Room room)

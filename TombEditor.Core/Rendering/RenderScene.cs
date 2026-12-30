@@ -121,8 +121,8 @@ public readonly struct RenderScene
     public readonly float DisplayScale;
     // The time that the animations have been running; null shows every face as it is painted, and the flames stand still.
     public readonly TimeSpan? AnimationTime;
-    // Whether the emitters among the moveables show their flames and their smoke.
-    public readonly bool ShowFlamesAndSmoke;
+    // Whether the emitters among the moveables show their flames, smoke, water and flies.
+    public readonly bool ShowParticleEffects;
     // The fog of the game over the textures; null shows none.
     public readonly SceneFog? Fog;
 
@@ -187,7 +187,7 @@ public readonly struct RenderScene
         VolumeInstance? pointedVolume = null,
         float pointedVolumeLineWidth = 2.0f,
         float displayScale = 1.0f,
-        bool showFlamesAndSmoke = false,
+        bool showParticleEffects = false,
         EnemyReachPicture? enemyReach = null)
     {
         Level                         = level;
@@ -240,7 +240,7 @@ public readonly struct RenderScene
         ScaleFigure                   = scaleFigure;
         CrosshairScale                = crosshairScale;
         AnimationTime                 = animationTime;
-        ShowFlamesAndSmoke            = showFlamesAndSmoke && showMoveables;
+        ShowParticleEffects           = showParticleEffects && showMoveables;
         Fog                           = fog;
         SelectedVolumeIconSize        = selectedVolumeIconSize;
         PointedVolume                 = pointedVolume;

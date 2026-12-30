@@ -117,7 +117,7 @@
             "ShowRoomLightsOnObjects": "Show room lights on objects",
             "ShowFogBulbs": "Show fog bulbs",
             "ShowDistanceFog": "Show distance fog",
-            "ShowFlamesAndSmoke": "Show flames and smoke"
+            "ShowParticleEffects": "Show particle effects"
         },
 
         "RoomsMenu": {

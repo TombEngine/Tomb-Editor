@@ -1914,7 +1914,7 @@ direction turned around, for the light and the bump maps on them.
 12. The toolbar: "Draw effects" and "Draw objects" open under their buttons, stay open while several entries are ticked, and close with a second click on the button, with Escape and with a click beside them.
     Their entries and the View menu always show the same. With the settings of version 2.0.2, and with those of an earlier build of 3.0, the toolbar has the new default
     buttons at the first start; what is changed with "Customize..." in its context menu is there after a restart.
-13. "Show flames and smoke" (View menu, and "Draw effects" in the toolbar; on at first) beside the game, with Vulkan, DirectX 11 and OpenGL, in a level of each engine that is there, with "Animate textures and effects" on and off:
+13. "Show particle effects" (View menu, and "Draw effects" in the toolbar; on at first) beside the game, with Vulkan, DirectX 11 and OpenGL, in a level of each engine that is there, with "Animate textures and effects" on and off:
     - The flames have about the place, the size, the color and the speed of the game: `FLAME_EMITTER`, 2 and 3, and the smoke emitters. TR4, TRNG, TR5 and Tomb Engine with several OCBs: the jet points the same way as in
       the game, also from a turned emitter, and bursts come and stop.
     - Black smoke darkens what is behind it, without a visible square around it, with a wad whose sprites were imported from PNG files too.

@@ -229,7 +229,7 @@ public sealed class EmitterMotionTests
         {
             var scene = new RenderScene(Made.Level, Camera, new System.Drawing.Size(64, 64), Camera.GetViewProjectionMatrix(64.0f, 64.0f), Room, SectorRegion.Empty, default, default,
                 new SectorColoringInfo(new ColorScheme()), false, false, false, false, true, true, true, true, true, false, true, EditorMode.FaceEdit, 10.0f,
-                animationTime: tick is { } time ? GetStart(time) : null, showFlamesAndSmoke: shows);
+                animationTime: tick is { } time ? GetStart(time) : null, showParticleEffects: shows);
 
             _renderer.RenderFrame(Device, scene, [Room]);
             return _renderer.NextAnimationChange;

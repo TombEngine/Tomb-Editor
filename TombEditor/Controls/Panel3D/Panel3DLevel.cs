@@ -139,7 +139,7 @@ internal partial class Panel3D
             pointedVolume: _pointedVolume,
             pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
             displayScale: RenderingDpi.GetScale(this),
-            showFlamesAndSmoke: ShowFlamesAndSmoke,
+            showParticleEffects: ShowParticleEffects,
             enemyReach: _enemyReach.Value.Current);
     }
 

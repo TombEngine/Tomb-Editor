@@ -128,7 +128,7 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         SetChecked("ShowRoomLightsOnObjects", _workspace.Settings.Get(ViewportSettings.ShowRoomLightsOnObjects));
         SetChecked("ShowFogBulbs", _workspace.Settings.Get(ViewportSettings.ShowFogBulbs));
         SetChecked("ShowDistanceFog", _workspace.Settings.Get(ViewportSettings.ShowDistanceFog));
-        SetChecked("ShowFlamesAndSmoke", _workspace.Settings.Get(ViewportSettings.ShowFlamesAndSmoke));
+        SetChecked("ShowParticleEffects", _workspace.Settings.Get(ViewportSettings.ShowParticleEffects));
     }
 
     /// <summary>The Window menu opened: the check mark of each panel, read by the function of the test (null for a command that is no panel).</summary>

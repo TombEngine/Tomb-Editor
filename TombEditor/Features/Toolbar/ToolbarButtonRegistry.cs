@@ -58,7 +58,7 @@ internal static class ToolbarButtonRegistry
         [
             ("ShowFogBulbs", ViewportSettings.ShowFogBulbs),
             ("ShowDistanceFog", ViewportSettings.ShowDistanceFog),
-            ("ShowFlamesAndSmoke", ViewportSettings.ShowFlamesAndSmoke),
+            ("ShowParticleEffects", ViewportSettings.ShowParticleEffects),
         ],
     ]);
 
@@ -108,7 +108,7 @@ internal static class ToolbarButtonRegistry
         new("DrawRoomLightsOnObjects", "ShowRoomLightsOnObjects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowRoomLightsOnObjects),
         new("DrawFogBulbs", "ShowFogBulbs", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowFogBulbs),
         new("DrawDistanceFog", "ShowDistanceFog", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowDistanceFog),
-        new("DrawFlamesAndSmoke", "ShowFlamesAndSmoke", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowFlamesAndSmoke),
+        new("DrawParticleEffects", "ShowParticleEffects", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowParticleEffects),
         new("DrawIllegalSlopes", "DrawIllegalSlopes", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowIllegalSlopes),
         new("DrawSeamCracks", "DrawSeamCracks", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSeamCracks),
         new("DrawSlideDirections", "DrawSlideDirections", ToolbarButtonKind.Toggle, Flag: ViewportSettings.ShowSlideDirections),
