@@ -75,6 +75,19 @@ internal static class ProjectCopies
 	};
 
 	/// <summary>
+	/// Copies the languages of a project, and looks for the files that it starts with.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <returns>The copy.</returns>
+	public static ProjectDetails CopyDetails(Project project) => new()
+	{
+		DefaultLanguage = project.Document.DefaultLanguage,
+		Languages = [.. project.Document.Languages],
+		Launcher = Find(project.FindLauncher),
+		MainScript = Find(project.FindMainScript)
+	};
+
+	/// <summary>
 	/// Copies the state of an engine.
 	/// </summary>
 	/// <param name="status">The state.</param>
@@ -92,7 +105,8 @@ internal static class ProjectCopies
 		{
 			EngineName = status.Engine.DisplayName,
 			Installed = status.Installed == InstalledVersionReader.Unknown ? null : status.Installed.ToString(),
-			Latest = status.Latest?.ToString()
+			Latest = status.Latest?.ToString(),
+			ReplacedPaths = status.CanApply ? [.. status.ReplacedPaths] : []
 		};
 
 	/// <summary>
@@ -109,10 +123,13 @@ internal static class ProjectCopies
 		};
 
 	private static string? FindFile(Core.Projects.ProjectLevel level)
+		=> Find(() => LevelFiles.ResolveMain(level));
+
+	private static string? Find(Func<string?> find)
 	{
 		try
 		{
-			return LevelFiles.ResolveMain(level);
+			return find();
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

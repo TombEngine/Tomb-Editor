@@ -40,6 +40,7 @@ public interface TombIDE.Extensions.IOpenProjects
     GameProject? Front { get; }
     event Func<FrontProjectNotice, Task> FrontChanged
     IReadOnlyList<GameProject> GetAll()
+    [Experimental] Task<ProjectDetails?> GetDetailsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<RecentProject>> GetRecentAsync(CancellationToken cancellationToken = default(CancellationToken))
@@ -159,11 +160,19 @@ public abstract record TombIDE.Extensions.ProjectBuildOutcome
     public string? Reason { get; init; }
     public RefusalKind? Refusal { get; init; }
 
+[Experimental] public sealed record TombIDE.Extensions.ProjectDetails
+    public ProjectDetails()
+    public required string DefaultLanguage { get; init; }
+    public required IReadOnlyList<string> Languages { get; init; }
+    public string? Launcher { get; init; }
+    public string? MainScript { get; init; }
+
 public sealed record TombIDE.Extensions.ProjectEngineStatus
     public ProjectEngineStatus(EngineUpdate Update)
     public required string EngineName { get; init; }
     public string? Installed { get; init; }
     public string? Latest { get; init; }
+    public IReadOnlyList<string> ReplacedPaths { get; init; }
     public EngineUpdate Update { get; init; }
 
 public readonly struct TombIDE.Extensions.ProjectId : IEquatable<ProjectId>
