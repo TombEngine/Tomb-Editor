@@ -56,6 +56,21 @@ public partial class MainViewModel
         }
     }
 
+    /// <summary>Gets or sets what selects sounds in the list of the window and nothing else, or <see langword="null"/> without a window.</summary>
+    public Action<IReadOnlyList<SoundInfoViewModel>>? SelectInList { get; set; }
+
+    /// <summary>Selects sounds, as clicks in the list do. A search that hides one of them is cleared.</summary>
+    /// <param name="sounds">Sounds of the catalog, the one whose values the window shows first.</param>
+    public void Select(IReadOnlyList<SoundInfoViewModel> sounds)
+    {
+        if (!sounds.All(ShownSounds.IsShown))
+            SearchText = string.Empty;
+
+        SelectedSound = sounds.FirstOrDefault();
+        SelectedSounds = sounds;
+        SelectInList?.Invoke(sounds);
+    }
+
     /// <summary>
     /// Changes many sounds at once, completely or not at all, as one step of the history. The selection stays on the sound that it is on, or goes on as after a delete.
     /// </summary>

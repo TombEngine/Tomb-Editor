@@ -1,12 +1,15 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TestSupport;
 using TombLib;
 using TombLib.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.LevelData;
 using TombLib.Wad;
 using WadTool.ExtensionHosting;
@@ -70,6 +73,38 @@ public sealed class WadModelsTests
 
         _ = WadHistory.Of(scope.Workspace.Destination!).History.UndoAsync().AsTask().GetAwaiter().GetResult();
         Assert.AreEqual(before, WadTextDump.Dump(wad));
+    }
+
+    [TestMethod]
+    public async Task AMeshThatIsReadAsDataAndPutBack_ChangesNothing_AndAChangeOfItIsOneStep()
+    {
+        using var scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        string before = WadTextDump.Dump(wad);
+        IWadModels models = CreateModels(scope);
+        WadModel model = (await WadModelReader.ReadAsync(wad.Statics[new WadStaticId(5)], "Static", CancellationToken.None))!;
+        ExtensionMesh data = model.Parts[0].Mesh;
+
+        IReadOnlyList<IWadMesh> meshes = await models.CreateAsync([data, data with { Faces = [.. data.Faces.Select(static face => face with { Shine = 40 })] }]);
+        WadEditOutcome same = scope.CreateEdits("Painter").Apply("Same", new SetStatic(s_static) { Mesh = meshes[0], KeepBoxes = true });
+
+        Assert.AreEqual(OutcomeKind.Unchanged, same.Kind, same.Reason);
+        Assert.AreEqual(before, WadTextDump.Dump(wad));
+        Assert.AreEqual(data.Faces[1].Texture!.Corner2, meshes[1].Read().Faces[1].Texture!.Corner2);
+
+        WadEditOutcome outcome = scope.CreateEdits("Painter").Apply("Shine", new SetStatic(s_static) { Mesh = meshes[1], KeepBoxes = true });
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.IsTrue(wad.Statics[new WadStaticId(5)].Mesh.Polys.All(static polygon => polygon.ShineStrength == 40));
+        Assert.AreSame(wad.Statics[new WadStaticId(5)].Mesh.Polys[0].Texture.Texture, wad.Moveables[new WadMoveableId(WadFixture.RichMoveableId)].Bones[0].Mesh.Polys[0].Texture.Texture, "The wad has the picture already.");
+
+        _ = WadHistory.Of(scope.Workspace.Destination!).History.UndoAsync().AsTask().GetAwaiter().GetResult();
+        Assert.AreEqual(before, WadTextDump.Dump(wad));
+
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.CreateAsync([data with { Corners = [] }]));
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => models.CreateAsync([data], new CancellationToken(canceled: true)));
+        scope.Wads.Destination = null;
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => models.CreateAsync([data]));
     }
 
     [TestMethod]

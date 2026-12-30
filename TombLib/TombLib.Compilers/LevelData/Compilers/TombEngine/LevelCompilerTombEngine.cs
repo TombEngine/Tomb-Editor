@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
+using TombLib.IO;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;

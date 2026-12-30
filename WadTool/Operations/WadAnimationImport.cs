@@ -16,8 +16,15 @@ internal static class WadAnimationImport
     /// <param name="hasTiming">Whether the frame rate of <paramref name="source"/> is real.</param>
     /// <exception cref="ArgumentException">The animation would be too long.</exception>
     public static void RequireLength(WadAnimation animation, WadAnimation source, bool hasTiming)
+        => RequireLength(source.KeyFrames.Count, KeyFrameImport.GetFrameRate(animation, source, hasTiming));
+
+    /// <summary>Checks that an animation of some key frames is not too long.</summary>
+    /// <param name="keyFrames">The number of key frames.</param>
+    /// <param name="frameRate">The game frames per key frame.</param>
+    /// <exception cref="ArgumentException">The animation would be too long.</exception>
+    public static void RequireLength(long keyFrames, int frameRate)
     {
-        long last = (source.KeyFrames.Count - 1L) * Math.Max(KeyFrameImport.GetFrameRate(animation, source, hasTiming), 1);
+        long last = (keyFrames - 1) * Math.Max(frameRate, 1);
 
         if (last > WadAnimationEdits.MaxEndFrame)
             throw new ArgumentException("The animation would end at game frame " + last + "; the last one that an animation can have is " + WadAnimationEdits.MaxEndFrame + ".");
