@@ -14,8 +14,10 @@ public sealed record TombEditor.Extensions.AddLevelFile : LevelChange
     public AddLevelFile(LevelFileKind Kind, string Path)
     public int? Index { get; init; }
     public LevelFileKind Kind { get; init; }
+    public string? Name { get; init; }
     public string Path { get; init; }
     public string? Preset { get; init; }
+    public float? Scale { get; init; }
 
 public sealed record TombEditor.Extensions.AddObject : ObjectChange
     public AddObject(LevelObjectKind Kind, RoomId Room, Vector3 Position)
@@ -585,7 +587,11 @@ public sealed record TombEditor.Extensions.LevelFile
     public string FileName { get; init; }
     public int? Height { get; init; }
     public LevelFileKind Kind { get; init; }
+    public string? Name { get; init; }
     public string? Problem { get; init; }
+    public float? Scale { get; init; }
+    public Vector3? Size { get; init; }
+    public int? TriangleCount { get; init; }
     public int? Width { get; init; }
 
 public enum TombEditor.Extensions.LevelFileKind : int
