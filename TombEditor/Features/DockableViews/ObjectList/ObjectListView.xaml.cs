@@ -2,7 +2,9 @@
 
 using System.ComponentModel;
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 
 namespace TombEditor.Features.DockableViews.ObjectList;
 
@@ -14,6 +16,9 @@ public partial class ObjectListView : UserControl
 	public ObjectListView()
 	{
 		InitializeComponent();
+
+		// The rows handle their presses.
+		ObjectsList.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(ObjectsList_MouseLeftButtonDown), handledEventsToo: true);
 	}
 
 	/// <summary>Shows the objects of the selected room from now on.</summary>
@@ -64,6 +69,16 @@ public partial class ObjectListView : UserControl
 	private void ObjectsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
 	{
 		if (!_isShowingSelection)
-			_viewModel?.SelectRows([.. ObjectsList.SelectedItems.Cast<ObjectEntry>()]);
+			SelectRows();
 	}
+
+	// The list tells nothing when the user presses the row that is selected already, but its object is then what was selected last.
+	private void ObjectsList_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+	{
+		if (e.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None && e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(ObjectsList, source) is ListBoxItem)
+			SelectRows();
+	}
+
+	private void SelectRows()
+		=> _viewModel?.SelectRows([.. ObjectsList.SelectedItems.Cast<ObjectEntry>()]);
 }

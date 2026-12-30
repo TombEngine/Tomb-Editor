@@ -172,7 +172,7 @@ public sealed class SelectionService : ISelectionService, IDisposable
         if (_isDisposed)
             return;
 
-        Volatile.Write(ref _state, _state with { LastKind = LastSelectionType.SpatialObject });
+        ReplaceObject(_state.Object, _state.UngroupedObjects, LastSelectionType.SpatialObject);
     }
 
     /// <inheritdoc/>
@@ -191,6 +191,8 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
         if (selection != previous.Sectors)
             _messenger.Send(new SectorSelectionChangedMessage(previous.Sectors, selection));
+        else
+            _messenger.Send(new LastSelectionKindChangedMessage(lastKind));
     }
 
     /// <inheritdoc/>
@@ -225,7 +227,12 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
     // Selects objects that were picked: a spatial one becomes the target of the next raise.
     private void PickObject(ObjectInstance? instance, IReadOnlyList<ObjectInstance> ungrouped)
-        => ReplaceObject(instance, ungrouped, instance is ISpatial ? LastSelectionType.SpatialObject : _state.LastKind);
+        => ReplaceObject(instance, ungrouped, (instance, _state.LastKind) switch
+        {
+            (ISpatial, _) => LastSelectionType.SpatialObject,
+            (not null, LastSelectionType.Sector) => LastSelectionType.ObjectAfterSector,
+            (_, LastSelectionType lastKind) => lastKind
+        });
 
     private void ReplaceObject(ObjectInstance? instance, IReadOnlyList<ObjectInstance> ungrouped, LastSelectionType lastKind)
     {
@@ -242,6 +249,8 @@ public sealed class SelectionService : ISelectionService, IDisposable
 
         if (!isSameSelection)
             _messenger.SendThroughSession(new ObjectSelectionChangedMessage(previous.Object, instance), _session);
+        else
+            _messenger.Send(new LastSelectionKindChangedMessage(lastKind));
     }
 
     // One object stands for itself, several are one group. A selected group of the same objects is kept with its root and its turn, so selecting the same objects again is no change.

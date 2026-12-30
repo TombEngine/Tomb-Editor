@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
+using TombEditor.Rendering.Emitters;
 using TombEditor.SectorEditing;
 using TombLib;
 using TombLib.Graphics;
@@ -73,12 +74,14 @@ public sealed class LevelRenderer : IDisposable
     private CrosshairRenderer?                  _crosshair;
     // TR1 / TR2 sprite-instance pass (no-op on higher engines).
     private SpriteRenderer?                     _sprites;
+    private EmitterRenderer?                    _emitters;
     // Editor wireframe overlay (room / object bounding boxes, volumes, ghost
     // blocks, flyby paths, the selected object's height line).
     private readonly Dictionary<Room, GhostBlockInstance[]> _roomGhosts = [];
     private readonly List<GhostBlockInstance> _visibleGhosts = [];
     private EditorGeometryRenderer?             _editorGeo;
     private EnemyReachRenderer?                 _enemyReach;
+    private TriggerLinkRenderer?                _triggerLinks;
 
     // Reusable per-frame scratch arrays. Keeping these as fields avoids
     // a fresh managed allocation on every Bindings / SetVertexBuffers /
@@ -291,6 +294,7 @@ public sealed class LevelRenderer : IDisposable
         _text      = new TextRenderer(_device);
         _crosshair = new CrosshairRenderer(_device);
         _sprites   = new SpriteRenderer(_device);
+        _emitters  = new EmitterRenderer(_device);
         _editorGeo = new EditorGeometryRenderer(_device, _sectorTextures.SeamCracks);
         _enemyReach = new EnemyReachRenderer(_device);
     }
@@ -305,11 +309,16 @@ public sealed class LevelRenderer : IDisposable
             ReadOnlySpan<byte>.Empty);
 
     /// <summary>
-    /// Gets the time of the animated textures (<see cref="RenderScene.AnimationTime"/>) at which a face of the last frame shows another picture, or <see langword="null"/> when none of the frame does.
+    /// Gets the time (<see cref="RenderScene.AnimationTime"/>) at which an animated texture, a flame or smoke of the last frame shows another picture, or <see langword="null"/> when nothing of the frame moves.
     /// </summary>
     public TimeSpan? NextAnimationChange { get; private set; }
 
-    public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms)
+    /// <summary>Draws a frame of the level.</summary>
+    /// <param name="cl">The commands of the frame.</param>
+    /// <param name="scene">The scene.</param>
+    /// <param name="visibleRooms">The rooms that the camera sees, the farthest one first.</param>
+    /// <param name="shownRooms">The rooms that the settings of the view show, whether the camera sees them or not. Without them, flames and smoke of the visible rooms alone are drawn.</param>
+    public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms, ReadOnlySpan<Room> shownRooms = default)
     {
         NextAnimationChange = null;
         _sprites?.ClearDisplayedSprites();
@@ -368,6 +377,10 @@ public sealed class LevelRenderer : IDisposable
         {
             EnsureAtlas(scene.Level, scene.ObjectQuality, visibleRooms);
             PrepareAnimations(scene, visibleRooms);
+
+            // The atlas must have all its pictures before the first face is drawn with it.
+            if (scene.ShowFlamesAndSmoke)
+                _emitters?.Prepare(scene.Level.Settings, _atlas!);
 
             // The texture views draw the arrows on the faces without a texture too.
             bool keepsSteps = SectorArrowEdit.KeepsSteps(scene.Selection);
@@ -460,6 +473,13 @@ public sealed class LevelRenderer : IDisposable
             foreach (var (mesh, firstInstance) in _drawnRooms)
                 DrawRoom(cl, mesh, mesh.CutoutEnd, mesh.VertexCount, firstInstance);
 
+            // It lies on the floor, and a flame in front of it has to keep its light.
+            _enemyReach?.Render(cl, scene, visibleRooms);
+
+            // The solid faces hide what is behind them, and the see-through faces in front of a flame get brighter as if it were nearer.
+            if (scene.ShowFlamesAndSmoke && _emitters is not null)
+                SetNextAnimationChange(_emitters.Draw(cl, scene, shownRooms.IsEmpty ? visibleRooms : shownRooms, _atlas!));
+
             // Service objects (lights / cameras / sinks / sounds / memos / placeholders).
             // Billboards are alpha-blended + depth-tested so they read on top of
             // room floors but still hide behind walls. Volume lines for the
@@ -480,8 +500,6 @@ public sealed class LevelRenderer : IDisposable
             }
 
             var ghosts = CollectionsMarshal.AsSpan(_visibleGhosts);
-
-            _enemyReach?.Render(cl, scene, visibleRooms);
 
             // Editor overlay - room / object bounding boxes, volumes, ghost blocks,
             // flyby paths, height line. Depth-tested so it sits naturally in the
@@ -523,6 +541,9 @@ public sealed class LevelRenderer : IDisposable
                 foreach (var (mesh, firstInstance) in _drawnRooms)
                     DrawRoom(cl, mesh, mesh.SolidEnd, mesh.VertexCount, firstInstance);
             }
+
+            if (scene.TriggerLinks is { Count: > 0 })
+                (_triggerLinks ??= new TriggerLinkRenderer(_device)).Render(cl, scene);
 
             selectedIcons.DrawBelowGizmo(cl);
 
@@ -627,6 +648,7 @@ public sealed class LevelRenderer : IDisposable
         // The animations keep places in the atlas too.
         DropRoomMeshes();
         _animations = null;
+        _emitters?.ForgetSprites();
     }
 
     // A rectangle of whole sectors needs no mask: the shader tests the bounds alone.
@@ -869,7 +891,13 @@ public sealed class LevelRenderer : IDisposable
         _drawnRooms.Add((mesh.Mesh, firstInstance));
 
         // The view of the light alone shows no textures.
-        if ((!scene.LightingMode || !scene.ShowLightingWhiteTextureOnly) && (NextAnimationChange is null || nextChange < NextAnimationChange))
+        if (!scene.LightingMode || !scene.ShowLightingWhiteTextureOnly)
+            SetNextAnimationChange(nextChange);
+    }
+
+    private void SetNextAnimationChange(TimeSpan? nextChange)
+    {
+        if (nextChange is not null && (NextAnimationChange is null || nextChange < NextAnimationChange))
             NextAnimationChange = nextChange;
     }
 
@@ -1008,6 +1036,7 @@ public sealed class LevelRenderer : IDisposable
     {
         _sprites?.ClearDisplayedSprites();
         DropRoomMeshes();
+        _animations = null;
         _portalLight = null;
         _atlas?.Dispose();
         _atlas = null;
@@ -1343,8 +1372,10 @@ public sealed class LevelRenderer : IDisposable
         _text?.Dispose();
         _crosshair?.Dispose();
         _sprites?.Dispose();
+        _emitters?.Dispose();
         _editorGeo?.Dispose();
         _enemyReach?.Dispose();
+        _triggerLinks?.Dispose();
         if (_viewCb.IsValid)                   _device.Destroy(_viewCb);
         if (_viewCbHidden.IsValid)             _device.Destroy(_viewCbHidden);
         if (_viewCbAdditive.IsValid)           _device.Destroy(_viewCbAdditive);

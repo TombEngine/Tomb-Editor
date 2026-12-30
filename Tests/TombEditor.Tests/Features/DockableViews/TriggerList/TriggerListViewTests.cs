@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using TestSupport;
 using TombEditor.Features.DockableViews.TriggerList;
 using TombEditor.Navigation;
+using TombEditor.Selection;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
 using TombEditor.Tests.Surfaces;
@@ -43,6 +44,54 @@ public class TriggerListViewTests
                     var list = (ListBox)view.FindName("TriggersList");
 
                     DoubleClickCheck.RowsOnly(list, ((TriggerListViewModel)list.DataContext).EditTriggerCommand);
+                }
+            }
+            finally
+            {
+                view.Cleanup();
+            }
+        });
+
+    [TestMethod]
+    public void APressOnTheSelectedRowSelectsItsTriggerAgain()
+        => StaUiThread.Run(() =>
+        {
+            using var scenario = new RoomStructureScenario();
+            ISelectionService selection = scenario.Workspace.Selection;
+            var area = new RectangleInt2(8, 8, 11, 10);
+
+            _ = scenario.Room1.AddObject(scenario.Level, new TriggerInstance(area) { TargetType = TriggerTargetType.Camera, Target = scenario.Camera });
+
+            var view = new TriggerListView();
+            TestPanels.Of(scenario.Workspace).Attach(view);
+
+            try
+            {
+                using (new ShownView(view, width: 300.0, height: 220.0))
+                {
+                    selection.SelectSectors(new SectorSelection { Region = area });
+                    ShownView.Pump();
+
+                    var list = (ListBox)view.FindName("TriggersList");
+                    ListBoxItem row = ShownView.Find<ListBoxItem>(list).First();
+                    TriggerInstance trigger = ((TriggerEntry)row.DataContext).Trigger;
+
+                    ShownView.Click(row);
+                    Assert.AreSame(trigger, selection.Object);
+                    Assert.AreEqual(LastSelectionType.ObjectAfterSector, selection.LastKind);
+
+                    // The same sectors again: the list keeps its rows.
+                    selection.SelectSectors(new SectorSelection { Region = area });
+                    Assert.AreEqual(LastSelectionType.Sector, selection.LastKind);
+
+                    ShownView.Click(row);
+                    Assert.AreSame(trigger, selection.Object);
+                    Assert.AreEqual(LastSelectionType.ObjectAfterSector, selection.LastKind);
+
+                    list.SelectAll();
+                    Assert.AreEqual(2, list.SelectedItems.Count);
+                    ShownView.Click(row);
+                    Assert.AreSame(trigger, ((TriggerEntry)list.SelectedItems.Cast<object>().Single()).Trigger);
                 }
             }
             finally
