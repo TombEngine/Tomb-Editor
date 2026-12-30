@@ -3,6 +3,7 @@
 using System;
 using System.ComponentModel;
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 
@@ -15,6 +16,9 @@ public partial class TriggerListView : UserControl
     public TriggerListView()
     {
         InitializeComponent();
+
+        // The rows handle their presses.
+        TriggersList.AddHandler(MouseLeftButtonDownEvent, new MouseButtonEventHandler(TriggersList_MouseLeftButtonDown), handledEventsToo: true);
     }
 
     /// <summary>Shows the triggers of the selected sectors from now on.</summary>
@@ -48,6 +52,13 @@ public partial class TriggerListView : UserControl
 
         _viewModel.SelectedItems = [.. TriggersList.SelectedItems.OfType<TriggerEntry>()];
         _viewModel.NotifySelectionChanged();
+    }
+
+    // The list tells nothing when the user presses the row that is selected already, but its trigger is then what was selected last.
+    private void TriggersList_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ClickCount == 1 && Keyboard.Modifiers == ModifierKeys.None && e.OriginalSource is DependencyObject source && ItemsControl.ContainerFromElement(TriggersList, source) is ListBoxItem)
+            _viewModel?.SelectTrigger();
     }
 
     private void TriggersList_KeyDown(object sender, KeyEventArgs e)

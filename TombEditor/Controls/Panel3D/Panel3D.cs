@@ -93,6 +93,8 @@ namespace TombEditor.Controls.Panel3D
         public bool BilinearFilter { get; set; }
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool AnimateTextures { get; set; }
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        public bool ShowTriggerLinks { get; set; } = true;
 
         // Slide directions and illegal slopes affect the cached sector colors.
 
