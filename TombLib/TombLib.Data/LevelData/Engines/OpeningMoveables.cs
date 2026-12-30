@@ -16,8 +16,8 @@ public sealed record OpeningMoveables
     /// <summary>Gets the slots of the doors that the game raises straight up when their OCB is <see cref="RaisedOcb"/>, whatever their animations are.</summary>
     public required IReadOnlySet<uint> RaisedByOcb { get; init; }
 
-    /// <summary>Gets the slots of the boulders that roll in the direction they are turned to, on every floor.</summary>
-    public required IReadOnlySet<uint> Rolling { get; init; }
+    /// <summary>Gets the boulders that roll in the direction they are turned to, by their slot, and what stops them.</summary>
+    public required IReadOnlyDictionary<uint, Boulder> Rolling { get; init; }
 
     /// <summary>Gets the balls that roll where the floor leads them, or <see langword="null"/> when the engine has none.</summary>
     public required FloorBalls? FloorBalls { get; init; }
@@ -35,7 +35,7 @@ public sealed record OpeningMoveables
     /// <param name="slot">The slot.</param>
     /// <returns><see langword="true"/> if it is.</returns>
     public bool IsBall(uint slot)
-        => Rolling.Contains(slot) || FloorBalls?.Slots.Contains(slot) == true;
+        => Rolling.ContainsKey(slot) || FloorBalls?.Slots.Contains(slot) == true;
 }
 
 /// <summary>The balls that roll where the floor leads them, whichever way they are turned, and what they look at (<see cref="Analysis.BallStart"/>).</summary>

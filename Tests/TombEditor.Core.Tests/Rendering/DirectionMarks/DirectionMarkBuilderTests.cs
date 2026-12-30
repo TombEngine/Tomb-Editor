@@ -48,19 +48,46 @@ public sealed class DirectionMarkBuilderTests
     {
         RoomBuilder room = CreateRoom(TRVersion.Game.TR3);
 
-        // Up to the border at 5 and down behind it.
-        room.FloorSlope(new RectangleInt2(1, 1, 4, 7), Direction.PositiveX, 2 * Click).FloorSlope(new RectangleInt2(5, 1, 7, 7), Direction.PositiveX, -Click, 8 * Click);
+        // Down steeply to the border at 5 and less steeply behind it.
+        room.FloorSlope(new RectangleInt2(1, 1, 4, 7), Direction.PositiveX, -2 * Click, 12 * Click).FloorSlope(new RectangleInt2(5, 1, 7, 7), Direction.PositiveX, -Click, 4 * Click);
         MoveableInstance ball = AddBall(room, At(4, 4), 90.0f);
 
-        AssertArrow(room, ball, 90.0f, FullLength, static (x, _) => x < 5.0f ? (x - 1.0f) * 2.0f * Click : (13.0f - x) * Click);
+        AssertArrow(room, ball, 90.0f, FullLength, Floor);
 
         ball.Position = At(2, 4);
-        AssertArrow(room, ball, 90.0f, FullLength, static (x, _) => (x - 1.0f) * 2.0f * Click);
+        AssertArrow(room, ball, 90.0f, FullLength, Floor);
 
         // Slantwise over the border.
         ball.Position = At(4, 4);
         ball.RotationY = 60.0f;
-        AssertArrow(room, ball, 60.0f, FullLength, static (x, _) => x < 5.0f ? (x - 1.0f) * 2.0f * Click : (13.0f - x) * Click);
+        AssertArrow(room, ball, 60.0f, FullLength, Floor);
+
+        static float Floor(float x, float z)
+            => (x < 5.0f ? 14.0f - (2.0f * x) : 9.0f - x) * Click;
+    }
+
+    // The games stop a boulder at once when the floor ahead is higher or a wall. A ball that the floor leads would never be sent there.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 38u)]
+    [DataRow(TRVersion.Game.TR2, 60u)]
+    [DataRow(TRVersion.Game.TR3, 88u)]
+    [DataRow(TRVersion.Game.TombEngine, 433u)]
+    public void ABoulderThatCannotRoll_HasNoArrow(TRVersion.Game game, uint slot)
+    {
+        RoomBuilder room = new LevelBuilder(game).AddRoom("Room", Size, Size, ceiling: 80 * Click);
+        AddModel(room, OpeningModel.CreateBall(slot, Radius));
+        room.FloorSlope(s_inside, Direction.PositiveX, Click);
+        MoveableInstance ball = AddBall(room, At(4, 4) + new Vector3(0.0f, 3.5f * Click, 0.0f), 90.0f, slot);
+
+        Assert.AreEqual(0, Build(room, ball).Insides.Count, "up the slope");
+        ball.RotationY = 270.0f;
+        AssertArrow(room, ball, 270.0f, FullLength, static (x, _) => (x - 1.0f) * Click);
+
+        room.Floor(s_inside, 0).Walls(new RectangleInt2(5, 1, 5, Size - 2));
+        ball.Position = At(4, 4) + new Vector3(250.0f, 0.0f, 0.0f);
+        AssertArrow(room, ball, 270.0f, FullLength, static (_, _) => 0.0f);
+        ball.RotationY = 90.0f;
+        Assert.AreEqual(0, Build(room, ball).Insides.Count, "at a wall");
     }
 
     [TestMethod]
@@ -70,7 +97,7 @@ public sealed class DirectionMarkBuilderTests
 
         foreach (bool isToggled in new[] { false, true })
         {
-            room.FloorCorners(5, 4, xnZp: 0, xpZp: 2 * Click, xpZn: 0, xnZn: 0, splitToggled: isToggled);
+            room.FloorCorners(5, 4, xnZp: 0, xpZp: -2 * Click, xpZn: 0, xnZn: 0, splitToggled: isToggled);
             SectorSurface floor = room.Room.Sectors[5, 4].Floor;
             MoveableInstance ball = AddBall(room, At(4, 4) + new Vector3(350.0f, 0.0f, 0.0f), 90.0f);
 
@@ -78,7 +105,7 @@ public sealed class DirectionMarkBuilderTests
 
             // One diagonal has a level triangle and the other one does not.
             float HeightAt(float u, float v)
-                => u < 0.0f ? 0.0f : 2.0f * Click * (floor.SplitDirectionIsXEqualsZ ? MathF.Min(u, v) : MathF.Max(u + v - 1.0f, 0.0f));
+                => u < 0.0f ? 0.0f : -2.0f * Click * (floor.SplitDirectionIsXEqualsZ ? MathF.Min(u, v) : MathF.Max(u + v - 1.0f, 0.0f));
         }
     }
 
@@ -166,9 +193,9 @@ public sealed class DirectionMarkBuilderTests
     {
         RoomBuilder room = CreateRoom(TRVersion.Game.TR3);
         room.FloorSlope(s_inside, Direction.PositiveX, Click);
-        MoveableInstance ball = AddBall(room, At(4, 4) + new Vector3(0.0f, 9 * Click, 0.0f), 90.0f);
+        MoveableInstance ball = AddBall(room, At(4, 4) + new Vector3(0.0f, 9 * Click, 0.0f), 270.0f);
 
-        AssertArrow(room, ball, 90.0f, FullLength, static (_, _) => (9.0f * Click) - 1.0f);
+        AssertArrow(room, ball, 270.0f, FullLength, static (_, _) => (9.0f * Click) - 1.0f);
     }
 
     [TestMethod]

@@ -229,7 +229,7 @@ public static class ViewportSettings
 
     public static SettingDescriptor<bool> ShowDirectionMarks { get; } = Flag(
         "viewport.showDirectionMarks", DisplayGroup, true,
-        "Draw direction marks", "Marks in the geometry mode the hinge of doors and trapdoors, the way that a door slides, and where a ball rolls to. A ball that stays where it is on its floor has no mark.");
+        "Draw direction marks", "Marks in the geometry mode the hinge of doors and trapdoors, the way that a door slides, and where a ball rolls to. A ball that stays where it is has no mark, such as a boulder that is turned to a wall or up a slope.");
 
     public static SettingDescriptor<bool> ShowCardinalDirections { get; } = Flag(
         "viewport.showCardinalDirections", DisplayGroup, false,

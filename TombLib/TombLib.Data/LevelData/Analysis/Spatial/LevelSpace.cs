@@ -28,6 +28,9 @@ public sealed class LevelSpace
     // A portal chain of a column is never this long; the bound only keeps a broken level from looping.
     private const int MaxVerticalSteps = 64;
 
+    // As many doorways can be on the short way to a sector close by, and the bound keeps a broken level from looping.
+    private const int MaxDoorways = 8;
+
     private readonly IReadOnlySet<int> _flipMapsOn;
 
     /// <summary>Initializes a new instance of the <see cref="LevelSpace"/> class.</summary>
@@ -111,6 +114,41 @@ public sealed class LevelSpace
         }
 
         return sector.IsFullWall ? null : new RoomCell(room, x, z);
+    }
+
+    /// <summary>
+    /// Gets the open sector at a position that is reached from a room, through one doorway after another. As the games do it, a way over a corner of a room goes on in the room behind the nearest
+    /// doorway, and a doorway that nobody can pass is a wall.
+    /// </summary>
+    /// <param name="room">The room.</param>
+    /// <param name="sector">The sector on X and Z, in the room. It may lie outside.</param>
+    /// <returns>The sector, or <see langword="null"/> for a wall.</returns>
+    public RoomCell? CellBeyond(Room room, VectorInt2 sector)
+    {
+        VectorInt2 worldSector = room.SectorPos + sector;
+        Room current = room;
+
+        for (int step = 0; step < MaxDoorways; step++)
+        {
+            VectorInt2 local = worldSector - current.SectorPos;
+            int z = Math.Clamp(local.Y, 0, current.NumZSectors - 1);
+            int corner = z == 0 || z == current.NumZSectors - 1 ? 1 : 0;
+            int x = Math.Clamp(local.X, corner, current.NumXSectors - 1 - corner);
+            Sector found = current.Sectors[x, z];
+
+            if (found.WallPortal is { AdjoiningRoom: { } adjoining } portal)
+            {
+                if (!portal.IsTraversable)
+                    return null;
+
+                current = VersionOf(adjoining);
+                continue;
+            }
+
+            return found.IsFullWall || new VectorInt2(x, z) != local ? null : new RoomCell(current, x, z);
+        }
+
+        return null;
     }
 
     /// <summary>Gets the open sectors of every room over a world sector, wall portals left out.</summary>

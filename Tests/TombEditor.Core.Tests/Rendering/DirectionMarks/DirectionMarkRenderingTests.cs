@@ -383,7 +383,7 @@ public sealed class DirectionMarkRenderingTests
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);
         RoomBuilder room = builder.AddRoom("Slope", 12, 12, ceiling: 12 * Click);
         builder.Level.Settings.Wads.Add(CreateWad(OpeningModel.CreateBall(Boulder, 256.0f)));
-        room.FloorSlope(new RectangleInt2(1, 1, 10, 10), Direction.PositiveX, Click / 2);
+        room.FloorSlope(new RectangleInt2(1, 1, 10, 10), Direction.PositiveX, -Click / 2, 5 * Click);
         room.Add(CreateMoveable(Boulder, 5, 5, 90.0f, HeightAt(5.5f)));
         Level level = builder.Build();
         BuildGeometry(level);
@@ -431,7 +431,7 @@ public sealed class DirectionMarkRenderingTests
             => DrawPicture(renderer, surface, CreateScene(level, camera: camera), level, string.Empty);
 
         static float HeightAt(float x)
-            => (x - 1.0f) * Click / 2.0f;
+            => (11.0f - x) * Click / 2.0f;
     }
 
     [TestMethod]
@@ -554,14 +554,14 @@ public sealed class DirectionMarkRenderingTests
         TiltToACorner(hall, 1, 1);
 
         hall.Add(CreateMoveable(FloorBall, 4, 4, 0.0f, 20 * Click));
-        hall.Add(CreateMoveable(Boulder, 6, 3, 90.0f, HeightAt(6.5f, 3.5f, 1, 1)));
+        hall.Add(CreateMoveable(Boulder, 6, 3, 270.0f, HeightAt(6.5f, 3.5f, 1, 1)));
         hall.Add(CreateMoveable(HingedDoor, 2, 6, 0.0f, HeightAt(2.5f, 6.5f, 1, 1)));
         side.Add(CreateMoveable(HingedDoor, 2, 2, 0.0f, 0.0f));
 
         return (builder.Build(), hall);
     }
 
-    // All doors beside each other on a level floor, a trapdoor over a pit, and a boulder on a slope.
+    // All doors beside each other on a level floor, a trapdoor over a pit, and a boulder that rolls down a slope of two parts.
     private static Level CreateGallery()
     {
         var builder = new LevelBuilder(TRVersion.Game.TombEngine);
@@ -575,7 +575,7 @@ public sealed class DirectionMarkRenderingTests
         room.Add(CreateMoveable(SlidingDoor, 8, 6, 0.0f, 0.0f));
         room.Add(CreateMoveable(Trapdoor, 2, 3, 0.0f, 0.0f));
         room.Add(CreateMoveable(Boulder, 5, 3, 55.0f, 0.0f));
-        room.Add(CreateMoveable(Boulder, 8, 2, 90.0f, Click / 2));
+        room.Add(CreateMoveable(Boulder, 9, 2, 270.0f, 2 * Click));
 
         return builder.Build();
     }

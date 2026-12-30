@@ -53,8 +53,8 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
         if (_settings.WadTryGetMoveable(instance.WadObjectId) is not { } moveable)
             return;
 
-        if (_openings.Rolling.Contains(slot))
-            AddTurnedBall(instance, geometry.GetPoseBounds(moveable, _settings));
+        if (_openings.Rolling.TryGetValue(slot, out Boulder? boulder))
+            AddTurnedBall(instance, geometry.GetPoseBounds(moveable, _settings), boulder.Fit(moveable));
         else if (_openings.FloorBalls?.Slots.Contains(slot) == true)
             AddFloorBall(instance, geometry.GetPoseBounds(moveable, _settings), _openings.FloorBalls);
         else if (instance.Ocb == OpeningMoveables.RaisedOcb && _openings.RaisedByOcb.Contains(slot))
@@ -136,14 +136,17 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
         AddFlat(MarkShape.CreateArrow(MarkShape.ArrowLength), instance.ObjectMatrix, box.Center + (direction * start), direction, across);
     }
 
-    // A boulder that rolls the way it is turned.
-    private void AddTurnedBall(MoveableInstance instance, BoundingBox box)
+    // A boulder that rolls the way it is turned, unless the game stops it at once.
+    private void AddTurnedBall(MoveableInstance instance, BoundingBox box, Boulder boulder)
     {
         float turn = MathC.DegToRad(instance.RotationY);
         var direction = new Vector2(MathF.Sin(turn), MathF.Cos(turn));
         float bottom = instance.Position.Y + box.Minimum.Y;
 
-        AddOnFloor(instance, direction, box.Maximum.Z + Gap, bottom, isOnFloor: _space.GetFloor(instance.Position) is { } floor && bottom - floor <= NearFloor);
+        if (_space.GetFloor(instance.Position) is not { } floor || !BoulderStart.Rolls(_space.Space, room, instance.Position, floor, direction, boulder))
+            return;
+
+        AddOnFloor(instance, direction, box.Maximum.Z + Gap, bottom, isOnFloor: bottom - floor <= NearFloor);
     }
 
     // A ball that rolls the way the floor leads it. One that hangs in the air falls first.

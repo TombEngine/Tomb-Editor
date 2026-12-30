@@ -32,7 +32,7 @@ public partial class EngineRulesGoldenTests
         table.Ask("slot of the teeth spikes that the OCB turns", static game => EngineSpec.Of(game).Objects.TeethSpikesSlot);
         table.Ask("doors and trapdoors that open with an animation", static game => string.Join(" ", EngineSpec.Of(game).Objects.OpeningMoveables.OpenStates.OrderBy(static slot => slot.Key).Select(static slot => $"{slot.Key}:{string.Join("+", slot.Value)}")));
         table.Ask("doors that an OCB of 1 raises", static game => string.Join(" ", EngineSpec.Of(game).Objects.OpeningMoveables.RaisedByOcb.Order()));
-        table.Ask("boulders that roll the way they are turned", static game => string.Join(" ", EngineSpec.Of(game).Objects.OpeningMoveables.Rolling.Order()));
+        table.Ask("boulders that roll the way they are turned", static game => string.Join("; ", EngineSpec.Of(game).Objects.OpeningMoveables.Rolling.OrderBy(static slot => slot.Key).Select(static slot => $"{slot.Key} looks {slot.Value.Ahead?.ToString() ?? "its depth"} ahead, {(slot.Value.Headroom is BoulderHeadroom.None ? "not at the ceiling" : $"needs {slot.Value.Height?.ToString() ?? "its height"} {slot.Value.Headroom}")}")));
         table.Ask("balls that the floor leads, and how far they look", static game => EngineSpec.Of(game).Objects.OpeningMoveables.FloorBalls is { } balls ? $"{string.Join(" ", balls.Slots.Order())}, {balls.FarProbe}{(balls.FeelCeilings ? ", and at the ceiling" : "")}" : "none");
         table.Ask("look of fire and smoke", static game => EngineSpec.Of(game).Objects.Emitters.Style);
         table.Ask("sprites of a fire", static game => EngineSpec.Of(game).Objects.Emitters.FireSprites);

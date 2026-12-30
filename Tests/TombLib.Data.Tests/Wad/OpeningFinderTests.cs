@@ -211,7 +211,7 @@ public sealed class OpeningFinderTests
             var openings = EngineSpec.Of(engine).Objects.OpeningMoveables;
 
             Assert.IsTrue(openings.RaisedByOcb.All(openings.OpenStates.ContainsKey), engine.ToString());
-            Assert.IsFalse(openings.Rolling.Any(openings.OpenStates.ContainsKey), engine.ToString());
+            Assert.IsFalse(openings.Rolling.Keys.Any(openings.OpenStates.ContainsKey), engine.ToString());
         }
     }
 

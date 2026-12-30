@@ -1956,7 +1956,7 @@ the first look at real models.
 - Every door and trapdoor beside the game: the bar is at the edge that stays where it is when the door opens, a double door has two bars, and the arrow of a sliding or lifting door points the way it moves. No mark is fine, a
   wrong one is not: note the slot, the wad and what the game does.
 - TR4, TR5 and TombEngine: OCB 1 on a door (`DOOR_TYPE1` to `8`) gives an arrow straight up in place of the bar.
-- TR1 to TR3 and the boulders of TombEngine: the arrow points the way the boulder starts to roll, and turns with it.
+- TR1 to TR3 and the boulders of TombEngine: the arrow points the way the boulder starts to roll, and turns with it. Turned to a wall or up a slope there is none: the game stops the boulder in the frame in which it starts.
 - `ROLLINGBALL` of TR4 and TR5, `ROLLINGBALL` of TombEngine: on a slope, on a floor that tilts to a corner, on the border of two slopes and beside a wall, the arrow points the way the ball starts, however it is turned. On
   a level floor there is none.
 - Moving, turning and undoing with the gizmo: the marks stay at the object in every frame. Raising the floor under the arrow of a ball: the arrow lies on the new floor.
