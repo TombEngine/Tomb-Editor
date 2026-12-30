@@ -28,17 +28,20 @@ public static class CopiedFilePaths
 
         string? Keep(string? path, IEnumerable<string?> known)
         {
-            string? file = copy.MakeAbsolute(path);
-
-            // Also when the path is empty, or when it is relative to a folder that both have.
-            if (IsFile(path, file))
+            if (copy.MakeAbsolute(path) is not { } file)
                 return path;
 
             // The text of the target, so that it finds out that it has the file already.
-            return known.FirstOrDefault(other => IsFile(other, file)) ?? target.MakeRelative(file, VariableType.LevelDirectory);
+            string?[] same = [.. known.Where(other => IsFile(other, file))];
+
+            if (same.Length > 0)
+                return same.Contains(path) ? path : same[0];
+
+            // The text stays when it is relative to a folder that both have.
+            return IsFile(path, file) ? path : target.MakeRelative(file, VariableType.LevelDirectory);
         }
 
-        bool IsFile(string? path, string? file)
+        bool IsFile(string? path, string file)
             => string.Equals(target.MakeAbsolute(path), file, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -62,7 +62,7 @@ internal sealed class ObjectPlacement(
 
         using IDisposable? step = history.BeginObjectStep();
 
-        if (Make(data) is not { } instance)
+        if (clipboard.MakeObject(data) is not { } instance)
         {
             LevelClipboard.TellNoObject(notifications);
             return;
@@ -79,7 +79,7 @@ internal sealed class ObjectPlacement(
     /// <exception cref="CommandRefusedException">They cannot be there.</exception>
     public IReadOnlyList<ObjectInstance> Place(ObjectClipboardData data, Room room, VectorInt2 sector)
     {
-        if (Make(data) is not { } instance)
+        if (clipboard.MakeObject(data) is not { } instance)
             return [];
 
         objects.Place(room, sector, instance);
@@ -89,30 +89,6 @@ internal sealed class ObjectPlacement(
 
     private static IReadOnlyList<ObjectInstance> GetSingle(ObjectInstance instance)
         => instance is ObjectGroup group ? [.. group] : [instance];
-
-    private ObjectInstance? Make(ObjectClipboardData data)
-    {
-        if (clipboard.MakeObject(data) is not { } instance)
-            return null;
-
-        foreach (ImportedGeometryInstance geometry in GetSingle(instance).OfType<ImportedGeometryInstance>())
-            UseGeometryOfLevel(session.Level.Settings, geometry);
-
-        return instance;
-    }
-
-    // A pasted object brings a geometry of its own; the object shows the one that the level has loaded from the same file, when there is one.
-    private static void UseGeometryOfLevel(LevelSettings settings, ImportedGeometryInstance instance)
-    {
-        // An object whose model was removed from its level has none.
-        if (instance.Model is not { } model)
-            return;
-
-        string path = settings.MakeAbsolute(model.Info.Path);
-
-        if (settings.ImportedGeometries.FirstOrDefault(geometry => settings.MakeAbsolute(geometry.Info.Path) == path) is { } loaded)
-            instance.Model = loaded;
-    }
 
     /// <summary>Adds a flyby camera to a sector. It follows the selected one, which renumbers the cameras after it, in one undo step.</summary>
     /// <param name="room">The room.</param>

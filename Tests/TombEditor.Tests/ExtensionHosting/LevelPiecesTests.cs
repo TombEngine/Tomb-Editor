@@ -1,5 +1,6 @@
 using System.IO;
 using System.Numerics;
+using System.Text;
 using TestSupport;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
@@ -9,6 +10,7 @@ using TombLib;
 using TombLib.Extensions;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
+using TombLib.LevelData.IO;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -24,6 +26,10 @@ public sealed class LevelPiecesTests
     private static readonly VectorInt2 s_sector = new(4, 5);
     private string _folder = string.Empty;
     private string _texture = string.Empty;
+
+    [ClassInitialize]
+    public static void LoadCatalogs(TestContext _)
+        => CatalogSetup.EnsureLoaded();
 
     [TestInitialize]
     public void CreateFiles()
@@ -150,7 +156,9 @@ public sealed class LevelPiecesTests
         LevelPiece sectors = Pieces(rig).CopySectorsAsync(rig.IdOf(rig.Hall), new SectorArea(1, 1, 2, 2)).Result;
         RoomId hall = rig.IdOf(rig.Hall);
 
-        rig.Apply(new AddFlipRoom(rig.IdOf(rig.Attic), 1));
+        LevelEditOutcome flip = rig.Apply(new AddFlipRoom(rig.IdOf(rig.Attic), 1));
+
+        Assert.AreEqual(OutcomeKind.Done, flip.Kind, flip.Reason);
 
         RoomId flipped = rig.IdOf(rig.Attic.AlternateRoom!);
         string before = rig.Save();
@@ -261,14 +269,143 @@ public sealed class LevelPiecesTests
             }
         }
 
-        ImportedGeometry model = target.Attic.Objects.OfType<ImportedGeometryInstance>().Select(static instance => instance.Model).Distinct().Single();
+        ImportedGeometry model = target.Attic.Objects.OfType<ImportedGeometryInstance>().Select(static instance => instance.Model).Distinct(ReferenceEqualityComparer.Instance).Cast<ImportedGeometry>().Single();
 
         Assert.AreEqual(hasOther ? 2 : 1, target.Level.Settings.ImportedGeometries.Count);
-        CollectionAssert.Contains(target.Level.Settings.ImportedGeometries, model);
+        AssertIsOfLevel(target, model);
         AssertFile(target, model, "One/stone.obj");
         target.Workspace.Undo.Undo();
         target.Workspace.Undo.Undo();
         Assert.AreEqual(before, target.Save());
+    }
+
+    // Each variable that a path can have, with a file that lies in the folder it means.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AModel_KeepsItsPath_InItsLevelAndInAnotherOneOfTheGame(bool sameLevel)
+    {
+        string besideEditor = "levelpieces" + Guid.NewGuid().ToString("N");
+        string besideEditorPath = Path.Combine(new LevelSettings().GetVariable(VariableType.EditorDirectory), besideEditor);
+
+        try
+        {
+            CopyFiles(PathOf("Game"));
+            CopyFiles(PathOf("Game/Scripts"));
+            CopyFiles(PathOf("Engine TombEngine"));
+            CopyFiles(PathOf("Name level"));
+            CopyFiles(besideEditorPath);
+
+            foreach (string folder in new[] { "$(GameDirectory)", "$(ScriptDirectory)", PathOf("Engine $(EngineVersion)"), PathOf("Engine $(SoundEngineVersion)"), PathOf("Name $(LevelName)"), Path.Combine("$(EditorDirectory)", besideEditor) })
+            {
+                foreach (string way in new[] { "a piece", "the menu", "the key" })
+                    AssertKeepsPath(Path.Combine(folder, "stone.obj"), sameLevel, way);
+            }
+
+            if (sameLevel)
+                AssertKeepsPath(Stored("stone.obj"), sameLevel, "a piece");
+        }
+        finally
+        {
+            if (Directory.Exists(besideEditorPath))
+                Directory.Delete(besideEditorPath, true);
+        }
+
+        void CopyFiles(string folder)
+        {
+            Directory.CreateDirectory(folder);
+
+            foreach (string file in Directory.GetFiles(PathOf("One")))
+                File.Copy(file, Path.Combine(folder, Path.GetFileName(file)));
+        }
+    }
+
+    private void AssertKeepsPath(string path, bool sameLevel, string way)
+    {
+        string what = $"{path} by {way}";
+
+        using LevelEditRig source = CreateRig("One");
+        using LevelEditRig other = CreateRig("Two");
+        LevelEditRig target = sameLevel ? source : other;
+
+        source.Level.Settings.GameDirectory = PathOf("Game");
+        other.Level.Settings.GameDirectory = LevelSettings.VariableCreate(VariableType.LevelDirectory) + "/../Game";
+
+        ImportedGeometryInstance copied = AddModel(source, path);
+
+        Assert.IsNull(copied.Model.LoadException, what);
+
+        // The other level gets the model with the first object, and has it for the second one.
+        for (int i = 0; i < 2; i++)
+            Paste(source, copied, target, way);
+
+        ImportedGeometry model = target.Level.Settings.ImportedGeometries.Single();
+        ImportedGeometryInstance[] pasted = [.. target.Attic.Objects.OfType<ImportedGeometryInstance>()];
+
+        Assert.AreEqual(2, pasted.Length, what);
+        Assert.IsTrue(Array.TrueForAll(pasted, instance => ReferenceEquals(model, instance.Model)), what);
+        Assert.IsTrue(!sameLevel || ReferenceEquals(model, copied.Model), what);
+        Assert.AreEqual(path, model.Info.Path);
+        Assert.IsNull(model.LoadException, what);
+
+        using var file = new MemoryStream(Convert.FromHexString(target.Save()));
+        Level opened = Prj2Loader.LoadFromPrj2(target.Level.Settings.LevelFilePath, file, null, default, new Prj2Loader.Settings());
+
+        Assert.AreEqual(path, opened.Settings.ImportedGeometries.Single().Info.Path);
+        Assert.IsNull(opened.Settings.ImportedGeometries[0].LoadException, what);
+        Assert.AreEqual(2, opened.Rooms[1].Objects.OfType<ImportedGeometryInstance>().Count(instance => ReferenceEquals(instance.Model, opened.Settings.ImportedGeometries[0])), what);
+    }
+
+    [TestMethod]
+    [DataRow("$(GameDirectory)")]
+    [DataRow("$(EngineVersion)")]
+    public void AModelOfACopyOfAnOlderVersion_KeepsItsPath(string variable)
+    {
+        const string OldFolder = @"$(EditorDirectory)\Game";
+
+        using var source = new LevelEditRig(TRVersion.Game.TR4);
+        using LevelEditRig target = CreateRig("Two");
+        string path = Path.Combine(PathOf("Engine"), variable, "stone.obj");
+
+        if (variable == "$(GameDirectory)")
+            path = Path.Combine(variable, "stone.obj");
+
+        // Such a copy had the game folder and the engine of a new level. A folder with a name as long takes the place of the old one in the bytes.
+        source.Level.Settings.GameDirectory = @"C:\" + new string('g', OldFolder.Length - 3);
+        target.Level.Settings.GameDirectory = PathOf("Two");
+
+        byte[] bytes = ClipboardHelper.ToBytes(source.Workspace.Get<LevelClipboard>().Copy(AddModel(source, path)));
+        int start = bytes.AsSpan().IndexOf(Encoding.UTF8.GetBytes(source.Level.Settings.GameDirectory));
+
+        Assert.IsTrue(start > 0);
+        Encoding.UTF8.GetBytes(OldFolder).CopyTo(bytes, start);
+
+        ImportedGeometry model = AddModel(target, path).Model;
+
+        target.Workspace.Get<ObjectPlacement>().Place(ClipboardHelper.FromBytes<ObjectClipboardData>(bytes)!, target.Attic, s_sector);
+
+        Assert.AreSame(model, target.Level.Settings.ImportedGeometries.Single());
+        Assert.AreSame(model, target.Attic.Objects.OfType<ImportedGeometryInstance>().Single().Model);
+        Assert.AreEqual(path, model.Info.Path);
+    }
+
+    [TestMethod]
+    [DataRow("a piece")]
+    [DataRow("the menu")]
+    [DataRow("the key")]
+    public void AnObjectKeepsItsModel_WhenTheLevelHasTheFileTwice(string way)
+    {
+        using LevelEditRig rig = CreateRig("One");
+
+        AddModel(rig);
+
+        ImportedGeometryInstance second = AddModel(rig);
+
+        rig.Level.Settings.ImportedGeometryUpdate(second.Model, second.Model.Info with { Scale = 3.0f });
+        Paste(rig, second, rig, way);
+
+        Assert.AreEqual(2, rig.Level.Settings.ImportedGeometries.Count);
+        Assert.AreSame(second.Model, rig.Attic.Objects.OfType<ImportedGeometryInstance>().Single().Model);
     }
 
     [TestMethod]
@@ -392,12 +529,43 @@ public sealed class LevelPiecesTests
         return rig;
     }
 
+    // By an extension, by the menu over a sector, or by Ctrl+V and a click.
+    private static void Paste(LevelEditRig source, ObjectInstance copied, LevelEditRig target, string way)
+    {
+        var placement = target.Workspace.Get<ObjectPlacement>();
+        LevelClipboard clipboard = target.Workspace.Get<LevelClipboard>();
+
+        if (way == "a piece")
+        {
+            LevelPiece piece = ThroughFile(Pieces(source).CopyObjectsAsync([source.IdOf(copied)]).Result);
+            LevelEditOutcome outcome = target.Apply(new AddPiece(piece, target.IdOf(target.Attic), s_sector.X, s_sector.Y));
+
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+            return;
+        }
+
+        ObjectClipboardData data = source.Workspace.Get<LevelClipboard>().Copy(copied);
+
+        if (way == "the key")
+        {
+            placement.Place(new EditorActionPlace(false, (_, _) => clipboard.MakeObject(data)!), target.Attic, s_sector);
+            return;
+        }
+
+        using IDisposable? step = target.Workspace.Undo.BeginObjectStep();
+
+        placement.Place(data, target.Attic, s_sector);
+    }
+
     private static ImportedGeometryInstance AddModel(LevelEditRig rig)
+        => AddModel(rig, Stored("stone.obj"));
+
+    private static ImportedGeometryInstance AddModel(LevelEditRig rig, string path)
     {
         var model = new ImportedGeometry();
         var instance = new ImportedGeometryInstance { Model = model, Position = new Vector3(1536.0f, 0.0f, 1536.0f) };
 
-        rig.Level.Settings.ImportedGeometryUpdate(model, new ImportedGeometryInfo(Stored("stone.obj"), IOSettingsPresets.GeometryImportSettingsPresets[0].Settings));
+        rig.Level.Settings.ImportedGeometryUpdate(model, new ImportedGeometryInfo(path, IOSettingsPresets.GeometryImportSettingsPresets[0].Settings));
         rig.Level.Settings.ImportedGeometries.Add(model);
         rig.Hall.AddObject(rig.Level, instance);
 
@@ -415,6 +583,10 @@ public sealed class LevelPiecesTests
 
     private static string Stored(string name)
         => LevelSettings.VariableCreate(VariableType.LevelDirectory) + Path.DirectorySeparatorChar + name;
+
+    // Not a copy of a model of the level, which counts as equal.
+    private static void AssertIsOfLevel(LevelEditRig rig, ImportedGeometry model)
+        => Assert.IsTrue(rig.Level.Settings.ImportedGeometries.Exists(known => ReferenceEquals(known, model)), "The level has another copy of the model.");
 
     // Also after the model was read again, as when the level is opened.
     private void AssertFile(LevelEditRig rig, ImportedGeometry model, string file)

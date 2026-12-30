@@ -142,6 +142,7 @@ is here; changes that only an agent sees are summed up at the end.
 | looks different | Flyby markers, volumes, outlines | The latest changes of `wpf_new_renderer`, merged |
 | fix | Cut deleted objects that could not be copied | Nothing is deleted when nothing was copied, and a message says why |
 | fix | An object with an imported geometry, or a room, that was pasted into a level of another folder lost the model and the textures when the level was opened again. With a file of the same name in the other folder it showed that one | It keeps its own files |
+| fix | An object with an imported geometry that was pasted with Ctrl+V showed a copy of the model, and a later change of its file or its scale did not reach the object before the level was opened again. When the level had a file twice, with two scales, a paste from the menu took the first one | The object shows the model of the level that it was copied with |
 | fix | An imported geometry whose model was removed from the level could not be copied and pasted | It is pasted without a model |
 | fix | Pasting only outer walls inside of a room did nothing and left an undo step | A message says that no sector lies within the walls, and there is no undo step |
 | fix | A file whose name only ends with the letters of a format, such as `.xlsx` with those of the DirectX format `.x`, was taken for a file of that format when it was dropped on the editor | It is left alone |
