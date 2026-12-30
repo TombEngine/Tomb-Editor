@@ -360,10 +360,8 @@ public static class Program
             start.AddNodeCatalogs(extensionsRun: true);
 
             var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
-            using OpenLevelMark openLevel = services.GetRequiredService<OpenLevelMark>();
 
-            // The other windows see which level file this one has open.
-            start.ShowOpenFile(openLevel.Set);
+            start.MarkOpenFile();
 
             // An update that another tool runs asks Tomb Editor to save and close. The slot stays taken until the process ends.
             _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
