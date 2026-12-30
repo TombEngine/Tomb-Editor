@@ -14,7 +14,7 @@ public sealed record PlayabilityVerdict(PlayabilityReport Report, IReadOnlyList<
 {
     /// <summary>
     /// Gets the doors, holes, items, triggers (<see cref="TriggerInstance"/>) and rooms that do not work out and that the check does not tell, because Lara may get there on a way that it cannot judge. When the finish triggers
-    /// are among them, it is the first one that stands for all.
+    /// are among them, it is the first one that stands for all. A room that is all walls until its flip map turns, which the check never tells, is among them too when Lara may get there on such a way.
     /// </summary>
     public IReadOnlySet<object> Doubtful { get; init; } = new HashSet<object>();
 }

@@ -62,7 +62,7 @@ public sealed class PlayabilityCheck : ILevelCheck
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level, IProgress<FindingText>? progress, CancellationToken cancellation)
-        => LaraStart.Of(level) is null ? [] : Judge(level, PlayabilityAssumptions.None, progress, cancellation).Findings;
+        => LaraStart.Of(level) is null ? [] : Judge(level, PlayabilityAssumptions.None, progress, looksIntoWalledRooms: false, cancellation).Findings;
 
     /// <summary>Plays the level through and gives all that the check found out, of which <see cref="Run(Level, IProgress{FindingText}, CancellationToken)"/> gives the findings.</summary>
     /// <param name="level">The level, which the check reads and does not change.</param>
@@ -72,6 +72,9 @@ public sealed class PlayabilityCheck : ILevelCheck
     /// <exception cref="OperationCanceledException">The check was cancelled with <paramref name="cancellation"/>.</exception>
     /// <returns>The verdict.</returns>
     public PlayabilityVerdict Judge(Level level, PlayabilityAssumptions assumptions, IProgress<FindingText>? progress = null, CancellationToken cancellation = default)
+        => Judge(level, assumptions, progress, looksIntoWalledRooms: true, cancellation);
+
+    private PlayabilityVerdict Judge(Level level, PlayabilityAssumptions assumptions, IProgress<FindingText>? progress, bool looksIntoWalledRooms, CancellationToken cancellation)
     {
         var analysis = new PlayabilityAnalysis(level, assumptions, MaxPlaces, cancellation);
 
@@ -79,6 +82,35 @@ public sealed class PlayabilityCheck : ILevelCheck
         using Timer? clock = progress is null ? null : new Timer(_ => progress.Report(PlayabilityText.PlacesLookedAt(analysis.PlacesReached)), null, s_progressInterval, s_progressInterval);
 
         PlayabilityReport report = analysis.Play();
+        PlayabilityVerdict verdict = Judge(analysis, report, level, out PlayabilityReport? generous);
+
+        if (!looksIntoWalledRooms || report.Exhausted || WalledRooms(report, new LevelSpace(level, assumptions.FlipMapsOn)) is not { Length: > 0 } walled)
+            return verdict;
+
+        // The findings may have done without the second run.
+        generous ??= analysis.PlayOn(LevelDoubts.Of(level));
+        HashSet<Room> entered = [.. generous.Reached.Keys.Select(static place => LevelSpace.BaseOf(place.Room))];
+        bool canBeAnywhere = generous.Exhausted || generous.LeftFlipMapsOut;
+
+        return verdict with { Doubtful = new HashSet<object>(verdict.Doubtful.Concat(walled.Where(room => canBeAnywhere || entered.Contains(LevelSpace.BaseOf(room))))) };
+    }
+
+    // The rooms that portals join to Lara's room, that have no place at the start and that she does not get into. Only their flip map can give them one.
+    private static Room[] WalledRooms(PlayabilityReport report, LevelSpace start)
+    {
+        if (report.Start is not { } lara)
+            return [];
+
+        HashSet<Room> joined = RoomConnections.JoinedTo(LevelSpace.BaseOf(lara.Room), passableOnly: true);
+        joined.ExceptWith(report.Rooms.Select(static room => room.Room).Concat(report.Reached.Keys.Select(static place => place.Room)).Select(LevelSpace.BaseOf));
+
+        return [.. start.Rooms.Where(room => LevelSpace.BaseOf(room) is { AlternateRoom: not null } home && joined.Contains(home))];
+    }
+
+    // Gives the report of the second run too, when it was made.
+    private static PlayabilityVerdict Judge(PlayabilityAnalysis analysis, PlayabilityReport report, Level level, out PlayabilityReport? generous)
+    {
+        generous = null;
         List<Judged> found = [.. Judge(report, level)];
 
         if (report.Exhausted)
@@ -108,7 +140,7 @@ public sealed class PlayabilityCheck : ILevelCheck
         if (doubts.All.Count == 0 && bringers.Length == 0 && report.HurtingFalls.Count == 0 && report.FarTriggers.Count == 0 && !report.LeftFlipMapsOut && !report.HolesOfMissingItems.Any())
             return Conclude(report, FindingsOf(found), [], pickups, level);
 
-        PlayabilityReport generous = analysis.PlayOn(doubts);
+        generous = analysis.PlayOn(doubts);
 
         // A door that opened only with an item that the level does not have is told all the same when that was its problem.
         IEnumerable<object> waiting = report.Doors.Where(static door => door.Problem == PlayProblem.ItemMissing).Select(static door => door.Door).Intersect(generous.DoorsOfMissingItems);

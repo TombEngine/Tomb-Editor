@@ -118,6 +118,44 @@ public sealed class WalkthroughFlipMapTests
     }
 
     [TestMethod]
+    [DataRow("off", true)]
+    [DataRow("on", true)]
+    [DataRow("all walls", true)]
+    [DataRow("all walls beside a warning", true)]
+    [DataRow("off", false)]
+    [DataRow("on", false)]
+    [DataRow("all walls", false)]
+    [DataRow("all walls beside a warning", false)]
+    public void ARoomThatTurnsIsDoubtfulWhenAPushedBlockMayLeadThere(string what, bool hasBlock)
+    {
+        using var rig = new WaysRig();
+        TwoRooms level = TwoRooms.Create();
+        level.West.Walls(new RectangleInt2(5, 1, 5, 3));
+        RoomBuilder flipped = level.Builder.AddFlipRoom(level.East.Room, 1);
+        flipped.Floor(new RectangleInt2(4, 2, 4, 2), 256);
+
+        if (hasBlock)
+            level.Add("PUSHABLE_OBJECT1", level.West, 3, 1);
+
+        // The trigger lies behind the wall as well.
+        if (what.StartsWith("all walls", StringComparison.Ordinal))
+        {
+            level.East.Walls(new RectangleInt2(1, 1, 6, 3));
+            AddFlip(level.West, 6, 2, TriggerTargetType.FlipMap, 1);
+        }
+
+        if (what.EndsWith("warning", StringComparison.Ordinal))
+            level.Add("KEY_ITEM1", level.West, 6, 3);
+
+        Walkthrough found = Walk(rig, level, new WalkthroughOptions { FlipMapsOn = what == "on" ? [1] : [] });
+        WalkthroughRoom room = found.Rooms.Single(room => room.Id == rig.Ids.GetId(what == "on" ? flipped.Room : level.East.Room));
+
+        Assert.AreEqual((0, true, hasBlock), (room.ReachedCount, room.IsJoined, room.IsDoubtful));
+        Assert.IsFalse(found.Rooms.Single(room => room.Id == rig.Ids.GetId(level.West.Room)).IsDoubtful);
+        Assert.IsTrue(found.Places.All(place => place.Place.Room == rig.Ids.GetId(level.West.Room)), "The second play adds no places.");
+    }
+
+    [TestMethod]
     public void ALinkCanNameEitherVersionOfARoom()
     {
         using var rig = new WaysRig();
