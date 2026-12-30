@@ -94,6 +94,8 @@ public class PopUpInfo : IDisposable
             _window = window;
         }
 
+        // A message can come while WPF changes another window, such as from a panel that fails as it is hidden. Opening or resizing this transparent one in the middle of that breaks the drawing of all windows, so WPF
+        // does the layout of the new text later, before the next step of the animation.
         _window.Setup(title, message, type,
             maxWidth: Math.Max(80.0, width * 0.7),
             maxHeight: Math.Max(40.0, height / 4.0));
@@ -123,7 +125,6 @@ public class PopUpInfo : IDisposable
         // Clear opacity to prevent flicker
         _window.Opacity = 0.0;
 
-        // A message can come while WPF changes another window, such as from a panel that fails as it is hidden. Opening this transparent one in the middle of that breaks the drawing of all windows.
         if (!_window.IsVisible)
         {
             CancelOpening();
@@ -334,9 +335,6 @@ public class PopUpInfo : IDisposable
             MaxWidth = Math.Max(maxWidth, 60.0);
             MaxHeight = Math.Max(maxHeight, 40.0);
             _message.Text = message;
-
-            // Re-measure now so the animation immediately works with the final size.
-            UpdateLayout();
         }
 
         [DllImport("user32.dll")]

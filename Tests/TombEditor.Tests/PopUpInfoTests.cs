@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using TestSupport;
 using TombEditor.Tests.Surfaces;
 using TombLib.Utils;
@@ -26,6 +27,34 @@ public sealed class PopUpInfoTests
 
         SurfaceRig.Pump();
         Assert.AreEqual(1, countWindows());
+    });
+
+    [TestMethod]
+    public void ALongerTextInAnOpenWindow_IsDrawnAfterTheWorkThatSentIt() => Run((popup, anchor, countWindows) =>
+    {
+        int frames = 0;
+
+        popup.Show(anchor, PopupAlignment.Center, "Saved.");
+        SurfaceRig.Pump();
+        Assert.AreEqual(1, countWindows());
+
+        CompositionTarget.Rendering += CountFrame;
+
+        try
+        {
+            popup.Show(anchor, PopupAlignment.Center, "A much longer message than the one before.");
+            Assert.AreEqual(0, frames);
+
+            SurfaceRig.Pump();
+            Assert.AreNotEqual(0, frames);
+        }
+        finally
+        {
+            CompositionTarget.Rendering -= CountFrame;
+        }
+
+        void CountFrame(object? sender, EventArgs e)
+            => frames++;
     });
 
     [TestMethod]
