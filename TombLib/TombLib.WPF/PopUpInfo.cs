@@ -61,11 +61,26 @@ public class PopUpInfo : IDisposable
     public void Show(FrameworkElement parent, PopupAlignment alignment, string message, string title = "",
         PopupType type = PopupType.Info, int timeout = 0, int padding = 10)
     {
-        _wpfParent = parent;
-        var owner = Window.GetWindow(parent);
-        var handle = owner is null ? IntPtr.Zero : new WindowInteropHelper(owner).Handle;
-        ShowCore(handle, parent.ActualWidth, parent.ActualHeight, alignment, message, title, type, timeout, padding);
+        if (Environment.GetEnvironmentVariable("TE_POST_ALL") == "1" && message != "")
+        {
+            _showing?.Abort();
+            _showing = parent.Dispatcher.BeginInvoke(ShowNow);
+            return;
+        }
+
+        ShowNow();
+
+        void ShowNow()
+        {
+            _showing = null;
+            _wpfParent = parent;
+            var owner = Window.GetWindow(parent);
+            var handle = owner is null ? IntPtr.Zero : new WindowInteropHelper(owner).Handle;
+            ShowCore(handle, parent.ActualWidth, parent.ActualHeight, alignment, message, title, type, timeout, padding);
+        }
     }
+
+    private DispatcherOperation? _showing;
 
     private void ShowCore(IntPtr owner, double width, double height, PopupAlignment alignment, string message, string title,
         PopupType type, int timeout, int padding)
