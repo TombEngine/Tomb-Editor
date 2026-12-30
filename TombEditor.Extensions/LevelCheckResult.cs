@@ -8,7 +8,7 @@ namespace TombEditor.Extensions;
 /// <param name="Revision">The revision of the level that was checked (<see cref="IOpenLevel.Revision"/>).</param>
 /// <param name="Items">The problems in the order of the list: errors, warnings, information.</param>
 /// <remarks>
-/// A check without problems found none, unless it is among <see cref="FailedChecks"/>.
+/// A check that no problem names found nothing.
 /// </remarks>
 public sealed record LevelCheckResult(long Revision, IReadOnlyList<LevelProblem> Items)
 {

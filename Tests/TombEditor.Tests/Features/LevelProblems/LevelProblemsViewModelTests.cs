@@ -403,6 +403,30 @@ public class LevelProblemsViewModelTests
     });
 
     [TestMethod]
+    [DataRow("few")]
+    [DataRow("test.first/doors")]
+    public void AProblemStaysExpanded_WhenItsFirstPlaceIsCorrectedAndItsWordsChange(string check) => WithWorkspace(workspace =>
+    {
+        LevelFinding finding = AtPlaces(check, workspace.Room, (2, 3), (4, 4), (5, 5)) with { Id = check + "/no-key" };
+        LevelFinding corrected = AtPlaces(check, workspace.Room, (4, 4), (5, 5)) with { Id = check + "/no-key", Message = "2 doors have no key." };
+        var list = new StubProblems(workspace, [finding]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+
+        list.Findings = [corrected];
+        list.Announce();
+        Assert.IsTrue(panel.Rows[0].IsExpanded);
+        Assert.AreEqual(3, panel.Rows.Count, "The problem and its two places.");
+
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+        list.Findings = [finding];
+        list.Announce();
+        Assert.IsFalse(panel.Rows[0].IsExpanded, "What the user collapsed stays so.");
+        panel.Cleanup();
+    });
+
+    [TestMethod]
     public void AnOrderOfTheProblemsKeepsThePlacesBelowThem_AndStaysForTheNextRows() => WithWorkspace(static workspace =>
     {
         var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), AtPlaces("many", workspace.Room, (3, 1), (1, 2))]);
