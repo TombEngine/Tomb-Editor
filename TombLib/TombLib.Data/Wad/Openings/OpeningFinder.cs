@@ -52,7 +52,13 @@ public static class OpeningFinder
         return found ?? [];
     }
 
-    // The poses from closed to open: the first pose of the model, and the key frames of the animations that a change of the state leads through until one repeats itself.
+    /// <summary>Finds the leaves of a model that the game does not ask for a state. It opens as soon as it is active, with its first animation and those that follow it.</summary>
+    /// <param name="moveable">The model.</param>
+    /// <returns>The leaves, or none when the way it opens is not certain.</returns>
+    public static IReadOnlyList<OpeningLeaf> FindOfFirstAnimation(WadMoveable moveable)
+        => moveable.Animations is [{ KeyFrames.Count: > 0 } first, ..] && Follow(moveable, first.KeyFrames[0], 0, 0) is { Count: > 1 } way ? FindLeaves(moveable, way) : [];
+
+    // The poses from closed to open: the first pose of the model, and what a change of the state leads through.
     private static List<WadKeyFrame> GetWay(WadMoveable moveable, ushort state)
     {
         if (moveable.Animations is not [{ KeyFrames.Count: > 0 } closed, ..] || closed.StateId == state)
@@ -61,10 +67,19 @@ public static class OpeningFinder
         if (closed.StateChanges.Find(change => change.StateId == state)?.Dispatches is not [var dispatch, ..])
             return [];
 
-        List<WadKeyFrame> way = [closed.KeyFrames[0]];
+        return dispatch.NextAnimation == 0 ? [] : Follow(moveable, closed.KeyFrames[0], dispatch.NextAnimation, dispatch.NextLowFrame);
+    }
+
+    // A pose and the key frames of an animation and those that follow it, until one repeats itself.
+    private static List<WadKeyFrame> Follow(WadMoveable moveable, WadKeyFrame closed, int next, int nextFrame)
+    {
+        List<WadKeyFrame> way = [closed];
+
+        // The first animation shows the closed model. When it comes again, the model has closed itself.
         HashSet<int> visited = [0];
-        int next = dispatch.NextAnimation;
-        int nextFrame = dispatch.NextLowFrame;
+
+        if (next == 0)
+            visited.Clear();
 
         while (next < moveable.Animations.Count && visited.Add(next))
         {

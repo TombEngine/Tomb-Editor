@@ -13,6 +13,11 @@ public sealed record OpeningMoveables
     /// <summary>Gets the states that the game asks for to open a moveable, by its slot. The way it opens is in the animations that lead to them.</summary>
     public required IReadOnlyDictionary<uint, IReadOnlyList<ushort>> OpenStates { get; init; }
 
+    /// <summary>
+    /// Gets the slots of the doors that no part of the game asks for a state. When Lara opens one, it becomes active, and its first animation opens it.
+    /// </summary>
+    public required IReadOnlySet<uint> OpenedByFirstAnimation { get; init; }
+
     /// <summary>Gets the slots of the doors that the game raises straight up when their OCB is <see cref="RaisedOcb"/>, whatever their animations are.</summary>
     public required IReadOnlySet<uint> RaisedByOcb { get; init; }
 
@@ -34,7 +39,7 @@ public sealed record OpeningMoveables
     /// <param name="slot">The slot.</param>
     /// <returns><see langword="true"/> if it does.</returns>
     public bool Contains(uint slot)
-        => OpenStates.ContainsKey(slot) || IsBall(slot);
+        => OpenStates.ContainsKey(slot) || OpenedByFirstAnimation.Contains(slot) || IsBall(slot);
 
     /// <summary>Tells whether a slot is a ball or a boulder that rolls over the floor.</summary>
     /// <param name="slot">The slot.</param>

@@ -331,6 +331,22 @@ public sealed class DirectionMarkBuilderTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR4, 335u)]
+    [DataRow(TRVersion.Game.TR5, 326u)]
+    [DataRow(TRVersion.Game.TombEngine, 894u)]
+    public void TheDoubleDoorsThatLaraPushes_HaveTwoBars(TRVersion.Game game, uint slot)
+    {
+        RoomBuilder room = new LevelBuilder(game).AddRoom("Room", Size, Size, ceiling: 80 * Click);
+        WadMoveable model = OpeningModel.CreateDouble(slot);
+        model.Animations.RemoveAt(0);
+        model.Animations[0] = OpeningModel.CreateAnimation("Opening", 0, 1, model.Animations[0].KeyFrames);
+        model.Animations[1] = OpeningModel.CreateAnimation("Open", 1, 1, model.Animations[1].KeyFrames);
+        AddModel(room, model);
+
+        AssertBounds(room, AddMoveable(room, slot, At(4, 4), 0.0f), new Vector3(-512, 0, 444), new Vector3(512, 1024, 516), triangles: 8);
+    }
+
+    [TestMethod]
     public void ASlidingDoorHasAnArrowBesideIt_OrOnItWhereThereIsNoSpace()
     {
         const float Head = MarkShape.ArrowReach - 5.0f;

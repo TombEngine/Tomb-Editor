@@ -203,6 +203,45 @@ public sealed class OpeningFinderTests
         Assert.AreEqual(0, Find(noDispatch).Count, "a state change that leads nowhere");
     }
 
+    // The double doors of TR4 become active when Lara pushes them, and nothing asks them for a state.
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AModelThatIsOnlyMadeActive_OpensWithItsFirstAnimation(bool repeatsItself)
+    {
+        var door = OpeningModel.CreateDouble(Slot);
+        var opening = door.Animations[1].KeyFrames;
+        var open = door.Animations[2].KeyFrames;
+
+        Assert.AreEqual(0, OpeningFinder.FindOfFirstAnimation(door).Count, "This one waits for a state.");
+
+        door.Animations.Clear();
+        door.Animations.Add(OpeningModel.CreateAnimation("Opening", 0, (ushort)(repeatsItself ? 0 : 1), opening));
+        door.Animations.Add(OpeningModel.CreateAnimation("Open", 0, 1, open));
+
+        Assert.AreEqual(0, Find(door).Count, "no state change");
+        var leaves = OpeningFinder.FindOfFirstAnimation(door).OrderBy(static leaf => leaf.Closed.Minimum.X).ToArray();
+        Assert.AreEqual(2, leaves.Length);
+        AssertHinge(leaves[0], new Vector3(-512, 0, 480), new Vector3(-512, 1024, 480), Vector3.UnitX, 32.0f);
+        AssertHinge(leaves[1], new Vector3(512, 0, 480), new Vector3(512, 1024, 480), -Vector3.UnitX, 32.0f);
+
+        door.Animations.Clear();
+        Assert.AreEqual(0, OpeningFinder.FindOfFirstAnimation(door).Count, "no animations");
+    }
+
+    [TestMethod]
+    public void TheDoubleDoorsOfEachEngine_AreOpenedByTheirFirstAnimation()
+    {
+        foreach ((TRVersion.Game engine, uint[] slots) in new[] { (TRVersion.Game.TR4, new uint[] { 335 }), (TRVersion.Game.TR5, [326]), (TRVersion.Game.TombEngine, [894, 895, 896, 897]), (TRVersion.Game.TR3, []) })
+        {
+            var openings = EngineSpec.Of(engine).Objects.OpeningMoveables;
+
+            CollectionAssert.AreEquivalent(slots, openings.OpenedByFirstAnimation.ToArray(), engine.ToString());
+            Assert.IsFalse(slots.Any(openings.OpenStates.ContainsKey), engine.ToString());
+            Assert.IsTrue(slots.All(openings.Contains), engine.ToString());
+        }
+    }
+
     [TestMethod]
     public void EveryDoorThatIsRaised_IsADoorThatOpens_AndNoBoulderIs()
     {

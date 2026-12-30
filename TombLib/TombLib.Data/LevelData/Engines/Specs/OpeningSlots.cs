@@ -60,11 +60,12 @@ internal static class OpeningSlots
     public static OpeningMoveables OfTr3X { get; } = Create(opened: [.. OfTr3.OpenStates.Keys, 141], rolling: new Dictionary<uint, Boulder> { [88] = InTrx(320.0f), [89] = InTrx(1088.0f), [112] = InTrx(1024.0f), [126] = InTrx(1024.0f) }, floorObjects: [.. s_floorsOfTr3, 141]);
 
     /// <summary>Gets the moveables of The Last Revelation: the doors, the double doors, the sequence door, the trapdoors and the rolling ball.</summary>
-    public static OpeningMoveables OfTr4 { get; } = Create(opened: [.. Range(322, 329), 334, 335, 340, .. Range(122, 128)], byHand: Range(330, 333), raised: Range(322, 329), floorBalls: Classic(130), floorObjects: s_floorsOfTr4);
+    public static OpeningMoveables OfTr4 { get; } = Create(opened: [.. Range(322, 329), 334, 340, .. Range(122, 128)], activated: [335], byHand: Range(330, 333), raised: Range(322, 329), floorBalls: Classic(130), floorObjects: s_floorsOfTr4);
 
     /// <summary>Gets the moveables of Chronicles: the doors, the double doors, the sequence door, the trapdoors and the rolling ball. Every second slot holds what an object needs for itself.</summary>
     public static OpeningMoveables OfTr5 { get; } = Create(
-        opened: [.. Range(284, 310).Where(IsEven), 324, 326, 328, .. Range(106, 112)],
+        opened: [.. Range(284, 310).Where(IsEven), 324, 328, .. Range(106, 112)],
+        activated: [326],
         byHand: Range(316, 322).Where(IsEven),
         raised: Range(284, 310).Where(IsEven),
         floorBalls: Classic(114),
@@ -72,19 +73,21 @@ internal static class OpeningSlots
 
     /// <summary>Gets the moveables of Tomb Engine: the doors of all games, the trapdoors, the boulders of the first three games and the rolling ball of the later ones.</summary>
     public static OpeningMoveables OfTombEngine { get; } = Create(
-        opened: [.. Range(850, 879), .. Range(890, 898), .. Range(375, 381)],
+        opened: [.. Range(850, 879), .. Range(890, 893), 898, .. Range(375, 381)],
+        activated: Range(894, 897),
         byHand: Range(882, 889),
         raised: Range(850, 879),
         rolling: s_bouldersOfTombEngine,
         floorBalls: new FloorBalls(new HashSet<uint> { 383 }, 511.0f, FeelCeilings: true),
         floorObjects: [.. Range(372, 381), .. Range(388, 392), 423, .. Range(435, 444), .. Range(1340, 1345)]);
 
-    private static OpeningMoveables Create(IEnumerable<uint> opened, IEnumerable<uint>? byHand = null, IEnumerable<uint>? raised = null, IReadOnlyDictionary<uint, Boulder>? rolling = null, FloorBalls? floorBalls = null, IEnumerable<uint>? floorObjects = null) => new()
+    private static OpeningMoveables Create(IEnumerable<uint> opened, IEnumerable<uint>? activated = null, IEnumerable<uint>? byHand = null, IEnumerable<uint>? raised = null, IReadOnlyDictionary<uint, Boulder>? rolling = null, FloorBalls? floorBalls = null, IEnumerable<uint>? floorObjects = null) => new()
     {
         OpenStates = opened.Select(static slot => KeyValuePair.Create<uint, IReadOnlyList<ushort>>(slot, [Open]))
             .Concat((byHand ?? []).Select(static slot => KeyValuePair.Create<uint, IReadOnlyList<ushort>>(slot, [Pushed, Pulled])))
             .ToFrozenDictionary(),
 
+        OpenedByFirstAnimation = (activated ?? []).ToFrozenSet(),
         RaisedByOcb = (raised ?? []).ToFrozenSet(),
         Rolling = (rolling ?? new Dictionary<uint, Boulder>()).ToFrozenDictionary(),
         FloorBalls = floorBalls,

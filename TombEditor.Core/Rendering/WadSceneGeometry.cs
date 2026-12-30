@@ -80,7 +80,14 @@ public sealed class WadSceneGeometry
         if (_openings.TryGetValue(moveable, out var known))
             return known;
 
-        var leaves = rules.OpenStates.TryGetValue(moveable.Id.TypeId, out var states) ? OpeningFinder.Find(moveable, states) : [];
+        uint slot = moveable.Id.TypeId;
+        IReadOnlyList<OpeningLeaf> leaves = [];
+
+        if (rules.OpenStates.TryGetValue(slot, out var states))
+            leaves = OpeningFinder.Find(moveable, states);
+        else if (rules.OpenedByFirstAnimation.Contains(slot))
+            leaves = OpeningFinder.FindOfFirstAnimation(moveable);
+
         _openings.Add(moveable, leaves);
         return leaves;
     }
