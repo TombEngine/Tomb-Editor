@@ -174,7 +174,10 @@ internal partial class ObjectListViewModel : ObservableObject
             switch (e.ChangeType)
             {
                 case ObjectChangeType.Add:
-                    Objects.Add(new ObjectEntry(e.Object));
+                    // The list may have found the object already, after a change of the sectors.
+                    if (Objects.All(row => row.Instance != e.Object))
+                        Objects.Add(new ObjectEntry(e.Object));
+
                     break;
 
                 case ObjectChangeType.Remove:

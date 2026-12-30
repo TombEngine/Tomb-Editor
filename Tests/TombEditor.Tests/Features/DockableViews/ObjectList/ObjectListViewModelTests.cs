@@ -263,6 +263,23 @@ public class ObjectListViewModelTests
     }
 
     [TestMethod]
+    public void ASplitGhostBlockHasOneRow()
+    {
+        using var scenario = new RoomStructureScenario();
+        GhostBlockInstance ghost = AddGhostBlock(scenario);
+        var list = scenario.Workspace.MakePanel<ObjectListViewModel>();
+
+        list.SelectRows(Rows(list, ghost));
+        ObjectInstance copy = scenario.Workspace.Get<SectorObjectSplit>().Split(ghost, ghost.Area);
+
+        Assert.AreEqual(1, list.Objects.Count(static row => row.Instance is GhostBlockInstance));
+        CollectionAssert.AreEqual(new[] { copy }, Selected(list));
+
+        scenario.Workspace.Undo.Undo();
+        CollectionAssert.AreEqual(scenario.Room1.GhostBlocks.ToArray(), list.Objects.Select(static row => row.Instance).OfType<GhostBlockInstance>().ToArray());
+    }
+
+    [TestMethod]
     public void OnlyObjectsAndGhostBlocksHaveARow()
     {
         using var scenario = new RoomStructureScenario();
