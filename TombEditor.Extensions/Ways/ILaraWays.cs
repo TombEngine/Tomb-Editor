@@ -73,6 +73,7 @@ public interface ILaraWays
     /// What was found. It is refused with <see cref="RefusalKind.Changed"/> when the level was changed or closed meanwhile, with <see cref="RefusalKind.NotPossible"/> when the level has no Lara, she starts in a wall, or a door or a
     /// place of the options is not there, and with <see cref="RefusalKind.NothingOpen"/> when no level is open.
     /// </returns>
+    /// <exception cref="ArgumentException">A list of the options is missing.</exception>
     /// <exception cref="OperationCanceledException">It was canceled, or the editor has ended.</exception>
     /// <example>
     /// Lists the keys and where they lie, in the order in which the player gets them:

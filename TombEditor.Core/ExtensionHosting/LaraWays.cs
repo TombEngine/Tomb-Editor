@@ -69,7 +69,11 @@ public sealed class LaraWays(ILevelSessionHost sessions, ICurrent<LevelGround> g
 
     /// <inheritdoc/>
     public async Task<WalkthroughOutcome> WalkThroughAsync(WalkthroughOptions? options = null, CancellationToken cancellationToken = default)
-        => await (await dispatcher.RunOnUiThreadAsync(() => WalkAsync(options ?? new WalkthroughOptions(), cancellationToken), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+    {
+        WalkthroughOptions given = WalkthroughReader.Copy(options);
+
+        return await (await dispatcher.RunOnUiThreadAsync(() => WalkAsync(given, cancellationToken), cancellationToken).ConfigureAwait(false)).ConfigureAwait(false);
+    }
 
     // Stays on the UI thread, but for the walk itself.
     private async Task<WalkthroughOutcome> WalkAsync(WalkthroughOptions options, CancellationToken cancellationToken)

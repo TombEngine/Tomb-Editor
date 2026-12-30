@@ -90,7 +90,7 @@ public sealed record WalkthroughOpener(ObjectId Trigger)
 /// A key, a puzzle item or another pickup, and whether Lara gets it.
 /// </summary>
 /// <param name="Id">The object.</param>
-/// <param name="Place">The sector that it lies in.</param>
+/// <param name="Place">The sector that it lies in, with the height of the bridge or the trapdoor when it lies on one.</param>
 /// <param name="Kind">What it is.</param>
 [Experimental(ExperimentalTypes.Ways)]
 public sealed record WalkthroughItem(ObjectId Id, LevelPlace Place, WalkthroughItemKind Kind)

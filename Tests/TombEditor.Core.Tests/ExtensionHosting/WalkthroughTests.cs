@@ -226,6 +226,54 @@ public sealed class WalkthroughTests
     }
 
     [TestMethod]
+    public void TheListsOfTheOptionsAreReadBeforeTheCallReturns()
+    {
+        using var rig = new WaysRig();
+        TwoRooms level = TwoRooms.Create();
+        RoomId east = rig.Ids.GetId(level.East.Room);
+        List<ObjectId> doors = [rig.Ids.GetId(level.AddDoor())];
+        List<WalkthroughLink> links = [new WalkthroughLink(rig.Place(level.West.Room, 1, 1), rig.Place(level.East.Room, 5, 1))];
+        List<int> flipMaps = [3];
+        RoomBuilder flipped = level.Builder.AddFlipRoom(level.West.Room, 3);
+        rig.Sessions.Open(level.Builder.Build());
+
+        Task<WalkthroughOutcome>[] walks = [Start(new WalkthroughOptions { OpenDoors = doors }), Start(new WalkthroughOptions { Links = links }), Start(new WalkthroughOptions { FlipMapsOn = flipMaps })];
+        doors.Clear();
+        links.Clear();
+        flipMaps.Clear();
+
+        Assert.AreEqual(0, StepOf(walks[0], east));
+        Assert.AreEqual(0, StepOf(walks[1], east));
+        Assert.AreEqual(0, StepOf(walks[2], rig.Ids.GetId(flipped.Room)));
+
+        // Another thread asks as well, and changes its list before the UI thread gets to the question.
+        Task<WalkthroughOutcome> Start(WalkthroughOptions options)
+            => Task.Run(() => (Walk: rig.Lara.WalkThroughAsync(options), 0)).GetAwaiter().GetResult().Walk;
+
+        int? StepOf(Task<WalkthroughOutcome> walk, RoomId room)
+            => rig.WaitFor(walk).Walkthrough!.Rooms.SingleOrDefault(found => found.Id == room)?.Step;
+    }
+
+    [TestMethod]
+    public void AListThatIsMissingIsAnError()
+    {
+        using var rig = new WaysRig();
+        rig.Sessions.Open(TwoRooms.Create().Level);
+
+        AssertError("OpenDoors", new WalkthroughOptions { OpenDoors = null! });
+        AssertError("Links", new WalkthroughOptions { Links = null! });
+        AssertError("FlipMapsOn", new WalkthroughOptions { FlipMapsOn = null! });
+
+        void AssertError(string list, WalkthroughOptions options)
+        {
+            var error = Assert.ThrowsException<ArgumentException>(() => rig.WaitFor(rig.Lara.WalkThroughAsync(options)));
+
+            StringAssert.Contains(error.Message, list);
+            Assert.AreEqual("options", error.ParamName);
+        }
+    }
+
+    [TestMethod]
     [DataRow("edit")]
     [DataRow("choice")]
     [DataRow("other level")]
@@ -276,8 +324,8 @@ public sealed class WalkthroughTests
         return outcome.Walkthrough!;
     }
 
-    // Makes the places of the warnings and of the missed pickups anew from the records alone. Gives how many were compared, and how many are doubtful.
-    private static (int Told, int Untold) AssertSaysTheSame(WaysRig rig, Level level, Walkthrough found)
+    /// <summary>Makes the places of the warnings and of the missed pickups anew from the records alone. Gives how many were compared, and how many are doubtful.</summary>
+    internal static (int Told, int Untold) AssertSaysTheSame(WaysRig rig, Level level, Walkthrough found)
     {
         LevelFinding[] findings = [.. new PlayabilityCheck().Run(level)];
         var told = new List<string>();
@@ -373,49 +421,5 @@ public sealed class WalkthroughTests
 
         void AddTrigger(Room room, int x, int z, TriggerType type, TriggerTargetType targetType, ITriggerParameter target)
             => TwoRooms.AddTrigger(new RoomBuilder(level, room), x, z, type, targetType, target);
-    }
-
-    // Two rooms with a doorway between them, and Lara in the western one.
-    private sealed class TwoRooms(LevelBuilder builder, RoomBuilder west, RoomBuilder east)
-    {
-        public LevelBuilder Builder => builder;
-
-        public Level Level => builder.Level;
-
-        public RoomBuilder West => west;
-
-        public RoomBuilder East => east;
-
-        public static TwoRooms Create()
-        {
-            var builder = new LevelBuilder(TRVersion.Game.TombEngine);
-            RoomBuilder west = builder.AddRoom("West", 8, 5);
-            RoomBuilder east = builder.AddRoom("East", 8, 5, new VectorInt3(6, 0, 0));
-            west.Portal(new RectangleInt2(7, 2, 7, 2), PortalDirection.WallPositiveX, east.Room);
-            var level = new TwoRooms(builder, west, east);
-            level.Add("LARA", west, 2, 2);
-            builder.Build();
-
-            return level;
-        }
-
-        public static TriggerInstance AddTrigger(RoomBuilder room, int x, int z, TriggerType type, TriggerTargetType targetType, ITriggerParameter target)
-            => room.Add(new TriggerInstance(new RectangleInt2(x, z, x, z)) { TriggerType = type, TargetType = targetType, Target = target, Timer = new TriggerParameterUshort(0), CodeBits = 0x1F });
-
-        public MoveableInstance AddDoor()
-            => Add("DOOR_TYPE1", west, 6, 2, 270.0f);
-
-        public MoveableInstance Add(string name, RoomBuilder room, int x, int z, float rotation = 0.0f, bool isInWads = true)
-            => PlayableLevel.Place(room, name, x, z, rotation, isInWads);
-
-        // The key trigger names the hole, and a trigger on the same sector the door.
-        public MoveableInstance AddKeyHole(MoveableInstance door, string name, int x, int z)
-        {
-            MoveableInstance hole = Add(name, west, x, z);
-            AddTrigger(west, x, z, TriggerType.Key, TriggerTargetType.Object, hole);
-            AddTrigger(west, x, z, TriggerType.Trigger, TriggerTargetType.Object, door);
-
-            return hole;
-        }
     }
 }

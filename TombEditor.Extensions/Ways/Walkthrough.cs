@@ -27,22 +27,24 @@ public sealed record Walkthrough(long Revision, LevelPlace Start)
     /// <summary>Gets the places that she gets to, those in flip rooms and on bridges too, in no certain order. A sector where she only falls through is none of them.</summary>
     public IReadOnlyList<ReachedPlace> Places { get; init; } = [];
 
-    /// <summary>Gets the rooms in which one can stand or swim, in the order of the level. A flip room is one of them only when its flip map is on at the start; otherwise what she reaches in it counts for the room that it belongs to.</summary>
+    /// <summary>
+    /// Gets the rooms in which one can stand or swim, in the order of the level. A room and its flip room are one record, with the id of the one that is there at the start, and what she reaches in either of them counts.
+    /// </summary>
     public IReadOnlyList<WalkthroughRoom> Rooms { get; init; } = [];
 
-    /// <summary>Gets the doors that stand in a doorway. Trapdoors are not listed.</summary>
+    /// <summary>Gets the doors that stand in a doorway. Trapdoors are not listed, and the doors of a flip room only when its flip map is on at the start or comes on.</summary>
     public IReadOnlyList<WalkthroughDoor> Doors { get; init; } = [];
 
-    /// <summary>Gets the holes for keys and puzzle items.</summary>
+    /// <summary>Gets the holes for keys and puzzle items. Those of a flip room are listed only when its flip map is on at the start or comes on.</summary>
     public IReadOnlyList<WalkthroughLock> Locks { get; init; } = [];
 
-    /// <summary>Gets the keys, the puzzle items and the other pickups.</summary>
+    /// <summary>Gets the keys, the puzzle items and the other pickups. Those of a flip room are listed only when its flip map is on at the start or comes on.</summary>
     public IReadOnlyList<WalkthroughItem> Items { get; init; } = [];
 
-    /// <summary>Gets the triggers that find a secret.</summary>
+    /// <summary>Gets the triggers that find a secret, always those of flip rooms too.</summary>
     public IReadOnlyList<WalkthroughTrigger> Secrets { get; init; } = [];
 
-    /// <summary>Gets the triggers that end the level. It is enough when she gets to one of them.</summary>
+    /// <summary>Gets the triggers that end the level, always those of flip rooms too. It is enough when she gets to one of them.</summary>
     public IReadOnlyList<WalkthroughTrigger> Finishes { get; init; } = [];
 
     /// <summary>Gets the items of which the level has some, but fewer than holes that take them.</summary>
@@ -64,22 +66,22 @@ public sealed record Walkthrough(long Revision, LevelPlace Start)
 public readonly record struct ReachedPlace(LevelPlace Place, int Step);
 
 /// <summary>
-/// How much of a room Lara gets to.
+/// How much of a room and its flip room Lara gets to.
 /// </summary>
-/// <param name="Id">The room.</param>
+/// <param name="Id">The room, or its flip room when the flip map is on at the start.</param>
 [Experimental(ExperimentalTypes.Ways)]
 public sealed record WalkthroughRoom(RoomId Id)
 {
-    /// <summary>Gets how many places it has where one can stand or swim.</summary>
+    /// <summary>Gets how many places it has where one can stand or swim. A sector that is open in the room and in its flip room counts once, and one that is open in only one of them counts too, whether the flip map comes on or not.</summary>
     public int PlaceCount { get; init; }
 
-    /// <summary>Gets how many of them she gets to.</summary>
+    /// <summary>Gets how many of them she gets to, in the room or in its flip room.</summary>
     public int ReachedCount { get; init; }
 
-    /// <summary>Gets the step in which she first gets into the room.</summary>
+    /// <summary>Gets the step in which she first gets into the room or its flip room.</summary>
     public int? Step { get; init; }
 
-    /// <summary>Gets whether portals join it to the room where she starts, whatever is in the way. The check "Playability" tells only of such rooms.</summary>
+    /// <summary>Gets whether portals join it to the room where she starts, whatever is in the way. The check "Playability" tells only of such rooms, and not of one that is all walls at the start.</summary>
     public bool IsJoined { get; init; }
 
     /// <summary>Gets whether she may get there all the same, by a way that cannot be judged. The check "Playability" leaves it out then.</summary>

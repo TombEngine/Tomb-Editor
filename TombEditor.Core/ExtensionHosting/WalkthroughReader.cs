@@ -25,6 +25,26 @@ internal sealed class WalkthroughReader(LevelIds ids)
 {
     private readonly LaraWayValues _places = new(ids);
 
+    /// <summary>Copies what an extension vouches for, so that it can change its lists afterwards.</summary>
+    /// <param name="options">The options, or <see langword="null"/> for none.</param>
+    /// <returns>The copy.</returns>
+    /// <exception cref="ArgumentException">A list is missing.</exception>
+    public static WalkthroughOptions Copy(WalkthroughOptions? options)
+    {
+        if (options is null)
+            return new WalkthroughOptions();
+
+        return new WalkthroughOptions
+        {
+            OpenDoors = CopyList(options.OpenDoors, nameof(options.OpenDoors)),
+            Links = CopyList(options.Links, nameof(options.Links)),
+            FlipMapsOn = CopyList(options.FlipMapsOn, nameof(options.FlipMapsOn))
+        };
+
+        static T[] CopyList<T>(IReadOnlyList<T>? list, string name)
+            => list is null ? throw new ArgumentException($"The list {name} is missing. It is empty when there is nothing to say.", nameof(options)) : [.. list];
+    }
+
     /// <summary>Plays a level through.</summary>
     /// <param name="level">The level, which is only read.</param>
     /// <param name="options">What the extension vouches for.</param>
@@ -36,19 +56,20 @@ internal sealed class WalkthroughReader(LevelIds ids)
         if (LaraStart.Of(level) is null)
             return new WalkthroughAnswer(null, "NoStart");
 
-        (PlayabilityAssumptions? assumptions, string? problem) = ReadOptions(level, options);
+        var space = new LevelSpace(level, options.FlipMapsOn.ToHashSet());
+        (PlayabilityAssumptions? assumptions, string? problem) = ReadOptions(space, options);
 
         if (assumptions is null)
             return new WalkthroughAnswer(null, problem);
 
         PlayabilityVerdict verdict = new PlayabilityCheck().Judge(level, assumptions, cancellation: cancellationToken);
 
-        return verdict.Report.Start is { } start ? new WalkthroughAnswer(Read(verdict, start), null) : new WalkthroughAnswer(null, "NoStart");
+        return verdict.Report.Start is { } start ? new WalkthroughAnswer(Read(verdict, space, start), null) : new WalkthroughAnswer(null, "NoStart");
     }
 
-    private (PlayabilityAssumptions? Assumptions, string? Problem) ReadOptions(Level level, WalkthroughOptions options)
+    private (PlayabilityAssumptions? Assumptions, string? Problem) ReadOptions(LevelSpace space, WalkthroughOptions options)
     {
-        var space = new LevelSpace(level, options.FlipMapsOn.ToHashSet());
+        Level level = space.Level;
         HashSet<ObjectId> open = [.. options.OpenDoors];
         MoveableInstance[] doors = open.Count == 0 ? [] : [.. level.ExistingRooms.SelectMany(static room => room.Objects).OfType<MoveableInstance>().Where(moveable => open.Contains(ids.GetId(moveable)))];
 
@@ -62,7 +83,7 @@ internal sealed class WalkthroughReader(LevelIds ids)
             if (_places.FindRoom(level, link.From) is not { } from || _places.FindRoom(level, link.To) is not { } to)
                 return (null, "NoPlace");
 
-            if (space.CellOf(from, link.From.X, link.From.Z) is not { } start || space.CellOf(to, link.To.X, link.To.Z) is not { } end)
+            if (FindCell(space, from, link.From) is not { } start || FindCell(space, to, link.To) is not { } end)
                 return (null, "InWall");
 
             links.Add(new PlayLink(start, end));
@@ -71,13 +92,18 @@ internal sealed class WalkthroughReader(LevelIds ids)
         return (new PlayabilityAssumptions { OpenDoors = doors, Links = links, FlipMapsOn = space.FlipMapsOn }, null);
     }
 
-    private Walkthrough Read(PlayabilityVerdict verdict, RoomCell start)
+    // A link can name either version of a room, and it is enough when the sector is open in that one or in the one that is there.
+    private static RoomCell? FindCell(LevelSpace space, Room room, LevelPlace place)
+        => space.CellOf(room, place.X, place.Z) ?? space.CellOf(space.VersionOf(room), place.X, place.Z);
+
+    private Walkthrough Read(PlayabilityVerdict verdict, LevelSpace space, RoomCell start)
     {
         PlayabilityReport report = verdict.Report;
         IReadOnlySet<object> doubtful = verdict.Doubtful;
 
-        // A later step is one that she makes only on a way that cannot be judged.
-        ReachedPlace[] places = [.. report.Reached.Where(at => report.Exhausted || at.Value <= report.Steps).Select(at => new ReachedPlace(_places.Read(at.Key), at.Value))];
+        // A later step is one that she makes only on a way that cannot be judged. The play has the same bridge once for each set of flip maps.
+        ReachedPlace[] places = [.. report.Reached.Where(at => report.Exhausted || at.Value <= report.Steps).GroupBy(at => _places.Read(at.Key), static at => at.Value)
+            .Select(static at => new ReachedPlace(at.Key, at.Min()))];
 
         // A door that opens in the last step is open in the next one, though it leads to nothing new.
         IEnumerable<int> steps = places.Select(static place => place.Step).Concat(report.Doors.Select(static door => door.OpenedAt ?? 0)).Append(report.Steps);
@@ -89,14 +115,7 @@ internal sealed class WalkthroughReader(LevelIds ids)
         {
             LastStep = steps.Max(),
             Places = places,
-            Rooms = [.. report.Rooms.Select(room => new WalkthroughRoom(ids.GetId(room.Room))
-            {
-                PlaceCount = room.Places,
-                ReachedCount = room.Reached,
-                Step = room.FirstReachedAt,
-                IsJoined = room.JoinedByPortals,
-                IsDoubtful = doubtful.Contains(room.Room)
-            })],
+            Rooms = new WalkthroughRooms(ids, _places).Count(space, verdict, places),
             Doors = [.. report.Doors.Select(door => Read(door, doubtful))],
             Locks = [.. report.Locks.Select(hole => Read(hole, doubtful))],
             Items = [.. report.Items.Select(item => Read(item, doubtful))],
@@ -143,7 +162,7 @@ internal sealed class WalkthroughReader(LevelIds ids)
         };
 
     private WalkthroughItem Read(ItemReach item, IReadOnlySet<object> doubtful)
-        => new(ids.GetId(item.Item), PlaceOf(item.Item), ReadKind(item.Role))
+        => new(ids.GetId(item.Item), PlaceOf(item.Item) with { Height = item.Place is { } place ? _places.Read(place).Height : null }, ReadKind(item.Role))
         {
             Name = item.Quest?.ToString(),
             Step = item.ReachedAt,
