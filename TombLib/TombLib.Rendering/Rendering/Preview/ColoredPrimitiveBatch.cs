@@ -37,7 +37,8 @@ public abstract class ColoredPrimitiveBatch : IDisposable
         public Matrix4x4 ViewProjection;
     }
 
-    private protected ColoredPrimitiveBatch(IRhiDevice device, PrimitiveTopology topology)
+    // Without a depth state, lines are hidden by what is before them, and triangles hide what comes later too.
+    private protected ColoredPrimitiveBatch(IRhiDevice device, PrimitiveTopology topology, DepthStencilState? depth = null)
     {
         _device = device;
 
@@ -54,7 +55,7 @@ public abstract class ColoredPrimitiveBatch : IDisposable
             VertexBufferLayouts    = new[] { new VertexBufferLayout(strideBytes: VertexStride) },
             Topology               = topology,
             Rasterizer             = new RasterizerState(CullMode.None),
-            DepthStencil           = topology == PrimitiveTopology.LineList ? DepthStencilState.DepthReadOnly : DepthStencilState.Default,
+            DepthStencil           = depth ?? (topology == PrimitiveTopology.LineList ? DepthStencilState.DepthReadOnly : DepthStencilState.Default),
             BlendStates            = new[] { BlendState.AlphaBlend },
             ColorAttachmentFormats = new[] { Format.B8G8R8A8_UNorm },
             DepthAttachmentFormat  = Format.D24_UNorm_S8_UInt,
