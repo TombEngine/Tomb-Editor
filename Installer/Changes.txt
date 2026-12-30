@@ -215,6 +215,7 @@ Tomb Editor - fixes:
  * Fixed undo of turning a sector leaving its ghost block turned.
  * Fixed turning and mirroring a room leaving the diagonals of its ghost blocks as they were.
  * Fixed turned and mirrored rooms losing their name and their flip map.
+ * Fixed rooms that are rotated or mirrored together landing one square apart near the origin of the map, so that their portals did not meet any more.
  * Fixed the object brush and the commands that move an object or Lara putting moveables into flipped rooms, where the game never shows them.
  * Fixed the object brush staying on the lower floor on two of the four sides of a step.
  * Fixed the object brush placing, erasing and selecting in the wrong part of the next room when "Place in adjacent rooms" is on and sectors are selected.

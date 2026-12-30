@@ -410,7 +410,6 @@ namespace TombLib.LevelData
         {
             roomsToRotate = roomsToRotate.SelectMany(room => room.Versions).Distinct();
             Room[] oldRooms = roomsToRotate.ToArray();
-            var worldCenter = new VectorInt3(center.X, 0, center.Y) * (int)SectorSizeUnit;
 
             // Copy rooms and sectors
             var newRooms = new Room[oldRooms.Length];
@@ -427,12 +426,10 @@ namespace TombLib.LevelData
                 newRoom.Name = oldRoom.Name;
                 newRoom.AlternateGroup = oldRoom.AlternateGroup;
 
-                // Assign position
-                var roomCenter = oldRoom.WorldPos + new VectorInt3(oldRoom.NumXSectors, 0, oldRoom.NumZSectors) * 512;
-                roomCenter -= worldCenter;
-                roomCenter = transformation.TransformVecInt3(roomCenter, oldRoom.NumXSectors, oldRoom.NumZSectors);
-                roomCenter += worldCenter;
-                newRoom.WorldPos = roomCenter - new VectorInt3(newSize.X, 0, newSize.Y) * 512;
+                // Assign position. The way from the center of the turn to the center of the room is in half sectors, because a room of an odd size has its center in the middle of a sector.
+                // With the size of one sector, the transformation turns around (0, 0).
+                VectorInt2 toRoomCenter = transformation.Transform((oldRoom.SectorPos - center) * 2 + oldRoom.SectorSize, VectorInt2.One);
+                newRoom.SectorPos = center + (toRoomCenter - newSize) / 2;
 
                 // Copy sectors
                 for (int z = 0; z < oldRoom.NumZSectors; ++z)
