@@ -72,9 +72,15 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
         else if (_openings.FloorBalls?.Slots.Contains(slot) == true)
             AddFloorBall(instance, geometry.GetPoseBounds(moveable, _settings), _openings.FloorBalls);
         else if (instance.Ocb == OpeningMoveables.RaisedOcb && _openings.RaisedByOcb.Contains(slot))
-            AddShift(instance, geometry.GetPoseBounds(moveable, _settings), GetUp(instance));
+            AddRaisedDoor(instance, geometry.GetPoseBounds(moveable, _settings));
         else
             AddLeaves(instance, geometry.GetOpening(moveable, _settings));
+    }
+
+    private void AddRaisedDoor(MoveableInstance instance, BoundingBox box)
+    {
+        if (!IsEmpty(box))
+            AddShift(instance, box, GetUp(instance));
     }
 
     private void AddLeaves(MoveableInstance instance, IReadOnlyList<OpeningLeaf> leaves)

@@ -4,6 +4,7 @@ using TombEditor.Rendering;
 using TombEditor.Rendering.DirectionMarks;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
@@ -193,7 +194,9 @@ public sealed class DirectionMarkBuilderTests
     [DataRow(112u, 4, 64, true)]
     [DataRow(126u, 4, 128, true)]
     [DataRow(89u, 9, 250, true)]
-    [DataRow(112u, 5, 256, true)]
+    [DataRow(112u, 5, 252, true)]
+    [DataRow(112u, 5, 256, false)]
+    [DataRow(112u, 6, 256, true)]
     [DataRow(112u, 4, 256, false)]
     public void ABoulderOfTR3ThatTheGamePutsDownFirst_HasTheHeadroomFromTheFloor(uint slot, int ceiling, int above, bool rolls)
     {
@@ -220,6 +223,24 @@ public sealed class DirectionMarkBuilderTests
         room.FloorSlope(s_inside, Direction.NegativeX, Level.FullClickHeight);
 
         Assert.AreEqual(0, Build(room, AddMoveable(room, slot, At(4, 4) + new Vector3(0.0f, 1000.0f, 0.0f), 270.0f)).Insides.Count);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, 322u)]
+    [DataRow(TRVersion.Game.TR5, 284u)]
+    [DataRow(TRVersion.Game.TombEngine, 850u)]
+    public void ARaisedDoorWithoutFaces_HasNoArrow(TRVersion.Game game, uint slot)
+    {
+        RoomBuilder room = new LevelBuilder(game).AddRoom("Room", Size, Size, ceiling: 80 * Click);
+        WadMoveable model = OpeningModel.CreateBall(slot, 256);
+
+        model.Bones[0].Mesh = WadMesh.Empty.Clone();
+        AddModel(room, model);
+
+        MoveableInstance door = AddMoveable(room, slot, At(4, 4), 0.0f);
+        door.Ocb = OpeningMoveables.RaisedOcb;
+
+        Assert.AreEqual(0, Build(room, door).Insides.Count);
     }
 
     [TestMethod]

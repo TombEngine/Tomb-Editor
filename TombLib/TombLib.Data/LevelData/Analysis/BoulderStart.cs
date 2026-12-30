@@ -16,8 +16,11 @@ public static class BoulderStart
     // Equal floors may differ by this much after the sums. A floor that is higher by any more stops the boulder.
     private const float Same = 0.05f;
 
-    // TR3 puts a boulder down that is at most one click over the ground, before it looks ahead. In the first frame the boulder moves up by 4.
-    private const float PutDown = 252.0f;
+    // In TR3, a boulder moves up by this much in its first frame, before the game looks ahead.
+    private const float FirstRise = 4.0f;
+
+    // TR3 then puts a boulder down that is at most one click over the ground.
+    private const float PutDown = Level.FullClickHeight - FirstRise;
 
     /// <summary>Gives the point that a boulder looks at.</summary>
     /// <param name="position">The position of the boulder in its room.</param>
@@ -54,7 +57,7 @@ public static class BoulderStart
         float bottom = boulder.Headroom switch
         {
             BoulderHeadroom.AboveItsFloor => ground,
-            BoulderHeadroom.AboveItself => position.Y - ground <= PutDown ? ground : position.Y,
+            BoulderHeadroom.AboveItself => position.Y - ground <= PutDown ? ground : position.Y + FirstRise,
             BoulderHeadroom.AboveTheFloorAhead => floor,
             _ => float.NegativeInfinity
         };
