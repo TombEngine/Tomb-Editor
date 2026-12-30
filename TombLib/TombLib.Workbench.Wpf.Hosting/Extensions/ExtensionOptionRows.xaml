@@ -104,6 +104,22 @@
         </spaced:SpacedStackPanel>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type local:ColorOptionRow}">
+        <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
+            <DockPanel>
+                <TextBlock Style="{StaticResource OptionLabel}" Text="{Binding Title}" />
+                <controls:ColorPickerButton
+                    Width="64"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.HelpText="{Binding Description}"
+                    AutomationProperties.Name="{Binding Title}"
+                    Command="{Binding PickCommand}"
+                    SelectedColor="{Binding Shown, Mode=OneWay}" />
+            </DockPanel>
+            <TextBlock Style="{StaticResource OptionNote}" Text="{Binding Description}" />
+        </spaced:SpacedStackPanel>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type local:ChoiceOptionRow}">
         <spaced:SpacedStackPanel Spacing="{StaticResource Metric_TinyThicknessWidth}">
             <DockPanel>
