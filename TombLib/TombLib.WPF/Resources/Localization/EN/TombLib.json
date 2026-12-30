@@ -397,6 +397,19 @@
         "NeededBy": "These extensions need {0} and do not start without it: {1}",
         "DataWithoutExtension": "This file holds data of extensions that are not running: {0}.\nThe data is kept when you save, but the extensions do not see what you change."
     },
+    "ShippedComponents": {
+        "Heading": "Components of {0}",
+        "Table": "Components and licenses",
+        "Component": "Component",
+        "License": "License",
+        "Copyright": "Copyright",
+        "NotStated": "Not stated",
+        "ReadLicense": "Read license",
+        "OpenWebsite": "Open website",
+        "Folder": "The folder \"Licenses\" beside the program has the list and the texts for the whole suite.",
+        "Text": "Text of the license",
+        "Unreadable": "The files in the folder \"Licenses\" beside the program could not be read."
+    },
     "CheckList": {
         "SelectAll": "Select all",
         "SelectNone": "Select none",

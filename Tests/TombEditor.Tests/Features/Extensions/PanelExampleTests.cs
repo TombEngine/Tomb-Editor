@@ -156,6 +156,9 @@ public sealed class PanelExampleTests
         public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
+        public Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
         public Task<RoomSectors?> ReadSectorsAsync(RoomId room, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 

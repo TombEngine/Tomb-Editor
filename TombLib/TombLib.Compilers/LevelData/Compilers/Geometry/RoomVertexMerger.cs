@@ -49,5 +49,14 @@ internal sealed class RoomVertexMerger<TVertex> where TVertex : notnull
     /// <param name="roomVertex">The index of the vertex in the faces of the room.</param>
     /// <param name="corner">The corner of the face that the vertex is, from 0 to 3.</param>
     public int GetOrAdd(int roomVertex, int corner)
-        => _merger.GetOrAdd(_rules.CreateVertex(_room, _faces.Positions[roomVertex], _colors[roomVertex], corner));
+        => GetOrAdd(_rules.CreateVertex(_room, _faces.Positions[roomVertex], _colors[roomVertex], corner));
+
+    /// <summary>Returns the index of a vertex, adding it if no equal one is in the list.</summary>
+    /// <param name="vertex">The vertex, made by the rules of the compiler.</param>
+    public int GetOrAdd(TVertex vertex)
+        => _merger.GetOrAdd(vertex);
+
+    /// <inheritdoc cref="VertexMerger{TVertex}.TryGet"/>
+    public bool TryGet(TVertex vertex, out int index)
+        => _merger.TryGet(vertex, out index);
 }

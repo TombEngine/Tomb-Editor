@@ -27,7 +27,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the host of the extensions (<see cref="ExtensionHost"/>, one for the program) and their page in the options. The host finds and starts nothing by itself: the program does both before the main window is
-    /// made, so a batch build and a start that hands its file to the running editor run no code of an extension.
+    /// made, so a batch build and a start that hands its file to the running editor run no code of an extension. A batch build only takes the node catalogs of those that are turned on (<see cref="ExtensionNodeCatalogs"/>).
     /// </summary>
     /// <param name="services">The service collection, with the level session host and the settings.</param>
     /// <returns>The service collection.</returns>
@@ -37,10 +37,12 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<LevelReader>();
         services.TryAddSingleton<SectorReader>();
         services.TryAddSingleton<DrawnRoomReader>();
-        services.TryAddSingleton<IOpenLevel, OpenLevelInfo>();
+        services.TryAddSingleton<OpenLevelInfo>();
+        services.TryAddSingleton<IOpenLevel>(static provider => provider.GetRequiredService<OpenLevelInfo>());
         services.TryAddSingleton<LevelWadReader>();
         services.TryAddSingleton<ILevelWads, OpenLevelWads>();
         services.TryAddSingleton<ITriggerCatalog, TriggerCatalog>();
+        services.TryAddSingleton<ILevelEventSets, OpenLevelEventSets>();
         services.TryAddSingleton<LevelSelection>();
         services.TryAddSingleton<ILevelSelection>(static provider => provider.GetRequiredService<LevelSelection>());
         services.TryAddSingleton<IUserActivity, UserActivity>();
@@ -51,42 +53,55 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<GhostBlockEditCheck>();
         services.TryAddScoped<FaceTextureCheck>();
         services.TryAddScoped<SectorChangeCheck>();
+        services.TryAddScoped<AddedFaceCheck>();
+        services.TryAddScoped<AddedFaceSteps>();
         services.TryAddScoped<SectorChangeSteps>();
         services.TryAddScoped<RoomEditCheck>();
         services.TryAddScoped<RoomSettingsCheck>();
         services.TryAddScoped<LevelSetupCheck>();
         services.TryAddScoped<LevelFileCheck>();
         services.TryAddScoped<TextureEditCheck>();
+        services.TryAddScoped<EventSetCheck>();
+        services.TryAddScoped<EventNodeCheck>();
         services.TryAddScoped<TriggerEditCheck>();
         services.TryAddScoped<TriggerEditSteps>();
         services.TryAddScoped<GhostBlockEditSteps>();
         services.TryAddScoped<RoomEditSteps>();
+        services.TryAddScoped<PiecePlacement>();
         services.TryAddScoped<LevelEditCheck>();
         services.TryAddScoped<LevelEditPreview>();
         services.TryAddScoped<LevelEditSteps>();
         services.TryAddSingleton<ToolStrokes>();
         services.TryAddSingleton<LevelTools>();
         services.TryAddSingleton<LevelMarks>();
+        services.TryAddSingleton<ILevelPieces, LevelPieces>();
         services.TryAddSingleton<LevelView>();
+        services.TryAddSingleton<LevelDrops>();
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
         services.TryAddSingleton(static provider => new LevelBuilds(
             provider.GetRequiredService<ExtensionNotices>(), provider.GetService<ExtensionRuns>(), provider.GetRequiredService<IProgramCommands>, provider.GetService<IUiDispatcher>()));
         services.TryAddSingleton<ILevelBackups, LevelBackups>();
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
-        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenLevel>()));
+        services.TryAddSingleton<ILevelModes, LevelModes>();
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<OpenLevelInfo>().For(extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelWads>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ITriggerCatalog>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelEventSets>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelSelection>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelEdits>(extension => ActivatorUtilities.CreateInstance<LevelEdits>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelTextures>(extension => ActivatorUtilities.CreateInstance<LevelTexturePixels>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IOwnLevelData>(extension => ActivatorUtilities.CreateInstance<OwnLevelDataReader>(provider, extension)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelAddedFaces>(extension => ActivatorUtilities.CreateInstance<AddedFacesReader>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelTools>().For(extension.Name)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(_ => provider.GetRequiredService<LevelMarks>().CreateMarks()));
         services.AddSingleton(static provider => ExtensionService.Create<ILevelView>(provider.GetRequiredService<LevelView>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPieces>()));
+        services.AddSingleton(static provider => ExtensionService.Create<ILevelDrops>(provider.GetRequiredService<LevelDrops>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelModes>()));
 
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
@@ -103,6 +118,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
             provider.GetRequiredService<ICurrent<EditorUndoManager>>(), provider.GetRequiredService<DialogHost>, provider.GetRequiredService<LevelEditRefusals>(), provider.GetRequiredService<InteractiveCommandStates>));
         services.AddProgramCommandValues(static provider => ActivatorUtilities.CreateInstance<CommandValues>(provider).GetAll());
         services.AddExtensionHosting();
+        services.TryAddSingleton<ExtensionNodeCatalogs>();
         services.AddGameDataForExtensions();
 
         services.AddExtensionSurfaces();

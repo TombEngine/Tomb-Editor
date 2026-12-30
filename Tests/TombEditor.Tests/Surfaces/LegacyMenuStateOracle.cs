@@ -129,7 +129,7 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         SetChecked("ShowRoomLightsOnObjects", _workspace.Settings.Get(ViewportSettings.ShowRoomLightsOnObjects));
         SetChecked("ShowFogBulbs", _workspace.Settings.Get(ViewportSettings.ShowFogBulbs));
         SetChecked("ShowDistanceFog", _workspace.Settings.Get(ViewportSettings.ShowDistanceFog));
-        SetChecked("ShowFlamesAndSmoke", _workspace.Settings.Get(ViewportSettings.ShowFlamesAndSmoke));
+        SetChecked("ShowParticleEffects", _workspace.Settings.Get(ViewportSettings.ShowParticleEffects));
     }
 
     /// <summary>The Window menu opened: the check mark of each panel, read by the function of the test (null for a command that is no panel).</summary>
@@ -187,6 +187,9 @@ internal sealed class LegacyMenuStateOracle : IDisposable
         SetVisible(tombEngine, "AddBoxVolume", "AddSphereVolume", "EditVolumeEventSets", "EditGlobalEventSets");
         SetVisible(tombEngine || level.IsTRX, "GenerateObjectNames");
         SetVisible(stepHeight, "IncreaseStepHeight", "DecreaseStepHeight");
+
+        // The command for the faces that extensions added came after the old program. No room of the walk has such faces.
+        SetVisible(false, "RemoveAddedFaces");
 
         StepHeightSeparator.Visibility = stepHeight ? Visibility.Visible : Visibility.Collapsed;
     }

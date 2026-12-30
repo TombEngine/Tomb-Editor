@@ -5,6 +5,7 @@ using System.Linq;
 using System.Numerics;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -112,6 +113,12 @@ namespace TombLib.GeometryIO
                                 if (!usedTextures.Contains(faceTexture.Texture))
                                     usedTextures.Add(faceTexture.Texture);
                             }
+
+                            foreach (TextureArea texture in sector.Looks.AddedFaces.SelectMany(group => group.Textures))
+                            {
+                                if (!texture.TextureIsInvisible && !texture.TextureIsUnavailable && !usedTextures.Contains(texture.Texture))
+                                    usedTextures.Add(texture.Texture);
+                            }
                         }
                     }
                 }
@@ -170,7 +177,6 @@ namespace TombLib.GeometryIO
                     string meshFormat = "TeRoom_{0}_{1}_{2}_{3}";
                     var mesh = new IOMesh(string.Format(meshFormat, index, xOff, yOff, zOff));
 
-                    int lastIndex = 0;
                     for (int x = 0; x < room.NumXSectors; x++)
                     for (int z = 0; z < room.NumZSectors; z++)
                     {
@@ -183,7 +189,9 @@ namespace TombLib.GeometryIO
                             if (faceTexture.TextureIsInvisible || faceTexture.TextureIsUnavailable)
                                 continue;
 
-                            if (!faces.TryGet(new FaceId(x, z, face), out RoomFace drawn))
+                            var id = new FaceId(x, z, face);
+
+                            if (!faces.TryGet(id, out RoomFace drawn) || room.Added?.Covers(id) == true)
                                 continue;
 
                             TextureArea textureArea = faces.TextureOf(drawn);
@@ -191,37 +199,59 @@ namespace TombLib.GeometryIO
                             if (textureArea.TextureIsUnavailable || textureArea.TextureIsInvisible)
                                 continue;
 
-                            int textureAreaPage = GetTextureAreaPage(textureArea, out bool crossesPageBorder);
-                            if (crossesPageBorder)
-                                result.Warnings.Add(GetPageBorderWarning(room, x, z));
-
-                            int textureWidth = textureArea.Texture.Image.Width;
-                            int textureHeight = textureArea.Texture.Image.Height;
-                            int cornerCount = faces.CornerCount(drawn);
-                            var poly = new IOPolygon(GetPolygonShape(drawn.Shape));
-
-                            for (int number = 0; number < cornerCount; number++)
+                            AddPolygon(new VectorInt2(x, z), GetPolygonShape(drawn.Shape), textureArea, faces.CornerCount(drawn), number =>
                             {
                                 int vertex = faces.Corner(drawn, number);
-
-                                poly.Indices.Add(lastIndex + number);
-                                mesh.Positions.Add(faces.Positions[vertex] + offset);
-                                mesh.UV.Add(GetNormalizedPageUVs(faces.TextureCoordinates[vertex], textureWidth, textureHeight, textureAreaPage));
-                                mesh.Colors.Add(new Vector4(faces.Colors[vertex], 1.0f));
-                            }
-
-                            var mat = model.GetMaterial(textureArea.Texture,
-                                                        textureArea.BlendMode >= BlendMode.Additive,
-                                                        textureAreaPage,
-                                                        textureArea.DoubleSided,
-                                                        0);
-
-                            if (!mesh.Submeshes.ContainsKey(mat))
-                                mesh.Submeshes.Add(mat, new IOSubmesh(mat));
-
-                            mesh.Submeshes[mat].Polygons.Add(poly);
-                            lastIndex += cornerCount;
+                                return (faces.Positions[vertex], faces.TextureCoordinates[vertex], faces.Colors[vertex]);
+                            });
                         }
+                    }
+
+                    // The faces that extensions added are no part of the sectors, but the game draws them too.
+                    if (room.Added is { } added)
+                    {
+                        foreach (AddedRoomFace face in added.Faces)
+                        {
+                            TextureArea textureArea = added.TextureOf(face);
+
+                            if (!textureArea.TextureIsUnavailable && !textureArea.TextureIsInvisible)
+                            {
+                                AddPolygon(face.Sector, face.CornerCount == 3 ? IOPolygonShape.Triangle : IOPolygonShape.Quad, textureArea, face.CornerCount,
+                                    number => (added.Corners[face.FirstCorner + number].Position, textureArea.GetTexCoord(number), added.Colors[face.FirstCorner + number]));
+                            }
+                        }
+                    }
+
+                    void AddPolygon(VectorInt2 sector, IOPolygonShape shape, TextureArea textureArea, int cornerCount, Func<int, (Vector3 Position, Vector2 TextureCoordinate, Vector3 Color)> cornerOf)
+                    {
+                        int textureAreaPage = GetTextureAreaPage(textureArea, out bool crossesPageBorder);
+                        if (crossesPageBorder)
+                            result.Warnings.Add(GetPageBorderWarning(room, sector.X, sector.Y));
+
+                        int textureWidth = textureArea.Texture.Image.Width;
+                        int textureHeight = textureArea.Texture.Image.Height;
+                        var poly = new IOPolygon(shape);
+
+                        for (int number = 0; number < cornerCount; number++)
+                        {
+                            var (position, textureCoordinate, color) = cornerOf(number);
+
+                            poly.Indices.Add(mesh.Positions.Count);
+                            mesh.Positions.Add(position + offset);
+                            mesh.UV.Add(GetNormalizedPageUVs(textureCoordinate, textureWidth, textureHeight, textureAreaPage));
+                            mesh.Colors.Add(new Vector4(color, 1.0f));
+                        }
+
+                        var mat = model.GetMaterial(textureArea.Texture,
+                                                    textureArea.BlendMode >= BlendMode.Additive,
+                                                    textureAreaPage,
+                                                    textureArea.DoubleSided,
+                                                    0);
+
+                        if (!mesh.Submeshes.ContainsKey(mat))
+                            mesh.Submeshes.Add(mat, new IOSubmesh(mat));
+
+                        mesh.Submeshes[mat].Polygons.Add(poly);
                     }
                     model.Meshes.Add(mesh);
                 }

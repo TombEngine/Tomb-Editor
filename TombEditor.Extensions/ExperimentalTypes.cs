@@ -11,6 +11,9 @@ internal static class ExperimentalTypes
     /// <summary>The tools for the 3D view, and the view itself.</summary>
     public const string Tools = "TESUITE001";
 
-    /// <summary>The marks in the 3D view.</summary>
+    /// <summary>The marks in the views of the level.</summary>
     public const string Marks = "TESUITE002";
+
+    /// <summary>The faces without collision that extensions add to sectors.</summary>
+    public const string AddedFaces = "TESUITE003";
 }

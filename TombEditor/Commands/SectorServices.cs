@@ -138,8 +138,9 @@ public sealed class SectorServices(LevelSession session, EditorUndoManager histo
     /// <param name="room">The room.</param>
     /// <param name="region">The sectors.</param>
     /// <param name="layer">The surface.</param>
-    public void Flatten(Room room, SectorRegion region, SectorLayer layer)
-        => EditRoomGeometry(room, region, () => SurfaceHeightEdits.Flatten(room, region, null, ToPart(layer) == SectorVerticalPart.WS, false));
+    /// <param name="height">The height in the room, or <see langword="null"/> for its lowest corner (for the floor) or its highest one (for the ceiling).</param>
+    public void Flatten(Room room, SectorRegion region, SectorLayer layer, int? height = null)
+        => EditRoomGeometry(room, region, () => SurfaceHeightEdits.Flatten(room, region, height, ToPart(layer) == SectorVerticalPart.WS, false));
 
     /// <summary>Resets the geometry of the sectors.</summary>
     /// <param name="room">The room.</param>

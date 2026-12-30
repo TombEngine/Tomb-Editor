@@ -1,0 +1,78 @@
+== unsaved changes: Cancel
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Cancel
+  returns The user cancelled the command.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+  file old.prj made
+== unsaved changes: No
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> No
+  operation 'Import PRJ'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Old hall
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns done
+  level '<folder>\old.prj2' TR4 to '$(LevelName).tr4' first room 'Old hall' unsaved False undo steps 0
+  recent files []
+  Texture '' loaded
+  file old.prj made
+== unsaved changes: Yes
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Yes
+  HasUnsavedChangesChanged
+  operation 'Import PRJ'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Old hall
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns done
+  level '<folder>\old.prj2' TR4 to '$(LevelName).tr4' first room 'Old hall' unsaved False undo steps 0
+  recent files []
+  Texture '' loaded
+  file level.prj2 changed
+  file old.prj made
+== with a sound catalog
+  operation 'Import PRJ'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Old hall
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns done
+  level '<folder>\old.prj2' TR4 to '$(LevelName).tr4' first room 'Old hall' unsaved False undo steps 0
+  recent files []
+  SoundCatalog '$(LevelDirectory)\sounds.xml' loaded
+  Texture '' loaded
+  file old.prj made
+  file sounds.xml made
+== a file that is no level
+  returns There is no file "<folder>\gone.prj".
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== a sound catalog that is gone
+  returns There is no file "<folder>\gone.xml".
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+  file old.prj made

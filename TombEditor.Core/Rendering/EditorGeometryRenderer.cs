@@ -200,7 +200,8 @@ internal sealed class EditorGeometryRenderer : IDisposable
     public void Render(ICommandList cl, ReadOnlySpan<Room> rooms, Level level,
                        Matrix4x4 viewProjection, in RenderScene scene, ReadOnlySpan<GhostBlockInstance> ghosts = default)
     {
-        if (level is null || rooms.IsEmpty)
+        // Without a room in the picture there can still be lines that reach into it.
+        if (level is null || (rooms.IsEmpty && scene.MarkLines is null))
             return;
 
         int pathCount = scene.ShowServiceObjects && scene.FlybyPathSequence >= 0
@@ -331,6 +332,9 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitSectorSplits(triangles, ref tn, scene);
         EmitHalfMarkers(v, ref n, scene);
 
+        if (scene.MarkLines is { } marks)
+            EmitMarkLines(v, ref n, scene.MarkRooms, marks);
+
         if (scene.ShowSeamCracks && scene.DrawKind == RenderScene.RoomDrawKind.Geometry)
             EmitSeamCracks(triangles, ref tn, rooms, scene);
 
@@ -339,6 +343,22 @@ internal sealed class EditorGeometryRenderer : IDisposable
             EmitPointedVolume(triangles, ref tn, pointed, scene);
 
         return (n, tn);
+    }
+
+    private static void EmitMarkLines(Span<LineVertex> v, ref int n, IReadOnlyList<Room> rooms, IReadOnlyDictionary<Room, MarkLine[]> marks)
+    {
+        for (int i = 0; i < rooms.Count; i++)
+        {
+            Room room = rooms[i];
+
+            if (!marks.TryGetValue(room, out MarkLine[]? lines))
+                continue;
+
+            Vector3 origin = room.WorldPos;
+
+            foreach (MarkLine line in lines)
+                Line(v, ref n, origin + line.From, origin + line.To, PackRgba(line.Color));
+        }
     }
 
     private static void EmitRoomObjects(Span<LineVertex> lines, ref int n, Span<LineVertex> triangles, ref int tn,

@@ -1048,6 +1048,8 @@ namespace TombLib.LevelData.IO
                                 });
                             return true;
                         });
+                    else if (id2 == Prj2Chunks.RoomAddedFaces)
+                        Prj2AddedFacesChunk.Read(chunkIO, room, levelSettingsIds.LevelTextures);
 
                     // Read room properties
                     else if (id2 == Prj2Chunks.RoomAmbientLight)

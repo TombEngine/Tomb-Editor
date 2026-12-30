@@ -1,10 +1,12 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Extensions;
 using TombEditor.Sessions;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -23,9 +25,11 @@ internal sealed class LevelEditPreview(LevelSession session)
             || plan.GhostBlocks.Additions.Count > 0 || plan.GhostBlocks.Changes.Count > 0
             || plan.Triggers.Additions.Count > 0 || plan.Triggers.Deletions.Count > 0 || plan.Triggers.Changes.Count > 0
             || plan.Rooms.Exists(static change => !change.IsEmpty)
+            || plan.Piece is not null
             || (plan.ExtensionParts is { } parts && parts != session.Level.ExtensionParts)
+            || (plan.EventSets is { } sets && EventSetsSnapshot.Capture(session.Level) is var now && !now.IsSameAs(sets.Apply(now)))
             || (plan.Settings is { } settings && !LevelSettingsSnapshot.Capture(session.Level, settings).IsSameAs(settings))
-            || plan.Sectors.Exists(static change => change.Shape is not null) || plan.Sectors.Exists(HasNewTexture);
+            || plan.Sectors.Exists(static change => change.Shape is not null) || plan.Sectors.Exists(HasNewTexture) || plan.AddedFaces.Exists(IsChange);
 
     private bool IsChange(ObjectChangePlan change)
     {
@@ -45,6 +49,14 @@ internal sealed class LevelEditPreview(LevelSession session)
         ObjectValues.Write(change.Values, copy, session.Level.Settings);
 
         return change.Values.LuaName is not null || !ObjectValues.AreSame(instance, copy);
+    }
+
+    // No sector gets another shape, so a group rests or shows as it would after the edit.
+    private static bool IsChange(AddedFacesPlan plan)
+    {
+        IEnumerable<AddedFaceGroup> before = plan.Room.GetSector(plan.Position).Looks.AddedFaces;
+
+        return plan.Group is { } group ? AddedRoomFaces.IsShown(plan.Room, plan.Position.X, plan.Position.Y, group) && !before.Contains(group) : before.Any(plan.IsMeant);
     }
 
     // No sector gets another shape, so the faces are those that the edit would find.

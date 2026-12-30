@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Windows;
 using System.Windows.Media;
+using TombEditor.ExtensionHosting;
 using TombEditor.SectorEditing;
 using TombEditor.Settings;
 using TombLib;
@@ -12,6 +13,7 @@ using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Rendering;
 using TombLib.WPF;
+using TombLib.WPF.Theming;
 
 namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
 
@@ -19,6 +21,8 @@ namespace TombEditor.Features.DockableViews.SectorOptionsPanel;
 // through SectorTileRenderer.
 public partial class Panel2DGrid
 {
+    private readonly FlatMarkPainter _markPainter = new();
+
     protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
     {
         base.OnRenderSizeChanged(sizeInfo);
@@ -69,11 +73,22 @@ public partial class Panel2DGrid
             DrawDetachedHalves(dc, room);
             DrawGridLines(dc, totalArea, gridDimensions);
             DrawSelection(dc, _actions, room, resources);
+
+            if (_marks?.OnGrid.TryGetValue(room, out LevelMarks.FlatMarks? marks) == true)
+                DrawMarks(dc, marks, colors, roomArea, gridStep);
         }
         catch (Exception exc)
         {
             logger.Error(exc, "An exception occurred while drawing the 2D grid.");
         }
+    }
+
+    private void DrawMarks(DrawingContext dc, LevelMarks.FlatMarks marks, ColorScheme colors, Rect roomArea, double gridStep)
+    {
+        Color floor = colors.ColorFloor.ToWPFColor();
+        Color usual = ColorContrast.GetRatio(Colors.Black, floor) >= ColorContrast.GetRatio(Colors.White, floor) ? Colors.Black : Colors.White;
+
+        _markPainter.Draw(dc, marks, point => new Point(roomArea.X + (point.X * gridStep), roomArea.Bottom - (point.Y * gridStep)), usual, new Rect(RenderSize), VisualTreeHelper.GetDpi(this));
     }
 
     // The step halves that are detached, which the sector colours do not tell apart from a flat step: a light tint over the triangle of a floor's step half and an outline of a

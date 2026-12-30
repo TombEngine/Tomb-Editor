@@ -213,6 +213,7 @@ ReloadTextures: -
 ReloadWads: -
 RelocateCamera: Alt+Y[89]
 RemapTexture: Ctrl+Alt+R[82]
+RemoveAddedFaces: -
 RemoveTextures: -
 RemoveWads: -
 RenameObject: N[78]
@@ -285,7 +286,6 @@ SharpRandomFloorUp: Ctrl+Alt+E[69]
 ShowCommandPalette: Ctrl+Shift+P[80]
 ShowContentBrowser: -
 ShowDistanceFog: -
-ShowFlamesAndSmoke: -
 ShowFlybyTimeline: -
 ShowFogBulbs: -
 ShowImportedGeometryBrowser: -
@@ -295,6 +295,7 @@ ShowLevelProblems: -
 ShowLighting: -
 ShowObjectList: -
 ShowPalette: -
+ShowParticleEffects: -
 ShowRealTintForObjects: -
 ShowRoomLightsOnObjects: -
 ShowRoomOptions: -

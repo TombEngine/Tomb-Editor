@@ -1,11 +1,14 @@
 #nullable enable
 
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using TombEditor.Extensions;
 using TombLib;
 using TombLib.IO;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.Utils;
 
 namespace TombEditor.ExtensionHosting;
@@ -48,16 +51,25 @@ internal sealed class LevelEditPlan
     /// <summary>Gets the changes of sectors.</summary>
     public List<SectorChangePlan> Sectors { get; } = [];
 
+    /// <summary>Gets the changes of added faces.</summary>
+    public List<AddedFacesPlan> AddedFaces { get; } = [];
+
     /// <summary>Gets or sets what the extensions keep in the level after the edit, or <see langword="null"/> when that stays.</summary>
     public ExtensionParts? ExtensionParts { get; set; }
+
+    /// <summary>Gets or sets the event sets that the level gets, or <see langword="null"/> when they stay.</summary>
+    public EventSetsPlan? EventSets { get; set; }
 
     /// <summary>Gets or sets the settings that the level gets, or <see langword="null"/> when they stay. They are a copy that no other change of the edit sees.</summary>
     public LevelSettings? Settings { get; set; }
 
+    /// <summary>Gets or sets the piece of a level to place, or <see langword="null"/>. An edit with one has no other change.</summary>
+    public PiecePlan? Piece { get; set; }
+
     /// <summary>Gets what the user is told once the changes were made.</summary>
     public List<EditNotice> Notices { get; } = [];
 
-    /// <summary>Gets the faces that turned out to be missing for their textures, once the changes were made.</summary>
+    /// <summary>Gets the faces that turned out to be missing for their textures or for added faces, once the changes were made.</summary>
     public List<MissingFace> MissingFaces { get; } = [];
 
     /// <summary>Gets the objects that came with the copies of rooms, once the changes were made.</summary>
@@ -100,6 +112,23 @@ internal sealed record RoomChangePlan(Room Room, string? Name, List<string>? Tag
 /// <param name="Shape">A sector with the kind, the heights and the flags that the sector gets, or <see langword="null"/> when they stay.</param>
 /// <param name="Textures">The textures that faces of the sector get.</param>
 internal sealed record SectorChangePlan(Room Room, VectorInt2 Position, Sector? Shape, IReadOnlyList<FaceTexturePlan> Textures);
+
+/// <summary>A change of the added faces of a sector.</summary>
+/// <param name="Room">The room.</param>
+/// <param name="Position">The place of the sector in the room.</param>
+/// <param name="Face">The face, as the extension names it.</param>
+/// <param name="Extension">The id of the extension, whose groups alone change.</param>
+/// <param name="Set">The name of the groups.</param>
+/// <param name="Targets">The faces that the name means. A new group belongs to the only one.</param>
+/// <param name="Group">The group that the sector gets, or <see langword="null"/> to remove those of the faces.</param>
+internal sealed record AddedFacesPlan(Room Room, VectorInt2 Position, LevelFace Face, string Extension, string Set, IReadOnlyList<AddedFaceTarget> Targets, AddedFaceGroup? Group)
+{
+    /// <summary>Tells whether the change is for a group.</summary>
+    /// <param name="group">The group.</param>
+    /// <returns><see langword="true"/> when the extension added it to one of the faces under the name.</returns>
+    public bool IsMeant(AddedFaceGroup group)
+        => string.Equals(group.ExtensionId, Extension, StringComparison.OrdinalIgnoreCase) && group.Name == Set && Targets.Contains(group.Target);
+}
 
 /// <summary>A texture for a face.</summary>
 /// <param name="Face">The face.</param>

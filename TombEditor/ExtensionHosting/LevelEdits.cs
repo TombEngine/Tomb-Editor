@@ -12,6 +12,7 @@ using TombEditor.Extensions;
 using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.LevelData;
 using TombLib.Workbench.Threading;
 
 namespace TombEditor.ExtensionHosting;
@@ -79,30 +80,55 @@ internal sealed class LevelEdits(
     public Task<LevelEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default)
         => CallAsync((run, stroke) => UndoOwn(expectedRevision, run, stroke), cancellationToken);
 
-    // An edit without files of its own is made at once. The others read them first, unless the edit is refused already.
+    // An edit without files of its own is made at once. The others read them first, unless the edit is refused already. The user works on while they are read, so the edit is made only with files that are
+    // still the right ones for the level as it is then; the others are read again.
     private async Task<LevelEditOutcome> CallAsync(LevelEdit edit, Func<ExtensionRun?, RunningStroke?, LevelFileLoads?, LevelEditOutcome> call, CancellationToken cancellationToken)
     {
         LevelFileLoads? loads = null;
 
-        LevelEditOutcome outcome = await CallAsync((run, stroke) =>
+        while (true)
         {
-            if (GetRefusal(edit.ExpectedRevision, run, stroke) is { } refusal)
-                return CreateRefusal(refusal.Kind, refusal.Reason);
+            LevelFileLoads? missing = null;
 
-            loads = LevelFileLoads.Find(edit, sessions.Current!.Level);
+            LevelEditOutcome outcome = await CallAsync((run, stroke) =>
+            {
+                if (GetRefusal(edit.ExpectedRevision, run, stroke) is { } refusal)
+                    return CreateRefusal(refusal.Kind, refusal.Reason);
 
-            return loads is null ? call(run, stroke, null) : new LevelEditOutcome(OutcomeKind.Unchanged, level.Revision);
-        }, cancellationToken).ConfigureAwait(false);
+                Level current = sessions.Current!.Level;
 
-        if (loads is null)
-            return outcome;
+                if (loads?.IsFor(current) == false)
+                    return CreateRefusal(RefusalKind.NothingOpen, refusals.Describe("GroupOfOtherLevel"));
 
-        if (dispatcher is null)
-            loads.Load();
-        else
-            await Task.Run(loads.Load, cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(false);
+                LevelFileLoads? needed;
 
-        return await CallAsync((run, stroke) => call(run, stroke, loads), cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    needed = LevelFileLoads.Find(edit, current, loads);
+                }
+                catch (Exception exception)
+                {
+                    return CreateFailure(edit, exception);
+                }
+
+                if (needed is null || needed == loads)
+                    return call(run, stroke, needed);
+
+                missing = needed;
+
+                return new LevelEditOutcome(OutcomeKind.Unchanged, level.Revision);
+            }, cancellationToken).ConfigureAwait(false);
+
+            if (missing is null)
+                return outcome;
+
+            if (dispatcher is null)
+                missing.Load();
+            else
+                await Task.Run(missing.Load, cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(false);
+
+            loads = missing;
+        }
     }
 
     private Task<LevelEditOutcome> CallAsync(Func<ExtensionRun?, RunningStroke?, LevelEditOutcome> call, CancellationToken cancellationToken)
@@ -138,7 +164,7 @@ internal sealed class LevelEdits(
 
             return new LevelEditOutcome(OutcomeKind.Done, level.Revision)
             {
-                Added = [.. plan.Added.Values.Select(ids.GetId)],
+                Added = [.. plan.Added.Values.Concat(plan.Piece?.Added ?? []).Select(ids.GetId)],
                 AddedRooms = [.. plan.AddedRooms.Values.Select(ids.GetId)],
                 Copied = plan.Copied,
                 AlsoDeleted = plan.AlsoDeleted,
@@ -172,9 +198,6 @@ internal sealed class LevelEdits(
         if (GetRefusal(edit.ExpectedRevision, run, stroke) is { } refusal)
             return CreateRefusal(refusal.Kind, refusal.Reason);
 
-        if (loads?.IsFor(sessions.Current!.Level) == false)
-            return CreateRefusal(RefusalKind.NothingOpen, refusals.Describe("GroupOfOtherLevel"));
-
         try
         {
             return use(check.Value.Check(edit, extension, loads));
@@ -185,10 +208,15 @@ internal sealed class LevelEdits(
         }
         catch (Exception exception)
         {
-            s_logger.Error(exception, "The edit '{0}' of an extension failed.", edit.Title);
-
-            return CreateRefusal(RefusalKind.Failed, refusals.Describe("Failed", exception.Message));
+            return CreateFailure(edit, exception);
         }
+    }
+
+    private LevelEditOutcome CreateFailure(LevelEdit edit, Exception exception)
+    {
+        s_logger.Error(exception, "The edit '{0}' of an extension failed.", edit.Title);
+
+        return CreateRefusal(RefusalKind.Failed, refusals.Describe("Failed", exception.Message));
     }
 
     // The new rooms and objects have their ids while the steps run, and lose them when these fail.

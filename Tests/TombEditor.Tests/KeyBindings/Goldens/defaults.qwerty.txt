@@ -214,6 +214,7 @@ ReloadTextures | Global | -
 ReloadWads | Global | -
 RelocateCamera | Global | Alt+Z
 RemapTexture | Global | Control+Alt+R
+RemoveAddedFaces | Global | -
 RemoveTextures | Global | -
 RemoveWads | Global | -
 RenameObject | Global | N
@@ -286,7 +287,6 @@ SharpRandomFloorUp | Global | Control+Alt+E
 ShowCommandPalette | Global | Control+Shift+P
 ShowContentBrowser | Global | -
 ShowDistanceFog | Global | -
-ShowFlamesAndSmoke | Global | -
 ShowFlybyTimeline | Global | -
 ShowFogBulbs | Global | -
 ShowImportedGeometryBrowser | Global | -
@@ -296,6 +296,7 @@ ShowLevelProblems | Global | -
 ShowLighting | Global | -
 ShowObjectList | Global | -
 ShowPalette | Global | -
+ShowParticleEffects | Global | -
 ShowRealTintForObjects | Global | -
 ShowRoomLightsOnObjects | Global | -
 ShowRoomOptions | Global | -

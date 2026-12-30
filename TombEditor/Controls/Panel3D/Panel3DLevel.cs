@@ -19,6 +19,9 @@ namespace TombEditor.Controls.Panel3D;
 
 internal partial class Panel3D
 {
+    // A width that leaves no line of the grid at any distance.
+    private const float NoGridLines = -1000000.0f;
+
     private readonly WadSceneGeometry _wadGeometry = new();
     private readonly ViewAnimationTimer _viewAnimation;
     private readonly SelectedTriggerLinks _triggerLinks = new();
@@ -54,16 +57,17 @@ internal partial class Panel3D
     internal void UpdateDisplayedCamera()
     {
         var size = ClientSize;
-        bool showsPreview = _viewport.CameraPreview != CameraPreviewType.None && _flybyPreview is { } shown && (shown.StaticFrame.HasValue || !shown.IsFinished);
 
-        _viewProjection = showsPreview
-            ? _flybyPreview!.BuildViewProjection(size.Width, size.Height, Camera.FieldOfView)
-            : Camera.GetViewProjectionMatrix(size.Width, size.Height);
-
+        _viewProjection = GetViewProjection(size);
         _displayedCameraPosition = Camera.GetPosition();
         _displayedSize = size;
-        _displayedInFlight = !showsPreview && _viewport.FlyMode;
+        _displayedInFlight = !ShowsFlight && _viewport.FlyMode;
     }
+
+    private bool ShowsFlight => _viewport.CameraPreview != CameraPreviewType.None && _flybyPreview is { } shown && (shown.StaticFrame.HasValue || !shown.IsFinished);
+
+    private Matrix4x4 GetViewProjection(Size size)
+        => ShowsFlight ? _flybyPreview!.BuildViewProjection(size.Width, size.Height, Camera.FieldOfView) : Camera.GetViewProjectionMatrix(size.Width, size.Height);
 
     // A volume in a level whose game has none is always there to be selected and deleted, because the command that shows volumes is off for such a level.
     private bool DrawsVolumes => ShowVolumes || !_document.Value.Level.Settings.Engine.Objects.HasVolumes;
@@ -71,58 +75,72 @@ internal partial class Panel3D
     // The scene of the last camera as the settings of the view show it.
     internal RenderScene CreateScene(IReadOnlyList<TextLabel> labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
     {
-        var view = View;
-        ISelectionService selection = _selection.Value;
-        EditorMode mode = _modes.Mode;
-
         // The camera, the selection or the tool can be other ones than at the last move of the pointer.
         if (_isPointedVolumeOld)
             _pointedVolume = FindPointedVolume();
 
         _isPointedVolumeOld = false;
 
+        var frame = new SceneFrame(Camera, _displayedSize, _viewProjection, _modes.Mode) { IsFlipped = _selection.Value.Room is { IsAlternate: true }, IsGameView = IsGameView };
+
+        return BuildScene(frame, labels, heightLine, animationTime);
+    }
+
+    // The scene of a camera as the settings of the view show it. A picture has no labels, and nothing that follows the pointer.
+    private RenderScene BuildScene(in SceneFrame frame, IReadOnlyList<TextLabel>? labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
+    {
+        var view = View;
+        ISelectionService selection = _selection.Value;
+        EditorMode mode = frame.Mode;
+        bool isLive = !frame.IsPicture;
+        bool hasHelpers = frame.HasHelpers;
+        SectorSelection sectors = hasHelpers ? selection.Sectors : SectorSelection.None;
+        SectorSelection highlighted = isLive ? selection.HighlightedSectors : SectorSelection.None;
+
         return new RenderScene(
             level: _document.Value.Level,
-            camera: Camera,
-            viewportSize: _displayedSize,
-            viewProjection: _viewProjection,
-            selectedRoom: selection.Room!,
-            selectedRooms: selection.Rooms,
-            selection: selection.Sectors.Region,
-            highlightArea: selection.HighlightedSectors.Bounds,
-            selectionArrow: selection.Sectors.Arrow,
+            camera: frame.Camera,
+            viewportSize: frame.Size,
+            viewProjection: frame.ViewProjection,
+            selectedRoom: hasHelpers ? selection.Room : null,
+            selectedRooms: hasHelpers ? selection.Rooms : null,
+            selection: sectors.Region,
+            highlightArea: highlighted.Bounds,
+            selectionArrow: sectors.Arrow,
             coloringInfo: _coloring.Info,
-            showIllegalSlopes: ShowIllegalSlopes,
-            showSeamCracks: ShowSeamCracks,
-            showSlideDirections: ShowSlideDirections,
+            showIllegalSlopes: hasHelpers && ShowIllegalSlopes,
+            showSeamCracks: hasHelpers && ShowSeamCracks,
+            showSlideDirections: hasHelpers && ShowSlideDirections,
             probeAttributesThroughPortals: view.ProbeAttributesThroughPortals,
             hideHiddenRooms: DisablePickingForHiddenRooms,
             showMoveables: ShowMoveables,
             showStatics: ShowStatics,
             showImportedGeometry: ShowImportedGeometry,
             showOtherObjects: ShowOtherObjects,
-            cameraPreview: _viewport.CameraPreview != CameraPreviewType.None,
-            showLightMeshes: ShowLightMeshes,
+            cameraPreview: !hasHelpers || (isLive && _viewport.CameraPreview != CameraPreviewType.None),
+            showLightMeshes: hasHelpers && ShowLightMeshes,
             useServiceSprites: view.UseSpritesForServiceObjects,
             showLightingWhiteTextureOnly: ShowLightingWhiteTextureOnly,
             showHorizon: ShowHorizon,
             mode: mode,
-            gridLineWidth: view.LineWidth,
-            gizmoState: _gizmo is not null && CanUseGizmo() ? _gizmo.GetPublicState() : null,
-            highlighted: _highlightedObjects,
+            gridLineWidth: hasHelpers ? view.LineWidth : NoGridLines,
+            gizmoState: isLive && _gizmo is not null && CanUseGizmo() ? _gizmo.GetPublicState() : null,
+            highlighted: hasHelpers ? _highlightedObjects : null,
             selectionTint: view.Colors.ColorSelection,
             labels: labels,
+            markLines: hasHelpers ? _marks.Lines : null,
+            markRooms: frame.ShownRooms ?? _visibility.ShownRooms,
             objectQuality: (ObjectTextureQuality)view.ObjectQuality,
             labelFont: RenderingDpi.GetOverlayFont(this, view.FontName, view.FontSize, view.FontIsBold),
             showGhostBlocks: ShowGhostBlocks,
-            showVolumes: DrawsVolumes,
-            showBoundingBoxes: ShowBoundingBoxes,
-            showRoomBounds: !_flyModeTimer.IsEnabled && view.AlwaysShowCurrentRoomBounds,
+            showVolumes: hasHelpers && DrawsVolumes,
+            showBoundingBoxes: hasHelpers && ShowBoundingBoxes,
+            showRoomBounds: hasHelpers && !_flyModeTimer.IsEnabled && view.AlwaysShowCurrentRoomBounds,
             objectHeightLine: heightLine,
-            brush: BuildBrushOverlay(),
-            dof: BuildDofOverlay(),
-            highlightedSplit: _modes.HighlightedSplit,
-            flybyPathSequence: TryGetSelectedFlybySequence(out int sequence) ? sequence : -1,
+            brush: isLive ? BuildBrushOverlay() : null,
+            dof: isLive ? BuildDofOverlay() : null,
+            highlightedSplit: hasHelpers ? _modes.HighlightedSplit : 0,
+            flybyPathSequence: hasHelpers && TryGetSelectedFlybySequence(out int sequence) ? sequence : -1,
             volumeColor: view.Colors.ColorTrigger,
             ghostBlockColor: view.Colors.ColorFloor,
             ghostBlockUnfold: _movementTimer.Mode == AnimationMode.GhostBlockUnfold ? _movementTimer.MoveMultiplier : 1.0f,
@@ -134,32 +152,48 @@ internal partial class Panel3D
             showRoomLightsOnObjects: ShowRoomLightsOnObjects,
             disablePickingForImportedGeometry: DisablePickingForImportedGeometry,
             hideObjectSelection: mode == EditorMode.Lighting && _viewport.SelectionHidden,
-            crosshairScale: ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
+            crosshairScale: isLive && ShowFlyModeCrosshair && _displayedInFlight ? RenderingDpi.GetScale(this) : 0.0f,
             animationTime: animationTime,
-            fog: CreateFog(selection.Room!),
-            triggerLinks: ShowTriggerLinks ? _triggerLinks.Get(_document.Value, selection) : null,
-            selectedVolumeIconSize: SelectedVolumeIconSize * RenderingDpi.GetScale(this),
-            pointedVolume: _pointedVolume,
+            fog: CreateFog(frame),
+            triggerLinks: hasHelpers && ShowTriggerLinks ? _triggerLinks.Get(_document.Value, selection) : null,
+            selectedVolumeIconSize: isLive ? SelectedVolumeIconSize * RenderingDpi.GetScale(this) : 0.0f,
+            pointedVolume: isLive ? _pointedVolume : null,
             pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
-            displayScale: RenderingDpi.GetScale(this),
-            showFlamesAndSmoke: ShowFlamesAndSmoke,
-            enemyReach: _enemyReach.Value.Current);
+            displayScale: isLive ? RenderingDpi.GetScale(this) : 1.0f,
+            showParticleEffects: ShowParticleEffects,
+            enemyReach: hasHelpers ? _enemyReach.Value.Current : null);
+    }
+
+    // What a frame of the view, or a picture, is seen through.
+    private readonly record struct SceneFrame(Camera Camera, Size Size, Matrix4x4 ViewProjection, EditorMode Mode)
+    {
+        public bool IsPicture { get; init; }
+
+        public bool HasHelpers { get; init; } = true;
+
+        public IReadOnlyList<Room>? ShownRooms { get; init; }
+
+        /// <summary>Gets whether the rooms of the flipped state are seen, whose fog bulbs count then.</summary>
+        public bool IsFlipped { get; init; }
+
+        /// <summary>Gets whether the camera stands where the one of the game can.</summary>
+        public bool IsGameView { get; init; }
     }
 
     // The fog shows the light of the game, so only the lighting mode has it. The distance needs a camera that stands where the one of the game can.
-    private SceneFog? CreateFog(Room selectedRoom)
-        => ShowsFog
-            ? SceneFog.Create(_document.Value.Level, selectedRoom.IsAlternate, _levelFog.Value.Fog ?? LevelFog.Unknown, new FogSwitches(ShowFogBulbs, ShowDistanceFog), _displayedCameraPosition, IsGameView)
+    private SceneFog? CreateFog(in SceneFrame frame)
+        => ShowsFogIn(frame.Mode)
+            ? SceneFog.Create(_document.Value.Level, frame.IsFlipped, _levelFog.Value.Fog ?? LevelFog.Unknown, new FogSwitches(ShowFogBulbs, ShowDistanceFog), frame.Camera.GetPosition(), frame.IsGameView)
             : null;
 
     // What the user has to know about the fog, or nothing while the script is still being read.
     private FogNote GetFogNote()
-        => ShowsFog && _levelFog.Value.Fog is { } fog
+        => ShowsFogIn(_modes.Mode) && _levelFog.Value.Fog is { } fog
             ? SceneFog.GetNote(_document.Value.Level.Settings.Engine.Fog, fog, new FogSwitches(ShowFogBulbs, ShowDistanceFog), IsGameView)
             : FogNote.None;
 
-    private bool ShowsFog
-        => _modes.Mode == EditorMode.Lighting && (ShowFogBulbs || ShowDistanceFog);
+    private bool ShowsFogIn(EditorMode mode)
+        => mode == EditorMode.Lighting && (ShowFogBulbs || ShowDistanceFog);
 
     private bool IsGameView
         => _displayedInFlight || _viewport.CameraPreview != CameraPreviewType.None;

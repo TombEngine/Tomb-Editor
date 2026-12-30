@@ -109,7 +109,7 @@
                 <MenuItem editor:EditorMenu.Command="ShowRoomLightsOnObjects" />
                 <MenuItem editor:EditorMenu.Command="ShowFogBulbs" />
                 <MenuItem editor:EditorMenu.Command="ShowDistanceFog" />
-                <MenuItem editor:EditorMenu.Command="ShowFlamesAndSmoke" />
+                <MenuItem editor:EditorMenu.Command="ShowParticleEffects" />
             </MenuItem>
 
             <MenuItem Header="Rooms">
@@ -126,6 +126,7 @@
                 <MenuItem editor:EditorMenu.Command="SplitRoom" />
                 <MenuItem editor:EditorMenu.Command="MergeRoomsHorizontally" />
                 <MenuItem editor:EditorMenu.Command="DeleteRooms" />
+                <MenuItem editor:EditorMenu.Command="RemoveAddedFaces" />
                 <Separator />
                 <MenuItem Header="Move rooms">
                     <MenuItem editor:EditorMenu.Command="MoveRoomUp" />
