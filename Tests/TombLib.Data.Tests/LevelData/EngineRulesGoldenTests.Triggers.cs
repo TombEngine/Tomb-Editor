@@ -48,6 +48,12 @@ public partial class EngineRulesGoldenTests
         table.Ask("the timer of a flip effect trigger that has no flip effect yet",
             static game => RangeOf(NgParameterInfo.GetTimerRange(SettingsOf(game), TriggerType.Trigger, TriggerTargetType.FlipEffect, null, null)));
 
+        table.Section("Triggers: what turns a flip map or carries Lara");
+        table.Ask("do FlipOn and FlipOff wait for all code bits", static game => EngineSpec.Of(game).Triggers.FlipOnNeedsCodeBits);
+        table.Ask("flip effects that turn a flip map", static game => string.Join(" ", EngineSpec.Of(game).Triggers.FlippingEffects));
+        table.Ask("slots of objects that turn a flip map by themselves", static game => string.Join(" ", EngineSpec.Of(game).Triggers.FlippingSlots));
+        table.Ask("slots of objects that carry or throw Lara", static game => string.Join(" ", EngineSpec.Of(game).Triggers.CarryingSlots));
+
         table.Section("Triggers: what is left out of the level");
         table.AskEach("is it reported as left out: a trigger of the type {0}", Enum.GetValues<TriggerType>().Where(static type => type != TriggerType.ConditionNg), static (game, type) =>
         {

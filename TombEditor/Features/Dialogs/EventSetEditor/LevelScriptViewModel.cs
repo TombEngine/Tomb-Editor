@@ -2,6 +2,7 @@
 
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -26,6 +27,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private Event? _event;
         private bool _lockEvent;
 
+        /// <summary>Raised after the user changed the event.</summary>
+        public event Action? Edited;
+
         public ObservableCollection<string> Functions { get; } = [];
 
         /// <summary>Function list narrowed by <see cref="SearchText"/>.</summary>
@@ -49,7 +53,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
             FilteredFunctions = CollectionViewSource.GetDefaultView(Functions);
             FilteredFunctions.Filter = item => item is string name &&
-                (SearchText.Length == 0 || name.Contains(SearchText, System.StringComparison.OrdinalIgnoreCase));
+                (SearchText.Length == 0 || name.Contains(SearchText, StringComparison.OrdinalIgnoreCase));
 
             Reload();
         }
@@ -65,6 +69,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
                 _event.Argument = value;
                 OnPropertyChanged();
+                Edited?.Invoke();
             }
         }
 
@@ -79,6 +84,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
                 _event.CallCounter = value;
                 OnPropertyChanged();
+                Edited?.Invoke();
             }
         }
 
@@ -161,8 +167,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (_event is null || _lockEvent)
                 return;
 
-            _event.Function = value ?? string.Empty;
-            MissingFunctionText = string.Empty;
+            SetFunction(value ?? string.Empty);
         }
 
         private void UpdateMissingFunction()
@@ -181,10 +186,18 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public void Unassign()
         {
             SelectedFunction = null;
-            if (_event is not null)
-                _event.Function = string.Empty;
+            SetFunction(string.Empty);
+        }
 
+        private void SetFunction(string function)
+        {
             MissingFunctionText = string.Empty;
+
+            if (_event is null || _event.Function == function)
+                return;
+
+            _event.Function = function;
+            Edited?.Invoke();
         }
 
         [RelayCommand]

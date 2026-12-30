@@ -36,6 +36,7 @@ internal static class Tr1
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 0,
+            FlipsAllRooms = static _ => true,
             MaxFlipGroupInRoomPanel = 0,
             HasSkyAndOutside = false,
             HasLensFlareSwitch = false,
@@ -67,7 +68,8 @@ internal static class Tr1
         Lara = new()
         {
             CanCrawl = false,
-            StartsWithCrawling = false
+            StartsWithCrawling = false,
+            HasRopesAndPoles = false
         },
 
         Lights = new()
@@ -214,7 +216,12 @@ internal static class Tr1
             MisreadTypes = [TriggerType.Antitrigger],
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            // The flip map and the flicker of the lights. The lightning emitter turns one while it flashes and the shack on a wire rope when it falls, and a trigger moves the sliding pillar.
+            FlippingEffects = [13, 16],
+            FlippingSlots = [46, 162],
+            CarryingSlots = [52],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,

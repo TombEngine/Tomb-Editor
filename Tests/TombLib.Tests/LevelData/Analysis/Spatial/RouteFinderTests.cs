@@ -56,6 +56,20 @@ public class RouteFinderTests
     }
 
     [TestMethod]
+    public void AJumpGoesInAnyDirection()
+    {
+        // Two towers in a hall, two sectors away from each other on one axis and one on the other.
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 8, 8).Floor(new RectangleInt2(1, 1, 6, 6), -4096).Floor(new RectangleInt2(2, 2, 2, 2), 0).Floor(new RectangleInt2(4, 3, 4, 3), 0);
+        var rules = new MovementRules(new LevelSpace(builder.Build()), MovementProfile.Default);
+
+        RouteResult route = new RouteFinder(rules).Find(new RoomCell(hall.Room, 2, 2), new RoomCell(hall.Room, 4, 3));
+
+        Assert.IsTrue(route.Found);
+        Assert.AreEqual(JumpOutcome.Lands, route.Steps.Single().Jump?.Outcome);
+    }
+
+    [TestMethod]
     [DataRow(false, true)]
     [DataRow(true, false)]
     public void ASlopeInFrontOfTheFarSideTakesTheGrabAway(bool withSlope, bool expected)

@@ -126,6 +126,8 @@ smallest step of a height, in units                                       | 256 
 is a floor at half a click reported                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 does Lara slide in quicksand                                              | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | no
 does the engine let Lara crawl                                            | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does a flip map turn all rooms                                            | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
+are there ropes and poles to jump off                                     | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 can Lara crawl                                                            | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
 lowest passage that Lara gets through, in units                           | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
 
@@ -254,6 +256,16 @@ how many numbers of an action have a target to pick from                 | 95   
 how many numbers of a condition have a target to pick from               | 97        | 97        | 97        | 97        | 97        | 97        | 97        | 97        | 97        | 97        | 97
 can a trigger belong to a plugin                                         | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 the timer of a flip effect trigger that has no flip effect yet           | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty
+
+== Triggers: what turns a flip map or carries Lara == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+do FlipOn and FlipOff wait for all code bits          | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+flip effects that turn a flip map                     | a         | b         | b         | c         | c         | a         | b         | b         | d         | d         | c
+    a = 13 16
+    b = 13
+    c = empty
+    d = 124 125 126 333 334
+slots of objects that turn a flip map by themselves   | 46 162    | 71        | 73        | empty     | 274       | 46 162    | 71        | 73        | empty     | empty     | empty
+slots of objects that carry or throw Lara             | 52        | empty     | 115       | empty     | empty     | 52        | empty     | 115       | empty     | empty     | empty
 
 == Triggers: what is left out of the level ==                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 is it reported as left out: a trigger of the type Trigger          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no

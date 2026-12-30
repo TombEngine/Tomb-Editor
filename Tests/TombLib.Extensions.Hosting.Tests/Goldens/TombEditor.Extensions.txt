@@ -635,6 +635,8 @@ public sealed record TombEditor.Extensions.LevelMovement
     public int JumpGrabRise { get; init; }
     public int JumpLandingRise { get; init; }
     public float LandingGap { get; init; }
+    public float PoleGap { get; init; }
+    public float RopeGap { get; init; }
     public int SafeDropHeight { get; init; }
     public int StepHeight { get; init; }
     public int SwimHeight { get; init; }

@@ -49,6 +49,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         public IReadOnlyList<object> LayoutItems { get; }
         public event Action? Moved;
 
+        /// <summary>Raised after the user changed the node or an argument of it.</summary>
+        public event Action? Edited;
+
         public NodeViewModel(TriggerNode node, NodeEditorOptions options, NodeFunction? function, ArgumentDataProvider provider, EventType eventType)
         {
             Node = node;
@@ -67,6 +70,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         Arguments.Add(new ArgumentViewModel(node.Arguments, index, layout, provider));
                 }
             }
+
+            foreach (ArgumentViewModel argument in Arguments)
+                argument.Edited += () => Edited?.Invoke();
 
             LayoutItems = [this, .. Arguments];
         }
@@ -135,6 +141,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 Node.Locked = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsEditable));
+                Edited?.Invoke();
             }
         }
 
@@ -153,9 +160,15 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         public void SetColor(Color color)
         {
-            Node.Color = new Vector3(color.R / 255.0f, color.G / 255.0f, color.B / 255.0f);
+            var value = new Vector3(color.R / 255.0f, color.G / 255.0f, color.B / 255.0f);
+
+            if (Node.Color == value)
+                return;
+
+            Node.Color = value;
             OnPropertyChanged(nameof(BodyBrush));
             Moved?.Invoke();
+            Edited?.Invoke();
         }
 
         public string Title
@@ -169,6 +182,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 Node.Name = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(LabelText));
+                Edited?.Invoke();
             }
         }
 
@@ -201,10 +215,15 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
         private void SetGridPosition(double gx, double gy)
         {
+            Vector2 previous = Node.ScreenPosition;
+
             Node.ScreenPosition = NodeCanvasBounds.Clamp(new Vector2((float)gx, (float)gy), Width / _gridStep, Height / _gridStep, _options.GridSize);
             OnPropertyChanged(nameof(CanvasLeft));
             OnPropertyChanged(nameof(CanvasTop));
             RaisePorts();
+
+            if (Node.ScreenPosition != previous)
+                Edited?.Invoke();
         }
 
         /// <summary>Gets the grip bar of a connection, relative to the node's top-left corner.</summary>

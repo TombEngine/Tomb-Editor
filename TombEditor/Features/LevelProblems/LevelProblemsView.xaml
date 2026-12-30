@@ -79,10 +79,10 @@
 	</UserControl.Resources>
 
 	<!--
-		The bar of the check and the filters, then the rows, of which the selected one shows its whole text and the advice below it; Enter or a double click goes to its place.
+		The bar of the check and the filters, the line of a check that runs, then the rows, of which the selected one shows its whole text and the advice below it; Enter or a double click goes to its place.
 		The left and right arrow keys collapse and expand a problem with several places. The menu of a row ignores its message, by the id that its tooltip shows; an ignored one is greyed and has its note below.
 	-->
-	<Grid RowDefinitions="Auto,*,Auto">
+	<Grid RowDefinitions="Auto,Auto,*,Auto">
 		<spaced:SpacedWrapPanel
 			Grid.Row="0"
 			Margin="{StaticResource Metric_SmallThickness}"
@@ -140,19 +140,51 @@
 				</CheckBox.Style>
 			</CheckBox>
 
-			<spaced:SpacedStackPanel
-				VerticalAlignment="Center"
-				Orientation="Horizontal"
-				Spacing="{StaticResource Metric_SmallThicknessWidth}"
-				Visibility="{Binding IsOutdated, Converter={StaticResource BoolToVis}}">
+			<spaced:SpacedGrid VerticalAlignment="Center" ColumnDefinitions="Auto,*" ColumnSpacing="{StaticResource Metric_SmallThicknessWidth}">
+				<spaced:SpacedGrid.Style>
+					<Style TargetType="spaced:SpacedGrid">
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding AgeNote}" Value="">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</spaced:SpacedGrid.Style>
 				<problems:SeverityIcon Severity="Warning" />
-				<TextBlock VerticalAlignment="Center" Text="{tombLib:Localize ~TombEditor.LevelProblems.Outdated}" />
-			</spaced:SpacedStackPanel>
+				<TextBlock
+					Grid.Column="1"
+					VerticalAlignment="Center"
+					AutomationProperties.LiveSetting="Polite"
+					tombLib:LiveText.Text="{Binding AgeNote}"
+					TextWrapping="Wrap" />
+			</spaced:SpacedGrid>
 		</spaced:SpacedWrapPanel>
+
+		<!--  The line takes its room from the list while it shows. The button comes first, so that it stays where it is while the text changes.  -->
+		<spaced:SpacedGrid
+			Grid.Row="1"
+			Margin="{StaticResource Metric_SmallThickness}"
+			ColumnDefinitions="Auto,*"
+			ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
+			Visibility="{Binding IsChecking, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
+			<Button
+				x:Name="StopButton"
+				VerticalAlignment="Top"
+				Command="{Binding StopCheckCommand}"
+				Content="{tombLib:Localize ~TombEditor.LevelProblems.Stop}"
+				ToolTip="{tombLib:Localize ~TombEditor.LevelProblems.StopTip}" />
+			<TextBlock
+				x:Name="StatusLine"
+				Grid.Column="1"
+				VerticalAlignment="Center"
+				AutomationProperties.LiveSetting="Polite"
+				Text="{Binding StatusText}"
+				TextWrapping="Wrap" />
+		</spaced:SpacedGrid>
 
 		<DataGrid
 			x:Name="ProblemsGrid"
-			Grid.Row="1"
+			Grid.Row="2"
 			tombLib:RowDoubleClick.Command="{Binding GoToCommand}"
 			ContextMenuOpening="HandleContextMenuOpening"
 			ItemsSource="{Binding Rows, NotifyOnTargetUpdated=True}"
@@ -277,7 +309,7 @@
 			</DataGrid.Columns>
 		</DataGrid>
 
-		<darkUI:EmptyState Grid.Row="1" IsHitTestVisible="False" Message="{Binding EmptyText}">
+		<darkUI:EmptyState Grid.Row="2" IsHitTestVisible="False" Message="{Binding EmptyText}">
 			<darkUI:EmptyState.Style>
 				<Style BasedOn="{StaticResource {x:Type darkUI:EmptyState}}" TargetType="darkUI:EmptyState">
 					<Style.Triggers>
@@ -290,7 +322,7 @@
 		</darkUI:EmptyState>
 
 		<TextBlock
-			Grid.Row="2"
+			Grid.Row="3"
 			Margin="{StaticResource Metric_SmallThickness}"
 			Style="{StaticResource NoteText}"
 			Text="{Binding LimitNote}" />

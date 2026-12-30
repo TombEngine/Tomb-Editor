@@ -114,6 +114,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             ScriptFunctions = ScriptingUtils.GetAllFunctionNames(level.Level.Settings.MakeAbsolute(level.Level.Settings.TenLuaScriptFile));
             _argumentProvider = new ArgumentDataProvider(level, ScriptFunctions);
             LevelScript = new LevelScriptViewModel(level);
+            LevelScript.Edited += MarkEdited;
             TreeRoots.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasTreeNodes));
 
             _undoSnapshot = EventSetsSnapshot.Capture(level.Level);
@@ -322,19 +323,25 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         }
 
         /// <summary>Writes the tree structure back to the sets' Folder paths and rebuilds the level list in tree order.</summary>
-        public void SyncFoldersFromTree()
+        private void SyncFoldersFromTree()
         {
+            var rows = AllNodes().Where(node => node.Set is not null).ToList();
+
+            if (rows.Select(node => node.Set).SequenceEqual(_usedList, ReferenceEqualityComparer.Instance) && rows.All(node => node.Set!.Folder == FolderOf(node)))
+                return;
+
             _usedList.Clear();
 
-            foreach (var node in AllNodes())
+            foreach (var node in rows)
             {
-                if (node.Set is { } set)
-                {
-                    set.Folder = node.Parent?.FolderPath ?? string.Empty;
-                    _usedList.Add(set);
-                }
+                node.Set!.Folder = FolderOf(node);
+                _usedList.Add(node.Set);
             }
+
+            MarkEdited();
         }
+
+        private static string FolderOf(SetTreeNode node) => node.Parent?.FolderPath ?? string.Empty;
 
         /// <summary>Selection echo from the view's TreeView. Folder rows clear the set editor.</summary>
         [ObservableProperty] private SetTreeNode? _selectedNode;
@@ -544,8 +551,11 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         partial void OnSelectedSetChanged(EventSet? value)
         {
             // The volume takes the set that is picked. It keeps its set when none is selected, as on a folder row.
-            if (!GenericMode && value != null)
-                _instance!.EventSet = value;
+            if (!GenericMode && value != null && !ReferenceEquals(_instance!.EventSet, value))
+            {
+                _instance.EventSet = value;
+                MarkEdited();
+            }
 
             SelectNodeFor(value);
 
@@ -604,6 +614,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
                 CurrentEvent.Enabled = value;
                 OnPropertyChanged();
+                MarkEdited();
             }
         }
 
@@ -612,14 +623,20 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             WadSoundPlayer.StopSample();
 
             if (NodeEditor is { } previous)
+            {
                 previous.MessageRequested -= OnNodeEditorMessage;
+                previous.Edited -= MarkEdited;
+            }
 
             NodeEditor = value != null
                 ? new NodeEditorViewModel(value, SelectedEventType, NodeFunctions, _argumentProvider, NodeEditorOptions.FromSettings(_settings))
                 : null;
 
             if (NodeEditor is { } current)
+            {
                 current.MessageRequested += OnNodeEditorMessage;
+                current.Edited += MarkEdited;
+            }
 
             LevelScript.SetEvent(value);
 
@@ -663,6 +680,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             // The call counter is editable in both modes, so the one that was hidden may be stale.
             NodeEditor?.RefreshCallCounter();
             LevelScript.RefreshFromEvent();
+            MarkEdited();
         }
 
         // Name (with validation).
@@ -697,6 +715,8 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
                 if (FindNodeBySet(SelectedSet) is { } node)
                     node.DisplayName = value;
+
+                MarkEdited();
             }
         }
 
@@ -749,6 +769,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 (ActivatorOtherMoveables ? VolumeActivators.OtherMoveables : 0) |
                 (ActivatorStatics ? VolumeActivators.Statics : 0) |
                 (ActivatorFlyBy ? VolumeActivators.Flybys : 0);
+            MarkEdited();
             UpdateVolume();
         }
 
@@ -767,6 +788,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         {
             if (_instance?.Room != null)
                 ChangeLevel(() => _level.AnnounceVolumeChange(_instance));
+        }
+
+        // The window writes into the event sets of the level, so each edit is a change of the level at once, also when Cancel takes it back later. It is told without a message of the event sets, which would build the lists of this window again.
+        private void MarkEdited()
+        {
+            if (!_isClosed && !_levelChanged)
+                ChangeLevel(_level.MarkChanged);
         }
 
         private void ChangeLevel(Action change)
@@ -796,6 +824,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _usedList.Add(newSet);
             BuildTree();
             SelectedSet = newSet;
+            MarkEdited();
         }
 
         [RelayCommand(CanExecute = nameof(HasSelectedSet))]
@@ -809,6 +838,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             _usedList.Add(clone);
             BuildTree();
             SelectedSet = clone;
+            MarkEdited();
         }
 
         // The nodes and the engine find an event set by its name, so each one needs a name of its own.
@@ -849,7 +879,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                         return;
 
                     foreach (var set in setsInFolder)
-                        ChangeLevel(() => _level.Delete(set));
+                        Delete(set);
                 }
 
                 // The tree view selects its first row when the selected one goes, and a selected set is given to the volume.
@@ -869,10 +899,17 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             var toDelete = node.Set!;
             var nextSet = FindAdjacentSet(node);
 
-            ChangeLevel(() => _level.Delete(toDelete));
+            Delete(toDelete);
             BuildTree();
 
             SelectedSet = nextSet != null && _usedList.Contains(nextSet) ? nextSet : FirstAvailableSet();
+        }
+
+        // The deletion tells only of the volumes that had the set.
+        private void Delete(EventSet set)
+        {
+            ChangeLevel(() => _level.Delete(set));
+            MarkEdited();
         }
 
         private EventSet? FindAdjacentSet(SetTreeNode current)
@@ -895,7 +932,12 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (GenericMode)
                 return;
 
-            _instance!.EventSet = null;
+            if (_instance!.EventSet != null)
+            {
+                _instance.EventSet = null;
+                MarkEdited();
+            }
+
             SelectedSet = null;
         }
 
@@ -941,33 +983,43 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (_levelChanged)
                 return;
 
+            bool isUnchanged = _undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_level.Level));
+
             // Anything but OK (Cancel, the window X, Escape) restores the state at open.
             if (DialogResult != true)
             {
                 Cancelled = true;
 
-                // Announced only when there was something to take back.
-                bool isUnchanged = _undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_level.Level));
-
                 RestoreState();
 
+                // Announced only when there was something to take back.
                 if (!isUnchanged)
                     ChangeLevel(_level.AnnounceEventSetsChange);
 
-                // All is as it was when the window opened, so a level without other changes is still the saved one.
-                if (_wasSavedAtOpen && _level.HasUnsavedChanges && _level.ChangeNumber == _ownChangeNumber)
-                    _level.MarkSaved();
+                TakeMarkBack();
+                return;
+            }
 
+            // Edits that took each other back are none.
+            if (isUnchanged)
+            {
+                TakeMarkBack();
                 return;
             }
 
             // The tree shows the sets of a folder together, which can be another order than the one of the level. That alone is no change.
-            if (!_undoSnapshot.IsSameAs(EventSetsSnapshot.Capture(_level.Level)))
-                SyncFoldersFromTree();
+            SyncFoldersFromTree();
 
-            // One undo step per session, and none if the session changed nothing.
+            // One undo step per session.
             _level.PushChanges(_undoSnapshot);
             _level.AnnounceEventSetsChange();
+        }
+
+        // All is as it was when the window opened, so a level without other changes is still the saved one.
+        private void TakeMarkBack()
+        {
+            if (_wasSavedAtOpen && _level.HasUnsavedChanges && _level.ChangeNumber == _ownChangeNumber)
+                _level.MarkSaved();
         }
 
         private void RestoreState()
