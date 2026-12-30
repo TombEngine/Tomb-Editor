@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        filter: ["FullyQualifiedName~AgainGoneOld", "FullyQualifiedName~AgainShownOld", "FullyQualifiedName~AgainGoneNew", "FullyQualifiedName~AgainShownNew"]
+        filter: ["FullyQualifiedName~SmallerGoneOld", "FullyQualifiedName~SmallerShownOld", "FullyQualifiedName~SmallerGoneNew", "FullyQualifiedName~SmallerShownNew", "FullyQualifiedName~AgainShownPosted"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

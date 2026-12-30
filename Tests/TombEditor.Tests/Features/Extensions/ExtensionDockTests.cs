@@ -592,9 +592,49 @@ public sealed class ExtensionDockTests
     }
 
     [TestMethod]
+    public void SmallerGoneOld()
+    {
+        Environment.SetEnvironmentVariable("TE_KEEP_LAYOUT", "0");
+        Environment.SetEnvironmentVariable("TE_POST_ALL", "0");
+        TryMessage(false, true, false, earlier: 200, getsSmaller: true);
+    }
+
+    [TestMethod]
+    public void SmallerShownOld()
+    {
+        Environment.SetEnvironmentVariable("TE_KEEP_LAYOUT", "0");
+        Environment.SetEnvironmentVariable("TE_POST_ALL", "0");
+        TryMessage(false, true, false, earlier: 20, getsSmaller: true);
+    }
+
+    [TestMethod]
+    public void SmallerGoneNew()
+    {
+        Environment.SetEnvironmentVariable("TE_KEEP_LAYOUT", "0");
+        Environment.SetEnvironmentVariable("TE_POST_ALL", "1");
+        TryMessage(false, true, false, earlier: 200, getsSmaller: true);
+    }
+
+    [TestMethod]
+    public void SmallerShownNew()
+    {
+        Environment.SetEnvironmentVariable("TE_KEEP_LAYOUT", "0");
+        Environment.SetEnvironmentVariable("TE_POST_ALL", "1");
+        TryMessage(false, true, false, earlier: 20, getsSmaller: true);
+    }
+
+    [TestMethod]
+    public void AgainShownPosted()
+    {
+        Environment.SetEnvironmentVariable("TE_KEEP_LAYOUT", "0");
+        Environment.SetEnvironmentVariable("TE_POST_ALL", "1");
+        TryMessage(false, true, false, earlier: 2);
+    }
+
+    [TestMethod]
     public void ThrowVisible() => TryMessage(true, true, false, left: 0);
 
-    private static void TryMessage(bool sideBar, bool throws, bool notify, bool silent = false, double left = -10000, int earlier = 0) => StaUiThread.Run(() =>
+    private static void TryMessage(bool sideBar, bool throws, bool notify, bool silent = false, double left = -10000, int earlier = 0, bool getsSmaller = false) => StaUiThread.Run(() =>
     {
         using var folder = new ExtensionFolder();
 
@@ -607,12 +647,21 @@ public sealed class ExtensionDockTests
             var content = (Canvas)FindNotes(rig).Content.Child;
 
             if (earlier > 0)
-                rig.Provider.GetRequiredService<TombEditor.Notifications.INotificationService>().Notify("Saved it", TombLib.Utils.PopupType.Info, true);
+                rig.Provider.GetRequiredService<TombEditor.Notifications.INotificationService>().Notify(getsSmaller ? "Saved " + new string('w', 400) : "Saved it", TombLib.Utils.PopupType.Info, true);
 
             for (int wait = 0; wait < earlier; wait++)
             {
                 SurfaceRig.Pump();
                 Thread.Sleep(20);
+            }
+
+            if (getsSmaller)
+            {
+                var anchor = (FrameworkElement)rig.Window.panel3DHost.Child;
+                SurfaceRig.Step($"view {anchor.ActualWidth}x{anchor.ActualHeight}, messages {string.Join(", ", Application.Current.Windows.Cast<Window>().Where(static window => window.GetType().Name == "ToastWindow").Select(static window => $"{window.ActualWidth}x{window.ActualHeight} {window.IsVisible}"))}");
+                anchor.Width = 150;
+                SurfaceRig.Pump();
+                SurfaceRig.Step($"view {anchor.ActualWidth}");
             }
 
             for (int i = 0; i < 3; i++)
