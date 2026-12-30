@@ -1416,10 +1416,10 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2293,10 +2293,10 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2314,10 +2314,10 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2332,10 +2332,10 @@ RoomSectorPropertiesChangedMessage x2
 UndoStackChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame) x2
   Room 5 (dug below): 4 by 4 sectors at <5, -3072, 5>, heights 0 to 3072
@@ -2348,10 +2348,10 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2394,10 +2394,10 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2414,10 +2414,10 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2432,10 +2432,10 @@ RoomSectorPropertiesChangedMessage x2
 UndoStackChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame) x2
   Room 5 (dug above): 4 by 4 sectors at <5, 5120, 5>, heights -2048 to 1024
@@ -2448,10 +2448,10 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
 SectorHighlightChangedMessage
@@ -2494,11 +2494,11 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2530,11 +2530,11 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2550,10 +2550,10 @@ RoomSectorPropertiesChangedMessage x2
 UndoStackChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 (a frame) x2
   Room 5 (dug back): 4 by 5 sectors at <5, 0, -3>, heights 0 to 3072
@@ -2566,11 +2566,11 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2612,11 +2612,11 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2634,11 +2634,11 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
@@ -2656,11 +2656,11 @@ UndoStackChangedMessage
 SectorHighlightChangedMessage
 NotificationPostedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
-RoomSectorPropertiesChangedMessage x2
+RoomSectorPropertiesChangedMessage x3
 RoomPositionChangedMessage
 SectorHighlightChangedMessage
 (a frame)
