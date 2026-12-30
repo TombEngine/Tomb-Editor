@@ -33,7 +33,7 @@ public static class AwaitedObjects
     private static readonly FindingFormat s_hole = new("Triggers.Hole", "the key hole or the puzzle hole");
     private static readonly FindingFormat s_item = new("Triggers.Item", "the item");
     private static readonly FindingFormat s_pickupIgnored = new("Triggers.PickupIgnored", "The pickup trigger '{0}' never fires: the OCB {1} of its item has the bit {2}, with which {3} does not tell the trigger that the item was taken.");
-    private static readonly FindingFormat s_pickupNotNoticed = new("Triggers.PickupNotNoticed", "The pickup trigger '{0}' never fires: the OCB {1} of its item lacks the bit {2}, without which {3} does not tell the trigger that the item was taken.");
+    private static readonly FindingFormat s_pickupNotNoticed = new("Triggers.PickupNotNoticed", "The pickup trigger '{0}' never fires: the OCB {1} of its item lacks the bit {2}, without which {3} does not tell the trigger that the item was taken.") { Kind = "Triggers.PickupIgnored" };
     private static readonly FindingFormat s_giveOcb = new("Triggers.GiveOcb", "Give the item the OCB {0}.");
 
     /// <summary>Tells what is wrong with the object that a sector waits for.</summary>

@@ -384,12 +384,120 @@ public class LevelProblemsViewModelTests
     });
 
     [TestMethod]
+    public void AnIgnoredProblemIsLeftOutAndNotCounted_UntilTheIgnoredOnesAreShown() => WithWorkspace(static workspace =>
+    {
+        LevelFinding noise = StubProblems.WithId("few", "Few.Noise", workspace.Room);
+        LevelFinding other = StubProblems.WithId("few", "Few.Other", workspace.Room);
+        LevelFinding elsewhere = StubProblems.WithId("many", "Few.Noise");
+        var list = new StubProblems(workspace, [noise, other, elsewhere]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        var bar = workspace.MakePanel<StatusBarViewModel>(list);
+        list.Announce();
+        panel.SelectedRow = panel.Rows[0];
+        Assert.IsTrue(panel is { IsOtherSelected: true, IsIgnoredSelected: false } && panel.IgnoreInRoomCommand.CanExecute(null) && !panel.StopIgnoringCommand.CanExecute(null));
+
+        workspace.Get<IgnoredFindingEdits>().Ignore([noise], inRoom: true, "a platform moves here");
+
+        AssertRows("Few.Other", "Few.Noise");
+        Assert.AreEqual((2, 1), (panel.WarningCount, panel.IgnoredCount));
+        Assert.AreEqual(2, bar.WarningCount);
+        Assert.AreSame(other, panel.SelectedRow?.Finding, "The next problem takes the place of the one that is gone.");
+        Assert.AreEqual("Show ignored (1)", panel.ShowIgnoredText);
+
+        panel.ShowIgnored = true;
+
+        LevelProblemRow row = panel.Rows.Single(static row => row.IsIgnored);
+        AssertRows("Few.Other", "Few.Noise", "Few.Noise");
+        Assert.AreEqual("a platform moves here", row.Note);
+        Assert.AreEqual("Few.Noise\nIgnored in this room. Note: a platform moves here", row.Tip);
+        Assert.AreEqual("Something is wrong with Few.Noise. [Few.Noise] Ignored in this room. Note: a platform moves here", row.CopiedText);
+        Assert.AreEqual("Name of few (2)", panel.Checks[1].Label, "The numbers of the checks count what is listed.");
+        Assert.AreEqual(2, panel.WarningCount);
+        Assert.AreSame(other, panel.SelectedRow?.Finding);
+
+        panel.SelectedRow = row;
+        Assert.IsTrue(panel is { IsOtherSelected: false, IsIgnoredSelected: true } && panel.EditNoteCommand.CanExecute(null) && !panel.IgnoreInLevelCommand.CanExecute(null));
+        panel.StopIgnoringCommand.Execute(null);
+
+        Assert.AreEqual((3, 0), (panel.WarningCount, panel.IgnoredCount));
+        Assert.AreSame(noise, panel.SelectedRow?.Finding);
+        Assert.AreEqual(3, bar.WarningCount);
+
+        workspace.Undo.Undo();
+        Assert.AreEqual((2, 1), (panel.WarningCount, panel.IgnoredCount));
+
+        workspace.Get<IgnoredFindingEdits>().Ignore([other, elsewhere], inRoom: false, string.Empty);
+        panel.ShowIgnored = false;
+        Assert.AreEqual(0, panel.Rows.Count);
+        StringAssert.Contains(panel.EmptyText, "ignored");
+        Assert.AreEqual(1, panel.Checks.Count);
+        bar.Cleanup();
+        panel.Cleanup();
+
+        void AssertRows(params string[] expected) => CollectionAssert.AreEqual(expected, panel.Rows.Select(static row => row.Finding?.Id).ToArray());
+    });
+
+    [TestMethod]
+    public void TheIgnoredProblemsTakeNoRowFromTheOthers() => WithWorkspace(static workspace =>
+    {
+        LevelFinding[] ignored = [.. Enumerable.Range(0, LevelProblemsViewModel.MaxRowsPerCheck).Select(static _ => StubProblems.WithId("many", "Many.Noise"))];
+        var list = new StubProblems(workspace, [.. ignored, StubProblems.WithId("many", "Many.Other")]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        workspace.Get<IgnoredFindingEdits>().Ignore([ignored[0]], inRoom: false, string.Empty);
+        panel.ShowIgnored = true;
+
+        Assert.AreEqual(LevelProblemsViewModel.MaxRowsPerCheck, panel.Rows.Count);
+        Assert.AreEqual("Many.Other", panel.Rows[0].Finding?.Id);
+        panel.Cleanup();
+    });
+
+    [TestMethod]
+    public void SeveralSelectedProblemsAreHandledTogether_ButOnlyTheSameNoteCanBeEdited() => WithWorkspace(static workspace =>
+    {
+        LevelFinding[] findings = [StubProblems.WithId("few", "Few.One"), StubProblems.WithId("few", "Few.Two"), Finding("few", LevelFindingSeverity.Warning)];
+        var list = new StubProblems(workspace, findings);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        var edits = workspace.Get<IgnoredFindingEdits>();
+        list.Announce();
+        panel.ShowIgnored = true;
+
+        SelectAll();
+        Assert.IsTrue(panel.IgnoreInLevelCommand.CanExecute(null));
+        Assert.IsFalse(panel.IgnoreInRoomCommand.CanExecute(null), "None of them is of a room.");
+
+        panel.SelectedRow = panel.Rows[2];
+        panel.Select([panel.Rows[2]]);
+        Assert.IsFalse(panel.IgnoreInLevelCommand.CanExecute(null), "A text without an id cannot be ignored.");
+
+        edits.Ignore([findings[0]], inRoom: false, "one");
+        edits.Ignore([findings[1]], inRoom: false, "two");
+        SelectAll();
+        Assert.IsTrue(panel is { IsIgnoredSelected: true, IsOtherSelected: true });
+        Assert.IsFalse(panel.EditNoteCommand.CanExecute(null));
+
+        edits.SetNote(findings, "same");
+        SelectAll();
+        Assert.IsTrue(panel.EditNoteCommand.CanExecute(null));
+
+        panel.StopIgnoringCommand.Execute(null);
+        Assert.AreEqual(0, panel.IgnoredCount);
+        panel.Cleanup();
+
+        void SelectAll()
+        {
+            panel.SelectedRow = panel.Rows[0];
+            panel.Select([.. panel.Rows]);
+        }
+    });
+
+    [TestMethod]
     public void TheStatusBarCountsAfterACheck_OpensThePanel_AndForgetsWithAnotherLevel() => WithWorkspace(static workspace =>
     {
         var list = new StubProblems(workspace, null);
         var shell = new Mock<IShellCommands>();
         var bar = workspace.MakePanel<StatusBarViewModel>(list, shell.Object);
-        bar.ShowStepHints(ServiceLocator.ResolveService<ILocalizationService>());
+        bar.Translate(ServiceLocator.ResolveService<ILocalizationService>());
 
         Assert.IsFalse(bar.HasCheckedLevel);
 

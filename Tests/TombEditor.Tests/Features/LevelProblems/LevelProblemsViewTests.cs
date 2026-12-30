@@ -13,6 +13,8 @@ using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.Utils;
 using TombLib.WPF;
+using TombLib.WPF.ViewModels;
+using TombLib.WPF.Views;
 
 namespace TombEditor.Tests.Features.LevelProblems;
 
@@ -42,6 +44,9 @@ public class LevelProblemsViewTests
         RowDoubleClick.SetCommand(grid, new CommunityToolkit.Mvvm.Input.RelayCommand(() => jumps++));
         ShownView.Click(arrow, clicks: 2);
         Assert.AreEqual(0, jumps);
+
+        // Until the button is released, the grid selects all rows from the first one to the next that is pressed.
+        grid.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left) { RoutedEvent = UIElement.MouseUpEvent });
 
         ShownView.Click((UIElement)grid.Columns[1].GetCellContent(panel.Rows[2]), clicks: 2);
         Assert.AreEqual(1, jumps);
@@ -188,6 +193,127 @@ public class LevelProblemsViewTests
         Assert.IsTrue(expanding + watch.Elapsed < TimeSpan.FromSeconds(5), $"{expanding + watch.Elapsed}");
     });
 
+    [TestMethod]
+    public void TheMenuIgnoresTheRowUnderTheMouse_AndTheNoteStandsBelowIt() => WithView(3, static (workspace, panel, view) =>
+    {
+        DataGrid grid = view.ProblemsGrid;
+        LevelFinding finding = panel.Rows[2].Finding!;
+        panel.SelectedRow = panel.Rows[0];
+        ShownView.Pump();
+
+        RightClick(Texts(grid, panel.Rows[2])[0]);
+        Assert.AreSame(panel.Rows[2], panel.SelectedRow);
+        CollectionAssert.AreEqual(new[] { "Ignore in this level...", "Ignore in this room..." }, OpenMenu(grid));
+
+        using (var cancelled = new InputBoxAnswer(null))
+        {
+            panel.IgnoreInRoomCommand.Execute(null);
+            Assert.IsTrue(cancelled.WasAsked);
+            Assert.AreEqual(0, panel.IgnoredCount);
+            Assert.IsFalse(workspace.Undo.UndoPossible);
+        }
+
+        using (new InputBoxAnswer("on purpose"))
+            panel.IgnoreInRoomCommand.Execute(null);
+
+        ShownView.Pump();
+        Assert.AreEqual(1, panel.IgnoredCount);
+        Assert.AreEqual(2, grid.Items.Count);
+        Assert.AreEqual("on purpose", finding.Room!.IgnoredFindings[finding.Id!]);
+        Assert.IsTrue(grid.IsKeyboardFocusWithin, "The keyboard goes on with the next row.");
+
+        panel.ShowIgnored = true;
+        ShownView.Pump();
+        LevelProblemRow row = panel.Rows.Single(static row => row.IsIgnored);
+        TextBlock[] texts = Texts(grid, row);
+        CollectionAssert.AreEqual(new[] { row.Message, "on purpose" }, texts.Where(static text => text.IsVisible).Select(static text => text.Text).ToArray());
+        Assert.AreEqual(texts[1].Foreground.ToString(), texts[0].Foreground.ToString(), "The message is as quiet as the note.");
+        Assert.AreNotEqual(texts[0].Foreground.ToString(), Texts(grid, panel.Rows[0])[0].Foreground.ToString());
+        StringAssert.StartsWith((string)texts[0].ToolTip, finding.Id);
+
+        RightClick(texts[0]);
+        CollectionAssert.AreEqual(new[] { "Edit note...", "Stop ignoring" }, OpenMenu(grid));
+
+        string? shown = null;
+        using (new DialogAnswer<InputBoxWindowViewModel>(box =>
+        {
+            shown = box.Value;
+            box.Value = string.Empty;
+            box.ConfirmCommand.Execute(null);
+        }))
+        {
+            panel.EditNoteCommand.Execute(null);
+        }
+
+        Assert.AreEqual("on purpose", shown);
+        Assert.AreEqual(string.Empty, finding.Room.IgnoredFindings[finding.Id!]);
+    }, withIds: true);
+
+    [TestMethod]
+    public void OneBoxIgnoresAllSelectedRows_AndARightClickOnOneOfThemKeepsThem() => WithView(3, static (workspace, panel, view) =>
+    {
+        DataGrid grid = view.ProblemsGrid;
+        grid.SelectAll();
+        ShownView.Pump();
+        RightClick(Texts(grid, panel.Rows[2])[0]);
+        Assert.AreEqual(3, grid.SelectedItems.Count);
+
+        using (new InputBoxAnswer("both"))
+            panel.IgnoreInLevelCommand.Execute(null);
+
+        ShownView.Pump();
+        CollectionAssert.AreEqual(new[] { "Few.One=both", "Few.Two=both" }, workspace.Level.Settings.IgnoredFindings.Select(static entry => entry.Key + "=" + entry.Value).ToArray());
+        workspace.Undo.Undo();
+        Assert.IsTrue(workspace.Level.Settings.IgnoredFindings.IsEmpty);
+    }, withIds: true);
+
+    [TestMethod]
+    public void TheBoxOfTheNoteTakesOneLineUpToItsLimit() => StaUiThread.Run(static () =>
+    {
+        using var services = new DialogServiceScope(withWindows: true);
+        const int Limit = 30;
+        (string Text, string Length) pasted = default;
+        bool isFocused = false;
+
+        using var answer = new DialogAnswer<InputBoxWindowViewModel>(box =>
+        {
+            ShownView.Pump();
+            Window window = Application.Current.Windows.OfType<Window>().Single(static window => ShownView.Find<InputBoxWindow>(window).Any());
+            TextBox field = ShownView.Find<TextBox>(window).Single();
+            isFocused = FocusManager.GetFocusedElement(window) == field;
+            Clipboard.SetText("a platform\r\nmoves here abcdef \U0001F600\U0001F600");
+            field.Paste();
+            pasted = (box.Value, box.LengthText);
+            box.ConfirmCommand.Execute(null);
+        });
+
+        string? result = InputBox.Show(null, "Title", "Label", allowEmpty: true, maxLength: Limit);
+
+        Assert.IsTrue(isFocused);
+        Assert.AreEqual(("a platform moves here abcdef", "28 / 30"), pasted);
+        Assert.AreEqual(pasted.Text, result);
+    });
+
+    private static void RightClick(UIElement target)
+    {
+        target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Right) { RoutedEvent = UIElement.PreviewMouseDownEvent });
+        ShownView.Pump();
+    }
+
+    // The visible texts of the menu of the list.
+    private static string[] OpenMenu(DataGrid grid)
+    {
+        ContextMenu menu = grid.ContextMenu!;
+        menu.PlacementTarget = grid;
+        menu.IsOpen = true;
+        ShownView.Pump();
+        string[] texts = [.. menu.Items.OfType<MenuItem>().Where(static item => item.IsVisible && item.IsEnabled).Select(static item => (string)item.Header)];
+        menu.IsOpen = false;
+        ShownView.Pump();
+
+        return texts;
+    }
+
     private static DataGridCell Cell(DataGrid grid, LevelProblemRow row)
         => grid.Columns[1].GetCellContent(row).FindVisualAncestorOrSelf<DataGridCell>()!;
 
@@ -198,9 +324,9 @@ public class LevelProblemsViewTests
         => ShownView.Find<ToggleButton>(grid.Columns[0].GetCellContent(row)).Single();
 
     // A problem with several places and one with a single place.
-    private static void WithView(int places, Action<Workspace, LevelProblemsViewModel, LevelProblemsView> body) => StaUiThread.Run(() =>
+    private static void WithView(int places, Action<Workspace, LevelProblemsViewModel, LevelProblemsView> body, bool withIds = false) => StaUiThread.Run(() =>
     {
-        using var services = new DialogServiceScope();
+        using var services = new DialogServiceScope(withWindows: true);
         using var workspace = new Workspace(TestSettings.Quiet(), Level.CreateSimpleLevel(TRVersion.Game.TR4));
         Room room = workspace.Room;
         var list = new StubProblems(workspace,
@@ -208,6 +334,13 @@ public class LevelProblemsViewTests
             StubProblems.AtPlaces("few", room, [.. Enumerable.Range(0, places).Select(static index => (2 + index % 3, 1 + index / 3))]),
             StubProblems.Finding("few", LevelFindingSeverity.Warning) with { Room = room, Sector = new VectorInt2(5, 5) }
         ]);
+
+        if (withIds)
+        {
+            // Two problems of the room and one of the level, which has the message of the first.
+            list.Findings = [StubProblems.WithId("few", "Few.One", room), StubProblems.WithId("few", "Few.One"), StubProblems.WithId("few", "Few.Two", room)];
+        }
+
         var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
         var view = new LevelProblemsView();
         view.Attach(panel);

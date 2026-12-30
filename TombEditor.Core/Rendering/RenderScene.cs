@@ -10,6 +10,7 @@ using TombLib.Rendering.Graphics.Text;
 using TombLib.Wad;
 using TombEditor;
 using TombEditor.Pathfinding;
+using TombEditor.Triggers;
 
 namespace TombEditor.Rendering;
 
@@ -119,10 +120,14 @@ public readonly struct RenderScene
 
     /// <summary>The number of pixels of the screen for one pixel at 100% scaling.</summary>
     public readonly float DisplayScale;
-    // The time that the animated textures have been running; null shows every face as it is painted.
+    // The time that the animations have been running; null shows every face as it is painted, and the flames stand still.
     public readonly TimeSpan? AnimationTime;
+    // Whether the emitters among the moveables show their flames and their smoke.
+    public readonly bool ShowFlamesAndSmoke;
     // The fog of the game over the textures; null shows none.
     public readonly SceneFog? Fog;
+    // The links between the triggers and the objects of the selection; null shows none.
+    public readonly IReadOnlyList<TriggerLink>? TriggerLinks;
 
     public RenderScene(
         Level             level,
@@ -181,10 +186,12 @@ public readonly struct RenderScene
         TimeSpan? animationTime = null,
         bool showRoomLightsOnObjects = false,
         SceneFog? fog = null,
+        IReadOnlyList<TriggerLink>? triggerLinks = null,
         float selectedVolumeIconSize = 0.0f,
         VolumeInstance? pointedVolume = null,
         float pointedVolumeLineWidth = 2.0f,
         float displayScale = 1.0f,
+        bool showFlamesAndSmoke = false,
         EnemyReachPicture? enemyReach = null)
     {
         Level                         = level;
@@ -237,7 +244,9 @@ public readonly struct RenderScene
         ScaleFigure                   = scaleFigure;
         CrosshairScale                = crosshairScale;
         AnimationTime                 = animationTime;
+        ShowFlamesAndSmoke            = showFlamesAndSmoke && showMoveables;
         Fog                           = fog;
+        TriggerLinks                  = cameraPreview || hideObjectSelection ? null : triggerLinks;
         SelectedVolumeIconSize        = selectedVolumeIconSize;
         PointedVolume                 = pointedVolume;
         PointedVolumeLineWidth        = pointedVolumeLineWidth;

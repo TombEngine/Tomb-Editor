@@ -78,7 +78,11 @@ public static class LevelChecks
             }
             catch (Exception exception) when (!cancellation.IsCancellationRequested)
             {
-                findings.Add(new LevelFinding(check.Id, LevelFindingSeverity.Warning, null, null, s_checkFailed.With($"{exception.GetType().Name}: {exception.Message}"), null));
+                findings.Add(new LevelFinding(check.Id, LevelFindingSeverity.Warning, null, null, s_checkFailed.With($"{exception.GetType().Name}: {exception.Message}"), null)
+                {
+                    // Whoever ignores the failure of one check still hears of the others.
+                    Id = s_checkFailed.Key + "." + check.Id
+                });
             }
         }
 

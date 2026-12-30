@@ -24,6 +24,10 @@ internal sealed class StubProblems(Workspace workspace, IReadOnlyList<LevelFindi
     public static LevelFinding Finding(string check, LevelFindingSeverity severity)
         => new(check, severity, null, null, "Something is wrong.", "Do it again.");
 
+    /// <summary>Makes a warning with an id, by which it can be ignored.</summary>
+    public static LevelFinding WithId(string check, string id, Room? room = null)
+        => Finding(check, LevelFindingSeverity.Warning) with { Room = room, Message = new FindingFormat(id, "Something is wrong with " + id + ".") };
+
     /// <summary>Makes a warning of a room that has several places.</summary>
     public static LevelFinding AtPlaces(string check, Room room, params (int X, int Z)[] sectors)
         => Finding(check, LevelFindingSeverity.Warning) with
@@ -35,6 +39,13 @@ internal sealed class StubProblems(Workspace workspace, IReadOnlyList<LevelFindi
 
     public void Check(Action<ILevelCheck>? starting = null, CancellationToken cancellation = default)
     { }
+
+    // The level keeps what is ignored, so the list of the editor has it as well.
+    public IgnoredFinding? FindIgnored(LevelFinding finding)
+        => workspace.Get<ILevelProblemList>().FindIgnored(finding);
+
+    public void SetIgnored(IgnoredFindingsState state)
+        => workspace.Get<ILevelProblemList>().SetIgnored(state);
 
     public void Announce()
         => workspace.Get<IMessenger>().Send(new LevelProblemsChangedMessage());

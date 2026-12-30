@@ -710,7 +710,7 @@ Run at a display scale of 125 percent, then once at 100 percent.
   level" again. Hide the bar, edit, show it again: the counts are up to date. Drag an object around quickly in a large
   level: the editor stays smooth and the counts settle on the final state.
 - By hand, autosave: switch it on with a short interval in the options; edit a saved level: a backup
-  `<name><separator><date>.backup.prj2` appears beside the level file and the status bar shows "Autosave OK: <time>";
+  `<name><separator><date>.backup.prj2` appears beside the level file and the status bar shows "Autosaved <time>";
   with cleanup on, only the newest backups of that level are kept; an untitled level backs up to the Autosave folder of
   the Tomb Editor user data; save the level: no backup while it has no unsaved changes; make the folder read-only:
   "Autosave failed!" in the status bar and the failure message in the main window. Switch autosave off: no more
@@ -1872,13 +1872,16 @@ direction turned around, for the light and the bump maps on them.
    neither side is black or lit from the wrong side. A static that is merged into the room and has double-sided faces looks right from both sides as well.
 3. A large level for Tomb Engine and one for TR4 or TRNG that an earlier version compiled: both compile without a new warning, the file of the Tomb Engine level is at most some
    percent larger, and a walk through a few rooms shows no hole, no missing wall and no wrong light.
-4. "Animate textures" (View menu, and "Draw effects" in the toolbar) in a level of each engine that is there. Water, waterfalls and flames move, a turned and a mirrored
+4. "Animate textures and effects" (View menu, and "Draw effects" in the toolbar) in a level of each engine that is there. Water, waterfalls and flames move, a turned and a mirrored
    face and a triangle too, at about the speed and in the direction of the game. Compare one waterfall with the game: the direction counts, not the exact speed.
    - The Task Manager shows no load of the editor while another program is in front, while the window is minimized, in the 2D map, and while the
      camera looks at a wall without an animated face. The textures go on as soon as the editor is back in front.
    - Painting, undo, and a change in the window of the animated textures show at once. Light and the bilinear filter look the same on the moving faces.
    - A large level with many animated faces: moving the camera feels as smooth as with the option off.
    - The button stays pressed after a restart.
+   "Draw trigger links" (View menu, and "Draw effects"; on at first): select a trigger, then the object it starts, with Vulkan, DirectX 11 and OpenGL. The line is thin and easy
+   to see on bright and dark textures and with each color scheme, faint behind walls, and its arrow head is at the object. Drag the object, undo, and delete the trigger: the
+   line follows at once. With the object still selected, select sectors, in the 3D view and in the sector grid, also a whole large room: every trigger on them shows its lines. In Geometry mode select the object, then the same sector again, then the row of the object or of a trigger in its list, also a row that is selected already: each time the lines are those of what was selected last, and the raise keys take the sectors or the object (after a trigger the sectors). Outside the Geometry mode a click in the 3D view on a sector that is selected already selects nothing and leaves the lines; a click on a light selects the light. Undo of a room step (crop, split) brings back the lines as before the step. Clicking on a line selects what is under it. The gizmo stays on top. The preview of a flyby camera shows no lines.
 5. "Gizmo arrows along the object" (toolbar, beside the fly mode): a static turned by 30 degrees moves along its own arrows, in steps, and Undo takes the
    whole drag back. Off again, it moves on the grid as always. A sun and a spot turn the arrows, a point light, a sink and a sound source do not. The size
    of a turned box volume changes along the handle that is dragged. While something is dragged, the text beside the object tells the change, readable
@@ -1889,7 +1892,7 @@ direction turned around, for the light and the bump maps on them.
 7. Lighting mode with a light of intensity 2 close to a wall with a dark and a bright texture, in a Tomb Engine level and in a TR4 level, with Vulkan, DirectX 11 and
    OpenGL. Tomb Engine: the texture gets brighter and its black stays black. TR4: it gets a little milky. No flicker and no stripes on the bright faces
    while the camera moves. A selected and a highlighted bright sector look like others. Compare with the game.
-   With "Animate textures" on, an animated face in that light moves without a still picture shining through.
+   With "Animate textures and effects" on, an animated face in that light moves without a still picture shining through.
 8. Lighting mode with "Show room lights on objects" in the View menu on (it is off at first): imported geometry with "Calculate from room lights" and a merged static mesh are
    brighter near a light and dark away from it. Drag the light: they follow, a little later in a large room, and the view stays smooth. A selected object has the color of the
    selection. Off: they look as before. Build the level and compare with the game, once for TR4 and once for Tomb Engine. The switch survives a restart.
@@ -1914,6 +1917,21 @@ direction turned around, for the light and the bump maps on them.
 12. The toolbar: "Draw effects" and "Draw objects" open under their buttons, stay open while several entries are ticked, and close with a second click on the button, with Escape and with a click beside them.
     Their entries and the View menu always show the same. With the settings of version 2.0.2, and with those of an earlier build of 3.0, the toolbar has the new default
     buttons at the first start; what is changed with "Customize..." in its context menu is there after a restart.
+13. "Show flames and smoke" (View menu, and "Draw effects" in the toolbar; on at first) beside the game, with Vulkan, DirectX 11 and OpenGL, in a level of each engine that is there, with "Animate textures and effects" on and off:
+    - The flames have about the place, the size, the color and the speed of the game: `FLAME_EMITTER`, 2 and 3, and the smoke emitters. TR4, TRNG, TR5 and Tomb Engine with several OCBs: the jet points the same way as in
+      the game, also from a turned emitter, and bursts come and stop.
+    - Black smoke darkens what is behind it, without a visible square around it, with a wad whose sprites were imported from PNG files too.
+    - A click on the null mesh selects the emitter, a click on the flame alone what is behind it. A hidden object, a hidden room and "Draw moveables" off show no flame.
+    - A new OCB, undo, a move and another wad show at once. Without sprites in the wads only the null mesh is there.
+    - Off, the Task Manager shows no load of the editor. On and moving, it shows none while the camera looks away from every flame, or while another program is in front.
+    - A level with many torches: moving the camera feels as smooth as with the switch off.
+    - TR5 steam: OCB 8 blows without a pause, more than three times as far as in TR4, in thin clouds; 1608 blows for a while, and in the pause the usual smoke rises. OCB 111 of the three smoke emitters: the smoke starts half a
+      sector in front of the emitter and drifts back to it.
+    - TR4 steam with OCB -8: the usual smoke rises a little in front of the emitter, and no jet comes.
+    - These differ from the game on purpose: no lightning (OCB of `FLAME_EMITTER_3`), no bubbles (steam in water, in Tomb Engine every smoke) and no light of the flames, so TR5 shows nothing for OCB 2 of `FLAME_EMITTER_2`.
+      The creeping flame of that OCB stays where it starts. Steam of TR5 with a negative OCB whose bit 3 is set shows nothing: in the game it is a jet of its own kind to the side.
+      In TR4 and TR5, the size of a `FLAME_EMITTER_2` with an OCB of 3 or more (not 123) comes from a number that overflows, mostly too small to be seen, and the view shows the size of OCB 0. A jet keeps the length of its bursts, the pause between two bursts of
+      steam is half a second shorter, the wind of outside rooms does not move the smoke, and in TR4 the small fire between two bursts of a jet is there after the first burst too. The smoke of TR3 is not as flat at the start as in the game.
 
 ## Slide directions as in the engines
 

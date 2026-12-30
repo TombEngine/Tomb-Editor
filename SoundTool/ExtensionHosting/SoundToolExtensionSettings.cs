@@ -22,22 +22,49 @@ public sealed class SoundToolExtensionSettings : IExtensionSettings
     public SoundToolExtensionSettings(ISoundToolSettingsStore settings)
     {
         _settings = settings;
-        settings.Changed += (_, _) => OptionsChanged?.Invoke();
+        settings.Changed += (_, _) =>
+        {
+            OptionsChanged?.Invoke();
+            HiddenStatusItemsChanged?.Invoke();
+        };
     }
 
     /// <inheritdoc />
     public event Action? OptionsChanged;
 
     /// <inheritdoc />
+    public event Action? HiddenStatusItemsChanged;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> TurnedOn => _settings.Current.ExtensionsTurnedOn;
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> HiddenStatusItems => _settings.Current.ExtensionsHiddenInStatusBar;
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, string> Options => _settings.Current.ExtensionOptions;
 
     /// <inheritdoc />
+    public Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
+    {
+        _settings.Update(current => current with { ExtensionsHiddenInStatusBar = ids });
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
     public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
     {
         _settings.Update(current => current with { ExtensionsTurnedOn = ids });
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Values that cannot be written count until the program ends, as every setting of it.</remarks>
+    public Task ChangeOptionsAsync(Func<IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>> change)
+    {
+        _settings.Update(current => current with { ExtensionOptions = change(current.ExtensionOptions) });
 
         return Task.CompletedTask;
     }

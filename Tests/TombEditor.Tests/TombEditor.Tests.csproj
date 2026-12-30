@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(CodeAnalysisCSharpVersion)" />
     <PackageReference Include="Moq" Version="$(MoqVersion)" />
   </ItemGroup>
 
@@ -20,6 +21,7 @@
     <Compile Include="../Shared/RecordingDevice.cs" Link="Shared/RecordingDevice.cs" />
     <Compile Include="../Shared/RecordingShellWindow.cs" Link="Shared/RecordingShellWindow.cs" />
     <Compile Include="../Shared/DarkUiTestApplication.cs" Link="Shared/DarkUiTestApplication.cs" />
+    <Compile Include="../Shared/ExtensionFolder.cs" Link="Shared/ExtensionFolder.cs" />
     <Compile Include="../Shared/ExtensionServiceAccess.cs" Link="Shared/ExtensionServiceAccess.cs" />
     <Compile Include="../Shared/FaceTextureCorners.cs" Link="Shared/FaceTextureCorners.cs" />
     <Compile Include="../Shared/FaceTextures.cs" Link="Shared/FaceTextures.cs" />
@@ -28,6 +30,8 @@
     <Compile Include="../Shared/RepositoryLocator.cs" Link="Shared/RepositoryLocator.cs" />
     <Compile Include="../Shared/QueuedSynchronizationContext.cs" Link="Shared/QueuedSynchronizationContext.cs" />
     <Compile Include="../Shared/StaUiThread.cs" Link="Shared/StaUiThread.cs" />
+    <Compile Include="../Shared/DialogAnswer.cs" Link="Shared/DialogAnswer.cs" />
+    <Compile Include="../Shared/InputBoxAnswer.cs" Link="Shared/InputBoxAnswer.cs" />
     <Compile Include="../Shared/DropDownSearch.cs" Link="Shared/DropDownSearch.cs" />
     <Compile Include="../Shared/SyntheticKeyEvents.cs" Link="Shared/SyntheticKeyEvents.cs" />
     <Compile Include="../Shared/RoomFaceReading.cs" Link="Shared/RoomFaceReading.cs" />
@@ -56,10 +60,6 @@
     <Compile Include="../Shared/ShownContent.cs" Link="Shared/ShownContent.cs" />
     <Compile Include="../Shared/LongCommand.cs" Link="Shared/LongCommand.cs" />
     <Compile Include="../Shared/NgCatalogLoader.cs" Link="Shared/NgCatalogLoader.cs" />
-  </ItemGroup>
-
-  <!-- The checks of the command reference of the tool: the committed file is current, and the schemas of the arguments. -->
-  <ItemGroup>
   </ItemGroup>
 
 </Project>

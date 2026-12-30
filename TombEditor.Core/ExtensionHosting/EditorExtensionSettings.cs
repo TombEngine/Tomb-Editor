@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using TombEditor.Settings;
 using TombLib.Extensions.Hosting;
@@ -22,18 +23,38 @@ public sealed class EditorExtensionSettings : IExtensionSettings
     {
         _settings = settings;
         _ = settings.Subscribe(ExtensionSettings.Options, _ => OptionsChanged?.Invoke());
+        _ = settings.Subscribe(ExtensionSettings.HiddenStatusItems, _ => HiddenStatusItemsChanged?.Invoke());
     }
 
     /// <inheritdoc />
     public event Action? OptionsChanged;
 
     /// <inheritdoc />
+    public event Action? HiddenStatusItemsChanged;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> TurnedOn => _settings.Get(ExtensionSettings.TurnedOn);
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> HiddenStatusItems => _settings.Get(ExtensionSettings.HiddenStatusItems);
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, string> Options => _settings.Get(ExtensionSettings.Options);
 
     /// <inheritdoc />
+    public Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
+        => _settings.SetAsync(ExtensionSettings.HiddenStatusItems, ids);
+
+    /// <inheritdoc />
     public Task SetTurnedOnAsync(IReadOnlyList<string> ids)
         => _settings.SetAsync(ExtensionSettings.TurnedOn, ids);
+
+    /// <inheritdoc />
+    public async Task ChangeOptionsAsync(Func<IReadOnlyDictionary<string, string>, IReadOnlyDictionary<string, string>> change)
+    {
+        SettingsWriteResult result = await _settings.SetAsync(ExtensionSettings.Options, change(Options));
+
+        if (!result.Succeeded)
+            throw new IOException(result.Reason);
+    }
 }

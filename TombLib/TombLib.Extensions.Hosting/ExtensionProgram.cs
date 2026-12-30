@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging;
 using System;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -8,16 +9,41 @@ namespace TombLib.Extensions.Hosting;
 /// <summary>
 /// Tells the extensions about the program: what it is, when the user can work with it and when it ends.
 /// </summary>
-/// <param name="environment">Names the program.</param>
-/// <param name="notices">Calls the extensions.</param>
-/// <param name="logger">Takes what the extensions did not end in time.</param>
-public sealed class ExtensionProgram(ExtensionEnvironment environment, ExtensionNotices notices, ILogger<ExtensionProgram>? logger = null) : IProgram
+public sealed class ExtensionProgram : IProgram
 {
     /// <summary>The longest time that a program waits for its extensions when it ends.</summary>
     public static readonly TimeSpan EndingLimit = TimeSpan.FromSeconds(5);
 
+    private readonly ExtensionEnvironment _environment;
+    private readonly ExtensionNotices _notices;
+    private readonly ILogger<ExtensionProgram>? _logger;
+    private readonly IProgramTheme? _theme;
+
     // It lives as long as the process: work that goes on past the end can still ask its token.
     private readonly CancellationTokenSource _ending = new();
+
+    private bool _wasDark;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ExtensionProgram"/> class.
+    /// </summary>
+    /// <param name="environment">Names the program.</param>
+    /// <param name="notices">Calls the extensions.</param>
+    /// <param name="logger">Takes what the extensions did not end in time.</param>
+    /// <param name="theme">Tells whether the program is dark, or <see langword="null"/> when it has no themes.</param>
+    public ExtensionProgram(ExtensionEnvironment environment, ExtensionNotices notices, ILogger<ExtensionProgram>? logger = null, IProgramTheme? theme = null)
+    {
+        _environment = environment;
+        _notices = notices;
+        _logger = logger;
+        _theme = theme;
+
+        if (theme is null)
+            return;
+
+        _wasDark = theme.IsDark;
+        theme.Changed += TellTheme;
+    }
 
     /// <inheritdoc />
     public event Func<ProgramNotice, Task>? Ready;
@@ -26,10 +52,25 @@ public sealed class ExtensionProgram(ExtensionEnvironment environment, Extension
     public event Func<ProgramNotice, Task>? Ending;
 
     /// <inheritdoc />
-    public string Id => environment.ProgramId;
+    public event Func<ThemeNotice, Task>? ThemeChanged;
 
     /// <inheritdoc />
-    public string Name => environment.ProgramName;
+    public string Id => _environment.ProgramId;
+
+    /// <inheritdoc />
+    public string Name => _environment.ProgramName;
+
+    /// <inheritdoc />
+    public Version Version { get; } = ToThreeParts(typeof(ExtensionProgram).Assembly);
+
+    /// <inheritdoc />
+    public Version LibraryVersion { get; } = ToThreeParts(typeof(IExtension).Assembly);
+
+    /// <inheritdoc />
+    public string Language => _environment.GetLanguage() ?? "en";
+
+    /// <inheritdoc />
+    public bool IsDarkTheme => _theme?.IsDark == true;
 
     /// <inheritdoc />
     public CancellationToken CancellationToken => _ending.Token;
@@ -44,7 +85,7 @@ public sealed class ExtensionProgram(ExtensionEnvironment environment, Extension
             return;
 
         IsReady = true;
-        notices.Raise(Ready, new ProgramNotice(CancellationToken));
+        _notices.Raise(Ready, new ProgramNotice(CancellationToken));
     }
 
     /// <summary>
@@ -59,7 +100,7 @@ public sealed class ExtensionProgram(ExtensionEnvironment environment, Extension
 
         // What listens to the token is code of the extensions, which must neither hold up the UI thread nor throw into the program.
         Task cancel = _ending.CancelAsync();
-        Task all = Task.WhenAll(cancel, notices.RaiseAsync(Ending, _ => new ProgramNotice(time.Token)));
+        Task all = Task.WhenAll(cancel, _notices.RaiseAsync(Ending, _ => new ProgramNotice(time.Token)));
 
         try
         {
@@ -67,12 +108,26 @@ public sealed class ExtensionProgram(ExtensionEnvironment environment, Extension
         }
         catch (TimeoutException)
         {
-            logger?.LogWarning("The program ends although an extension still works.");
+            _logger?.LogWarning("The program ends although an extension still works.");
             _ = time.CancelAsync();
         }
         catch (Exception exception)
         {
-            logger?.LogError(exception, "An extension failed when its work was cancelled.");
+            _logger?.LogError(exception, "An extension failed when its work was cancelled.");
         }
     }
+
+    // Many themes are as dark as each other, and an extension has only the two.
+    private void TellTheme()
+    {
+        if (IsDarkTheme == _wasDark)
+            return;
+
+        _wasDark = IsDarkTheme;
+        _notices.Raise(ThemeChanged, new ThemeNotice(_wasDark));
+    }
+
+    // All programs of the suite have the version of the solution.
+    private static Version ToThreeParts(Assembly assembly)
+        => assembly.GetName().Version is { } version ? new Version(version.Major, version.Minor, Math.Max(version.Build, 0)) : new Version(0, 0, 0);
 }

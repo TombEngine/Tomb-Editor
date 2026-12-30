@@ -75,7 +75,14 @@ All tools:
 Tomb Editor - new features:
  * Added extensions: programs of other authors that add commands to Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu, in the command palette
    and in the list of keyboard shortcuts. They can be put into the toolbar and into the menus of the right mouse button for objects, sectors, rooms and the 3D view.
-   Extensions can have options of their own and can work with each other.
+   Extensions can have options of their own, which they can also set themselves, and buttons among them, for example to test a connection. They can work with each other.
+   They know the version, the language and the theme of the program, and hear when it changes from light to dark.
+   They can ask the user a question, for a text, for an entry of a list or for a file, in windows with the look of the program.
+   They can show a text in the status bar, such as the time of the last backup. A right click on the bar hides it or shows it again.
+   The page of the extensions installs one from a file with the ending .tombext, replaces it with a newer version and removes it.
+   An extension that ends the program while it starts is left out the next time, and the page says why.
+   Authors can start one from its own folder for a single run with --extension <folder>.
+   They can write to the log of the program, where each of their lines has their name. The page of the extensions leads there when one of them failed.
    They can run the commands of the program, some with values, such as the level to open, and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
    They can select sectors, and one half of a split floor or ceiling alone.
@@ -104,14 +111,17 @@ Tomb Editor - new features:
  * Added ghost blocks with a diagonal step or a diagonal wall of their own, made with the diagonal buttons or the context menu while a ghost block is selected. The Floor and Ceiling buttons remove them.
  * Added a "Level Problems" panel and a "Check level" command (File menu), which look for mistakes in the level: no Lara, bad portals and triggers, missing objects and more.
    A double click goes to the place, and the status bar shows how many errors and warnings there are.
+   The context menu ignores a message in the level or in one room, with a note that says why. The level keeps both, and "Show ignored" lists them.
  * Added level checks for objects that no trigger starts, faces with the plain texture of a new face, triggers with a wrong first target,
    sounds that are missing in the level, objects in only one version of a flip room, misplaced rooms, portals and objects, volumes in a game that has none, and very thin steps.
  * Added a warning in the status bar and a level check for diagonal steps that the engine of the level cannot hold as they are drawn.
  * Added the same warnings for diagonal walls in TR1 and TR2 levels, where the solid half is not solid. TR1X and TR2X support diagonal walls.
  * Added "Pop out 3D view" and "Pop out 2D map", which put these views into windows of their own.
  * Added "Count wall pieces as rows" to the right-click menu of the Grid Paint tool: 2x2 then covers two sectors by two pieces of a wall, instead of the whole height of the wall.
- * Added "Animate textures" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view. It is off at first.
- * Added the menu "Draw effects" to the toolbar, beside "Draw objects". It holds the animated textures, the extra blending modes, the transparency, the bilinear filter, the tint and the room lights of objects, and the fog. Both menus stay open while you tick their entries. The single buttons are still there under "Customize...".
+ * Added "Animate textures and effects" in the View menu and the toolbar, which plays the animated textures of the rooms in the 3D view and lets flames and smoke move. It is off at first.
+ * Added "Show flames and smoke" in the View menu and the toolbar: the emitters of flames, jets and smoke show in the 3D view about what they show in the game, by their OCB and with the sprites of the wads. It is on at first.
+ * Added lines in the 3D view that show what a trigger does: from a selected trigger to its objects, and from its triggers to a selected object. When sectors were selected last, all triggers on them show their lines. "Draw trigger links" in the View menu and the toolbar turns them off.
+ * Added the menu "Draw effects" to the toolbar, beside "Draw objects". It holds the animated textures, the extra blending modes, the transparency, the bilinear filter, the tint and the room lights of objects, the fog, and the flames and the smoke. Both menus stay open while you tick their entries. The single buttons are still there under "Customize...".
  * Added a toolbar button that points the arrows of the gizmo along the selected object as it is turned, instead of along the grid.
  * Changed the gizmo of the 3D view: it has the same size on the screen from every distance, its lines are slimmer, and while a handle is dragged the others are hidden. "Classic gizmo with a fixed size in the level" in the options brings the old one back.
  * Added a line beside the gizmo that tells how far a drag has moved, turned or scaled the object.
@@ -148,6 +158,7 @@ Tomb Editor - changes and improvements:
  * Improved the object list: several selected rows are selected in the editor, so move, delete and copy work on all of them.
  * Improved the choice of rooms for wall portals to only those whose wall is right behind it.
  * Added an option to turn off the safe rendering mode, which starts after the graphics card runs out of memory.
+ * Changed the autosave text in the status bar: it stands in the middle with the time only, and its tooltip has the file, the folder and the date.
  * Changed batch builds to run without windows, report to the console and return exit codes.
 
 Tomb Editor - fixes:
@@ -285,6 +296,8 @@ Tomb Editor - TR1 to TR5 levels:
  * Added a warning for trigger timers above 127, which TR3 to TR5, TRX and TombEngine read as negative numbers.
  * Added a warning for quicksand rooms in engines without quicksand, where they are dry.
  * Removed the footstep sounds "Custom 1" and "Custom 2" from TR3 and TR4, which play the sound of mud. TRNG keeps them. Levels that have them get a warning.
+ * Changed the hints of the room options to say what each engine does. "Damage" and "Cold" were said to be for TRNG only, but TombEngine, TR1X, TR2X and TR3X have them too.
+ * Changed a room option that the engine of the level does not have to be removable from rooms that still have it from another engine.
  * Changed the flip maps of triggers to those that the game has, 0 to 9 in TR1 to TR4, and those of rooms in TR4 too. Rooms and triggers with a higher number stay, with a warning.
  * Changed the flipmaps of rooms in TR1, TR2 and TR3 to one, because these games flip all rooms together. Rooms with another one keep it.
  * Changed the flyby sequences to those that the game has, 0 to 7 in TR4 and 0 to 15 in TR5, and added a warning above 128 (TR4) or 256 (TR5) flyby cameras, and above 16 in a sequence with a tracking camera. Existing cameras stay as they are.

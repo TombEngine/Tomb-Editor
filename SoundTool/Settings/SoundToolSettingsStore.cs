@@ -93,6 +93,7 @@ public sealed class SoundToolSettingsStore : JsonRecordStore<SoundToolSettings>,
             // dropped entries in the file for good. RecentFileList.Open folds and caps before the save, and RecentFileList.NewestFirst shows at most the cap.
             RecentFiles = settings.RecentFiles ?? [],
             ExtensionsTurnedOn = settings.ExtensionsTurnedOn ?? [],
+            ExtensionsHiddenInStatusBar = settings.ExtensionsHiddenInStatusBar ?? [],
             ExtensionOptions = settings.ExtensionOptions ?? FrozenDictionary<string, string>.Empty,
             Window = settings.Window ?? new SoundToolWindowPlacement()
         };
