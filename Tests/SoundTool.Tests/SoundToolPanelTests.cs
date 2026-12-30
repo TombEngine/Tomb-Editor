@@ -16,6 +16,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Markup;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.Extensions.Hosting;
@@ -264,6 +265,127 @@ public sealed class SoundToolPanelTests
         program.Run("Early");
         WaitUntil(() => program.Host.Messages.Errors.Count > 0);
         StringAssert.Contains(program.Host.Messages.Errors[0], "The extension has started.");
+    });
+
+    [TestMethod]
+    [Timeout(120000)]
+    public void AWrongBinding_IsAFaultOfTheExtensionWhoseContentItIsIn_AndOtherwiseOfTheProgram() => StaUiThread.Run(static () =>
+    {
+        using var folder = new ExtensionFolder();
+        using var program = new PanelProgram(folder);
+
+        program.Surface.Show(program.Notes);
+        WaitUntil(() => program.Shown.Count > 0);
+        program.TakeShown();
+
+        // WPF makes the row later, when no code of the extension is on the stack.
+        ((Canvas)program.Notes.Content.Child).Children.Add(MakeWrongList());
+        WaitUntil(() => program.Notes.Content.Child is StackPanel);
+        StringAssert.StartsWith(program.TakeShown(), "The extension Panels failed: ");
+        Assert.AreEqual(0, program.Unhandled.Count);
+
+        var own = new Window { Owner = program.Window, Left = -10000, Top = 0, Width = 200, Height = 200, ShowInTaskbar = false, ShowActivated = false };
+
+        own.Show();
+        own.Content = MakeWrongList();
+        WaitUntil(() =>
+        {
+            // WPF tries again until the list is gone.
+            if (program.Unhandled.Count > 0)
+                own.Content = null;
+
+            return own.Content is null;
+        });
+        own.Close();
+        Assert.AreEqual(0, program.Shown.Count, string.Join(", ", program.Shown));
+
+        // The row binds a text box to a property that cannot be set.
+        static ListBox MakeWrongList() => new()
+        {
+            Width = 100,
+            Height = 100,
+            ItemsSource = new[] { new Version(1, 2) },
+            ItemTemplate = (DataTemplate)XamlReader.Parse("<DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'><TextBox Text='{Binding Major}' /></DataTemplate>")
+        };
+    });
+
+    [TestMethod]
+    [Timeout(120000)]
+    public void AnElementThatIsInAPanel_IsRefusedForAWindow_AndStaysInThePanel() => StaUiThread.Run(static () =>
+    {
+        using var folder = new ExtensionFolder();
+        using var program = new PanelProgram(folder);
+        ExtensionContent tips = program.Panels.Find("ext:test.Panels/tips")!.Content;
+
+        program.WaitForWindow("Tips");
+        Assert.IsInstanceOfType(tips.Child, typeof(TextBlock));
+        program.Run("SharedWindow");
+        WaitUntil(() => program.Shown.Count == 2);
+        Assert.AreEqual("The extension Panels failed: The content is in another panel or window already. Each of them needs an element of its own., Refused Failed", program.TakeShown());
+        Assert.IsInstanceOfType(tips.Child, typeof(TextBlock));
+        Assert.IsTrue(tips.Child.IsVisible);
+
+        // While the panel is hidden the window can have it, and then it is the panel that cannot.
+        program.WaitForWindow("Tips").Close();
+        program.Run("SharedWindow");
+        WaitUntil(() => program.Shown.Count > 0);
+        Assert.AreEqual("Done ", program.TakeShown());
+        program.Surface.Show(program.Panels.Find("ext:test.Panels/tips")!);
+        program.WaitForWindow("Tips");
+        WaitUntil(() => tips.Child is StackPanel);
+        Assert.IsInstanceOfType(((ExtensionContent)((ContentControl)FindView(program.WaitForWindow("Tip"))).Content).Child, typeof(TextBlock));
+
+        Assert.AreEqual(0, program.Unhandled.Count);
+    });
+
+    [TestMethod]
+    [Timeout(120000)]
+    public void ContentFromXaml_CanNameTheTypesOfItsExtension() => StaUiThread.Run(static () =>
+    {
+        using var folder = new ExtensionFolder();
+        using var program = new PanelProgram(folder);
+
+        program.Run("XamlWindow");
+
+        Window window = program.WaitForWindow("From XAML");
+        var content = (StackPanel)((ExtensionContent)((ContentControl)FindView(window)).Content).Child;
+
+        Assert.AreEqual("Done ", program.TakeShown());
+        Assert.AreEqual("Own.Meter", content.Children[0].GetType().FullName);
+        Assert.AreEqual("5", ((TextBlock)content.Children[1]).Text);
+        Assert.AreEqual(Application.Current.TryFindResource(ProgramResources.Text), ((TextBlock)content.Children[1]).Foreground);
+        Assert.AreEqual(0, program.Unhandled.Count);
+    });
+
+    [TestMethod]
+    [Timeout(120000)]
+    public void APanelThatIsHiddenAndShownAtOnce_IsShown() => StaUiThread.Run(static () =>
+    {
+        using var folder = new ExtensionFolder();
+        using var program = new PanelProgram(folder);
+
+        program.Surface.Show(program.Notes);
+        Window first = program.WaitForWindow("My_Notes");
+
+        program.Surface.Hide(program.Notes);
+        Assert.IsFalse(program.Notes.IsShown);
+        program.Surface.Show(program.Notes);
+        CheckIsShown();
+
+        // The user closes it.
+        program.FindWindow("My_Notes")!.Close();
+        program.Surface.Show(program.Notes);
+        CheckIsShown();
+
+        void CheckIsShown()
+        {
+            // What the window that closed still has to say comes now.
+            Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+            Assert.IsTrue(program.Notes.IsShown);
+            Assert.AreNotEqual(first, program.FindWindow("My_Notes"));
+            Assert.IsTrue(program.Notes.Content.Child.IsVisible);
+            Assert.AreEqual("1", program.Host.Settings.Current.ExtensionWindows[program.Notes.Id + "/shown"]);
+        }
     });
 
     private static void Click(Window window, string name)

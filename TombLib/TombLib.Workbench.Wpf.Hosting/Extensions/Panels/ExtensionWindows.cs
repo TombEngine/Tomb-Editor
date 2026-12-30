@@ -81,6 +81,8 @@ public sealed class ExtensionWindows(
 
         string key = GetKey(extension, window);
 
+        _open.GetValueOrDefault(key)?.EndIfClosed();
+
         if (_open.TryGetValue(key, out ExtensionWindowViewModel? open))
         {
             _ = getDialogs().ActivateTool(open);

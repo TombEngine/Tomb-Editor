@@ -35,6 +35,9 @@ public sealed class ToolWindowPanels(ExtensionPanels panels, Func<DialogHost> ge
     /// <inheritdoc />
     public void Show(ExtensionPanelEntry panel)
     {
+        // The user can have closed the window a moment ago.
+        _open.GetValueOrDefault(panel)?.EndIfClosed();
+
         if (_open.TryGetValue(panel, out ExtensionWindowViewModel? open))
         {
             _ = getDialogs().ActivateTool(open);
@@ -63,8 +66,11 @@ public sealed class ToolWindowPanels(ExtensionPanels panels, Func<DialogHost> ge
     /// <inheritdoc />
     public void Hide(ExtensionPanelEntry panel)
     {
-        if (_open.TryGetValue(panel, out ExtensionWindowViewModel? open))
-            open.Close(isAccepted: false);
+        if (!_open.TryGetValue(panel, out ExtensionWindowViewModel? open))
+            return;
+
+        open.Close(isAccepted: false);
+        open.EndIfClosed();
     }
 
     private void HandleClosed(ExtensionPanelEntry panel, bool isKept)

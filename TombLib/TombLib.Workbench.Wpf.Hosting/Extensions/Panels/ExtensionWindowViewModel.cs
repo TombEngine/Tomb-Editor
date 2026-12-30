@@ -66,6 +66,15 @@ public sealed class ExtensionWindowViewModel : DialogViewModel
             RequestClose(isAccepted);
     }
 
+    /// <summary>
+    /// Tells at once that the window has closed, when it is gone and only the notice about it is still to come.
+    /// </summary>
+    public void EndIfClosed()
+    {
+        if (_isOpen && Window.GetWindow(Content) is null)
+            OnClosed();
+    }
+
     /// <inheritdoc />
     public override bool CanClose()
     {
