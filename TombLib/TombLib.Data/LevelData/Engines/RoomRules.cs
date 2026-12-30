@@ -47,14 +47,11 @@ public sealed record RoomRules
 
     /// <summary>
     /// Gets the highest flip group that a command takes and lists for a level. The groups are numbered from 0. It is 0 where a trigger flips all rooms with a flip room together, whatever its number
-    /// (<see cref="TriggerRules.MaxFlipMap"/>).
+    /// (<see cref="TriggerRules.MaxFlipMap"/>). TRX does so too, but only as long as <see cref="LevelSettings.TrxUseAlternateGroups"/> is off, so its rooms can always be given groups.
     /// </summary>
     public required Func<LevelSettings, int> MaxFlipGroup { get; init; }
 
-    /// <summary>
-    /// Gets the highest flip group that the room options panel offers. The panel does not look at <see cref="LevelSettings.TrxUseAlternateGroups"/>, so for a level with that option on it offers
-    /// more groups than <see cref="MaxFlipGroup"/>.
-    /// </summary>
+    /// <summary>Gets the highest flip group that the room options panel offers. A room that has a higher one keeps it.</summary>
     public required int MaxFlipGroupInRoomPanel { get; init; }
 
     /// <summary>

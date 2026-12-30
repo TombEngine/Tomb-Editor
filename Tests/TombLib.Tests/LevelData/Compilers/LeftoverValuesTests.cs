@@ -101,6 +101,9 @@ public sealed class LeftoverValuesTests
     [DataRow(TRVersion.Game.TR2)]
     [DataRow(TRVersion.Game.TR3)]
     [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
     public void ATriggerWithAFlipMapThatTheEngineHasNoRoomFor_IsWrittenAsItIsWithAWarning(TRVersion.Game version)
         => AssertWritten(version, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FlipMap, Target = new TriggerParameterUshort(12), Timer = new TriggerParameterUshort(0) },
             typeWord: 0x04, action: (3 << 10) | 12, warning: $"names the flip map 12, but {version} has room for 0 to 9 only");
@@ -122,6 +125,7 @@ public sealed class LeftoverValuesTests
     [DataRow(TRVersion.Game.TR4, (short)12, 1)]
     [DataRow(TRVersion.Game.TR5, (short)12, 0)]
     [DataRow(TRVersion.Game.TRNG, (short)12, 0)]
+    [DataRow(TRVersion.Game.TR1X, (short)12, 0)]
     public void ARoomWithAFlipMapThatTheEngineHasNoRoomFor_IsNamedOnce(TRVersion.Game version, short flipMap, int expected)
     {
         IReadOnlyList<string> warnings = CompiledLevel.Compile(WithFlipRooms(version, flipMap), static _ => string.Empty).Warnings;
@@ -142,6 +146,24 @@ public sealed class LeftoverValuesTests
 
         int Warnings(params short[] flipMaps)
             => CompiledLevel.Compile(WithFlipRooms(version, flipMaps), static _ => string.Empty).Warnings.Count(static text => text.StartsWith("The rooms have 2 different flip maps", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
+    public void ARoomOfTrxWithAFlipMapAboveNine_IsNamedOnlyWhereTheLevelUsesSeveral(TRVersion.Game version)
+    {
+        Assert.AreEqual(0, Warnings(usesSeveral: false), "All rooms flip together, whatever their number.");
+        Assert.AreEqual(1, Warnings(usesSeveral: true));
+
+        int Warnings(bool usesSeveral)
+        {
+            Level level = WithFlipRooms(version, 12);
+            level.Settings.TrxUseAlternateGroups = usesSeveral;
+
+            return CompiledLevel.Compile(level, static _ => string.Empty).Warnings.Count(static text => text.Contains("12", StringComparison.Ordinal) && text.StartsWith("Room 'Pit 0'", StringComparison.Ordinal));
+        }
     }
 
     // A level with a flip pair for each flip map.
