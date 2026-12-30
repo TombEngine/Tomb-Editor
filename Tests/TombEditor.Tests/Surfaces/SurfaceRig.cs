@@ -134,8 +134,21 @@ internal sealed class SurfaceRig : IDisposable
         => new(kind, configure, start);
 
     /// <summary>Runs what the dispatcher has queued, so the notices of the relay reach the items.</summary>
-    public static void Pump()
+    public static void Step(string text)
     {
+        nint process = System.Diagnostics.Process.GetCurrentProcess().Handle;
+        System.IO.File.AppendAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "steps.log"),
+            $"{DateTime.UtcNow:HH:mm:ss.fff} gdi={GetGuiResources(process, 0)} user={GetGuiResources(process, 1)} mb={Environment.WorkingSet >> 20} sources={System.Windows.PresentationSource.CurrentSources.Cast<object>().Count()} {text}\n");
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern int GetGuiResources(nint process, int kind);
+
+    public static void Pump([System.Runtime.CompilerServices.CallerFilePath] string file = "", [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
+    {
+        if (file.Contains("ExtensionDock"))
+            Step("pump from " + line);
+
         s_context?.RunPending(TimeSpan.Zero);
 
         var frame = new DispatcherFrame();

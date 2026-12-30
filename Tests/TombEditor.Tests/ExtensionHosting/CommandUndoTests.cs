@@ -333,7 +333,7 @@ public sealed class CommandUndoTests
     private static void Run(Action<Work> body)
         => StaUiThread.Run(() =>
         {
-            var command = new LongCommand("Tidy the rooms...", SurfaceRig.Pump);
+            var command = new LongCommand("Tidy the rooms...", static () => SurfaceRig.Pump());
             Work? work = null;
             var name = new ExtensionCommand("Name", "Name the room...", async run =>
             {

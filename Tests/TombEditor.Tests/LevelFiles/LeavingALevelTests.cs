@@ -28,8 +28,7 @@ namespace TombEditor.Tests.LevelFiles;
 [DoNotParallelize]
 public sealed class LeavingALevelTests
 {
-    private const int WmSysCommand = 0x0112;
-    private const int ScClose = 0xF060;
+    private const int WmClose = 0x0010;
 
     // What comes while the level is written, or what the extension does when it hears of the save.
     private enum Event
@@ -72,7 +71,7 @@ public sealed class LeavingALevelTests
         void Log(string text) => Console.WriteLine($"{clock.ElapsedMilliseconds} {text} enabled={IsWindowEnabled(main)} visible={IsWindowVisible(main)} state={window.WindowState} windows={string.Join("/", Application.Current.Windows.Cast<Window>().Select(w => w.GetType().Name + (w.IsVisible ? "+" : "-")))}");
         HwndSource.FromHwnd(main).AddHook((nint h, int m, nint wp, nint lp, ref bool handled) =>
         {
-            if (m is WmSysCommand or 0x000A or 0x0010 or 0x0018 or 0x0046)
+            if (m is 0x0112 or 0x000A or 0x0010 or 0x0018 or 0x0046)
                 Log($"message {m:X} {wp:X} handled={handled}");
             return 0;
         });
@@ -170,14 +169,14 @@ public sealed class LeavingALevelTests
         }
     });
 
-    // As the taskbar and the Explorer do it.
+    // The Close of the taskbar reaches the window as this message, too. Windows throws the command that the taskbar sends away when it comes during a save, so the test posts what it turns into.
     private static void Interrupt(MainWindow window, Event during, string other)
     {
         nint handle = new WindowInteropHelper(window).Handle;
 
         if (during is Event.Close)
         {
-            Console.WriteLine($"posted {PostMessage(handle, WmSysCommand, ScClose, 0)} {Marshal.GetLastPInvokeError()}");
+            Console.WriteLine($"posted {PostMessage(handle, WmClose, 0, 0)} {Marshal.GetLastPInvokeError()}");
         }
         else if (during is Event.File)
         {

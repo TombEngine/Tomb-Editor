@@ -551,8 +551,9 @@ public sealed class ExtensionDockTests
     private static extern nint SetFocus(nint window);
 
     // The window of the editor with the extension, and with the arrangement that it has when it opens.
-    private static void Use(ExtensionFolder folder, bool isOn, Action<SurfaceRig, ExtensionDock> work)
+    private static void Use(ExtensionFolder folder, bool isOn, Action<SurfaceRig, ExtensionDock> work, [System.Runtime.CompilerServices.CallerMemberName] string test = "")
     {
+        SurfaceRig.Step("begin " + test);
         const string Name = "Panels";
 
         if (isOn && !Directory.Exists(Path.Combine(folder.Path, Name)))
@@ -582,6 +583,7 @@ public sealed class ExtensionDockTests
         using var shown = new ShownContent(rig.Window, 1600, 1000);
 
         work(rig, rig.Provider.GetRequiredService<ExtensionDock>());
+        SurfaceRig.Step("end " + test);
     }
 
     private static ExtensionPanelEntry FindNotes(SurfaceRig rig)
