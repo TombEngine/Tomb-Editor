@@ -31,8 +31,8 @@ internal sealed class LinkOptions
         Arrow = CreateSwitch("arrow", look, isOn: true);
         SchemeColor = CreateSwitch("schemeColor", look, isOn: true);
 
-        // The gray is never seen: the option gets the color of the triggers as soon as the program is ready.
-        Color = new ColorOption("color", texts["color"], new Vector3(0.5f)) { Description = texts["colorDescription"], Section = look, DisabledBy = SchemeColor };
+        // The color of the triggers in the usual color scheme. The one of the scheme of the user takes its place as soon as the program is ready.
+        Color = new ColorOption("color", texts["color"], new Vector3(200.0f, 0.0f, 200.0f) / 255.0f) { Description = texts["colorDescription"], Section = look, DisabledBy = SchemeColor };
 
         SwitchOption CreateSwitch(string name, OptionSection section, bool isOn = false)
             => new(name, texts[name], isOn) { Description = texts[name + "Description"], Section = section };
@@ -82,19 +82,24 @@ internal sealed class LinkOptions
     };
 
     /// <summary>
-    /// Lets the color of the user begin with the one of the color scheme: the option follows the scheme until its color is in use for the first time.
+    /// Lets the color of the user begin with the one of the color scheme: the option follows the scheme until its color is in use for the first time, and again after the user has reset the options.
     /// </summary>
     /// <param name="triggerColor">The color of the triggers in the color scheme.</param>
     /// <returns>A task that ends when the option has the color.</returns>
     public async Task FollowSchemeAsync(Vector3 triggerColor)
     {
-        if (_options.Get(HasOwnColor))
+        bool isInUse = !_options.Get(SchemeColor);
+
+        // The defaults of the page do not reach an option that is not on it, but they take the color away.
+        bool isReset = !isInUse && _options.Get(Color) == Color.Default;
+
+        if (_options.Get(HasOwnColor) && !isReset)
             return;
 
-        if (_options.Get(SchemeColor))
-            await _options.SetAsync(Color, triggerColor);
-        else
+        if (isInUse)
             await _options.SetAsync(HasOwnColor, true);
+        else
+            await _options.SetAsync([OptionValue.Create(HasOwnColor, false), OptionValue.Create(Color, triggerColor)]);
     }
 
     /// <summary>Turns the links on or off.</summary>

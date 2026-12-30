@@ -203,6 +203,62 @@ public sealed class LinkViewTests
     }
 
     [TestMethod]
+    [DataRow("#C800C8FF", DisplayName = "The usual color scheme")]
+    [DataRow("#00FF00FF", DisplayName = "Another color scheme")]
+    public void AfterTheDefaultsOfThePage_TheColorBeginsWithTheSchemeAgain(string scheme)
+    {
+        Level level = Level.CreateSimpleLevel();
+        (MoveableInstance door, _) = AddDoor(level);
+        using var rig = new LinkRig(level);
+
+        rig.Settings.SetAsync(ThemeSettings.Trigger, scheme).GetAwaiter().GetResult();
+        rig.Find(door);
+        Vector3 shown = GetColor();
+
+        // The color of the user is in use, so it is kept.
+        rig.Set(rig.Names.SchemeColor, false);
+        rig.Set(rig.Names.Color, Vector3.UnitX);
+        rig.Set(rig.Names.SchemeColor, true);
+        rig.Set(rig.Names.SchemeColor, false);
+        Assert.AreEqual(Vector3.UnitX, GetColor());
+
+        SetDefaults();
+        Assert.AreEqual(shown, GetColor());
+        Assert.AreEqual(shown, rig.Options.Get(rig.Names.Color), "What the field shows.");
+        rig.Set(rig.Names.SchemeColor, false);
+        Assert.AreEqual(shown, GetColor());
+
+        // It is a color of the user again, which another scheme leaves alone.
+        rig.Settings.SetAsync(ThemeSettings.Trigger, "#0000FFFF").GetAwaiter().GetResult();
+        rig.Settle();
+        Assert.AreEqual(shown, GetColor());
+
+        // The switch turned off before OK: the links have the color that the field shows then.
+        SetDefaults(isSchemeColor: false);
+        Assert.AreEqual(rig.Names.Color.Default, GetColor());
+        Assert.AreEqual(s_schemeColor, rig.Names.Color.Default);
+
+        Vector3 GetColor()
+        {
+            rig.Settle();
+
+            return rig.Arrows.Single().Color!.Value;
+        }
+
+        // The page knows only the options that it shows.
+        void SetDefaults(bool isSchemeColor = true)
+        {
+            rig.Options.SetAsync([.. rig.Names.All.Where(static option => option.IsOnPage).Select(option => option switch
+            {
+                TombLib.Extensions.ColorOption color => TombLib.Extensions.OptionValue.Create(color, color.Default),
+                TombLib.Extensions.SwitchOption item => TombLib.Extensions.OptionValue.Create(item, item == rig.Names.SchemeColor ? isSchemeColor : item.Default),
+                _ => throw new AssertFailedException(option.Name)
+            })]).GetAwaiter().GetResult();
+            rig.Settle();
+        }
+    }
+
+    [TestMethod]
     public void TheSwitchAndItsColor_CanBeSetTogether()
     {
         Level level = Level.CreateSimpleLevel();
