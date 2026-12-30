@@ -212,7 +212,7 @@ public class GhostBlockCollisionGoldenTests
             int lastFunction = -1;
 
             compiler.BuildFloorDataCollision(shape, oppositeExtreme, isCeiling, words, ref lastFunction, room, position, game);
-            int height = LevelCompilerClassicTR.SectorHeightOf(shape, isCeiling);
+            int height = shape.GetSectorHeight(isCeiling);
             return string.Join(" ", words.Select(word => word.ToString("x4")).Prepend(Invariant.I(height)));
         }
     }

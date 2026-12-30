@@ -196,7 +196,7 @@ public class GhostBlockDiagonalCollisionTests
             int lastFunction = -1;
             compiler.BuildFloorDataCollision(shape, oppositeExtreme, isCeiling, words, ref lastFunction, room, position, pass);
 
-            return $"{LevelCompilerClassicTR.SectorHeightOf(shape, isCeiling)}: {string.Join(' ', words.Select(static word => word.ToString("x4")))}";
+            return $"{shape.GetSectorHeight(isCeiling)}: {string.Join(' ', words.Select(static word => word.ToString("x4")))}";
         }
 
         static string Planes(RoomSectorShape shape)

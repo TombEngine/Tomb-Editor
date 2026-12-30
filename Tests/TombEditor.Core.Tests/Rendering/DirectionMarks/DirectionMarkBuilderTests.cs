@@ -6,6 +6,7 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -242,6 +243,50 @@ public sealed class DirectionMarkBuilderTests
         AddModel(room, OpeningModel.CreateBall(112, 256));
 
         Assert.AreEqual(rolls, Build(room, AddMoveable(room, 112, middle + new Vector3(0.0f, Click + higher, 0.0f), 270.0f)).Insides.Count > 0);
+    }
+
+    // The editor puts a boulder on the drawn floor, but the level file has the floor of the ghost block, one click below it.
+    [TestMethod]
+    [DataRow(4, false)]
+    [DataRow(5, true)]
+    public void ABoulderOfTR3OverAFloorThatAGhostBlockLowers_MovesUpFirst(int ceiling, bool rolls)
+    {
+        RoomBuilder room = new LevelBuilder(TRVersion.Game.TR3).AddRoom("Room", Size, Size, ceiling: ceiling * Click);
+        var lower = new SectorSurface { XnZn = -Click, XnZp = -Click, XpZn = -Click, XpZp = -Click };
+
+        for (int x = 1; x < Size - 1; x++)
+        {
+            for (int z = 1; z < Size - 1; z++)
+                room.GhostBlock(x, z, lower, default);
+        }
+
+        AddModel(room, OpeningModel.CreateBall(112, 256));
+
+        Assert.AreEqual(rolls, Build(room, AddMoveable(room, 112, room.Room.GetFloorMidpointPosition(4, 4), 90.0f)).Insides.Count > 0);
+    }
+
+    // The level file has the height of the half on negative X for the whole sector.
+    [TestMethod]
+    [DataRow(DiagonalSplit.XnZn, false)]
+    [DataRow(DiagonalSplit.XnZp, false)]
+    [DataRow(DiagonalSplit.XpZn, true)]
+    [DataRow(DiagonalSplit.XpZp, true)]
+    public void ABoulderOfTR3OverTheLowerHalfOfADiagonalStep_IsPutDownFirst_WhenTheOtherHalfIsOnNegativeX(DiagonalSplit split, bool rolls)
+    {
+        RoomBuilder room = new LevelBuilder(TRVersion.Game.TR3).AddRoom("Room", Size, Size, ceiling: 5 * Click);
+        ref SectorSurface floor = ref room.Room.Sectors[4, 4].Floor;
+
+        floor.DiagonalSplit = split;
+
+        // The half with this corner is the higher one, and the boulder is over the other.
+        floor.SetHeight(split.GetApex(), Click);
+        AddModel(room, OpeningModel.CreateBall(112, 256));
+
+        float side = rolls ? 100.0f : -100.0f;
+        Vector3 place = At(4, 4) + new Vector3(side, Click, 0.0f);
+        Assert.AreEqual(0.0f, new RoomSpace(room.Room).GetFloor(place), "The boulder is one click over the lower half.");
+
+        Assert.AreEqual(rolls, Build(room, AddMoveable(room, 112, place, rolls ? 90.0f : 270.0f)).Insides.Count > 0);
     }
 
     [TestMethod]

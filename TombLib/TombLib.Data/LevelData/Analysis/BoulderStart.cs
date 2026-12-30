@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Engines;
+using TombLib.LevelData.SectorCollision;
 
 namespace TombLib.LevelData.Analysis;
 
@@ -62,12 +63,13 @@ public static class BoulderStart
         return ceiling + Same >= bottom + boulder.Height.GetValueOrDefault() && (boulder.Headroom is BoulderHeadroom.None || ceiling + Same >= ground);
     }
 
-    // TR3 puts a boulder down that is at most one click over the ground, before it looks ahead. The boulder has moved up by then, unless it starts no higher than the highest corner
-    // of its sector: the height that the game knows first, which is the surface for a boulder on water.
+    // TR3 puts a boulder down that is at most one click over the ground, before it looks ahead. The boulder has moved up by then, unless it starts no higher than its sector is in the level
+    // file: the height that the game knows first, which is the surface for a boulder on water.
     private static bool IsPutDown(Room room, Vector3 position, float ground)
     {
-        bool rises = room.GetSectorTry((int)MathF.Floor(position.X / Level.SectorSizeUnit), (int)MathF.Floor(position.Z / Level.SectorSizeUnit)) is not { } sector
-            || position.Y > sector.Floor.Max + Same;
+        var sector = new VectorInt2((int)MathF.Floor(position.X / Level.SectorSizeUnit), (int)MathF.Floor(position.Z / Level.SectorSizeUnit));
+        bool rises = room.GetSectorTry(sector) is null
+            || position.Y > (RoomSectorShape.ReadFloor(room, sector, SectorShapeRules.Classic).GetSectorHeight(isCeiling: false) * Level.FullClickHeight) + Same;
 
         return position.Y + (rises ? FirstRise : 0.0f) - ground <= Level.FullClickHeight + Same;
     }

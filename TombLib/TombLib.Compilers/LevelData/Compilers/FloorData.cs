@@ -190,7 +190,7 @@ namespace TombLib.LevelData.Compilers
                                 openWalls.Add($"room '{room}' at {new VectorInt2(x, z)}");
 
                             // Floor
-                            int floorHeight = -Clicks.FromWorld(room.Position.Y) - SectorHeightOf(floorShape, isCeiling: false);
+                            int floorHeight = -Clicks.FromWorld(room.Position.Y) - floorShape.GetSectorHeight(isCeiling: false);
                             if (floorHeight < -heightLimit || floorHeight > heightLimit)
                             {
                                 floorHeight = MathC.Clamp(floorHeight, -heightLimit, heightLimit);
@@ -207,7 +207,7 @@ namespace TombLib.LevelData.Compilers
                             }
 
                             // Ceiling
-                            int ceilingHeight = -Clicks.FromWorld(room.Position.Y) - SectorHeightOf(ceilingShape, isCeiling: true);
+                            int ceilingHeight = -Clicks.FromWorld(room.Position.Y) - ceilingShape.GetSectorHeight(isCeiling: true);
                             if (ceilingHeight < -heightLimit || ceilingHeight > heightLimit)
                             {
                                 ceilingHeight = MathC.Clamp(ceilingHeight, -heightLimit, heightLimit);
@@ -889,26 +889,6 @@ namespace TombLib.LevelData.Compilers
                 else if (shape.SplitWallSecond)
                     out_t00 = out_t01 - proposal;
             }
-        }
-
-        /// <summary>Gets the height that a sector has in the level file: the highest corner of its floor, or the lowest corner of its ceiling.</summary>
-        /// <param name="shape">The shape of the floor or ceiling.</param>
-        /// <param name="isCeiling">Whether the shape is that of the ceiling.</param>
-        internal static int SectorHeightOf(RoomSectorShape shape, bool isCeiling)
-        {
-            int heightXnZn = shape.HeightXnZn;
-            int heightXnZp = shape.HeightXnZp;
-            int heightXpZn = shape.HeightXpZn;
-            int heightXpZp = shape.HeightXpZp;
-
-            if (shape.SplitDirectionIsXEqualsZ)
-                heightXpZn -= DiagonalStep(shape);
-            else
-                heightXpZp -= DiagonalStep(shape);
-
-            return isCeiling
-                ? Math.Min(Math.Min(heightXnZn, heightXnZp), Math.Min(heightXpZn, heightXpZp))
-                : Math.Max(Math.Max(heightXnZn, heightXnZp), Math.Max(heightXpZn, heightXpZp));
         }
     }
 }
