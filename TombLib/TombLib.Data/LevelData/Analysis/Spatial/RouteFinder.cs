@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
 using TombLib.LevelData.SectorEnums;
 
 namespace TombLib.LevelData.Analysis.Spatial;
@@ -58,8 +59,10 @@ public sealed class RouteFinder(MovementRules rules)
     /// <param name="start">The sector Lara starts in.</param>
     /// <param name="goal">The sector she should get to.</param>
     /// <param name="maxPlaces">The number of places the search reaches at most.</param>
+    /// <param name="cancellation">Stops the search.</param>
     /// <returns>The route, or what the search reached.</returns>
-    public RouteResult Find(RoomCell start, RoomCell goal, int maxPlaces = DefaultMaxPlaces)
+    /// <exception cref="OperationCanceledException">The search was stopped.</exception>
+    public RouteResult Find(RoomCell start, RoomCell goal, int maxPlaces = DefaultMaxPlaces, CancellationToken cancellation = default)
     {
         LevelSpace space = rules.Space;
         RoomCell from = space.Settle(start);
@@ -77,6 +80,8 @@ public sealed class RouteFinder(MovementRules rules)
 
         while (queue.TryDequeue(out RoomCell place, out float placeCost))
         {
+            cancellation.ThrowIfCancellationRequested();
+
             if (!done.Add(place))
                 continue;
 

@@ -421,6 +421,12 @@ public sealed record TombEditor.Extensions.HalfSector
     Task<EnemyMovement?> ReadMovementAsync(ObjectId enemy, CancellationToken cancellationToken = default(CancellationToken))
     Task<EnemyMovement?> ReadMovementAsync(WadSlot enemy, CancellationToken cancellationToken = default(CancellationToken))
 
+[Experimental] public interface TombEditor.Extensions.ILaraWays
+    Task<LaraWayOutcome> FindWayAsync(LevelPlace from, LevelPlace to, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LaraJump?> ReadJumpAsync(LevelPlace from, LevelPlace to, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<LaraJumpLimit>?> ReadJumpLimitsAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<LaraMove>?> ReadMovesAsync(LevelPlace from, CancellationToken cancellationToken = default(CancellationToken))
+
 public interface TombEditor.Extensions.ILevelBackups
     event Func<LevelBackupFailure, Task> Failed
     event Func<LevelBackup, Task> Written
@@ -537,6 +543,72 @@ public sealed record TombEditor.Extensions.ImportedGeometrySettings : ObjectSett
     public bool? HasSharpEdges { get; init; }
     public bool? IsHidden { get; init; }
     public LevelGeometryLight? Light { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.LaraJump
+    public LaraJump(LaraJumpEnd End)
+    public LevelPlace? BlockedAt { get; init; }
+    public LaraJumpEnd End { get; init; }
+    public float Gap { get; init; }
+    public float GapMargin { get; init; }
+    public bool Hurts { get; init; }
+    public LaraJumpObstacle Obstacle { get; init; }
+    public int Rise { get; init; }
+    public int RiseMargin { get; init; }
+    public LevelPlace? Target { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.LaraJumpEnd : int
+    Lands = 0
+    Grabs = 1
+    Misses = 2
+
+[Experimental] public sealed record TombEditor.Extensions.LaraJumpLimit
+    public LaraJumpLimit(int Rise)
+    public float? Gap { get; init; }
+    public float? GrabGap { get; init; }
+    public float? LandingGap { get; init; }
+    public int Rise { get; init; }
+    public float? SwingGap { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.LaraJumpObstacle : int
+    None = 0
+    Wall = 1
+    Floor = 2
+    LowCeiling = 3
+    TooFar = 4
+    TooHigh = 5
+    NoEdge = 6
+    InWater = 7
+    Slope = 8
+
+[Experimental] public sealed record TombEditor.Extensions.LaraMove
+    public LaraMove(LevelPlace From, LevelPlace To, LaraMoveKind Kind)
+    public LevelPlace From { get; init; }
+    public LaraJump? Jump { get; init; }
+    public LaraMoveKind Kind { get; init; }
+    public int Rise { get; init; }
+    public LevelPlace To { get; init; }
+
+[Experimental] public enum TombEditor.Extensions.LaraMoveKind : int
+    Walk = 0
+    Crawl = 1
+    Climb = 2
+    Ladder = 3
+    Drop = 4
+    Jump = 5
+    Swim = 6
+    EnterWater = 7
+    LeaveWater = 8
+
+[Experimental] public sealed record TombEditor.Extensions.LaraWay
+    public LaraWay(bool IsFound)
+    public LevelPlace? Closest { get; init; }
+    public bool IsCutShort { get; init; }
+    public bool IsFound { get; init; }
+    public IReadOnlyList<LaraMove> Steps { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.LaraWayOutcome : Outcome
+    public LaraWayOutcome(OutcomeKind Kind)
+    public LaraWay? Way { get; init; }
 
 public sealed record TombEditor.Extensions.LevelBackup
     public LevelBackup(string FileName, DateTimeOffset Time)
@@ -890,6 +962,7 @@ public sealed class TombEditor.Extensions.LevelPiece
 [Experimental] public readonly struct TombEditor.Extensions.LevelPlace : IEquatable<LevelPlace>
     public LevelPlace()
     public LevelPlace(RoomId Room, int X, int Z)
+    public int? Height { get; init; }
     public RoomId Room { get; init; }
     public int X { get; init; }
     public int Z { get; init; }

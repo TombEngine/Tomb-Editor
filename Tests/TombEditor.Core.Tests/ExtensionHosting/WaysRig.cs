@@ -35,12 +35,13 @@ internal sealed class WaysRig : IDisposable
 
         _services = new ServiceCollection().AddSingleton(_settings.Settings).AddSingleton<IUiDispatcher>(new SynchronizationContextDispatcher())
             .AddTombEditorMessenger().AddTombEditorNotifications().AddLevelSessionServices().AddTombEditorModes().AddTombEditorViewport().AddTombEditorSelectionRepair()
-            .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorSettingsAnnouncer().AddTombEditorEnemyReach().BuildServiceProvider();
+            .AddTombEditorLighting().AddTombEditorDocuments().AddTombEditorSettingsAnnouncer().AddTombEditorEnemyReach().AddScoped<LevelGround>().BuildServiceProvider();
 
         IUiDispatcher dispatcher = _services.GetRequiredService<IUiDispatcher>();
         Info = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(Ids), new SectorReader(Ids), new DrawnRoomReader(Ids),
             _services.GetRequiredService<ICurrent<ILevelLighting>>(), _services.GetRequiredService<IMessenger>(), Ids, new ExtensionNotices(new SilentMessages()), dispatcher);
         Enemies = new EnemyWays(Sessions, _services.GetRequiredService<ICurrent<PathfindingBoxes>>(), Info, Ids, static reason => reason, dispatcher);
+        Lara = new LaraWays(Sessions, _services.GetRequiredService<ICurrent<LevelGround>>(), Ids, static reason => reason, dispatcher);
     }
 
     public LevelIds Ids { get; } = new();
@@ -48,6 +49,8 @@ internal sealed class WaysRig : IDisposable
     public OpenLevelInfo Info { get; }
 
     public IEnemyWays Enemies { get; }
+
+    public ILaraWays Lara { get; }
 
     public ILevelSessionHost Sessions => _services.GetRequiredService<ILevelSessionHost>();
 

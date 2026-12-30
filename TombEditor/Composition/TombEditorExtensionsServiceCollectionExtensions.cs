@@ -11,6 +11,7 @@ using TombEditor.Extensions;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Extensions;
 using TombEditor.LevelProblems;
+using TombEditor.Pathfinding;
 using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
@@ -91,6 +92,8 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         // After the checks of the program, which are registered with the list of the problems.
         services.TryAddEnumerable(ServiceDescriptor.Scoped<ILevelCheckSource, ExtensionCheckSource>());
         services.TryAddSingleton<IEnemyWays>(static provider => ActivatorUtilities.CreateInstance<EnemyWays>(provider, GetWayRefusals(provider)));
+        services.TryAddScoped<LevelGround>();
+        services.TryAddSingleton<ILaraWays>(static provider => ActivatorUtilities.CreateInstance<LaraWays>(provider, GetWayRefusals(provider)));
         services.TryAddSingleton<ILevelBackups, LevelBackups>();
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.TryAddSingleton<ILevelModes, LevelModes>();
@@ -111,6 +114,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelCheckAccess>().For(extension)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IEnemyWays>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILaraWays>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelModes>()));
