@@ -18,6 +18,9 @@ public readonly record struct MarkLine(Vector3 From, Vector3 To, Vector4 Color)
     /// <summary>Gets the object at which the line ends, or <see langword="null"/> for <see cref="To"/>.</summary>
     public ObjectInstance? ToObject { get; init; }
 
+    /// <summary>Gets whether an end of the line is at an object.</summary>
+    public bool IsAtObject => FromObject is not null || ToObject is not null;
+
     /// <summary>Gets how the line is drawn, or <see langword="null"/> for a hairline.</summary>
     public LevelLineStyle? Style { get; init; }
 

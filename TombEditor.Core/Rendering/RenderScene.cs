@@ -264,6 +264,12 @@ public readonly struct RenderScene
         ShowBrushTextures = showBrushTextures;
     }
 
+    /// <summary>Tells whether a line of an extension is drawn. One at an object is not while the selection is hidden, so that nothing covers the object whose color the user picks.</summary>
+    /// <param name="line">The line.</param>
+    /// <returns><see langword="true"/> when it is drawn.</returns>
+    public bool Shows(in MarkLine line)
+        => !HideObjectSelection || !line.IsAtObject;
+
     /// <summary>Texturing mode renders real textures full-bright, grid off.</summary>
     public bool TexturingMode => Mode == EditorMode.FaceEdit;
     /// <summary>Lighting mode renders real textures modulated by vertex lighting, grid off.</summary>

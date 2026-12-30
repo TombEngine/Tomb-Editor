@@ -333,7 +333,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
         EmitHalfMarkers(v, ref n, scene);
 
         if (scene.MarkLines is { } marks)
-            EmitMarkLines(v, ref n, scene.MarkRooms, marks);
+            EmitMarkLines(v, ref n, scene, marks);
 
         if (scene.ShowSeamCracks && scene.DrawKind == RenderScene.RoomDrawKind.Geometry)
             EmitSeamCracks(triangles, ref tn, rooms, scene);
@@ -345,8 +345,10 @@ internal sealed class EditorGeometryRenderer : IDisposable
         return (n, tn);
     }
 
-    private static void EmitMarkLines(Span<LineVertex> v, ref int n, IReadOnlyList<Room> rooms, IReadOnlyDictionary<Room, MarkLine[]> marks)
+    private static void EmitMarkLines(Span<LineVertex> v, ref int n, in RenderScene scene, IReadOnlyDictionary<Room, MarkLine[]> marks)
     {
+        IReadOnlyList<Room> rooms = scene.MarkRooms;
+
         for (int i = 0; i < rooms.Count; i++)
         {
             Room room = rooms[i];
@@ -357,7 +359,7 @@ internal sealed class EditorGeometryRenderer : IDisposable
             foreach (MarkLine line in lines)
             {
                 // The others have a renderer of their own, because they are drawn over the rooms (DrawnLineRenderer).
-                if (line.Style is null && line.TryGetEnds(room, out Vector3 from, out Vector3 to))
+                if (line.Style is null && scene.Shows(line) && line.TryGetEnds(room, out Vector3 from, out Vector3 to))
                     Line(v, ref n, from, to, PackRgba(line.Color));
             }
         }

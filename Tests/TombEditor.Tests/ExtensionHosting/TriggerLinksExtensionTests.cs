@@ -18,6 +18,7 @@ using TombEditor.Rooms;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
+using TombEditor.Viewport;
 using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
@@ -272,6 +273,33 @@ public sealed class TriggerLinksExtensionTests
             => string.Join(' ', rig.Lines!.Values.Single().Where(static line => line.FromObject is null).Select(static line => $"{line.From}-{line.To}"));
     });
 
+    [TestMethod]
+    public void WhileTheUserPicksAColor_NothingCoversTheObject() => Run([Id], static rig =>
+    {
+        Workspace workspace = rig.Rig.Workspace;
+        var viewport = rig.Rig.Provider.GetRequiredService<IViewportService>();
+
+        workspace.Settings.SetAsync(ExtensionSettings.Options, new Dictionary<string, string> { [Id + "/allModes"] = "True" }).GetAwaiter().GetResult();
+        workspace.Modes.SwitchMode(EditorMode.Lighting);
+        workspace.Selection.SelectObject(rig.Door);
+        rig.WaitForLinks(1);
+        Assert.IsTrue(IsDrawn());
+
+        viewport.HideSelection(true);
+        Assert.IsFalse(IsDrawn());
+        viewport.HideSelection(false);
+        Assert.IsTrue(IsDrawn());
+
+        // The selection is hidden only in the lighting mode.
+        viewport.HideSelection(true);
+        workspace.Modes.SwitchMode(EditorMode.Geometry);
+        rig.WaitForLinks(1);
+        Assert.IsTrue(IsDrawn());
+
+        bool IsDrawn()
+            => rig.Scene.Shows(rig.Links.Single());
+    });
+
     private static Vector3 GetEnd(MarkLine line)
         => line.TryGetEnds(line.FromObject!.Room, out _, out Vector3 to) ? to : throw new AssertFailedException("The line has no end.");
 
@@ -348,8 +376,11 @@ public sealed class TriggerLinksExtensionTests
     /// <summary>The editor with the extension, a trigger and its object.</summary>
     private sealed record Stage(SurfaceRig Rig, MoveableInstance Door, TriggerInstance Trigger, List<string> Errors)
     {
-        /// <summary>Gets the lines that the 3D view would draw now.</summary>
-        public IReadOnlyDictionary<Room, MarkLine[]>? Lines => ((LevelPanel)Rig.Window.panel3DHost.Child).CreateScene([], null, null).MarkLines;
+        /// <summary>Gets what the 3D view would draw now.</summary>
+        public RenderScene Scene => ((LevelPanel)Rig.Window.panel3DHost.Child).CreateScene([], null, null);
+
+        /// <summary>Gets the lines of the scene.</summary>
+        public IReadOnlyDictionary<Room, MarkLine[]>? Lines => Scene.MarkLines;
 
         /// <summary>Gets the lines between objects.</summary>
         public IEnumerable<MarkLine> Links => Lines?.Values.SelectMany(static lines => lines).Where(static line => line.FromObject is not null) ?? [];

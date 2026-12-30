@@ -164,6 +164,14 @@ public sealed class DrawnLineRenderingTests
         Assert.IsTrue(stage.Draw([line]).GetDistance(stage.InRoom(new(6.5f, 1.0f, 14.5f)), s_violet) < 0.02f);
         Assert.IsTrue(stage.Draw([line with { Style = null }]).GetDistance(stage.InRoom(new(6.5f, 1.0f, 14.5f)), s_violet) < 0.1f, "A hairline does it too.");
 
+        // The user picks the color of an object: what leads to an object could cover it, and another line stays.
+        MarkLine other = Line(new(4.5f, 0.03f, 9.5f), new(6.5f, 0.5f, 14.5f));
+        MarkLine[] atObjects = [line, line with { Style = null }, line with { FromObject = null }, line with { ToObject = null, Style = null }];
+
+        Assert.IsFalse(stage.Draw([other]).Equals(stage.Draw([other, .. atObjects])));
+        Assert.IsTrue(stage.Draw([other]).Equals(stage.Draw([other, .. atObjects], isSelectionHidden: true)));
+        Assert.IsFalse(stage.Draw([]).Equals(stage.Draw([other], isSelectionHidden: true)));
+
         stage.Room.RemoveObject(stage.Level, last);
         Assert.IsTrue(none.Equals(stage.Draw([line])), "It goes with the object.");
     }
@@ -209,12 +217,12 @@ public sealed class DrawnLineRenderingTests
         public Vector3 At(in MarkLine line, float part)
             => Room.WorldPos + Vector3.Lerp(line.From, line.To, part);
 
-        public Picture Draw(MarkLine[] lines, StillGizmo? gizmo = null, bool preview = false, float scale = 1.0f)
+        public Picture Draw(MarkLine[] lines, StillGizmo? gizmo = null, bool preview = false, float scale = 1.0f, bool isSelectionHidden = false)
         {
             var scene = new RenderScene(Level, Camera, new System.Drawing.Size(ImageSize, ImageSize), _projection, Room,
                 SectorRegion.Empty, SectorSelection.None.Bounds, ArrowType.EntireFace, new SectorColoringInfo(ColorScheme.Default), false, false, false, false, false, false, false,
                 false, false, false, false, EditorMode.Geometry, 1.5f / 1024.0f, cameraPreview: preview, markLines: lines.Length == 0 ? null : new Dictionary<Room, MarkLine[]> { [Room] = lines }, markRooms: [Room],
-                gizmoState: gizmo?.GetPublicState(), displayScale: scale);
+                gizmoState: gizmo?.GetPublicState(), displayScale: scale, hideObjectSelection: isSelectionHidden);
 
             _renderer.InvalidateAllRooms();
 

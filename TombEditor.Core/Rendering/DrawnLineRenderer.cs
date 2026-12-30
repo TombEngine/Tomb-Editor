@@ -39,8 +39,8 @@ internal sealed class DrawnLineRenderer(IRhiDevice device) : IDisposable
         _inTheRooms.Begin();
 
         // The edges come first, so the edge of one line does not cut another line.
-        AddLines(marks, scene.MarkRooms, view, isEdge: true);
-        AddLines(marks, scene.MarkRooms, view, isEdge: false);
+        AddLines(marks, scene, view, isEdge: true);
+        AddLines(marks, scene, view, isEdge: false);
 
         _throughEverything.Flush(commands, scene.ViewProjection);
         _inTheRooms.Flush(commands, scene.ViewProjection);
@@ -53,8 +53,10 @@ internal sealed class DrawnLineRenderer(IRhiDevice device) : IDisposable
         _inTheRooms.Dispose();
     }
 
-    private void AddLines(IReadOnlyDictionary<Room, MarkLine[]> marks, IReadOnlyList<Room> rooms, in LineView view, bool isEdge)
+    private void AddLines(IReadOnlyDictionary<Room, MarkLine[]> marks, in RenderScene scene, in LineView view, bool isEdge)
     {
+        IReadOnlyList<Room> rooms = scene.MarkRooms;
+
         for (int i = 0; i < rooms.Count; i++)
         {
             if (!marks.TryGetValue(rooms[i], out MarkLine[]? lines))
@@ -62,7 +64,7 @@ internal sealed class DrawnLineRenderer(IRhiDevice device) : IDisposable
 
             foreach (MarkLine line in lines)
             {
-                if (line.Style is { } style && (style.HasEdge || !isEdge) && line.TryGetEnds(rooms[i], out Vector3 from, out Vector3 to))
+                if (scene.Shows(line) && line.Style is { } style && (style.HasEdge || !isEdge) && line.TryGetEnds(rooms[i], out Vector3 from, out Vector3 to))
                     AddLine(new DrawnLine(from, to, style), line.Color, view, isEdge);
             }
         }

@@ -103,7 +103,7 @@ public sealed record LevelLabel(RoomId Room, Vector3 PositionInRoom, string Text
 /// <param name="To">The other end. It does not count when there is a <see cref="ToObject"/>.</param>
 /// <remarks>
 /// A line at an object leads to the middle of what the user sees of it and ends at its border: the box round the model, the border of the sectors of a trigger. It follows the object while the user moves it, without a call. While the level
-/// does not have the object, there is no line. The object can be in another room than <paramref name="Room"/>.
+/// does not have the object, there is no line. The object can be in another room than <paramref name="Room"/>. The 3D view leaves the line out while the user picks a color for an object in the lighting mode, so that it does not cover the object.
 /// </remarks>
 [Experimental(ExperimentalTypes.Marks)]
 public sealed record LevelLine(RoomId Room, Vector3 From = default, Vector3 To = default)
