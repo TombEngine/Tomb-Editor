@@ -57,15 +57,15 @@ namespace TombEditor.Controls.Panel3D
             public bool IsMarker { get; init; }
             public bool IsSpritePicture { get; init; }
 
+            // The direction of the triangle that was hit. Moveables, icons and boxes have none.
+            public Vector3? Normal { get; init; }
+
             public PickingResultObject(float distance, ObjectInstance objectPtr)
             {
                 Distance = distance;
                 ObjectInstance = objectPtr;
             }
         }
-
-        // The most that the distances of two faces at one place differ by rounding.
-        private const float FlatAddedFaceGap = 0.5f;
 
         internal Ray GetRay(float x, float y)
         {
@@ -149,10 +149,10 @@ namespace TombEditor.Controls.Panel3D
                 {
                     float nearest = result?.Distance ?? float.PositiveInfinity;
 
-                    switch (TryPickModel(instance, settings, ray, ref nearest))
+                    switch (TryPickModel(instance, settings, ray, ref nearest, out Vector3? normal))
                     {
                         case ModelPick.Hit:
-                            result = new PickingResultObject(nearest, instance);
+                            result = new PickingResultObject(nearest, instance) { Normal = normal };
                             break;
 
                         case ModelPick.NoModel:
@@ -194,18 +194,23 @@ namespace TombEditor.Controls.Panel3D
                 {
                     // Check room geometry
                     var localRay = new Ray(ray.Position - room.WorldPos, ray.Direction);
-                    AddedRoomFaces? added = addedFaces == AddedFacePicking.None ? null : room.Added;
                     float limit = result?.Distance ?? float.PositiveInfinity;
 
-                    if (added?.Pick(localRay, limit, addedFaces == AddedFacePicking.All) is { } addedHit && addedHit.Face.Plain.TryGetSector(out SectorFaceIdentity plain))
+                    if (addedFaces != AddedFacePicking.None && room.Added is not null)
                     {
-                        result = new PickingResultAddedFace(addedHit.Distance, localRay.Position.Y + (localRay.Direction.Y * addedHit.Distance), plain, room, addedHit.Face);
+                        if (DrawnFacePicker.Pick(room, localRay, limit, addedFaces == AddedFacePicking.All) is { } drawn && drawn.Distance < limit && drawn.Face.TryGetSector(out SectorFaceIdentity plain))
+                        {
+                            float height = localRay.Position.Y + (localRay.Direction.Y * drawn.Distance);
 
-                        // An added face that lies flat on a face of a sector is drawn over it.
-                        limit = addedHit.Distance - FlatAddedFaceGap;
+                            result = drawn.Added is { } added
+                                ? new PickingResultAddedFace(drawn.Distance, height, plain, room, added)
+                                : new PickingResultSector(drawn.Distance, height, plain.Position, room, plain.Face);
+                        }
+
+                        continue;
                     }
 
-                    var roomIntersectInfo = room.RoomPicker.RayIntersectsGeometry(localRay, limit, added);
+                    var roomIntersectInfo = room.RoomPicker.RayIntersectsGeometry(localRay, limit);
                     if (roomIntersectInfo is { } hit && (result == null || hit.Distance < result.Distance) && hit.Face.TryGetSector(out SectorFaceIdentity face))
                         result = new PickingResultSector(hit.Distance, hit.VerticalCoord, face.Position, room, face.Face);
                 }
@@ -225,8 +230,10 @@ namespace TombEditor.Controls.Panel3D
         }
 
         // Finds the place where a ray hits the model of an object before the nearest one so far.
-        private ModelPick TryPickModel(PositionBasedObjectInstance instance, LevelSettings settings, Ray ray, ref float nearest)
+        private ModelPick TryPickModel(PositionBasedObjectInstance instance, LevelSettings settings, Ray ray, ref float nearest, out Vector3? normal)
         {
+            normal = null;
+
             switch (instance)
             {
                 case MoveableInstance moveableInstance:
@@ -248,7 +255,11 @@ namespace TombEditor.Controls.Panel3D
                     if (settings.WadTryGetStatic(staticInstance.WadObjectId) is not { } model)
                         return ModelPick.NoModel;
 
-                    return _wadGeometry.Picker.TryPick(model.Mesh, instance.ObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter) ? ModelPick.Hit : ModelPick.Miss;
+                    if (!_wadGeometry.Picker.TryPick(model.Mesh, instance.ObjectMatrix, ray, ref nearest, out Vector3 ofStatic, HideTransparentFaces, BilinearFilter))
+                        return ModelPick.Miss;
+
+                    normal = ofStatic;
+                    return ModelPick.Hit;
                 }
 
                 case ImportedGeometryInstance geometry:
@@ -259,17 +270,20 @@ namespace TombEditor.Controls.Panel3D
                     if (geometry.Hidden || geometry.Model?.LoadedModel is not { Meshes.Count: > 0 } model)
                         return ModelPick.NoModel;
 
-                    return model.TryPick(geometry.ObjectMatrix, ray, ref nearest, UsesAlphaTest(geometry), BilinearFilter, HideTransparentFaces) ? ModelPick.Hit : ModelPick.Miss;
+                    bool alphaTest = HideTransparentFaces && settings.Engine.Objects.HasAlphaTestOfImportedGeometry &&
+                        geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
+
+                    if (!model.TryPick(geometry.ObjectMatrix, ray, ref nearest, out Vector3 ofGeometry, alphaTest, BilinearFilter, HideTransparentFaces))
+                        return ModelPick.Miss;
+
+                    normal = ofGeometry;
+                    return ModelPick.Hit;
                 }
 
                 default:
                     return ModelPick.NoModel;
             }
         }
-
-        private bool UsesAlphaTest(ImportedGeometryInstance geometry)
-            => HideTransparentFaces && _document.Value.Level.Settings.Engine.Objects.HasAlphaTestOfImportedGeometry &&
-                geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
 
         private bool TryPickIcon(PositionBasedObjectInstance instance, Level level, in BillboardProjection projection, Ray ray, out float distance)
         {

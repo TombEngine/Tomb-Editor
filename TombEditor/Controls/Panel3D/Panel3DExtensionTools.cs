@@ -123,10 +123,13 @@ internal partial class Panel3D
         return ((int)shape + 1, new Vector4(cursor, brush.Radius), new Vector4(Vector3.One, ToolBrushDensity), -1.0f);
     }
 
+    private bool ShowsAddedFaces
+        => RenderScene.GetDrawKind(_modes.Mode, View.Brush.ShowTextures) != RenderScene.RoomDrawKind.Geometry;
+
     // What a ray hits first of what a tool or a search does not work through.
     private PickingResult? PickTargets(ToolTargets targets, Ray ray, bool anyRoom, Room[]? rooms = null)
     {
-        AddedFacePicking addedFaces = RenderScene.GetDrawKind(_modes.Mode, View.Brush.ShowTextures) == RenderScene.RoomDrawKind.Geometry
+        AddedFacePicking addedFaces = !ShowsAddedFaces
             ? AddedFacePicking.None
             : targets.HasFlag(ToolTargets.AddedFaces) ? AddedFacePicking.All : AddedFacePicking.Covering;
 
@@ -145,11 +148,24 @@ internal partial class Panel3D
         if (!IsTarget(tool.Tool.Targets, picking))
             return null;
 
-        ToolPoint? point = shape is not FloorBrush
-            ? DescribePoint(ray, picking, tool.ExtensionId)
-            : picking is PickingResultSector sector && PlaceToolBrush(ray, sector) is { } position ? DescribeBrushPoint(ray, sector, position, tool.ExtensionId) : null;
+        if (shape is not FloorBrush)
+            return DescribePoint(ray, picking, tool.ExtensionId) with { HeldKeys = GetHeldKeys() };
 
-        return point is null ? null : point with { HeldKeys = GetHeldKeys() };
+        if (picking is not PickingResultSector sector || PlaceToolBrush(ray, sector) is not { } position)
+            return null;
+
+        ToolPoint point = DescribePoint(ray, sector, tool.ExtensionId);
+
+        // The ray hit the side of a step, and of the floor above only the height is known.
+        if (!sector.Face.IsFloor())
+        {
+            Vector3 inRoom = position - sector.Room.WorldPos;
+            VectorInt2 above = BrushFloor.SectorOf(new Vector2(inRoom.X, inRoom.Z));
+
+            point = point with { Position = position, PositionInRoom = inRoom, SectorX = above.X, SectorZ = above.Y, Place = null, Normal = null, Added = null, Texture = null };
+        }
+
+        return point with { Face = LevelFace.Floor, HeldKeys = GetHeldKeys() };
     }
 
     private ToolPoint DescribePoint(Ray ray, PickingResult picking, string extension)
@@ -168,34 +184,14 @@ internal partial class Panel3D
             SectorZ = sector?.Pos.Y ?? (int)MathF.Floor(inRoom.Z / Level.SectorSizeUnit),
             Face = sector is null ? null : GetFaceName(sector),
             Object = picking is PickingResultObject { ObjectInstance: { } instance } ? _ids.GetId(instance) : null,
-            Normal = picking is PickingResultObject { ObjectInstance: { } model } ? GetModelNormal(model, ray) : null,
+            Normal = (picking as PickingResultObject)?.Normal,
             Ray = new ViewRay(ray.Position, ray.Direction)
         };
 
-        return sector is null ? point : DescribeFace(point, sector, ray, extension);
+        return sector is null
+            ? point
+            : PointedFace.Describe(point, room, new FaceId(sector.Pos.X, sector.Pos.Y, sector.Face), (sector as PickingResultAddedFace)?.Added, ray.Direction, extension);
     }
-
-    private ToolPoint DescribeBrushPoint(Ray ray, PickingResultSector sector, Vector3 position, string extension)
-    {
-        Vector3 inRoom = position - sector.Room.WorldPos;
-        bool isOnFloor = sector.Face.IsFloor();
-
-        var point = new ToolPoint
-        {
-            Room = _ids.GetId(sector.Room),
-            Position = position,
-            PositionInRoom = inRoom,
-            SectorX = isOnFloor ? sector.Pos.X : (int)MathF.Floor(inRoom.X / Level.SectorSizeUnit),
-            SectorZ = isOnFloor ? sector.Pos.Y : (int)MathF.Floor(inRoom.Z / Level.SectorSizeUnit),
-            Face = LevelFace.Floor,
-            Ray = new ViewRay(ray.Position, ray.Direction)
-        };
-
-        return isOnFloor ? DescribeFace(point, sector, ray, extension) : point;
-    }
-
-    private static ToolPoint DescribeFace(ToolPoint point, PickingResultSector sector, Ray ray, string extension)
-        => PointedFace.Describe(point, sector.Room, new FaceId(sector.Pos.X, sector.Pos.Y, sector.Face), (sector as PickingResultAddedFace)?.Added, ray.Direction, extension);
 
     // Lays the brush of a tool on the floor, as the one for objects: also from the side of a step. Gives its middle in the level.
     private Vector3? PlaceToolBrush(Ray ray, PickingResultSector sector)
@@ -208,32 +204,18 @@ internal partial class Panel3D
 
         if (!sector.Face.IsFloor())
         {
-            if (BrushFloor.GetHeight(room, new Vector2(position.X - room.WorldPos.X, position.Z - room.WorldPos.Z)) is not { } height)
+            Vector2 place = new(position.X - room.WorldPos.X, position.Z - room.WorldPos.Z);
+
+            if (BrushFloor.GetHeight(room, place) is not { } height)
                 return null;
 
-            position.Y = height + room.WorldPos.Y;
+            position.Y = room.WorldPos.Y + height;
         }
 
         _brushCursorPosition = position;
         _brushCursorRoom = room;
 
         return position;
-    }
-
-    // Only for the object that was found, because the search needs just the distances.
-    private Vector3? GetModelNormal(ObjectInstance instance, Ray ray)
-    {
-        LevelSettings settings = _document.Value.Level.Settings;
-        float nearest = float.PositiveInfinity;
-
-        return instance switch
-        {
-            StaticInstance model when settings.WadTryGetStatic(model.WadObjectId) is { } wadStatic
-                && _wadGeometry.Picker.TryPick(wadStatic.Mesh, model.ObjectMatrix, ray, ref nearest, out Vector3 normal, HideTransparentFaces, BilinearFilter) => normal,
-            ImportedGeometryInstance { Hidden: false, Model.LoadedModel: { } geometry } placed
-                when geometry.TryPick(placed.ObjectMatrix, ray, ref nearest, out Vector3 normal, UsesAlphaTest(placed), BilinearFilter, HideTransparentFaces) => normal,
-            _ => null
-        };
     }
 
     private static HeldKeys GetHeldKeys()

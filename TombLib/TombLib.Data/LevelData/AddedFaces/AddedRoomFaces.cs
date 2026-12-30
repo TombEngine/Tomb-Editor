@@ -89,7 +89,15 @@ public sealed class AddedRoomFaces
     public bool Covers(FaceId face)
         => _covered.Contains(face);
 
-    /// <summary>Finds the nearest added face that a ray hits. A face is hit from the back too when its texture has two sides.</summary>
+    /// <summary>Gets the layer that the 3D view draws a face in.</summary>
+    /// <param name="face">The face.</param>
+    /// <returns>The layer.</returns>
+    public DrawnLayer LayerOf(in AddedRoomFace face)
+        => DrawnLayers.Of(TextureOf(face, out Rectangle2 area), area);
+
+    /// <summary>
+    /// Finds the nearest added face that a ray hits, and of several at one place the one that is drawn over the others. A face is hit from the back too when its texture has two sides.
+    /// </summary>
     /// <param name="ray">The ray in the room, with a direction of the length 1.</param>
     /// <param name="maxDistance">The distance that the face has to be nearer than.</param>
     /// <param name="withLoose">Whether the faces that cover none of a sector are hit too, such as plants.</param>

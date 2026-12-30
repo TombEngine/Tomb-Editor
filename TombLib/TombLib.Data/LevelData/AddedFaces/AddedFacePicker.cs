@@ -97,15 +97,28 @@ internal sealed class AddedFacePicker(AddedRoomFaces faces)
                 Vector3 second = corners[corner - 1].Position;
                 Vector3 third = corners[corner].Position;
 
-                if (!Collision.RayIntersectsTriangle(ray, first, second, third, true, out float distance, out _) || distance >= hit.Distance)
+                if (!Collision.RayIntersectsTriangle(ray, first, second, third, true, out float distance, out _) || !IsInFront(numbers[face], distance, hit))
                     continue;
 
-                Vector3 normal = Vector3.Cross(second - first, third - first);
-
                 // The back is there only when it is drawn.
-                if (Vector3.Dot(ray.Direction, normal) <= 0.0f || faces.TextureOf(added).DoubleSided)
-                    hit.Consider(numbers[face], distance, normal);
+                if (Vector3.Dot(ray.Direction, Vector3.Cross(second - first, third - first)) <= 0.0f || faces.TextureOf(added).DoubleSided)
+                    (hit.Face, hit.Distance) = (numbers[face], distance);
             }
+        }
+
+        // The order of the boxes says nothing about faces at one place, so the order in which they are drawn decides.
+        private bool IsInFront(int number, float distance, in MeshPickHit hit)
+        {
+            if (hit.Face < 0 || float.Abs(distance - hit.Distance) > DrawnFacePicker.FlatGap)
+                return distance < hit.Distance;
+
+            if (number == hit.Face)
+                return false;
+
+            DrawnLayer layer = faces.LayerOf(faces.FaceSpan[number]);
+            DrawnLayer other = faces.LayerOf(faces.FaceSpan[hit.Face]);
+
+            return layer == other ? number > hit.Face : layer > other;
         }
     }
 }

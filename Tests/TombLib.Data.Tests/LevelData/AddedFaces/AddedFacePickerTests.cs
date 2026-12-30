@@ -50,7 +50,7 @@ public sealed class AddedFacePickerTests
                     (AddedRoomFace Face, float Distance)? expected = FindNearest(added, ray, withLoose);
                     (AddedRoomFace Face, float Distance)? hit = added.Pick(ray, float.PositiveInfinity, withLoose);
 
-                    Assert.AreEqual(expected?.Distance, hit?.Distance, $"seed {seed}, {ray}");
+                    Assert.AreEqual(expected?.Distance ?? -1.0f, hit?.Distance ?? -1.0f, DrawnFacePicker.FlatGap, $"seed {seed}, {ray}");
 
                     if (hit is not { } found)
                     {
@@ -64,7 +64,7 @@ public sealed class AddedFacePickerTests
 
                     Assert.AreEqual(1.0f, spot.Normal.Length(), 0.001f);
                     Assert.IsTrue(!isBack || spot.Texture.DoubleSided);
-                    Assert.IsNull(added.Pick(ray, found.Distance, withLoose), "Something nearer hides it.");
+                    Assert.IsNull(added.Pick(ray, found.Distance - DrawnFacePicker.FlatGap, withLoose), "Something nearer hides it.");
                     covering += found.Face.Group.CoversFace ? 1 : 0;
                     loose += found.Face.Group.CoversFace ? 0 : 1;
                     backs += isBack ? 1 : 0;
