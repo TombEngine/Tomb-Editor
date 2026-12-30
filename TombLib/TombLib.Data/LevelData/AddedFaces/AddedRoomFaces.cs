@@ -90,7 +90,7 @@ public sealed class AddedRoomFaces
         => _covered.Contains(face);
 
     /// <summary>
-    /// Finds the nearest added face that a ray hits, and of several at one place the one that was added last. A face is hit from the back too when its texture has two sides.
+    /// Finds the nearest added face that a ray hits, and of several at one place the one that the view draws last: on one face the set that was added last, where a set that is replaced keeps its place. A face is hit from the back too when its texture has two sides.
     /// </summary>
     /// <param name="ray">The ray in the room, with a direction of the length 1.</param>
     /// <param name="maxDistance">The distance that the face has to be nearer than.</param>
