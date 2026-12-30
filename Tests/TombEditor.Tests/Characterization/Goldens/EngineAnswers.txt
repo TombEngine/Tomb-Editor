@@ -38,8 +38,8 @@ names of the reverbs in the room panel                                    | a   
     a = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipe
     b = ReverbNone, ReverbSmall, ReverbMedium, ReverbLarge, ReverbPipeAsLarge
 reverbs in the room panel, with the extra reverb presets on               | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
-highest flip map group in the room panel                                  | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
-highest flip map group in the room panel, with alternate groups of TRX on | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip map group in the room panel                                  | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
+highest flip map group in the room panel, with alternate groups of TRX on | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
 what the room panel shows and says for a quicksand room                   | a         | a         | b         | a         | a         | b         | b         | b         | b         | b         | b
     a = nothing
     b = RoomTypeQuicksand
