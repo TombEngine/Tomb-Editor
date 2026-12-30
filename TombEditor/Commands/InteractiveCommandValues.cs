@@ -9,11 +9,19 @@ namespace TombEditor.Commands;
 /// (<see cref="ExtensionHosting.CommandValues"/>).
 /// </summary>
 /// <param name="Clicks">How many steps of the step height a raise or a lowering goes.</param>
-/// <param name="Step">The step height of a command that brings heights to it.</param>
+/// <param name="Step">The step height of a command that brings heights to it or moves them by it.</param>
 /// <param name="Path">The level to open.</param>
 /// <param name="Tags">The tags of the rooms to select, with spaces between them.</param>
 /// <param name="AllTags">Whether a room needs all of the tags.</param>
-public sealed record InteractiveCommandValues(int? Clicks = null, string? Step = null, string? Path = null, string? Tags = null, bool AllTags = false)
+/// <param name="Corners">The corners of each sector that a raise or a lowering moves (<see cref="SectorCornerNames"/>).</param>
+/// <param name="Split">The split that a raise or a lowering moves, where 1 is the floor or the ceiling itself.</param>
+/// <param name="Corner">The corner of the triangle that is detached from a surface with no split (<see cref="SectorCornerNames"/>).</param>
+/// <param name="Height">The height in the room that a flat surface gets.</param>
+/// <param name="Overlap">Whether to merge rooms that overlap.</param>
+/// <param name="Oversize">Whether to merge rooms to one that is bigger than the engine allows.</param>
+/// <param name="RemovePortals">Whether to turn or mirror rooms without their portals to other rooms.</param>
+public sealed record InteractiveCommandValues(int? Clicks = null, string? Step = null, string? Path = null, string? Tags = null, bool AllTags = false, string? Corners = null, int? Split = null,
+    string? Corner = null, int? Height = null, bool? Overlap = null, bool? Oversize = null, bool? RemovePortals = null)
 {
     /// <summary>Gets no values: the command runs as the menu runs it.</summary>
     public static InteractiveCommandValues None { get; } = new();
@@ -32,9 +40,16 @@ public sealed record InteractiveCommandValues(int? Clicks = null, string? Step =
             or "SharpRandomCeilingUp" or "SharpRandomCeilingDown" or "RealignFloorToStepHeight" or "RealignCeilingToStepHeight" or "ConvertFloorToQuads" or "ConvertCeilingToQuads"
             or "SmoothFloor" or "SmoothCeiling" or "AverageFloor" or "AverageCeiling";
 
+    /// <summary>Tells whether a command turns or mirrors rooms.</summary>
+    /// <param name="commandId">The id of the command.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    public static bool TurnsRooms(string commandId)
+        => commandId is "RotateRoomsClockwise" or "RotateRoomsCounterClockwise" or "MirrorRoomsX" or "MirrorRoomsZ";
+
     /// <summary>Tells whether a command takes any values.</summary>
     /// <param name="commandId">The id of the command.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     public static bool AreTakenBy(string commandId)
-        => commandId is "OpenLevel" or "SelectRoomsByTags" || TakesClicks(commandId) || TakesStep(commandId);
+        => commandId is "OpenLevel" or "SelectRoomsByTags" or "DetachFloorHalves" or "DetachCeilingHalves" or "FlattenFloor" or "FlattenCeiling" or "MergeRoomsHorizontally"
+            || TakesClicks(commandId) || TakesStep(commandId) || TurnsRooms(commandId);
 }

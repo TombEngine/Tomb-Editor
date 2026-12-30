@@ -158,6 +158,8 @@ public static class Program
 
                 if (batchFile is not null && batchReport is not null)
                 {
+                    start.AddNodeCatalogs(extensionsRun: false);
+
                     // An update waits until the build ends.
                     _ = SuiteCloseSlot.AcquireBusy(SuiteApp.TombEditor, "Tomb Editor is building levels.");
                     exitCode = BatchBuildCommand.Run(batchFile, batchReport, ActivatorUtilities.CreateInstance<EditorLevelBuilder>(provider), pumpDispatcher: true);
@@ -355,6 +357,7 @@ public static class Program
         {
             var extensions = ActivatorUtilities.CreateInstance<ExtensionStartup>(services);
             extensions.Start(args);
+            start.AddNodeCatalogs(extensionsRun: true);
 
             var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
             using var openLevel = new OpenLevelMark();

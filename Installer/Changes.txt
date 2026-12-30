@@ -84,19 +84,23 @@ Tomb Editor - new features:
    An extension that ends the program while it starts is left out the next time, and the page says why.
    Authors can start one from its own folder for a single run with --extension <folder>.
    They can write to the log of the program, where each of their lines has their name. The page of the extensions leads there when one of them failed.
-   They can run the commands of the program, some with values, such as the level to open, and learn whether a command did its work.
+   They can run the commands of the program, some with values, such as the level to open, the step height and the corners of a raise or the answers before rooms are merged,
+   and learn whether a command did its work.
    They can read the open level and change its rooms, portals, objects with all their settings, triggers, sectors and textures, which undo takes back like work by hand.
    They can select sectors, and one half of a split floor or ceiling alone.
    They can read and change the settings of the level, such as its paths, its engine and how it is built.
    They can add, replace, move and remove the textures, wads and sound catalogs of the level.
    They can read and change the animated textures, the texture sounds and the bump maps.
+   They can read and change event sets with their nodes, and bring node catalogs of their own. A message names the functions of nodes that no catalog has.
    They can tell the number of a room in the compiled level, and give a new room a number of their choice.
-   They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them.
+   They can read what the wads and the sound catalogs of the level hold, the models as they are, and the faces of the rooms as the 3D view draws them,
+   with their light.
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
    They can build the level, follow the log of a build and learn how it ended.
    They can make several changes one undo step, try a change before they make it, and take back their own newest change.
-   They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts and colored sectors there.
+   They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts, lines, boxes and colored sectors there,
+   on the 2D map and in the 2D grid of a room.
    They can add faces without collision to floors, ceilings and walls, such as rounded ground or rubble, which are lit, textured and built into the level. "Remove added faces" in the Rooms menu removes them.
    They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it.
    They can keep data of their own in the level file, such as notes of rooms. It stays in the file when the extension is not there, and a message names the missing extension.

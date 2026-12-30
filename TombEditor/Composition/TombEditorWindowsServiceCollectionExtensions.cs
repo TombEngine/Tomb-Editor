@@ -2,8 +2,10 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using System;
 using TombEditor.Controls;
 using TombEditor.Events;
+using TombEditor.ExtensionHosting;
 using TombEditor.LevelFiles;
 using TombEditor.Features.ColorEditing;
 using TombEditor.Features.Dialogs;
@@ -30,7 +32,7 @@ public static class TombEditorWindowsServiceCollectionExtensions
     public static IServiceCollection AddTombEditorWindows(this IServiceCollection services)
     {
         services.TryAddSingleton<ViewMessages>();
-        services.TryAddSingleton<EditorStart>();
+        services.TryAddSingleton(static provider => ActivatorUtilities.CreateInstance<EditorStart>(provider, (Func<ExtensionNodeCatalogs>)provider.GetRequiredService<ExtensionNodeCatalogs>));
         services.TryAddSingleton<OpenLevelFile>();
         services.TryAddSingleton<TextureMapSource>();
         services.TryAddSingleton<ToolWindows>();

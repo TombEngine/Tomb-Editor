@@ -2,8 +2,11 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.Diagnostics;
 using System.Numerics;
+using System.Reflection;
+using TestSupport;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
+using TombEditor.Rendering;
 using TombEditor.Settings;
 using TombEditor.Tests.Controls.Panel3D;
 using TombEditor.Tests.Surfaces;
@@ -11,6 +14,7 @@ using TombLib.LevelData;
 using TombLib.Rendering;
 using TombLib.Rendering.Graphics.Text;
 using static TombEditor.Tests.Controls.Panel3D.ExtensionToolStage;
+using LevelPanel = TombEditor.Controls.Panel3D.Panel3D;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -56,6 +60,95 @@ public sealed class LevelMarksTests
         CollectionAssert.AreEquivalent(new[] { "door_2", "other" }, GetTexts(view).Select(static text => text.Text).ToArray());
         marks.Clear();
         Assert.AreEqual("other", GetTexts(view).Single().Text, "Each extension has its own.");
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void LinesAndBoxes_AreLinesOfTheirRoom_UntilTheExtensionShowsOthers() => WithTools([], view =>
+    {
+        ILevelMarks marks = view.CreateMarks();
+        ILevelMarks other = view.CreateMarks();
+        var levelMarks = view.Rig.Provider.GetRequiredService<LevelMarks>();
+        RoomId room = view.IdOf(view.Room);
+
+        Assert.IsNull(levelMarks.Lines, "Without marks nothing is looked up.");
+        marks.ShowLines([new LevelLine(room, Vector3.Zero, Vector3.One) { Color = s_red }, new LevelLine(new RoomId(-1), Vector3.Zero, Vector3.One), new LevelLine(room, Vector3.Zero, Vector3.One) { Views = LevelMarkViews.Map }]);
+        Assert.AreEqual(new MarkLine(Vector3.Zero, Vector3.One, new Vector4(s_red, 1.0f)), levelMarks.Lines![view.Room].Single());
+
+        other.ShowBoxes([new LevelBox(room, new Vector3(1.0f, 2.0f, 3.0f), new Vector3(10.0f, 20.0f, 30.0f))]);
+
+        MarkLine[] edges = levelMarks.Lines![view.Room][1..];
+
+        // Each edge is along one axis, and three edges meet at each corner.
+        Assert.AreEqual(12, edges.Select(static edge => (edge.From, edge.To)).Distinct().Count());
+        Assert.IsTrue(edges.All(static edge => new[] { edge.From.X != edge.To.X, edge.From.Y != edge.To.Y, edge.From.Z != edge.To.Z }.Count(static differs => differs) == 1));
+        CollectionAssert.AreEqual(Enumerable.Repeat(3, 8).ToArray(), edges.SelectMany(static edge => new[] { edge.From, edge.To }).GroupBy(static corner => corner).Select(static corner => corner.Count()).ToArray());
+
+        marks.ShowLines([]);
+        Assert.AreEqual(12, levelMarks.Lines![view.Room].Length);
+        other.Clear();
+        Assert.IsNull(levelMarks.Lines);
+
+        marks.ShowBoxes([new LevelBox(room, Vector3.Zero, Vector3.One)]);
+        view.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+        Assert.IsNull(levelMarks.Lines);
+        Assert.AreEqual(0, levelMarks.OnMap.Count + levelMarks.OnGrid.Count + levelMarks.Areas.Count);
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void ALineOfARoomOutOfThePicture_IsDrawnInTheView() => WithTools([], view =>
+    {
+        LevelPanel panel = view.Panel;
+        var device = new RecordingDevice();
+        const BindingFlags Members = BindingFlags.Instance | BindingFlags.NonPublic;
+        FieldInfo rendererField = typeof(LevelPanel).GetField("_levelRenderer", Members)!;
+
+        rendererField.SetValue(panel, new LevelRenderer(device, (WadSceneGeometry)typeof(LevelPanel).GetField("_wadGeometry", Members)!.GetValue(panel)!));
+        view.CreateMarks().ShowLines([new LevelLine(view.IdOf(view.Room), Vector3.Zero, new Vector3(100 * Level.SectorSizeUnit, 0.0f, 0.0f))]);
+
+        // Somewhere far away the camera looks past all rooms.
+        Vector3[] places = [Vector3.UnitX, -Vector3.UnitX, Vector3.UnitZ, -Vector3.UnitZ];
+
+        Assert.IsTrue(places.Any(place =>
+        {
+            panel.Camera.Target = place * 500 * Level.SectorSizeUnit;
+            panel.UpdateDisplayedCamera();
+
+            return panel.CollectVisibleRooms().Length == 0;
+        }));
+
+        typeof(LevelPanel).GetMethod("DrawLevel", Members)!.Invoke(panel, [device]);
+        CollectionAssert.Contains(device.Drawn.ToArray(), "EditorGeometryVertices");
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void TooManyMarks_OrOnesWithoutAPlace_AreRefusedAndChangeNothing() => WithTools([], view =>
+    {
+        ILevelMarks marks = view.CreateMarks();
+        var levelMarks = view.Rig.Provider.GetRequiredService<LevelMarks>();
+        RoomId room = view.IdOf(view.Room);
+        var line = new LevelLine(room, Vector3.Zero, Vector3.One);
+        var box = new LevelBox(room, Vector3.Zero, Vector3.One);
+        var label = new LevelLabel(room, Vector3.Zero, "door");
+        var nowhere = new Vector3(float.NaN, 0.0f, 0.0f);
+
+        marks.ShowLines([line]);
+        marks.ShowLabels([label]);
+        Assert.ThrowsException<ArgumentException>(() => marks.ShowLines([.. Enumerable.Repeat(line, 5001)]));
+        Assert.ThrowsException<ArgumentException>(() => marks.ShowBoxes([.. Enumerable.Repeat(box, 5001)]));
+        Assert.ThrowsException<ArgumentException>(() => marks.ShowLabels([.. Enumerable.Repeat(label, 5001)]));
+        Assert.ThrowsException<ArgumentException>(() => marks.ShowLines([line with { To = nowhere }]));
+        Assert.ThrowsException<ArgumentException>(() => marks.ShowBoxes([box with { Corner = nowhere }]));
+        Assert.ThrowsException<ArgumentException>(() => marks.ShowLabels([label with { PositionInRoom = nowhere }]));
+        Assert.ThrowsException<ArgumentException>(() => marks.ShowLines([null!]));
+        Assert.AreEqual((1, 1), (levelMarks.Lines![view.Room].Length, levelMarks.Labels[view.Room].Count));
+
+        marks.ShowLabels([.. Enumerable.Repeat(label, 5000)]);
+        Assert.AreEqual(5000, levelMarks.Labels[view.Room].Count);
+        marks.ShowBoxes([.. Enumerable.Repeat(box, 5000)]);
+        Assert.AreEqual(60001, levelMarks.Lines![view.Room].Length);
     });
 
     [TestMethod]
@@ -120,7 +213,7 @@ public sealed class LevelMarksTests
         var messenger = view.Rig.Provider.GetRequiredService<IMessenger>();
         int changes = 0;
 
-        messenger.Register<LevelLabelsChangedMessage>(this, (_, _) => changes++);
+        messenger.Register<LevelMarksChangedMessage>(this, (_, _) => changes++);
         ShowFromAnotherThread();
         Assert.AreEqual(0, GetTexts(view).Length);
         Assert.IsNull(view.Coloring.FindMark);
