@@ -133,6 +133,10 @@ public sealed class ToolbarMenuTests
         }
     }
 
+    [TestMethod]
+    public void AButtonOfACommandThatTheEditorDoesNotHaveIsLeftOut()
+        => Run(static toolbar => CollectionAssert.AreEqual(new[] { "Undo", "Redo" }, toolbar.ToolBarTray.ToolBars.Single().Items.Cast<ButtonBase>().Select(GetToken).ToArray()), ["Undo", "NoSuchCommand", "Redo"]);
+
     private static string GetToken(ButtonBase button)
         => EditorToolButton.GetCommand(button) is { } command
             ? ToolbarButtonRegistry.Specs.First(spec => spec.Command == command).Token

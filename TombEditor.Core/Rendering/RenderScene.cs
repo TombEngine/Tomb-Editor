@@ -10,7 +10,6 @@ using TombLib.Rendering.Graphics.Text;
 using TombLib.Wad;
 using TombEditor;
 using TombEditor.Pathfinding;
-using TombEditor.Triggers;
 
 namespace TombEditor.Rendering;
 

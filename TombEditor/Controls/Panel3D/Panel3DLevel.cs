@@ -7,7 +7,6 @@ using System.Numerics;
 using System.Windows;
 using TombEditor.Rendering;
 using TombEditor.Selection;
-using TombEditor.Triggers;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.LevelData.Lighting.Fog;
