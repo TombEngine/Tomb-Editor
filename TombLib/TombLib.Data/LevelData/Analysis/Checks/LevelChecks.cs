@@ -112,6 +112,12 @@ public static class LevelChecks
     public static LevelFinding FailureOf(string checkId, FindingText reason)
         => new(checkId, LevelFindingSeverity.Warning, null, null, s_checkFailed.With(reason), null) { Id = s_checkFailed.Key + "." + checkId };
 
+    /// <summary>Tells whether a finding is the warning that stands for a check that failed (<see cref="FailureOf(string, FindingText)"/>).</summary>
+    /// <param name="finding">The finding.</param>
+    /// <returns><see langword="true"/> for such a warning.</returns>
+    public static bool IsFailure(LevelFinding finding)
+        => finding.Id == s_checkFailed.Key + "." + finding.Check;
+
     /// <summary>Puts the findings of all checks into the order of a list.</summary>
     /// <param name="findings">The findings, in the order of the checks.</param>
     /// <returns>The errors before the warnings and the information, each of them in the order that they had.</returns>

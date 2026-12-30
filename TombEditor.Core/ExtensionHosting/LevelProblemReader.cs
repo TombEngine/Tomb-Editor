@@ -33,7 +33,11 @@ public sealed class LevelProblemReader(LevelIds ids, IFindingTexts? texts = null
 
         Dictionary<string, LevelCheckEntry> checks = list.Checks.ToDictionary(static check => check.Id);
 
-        return new LevelCheckResult(revision, [.. findings.Select(finding => Read(finding, checks.GetValueOrDefault(finding.Check), list.FindIgnored(finding)))]) { IsOutdated = list.IsOutdated };
+        return new LevelCheckResult(revision, [.. findings.Select(finding => Read(finding, checks.GetValueOrDefault(finding.Check), list.FindIgnored(finding)))])
+        {
+            FailedChecks = [.. findings.Where(LevelChecks.IsFailure).Select(static finding => finding.Check)],
+            IsOutdated = list.IsOutdated
+        };
     }
 
     /// <summary>Writes a text in the language of the user.</summary>
@@ -56,7 +60,7 @@ public sealed class LevelProblemReader(LevelIds ids, IFindingTexts? texts = null
 
         if (finding.Places.Count > 0)
             places.AddRange(finding.Places.Select(place => CreatePlace(place.Room ?? finding.Room, place.Sector, place.Area, place.Object, Write(place.Text))).OfType<FindingPlace>());
-        else if (CreatePlace(finding.Room, finding.Sector, finding.Area, finding.Object, null) is { } only)
+        else if (CreatePlace(finding.Room, finding.Sector, finding.Area, finding.Object, finding.PlaceText is { } text ? Write(text) : null) is { } only)
             places.Add(only);
 
         // The other rooms of a problem that no place names.

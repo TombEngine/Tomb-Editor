@@ -7,8 +7,16 @@ namespace TombEditor.Extensions;
 /// </summary>
 /// <param name="Revision">The revision of the level that was checked (<see cref="IOpenLevel.Revision"/>).</param>
 /// <param name="Items">The problems in the order of the list: errors, warnings, information.</param>
+/// <remarks>
+/// A check without problems found none, unless it is among <see cref="FailedChecks"/>.
+/// </remarks>
 public sealed record LevelCheckResult(long Revision, IReadOnlyList<LevelProblem> Items)
 {
+    /// <summary>
+    /// Gets the checks that failed, named as in <see cref="LevelProblem.Check"/>: they threw, returned something wrong or did not end. In place of what each would have found, there is one warning that says why.
+    /// </summary>
+    public IReadOnlyList<string> FailedChecks { get; init; } = [];
+
     /// <summary>Gets whether the level was changed since it was checked. Ignoring a problem is no such change, although it counts for the revision.</summary>
     public bool IsOutdated { get; init; }
 }

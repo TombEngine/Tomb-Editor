@@ -97,7 +97,12 @@ internal sealed class FoundProblems
 
     private static LevelFinding ToFinding(string checkId, AddedFinding item, Func<FindingPlace, LevelFindingPlace?> find)
     {
-        LevelFindingPlace[] places = [.. (item.Place is null ? item.OtherPlaces : item.OtherPlaces.Prepend(item.Place)).Select(find).OfType<LevelFindingPlace>()];
+        (FindingPlace Given, LevelFindingPlace Found)[] pairs = [.. from given in item.Place is null ? item.OtherPlaces : item.OtherPlaces.Prepend(item.Place)
+                                                                 let found = find(given)
+                                                                 where found is not null
+                                                                 select (given, found)];
+
+        LevelFindingPlace[] places = [.. pairs.Select(static pair => pair.Found)];
         LevelFindingPlace? first = places.FirstOrDefault();
 
         return new LevelFinding(checkId, GetSeverity(item.Kind), first?.Room, first?.Sector, item.Text, item.Suggestion is { } suggestion ? (FindingText)suggestion : null)
@@ -105,6 +110,7 @@ internal sealed class FoundProblems
             Id = $"{checkId}/{item.Code}",
             Area = first?.Area,
             Object = first?.Object,
+            PlaceText = pairs is [var only] && !string.IsNullOrWhiteSpace(only.Given.Text) ? only.Found.Text : null,
             Places = places.Length > 1 ? places : [],
             OtherRooms = [.. places.Select(static place => place.Room!).Distinct().Skip(1)]
         };

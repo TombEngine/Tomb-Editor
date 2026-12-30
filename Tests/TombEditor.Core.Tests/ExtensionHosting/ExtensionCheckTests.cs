@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using TestSupport;
 using TombEditor.Documents;
 using TombEditor.Extensions;
@@ -69,7 +70,9 @@ public sealed class ExtensionCheckTests
                 Place = new FindingPlace(room) { Sectors = new SectorArea(2, 3, 2, 1), Text = "Here" },
                 OtherPlaces = [new FindingPlace(other) { Object = rig.Ids.GetId(wolf), Sectors = new SectorArea(1, 2, 1, 1), Text = "There" }]
             },
-            new("sky", MessageKind.Information, "The level has no sky.")
+            new("sky", MessageKind.Information, "The level has no sky."),
+            new("spot", MessageKind.Information, "One place.") { Place = FindingPlace.Of(room, 1, 1) with { Text = "In the corner" } },
+            new("spot", MessageKind.Information, "One place without words.") { Place = FindingPlace.Of(room, 1, 1) }
         ];
 
         rig.First.Add(new LevelCheck("doors", "Doors", _ => Find(given)));
@@ -84,7 +87,7 @@ public sealed class ExtensionCheckTests
         Assert.IsNull(rig.Problems.Findings[1].Room);
 
         LevelCheckResult read = rig.WaitFor(rig.Second.ReadResultAsync())!;
-        Assert.AreEqual((rig.Info.Revision, false, 2), (read.Revision, read.IsOutdated, read.Items.Count));
+        Assert.AreEqual((rig.Info.Revision, false, given.Length, 0), (read.Revision, read.IsOutdated, read.Items.Count, read.FailedChecks.Count));
         Assert.AreEqual(("test.first/doors", "First: Doors", "test.first"), (read.Items[0].Check, read.Items[0].CheckTitle, read.Items[0].Extension));
 
         for (int i = 0; i < given.Length; i++)
@@ -131,6 +134,9 @@ public sealed class ExtensionCheckTests
         StringAssert.EndsWith(rig.Found, " test.second/good/code");
         Assert.AreEqual((true, false), (rig.Logs.For("test.first").HasFailure, rig.Logs.For("test.second").HasFailure));
         Assert.AreEqual("test.first/bad", rig.Problems.Findings![0].Check);
+
+        string[] failed = what == "throws at once" ? ["test.first/bad", "test.first/worse"] : ["test.first/bad"];
+        CollectionAssert.AreEqual(failed, rig.WaitFor(rig.Second.ReadResultAsync())!.FailedChecks.ToArray());
     }
 
     [TestMethod]
@@ -154,6 +160,7 @@ public sealed class ExtensionCheckTests
         Assert.AreEqual(LevelCheckEnd.Done, rig.Check());
         Assert.AreEqual("CheckFailed.test.first/deaf test.second/good/code", rig.Found);
         StringAssert.Contains(rig.Problems.Findings![0].Message.ToString(), "It did not end");
+        Assert.AreEqual("test.first/deaf", rig.WaitFor(rig.Second.ReadResultAsync())!.FailedChecks.Single());
         rig.PumpUntil(() => token.IsCancellationRequested);
 
         Assert.AreEqual(LevelCheckEnd.Done, rig.Check());
@@ -164,6 +171,81 @@ public sealed class ExtensionCheckTests
         Assert.AreEqual(LevelCheckEnd.Done, rig.Check());
         Assert.AreEqual(2, starts);
         Assert.AreEqual("test.first/deaf/code test.second/good/code", rig.Found);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AClosedLevelIsLetGo_AlsoByACheckThatNeverEnds(bool neverEnds)
+    {
+        using var rig = new LevelChecksRig(patience: TimeSpan.FromMilliseconds(100));
+        var end = new TaskCompletionSource();
+
+        rig.First.Add(new LevelCheck("deaf", "Deaf", async run =>
+        {
+            if (neverEnds)
+                await end.Task;
+
+            run.Progress.Report(new CommandProgress("Done"));
+
+            return [];
+        }));
+
+        WeakReference level = CheckNewLevel(rig);
+
+        // The one of the test in between is the last one that the services of the rig have heard of.
+        rig.Open(Level.CreateSimpleLevel());
+        Assert.AreEqual(LevelCheckEnd.Done, rig.Check());
+        rig.Open(Level.CreateSimpleLevel());
+
+        for (int i = 0; i < 100 && level.IsAlive; i++)
+        {
+            rig.Pump();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+            Thread.Sleep(10);
+        }
+
+        Assert.IsFalse(level.IsAlive);
+        end.SetResult();
+    }
+
+    [TestMethod]
+    public void AReportWithoutTextLeavesTheTextBeforeIt()
+    {
+        using var rig = new LevelChecksRig();
+        var first = new TaskCompletionSource();
+        var second = new TaskCompletionSource();
+        var last = new TaskCompletionSource();
+        bool isSilent = false;
+
+        rig.First.Add(new LevelCheck("slow", "Slow", async run =>
+        {
+            run.Progress.Report(new CommandProgress(" "));
+            isSilent = true;
+            await first.Task;
+            run.Progress.Report(new CommandProgress("Room 3"));
+            await second.Task;
+            run.Progress.Report(new CommandProgress(null));
+            isSilent = true;
+            await last.Task;
+
+            return [];
+        }));
+
+        Task<LevelCheckEnd> run = rig.Problems.CheckAsync();
+        rig.PumpUntil(() => Volatile.Read(ref isSilent));
+        Assert.IsNull(rig.Problems.Running!.Progress);
+
+        Volatile.Write(ref isSilent, false);
+        first.SetResult();
+        rig.PumpUntil(() => rig.Problems.Running!.Progress is not null);
+        second.SetResult();
+        rig.PumpUntil(() => Volatile.Read(ref isSilent));
+        Assert.AreEqual("Room 3", rig.Problems.Running!.Progress);
+
+        last.SetResult();
+        Assert.AreEqual(LevelCheckEnd.Done, rig.WaitFor(run));
     }
 
     [TestMethod]
@@ -301,6 +383,17 @@ public sealed class ExtensionCheckTests
 
         Assert.ThrowsException<ArgumentException>(() => rig.First.Add(new LevelCheck("title", " ", static _ => Find())));
         Assert.AreEqual(2, rig.Problems.Checks.Count);
+    }
+
+    // Apart from the test, whose own variables would keep the level.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference CheckNewLevel(LevelChecksRig rig)
+    {
+        Level level = Level.CreateSimpleLevel();
+        rig.Open(level);
+        Assert.AreEqual(LevelCheckEnd.Done, rig.Check());
+
+        return new WeakReference(level);
     }
 
     private static Task<IReadOnlyList<AddedFinding>> Find(params AddedFinding[] findings)

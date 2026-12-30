@@ -32,6 +32,9 @@ public sealed record LevelFinding(string Check, LevelFindingSeverity Severity, R
     /// <summary>Gets the sectors of the problem in <see cref="Room"/> when it is at more than one, or <see langword="null"/>. <see cref="Sector"/> is the first of them.</summary>
     public RectangleInt2? Area { get; init; }
 
+    /// <summary>Gets what is at the place of a problem that has only one, in a few words, or <see langword="null"/>. A list does not show it.</summary>
+    public FindingText? PlaceText { get; init; }
+
     /// <summary>Gets the places of a problem that is at several of them, in the order in which a list shows them, or an empty list. <see cref="Sector"/> is that of the first one.</summary>
     public IReadOnlyList<LevelFindingPlace> Places { get; init; } = [];
 

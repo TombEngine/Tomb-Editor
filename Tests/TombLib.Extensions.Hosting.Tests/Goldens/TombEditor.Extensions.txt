@@ -681,6 +681,7 @@ public sealed record TombEditor.Extensions.LevelCheckOutcome : Outcome
 
 public sealed record TombEditor.Extensions.LevelCheckResult
     public LevelCheckResult(long Revision, IReadOnlyList<LevelProblem> Items)
+    public IReadOnlyList<string> FailedChecks { get; init; }
     public bool IsOutdated { get; init; }
     public IReadOnlyList<LevelProblem> Items { get; init; }
     public long Revision { get; init; }

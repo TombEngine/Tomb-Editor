@@ -115,10 +115,14 @@ public sealed class ExtensionCheckSource(LevelSession session, AddedLevelChecks 
         return work;
 
         void Begin()
-            => work = Task.Run(() => FindAsync(check, run));
+            => work = Launch(runs, check, run);
     }
 
-    private async Task<FoundProblems> FindAsync(AddedLevelCheck check, LevelCheckRun run)
+    // A check that never ends must not keep a closed level in memory, so nothing that runs on knows this source and its session.
+    private static Task<FoundProblems> Launch(ExtensionRuns? runs, AddedLevelCheck check, LevelCheckRun run)
+        => Task.Run(() => FindAsync(runs, check, run));
+
+    private static async Task<FoundProblems> FindAsync(ExtensionRuns? runs, AddedLevelCheck check, LevelCheckRun run)
     {
         using ExtensionRun? mark = runs?.BeginReadOnly(check.Check.Title);
 
@@ -149,7 +153,9 @@ public sealed class ExtensionCheckSource(LevelSession session, AddedLevelChecks 
             if (value.Share is { } share && double.IsFinite(share))
                 text = string.Create(CultureInfo.InvariantCulture, $"{text} {Math.Clamp(share, 0.0, 1.0) * 100.0:0} %").TrimStart();
 
-            progress.Report(text);
+            // A mere sign of life leaves the text before it where it is.
+            if (!string.IsNullOrWhiteSpace(text))
+                progress.Report(text);
         }
     }
 }
