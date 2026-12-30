@@ -298,6 +298,12 @@ public class EmitterParticlesTests
 
         yield return [EmitterStyle.Tr4, new EmitterLook(EmitterEffect.MovingFire, Vector3.Zero)];
         yield return [EmitterStyle.TombEngine, new EmitterLook(EmitterEffect.MovingFire, Vector3.Zero)];
+
+        foreach (int spread in new[] { 0, 1, 8 })
+        {
+            yield return [EmitterStyle.TombEngine, new EmitterLook(EmitterEffect.Fireflies, Vector3.Zero) { Spread = spread, Color = new Vector3(0.5f) }];
+            yield return [EmitterStyle.TombEngine, new EmitterLook(EmitterEffect.DarkFlies, Vector3.Zero) { Spread = spread, Color = new Vector3(0.5f) }];
+        }
     }
 
     private static List<Particle> Collect(EmitterStyle style, EmitterLook look, int? tick, int seed = Seed)
