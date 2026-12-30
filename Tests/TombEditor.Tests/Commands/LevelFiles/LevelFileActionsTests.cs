@@ -1,12 +1,9 @@
-using CommunityToolkit.Mvvm.Messaging;
 using Moq;
 using System.IO;
 using System.Text;
 using System.Windows;
-using System.Windows.Threading;
 using TestSupport;
 using TombEditor.Commands;
-using TombEditor.Documents;
 using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
@@ -52,17 +49,6 @@ public sealed class LevelFileActionsTests
                     s.Hold("level.prj2");
                 }, Execute);
             }
-
-            // As the extensions are told of it.
-            log.Write("NewLevel: Yes, and what hears of the save finds the level that was saved", ["Yes"], Change, static s =>
-            {
-                string? open = null;
-
-                s.Workspace.Get<IMessenger>().Register<LevelSavedMessage>(s, (_, _) => Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Normal, () => open = s.Settings.LevelFilePath));
-                Run(s, "NewLevel");
-
-                return $"told while '{open}' was open";
-            });
 
             log.Verify();
         });

@@ -1,12 +1,12 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.MessageBox;
 using NLog;
 using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
-using System.Windows.Threading;
 using TombEditor.Commands;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Documents;
@@ -36,12 +36,14 @@ namespace TombEditor.LevelFiles;
 /// <param name="settings">Gives the options of the user.</param>
 /// <param name="recent">The recent files of the user, which a file that is gone leaves.</param>
 /// <param name="notifications">Shows messages to the user.</param>
+/// <param name="messenger">Tells the program that a level which was saved is about to be left.</param>
 internal sealed class LevelFileDialogs(
     LevelFileServices files,
     ICurrent<ILevelDocument> document,
     ISettings settings,
     IRecentLevelFiles recent,
-    INotificationService notifications)
+    INotificationService notifications,
+    IMessenger messenger)
 {
     private const string OpenCaption = "Open level";
 
@@ -227,13 +229,13 @@ internal sealed class LevelFileDialogs(
         return end.IsDone && !string.IsNullOrEmpty(converted) ? Open(owner, converted) : end;
     }
 
-    // The extensions hear of a save in a turn of its own. The level that was saved must still be the open one then.
+    // The extensions hear of a save in a turn of its own, when another level would be open already.
     private bool SaveAndTell(IWindowOwner? owner)
     {
         if (!Save(owner, false).IsDone)
             return false;
 
-        Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.DataBind);
+        messenger.Send<LevelLeavingMessage>();
 
         return true;
     }

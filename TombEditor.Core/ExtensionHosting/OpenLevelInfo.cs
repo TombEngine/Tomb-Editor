@@ -59,6 +59,7 @@ public sealed class OpenLevelInfo : IOpenLevel, IDisposable
         messenger.Register<OpenLevelInfo, LevelOpenedMessage>(this, static (level, _) => level.AddRevision(Notice.Opened));
         messenger.Register<OpenLevelInfo, LevelChangedMessage>(this, static (level, _) => level.AddRevision(Notice.Changed));
         messenger.Register<OpenLevelInfo, LevelSavedMessage>(this, static (level, _) => level.Add(Notice.Saved));
+        messenger.Register<OpenLevelInfo, LevelLeavingMessage>(this, static (level, _) => level._queue.TellNow());
     }
 
     /// <inheritdoc />
