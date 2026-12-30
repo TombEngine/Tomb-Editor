@@ -31,6 +31,36 @@ public sealed class ToolStrokeHistoryTests
     private readonly ConditionalWeakTable<object, object> _order = [];
     private int _seen;
 
+    // The points end right after the cancel, and what else has asked to hear of the cancel can come later. Here a listener keeps that back until the reading has ended.
+    [TestMethod]
+    public async Task ACancelledStroke_EndsTheReadingWithTheException_ThoughThePointsEndFirst()
+    {
+        using var rig = new LevelEditRig(TRVersion.Game.TombEngine);
+        using var isRead = new ManualResetEventSlim();
+        var work = new GuidedStroke(rig);
+        IAsyncEnumerator<ToolPoint> points = work.Stroke.ReadAllAsync().GetAsyncEnumerator();
+
+        Assert.IsTrue(await points.MoveNextAsync(), "The press.");
+
+        Task<bool> next = points.MoveNextAsync().AsTask();
+
+        // The last one who asked is told first.
+        using CancellationTokenRegistration listener = work.Stroke.CancellationToken.Register(isRead.Wait);
+
+        work.Strokes.Cancel(work.Stroke);
+
+        try
+        {
+            await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => next.WaitAsync(TimeSpan.FromSeconds(30)));
+        }
+        finally
+        {
+            isRead.Set();
+        }
+
+        work.End();
+    }
+
     [TestMethod]
     [DataRow(TRVersion.Game.TR4)]
     [DataRow(TRVersion.Game.TombEngine)]
