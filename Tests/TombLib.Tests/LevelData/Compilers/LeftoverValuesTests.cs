@@ -101,9 +101,21 @@ public sealed class LeftoverValuesTests
     [DataRow(TRVersion.Game.TR2)]
     [DataRow(TRVersion.Game.TR3)]
     [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
     public void ATriggerWithAFlipMapThatTheEngineHasNoRoomFor_IsWrittenAsItIsWithAWarning(TRVersion.Game version)
         => AssertWritten(version, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FlipMap, Target = new TriggerParameterUshort(12), Timer = new TriggerParameterUshort(0) },
             typeWord: 0x04, action: (3 << 10) | 12, warning: $"names the flip map 12, but {version} has room for 0 to 9 only");
+
+    [TestMethod]
+    [DataRow(17, "names the flip effect 17, which TR1 cannot run")]
+    [DataRow(12, "names the flip effect 12, which does not end in TR1: Lara cannot draw a weapon")]
+    [DataRow(13, "names the flip effect 13, which does not end in TR1: the rooms flip in every frame")]
+    [DataRow(5, "TR1 starts a flip effect only when the same sector also flips the rooms")]
+    public void AFlipEffectThatTr1DoesNotRunAsItIsMeant_IsWrittenAsItIsWithAWarning(int effect, string warning)
+        => AssertWritten(TRVersion.Game.TR1, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort((ushort)effect), Timer = new TriggerParameterUshort(0) },
+            typeWord: 0x04, action: (9 << 10) | effect, warning);
 
     [TestMethod]
     public void AnAntitriggerInTr1_IsWrittenAsItIsWithAWarning()
@@ -111,7 +123,12 @@ public sealed class LeftoverValuesTests
             typeWord: 0x04 | (9 << 8), action: (3 << 10) | 2, warning: "is of the type Antitrigger, but TR1 does not have it and takes it as Trigger");
 
     [TestMethod]
-    [DataRow(TriggerTargetType.FinishLevel, 7, "finishes the level with the number 3, but TR5 always goes to the next level")]
+    public void AFinishTriggerOfTr1WithTheNumberOfALevel_IsWrittenAsItIsWithAWarning()
+        => AssertWritten(TRVersion.Game.TR1, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) },
+            typeWord: 0x04, action: (7 << 10) | 3, warning: "finishes the level with the number 3, but TR1 always goes to the next level, whatever");
+
+    [TestMethod]
+    [DataRow(TriggerTargetType.FinishLevel, 7, "finishes the level with the number 3, but TR5 always goes to the next level of the script")]
     [DataRow(TriggerTargetType.Secret, 10, "has the target type Secret, but TR5 does nothing with it")]
     public void ATriggerThatTr5DoesNotReadAsItIsMeant_IsWrittenAsItIsWithAWarning(TriggerTargetType targetType, int function, string warning)
         => AssertWritten(TRVersion.Game.TR5, new TriggerInstance(OneSector) { TargetType = targetType, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) },
@@ -122,6 +139,7 @@ public sealed class LeftoverValuesTests
     [DataRow(TRVersion.Game.TR4, (short)12, 1)]
     [DataRow(TRVersion.Game.TR5, (short)12, 0)]
     [DataRow(TRVersion.Game.TRNG, (short)12, 0)]
+    [DataRow(TRVersion.Game.TR1X, (short)12, 0)]
     public void ARoomWithAFlipMapThatTheEngineHasNoRoomFor_IsNamedOnce(TRVersion.Game version, short flipMap, int expected)
     {
         IReadOnlyList<string> warnings = CompiledLevel.Compile(WithFlipRooms(version, flipMap), static _ => string.Empty).Warnings;
@@ -142,6 +160,24 @@ public sealed class LeftoverValuesTests
 
         int Warnings(params short[] flipMaps)
             => CompiledLevel.Compile(WithFlipRooms(version, flipMaps), static _ => string.Empty).Warnings.Count(static text => text.StartsWith("The rooms have 2 different flip maps", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1X)]
+    [DataRow(TRVersion.Game.TR2X)]
+    [DataRow(TRVersion.Game.TR3X)]
+    public void ARoomOfTrxWithAFlipMapAboveNine_IsNamedOnlyWhereTheLevelUsesSeveral(TRVersion.Game version)
+    {
+        Assert.AreEqual(0, Warnings(usesSeveral: false), "All rooms flip together, whatever their number.");
+        Assert.AreEqual(1, Warnings(usesSeveral: true));
+
+        int Warnings(bool usesSeveral)
+        {
+            Level level = WithFlipRooms(version, 12);
+            level.Settings.TrxUseAlternateGroups = usesSeveral;
+
+            return CompiledLevel.Compile(level, static _ => string.Empty).Warnings.Count(static text => text.Contains("12", StringComparison.Ordinal) && text.StartsWith("Room 'Pit 0'", StringComparison.Ordinal));
+        }
     }
 
     // A level with a flip pair for each flip map.

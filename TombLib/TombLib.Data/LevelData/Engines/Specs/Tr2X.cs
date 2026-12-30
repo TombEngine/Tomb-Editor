@@ -20,8 +20,8 @@ internal static class Tr2X
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasReverb = true,
-            MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
-            MaxFlipGroupInRoomPanel = 14,
+            MaxFlipGroup = static _ => 9,
+            MaxFlipGroupInRoomPanel = 9,
             HasCold = true,
             HasDamage = true,
             HasVerticalPortalsToEveryRoom = true,
@@ -95,7 +95,6 @@ internal static class Tr2X
         {
             Types = [.. Tr2.Spec.Triggers.Types, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
             TargetTypes = [.. Tr2.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
-            MaxFlipMap = null,
             HasSignedTimer = true
         },
 

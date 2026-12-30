@@ -315,10 +315,13 @@ Tomb Editor - TR1 to TR5 levels:
  * Removed the footstep sounds "Custom 1" and "Custom 2" from TR3 and TR4, which play the sound of mud. TRNG keeps them. Levels that have them get a warning.
  * Changed the hints of the room options to say what each engine does. "Damage" and "Cold" were said to be for TRNG only, but TombEngine, TR1X, TR2X and TR3X have them too.
  * Changed a room option that the engine of the level does not have to be removable from rooms that still have it from another engine.
- * Changed the flip maps of triggers to those that the game has, 0 to 9 in TR1 to TR4, and those of rooms in TR4 too. Rooms and triggers with a higher number stay, with a warning.
+ * Changed the flip maps of triggers to those that the game has, 0 to 9 in TR1 to TR4 and TRX, and those of rooms in TR4 and TRX too. Rooms and triggers with a higher number stay, with a warning.
  * Changed the flipmaps of rooms in TR1, TR2 and TR3 to one, because these games flip all rooms together. Rooms with another one keep it.
  * Changed the flyby sequences to those that the game has, 0 to 7 in TR4 and 0 to 15 in TR5, and added a warning above 128 (TR4) or 256 (TR5) flyby cameras, and above 16 in a sequence with a tracking camera. Existing cameras stay as they are.
  * Removed antitriggers from TR1, which takes them as plain triggers. TR1X keeps them. Levels that have them get a warning.
+ * Added warnings to TR1 for static meshes in a slot above 49, flip effects that can crash the game or never end, and flip effects in a sector that does not flip the rooms, where they never start.
+ * Fixed pickups without a tint having wrong colors in the original TR1. They have the full light now.
+ * Changed the triggers that finish a TR1 level to what the game does: they offer the next level only. Existing ones with another number stay, with a warning. TR1X goes to the level that the trigger names.
  * Changed the triggers of TR5 to what the game does: a trigger that finishes the level offers the next level only, and there is no secret trigger. Existing ones stay, with a warning.
  * Changed the limits of the original games to what they have room for, with a warning above them: 1500 vertices of a room in TR1, TR2 and TR3, 8192 in TR4, 256 objects in TR4, and 16384 texture infos in TR4 and TR5.
 
