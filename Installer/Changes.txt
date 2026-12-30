@@ -187,6 +187,7 @@ Tomb Editor - fixes:
  * Fixed Average, Random and Flatten pushing floors through ceilings, and the flatten brush removing ceiling splits.
  * Fixed levels that could not be saved when an object or event set has a very long name.
  * Fixed default texture, palette, favorites and copied Lua names not marking the level as changed.
+ * Fixed the color picker opening twice as bright from the palette for a tinted moveable of a Tomb Engine level.
  * Fixed level settings dropping wads and sound catalogs that are still loading when OK or Apply is pressed.
  * Fixed the sound catalog beside a wad not being added with the wad in a level that has a file already.
  * Fixed missing files not being found when folder names repeat in their path.
