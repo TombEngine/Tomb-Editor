@@ -1,5 +1,6 @@
 #nullable enable
 
+using System.Collections.Generic;
 using System.Linq;
 using TombLib.Wad;
 
@@ -28,6 +29,25 @@ internal static class WadAnimationEdits
         return animation;
     }
 
+    /// <summary>Deletes animations from a list. The links to the later ones follow (<see cref="MoveLinksDown"/>).</summary>
+    /// <param name="animations">The list, which gets copies of the animations whose links can change.</param>
+    /// <param name="deleted">The indices of the animations to delete.</param>
+    public static void Delete(List<WadAnimation> animations, IEnumerable<int> deleted)
+    {
+        int[] indices = [.. deleted.OrderDescending()];
+
+        foreach (int index in indices)
+            animations.RemoveAt(index);
+
+        for (int i = 0; i < animations.Count; i++)
+        {
+            animations[i] = CopyLinks(animations[i]);
+
+            foreach (int index in indices)
+                MoveLinksDown(animations[i], index);
+        }
+    }
+
     /// <summary>Lets the links of an animation follow the deletion of another one, whose number the next one gets. A link to the deleted animation itself stays.</summary>
     /// <param name="animation">The animation, which is changed.</param>
     /// <param name="deleted">The index that the deleted animation had.</param>
@@ -41,5 +61,19 @@ internal static class WadAnimationEdits
             if (dispatch.NextAnimation > deleted)
                 dispatch.NextAnimation--;
         }
+    }
+
+    /// <summary>Copies an animation whose links change. The copy shares the key frames and the commands, which have none.</summary>
+    /// <param name="animation">The animation.</param>
+    /// <returns>The copy.</returns>
+    public static WadAnimation CopyLinks(WadAnimation animation)
+    {
+        WadAnimation copy = animation.CloneParameters();
+
+        copy.KeyFrames.AddRange(animation.KeyFrames);
+        copy.AnimCommands.AddRange(animation.AnimCommands);
+        copy.StateChanges.AddRange(animation.StateChanges.Select(static change => change.Clone()));
+
+        return copy;
     }
 }

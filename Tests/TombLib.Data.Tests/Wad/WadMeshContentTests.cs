@@ -36,4 +36,8 @@ public sealed class WadMeshContentTests
                 Assert.AreEqual(value, property.GetValue(mesh), property.Name);
         }
     }
+
+    [TestMethod]
+    public void AMeshWithoutVertices_HasAnEmptyBox()
+        => Assert.AreEqual(default, new WadMesh().CalculateBoundingBox(Matrix4x4.Identity));
 }

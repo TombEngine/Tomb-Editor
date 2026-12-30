@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -66,6 +67,76 @@ public interface IOpenWads
     /// <returns>The model, or <see langword="null"/> when no wad is open there, or it does not have the slot.</returns>
     /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
     Task<WadModel?> ReadModelAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads what a static has beside its mesh. <see cref="SetStatic"/> changes it.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The values, or <see langword="null"/> when no wad is open there, or it has no static in the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<StaticValues?> ReadStaticAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the sprites of a sprite sequence with their places. <see cref="SetSprites"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The sprites, or <see langword="null"/> when no wad is open there, or it has no sprite sequence in the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<SpriteImage>?> ReadSpritesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the bones of a moveable. <see cref="SetMoveable"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The bones in their order, or <see langword="null"/> when no wad is open there, or it has no moveable in the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<SkeletonBone>?> ReadSkeletonAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads all animations of a moveable with their key frames. WadTool stays usable meanwhile. <see cref="SetAnimations"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The animations in their order, or <see langword="null"/> when no wad is open there, or it has no moveable in the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<MoveableAnimation>?> ReadAnimationsAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the animated textures of a wad with their pictures. <see cref="SetAnimatedTextures"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    /// <returns>The animated textures in their order, or <see langword="null"/> when no wad is open there.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<WadAnimatedTexture>?> ReadAnimatedTexturesAsync(WadPlace place, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the Lua properties that a moveable or a static can have, with the values of the wad. <see cref="SetLuaProperties"/> changes them.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slot">The slot.</param>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The properties, which are none for most engines, or <see langword="null"/> when no wad is open there, or it does not have the slot.</returns>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<WadLuaProperty>?> ReadLuaPropertiesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Looks for what the game does not take as it is: links to animations that are missing, wrong frames, meshes without the data of their lighting, textures and sprites that are too large,
+    /// slots that the engine does not have, and more.
+    /// </summary>
+    /// <param name="place">The place of the wad.</param>
+    /// <param name="slots">The objects to look at, or <see langword="null"/> for all. One that the wad does not have is left out.</param>
+    /// <param name="cancellationToken">Cancels a search that waits for the UI thread.</param>
+    /// <returns>The problems in the order of the objects, which is empty when all is well, or <see langword="null"/> when no wad is open there.</returns>
+    /// <exception cref="OperationCanceledException">The search was canceled, or WadTool has ended.</exception>
+    Task<IReadOnlyList<ObjectProblem>?> FindProblemsAsync(WadPlace place, IEnumerable<WadSlot>? slots = null, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
