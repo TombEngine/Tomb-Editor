@@ -552,27 +552,21 @@ public sealed class ExtensionDockTests
 
     // The window of the editor with the extension, and with the arrangement that it has when it opens.
     [TestMethod]
-    public void SideEditorHosted() => TrySide(false, -10000);
+    public void MsgAfterSideBar() => TryMessage(true, false, true);
 
     [TestMethod]
-    public void SideExtensionHosted() => TrySide(true, -10000);
+    public void MsgWithoutSideBar() => TryMessage(false, false, true);
 
     [TestMethod]
-    public void SideEditorVisible() => TrySide(false, 0);
+    public void ThrowWithoutSideBar() => TryMessage(false, true, false);
 
     [TestMethod]
-    public void SideExtensionVisible() => TrySide(true, 0);
+    public void ThrowSilent() => TryMessage(true, true, false, silent: true);
 
     [TestMethod]
-    public void FastEditor() => TryFast(false, false);
+    public void ThrowVisible() => TryMessage(true, true, false, left: 0);
 
-    [TestMethod]
-    public void FastExtension() => TryFast(true, false);
-
-    [TestMethod]
-    public void FastThrowing() => TryFast(true, true);
-
-    private static void TryFast(bool isExtension, bool throws) => StaUiThread.Run(() =>
+    private static void TryMessage(bool sideBar, bool throws, bool notify, bool silent = false, double left = -10000) => StaUiThread.Run(() =>
     {
         using var folder = new ExtensionFolder();
 
@@ -582,68 +576,45 @@ public sealed class ExtensionDockTests
             SurfaceRig.Pump();
 
             LayoutAnchorable Texture() => Panels(rig).Single(static panel => panel.ContentId == "texturePanel");
-            LayoutAnchorable Panel() => isExtension ? Find(rig)! : Texture();
-            LayoutAnchorable Other() => isExtension ? Texture() : Find(rig)!;
             var content = (Canvas)FindNotes(rig).Content.Child;
 
-            for (int i = 0; i < 15; i++)
+            for (int i = 0; i < 3; i++)
             {
-                Panel().ToggleAutoHide();
-                SurfaceRig.Pump();
-                Panel().ToggleAutoHide();
-                SurfaceRig.Pump();
-                Panel().IsSelected = true;
-                SurfaceRig.Pump();
+                if (sideBar)
+                {
+                    Find(rig)!.ToggleAutoHide();
+                    SurfaceRig.Pump();
+                    Find(rig)!.ToggleAutoHide();
+                    SurfaceRig.Pump();
+                    Find(rig)!.IsSelected = true;
+                    SurfaceRig.Pump();
+                }
+
                 content.Tag = throws && i == 0 ? "hide" : null;
+
+                if (notify)
+                    rig.Provider.GetRequiredService<TombEditor.Notifications.INotificationService>().Notify("A message", TombLib.Utils.PopupType.Error, true);
 
                 for (int turn = 0; turn < 2; turn++)
                 {
-                    Other().IsSelected = true;
+                    Texture().IsSelected = true;
                     SurfaceRig.Pump();
-                    Panel().IsSelected = true;
+                    Find(rig)!.IsSelected = true;
                     SurfaceRig.Pump();
                 }
-            }
 
-            for (int wait = 0; wait < 30; wait++)
-            {
-                SurfaceRig.Pump();
-                Thread.Sleep(20);
-            }
-        });
-    });
+                content.Tag = null;
 
-    private static void TrySide(bool isExtension, double left) => StaUiThread.Run(() =>
-    {
-        using var folder = new ExtensionFolder();
-
-        Use(folder, isOn: true, (rig, dock) =>
-        {
-            LayoutAnchorable Panel() => isExtension ? Find(rig)! : Panels(rig).Single(static panel => panel.ContentId == "texturePanel");
-
-            if (isExtension)
-                dock.Show(FindNotes(rig));
-
-            SurfaceRig.Pump();
-
-            for (int i = 0; i < 10; i++)
-            {
-                Panel().ToggleAutoHide();
-                SurfaceRig.Pump();
-                Panel().ToggleAutoHide();
-                SurfaceRig.Pump();
-                Panel().IsSelected = true;
-
-                for (int wait = 0; wait < 10; wait++)
+                for (int wait = 0; wait < 60; wait++)
                 {
                     SurfaceRig.Pump();
                     Thread.Sleep(20);
                 }
             }
-        }, left);
+        }, left, silent);
     });
 
-    private static void Use(ExtensionFolder folder, bool isOn, Action<SurfaceRig, ExtensionDock> work, double left = -10000, [System.Runtime.CompilerServices.CallerMemberName] string test = "")
+    private static void Use(ExtensionFolder folder, bool isOn, Action<SurfaceRig, ExtensionDock> work, double left = -10000, bool silent = false, [System.Runtime.CompilerServices.CallerMemberName] string test = "")
     {
         SurfaceRig.Step("begin " + test);
         const string Name = "Panels";
@@ -652,7 +623,7 @@ public sealed class ExtensionDockTests
             folder.AddForBothEditors(Name, "TombEditor", PanelExtension.Code, typeof(ExtensionPanel).Assembly.Location);
 
         using var rig = SurfaceRig.Create(
-            configure: services => services.AddSingleton(new ExtensionEnvironment(SuiteUserData.TombEditor, "Tomb Editor", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en")
+            configure: services => (silent ? services.AddSingleton(new Mock<TombEditor.Notifications.INotificationService>().Object) : services).AddSingleton(new ExtensionEnvironment(SuiteUserData.TombEditor, "Tomb Editor", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en")
             {
                 ProgramLibrary = typeof(IOpenLevel).Assembly,
                 MoreLibraries = [typeof(ExtensionPanel).Assembly]

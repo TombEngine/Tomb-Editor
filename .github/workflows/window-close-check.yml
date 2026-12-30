@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        filter: ["FullyQualifiedName~AContentHearsOnce", "FullyQualifiedName~ExtensionDockTests&FullyQualifiedName!~AContentHearsOnce&FullyQualifiedName!~Fast&FullyQualifiedName!~Side", "FullyQualifiedName~FastEditor", "FullyQualifiedName~FastExtension", "FullyQualifiedName~FastThrowing"]
+        filter: ["FullyQualifiedName~MsgAfterSideBar", "FullyQualifiedName~MsgWithoutSideBar", "FullyQualifiedName~ThrowWithoutSideBar", "FullyQualifiedName~ThrowSilent", "FullyQualifiedName~ThrowVisible"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
