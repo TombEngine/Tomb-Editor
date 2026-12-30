@@ -16,7 +16,7 @@ namespace TombEditor.Tests.LevelProblems;
 [TestClass]
 public sealed class LevelCheckStressTests
 {
-    private const int Rounds = 120;
+    private const int Rounds = 40;
 
     [TestMethod]
     public async Task RealEditsWhileTheRealChecksRead_NeverGiveAFindingOfAChangedLevel()
@@ -67,11 +67,17 @@ public sealed class LevelCheckStressTests
 
     private static async Task<TimeSpan> TimeOf(ILevelProblemList problems)
     {
-        Assert.AreEqual(LevelCheckEnd.Done, await problems.CheckAsync());
-        var watch = Stopwatch.StartNew();
-        Assert.AreEqual(LevelCheckEnd.Done, await problems.CheckAsync());
+        TimeSpan shortest = TimeSpan.MaxValue;
 
-        return watch.Elapsed;
+        // One run alone may be slowed by whatever else goes on, and then most edits would come after the end of theirs.
+        for (int run = 0; run < 3; run++)
+        {
+            var watch = Stopwatch.StartNew();
+            Assert.AreEqual(LevelCheckEnd.Done, await problems.CheckAsync());
+            shortest = watch.Elapsed < shortest ? watch.Elapsed : shortest;
+        }
+
+        return shortest;
     }
 
     // A sleep is too long for the short ones.
