@@ -1,8 +1,10 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 using TombIDE.ScriptingStudio.Workbench.Panes;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 
 namespace TombIDE.ScriptingStudio.Workbench.Layouts;
 
@@ -213,7 +215,7 @@ internal static class CatalogSlotLayout
 			Catalog = new XElement(catalog),
 			SolePane = new XElement(pane),
 			Index = panel is null ? 0 : panel.Elements().ToList().IndexOf(pane),
-			PanelSignature = panel is null ? [] : [.. panel.Elements().Where(child => !ReferenceEquals(child, pane)).SelectMany(ContentIds).Order()]
+			PanelSignature = panel is null ? [] : [.. panel.Elements().Where(child => !ReferenceEquals(child, pane)).SelectMany(OwnContentIds).Order()]
 		};
 	}
 
@@ -237,7 +239,7 @@ internal static class CatalogSlotLayout
 		// The panel is the one whose other anchorables are the ones it had.
 		XElement? panel = document.Descendants()
 			.Where(candidate => candidate.Name.LocalName is "LayoutPanel" or "LayoutAnchorablePaneGroup" && !IsHidden(candidate))
-			.LastOrDefault(candidate => candidate.Elements().SelectMany(ContentIds).Order().SequenceEqual(undo.PanelSignature));
+			.LastOrDefault(candidate => candidate.Elements().SelectMany(OwnContentIds).Order().SequenceEqual(undo.PanelSignature));
 
 		if (panel is null)
 			return false;
@@ -289,6 +291,10 @@ internal static class CatalogSlotLayout
 
 	private static IEnumerable<string> ContentIds(XElement element)
 		=> element.DescendantsAndSelf(AnchorableName).Select(static anchorable => (string?)anchorable.Attribute(ContentIdAttribute)).OfType<string>();
+
+	// The user shows and hides the panes of extensions, and a layout can name one that is not there any more, so they tell nothing about a panel.
+	private static IEnumerable<string> OwnContentIds(XElement element)
+		=> ContentIds(element).Where(static id => !id.StartsWith(ExtensionPanelEntry.IdPrefix, StringComparison.Ordinal));
 
 	private static bool IsHidden(XElement element)
 		=> element.Ancestors().Any(static ancestor => ancestor.Name.LocalName == HiddenName);

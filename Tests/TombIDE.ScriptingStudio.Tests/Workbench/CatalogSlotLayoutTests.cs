@@ -148,6 +148,32 @@ public class CatalogSlotLayoutTests
 	}
 
 	[TestMethod]
+	public void ACatalogThatWasAlone_ComesBackToItsPlace_AlsoWhenAPaneOfAnExtensionCameOrWent()
+	{
+		const string Layout = """
+			<LayoutRoot>
+			  <RootPanel Orientation="Horizontal">
+			    <LayoutPanel Orientation="Vertical">
+			      <LayoutAnchorablePane><LayoutAnchorable ContentId="outline" /></LayoutAnchorablePane>
+			      <LayoutAnchorablePane><LayoutAnchorable ContentId="scriptCatalog" /></LayoutAnchorablePane>
+			    </LayoutPanel>
+			  </RootPanel>
+			</LayoutRoot>
+			""";
+		const string Outline = "<LayoutAnchorable ContentId=\"outline\" />";
+		string withPane = Layout.Replace(Outline, Outline + "<LayoutAnchorable ContentId=\"ext:test.a/notes\" />");
+
+		foreach ((string applied, string captured) in new[] { (Layout, withPane), (withPane, Layout) })
+		{
+			CatalogSlotUndo undo = CatalogSlotLayout.ReplaceCatalogWithOutline(applied, "Outline").Undo!;
+			string dock = CatalogSlotLayout.ReplaceCatalogWithOutline(captured, "Outline").Panels;
+
+			CollectionAssert.AreEqual(Ids(captured), Ids(CatalogSlotLayout.Restore(dock, undo)));
+			Assert.IsFalse(CatalogSlotLayout.Restore(dock, undo).Contains("Hidden", StringComparison.Ordinal));
+		}
+	}
+
+	[TestMethod]
 	public void ALayoutThatHasNoCatalogOrIsNotReadable_IsLeftAlone()
 	{
 		const string withoutCatalog = "<LayoutRoot><LayoutAnchorable ContentId=\"outline\" Title=\"Outline\" /></LayoutRoot>";
