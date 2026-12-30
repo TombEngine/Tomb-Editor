@@ -244,7 +244,7 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 				throw CreateException(new ChangeRefusal(ChangeReviewProblem.DocumentChanged, change.DocumentUri));
 		}
 
-		// From here on nothing cancels the edit, which could end between two documents.
+		// From here on nothing cancels the edit: a cancel could end it between two documents.
 		cancellationToken.ThrowIfCancellationRequested();
 
 		var workspaceEdit = new WorkspaceEdit([.. chosen.Select(static change => new TextDocumentEdit(change.DocumentUri, [.. change.GetAcceptedEdits()]))]);
