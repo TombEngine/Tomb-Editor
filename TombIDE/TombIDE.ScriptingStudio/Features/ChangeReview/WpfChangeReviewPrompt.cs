@@ -26,6 +26,8 @@ internal sealed class WpfChangeReviewPrompt(IUiDispatcher dispatcher, ProjectSco
 
 	private bool Show(ChangeReviewModel model, CancellationToken cancellationToken)
 	{
+		cancellationToken.ThrowIfCancellationRequested();
+
 		var window = new ChangeReviewWindow(model);
 
 		if (scope.OwnerHandle != IntPtr.Zero)
@@ -33,8 +35,9 @@ internal sealed class WpfChangeReviewPrompt(IUiDispatcher dispatcher, ProjectSco
 		else
 			window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-		// A cancelled request (the studio closes, or who proposed the change gave up) closes the window, which is a rejection.
-		using CancellationTokenRegistration registration = cancellationToken.Register(() => _ = dispatcher.InvokeAsync(window.Close));
+		// A cancelled request (the studio closes, or who proposed the change gave up) closes the window, which is a rejection. The close is posted: a window that
+		// closed before it was shown cannot be shown.
+		using CancellationTokenRegistration registration = cancellationToken.Register(() => dispatcher.Post(window.Close));
 
 		_ = window.ShowDialog();
 

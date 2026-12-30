@@ -134,16 +134,18 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 		string[] templates = [localization["~TombIDE.ChangeReview.HunkInserted"], localization["~TombIDE.ChangeReview.HunkRemoved"], localization["~TombIDE.ChangeReview.HunkReplaced"]];
 		List<DocumentChange> changes = [];
 
-		// The diff of a large document takes seconds; it runs on the pool so that the window keeps answering in the meantime.
+		// The diff of a large document takes seconds; it runs on the pool so that the window keeps answering in the meantime. It cannot be stopped, so a cancel leaves it behind.
 		foreach ((DocumentUri uri, string oldText, string newText) in proposals)
 		{
 			string path = ShownText.Visible(DescribePath(uri));
 
-			changes.Add(await Task.Run(() => DocumentChange.Create(uri, path, oldText, newText, (firstLine, removed, added) => DescribeHunk(templates, firstLine, removed, added)), cancellationToken).ConfigureAwait(true));
+			changes.Add(await Task.Run(() => DocumentChange.Create(uri, path, oldText, newText, (firstLine, removed, added) => DescribeHunk(templates, firstLine, removed, added)), cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(true));
 		}
 
 		var texts = ChangeReviewTexts.Create(localization, ShownText.OneLine(proposal.Proposer), proposal.OffersToSave);
 		var model = new ChangeReviewModel(texts, ShownText.OneLine(proposal.Description), changes) { OffersToSave = proposal.OffersToSave };
+
+		cancellationToken.ThrowIfCancellationRequested();
 
 		// A proposal that changes nothing has nothing to review.
 		bool isAccepted = model.HunkCount > 0 && await prompt.ShowAsync(model, cancellationToken).ConfigureAwait(true) && model.AcceptedCount > 0;

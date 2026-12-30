@@ -1,12 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
 using System.Windows.Threading;
 using TombIDE.ScriptingStudio.Documents;
 using TombIDE.ScriptingStudio.Features.ChangeReview;
+using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Wpf.Editor;
 
@@ -601,5 +603,20 @@ public class ChangeReviewerTests
 				Collect(child, texts);
 			}
 		}
+	});
+
+	[TestMethod]
+	public void AWindowWhoseRequestIsCanceled_ClosesOrDoesNotOpen() => WpfTestHost.RunAsync(async () =>
+	{
+		var prompt = new WpfChangeReviewPrompt(UiDispatcher.FromCurrent(), new ProjectScope());
+		var model = new ChangeReviewModel(new ChangeReviewTexts("", "", ""), "", []);
+		using var cancellation = new CancellationTokenSource();
+
+		// The dialog runs this as soon as it is there.
+		_ = WpfTestHost.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => cancellation.Cancel());
+
+		Assert.IsFalse(await prompt.ShowAsync(model, cancellation.Token));
+
+		_ = await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => prompt.ShowAsync(model, cancellation.Token));
 	});
 }
