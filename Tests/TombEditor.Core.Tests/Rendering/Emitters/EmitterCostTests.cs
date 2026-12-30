@@ -10,7 +10,7 @@ using TombLib.LevelData.Engines;
 
 namespace TombEditor.Core.Tests.Rendering.Emitters;
 
-/// <summary>What the flames and the smoke cost. The numbers are on the lines that start with COST; the test itself only holds what does not depend on the machine.</summary>
+/// <summary>What the emitters cost. The numbers are on the lines that start with COST; the test itself only holds what does not depend on the machine.</summary>
 [TestClass]
 [TestCategory("LevelRendering")]
 #if !WINDOWS
@@ -41,6 +41,50 @@ public sealed class EmitterCostTests
     [DataRow(TRVersion.Game.TR4)]
     public void FiveHundredSmokesTakeNoMemoryOfAFrame(TRVersion.Game game)
         => MeasureLevel(game, "smoke", static number => number % 2 == 0 ? EmitterKind.WhiteSmoke : EmitterKind.BlackSmoke);
+
+    // The worst case: OCB 42 and a fall of almost sixteen sectors, which is as long as a drop lives.
+    [TestMethod]
+    [DataRow(0, 4)]
+    [DataRow(1, 42)]
+    [DataRow(16, 42)]
+    [DataRow(64, 4)]
+    [DataRow(64, 42)]
+    public void WaterfallsTakeNoMemoryOfAFrame(int count, int ocb)
+    {
+        const float Middle = 15.0f * Level.SectorSizeUnit;
+        var level = new EmitterLevel(TRVersion.Game.TombEngine);
+        Room room = level.AddRoom(30, 30, ceiling: 17 * 1024);
+
+        for (int number = 0; number < count; number++)
+            level.Add(room, EmitterKind.Waterfall, new Vector3(Middle + (number % 4 * 256.0f), 16.0f * Level.SectorSizeUnit, 2048.0f + (number * 380.0f)), ocb);
+
+        using var view = new EmitterView(level.Level, 1280, 720);
+        view.Camera = new ArcBallCamera(new Vector3(Middle, 8.0f * Level.SectorSizeUnit, Middle), 0.2f, 0.4f, -1.57f, 1.57f, 22.0f * Level.SectorSizeUnit, 10, 1000000, 0.9f);
+
+        // Frames after a change of the level, which look for the floor again.
+        List<double> searches = [];
+
+        for (int frame = -WarmUp; frame < s_frames; frame++)
+        {
+            view.Renderer.InvalidateWaterfalls();
+            double time = view.Measure(true, null).Time.TotalMilliseconds;
+
+            if (frame >= 0)
+                searches.Add(time);
+        }
+
+        Console.WriteLine($"COST {count} waterfalls of OCB {ocb}, still, after a change: {GetTypical(searches):0.000} ms for the commands");
+        Cost[] costs = [.. Measure(view, moves: false), .. Measure(view, moves: true)];
+
+        foreach (Cost cost in costs)
+            Console.WriteLine($"COST {count} waterfalls of OCB {ocb}, {cost.State}: {cost.Commands:0.000} ms for the commands, {cost.Frame:0.0} ms with the drawing, {cost.Bytes} bytes");
+
+        Assert.IsTrue(costs[1].Bytes <= costs[0].Bytes && costs[3].Bytes <= costs[2].Bytes, $"{costs[1].Bytes} and {costs[3].Bytes} bytes instead of {costs[0].Bytes} and {costs[2].Bytes}.");
+    }
+
+    [TestMethod]
+    public void ManySwarmsTakeNoMemoryOfAFrame()
+        => MeasureLevel(TRVersion.Game.TombEngine, "fireflies", static _ => EmitterKind.Fireflies);
 
     private static void MeasureLevel(TRVersion.Game game, string name, Func<int, EmitterKind> getKind)
     {

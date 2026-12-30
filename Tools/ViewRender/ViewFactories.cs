@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using TombLib.LevelData;
+using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.WPF.CustomControls;
 using TombLib.WPF.Features.About;
@@ -74,7 +75,7 @@ internal static class ViewFactories
     // set here: the picture then does not depend on the build.
     private static DockPanel MakeAboutWindow()
     {
-        var window = new AboutWindow(MakeArtwork());
+        var window = new AboutWindow(MakeArtwork(), SuiteApp.TombIDE);
 
         if (window.FindName("versionText") is System.Windows.Controls.TextBlock version)
             version.Text = "Version 1.0.0 (.NET 10, 64-bit)";

@@ -454,7 +454,7 @@ internal partial class MainWindow : Window, IShellCommands
         _panel3D.ShowRoomLightsOnObjects = settings.Get(ViewportSettings.ShowRoomLightsOnObjects);
         _panel3D.ShowFogBulbs = settings.Get(ViewportSettings.ShowFogBulbs);
         _panel3D.ShowDistanceFog = settings.Get(ViewportSettings.ShowDistanceFog);
-        _panel3D.ShowFlamesAndSmoke = settings.Get(ViewportSettings.ShowFlamesAndSmoke);
+        _panel3D.ShowParticleEffects = settings.Get(ViewportSettings.ShowParticleEffects);
         _panel3D.ShowFlyModeCrosshair = settings.Get(ViewportSettings.ShowFlyModeCrosshair);
 
         _panel3D.Invalidate();
@@ -715,7 +715,8 @@ internal partial class MainWindow : Window, IShellCommands
     private void AboutMenu_Click(object sender, RoutedEventArgs e)
     {
         var about = new TombLib.WPF.Features.About.AboutWindow(
-            new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Resources/misc/misc_AboutScreen_800.png")))
+            new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Resources/misc/misc_AboutScreen_800.png")),
+            TombLib.Updates.SuiteApp.TombEditor)
         {
             Owner = this
         };

@@ -53,4 +53,9 @@
     <None Update="Resources\Localization\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The components of other authors and the texts of their licenses, copied to the folder Licenses beside the programs. The About window reads it (Dialogs\Licenses). -->
+  <ItemGroup>
+    <Content Include="Licenses\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

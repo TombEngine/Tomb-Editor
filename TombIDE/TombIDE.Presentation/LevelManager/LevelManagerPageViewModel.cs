@@ -53,7 +53,7 @@ public sealed class LevelManagerPageViewModel : ShellPageViewModel, IPageCommand
 		List.RenameLevelAsync = async row =>
 		{
 			if (await rename.RenameAsync(row.Level) is { } result)
-				await List.ReloadFromAsync(result.Project, result.Level.Directory);
+				await List.ReloadFromAsync(result.Project, result.Level);
 		};
 
 		_rebuildAll = Build.RebuildAllAsync;

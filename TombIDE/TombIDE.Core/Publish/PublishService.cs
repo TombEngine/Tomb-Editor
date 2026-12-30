@@ -70,7 +70,8 @@ public sealed class PublishService : IPublishService
 			AtomicWriteResult result = await s_writer.WriteStreamAsync(
 				output,
 				(stream, token) => Task.Run(() => Write(stream, entries, readmeBytes, progress, token), token),
-				cancellationToken: cancellationToken).ConfigureAwait(false);
+				new AtomicWriteOptions { Mode = request.Replaces ? AtomicWriteMode.ReplaceOrCreate : AtomicWriteMode.CreateNew },
+				cancellationToken).ConfigureAwait(false);
 
 			result.ThrowIfNotWritten(output, cancellationToken);
 
