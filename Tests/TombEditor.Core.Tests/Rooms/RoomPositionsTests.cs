@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Numerics;
+using TestSupport;
 using TombEditor.Rooms;
 using TombLib;
 using TombLib.LevelData;
@@ -25,6 +26,19 @@ public sealed class RoomPositionsTests
     [TestMethod]
     public void AMoveOfAllConnectedRoomsLeavesNothingToRebuild()
         => Assert.AreEqual(0, RoomPositions.Move(CreateRow().ToHashSet(), new VectorInt3(0, 256, 0)).Count);
+
+    [TestMethod]
+    public void AMoveGivesTheFlipRoomOfARoomThatStays()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder moved = builder.AddRoom("Moved", 10, 10);
+        Room stays = builder.AddRoom("Stays", 10, 10, new VectorInt3(8, 0, 0)).Room;
+        Room flipped = builder.AddFlipRoom(stays, 1).Room;
+
+        moved.Portal(new RectangleInt2(9, 1, 9, 8), PortalDirection.WallPositiveX, stays);
+
+        CollectionAssert.AreEquivalent(new[] { moved.Room, stays, flipped }, RoomPositions.Move(new HashSet<Room> { moved.Room }, new VectorInt3(0, 256, 0)).ToArray());
+    }
 
     // Three rooms in a row, each with a portal to the next.
     private static Room[] CreateRow()
