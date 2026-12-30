@@ -487,6 +487,7 @@ public interface TombEditor.Extensions.ILevelBuilds
 public interface TombEditor.Extensions.ILevelChecks
     void Add(LevelCheck check)
     event Func<LevelCheckNotice, Task> Checked
+    Task<IReadOnlyList<LevelCheckInfo>?> ReadChecksAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<LevelCheckResult?> ReadResultAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<LevelCheckOutcome> RunAsync(CancellationToken cancellationToken = default(CancellationToken))
 
@@ -717,6 +718,13 @@ public sealed record TombEditor.Extensions.LevelCheck
     public string? Description { get; init; }
     public Func<LevelCheckRun, Task<IReadOnlyList<LevelFinding>>> FindAsync { get; init; }
     public string Name { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCheckInfo
+    public LevelCheckInfo(string Id, string Title)
+    public string? Description { get; init; }
+    public string? Extension { get; init; }
+    public string Id { get; init; }
     public string Title { get; init; }
 
 public sealed record TombEditor.Extensions.LevelCheckNotice
