@@ -402,6 +402,12 @@ public enum TombEditor.Extensions.EventSetKind : int
     Volume = 0
     Global = 1
 
+[Experimental] public readonly struct TombEditor.Extensions.FacePlace : IEquatable<FacePlace>
+    public FacePlace()
+    public FacePlace(float Along, float Up)
+    public float Along { get; init; }
+    public float Up { get; init; }
+
 public sealed record TombEditor.Extensions.FaceTexture
     public FaceTexture(LevelFace Face, PickedTexture? Texture)
     public LevelFace Face { get; init; }
@@ -550,8 +556,9 @@ public interface TombEditor.Extensions.ILevelTextures
 [Experimental] public interface TombEditor.Extensions.ILevelView
     ViewCamera? Camera { get; }
     Task<ExtensionPicture?> DrawAsync(ViewPicture picture, CancellationToken cancellationToken = default(CancellationToken))
-    ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null)
-    ToolPoint? FindAt(Vector2 point)
+    ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null, ToolTargets targets = Sectors | Objects)
+    IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room = null, ToolTargets targets = Sectors | Objects)
+    ToolPoint? FindAt(Vector2 point, ToolTargets targets = Sectors | Objects)
     bool SetCamera(ViewCamera camera)
     bool ShowObject(ObjectId instance)
     bool ShowRoom(RoomId room)
@@ -1187,6 +1194,7 @@ public enum TombEditor.Extensions.LevelTextureDepth : int
     public bool AllRooms { get; init; }
     public string Description { get; init; }
     public string? Icon { get; init; }
+    public bool KeepsPress { get; init; }
     public string Name { get; init; }
     public ToolShape? Shape { get; init; }
     public ToolTargets Targets { get; init; }
@@ -1516,6 +1524,11 @@ public enum TombEditor.Extensions.SectorSide : int
     public bool IsMirrored { get; init; }
     public int QuarterTurns { get; init; }
 
+[Experimental] public sealed record TombEditor.Extensions.ShownTexture
+    public ShownTexture(PickedTexture Texture, Vector2 Pixel)
+    public Vector2 Pixel { get; init; }
+    public PickedTexture Texture { get; init; }
+
 public sealed record TombEditor.Extensions.SinkSettings : ObjectSettings
     public SinkSettings()
     public int? Strength { get; init; }
@@ -1574,14 +1587,20 @@ public sealed record TombEditor.Extensions.TextureTile
 
 [Experimental] public sealed record TombEditor.Extensions.ToolPoint
     public ToolPoint()
+    public AddedFaceHit? Added { get; init; }
     public SectorArea? Area { get; init; }
     public LevelFace? Face { get; init; }
+    public HeldKeys HeldKeys { get; init; }
+    public Vector3? Normal { get; init; }
     public ObjectId? Object { get; init; }
+    public FacePlace? Place { get; init; }
     public required Vector3 Position { get; init; }
     public required Vector3 PositionInRoom { get; init; }
+    public ViewRay Ray { get; init; }
     public required RoomId Room { get; init; }
     public required int SectorX { get; init; }
     public required int SectorZ { get; init; }
+    public ShownTexture? Texture { get; init; }
 
 [Experimental] public abstract record TombEditor.Extensions.ToolShape
 
@@ -1596,6 +1615,7 @@ public sealed record TombEditor.Extensions.TextureTile
     None = 0
     Sectors = 1
     Objects = 2
+    AddedFaces = 4
 
 public sealed record TombEditor.Extensions.TriggerChoice
     public TriggerChoice(TriggerValue Value, string Text)
@@ -1653,6 +1673,12 @@ public sealed record TombEditor.Extensions.TriggerValueOffer
     public IReadOnlyCollection<RoomId>? Rooms { get; init; }
     public int Width { get; init; }
     public bool WithHelpers { get; init; }
+
+[Experimental] public readonly struct TombEditor.Extensions.ViewRay : IEquatable<ViewRay>
+    public ViewRay()
+    public ViewRay(Vector3 Position, Vector3 Direction)
+    public Vector3 Direction { get; init; }
+    public Vector3 Position { get; init; }
 
 public sealed record TombEditor.Extensions.VolumeSettings : ObjectSettings
     public VolumeSettings()

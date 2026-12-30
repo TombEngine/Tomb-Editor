@@ -292,6 +292,96 @@ public sealed class AddedFacesRenderingTests
         }
     }
 
+    // Each row says which face the renderer hands over last where the floor and one or two sets lie at one place, and which one the search finds. The search knows nothing of the textures, so with
+    // holes and blending it can find another one.
+    [TestMethod]
+    [DataRow("Solid", "Solid", false, null, false, "First", "First")]
+    [DataRow("Holes", "Holes", false, null, false, "First", "First")]
+    [DataRow("Holes", "Solid", false, null, false, "Floor", "First")]
+    [DataRow("Blended", "Holes", false, null, false, "Floor", "First")]
+    [DataRow("Invisible", "Same", false, null, false, "First", "First")]
+    [DataRow("Solid", "Solid", true, "Solid", false, "Second", "Second")]
+    [DataRow("Solid", "Solid", false, "Solid", true, "Second", "Second")]
+    [DataRow("Solid", "Solid", false, "Solid", false, "Second", "Second")]
+    [DataRow("Solid", "Holes", false, "Holes", false, "Second", "Second")]
+    [DataRow("Solid", "Holes", false, "Solid", false, "First", "Second")]
+    [DataRow("Solid", "Holes", true, "Solid", false, "First", "Second")]
+    [DataRow("Solid", "Blended", false, "Holes", false, "First", "Second")]
+    [DataRow("Solid", "Holes", false, "Blended", false, "Second", "Second")]
+    [DataRow("Invisible", "Solid", false, "Same", false, "First", "Second")]
+    public void OfFacesAtOnePlace_TheOneThatWasAddedLastIsHit(string floor, string first, bool firstCovers, string? second, bool secondCovers, string drawn, string expected)
+    {
+        Level level = CreateLevel(TRVersion.Game.TombEngine);
+        Room room = level.Rooms[0];
+        Sector sector = room.Sectors[5, 5];
+        Texture picture = CreateTexture(level);
+
+        // The right half of the picture has holes.
+        for (int y = 0; y < 64; y += 2)
+            picture.Image.SetPixel(100, y, 0, 0, 0, 0);
+
+        sector.SetFaceTexture(SectorFace.Floor, CreateLook(floor));
+
+        // The order of drawing does not depend on the heights, which tell the faces apart here.
+        Place(firstHeight: 16, secondHeight: 32);
+
+        float last = Write(new RecordingDevice(), level, room, EditorMode.FaceEdit)
+            .Last(static vertex => ((vertex.Layer >> 8) & 0xFF) == 5 && ((vertex.Layer >> 20) & 0xFF) == 5 && vertex.Position.Y < 1024.0f).Position.Y;
+
+        Assert.AreEqual(drawn switch { "First" => 16.0f, "Second" => 32.0f, _ => 0.0f }, last, "What is drawn.");
+
+        Place(firstHeight: 0, secondHeight: 0);
+
+        // Slanted rays give distances that are rounded in different ways.
+        for (int along = 30; along < 1024; along += 87)
+        {
+            var place = new Vector3((5 * 1024) + along, 0.0f, (5 * 1024) + (along * 7 % 1000) + 12);
+            var start = new Vector3(3000.0f + along, 900.0f, 4100.0f);
+
+            DrawnFaceHit hit = DrawnFacePicker.Pick(room, new Ray(start, Vector3.Normalize(place - start)), float.PositiveInfinity, withLoose: true)!.Value;
+
+            Assert.AreEqual(expected, hit.Added?.Group.Name ?? "Floor", $"What is hit at {place}.");
+            Assert.AreEqual(Vector3.Distance(start, place), hit.Distance, 0.1f);
+        }
+
+        void Place(short firstHeight, short secondHeight)
+        {
+            sector.Looks.AddFaces(CreateSet("First", first, firstCovers, firstHeight));
+
+            if (second is not null)
+                sector.Looks.AddFaces(CreateSet("Second", second, secondCovers, secondHeight));
+
+            room.Rebuild(relight: true);
+        }
+
+        // A set that covers the floor has many small faces, and a loose one a single one.
+        AddedFaceGroup CreateSet(string name, string look, bool covers, short height)
+        {
+            AddedFaceGroup grid = Grid(covers, (_, _) => height, covers ? Parts : 1);
+
+            return new AddedFaceGroup(grid.ExtensionId, grid.Target, grid.Corners, grid.Faces, [.. grid.Faces.Select(_ => CreateLook(look))]) { Name = name, CoversFace = covers };
+        }
+
+        TextureArea CreateLook(string look)
+        {
+            // A set without a texture of its own shows that of the floor.
+            if (look == "Same")
+                return TextureArea.None;
+
+            float left = look == "Holes" ? 64.0f : 0.0f;
+
+            return new TextureArea
+            {
+                Texture = look == "Invisible" ? TextureInvisible.Instance : picture,
+                BlendMode = look == "Blended" ? BlendMode.Additive : BlendMode.Normal,
+                TexCoord0 = new Vector2(left, 0.0f),
+                TexCoord1 = new Vector2(left + 64.0f, 0.0f),
+                TexCoord2 = new Vector2(left + 64.0f, 64.0f),
+                TexCoord3 = new Vector2(left, 64.0f)
+            };
+        }
+    }
+
     private static LevelRenderer.RoomVertex[] Write(RecordingDevice device, Level level, Room room, EditorMode mode)
     {
         using var renderer = new LevelRenderer(device, new WadSceneGeometry());
@@ -320,17 +410,17 @@ public sealed class AddedFacesRenderingTests
         room.Rebuild(relight: true);
     }
 
-    private static AddedFaceGroup Grid(bool coversFace, Func<int, int, short>? height = null)
+    private static AddedFaceGroup Grid(bool coversFace, Func<int, int, short>? height = null, int parts = Parts)
     {
-        const int Step = AddedFaceCorner.PlaceSize / Parts;
-        IEnumerable<AddedFaceCorner> corners = from up in Enumerable.Range(0, Parts + 1)
-                                               from along in Enumerable.Range(0, Parts + 1)
-                                               select new AddedFaceCorner((ushort)(along * Step), (ushort)(up * Step)) { OffsetY = height?.Invoke(along * Step, up * Step) ?? 0 };
+        int step = AddedFaceCorner.PlaceSize / parts;
+        IEnumerable<AddedFaceCorner> corners = from up in Enumerable.Range(0, parts + 1)
+                                               from along in Enumerable.Range(0, parts + 1)
+                                               select new AddedFaceCorner((ushort)(along * step), (ushort)(up * step)) { OffsetY = height?.Invoke(along * step, up * step) ?? 0 };
 
-        IEnumerable<AddedFacePolygon> faces = from row in Enumerable.Range(0, Parts)
-                                              from column in Enumerable.Range(0, Parts)
-                                              let lower = (row * (Parts + 1)) + column
-                                              let upper = lower + Parts + 1
+        IEnumerable<AddedFacePolygon> faces = from row in Enumerable.Range(0, parts)
+                                              from column in Enumerable.Range(0, parts)
+                                              let lower = (row * (parts + 1)) + column
+                                              let upper = lower + parts + 1
                                               select new AddedFacePolygon((ushort)upper, (ushort)(upper + 1), (ushort)(lower + 1), (ushort)lower);
 
         return new AddedFaceGroup("test.faces", s_floor, [.. corners], [.. faces]) { CoversFace = coversFace };

@@ -117,7 +117,9 @@ that cannot hold the pixels is refused. A file whose other pixels would change i
 `ITriggerCatalog` tells what the values of a trigger can be. It reads the same `TriggerOffers` that the edits are checked with, which are the lists of the trigger window, so what it offers can be given to a trigger.
 `ILevelView` moves the camera of the 3D view and searches in it. The view attaches itself to `LevelView` as `IShownView`, as it does to `CameraRequests` for the rest of the editor. `ViewCamera` has the angles of
 a flyby camera that looks the same way, not those of the orbit camera. A search goes through the picking of the pointer, so it finds what the user could click; only a ray also finds what is behind the
-camera or in a room that is not shown.
+camera or in a room that is not shown. `FindAll` takes many rays in one visit to the UI thread.
+A point that a tool or a search gets (`ToolPoint`) says where on the face it is, which way the surface looks, what texture it shows there, and which keys are held. `PointedFace` finds that out for the one face that was hit
+(`FaceSpot`), and only for a stroke or a search: the shape that hangs at the pointer needs just the sector. A stroke of a tool with `LevelTool.KeepsPress` looks nothing up after the press; it gets the ray of the pointer.
 `ILevelView.DrawAsync` draws the scene of the view into a picture (`IShownView.Draw`, `LevelPictureRenderer`). It takes a renderer of its own for each picture and collects the rooms on its own too, so the view and what the
 pointer finds in it stay as they are. What follows the pointer, and every text, is in no picture; what only helps the work is there on request (`Panel3D.SceneFrame`).
 `IOpenLevel.GetChangesSinceAsync` names the parts, rooms and objects that changed after a revision. `LevelChangeLog` writes them down from the messages of the program, so a new message about a change of the level (`ILevelChange`) needs its part there;
@@ -191,6 +193,9 @@ builds them without the extension too. `Room.Added` has them as they are drawn n
 - **The light and the texture come from the face of the sector** where the extension gives nothing else. A corner at the outer edge without an offset has exactly the light of the edge, so a covered floor shows no edge to the next one. A part of a sector that has a
   texture of its own does not change when the user textures the sector.
 - **Clicks, the texture tools, the sector grid, collision, footsteps, pathfinding and the seam check** know only the face of the sector.
+- **The tools of extensions and `ILevelView`** find what is drawn. A set that covers a face is the surface there. The other sets, such as plants, are only hit with `ToolTargets.AddedFaces`, so a brush for the ground does not climb onto them. The geometry mode does not draw
+  added faces, so none is hit there. At one place an added face is hit before the one of the sector, and of two added ones in one room the one that the view draws later: on one face the set
+  that was added later, where a set that is replaced keeps its place (`DrawnFacePicker`). The view can still draw a face with holes, with blending or with an animation over the one that is hit. `AddedRoomFaces.Pick` makes its lookup for the first ray after each build of the room, one for the covering sets and one for the others.
 - **Bent quads** are two triangles, cut from the first to the third corner, in the view and in every engine.
 - **Limits.** A group has 4096 corners and 4096 faces at most. The files of the classic engines count 65,535 vertices, quads and triangles for a room, and much smaller numbers are already too many for the original games, which the build says. A group that no longer fits, or has a
   corner at a place that the file has no number for, is left out as a whole with a warning, and the faces of the sector that it covers are written instead, so there is no hole. Stay within half a sector around the room: what is farther away can vanish while the

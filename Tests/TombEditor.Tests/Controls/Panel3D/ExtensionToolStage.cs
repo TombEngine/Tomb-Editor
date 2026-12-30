@@ -8,6 +8,7 @@ using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Rooms;
 using TombEditor.Tests.Infrastructure;
+using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
 using TombEditor.Viewport;
 using TombLib;
@@ -62,11 +63,11 @@ internal static class ExtensionToolStage
         ViewportStage.WithView(services => services
             .AddSingleton<IUserActivity>(user)
             .AddSingleton<IExtensionMessages>(messages)
-            .AddSingleton(provider => new ExtensionCommands([CreateExtension(factory = provider.GetRequiredService<LevelTools>().For("Test"), tools)])), (rig, panel, _) =>
+            .AddSingleton(provider => new ExtensionCommands([CreateExtension(factory = provider.GetRequiredService<LevelTools>().For(ExtensionServiceAccess.Describe("Test").Id, "Test"), tools)])), (rig, panel, keys) =>
         {
             rig.Workspace.Document.MarkSaved();
             rig.Workspace.Undo.ClearAll();
-            test(new TestView(rig, panel, user, messages.Errors, () => factory!));
+            test(new TestView(rig, panel, keys, user, messages.Errors, () => factory!));
         });
     }
 
@@ -82,7 +83,7 @@ internal static class ExtensionToolStage
     }
 
     /// <summary>The view, and what a test does with it.</summary>
-    internal sealed class TestView(SurfaceRig rig, LevelPanel panel, ExtensionHosting.LevelEditRig.BusyUser user, List<string> errors, Func<ILevelTools> tools)
+    internal sealed class TestView(SurfaceRig rig, LevelPanel panel, PostedKeys keys, ExtensionHosting.LevelEditRig.BusyUser user, List<string> errors, Func<ILevelTools> tools)
     {
         private readonly ToolStrokes _strokes = rig.Provider.GetRequiredService<ToolStrokes>();
 
@@ -91,6 +92,8 @@ internal static class ExtensionToolStage
         public Workspace Workspace => rig.Workspace;
 
         public LevelPanel Panel => panel;
+
+        public PostedKeys Keys => keys;
 
         public Room Room => rig.Workspace.Room;
 

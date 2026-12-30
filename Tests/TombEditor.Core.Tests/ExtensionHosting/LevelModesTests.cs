@@ -54,7 +54,7 @@ public sealed class LevelModesTests
 
         var tool = new LevelTool("Paint", "Paint", static _ => Task.CompletedTask) { Shape = new SectorPatch(1, 2) };
 
-        modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection, ExtensionTool = new ExtensionTool("Painter", tool) });
+        modes.SelectTool(new EditorTool { Tool = EditorToolType.Selection, ExtensionTool = new ExtensionTool("Someone.Painter", "Painter", tool) });
         Assert.AreEqual(new LevelMode(LevelModeKind.ObjectPlacement, "Paint") { Extension = "Painter", Shape = new SectorPatch(1, 2) }, heard[^1]);
 
         modes.SwitchMode(EditorMode.Map2D);
