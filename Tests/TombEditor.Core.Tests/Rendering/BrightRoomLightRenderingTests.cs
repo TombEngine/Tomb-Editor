@@ -22,7 +22,7 @@ public sealed class BrightRoomLightRenderingTests
     private static float Expected(TRVersion.Game version, float texel, float light) => version switch
     {
         TRVersion.Game.TR2 => texel * MathF.Min(light, 1.0f),
-        TRVersion.Game.TR1X or TRVersion.Game.TR2X => texel * MathF.Min(light, 1.5f),
+        TRVersion.Game.TR1 or TRVersion.Game.TR1X or TRVersion.Game.TR2X => texel * MathF.Min(light, 1.5f),
         TRVersion.Game.TR4 or TRVersion.Game.TRNG or TRVersion.Game.TR5 => (texel * MathF.Min(light, 1.0f)) + (MathF.Max(light - 1.0f, 0.0f) * 64.0f / 255.0f),
         _ => texel * light
     };
@@ -32,6 +32,7 @@ public sealed class BrightRoomLightRenderingTests
 #if !WINDOWS
     [TestCategory("Vulkan")]
 #endif
+    [DataRow(TRVersion.Game.TR1)]
     [DataRow(TRVersion.Game.TR1X)]
     [DataRow(TRVersion.Game.TR2)]
     [DataRow(TRVersion.Game.TR2X)]

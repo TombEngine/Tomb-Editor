@@ -150,8 +150,8 @@ Tomb Editor - new features:
  * Volumes can no longer be pasted into levels whose game has none. The icons of volumes that such a level already has are always shown, so they can be deleted.
  * Added the time of a camera above it while it is dragged on the Flyby Timeline.
  * Added "Draw seam cracks", which marks the edges where faces do not meet and light or gaps can show, with a dot at the height to split them.
- * Added "Draw enemy reach" to the View menu and the toolbar: select an enemy, and the floor that it can get to is marked in the 3D view. A text tells how the enemy moves
-   and whether it can get to the selected sector or object. It is off at first.
+ * Added "Draw enemy reach" to the View menu and the toolbar: select an enemy, and the floor that it can get to is marked in the 3D view. Its label tells how it moves.
+   It is off at first.
  * Added TRNG Community Edition as a game version.
  * Added a "Reachability limits" page to the level settings: how high Lara climbs, how far she jumps and so on. "Check level" uses these values to find what Lara cannot reach. They do not change the game.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.
@@ -218,6 +218,7 @@ Tomb Editor - fixes:
  * Fixed turning and mirroring a room leaving the diagonals of its ghost blocks as they were.
  * Fixed turned and mirrored rooms losing their name and their flip map.
  * Fixed the object brush and the commands that move an object or Lara putting moveables into flipped rooms, where the game never shows them.
+ * Fixed the object brush staying on the lower floor on two of the four sides of a step.
  * Fixed the object brush placing, erasing and selecting in the wrong part of the next room when "Place in adjacent rooms" is on and sectors are selected.
  * Fixed splitting a room leaving diagonal steps and walls half open in the old room.
  * Fixed merged rooms keeping a portal to the room that is gone when the portal was wider than that room.
@@ -319,10 +320,13 @@ Tomb Editor - TR1 to TR5 levels:
  * Removed the footstep sounds "Custom 1" and "Custom 2" from TR3 and TR4, which play the sound of mud. TRNG keeps them. Levels that have them get a warning.
  * Changed the hints of the room options to say what each engine does. "Damage" and "Cold" were said to be for TRNG only, but TombEngine, TR1X, TR2X and TR3X have them too.
  * Changed a room option that the engine of the level does not have to be removable from rooms that still have it from another engine.
- * Changed the flip maps of triggers to those that the game has, 0 to 9 in TR1 to TR4, and those of rooms in TR4 too. Rooms and triggers with a higher number stay, with a warning.
+ * Changed the flip maps of triggers to those that the game has, 0 to 9 in TR1 to TR4 and TRX, and those of rooms in TR4 and TRX too. Rooms and triggers with a higher number stay, with a warning.
  * Changed the flipmaps of rooms in TR1, TR2 and TR3 to one, because these games flip all rooms together. Rooms with another one keep it.
  * Changed the flyby sequences to those that the game has, 0 to 7 in TR4 and 0 to 15 in TR5, and added a warning above 128 (TR4) or 256 (TR5) flyby cameras, and above 16 in a sequence with a tracking camera. Existing cameras stay as they are.
  * Removed antitriggers from TR1, which takes them as plain triggers. TR1X keeps them. Levels that have them get a warning.
+ * Added warnings to TR1 for static meshes in a slot above 49, flip effects that can crash the game or never end, and flip effects in a sector that does not flip the rooms, where they never start.
+ * Fixed pickups without a tint having wrong colors in the original TR1. They have the full light now.
+ * Changed the triggers that finish a TR1 level to what the game does: they offer the next level only. Existing ones with another number stay, with a warning. TR1X goes to the level that the trigger names.
  * Changed the triggers of TR5 to what the game does: a trigger that finishes the level offers the next level only, and there is no secret trigger. Existing ones stay, with a warning.
  * Changed the limits of the original games to what they have room for, with a warning above them: 1500 vertices of a room in TR1, TR2 and TR3, 8192 in TR4, 256 objects in TR4, and 16384 texture infos in TR4 and TR5.
 

@@ -97,11 +97,11 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelTextures>(extension => ActivatorUtilities.CreateInstance<LevelTexturePixels>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<IOwnLevelData>(extension => ActivatorUtilities.CreateInstance<OwnLevelDataReader>(provider, extension)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach<ILevelAddedFaces>(extension => ActivatorUtilities.CreateInstance<AddedFacesReader>(provider, extension)));
-        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelTools>().For(extension.Name)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelTools>().For(extension.Id, extension.Name)));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(_ => provider.GetRequiredService<LevelMarks>().CreateMarks()));
-        services.AddSingleton(static provider => ExtensionService.Create<ILevelView>(provider.GetRequiredService<LevelView>()));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelView>().For(extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPieces>()));
-        services.AddSingleton(static provider => ExtensionService.Create<ILevelDrops>(provider.GetRequiredService<LevelDrops>()));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelDrops>().For(extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));

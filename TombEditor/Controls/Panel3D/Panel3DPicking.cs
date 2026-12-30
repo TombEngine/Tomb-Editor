@@ -7,6 +7,7 @@ using TombEditor.Selection;
 using TombLib;
 using TombLib.Graphics;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
 using TombLib.LevelData.SectorStructs;
@@ -40,6 +41,13 @@ namespace TombEditor.Controls.Panel3D
             }
         }
 
+        // An added face, with the sector and the face that it belongs to.
+        private sealed class PickingResultAddedFace(float distance, float verticalCoord, SectorFaceIdentity plain, Room room, AddedRoomFace added)
+            : PickingResultSector(distance, verticalCoord, plain.Position, room, plain.Face)
+        {
+            public AddedRoomFace Added { get; } = added;
+        }
+
         private class PickingResultObject : PickingResult
         {
             public ObjectInstance ObjectInstance { get; set; }
@@ -48,6 +56,9 @@ namespace TombEditor.Controls.Panel3D
             // An icon, or the cube in its place.
             public bool IsMarker { get; init; }
             public bool IsSpritePicture { get; init; }
+
+            // The direction of the triangle that was hit. Moveables, icons and boxes have none.
+            public Vector3? Normal { get; init; }
 
             public PickingResultObject(float distance, ObjectInstance objectPtr)
             {
@@ -94,8 +105,18 @@ namespace TombEditor.Controls.Panel3D
             return picked;
         }
 
+        // Which added faces are picked. The editor itself works on the faces of the sectors.
+        private enum AddedFacePicking
+        {
+            None,
+
+            // Those that cover a face, which is not picked then.
+            Covering,
+            All
+        }
+
         // Picking a ghost block also chooses which part of it the gizmo moves. A caller that only looks leaves that as it is, and finds no gizmo.
-        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false, Room[]? rooms = null)
+        private PickingResult? DoPicking(Ray ray, bool pickAnyRoom = false, bool skipObjects = false, bool onlyLooks = false, Room[]? rooms = null, AddedFacePicking addedFaces = AddedFacePicking.None)
         {
             // The gizmo has the priority because it always drawn on top
             PickingResult? result = !onlyLooks && CanUseGizmo() ? _gizmo?.DoPicking(ray) : null;
@@ -128,10 +149,10 @@ namespace TombEditor.Controls.Panel3D
                 {
                     float nearest = result?.Distance ?? float.PositiveInfinity;
 
-                    switch (TryPickModel(instance, settings, ray, ref nearest))
+                    switch (TryPickModel(instance, settings, ray, ref nearest, out Vector3? normal))
                     {
                         case ModelPick.Hit:
-                            result = new PickingResultObject(nearest, instance);
+                            result = new PickingResultObject(nearest, instance) { Normal = normal };
                             break;
 
                         case ModelPick.NoModel:
@@ -173,7 +194,26 @@ namespace TombEditor.Controls.Panel3D
                 {
                     // Check room geometry
                     var localRay = new Ray(ray.Position - room.WorldPos, ray.Direction);
-                    var roomIntersectInfo = room.RoomPicker.RayIntersectsGeometry(localRay, result?.Distance ?? float.PositiveInfinity);
+                    float limit = result?.Distance ?? float.PositiveInfinity;
+
+                    if (addedFaces != AddedFacePicking.None)
+                    {
+                        // A face of another room can lie at the same place.
+                        float farthest = result is PickingResultSector ? limit + DrawnFacePicker.FlatGap : limit;
+
+                        if (DrawnFacePicker.Pick(room, localRay, farthest, addedFaces == AddedFacePicking.All) is { } drawn && IsHitBefore(drawn, room, result) && drawn.Face.TryGetSector(out SectorFaceIdentity plain))
+                        {
+                            float height = localRay.Position.Y + (localRay.Direction.Y * drawn.Distance);
+
+                            result = drawn.Added is { } added
+                                ? new PickingResultAddedFace(drawn.Distance, height, plain, room, added)
+                                : new PickingResultSector(drawn.Distance, height, plain.Position, room, plain.Face);
+                        }
+
+                        continue;
+                    }
+
+                    var roomIntersectInfo = room.RoomPicker.RayIntersectsGeometry(localRay, limit);
                     if (roomIntersectInfo is { } hit && (result == null || hit.Distance < result.Distance) && hit.Face.TryGetSector(out SectorFaceIdentity face))
                         result = new PickingResultSector(hit.Distance, hit.VerticalCoord, face.Position, room, face.Face);
                 }
@@ -181,6 +221,15 @@ namespace TombEditor.Controls.Panel3D
 
             return result;
         }
+
+        // At one place an added face lies over the faces of the sectors of all rooms, and of two rooms with added faces always the same one is over the other.
+        private static bool IsHitBefore(in DrawnFaceHit hit, Room room, PickingResult? other) => other switch
+        {
+            null => true,
+            PickingResultAddedFace added => DrawnFacePicker.IsHitBefore(hit.Distance, added.Distance, hit.Added is not null && Array.IndexOf(room.Level.Rooms, room) > Array.IndexOf(room.Level.Rooms, added.Room)),
+            PickingResultSector sector when hit.Added is not null => DrawnFacePicker.IsHitBefore(hit.Distance, sector.Distance, isOver: true),
+            _ => hit.Distance < other.Distance
+        };
 
         private enum ModelPick
         {
@@ -193,8 +242,10 @@ namespace TombEditor.Controls.Panel3D
         }
 
         // Finds the place where a ray hits the model of an object before the nearest one so far.
-        private ModelPick TryPickModel(PositionBasedObjectInstance instance, LevelSettings settings, Ray ray, ref float nearest)
+        private ModelPick TryPickModel(PositionBasedObjectInstance instance, LevelSettings settings, Ray ray, ref float nearest, out Vector3? normal)
         {
+            normal = null;
+
             switch (instance)
             {
                 case MoveableInstance moveableInstance:
@@ -216,7 +267,11 @@ namespace TombEditor.Controls.Panel3D
                     if (settings.WadTryGetStatic(staticInstance.WadObjectId) is not { } model)
                         return ModelPick.NoModel;
 
-                    return _wadGeometry.Picker.TryPick(model.Mesh, instance.ObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter) ? ModelPick.Hit : ModelPick.Miss;
+                    if (!_wadGeometry.Picker.TryPick(model.Mesh, instance.ObjectMatrix, ray, ref nearest, out Vector3 ofStatic, HideTransparentFaces, BilinearFilter))
+                        return ModelPick.Miss;
+
+                    normal = ofStatic;
+                    return ModelPick.Hit;
                 }
 
                 case ImportedGeometryInstance geometry:
@@ -230,7 +285,11 @@ namespace TombEditor.Controls.Panel3D
                     bool alphaTest = HideTransparentFaces && settings.Engine.Objects.HasAlphaTestOfImportedGeometry &&
                         geometry.UseAlphaTestInsteadOfAlphaBlend && geometry != _highlightedObjects.SingleSelection;
 
-                    return model.TryPick(geometry.ObjectMatrix, ray, ref nearest, alphaTest, BilinearFilter, HideTransparentFaces) ? ModelPick.Hit : ModelPick.Miss;
+                    if (!model.TryPick(geometry.ObjectMatrix, ray, ref nearest, out Vector3 ofGeometry, alphaTest, BilinearFilter, HideTransparentFaces))
+                        return ModelPick.Miss;
+
+                    normal = ofGeometry;
+                    return ModelPick.Hit;
                 }
 
                 default:

@@ -56,7 +56,7 @@ internal static class SectorTriggers
         }
     }
 
-    /// <summary>Warns once about each timer that the game reads as another number (<see cref="SectorTimer"/>) and each value of a trigger that it does not take as it is meant (<see cref="TriggerMisreads"/>).</summary>
+    /// <summary>Warns once about each timer that the game reads as another number (<see cref="SectorTimer"/>), each flip effect that never starts (<see cref="LoneFlipEffect"/>) and each value of a trigger that it does not take as it is meant (<see cref="TriggerMisreads"/>).</summary>
     /// <param name="settings">The level settings.</param>
     /// <param name="rooms">The rooms in the order of the level file.</param>
     /// <param name="progressReporter">Takes the warnings.</param>
@@ -66,6 +66,9 @@ internal static class SectorTriggers
         {
             foreach (SectorTimer timer in SectorTimer.MisreadIn(settings, room))
                 progressReporter.ReportWarn(timer.Describe(settings) + " It is at sector (" + timer.Sector.X + "," + timer.Sector.Y + ") of room " + room + ".");
+
+            foreach (LoneFlipEffect effect in LoneFlipEffect.In(settings, room))
+                progressReporter.ReportWarn(effect.Describe(settings) + " It is at sector (" + effect.Sector.X + "," + effect.Sector.Y + ") of room " + room + ". " + LoneFlipEffect.Advice);
 
             foreach (TriggerInstance trigger in room.Triggers.Where(trigger => NgParameterInfo.TriggerIsValid(settings, trigger)))
             {

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using TombEditor.Pathfinding;
-using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
@@ -14,7 +13,7 @@ using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Controls.Panel3D;
 
-/// <summary>Says in words what the 3D view shows of the floor that an enemy can get to: whose floor it is, how that enemy moves, and whether it can get to what is selected.</summary>
+/// <summary>Says in words, below the name of a selected enemy, what the 3D view shows of the floor that it can get to and how it moves.</summary>
 /// <param name="text">The texts of the program, or <see langword="null"/> for the ones of the chosen language.</param>
 internal sealed class EnemyReachText(ILocalizationService? text = null)
 {
@@ -22,45 +21,37 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
 
     /// <summary>Describes a picture, one line for each thing that there is to say. An outdated picture has the same text, because its gray floor says it and the lines should not jump with each edit.</summary>
     /// <param name="picture">The picture.</param>
-    /// <param name="selection">What is selected in the level of the picture.</param>
-    /// <returns>The lines, or <see langword="null"/> while the picture is switched off.</returns>
-    public string? Describe(EnemyReachPicture picture, ISelectionService selection)
+    /// <param name="selected">The selected object.</param>
+    /// <returns>The lines, or <see langword="null"/> when the picture is switched off or is not about the selected object.</returns>
+    public string? Describe(EnemyReachPicture picture, ObjectInstance? selected)
     {
-        if (picture.State == EnemyReachState.Off)
+        if (picture.State == EnemyReachState.Off || picture.Enemy is not { } enemy || enemy != selected)
             return null;
-
-        if (picture.Enemy is not { } enemy)
-            return Get("NoEnemy");
-
-        string name = enemy.ItemType.MoveableId.ShortName(picture.GameVersion) + enemy.GetScriptIDOrName();
 
         IEnumerable<string> lines = picture.State switch
         {
-            EnemyReachState.NotKnown => [Get("NotKnown", name)],
-            EnemyReachState.DoesNotUseBoxes => [Get("DoesNotUseBoxes", name)],
-            EnemyReachState.Building => [Get("Building", name)],
-            EnemyReachState.BoxLimitReached => [Get("BoxLimitReached", name)],
-            EnemyReachState.StartsInNoBox => [Get("StartsInNoBox", name)],
-            EnemyReachState.Failed => [Get("Failed", name)],
-            _ => DescribeReach(picture, selection, name)
+            EnemyReachState.NotKnown => [Get("NotKnown")],
+            EnemyReachState.DoesNotUseBoxes => [Get("DoesNotUseBoxes")],
+            EnemyReachState.Building => [Get("Building")],
+            EnemyReachState.BoxLimitReached => [Get("BoxLimitReached")],
+            EnemyReachState.StartsInNoBox => [Get("StartsInNoBox")],
+            EnemyReachState.Failed => [Get("Failed")],
+            _ => DescribeReach(picture)
         };
 
         return string.Join('\n', lines);
     }
 
-    private IEnumerable<string> DescribeReach(EnemyReachPicture picture, ISelectionService selection, string name)
+    private IEnumerable<string> DescribeReach(EnemyReachPicture picture)
     {
         // On the solid half of a sector over a deep pool, or on a bridge over it, an enemy that takes small steps has a box of its own.
         if (picture.Floor.SectorCount == 0)
         {
-            yield return Get("ReachesNothing", name);
+            yield return Get("ReachesNothing");
             yield break;
         }
 
-        yield return Get(picture.IsFlipped ? "ReachFlipped" : "Reach", name, picture.Floor.SectorCount, picture.Floor.Rooms.Count);
-
-        if (DescribeSelection(picture, selection) is { } answer)
-            yield return answer;
+        yield return Get(picture.IsFlipped ? "ReachFlipped" : "Reach", picture.Floor.SectorCount, picture.Floor.Rooms.Count);
 
         if (picture.Movement is not { Limits: { } limits } movement)
             yield break;
@@ -109,36 +100,6 @@ internal sealed class EnemyReachText(ILocalizationService? text = null)
 
     private static string InClicks(int height)
         => (height / (float)Level.FullClickHeight).ToString("0.##", CultureInfo.CurrentCulture);
-
-    // Whether the enemy can get to the sectors or to the object that was selected last.
-    private string? DescribeSelection(EnemyReachPicture picture, ISelectionService selection)
-    {
-        if (selection.LastKind == LastSelectionType.Sector && selection.Room is { } room && selection.Sectors.Region.Count > 0)
-        {
-            EnemyReachCount count = picture.Count(room, selection.Sectors.Region.SectorsWidened());
-
-            return count switch
-            {
-                { Sectors: 1 } => Describe(count, Get("SelectedSector")),
-                { OnlyThroughBoxSectors: > 0 } => Get("SelectedSectorsBox", count.Reached, count.Sectors, count.OnlyThroughBoxSectors),
-                _ => Get("SelectedSectors", count.Reached, count.Sectors)
-            };
-        }
-
-        if (selection.LastKind != LastSelectionType.SpatialObject || selection.Object == picture.Enemy || selection.Object is not PositionBasedObjectInstance { Room: { } place } goal || goal is ObjectGroup)
-            return null;
-
-        return Describe(picture.Count(place, [goal.SectorPosition]), goal.ToShortString());
-    }
-
-    private string Describe(EnemyReachCount count, string goal)
-        => Get(count switch
-        {
-            { WithoutBox: > 0 } => "GoalWithoutBox",
-            { Reached: 0 } => "GoalNotReached",
-            { OnlyThroughBoxSectors: > 0 } => "GoalThroughBox",
-            _ => "GoalReached"
-        }, goal);
 
     private string Get(string key, params object[] values)
         => _text.Format("~TombEditor.EnemyReach." + key, values);
