@@ -8,18 +8,32 @@ namespace TombEditor.Extensions;
 /// The changes of files, textures and settings of an edit are made in their order. All its other changes are checked with the level before them, so paint with a new texture in the next edit; <see cref="ILevelEdits.RunGroupAsync"/>
 /// makes both one undo step.
 /// </remarks>
-/// <param name="Kind">The kind: a texture, a wad or a sound catalog. The other pictures are in <see cref="LevelSetup"/>, and models are added by hand.</param>
+/// <param name="Kind">The kind: a texture, a wad, a sound catalog or the model of an imported geometry. The other pictures are in <see cref="LevelSetup"/>.</param>
 /// <param name="Path">The full path, which the level stores relative to its own folder when it can, or a path with variables like that of a <see cref="LevelPath"/>. The level does not have the file yet.</param>
 /// <example>
 /// Adds a page of textures and puts it before the others:
 /// <code>
 /// await edits.ApplyAsync(new LevelEdit("Add shared textures", [new AddLevelFile(LevelFileKind.Texture, file) { Index = 0 }]));
 /// </code>
+/// Brings a model into the level and places it, which is one undo step:
+/// <code>
+/// await edits.RunGroupAsync("Place model", async () =&gt;
+/// {
+///     await edits.ApplyAsync(new LevelEdit("Add model", [new AddLevelFile(LevelFileKind.ImportedGeometry, file)]));
+///     await edits.ApplyAsync(new LevelEdit("Place", [new AddObject(LevelObjectKind.ImportedGeometry, room, place) { GeometryFile = file }]));
+/// });
+/// </code>
 /// </example>
 public sealed record AddLevelFile(LevelFileKind Kind, string Path) : LevelChange
 {
     /// <summary>Gets the place among the files of its kind, counted from 0 as in <see cref="LevelContent.Files"/>, or <see langword="null"/> for the end. When two wads have the same slot, the first one counts.</summary>
     public int? Index { get; init; }
+
+    /// <summary>
+    /// Gets the name of the settings for the scale and the axes of a model, as the import window of the editor lists the ones that come with it, such as <c>Normal scale to TR scale</c>, or
+    /// <see langword="null"/> for the first of them. Only a model has any.
+    /// </summary>
+    public string? Preset { get; init; }
 }
 
 /// <summary>

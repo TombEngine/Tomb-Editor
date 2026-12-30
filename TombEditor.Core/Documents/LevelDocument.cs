@@ -88,7 +88,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         if (_isDisposed)
             return;
 
-        MarkChanged();
+        SetUnsavedChanges(true, change);
         _messenger.SendThroughSession(change, _session);
     }
 
@@ -109,10 +109,12 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         LevelSettings previous = level.Settings;
         LevelSettingsChanges changes = LevelSettingsChanges.Between(previous, newSettings);
         var changedObjects = new List<ObjectInstance>();
+        var changedRooms = new List<Room>();
 
-        level.ApplyNewLevelSettings(newSettings, changedObjects.Add);
+        level.ApplyNewLevelSettings(newSettings, changedObjects.Add, changedRooms.Add);
 
         _messenger.SendThroughSession(new LevelSettingsAppliedMessage(previous, level.Settings, changes, changedObjects), _session);
+        changedRooms.ForEach(this.AnnounceRoomTextureChange);
         AnnounceParts(changes, changedObjects);
         MarkChanged();
 
@@ -163,7 +165,7 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
             _lighting.UpdateRooms(Level.ExistingRooms);
     }
 
-    private void SetUnsavedChanges(bool value)
+    private void SetUnsavedChanges(bool value, ILevelChange? change = null)
     {
         if (_isDisposed)
             return;
@@ -177,6 +179,6 @@ public sealed class LevelDocument : ILevelDocument, IDisposable
         }
 
         if (value)
-            _messenger.SendThroughSession(new LevelChangedMessage(), _session);
+            _messenger.SendThroughSession(new LevelChangedMessage(change), _session);
     }
 }
