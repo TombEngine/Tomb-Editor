@@ -24,6 +24,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private readonly ILocalizationService _localizationService;
         private Event? _event;
 
+        /// <summary>Raised after the user changed the event.</summary>
+        public event Action? Edited;
+
         public ObservableCollection<string> Functions { get; } = [];
 
         /// <summary>Gets the functions that <see cref="SearchText"/> leaves, with the one of the event selected.</summary>
@@ -63,6 +66,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
                 _event.Argument = value;
                 OnPropertyChanged();
+                Edited?.Invoke();
             }
         }
 
@@ -77,6 +81,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
 
                 _event.CallCounter = value;
                 OnPropertyChanged();
+                Edited?.Invoke();
             }
         }
 
@@ -148,9 +153,15 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             if (_event is null)
                 return;
 
-            _event.Function = function ?? string.Empty;
+            string name = function ?? string.Empty;
+            bool isEdit = _event.Function != name;
+
+            _event.Function = name;
             MissingFunctionText = string.Empty;
             ShownFunctions.ShowChosen();
+
+            if (isEdit)
+                Edited?.Invoke();
         }
 
         private void UpdateMissingFunction()

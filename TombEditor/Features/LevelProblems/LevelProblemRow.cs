@@ -46,12 +46,14 @@ internal sealed partial class LevelProblemRow : ObservableObject
     /// <summary>Initializes a new instance of the <see cref="LevelProblemRow"/> class for a place of a problem.</summary>
     /// <param name="parent">The row of the problem, before it forgets the problem.</param>
     /// <param name="place">The place.</param>
+    /// <param name="room">The room as in the row of the problem, or an empty text when it is the same one.</param>
     /// <param name="message">What is there.</param>
-    public LevelProblemRow(LevelProblemRow parent, LevelFindingPlace place, string message)
+    public LevelProblemRow(LevelProblemRow parent, LevelFindingPlace place, string room, string message)
         : this(parent.Finding!, place.Sector, message)
     {
         Parent = parent;
         Place = place;
+        Room = room;
         IsIgnored = parent.IsIgnored;
         Tip = message;
     }
@@ -116,7 +118,7 @@ internal sealed partial class LevelProblemRow : ObservableObject
     /// <summary>Gets how to fix the problem, or <see langword="null"/>.</summary>
     public string? Suggestion { get; }
 
-    /// <summary>Gets the room, or an empty text for a problem of the whole level and in the row of a place.</summary>
+    /// <summary>Gets the room, or an empty text for a problem of the whole level and in the row of a place in the same room.</summary>
     public string Room { get; } = string.Empty;
 
     /// <summary>Gets the sector in the room, or an empty text.</summary>
@@ -142,5 +144,5 @@ internal sealed partial class LevelProblemRow : ObservableObject
 
     /// <summary>Gets the name of the row for a screen reader.</summary>
     public override string ToString()
-        => IsPlace ? $"{Sector}: {Message}" : _ignoredText.Length == 0 ? $"{SeverityName}: {Message}" : $"{SeverityName}: {Message} {_ignoredText}";
+        => IsPlace ? $"{Room} {Sector}: {Message}".TrimStart() : _ignoredText.Length == 0 ? $"{SeverityName}: {Message}" : $"{SeverityName}: {Message} {_ignoredText}";
 }

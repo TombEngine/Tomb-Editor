@@ -6,7 +6,7 @@ Highlights:
  * Added lighting as in the game to the 3D view: smooth light at portals, room lights on objects, fog bulbs and distance fog.
  * Added animated textures that play in the 3D view.
  * Added "Draw seam cracks", which marks each spot where light or gaps can show between walls, and the height at which a split closes it.
- * Added a "Check level" command and a list of problems: missing objects, broken triggers, sounds that nothing plays. A double click takes you there.
+ * Added a "Check level" command and a list of problems: missing objects, broken triggers, items that Lara cannot reach, sounds that nothing plays. A double click takes you there.
  * Added "Draw enemy reach": select an enemy, and the 3D view marks the floor that it can get to, over all rooms.
  * Improved building and opening large levels, which are much faster now.
  * Added extensions: anyone can add their own commands and tools to all four programs.
@@ -103,6 +103,9 @@ Tomb Editor - new features:
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
    They can build the level, also with the fast build for a preview, follow the log of a build and learn how it ended, without a window that stays open after a failure.
+   They can add checks of their own to "Check level", whose problems are in the list with those of the program, and read what all checks found.
+   They can ask which boxes and sectors an enemy gets to, and by which way.
+   They can ask how far Lara jumps, whether she makes a jump, and by which way she gets from one sector to another.
    They can make several changes one undo step, try a change before they make it, and take back their own newest change.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts, lines, boxes and colored sectors there,
    on the 2D map and in the 2D grid of a room.
@@ -129,6 +132,7 @@ Tomb Editor - new features:
  * Added ghost blocks with a diagonal step or a diagonal wall of their own, made with the diagonal buttons or the context menu while a ghost block is selected. The Floor and Ceiling buttons remove them.
  * Added a "Level Problems" panel and a "Check level" command (File menu), which look for mistakes in the level: no Lara, bad portals and triggers, missing objects and more.
    A double click goes to the place, and the status bar shows how many errors and warnings there are.
+   The check runs while you go on: a line in the panel says how far it is, and has a Stop button. A change of the level stops the check too.
    The context menu ignores a message in the level or in one room, with a note that says why. The level keeps both, and "Show ignored" lists them.
  * Added level checks for objects that no trigger starts, faces with the plain texture of a new face, triggers with a wrong first target,
    sounds that are missing in the level, objects in only one version of a flip room, misplaced rooms, portals and objects, volumes in a game that has none, and very thin steps.
@@ -153,7 +157,7 @@ Tomb Editor - new features:
  * Added "Draw enemy reach" to the View menu and the toolbar: select an enemy, and the floor that it can get to is marked in the 3D view. Its label tells how it moves.
    It is off at first.
  * Added TRNG Community Edition as a game version.
- * Added a "Reachability limits" page to the level settings: how high Lara climbs, how far she jumps and so on. "Check level" uses these values to find what Lara cannot reach. They do not change the game.
+ * Added a "Reachability limits" page to the level settings: how high Lara climbs, how far she jumps, swings from a rope and so on. "Check level" uses these values to find doors, keys, secrets and rooms that Lara cannot reach, and as a note also medipacks, ammo and other pickups. They do not change the game.
  * Added Previous and Next buttons to the flyby camera window, which step through the cameras of a sequence. OK and Cancel apply to all of them.
  * Added "Check for updates" to the Help menu.
 
@@ -226,6 +230,8 @@ Tomb Editor - fixes:
  * Fixed rooms copied with Ctrl+drag in the 2D map landing beside the mouse.
  * Fixed "Add ghost blocks to selected area" saying that there already are some when the area is full of walls.
  * Fixed undo not bringing back a deleted object that stood in the outer wall on the east or north side, or outside of its room.
+ * Fixed undo doing nothing after a room was moved up or down beside a connected room that stayed.
+ * Fixed the walls at a portal not changing in the flip room of a connected room when a room was moved up or down.
  * Fixed undo after dragging rooms in the depth bar moving them back by the wrong height.
  * Fixed actions that change nothing leaving an undo step and clearing the redo list.
  * Fixed new triggers on empty puzzle holes in TR1 and TR1X not starting as Key triggers.

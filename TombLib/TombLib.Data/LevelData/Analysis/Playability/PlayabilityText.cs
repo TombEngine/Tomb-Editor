@@ -22,7 +22,7 @@ public static class PlayabilityText
     private const int MaxNamedTriggers = 3;
 
     private static readonly FindingFormat s_limits = new("Playability.Limits",
-        "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the reachability limits of the level; monkey swings, ropes, poles, pushable blocks and other moveables are not followed.");
+        "The check follows walking, crawling, climbing, ladders, drops, swimming and running jumps by the reachability limits of the level; she also swings along monkey swings, jumps from ropes and poles, and walks over tight ropes, bridges and trapdoors, and flip maps turn as their triggers say. Pushable blocks, vehicles, moving platforms, teleports and scripts that move her are not followed.");
 
     private static readonly FindingFormat s_noStart = new("Playability.NoStart", "Nothing is reached: the level has no Lara, or she stands in a wall.");
     private static readonly FindingFormat s_placeLara = new("Playability.PlaceLara", "Place Lara (moveable 0) on an open sector where the level starts.");
@@ -30,6 +30,20 @@ public static class PlayabilityText
         "Not judged: the check stopped at its limit of places before it followed the whole level, so it cannot tell whether Lara gets here.");
     private static readonly FindingFormat s_stoppedAfter = new("Playability.StoppedAfter",
         "The check stopped after {0} places, so it did not follow the whole level and did not judge what Lara reaches beyond them.");
+    private static readonly FindingFormat s_placesLookedAt = new("Playability.PlacesLookedAt", "{0:N0} places looked at");
+    private static readonly FindingFormat s_leftOut = new("Playability.LeftOut",
+        "1 problem is not told, because Lara may get there on a way that this check cannot judge: {0}.");
+    private static readonly FindingFormat s_severalLeftOut = new("Playability.SeveralLeftOut",
+        "{0} problems are not told, because Lara may get there on a way that this check cannot judge: {1}.") { Kind = "Playability.LeftOut" };
+    private static readonly FindingFormat s_tryIt = new("Playability.TryIt", "Try these ways in the game.");
+    private static readonly FindingFormat s_importedGeometry = new("Playability.ImportedGeometry", "imported geometry in the room '{0}'");
+    private static readonly FindingFormat s_flipEffect = new("Playability.FlipEffect", "the flip effect {0} in the room '{1}'");
+    private static readonly FindingFormat s_action = new("Playability.Action", "the action {0} in the room '{1}'");
+    private static readonly FindingFormat s_hurtingFall = new("Playability.HurtingFall", "a fall that hurts her in the room '{0}'");
+    private static readonly FindingFormat s_holeWithOtherItem = new("Playability.HoleWithOtherItem", "the hole {0} with an item from elsewhere");
+    private static readonly FindingFormat s_manyFlipMaps = new("Playability.ManyFlipMaps", "more flip maps than it looks at together");
+    private static readonly FindingFormat s_manyPlaces = new("Playability.ManyPlaces", "more places than it looks at");
+    private static readonly FindingFormat s_farTrigger = new("Playability.FarTrigger", "{0} in the room '{1}' that she does not have to stand on");
     private static readonly FindingFormat s_noFinish = new("Playability.NoFinish", "No trigger finishes the level.");
     private static readonly FindingFormat s_noFinishOrScript = new("Playability.NoFinishOrScript", "No trigger finishes the level. That is fine when a level script or an event ends it.") { Kind = "Playability.NoFinish" };
     private static readonly FindingFormat s_addFinish = new("Playability.AddFinish",
@@ -65,8 +79,9 @@ public static class PlayabilityText
     private static readonly FindingFormat s_moveDoorTrigger = new("Playability.MoveDoorTrigger",
         "Move a trigger, its switch or its hole where Lara gets to before the door, or open a way to it. {0}");
     private static readonly FindingFormat s_doorItemMissing = new("Playability.DoorItemMissing",
-        "The door {0} stays shut: its key trigger waits for {1}, which the level does not have.");
-    private static readonly FindingFormat s_placeItem = new("Playability.PlaceItem", "Place a {0} where Lara gets it before she reaches the hole.");
+        "The door {0} stays shut unless Lara gets {1} in another way: its key trigger waits for it, and the level does not have it.");
+    private static readonly FindingFormat s_placeItem = new("Playability.PlaceItem",
+        "Place a {0} where Lara gets it before she reaches the hole. It may stay so when she gets one in another way: from another level, from the script of the game, from an enemy that drops it, or from what makes it (like the gold bars of the Midas hand).");
     private static readonly FindingFormat s_doorItemNotReached = new("Playability.DoorItemNotReached",
         "The door {0} stays shut: its key trigger waits for {1}, and Lara gets none before it (it lies where she cannot get, or behind the door it opens).");
     private static readonly FindingFormat s_moveDoorItem = new("Playability.MoveDoorItem", "Move a {0} where Lara gets it before the hole. {1}");
@@ -102,8 +117,9 @@ public static class PlayabilityText
     private static readonly FindingFormat s_itsItem = new("Playability.ItsItem", "its item");
 
     private static readonly FindingFormat s_tooFewItems = new("Playability.TooFewItems",
-        "{0} holes with key triggers take {1}, but the level has {2}; each use spends one, so a hole stays unused.");
-    private static readonly FindingFormat s_placeMore = new("Playability.PlaceMore", "Place {0} more {1} where Lara gets them, or give a hole another item number.");
+        "{0} holes with key triggers take {1}, but the level has {2}; each use spends one, so a hole stays unused unless Lara gets more in another way.");
+    private static readonly FindingFormat s_placeMore = new("Playability.PlaceMore",
+        "Place {0} more {1} where Lara gets them, or give a hole another item number. It may stay so when she gets more in another way: from another level, from the script of the game, from an enemy that drops them, or from what makes them (like the gold bars of the Midas hand).");
 
     private static readonly FindingFormat s_itemInWall = new("Playability.ItemInWall", "The item {0} lies in a wall, where Lara cannot pick it up.");
     private static readonly FindingFormat s_moveOutOfWall = new("Playability.MoveOutOfWall", "Move it onto an open sector.");
@@ -111,6 +127,9 @@ public static class PlayabilityText
         "Lara does not get the item {0}: it starts invisible and no trigger that she sets off shows it, or she cannot get to it.");
     private static readonly FindingFormat s_showItem = new("Playability.ShowItem", "Add a trigger that names it where Lara gets to, or make it visible.");
     private static readonly FindingFormat s_itemNotReached = new("Playability.ItemNotReached", "Lara cannot get to the item {0} from her start with the doors that she can open.");
+    private static readonly FindingFormat s_pickupNotReached = new("Playability.PickupNotReached", "Lara cannot get to the pickup {0} from her start.");
+    private static readonly FindingFormat s_pickupsNotReached = new("Playability.PickupsNotReached", "Lara cannot get to {0} pickups of the room from her start: {1}.") { Kind = "Playability.PickupNotReached" };
+    private static readonly FindingFormat s_openWayToPickup = new("Playability.OpenWayToPickup", "Open a way there, move it where she gets to, or leave it if it is only there to be seen. {0}");
     private static readonly FindingFormat s_openWay = new("Playability.OpenWay", "Open a way to it, or move it where she gets to. {0}");
 
     private static readonly FindingFormat s_secretNotReached = new("Playability.SecretNotReached", "Lara cannot find secret {0}: she sets off no sector of its trigger.");
@@ -158,6 +177,75 @@ public static class PlayabilityText
     /// <returns>The text.</returns>
     public static PlayText StoppedAfter(int places)
         => new(s_stoppedAfter.With(places), null);
+
+    /// <summary>Tells how far the check is.</summary>
+    /// <param name="places">The number of places that it followed so far.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText PlacesLookedAt(int places)
+        => s_placesLookedAt.With(places);
+
+    /// <summary>Gets the words for flip maps that can be on in more sets than the check looks at.</summary>
+    internal static FindingText ManyFlipMaps => s_manyFlipMaps;
+
+    /// <summary>Gets the words for a level with more places than a run looks at.</summary>
+    internal static FindingText ManyPlaces => s_manyPlaces;
+
+    /// <summary>Tells once for the level that problems are left out, because the check cannot judge every way to them.</summary>
+    /// <param name="count">The number of problems.</param>
+    /// <param name="ways">What the check cannot judge.</param>
+    /// <returns>The text.</returns>
+    public static PlayText LeftOut(int count, IEnumerable<FindingText> ways)
+    {
+        FindingText listed = FindingText.List(ways.DistinctBy(static way => way.ToString()), MaxNamed);
+
+        return new(count == 1 ? s_leftOut.With(listed) : s_severalLeftOut.With(count, listed), s_tryIt);
+    }
+
+    /// <summary>Names an object and its room.</summary>
+    /// <param name="moveable">The object.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText InRoom(MoveableInstance moveable, TRVersion.Game game)
+        => s_inRoom.With(NameOf(moveable, game), moveable.Room?.Name ?? string.Empty);
+
+    /// <summary>Names the imported geometry of a room.</summary>
+    /// <param name="room">The room.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText ImportedGeometryIn(Room room)
+        => s_importedGeometry.With(room.Name);
+
+    /// <summary>Names a fall that hurts Lara.</summary>
+    /// <param name="room">The room that she falls from.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText HurtingFallIn(Room room)
+        => s_hurtingFall.With(room.Name);
+
+    /// <summary>Names the triggers of a room that can be set off while Lara stands elsewhere.</summary>
+    /// <param name="triggers">The type of the triggers, and the room.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText FarTriggerIn((TriggerType Type, Room Room) triggers)
+        => s_farTrigger.With(TypeName(triggers.Type), triggers.Room.Name);
+
+    /// <summary>Names a hole that Lara can use only with an item that the level does not have.</summary>
+    /// <param name="hole">The hole.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText HoleWithOtherItem(MoveableInstance hole, TRVersion.Game game)
+        => s_holeWithOtherItem.With(InRoom(hole, game));
+
+    /// <summary>Names a flip effect that a trigger of a room starts.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="effect">The number of the flip effect.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText FlipEffectIn(Room room, int effect)
+        => s_flipEffect.With(effect, room.Name);
+
+    /// <summary>Names an action of TRNG that a trigger of a room starts.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="action">The number of the action.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText ActionIn(Room room, int action)
+        => s_action.With(action, room.Name);
 
     /// <summary>Tells that no trigger finishes the level, which is no fault while the level is being built.</summary>
     /// <param name="game">The game version of the level.</param>
@@ -298,6 +386,17 @@ public static class PlayabilityText
             return new PlayText(s_itemHidden.With(name), s_showItem);
 
         return new PlayText(s_itemNotReached.With(name), WithLimits(s_openWay));
+    }
+
+    /// <summary>Tells that Lara does not get pickups that she does not need.</summary>
+    /// <param name="pickups">The pickups of one room, at least one.</param>
+    /// <param name="game">The game version of the level.</param>
+    /// <returns>The text.</returns>
+    internal static PlayText PickupsNotReached(IReadOnlyList<MoveableInstance> pickups, TRVersion.Game game)
+    {
+        FindingText names = FindingText.List(pickups.Select(pickup => NameOf(pickup, game)).Distinct(), MaxNamed);
+
+        return new PlayText(pickups.Count == 1 ? s_pickupNotReached.With(names) : s_pickupsNotReached.With(pickups.Count, names), WithLimits(s_openWayToPickup));
     }
 
     /// <summary>Tells that Lara does not set off a trigger of a secret or of the finish.</summary>

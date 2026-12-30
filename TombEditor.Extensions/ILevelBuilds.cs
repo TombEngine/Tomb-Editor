@@ -62,12 +62,13 @@ public interface ILevelBuilds
     Task<LevelBuildOutcome> BuildAsync(LevelBuildOptions options, IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Adds work that is done before each build, such as writing a file that the game needs or checking the level.
+    /// Adds work that is done before each build, such as writing a file that the game needs.
     /// </summary>
     /// <param name="step">
     /// Does the work. The editor calls it in the background while it shows the window of the build, and waits for it. The level can be read and not changed until the
-    /// build has ended, also not through a command or by what the step leaves behind. Save the level or change it in a command of its own. When the step throws, the log of the build says so and
-    /// the build goes on; <see cref="LevelBuildRun.Stop"/> ends the build. When the user ends the build, the editor stops waiting, and what a step that goes on still reports is dropped.
+    /// build has ended, also not through a command or by what the step leaves behind. Save the level or change it in a command of its own. The step can
+    /// read what the last "Check level" found (<see cref="ILevelChecks.ReadResultAsync"/>), but not run the checks. When the step throws, the log of the build says so and the build goes on;
+    /// <see cref="LevelBuildRun.Stop"/> ends the build. When the user ends the build, the editor stops waiting, and what a step that goes on still reports is dropped.
     /// </param>
     void AddStep(Func<LevelBuildRun, Task> step);
 }

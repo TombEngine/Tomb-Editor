@@ -5,11 +5,17 @@ using System.Linq;
 
 namespace TombLib.LevelData.Analysis.Checks;
 
-/// <summary>One of several places of a <see cref="LevelFinding"/>, a sector of its room.</summary>
-/// <param name="Sector">The sector (X and Z in sectors from the corner of the room).</param>
+/// <summary>One of several places of a <see cref="LevelFinding"/>.</summary>
+/// <param name="Sector">The sector (X and Z in sectors from the corner of the room), or <see langword="null"/> for the whole room.</param>
 /// <param name="Text">What is there, in a few words, such as the faces or the object.</param>
-public sealed record LevelFindingPlace(VectorInt2 Sector, FindingText Text)
+public sealed record LevelFindingPlace(VectorInt2? Sector, FindingText Text)
 {
+    /// <summary>Gets the room of the place, or <see langword="null"/> when it is that of the finding (<see cref="LevelFinding.Room"/>).</summary>
+    public Room? Room { get; init; }
+
+    /// <summary>Gets the sectors when the place has more than one, of which <see cref="Sector"/> is the first, or <see langword="null"/>.</summary>
+    public RectangleInt2? Area { get; init; }
+
     /// <summary>Gets the object of the place, or <see langword="null"/> when it is none of an object.</summary>
     public ObjectInstance? Object { get; init; }
 

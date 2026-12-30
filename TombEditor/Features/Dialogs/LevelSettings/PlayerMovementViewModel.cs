@@ -21,7 +21,7 @@ public partial class PlayerMovementViewModel : ObservableObject
     private static readonly string[] s_values =
     [
         nameof(StepHeight), nameof(ClimbHeight), nameof(CanCrawl), nameof(CrawlHeight), nameof(Headroom), nameof(SwimHeight), nameof(SafeDropHeight), nameof(WaterExitHeight),
-        nameof(LandingGap), nameof(GrabGap), nameof(JumpLandingRise), nameof(JumpGrabRise)
+        nameof(LandingGap), nameof(GrabGap), nameof(JumpLandingRise), nameof(JumpGrabRise), nameof(RopeGap), nameof(PoleGap)
     ];
 
     private readonly LevelSettingsData _settings;
@@ -123,6 +123,24 @@ public partial class PlayerMovementViewModel : ObservableObject
         set => Change(Profile with { JumpGrabRise = Units(value) });
     }
 
+    /// <summary>Gets or sets how far from a rope an edge may be for Lara to swing there, in sectors.</summary>
+    public double RopeGap
+    {
+        get => Profile.RopeGap;
+        set => Change(Profile with { RopeGap = (float)value });
+    }
+
+    /// <summary>Gets or sets how far from a pole an edge may be for Lara to jump there, in sectors.</summary>
+    public double PoleGap
+    {
+        get => Profile.PoleGap;
+        set => Change(Profile with { PoleGap = (float)value });
+    }
+
+    /// <summary>Gets whether the engine has ropes and poles, so that their rows are shown.</summary>
+    public bool HasRopesAndPoles
+        => _settings.Engine.Lara.HasRopesAndPoles;
+
     /// <summary>
     /// Gets how high Lara jumps and which ceilings she hits, as her animations give it (<see cref="LaraJump"/>): numbers to read, not settings.
     /// </summary>
@@ -185,6 +203,7 @@ public partial class PlayerMovementViewModel : ObservableObject
     public void NotifyGameVersionChanged()
     {
         OnPropertyChanged(nameof(HasCrawling));
+        OnPropertyChanged(nameof(HasRopesAndPoles));
         OnPropertyChanged(nameof(CanCrawl));
         OnPropertyChanged(nameof(HasProblems));
         OnPropertyChanged(nameof(Problems));

@@ -277,6 +277,8 @@ namespace TombLib.LevelData.IO
         /****/public static readonly ChunkId MovementGrabGap = ChunkId.FromString("TeGrabGap"); // Sectors, as a double
         /****/public static readonly ChunkId MovementJumpLandingRise = ChunkId.FromString("TeJumpLandingRise");
         /****/public static readonly ChunkId MovementJumpGrabRise = ChunkId.FromString("TeJumpGrabRise");
+        /****/public static readonly ChunkId MovementRopeGap = ChunkId.FromString("TeRopeGap"); // Sectors, as a double; only when it is not the default
+        /****/public static readonly ChunkId MovementPoleGap = ChunkId.FromString("TePoleGap"); // Sectors, as a double; only when it is not the default
         /**/public static readonly ChunkId IgnoredFindings = ChunkId.FromString("TeIgnoredFindings"); // Only when something is ignored; also in a room
         /****/public static readonly ChunkId IgnoredFinding = ChunkId.FromString("TeIgnoredFinding");
         /******/public static readonly ChunkId IgnoredFindingId = ChunkId.FromString("TeIgnoredId");

@@ -4,12 +4,15 @@ using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System;
 using TombEditor.Commands;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Extensions;
 using TombEditor.LevelFiles;
+using TombEditor.LevelProblems;
+using TombEditor.Pathfinding;
 using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
@@ -18,6 +21,8 @@ using TombLib.Extensions.Wpf;
 using TombLib.Utils;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Wpf.Extensions;
 
 namespace TombEditor.Composition;
@@ -86,6 +91,18 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<LevelCopies>();
         services.TryAddSingleton<ILevelBackups>(static provider => new LevelBackups(
             provider.GetRequiredService<IMessenger>(), provider.GetRequiredService<ExtensionNotices>(), provider.GetRequiredService<LevelCopies>().Write, provider.GetService<ExtensionRuns>(), provider.GetService<IUiDispatcher>()));
+        services.TryAddSingleton<AddedLevelChecks>();
+        services.TryAddSingleton<LevelProblemReader>();
+        services.TryAddSingleton(static provider => new LevelCheckAccess(
+            provider.GetRequiredService<AddedLevelChecks>(), provider.GetRequiredService<LevelProblemReader>(), provider.GetRequiredService<ILevelSessionHost>(),
+            provider.GetRequiredService<ICurrent<ILevelProblemList>>(), provider.GetRequiredService<IOpenLevel>(), provider.GetRequiredService<ExtensionNotices>(), provider.GetRequiredService<IMessenger>(),
+            provider.GetService<ExtensionRuns>(), provider.GetRequiredService<IProgramCommands>, provider.GetService<IUiDispatcher>()));
+
+        // After the checks of the program, which are registered with the list of the problems.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ILevelCheckSource, ExtensionCheckSource>());
+        services.TryAddSingleton<IEnemyWays>(static provider => ActivatorUtilities.CreateInstance<EnemyWays>(provider, GetWayRefusals(provider)));
+        services.TryAddScoped<LevelGround>();
+        services.TryAddSingleton<ILaraWays>(static provider => ActivatorUtilities.CreateInstance<LaraWays>(provider, GetWayRefusals(provider)));
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.TryAddSingleton<ILevelModes, LevelModes>();
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<OpenLevelInfo>().For(extension.Id)));
@@ -104,6 +121,9 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelDrops>().For(extension.Id)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelCheckAccess>().For(extension)));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IEnemyWays>()));
+        services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILaraWays>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelModes>()));
@@ -149,5 +169,13 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton<ExtensionStateNotices>();
 
         return services;
+    }
+
+    // The words for why a question about ways is refused.
+    private static Func<string, string> GetWayRefusals(IServiceProvider provider)
+    {
+        ILocalizationService text = provider.GetService<ILocalizationService>() ?? new LocalizationService();
+
+        return reason => text["~TombEditor.LevelWays." + reason];
     }
 }

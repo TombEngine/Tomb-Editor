@@ -83,6 +83,27 @@ public class PlayerMovementViewModelTests
         Assert.IsTrue(movement.CanCrawl);
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR3, false)]
+    [DataRow(TRVersion.Game.TR4, true)]
+    [DataRow(TRVersion.Game.TombEngine, true)]
+    public void TheRowsOfTheRopeAndThePoleAreForTheEnginesThatHaveThem(TRVersion.Game game, bool shown)
+    {
+        var settings = new LevelSettingsData { GameVersion = game };
+        PlayerMovementViewModel movement = Of(settings);
+
+        Assert.AreEqual(shown, movement.HasRopesAndPoles);
+
+        movement.RopeGap = 5.5;
+        movement.PoleGap = 1.25;
+
+        Assert.AreEqual((5.5f, 1.25f), (settings.MovementProfile.RopeGap, settings.MovementProfile.PoleGap));
+        Assert.IsFalse(movement.IsDefault);
+
+        movement.ResetCommand.Execute(null);
+        Assert.AreEqual(MovementProfile.Default, settings.MovementProfile);
+    }
+
     private static PlayerMovementViewModel Of(LevelSettingsData settings)
     {
         var window = (LevelSettingsWindowViewModel)RuntimeHelpers.GetUninitializedObject(typeof(LevelSettingsWindowViewModel));
