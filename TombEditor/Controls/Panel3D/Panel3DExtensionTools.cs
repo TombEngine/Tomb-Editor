@@ -209,13 +209,30 @@ internal partial class Panel3D
             if (BrushFloor.GetHeight(room, place) is not { } height)
                 return null;
 
-            position.Y = room.WorldPos.Y + height;
+            position.Y = room.WorldPos.Y + ((ShowsAddedFaces ? FindCoverHeight(room, place) : null) ?? height);
         }
 
         _brushCursorPosition = position;
         _brushCursorRoom = room;
 
         return position;
+    }
+
+    // The height of the added faces that cover the floor at a place, or nothing when none do.
+    private static float? FindCoverHeight(Room room, Vector2 place)
+    {
+        VectorInt2 sector = BrushFloor.SectorOf(place);
+
+        if (room.Added is not { Bounds: { } bounds } added)
+            return null;
+
+        // The side of a step lies on the edge of the sector, where the faces of the next one can be hit as well.
+        Vector2 start = new Vector2(sector.X, sector.Y) * Level.SectorSizeUnit;
+        Vector2 inside = Vector2.Clamp(place, start + Vector2.One, start + new Vector2(Level.SectorSizeUnit - 1.0f));
+        float top = bounds.Maximum.Y + 1.0f;
+
+        return added.Pick(new Ray(new Vector3(inside.X, top, inside.Y), -Vector3.UnitY), float.PositiveInfinity, withLoose: false) is { } hit
+            && hit.Face.Sector == sector && hit.Face.Group.Target.Face.IsFloor() ? top - hit.Distance : null;
     }
 
     private static HeldKeys GetHeldKeys()
