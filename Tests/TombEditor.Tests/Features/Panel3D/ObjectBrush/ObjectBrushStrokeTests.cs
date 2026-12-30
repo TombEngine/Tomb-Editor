@@ -107,7 +107,7 @@ public sealed class ObjectBrushStrokeTests
 
         List<(Vector3, float)> Place(int seed)
         {
-            using ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Create()).AddSingleton(new Random(seed)).AddTombEditorState().BuildServiceProvider();
+            using ServiceProvider services = new ServiceCollection().AddSingleton(TestSettings.Create()).AddSingleton(new Random(seed)).AddLocatedDialogServices().AddTombEditorState().BuildServiceProvider();
             using Workspace workspace = Use(new Workspace(services, FixtureLevel.CreateLevel().Level), tool, radius: 2.0f * Sector, density: 2.0f);
 
             Set(workspace, UiStateSettings.ObjectBrushRandomizeRotation, true);

@@ -17,7 +17,6 @@ using TombLib;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.FindTextures;
@@ -62,7 +61,7 @@ internal partial class FindTexturesWindowViewModel : DialogViewModel
         ICurrent<IPickService> picks,
         ICurrent<RoomNavigation> navigation,
         ICameraRequests camera,
-        ILocalizationService? localizationService = null)
+        ILocalizationService localizationService)
     {
         _messages = messages;
         _sessions = sessions;
@@ -70,7 +69,7 @@ internal partial class FindTexturesWindowViewModel : DialogViewModel
         _picks = picks;
         _navigation = navigation;
         _camera = camera;
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _localizationService = localizationService.WithKeysFor(this);
 
         SearchTypes = new List<TextureSearchTypeItem>
         {

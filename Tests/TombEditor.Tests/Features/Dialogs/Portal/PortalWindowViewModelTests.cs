@@ -20,7 +20,7 @@ public class PortalWindowViewModelTests
         using var services = new DialogServiceScope();
         using var workspace = Workspace.Create();
         var portal = UndoTestSupport.CreateSelectedPortal(workspace);
-        var viewModel = new PortalWindowViewModel(portal, workspace.Undo);
+        var viewModel = workspace.MakeWindow<PortalWindowViewModel>(portal);
 
         viewModel.SelectedEffect = viewModel.Effects.Single(item => item.Effect == PortalEffectType.ClassicMirror);
         // A new portal reflects everything.
@@ -56,7 +56,7 @@ public class PortalWindowViewModelTests
 
         workspace.Get<PortalInteractiveCommands>().SetOpacity(PortalOpacity.TraversableFaces);
 
-        var viewModel = new PortalWindowViewModel(portal, workspace.Undo);
+        var viewModel = workspace.MakeWindow<PortalWindowViewModel>(portal);
 
         viewModel.ReflectStatics = false;
         viewModel.ConfirmCommand.Execute(null);
@@ -85,10 +85,11 @@ public class PortalWindowViewModelTests
         using var workspace = Workspace.Create();
         var portal = UndoTestSupport.CreateSelectedPortal(workspace);
 
-        new PortalWindowViewModel(portal, workspace.Undo).ConfirmCommand.Execute(null);
+        workspace.MakeWindow<PortalWindowViewModel>(portal).ConfirmCommand.Execute(null);
 
-        var canceled = new PortalWindowViewModel(portal, workspace.Undo) { ReflectSprites = false };
+        var canceled = workspace.MakeWindow<PortalWindowViewModel>(portal);
 
+        canceled.ReflectSprites = false;
         canceled.CancelCommand.Execute(null);
 
         Assert.IsFalse(workspace.Undo.UndoPossible);

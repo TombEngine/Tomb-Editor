@@ -5,6 +5,7 @@
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:converters="clr-namespace:TombIDE.Converters"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:levels="clr-namespace:TombIDE.Presentation.LevelManager;assembly=TombIDE.Presentation"
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -21,11 +22,11 @@
 
 			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
 			<converters:DoubleToGridLengthConverter x:Key="PixelsToGridLength" />
-			<converters:BoolToDoubleConverter
+			<darkUI:BoolToDoubleConverter
 				x:Key="OutputMinHeight"
 				FalseValue="0"
 				TrueValue="120" />
-			<converters:BoolToDoubleConverter
+			<darkUI:BoolToDoubleConverter
 				x:Key="OutputMaxHeight"
 				FalseValue="0"
 				TrueValue="Infinity" />

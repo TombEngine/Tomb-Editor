@@ -108,8 +108,6 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             }
         }
 
-        public bool HasArguments => Arguments.Count > 0;
-
         /// <summary>The node's function is not usable with the event type being edited (#1156).</summary>
         public bool IsUnsupported { get; }
 

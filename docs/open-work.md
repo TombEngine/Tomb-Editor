@@ -304,7 +304,6 @@ The numbers are the points of the seventh Windows run, unless another run is nam
   the slice. The keyboard layout dialog reads the service locator.
 - The pure part of `FaceTexturing` (fitting UVs) belongs in `TombEditor.Core`.
 - The settings behind the 3D view toggles are listed twice: `ViewInteractiveCommands` and `ToolbarButtonRegistry`.
-- `room.Rebuild(ShouldRelight, ...)` is still written in many places; `TombEditor/Rooms/RoomRebuild` does it.
 - `Commands/` holds the files of the Geometry, Sectors and Rooms groups directly; the other groups have a folder.
   `LevelAutoSave.cs` lies at the root of the project.
 - Nothing checks in Debug that the state services are called on the UI thread.

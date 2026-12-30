@@ -333,7 +333,7 @@ Tomb Editor - TombEngine and TRX:
 
 WadTool:
  * Added extensions, as in Tomb Editor. All programs of the suite use the same folder, and one extension can serve several. Each program has its own list of the extensions that are turned on.
-   They can keep data of their own in the wad file, such as whose work a model is, and read the models as they are.
+   They can keep data of their own in the wad file, such as whose work a model is, open and save wads, read the reference level, find problems of its objects, use the tools of the animation editor and the files of animations, and make, resize, convert and change meshes, statics, sprites, skeletons, animations, animated textures and Lua properties.
  * Added export of whole models with their animations to glTF, FBX and Collada files, and import of animations from glTF files.
  * Added "Import frames only" to the animation editor, which keeps the state changes, commands and links of the animation.
  * Added "Resize" for moveables and statics, along all axes or some, with joints, animations, boxes and lights, a live preview whose camera can be moved, and the way back to the original size.
@@ -380,10 +380,12 @@ WadTool:
 
 SoundTool:
  * Added undo and redo.
- * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read the open catalog, find its sample
-   files, change its sounds as one undo step, and add commands to the context menu of the sounds.
+ * Added extensions, as in Tomb Editor. They are turned on in the options, and their commands are in the new Extensions menu. They can read, open and save the
+   catalog, find its sample files, load the reference project, build and unpack MAIN.SFX, change the sounds as one undo step, select them, and add commands to their context menu.
  * Added changing the ID of a sound from the menus.
  * Fixed unreadable text catalogs not being reported.
+ * Fixed unpacking replacing sample files when the MAIN.SFX does not belong to the catalog.
+ * Fixed samples that cannot be read being left out of the message after a MAIN.SFX build.
 
 TombIDE:
  * Added several open projects at once, a start page, a Command Center, Back and Forward buttons and a keyboard shortcut window.

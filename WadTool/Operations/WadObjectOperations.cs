@@ -77,7 +77,8 @@ internal static class WadObjectOperations
 
             var area = new Rectangle2(0, 0, mesh.Polys[0].Texture.Texture.Image.Width, mesh.Polys[0].Texture.Texture.Image.Height);
 
-            if (mesh.Polys.All(poly => poly.Texture.ParentArea == area))
+            // Faces that show the whole picture as a page already are left alone.
+            if (uvMapped && mesh.Polys.All(poly => poly.Texture.ParentArea == area))
                 return;
 
             for (int i = 0; i < mesh.Polys.Count; i++)

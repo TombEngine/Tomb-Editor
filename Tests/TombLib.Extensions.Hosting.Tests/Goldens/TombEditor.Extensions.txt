@@ -73,14 +73,6 @@ public sealed record TombEditor.Extensions.AnimatedTexture
     public string Name { get; init; }
     public int Rotation { get; init; }
 
-public enum TombEditor.Extensions.AnimatedTextureKind : int
-    Frames = 0
-    ChosenFrames = 1
-    Rotate = 2
-    RiverRotate = 3
-    HalfRotate = 4
-    Video = 5
-
 public sealed record TombEditor.Extensions.BuiltLevel
     public BuiltLevel(string FileName, bool IsPreview)
     public string FileName { get; init; }
@@ -1238,14 +1230,6 @@ public sealed record TombEditor.Extensions.LightSettings : ObjectSettings
     public float? OuterAngle { get; init; }
     public float? OuterRange { get; init; }
     public LevelLightQuality? Quality { get; init; }
-
-public sealed record TombEditor.Extensions.LuaPropertyInfo
-    public LuaPropertyInfo(string Name, string Title, string Type, string Default)
-    public IReadOnlyList<string> Choices { get; init; }
-    public string Default { get; init; }
-    public string Name { get; init; }
-    public string Title { get; init; }
-    public string Type { get; init; }
 
 public sealed record TombEditor.Extensions.MemoSettings : ObjectSettings
     public MemoSettings()

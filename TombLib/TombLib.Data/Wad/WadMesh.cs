@@ -126,12 +126,13 @@ namespace TombLib.Wad
         }
         object ICloneable.Clone() => Clone();
 
-        /// <summary>Tells whether another mesh has the same content, down to the texture objects of its faces.</summary>
+        /// <summary>Tells whether another mesh has the same content, down to the texture objects of its faces and the parts of them that the level gets.</summary>
         /// <param name="other">The other mesh.</param>
         /// <returns><see langword="true"/> when nothing differs.</returns>
         public bool HasSameContent(WadMesh other)
             => Name == other.Name && Hidden == other.Hidden && BoundingBox == other.BoundingBox && Hash == other.Hash
-                && Polys.Zip(other.Polys).All(static pair => ReferenceEquals(pair.First.Texture.Texture, pair.Second.Texture.Texture));
+                && Polys.Zip(other.Polys).All(static pair =>
+                    ReferenceEquals(pair.First.Texture.Texture, pair.Second.Texture.Texture) && pair.First.Texture.ParentArea == pair.Second.Texture.ParentArea);
 
         /// <summary>Takes over everything of another mesh, whose lists belong to this mesh from now on.</summary>
         /// <param name="content">The mesh, such as an earlier <see cref="Clone"/>, that nobody uses any more.</param>
@@ -216,8 +217,14 @@ namespace TombLib.Wad
             }
         }
 
+        /// <summary>Calculates the box around the mesh in the order of the games, with the top in the minimum.</summary>
+        /// <param name="transform">What is done to the mesh before.</param>
+        /// <returns>The box, which is empty for a mesh without vertices.</returns>
         public BoundingBox CalculateBoundingBox(Matrix4x4 transform)
         {
+            if (VertexPositions.Count == 0)
+                return default;
+
             float minX = float.MaxValue;
             float minY = float.MaxValue;
             float minZ = float.MaxValue;

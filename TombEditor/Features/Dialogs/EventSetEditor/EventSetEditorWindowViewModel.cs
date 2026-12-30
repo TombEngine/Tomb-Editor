@@ -23,7 +23,6 @@ using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
 
@@ -92,18 +91,18 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
             ISettings settings,
             INotificationService notifications,
             bool global,
-            VolumeInstance? instance = null,
-            IMessageService? messageService = null,
-            IDialogService? dialogService = null,
-            ILocalizationService? localizationService = null)
+            IMessageService messageService,
+            IDialogService dialogService,
+            ILocalizationService localizationService,
+            VolumeInstance? instance = null)
         {
             _messages = messages;
             _level = level;
             _selection = selection;
             _settings = settings;
-            _messageService = ServiceLocator.ResolveService(messageService);
-            _dialogService = ServiceLocator.ResolveService(dialogService);
-            _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+            _messageService = messageService;
+            _dialogService = dialogService;
+            _localizationService = localizationService.WithKeysFor(this);
 
             _usedList = global ? level.Level.Settings.GlobalEventSets : level.Level.Settings.VolumeEventSets;
             _instance = instance;

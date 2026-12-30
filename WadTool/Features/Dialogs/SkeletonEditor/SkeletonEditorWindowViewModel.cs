@@ -20,7 +20,6 @@ using TombLib.Wad.Catalog;
 using TombLib.Wad.SkeletonEditing;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.ViewModels;
 using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Notifications;
@@ -35,7 +34,7 @@ namespace WadTool.Features.Dialogs.SkeletonEditor;
 /// (bone hierarchy, per-bone pivot / lighting / mesh, optional skin) using the WPF
 /// <see cref="PanelRenderingSkeleton"/> 3D view, committing back to the wad on OK.
 /// </summary>
-public partial class SkeletonEditorWindowViewModel : DialogViewModel
+public partial class SkeletonEditorWindowViewModel : EditorDialogViewModel
 {
     private readonly EditorSession _session;
     private readonly Configuration _configuration;
@@ -667,18 +666,12 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (dialog.ShowDialog(Owner) != true)
             return;
 
-        var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-        viewModel.SelectPreset(_configuration.GeometryIO_LastUsedGeometryImportPresetName);
-
-        DialogHost.Show(viewModel, Owner);
-
-        if (viewModel.DialogResult != true)
+        if (GeometrySettingsPrompt.Ask(IOSettingsPresets.GeometryImportSettingsPresets, new(), _configuration.GeometryIO_LastUsedGeometryImportPresetName, Owner) is not { } chosen)
             return;
 
-        _configuration.GeometryIO_LastUsedGeometryImportPresetName = viewModel.SelectedPreset?.Name;
+        _configuration.GeometryIO_LastUsedGeometryImportPresetName = chosen.Preset;
 
-        var settings = viewModel.GetCurrentSettings();
-        var meshes = WadMeshImporter.ImportEach(dialog.FileName, settings, _wad.MeshTexInfosUnique.FirstOrDefault(), EngineSpec.OfOrUnknown(_wad.GameVersion).Wads.UvMappedPageSize);
+        var meshes = WadMeshImporter.ImportEach(dialog.FileName, chosen.Settings, _wad.MeshTexInfosUnique.FirstOrDefault(), EngineSpec.OfOrUnknown(_wad.GameVersion).Wads.UvMappedPageSize);
         if (meshes is null || meshes.Count == 0)
         {
             Notifications.Notify("No meshes were imported. Selected 3D file is broken or has no valid data.", PopupType.Warning);
@@ -782,24 +775,12 @@ public partial class SkeletonEditorWindowViewModel : DialogViewModel
         if (DialogResult == true || (_openedState is not null && GetState().HasSameContent(_openedState)))
             return true;
 
-        var answer = UserDialogs.Show(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"],
-            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No) || (answer == MessageBoxOutcome.Yes && !SaveChanges()))
-            return false;
-
-        RecordResult(answer == MessageBoxOutcome.Yes);
-
-        return true;
+        return AskToKeepChanges(Owner, AppLocalization.Instance["WadTool.SkeletonEditor.MsgUnsavedChanges"], SaveChanges);
     }
 
     private bool SaveChanges()
     {
-        int numPop = _bones.Count(b => b.Bone.OpCode == WadLinkOpcode.Pop);
-        int numPush = _bones.Count(b => b.Bone.OpCode == WadLinkOpcode.Push);
-
-        // More PUSH than POP is fine; the opposite leaks into previous moveables in the list.
-        string? problem = numPop > numPush ? "you have added more POP than PUSH" : RootNodes.Count > 1 ? "you must have a single bone as root" : null;
+        string? problem = WadSkeletonCheck.FindProblem(_bones.ConvertAll(static node => node.Bone.OpCode));
 
         if (problem is not null && UserDialogs.Show(Owner, "Your mesh tree is unbalanced, " + problem + ".\nDo you want to save it anyway?",
                 "Warning", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != MessageBoxOutcome.OK)
