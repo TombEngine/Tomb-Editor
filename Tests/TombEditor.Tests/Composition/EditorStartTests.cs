@@ -7,6 +7,7 @@ using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
+using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 
@@ -77,6 +78,18 @@ public sealed class EditorStartTests
         Assert.IsTrue(shown.Skip(2).All(static path => path == "second.prj2"));
     }
 
+    [TestMethod]
+    public void TheHostOfTheExtensionsIsMadeWithTheNodeCatalogs_AndNotBefore()
+    {
+        using var rig = new Rig(TestSettings.Create());
+
+        _ = rig.Start();
+
+        Assert.IsFalse(rig.HasExtensionHost);
+        rig.Provider.GetRequiredService<EditorStart>().AddNodeCatalogs(extensionsRun: true);
+        Assert.IsTrue(rig.HasExtensionHost);
+    }
+
     private sealed class Rig : IDisposable
     {
         public Rig(ISettings settings)
@@ -84,11 +97,18 @@ public sealed class EditorStartTests
             var services = new ServiceCollection();
 
             services.AddSingleton(settings);
+            services.AddSingleton(provider =>
+            {
+                HasExtensionHost = true;
+                return ActivatorUtilities.CreateInstance<ExtensionHost>(provider);
+            });
             services.AddTombEditorState();
             Provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         }
 
         public ServiceProvider Provider { get; }
+
+        public bool HasExtensionHost { get; private set; }
 
         public Level Start()
         {
