@@ -96,7 +96,8 @@ internal sealed class RoomSettingsCheck(LevelSession session, LevelEditRefusals 
     {
         (LevelRoomFlags Flags, bool IsKnown)[] known =
         [
-            (LevelRoomFlags.Sky | LevelRoomFlags.Wind | LevelRoomFlags.NoPathfinding, true),
+            (LevelRoomFlags.NoPathfinding, true),
+            (LevelRoomFlags.Sky | LevelRoomFlags.Wind, rules.HasSkyAndOutside),
             (LevelRoomFlags.Cold, rules.HasCold),
             (LevelRoomFlags.Damage, rules.HasDamage),
             (LevelRoomFlags.NoLensFlare, rules.HasLensFlareSwitch),

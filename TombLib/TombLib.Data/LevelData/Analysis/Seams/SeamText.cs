@@ -13,7 +13,7 @@ internal static class SeamText
     private const int MaxNamedSectors = 4;
 
     private static readonly FindingFormat s_found = new("Seams.Found", "The {0} of sector ({1}, {2}) is one piece from {3} to {4} clicks, but at its {5} another face ends at {6}. The light can jump there, and a thin crack can show.");
-    private static readonly FindingFormat s_foundAcrossPortal = new("Seams.FoundAcrossPortal", "The {0} of sector ({1}, {2}) is one piece from {3} to {4} clicks, but at its {5} a face of the room behind the portal ends at {6}. The light can jump there, and a thin crack can show.");
+    private static readonly FindingFormat s_foundAcrossPortal = new("Seams.FoundAcrossPortal", "The {0} of sector ({1}, {2}) is one piece from {3} to {4} clicks, but at its {5} a face of the room behind the portal ends at {6}. The light can jump there, and a thin crack can show.") { Kind = "Seams.Found" };
     private static readonly FindingFormat s_moveStep = new("Seams.MoveStep", "Move the diagonal step of sector ({0}, {1}) at its {2} to {3}, or bring the corners of {4} there to {5} or {6} clicks.");
     private static readonly FindingFormat s_addFloorSplit = new("Seams.AddFloorSubdivision", "Add a floor subdivision to sector ({0}, {1}) with its {2} at {3}, or bring the corners of {4} there to {5} or {6} clicks.");
     private static readonly FindingFormat s_addCeilingSplit = new("Seams.AddCeilingSubdivision", "Add a ceiling subdivision to sector ({0}, {1}) with its {2} at {3}, or bring the corners of {4} there to {5} or {6} clicks.");

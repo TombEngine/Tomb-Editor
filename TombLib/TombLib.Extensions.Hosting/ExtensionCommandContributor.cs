@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.Commands;
 using System;
@@ -17,13 +16,13 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="commands">The commands of the extensions, which run before the host is made.</param>
 /// <param name="prompt">Asks the user for the values of a command, or <see langword="null"/> to run it with the defaults.</param>
 /// <param name="progress">Shows how far a command is, or <see langword="null"/> to show nothing.</param>
-/// <param name="logger">Takes the states that could not be read.</param>
 /// <param name="runs">Marks what a run does, so the changes of one run can be one undo step, or <see langword="null"/> when nothing asks for it.</param>
 /// <param name="program">Ends the runs with the program, or <see langword="null"/> to leave them.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> when the program has none.</param>
+/// <param name="logs">Takes the commands that failed and the states that could not be read, or <see langword="null"/>.</param>
 /// <param name="keys">Knows the modifier keys of a click, or <see langword="null"/> when the program has no keyboard.</param>
-public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ICommandProgressWindows? progress = null, ILogger<ExtensionCommandContributor>? logger = null, ExtensionRuns? runs = null,
-    IProgram? program = null, IUiDispatcher? dispatcher = null, IHeldKeys? keys = null) : ICommandContributor
+public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ICommandProgressWindows? progress = null, ExtensionRuns? runs = null,
+    IProgram? program = null, IUiDispatcher? dispatcher = null, ExtensionLogs? logs = null, IHeldKeys? keys = null) : ICommandContributor
 {
     /// <summary>The category of the commands, which the lists of commands show.</summary>
     public const string Category = "Extensions";
@@ -46,9 +45,9 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
             .WithSingleRun();
 
         if (command.Unavailable is { } unavailable)
-            descriptor = descriptor.WithAvailability(() => Ask(unavailable, static exception => exception.Message, id));
+            descriptor = descriptor.WithAvailability(() => Ask(unavailable, static exception => exception.Message, entry));
 
-        return command.IsChecked is { } isChecked ? descriptor.WithChecked(() => Ask(isChecked, static _ => false, id)) : descriptor;
+        return command.IsChecked is { } isChecked ? descriptor.WithChecked(() => Ask(isChecked, static _ => false, entry)) : descriptor;
     }
 
     // A command can change the state of the other commands of its extension, for example when two of them are a choice.
@@ -79,6 +78,12 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
         {
             return new ExtensionCommandAnswer(IsCancelled: true);
         }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // The host of the commands tells the user.
+            logs?.For(entry.Extension.Manifest.Id).Fail($"The command \"{entry.Command.Title}\" failed.", exception);
+            throw;
+        }
         finally
         {
             foreach (ExtensionCommandEntry other in commands.All.Where(other => other.Extension == entry.Extension))
@@ -98,7 +103,7 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
     }
 
     // The surfaces ask for the state while they draw, where an exception of an extension would reach the user again and again.
-    private T Ask<T>(Func<T> ask, Func<Exception, T> getFallback, string id)
+    private T Ask<T>(Func<T> ask, Func<Exception, T> getFallback, ExtensionCommandEntry entry)
     {
         try
         {
@@ -106,7 +111,7 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
         }
         catch (Exception exception)
         {
-            logger?.LogWarning(exception, "The state of the command {Command} could not be read.", id);
+            logs?.For(entry.Extension.Manifest.Id).Warning($"The state of the command \"{entry.Command.Title}\" could not be read.", exception);
 
             return getFallback(exception);
         }

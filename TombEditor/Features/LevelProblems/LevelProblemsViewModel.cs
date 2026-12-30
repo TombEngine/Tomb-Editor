@@ -17,6 +17,7 @@ using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis.Checks;
 using TombLib.Utils;
+using TombLib.WPF;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.LevelProblems;
@@ -33,7 +34,8 @@ internal sealed record LevelCheckChoice(string? Id, string Label, string? Descri
 /// </summary>
 /// <remarks>
 /// The list orders its rows itself, and not the grid, so that the rows of the places stay below the row of their problem. What was expanded is remembered by the check, the kind of the problem and the room, and is expanded
-/// again when the level is checked again or a filter changes.
+/// again when the level is checked again or a filter changes. A problem whose message is ignored in the level or in its room (<see cref="IgnoredFindingEdits"/>) is left out and not counted, unless
+/// <see cref="ShowIgnored"/> is on.
 /// </remarks>
 internal sealed partial class LevelProblemsViewModel : ObservableObject
 {
@@ -43,13 +45,16 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     private readonly ViewMessages _messages;
     private readonly ICurrent<ILevelProblemList> _problems;
     private readonly ICurrent<LevelProblemNavigation> _navigation;
+    private readonly ICurrent<IgnoredFindingEdits> _edits;
     private readonly INotificationService _notifications;
     private readonly ILocalizationService _localization;
 
     private readonly HashSet<ExpansionKey> _expanded = [];
 
     private IReadOnlyList<LevelFinding>? _findings;
+    private IgnoredFinding?[] _ignored = [];
     private List<LevelProblemRow> _problemRows = [];
+    private IReadOnlyList<LevelProblemRow> _selectedRows = [];
     private bool _isRebuilding;
 
     // A new collection for each list, which changes only where a row is expanded or collapsed. It is an observable one because WPF keeps every other kind for a while after it was replaced, and with it the level that was closed.
@@ -60,9 +65,12 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     [ObservableProperty] private bool _showErrors = true;
     [ObservableProperty] private bool _showWarnings = true;
     [ObservableProperty] private bool _showInformation = true;
+    [ObservableProperty] private bool _showIgnored;
     [ObservableProperty] private int _errorCount;
     [ObservableProperty] private int _warningCount;
     [ObservableProperty] private int _informationCount;
+    [ObservableProperty] private int _ignoredCount;
+    [ObservableProperty] private string _showIgnoredText = string.Empty;
     [ObservableProperty] private bool _isOutdated;
     [ObservableProperty] private string _limitNote = string.Empty;
     [ObservableProperty] private string _emptyText = string.Empty;
@@ -71,6 +79,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     /// <param name="messages">The messages of the services.</param>
     /// <param name="problems">The problems of the open level.</param>
     /// <param name="navigation">Goes to the place of a problem.</param>
+    /// <param name="edits">Ignores the messages of problems.</param>
     /// <param name="notifications">Shows messages to the user.</param>
     /// <param name="localization">The texts of the program.</param>
     /// <param name="actions">Runs the check command.</param>
@@ -78,6 +87,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
         ViewMessages messages,
         ICurrent<ILevelProblemList> problems,
         ICurrent<LevelProblemNavigation> navigation,
+        ICurrent<IgnoredFindingEdits> edits,
         INotificationService notifications,
         ILocalizationService localization,
         IPanelActions actions)
@@ -85,6 +95,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
         _messages = messages;
         _problems = problems;
         _navigation = navigation;
+        _edits = edits;
         _notifications = notifications;
         _localization = localization;
         CheckLevelCommand = actions.GetCommand("CheckLevel");
@@ -128,15 +139,41 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     {
         ILevelProblemList problems = _problems.Value;
 
+        IgnoredFinding?[] ignored = [.. (problems.Findings ?? []).Select(problems.FindIgnored)];
+
         // The first change after a check only makes the list outdated: the rows and the selected one stay.
         if (!ReferenceEquals(_findings, problems.Findings))
         {
             _findings = problems.Findings;
+            _ignored = ignored;
             ShowFindings();
+        }
+        else if (!_ignored.SequenceEqual(ignored))
+        {
+            _ignored = ignored;
+            ShowFindingsAndKeepSelection();
         }
 
         IsOutdated = problems.IsOutdated;
     }
+
+    // The next problem takes the place of a selected one that is left out, so that the user can go on through the list.
+    private void ShowFindingsAndKeepSelection()
+    {
+        LevelProblemRow? selected = SelectedRow?.Parent ?? SelectedRow;
+        LevelFinding? finding = selected?.Finding;
+        int index = selected is null ? -1 : Rows.Where(static row => !row.IsPlace).ToList().IndexOf(selected);
+
+        ShowFindings();
+
+        LevelProblemRow[] problems = [.. Rows.Where(static row => !row.IsPlace)];
+
+        if (index >= 0 && problems.Length > 0)
+            Reach(problems.FirstOrDefault(row => ReferenceEquals(row.Finding, finding)) ?? problems[Math.Min(index, problems.Length - 1)]);
+    }
+
+    private IEnumerable<(LevelFinding Finding, IgnoredFinding? Ignored)> GetListed()
+        => (_findings ?? []).Zip(_ignored).Where(found => ShowIgnored || found.Second is null);
 
     private void ShowFindings()
     {
@@ -145,6 +182,8 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
         // A room that is gone is let go of as well.
         _expanded.IntersectWith(findings.Select(ExpansionKey.Of));
 
+        IgnoredCount = _ignored.Count(static ignored => ignored is not null);
+        ShowIgnoredText = _localization.Format("~TombEditor.LevelProblems.ShowIgnored", IgnoredCount);
         ErrorCount = Count(LevelFindingSeverity.Error);
         WarningCount = Count(LevelFindingSeverity.Warning);
         InformationCount = Count(LevelFindingSeverity.Information);
@@ -152,21 +191,21 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
         string? chosen = SelectedCheck?.Id;
 
         _isRebuilding = true;
-        Checks = GetChoices(findings);
+        Checks = GetChoices();
         SelectedCheck = Checks.FirstOrDefault(check => check.Id == chosen) ?? Checks[0];
         _isRebuilding = false;
 
         ShowRows();
 
         int Count(LevelFindingSeverity severity)
-            => findings.Count(finding => finding.Severity == severity);
+            => findings.Zip(_ignored).Count(found => found.First.Severity == severity && found.Second is null);
     }
 
-    private List<LevelCheckChoice> GetChoices(IReadOnlyList<LevelFinding> findings)
+    private List<LevelCheckChoice> GetChoices()
     {
         List<LevelCheckChoice> choices = [new(null, _localization["~TombEditor.LevelProblems.AllChecks"], null)];
 
-        foreach ((string id, int count) in findings.CountBy(static finding => finding.Check))
+        foreach ((string id, int count) in GetListed().CountBy(static found => found.Finding.Check))
         {
             ILevelCheck? check = FindCheck(id);
             string name = check?.Name.ToString(_localization) ?? id;
@@ -186,7 +225,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
         List<string> limited = [];
         string? chosen = SelectedCheck?.Id;
 
-        foreach (IGrouping<string, LevelFinding> found in (_findings ?? []).Where(IsShown).GroupBy(static finding => finding.Check))
+        foreach (var found in GetListed().Where(found => IsShown(found.Finding)).GroupBy(static found => found.Finding.Check))
         {
             string name = FindCheck(found.Key)?.Name.ToString(_localization) ?? found.Key;
             int count = found.Count();
@@ -194,7 +233,8 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
             if (chosen is null && count > MaxRowsPerCheck)
                 limited.Add(_localization.Format("~TombEditor.LevelProblems.CheckChoice", name, count));
 
-            rows.AddRange(found.Take(chosen is null ? MaxRowsPerCheck : count).Select(finding => CreateRow(finding, name)));
+            // The ignored ones come last, so that they take no place from the others.
+            rows.AddRange(found.OrderBy(static problem => problem.Ignored is not null).Take(chosen is null ? MaxRowsPerCheck : count).Select(problem => CreateRow(problem.Finding, problem.Ignored, name)));
         }
 
         foreach (LevelProblemRow old in _problemRows)
@@ -217,6 +257,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
         {
             null => _localization["~TombEditor.LevelProblems.NotChecked"],
             [] => _localization["~TombEditor.LevelProblems.NoProblems"],
+            _ when !ShowIgnored && _ignored.All(static ignored => ignored is not null) => _localization["~TombEditor.LevelProblems.AllIgnored"],
             _ => _localization["~TombEditor.LevelProblems.AllFiltered"]
         };
 
@@ -302,8 +343,21 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     private ILevelCheck? FindCheck(string id)
         => _problems.Value.Checks.FirstOrDefault(check => check.Id == id);
 
-    private LevelProblemRow CreateRow(LevelFinding finding, string checkName)
-        => new(finding, _localization["~TombEditor.LevelProblems.Severity." + finding.Severity], finding.Message.ToString(_localization), finding.Suggestion?.ToString(_localization), finding.Room?.ToString() ?? string.Empty, checkName);
+    private LevelProblemRow CreateRow(LevelFinding finding, IgnoredFinding? ignored, string checkName)
+    {
+        string scope = ignored is null ? string.Empty : _localization[ignored.InRoom ? "~TombEditor.LevelProblems.IgnoredInRoom" : "~TombEditor.LevelProblems.IgnoredInLevel"];
+        string ignoredText = ignored is not { Note.Length: > 0 } ? scope : _localization.Format("~TombEditor.LevelProblems.IgnoredBecause", scope, ignored.Note);
+
+        return new LevelProblemRow(
+            finding,
+            _localization["~TombEditor.LevelProblems.Severity." + finding.Severity],
+            finding.Message.ToString(_localization),
+            finding.Suggestion?.ToString(_localization),
+            finding.Room?.ToString() ?? string.Empty,
+            checkName,
+            ignored,
+            ignoredText);
+    }
 
     partial void OnSelectedCheckChanged(LevelCheckChoice? value) => ShowRows();
 
@@ -312,6 +366,97 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     partial void OnShowWarningsChanged(bool value) => ShowRows();
 
     partial void OnShowInformationChanged(bool value) => ShowRows();
+
+    // The numbers of the checks change with it.
+    partial void OnShowIgnoredChanged(bool value) => ShowFindingsAndKeepSelection();
+
+    partial void OnSelectedRowChanged(LevelProblemRow? value) => UpdateIgnoreCommands();
+
+    /// <summary>Takes over which rows are selected besides <see cref="SelectedRow"/>, for the commands that take several.</summary>
+    /// <param name="rows">All selected rows.</param>
+    public void Select(IReadOnlyList<LevelProblemRow> rows)
+    {
+        _selectedRows = rows;
+        UpdateIgnoreCommands();
+    }
+
+    private void UpdateIgnoreCommands()
+    {
+        IgnoreInLevelCommand.NotifyCanExecuteChanged();
+        IgnoreInRoomCommand.NotifyCanExecuteChanged();
+        EditNoteCommand.NotifyCanExecuteChanged();
+        StopIgnoringCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(IsIgnoredSelected));
+        OnPropertyChanged(nameof(IsOtherSelected));
+    }
+
+    /// <summary>Gets whether one of the selected problems is ignored.</summary>
+    public bool IsIgnoredSelected => GetSelectedRows().Any(static row => row.IsIgnored);
+
+    /// <summary>Gets whether one of the selected problems is not ignored.</summary>
+    public bool IsOtherSelected => GetSelectedRows().Any(static row => !row.IsIgnored);
+
+    // The rows of the selected problems. A place stands for its problem.
+    private IEnumerable<LevelProblemRow> GetSelectedRows()
+    {
+        IReadOnlyList<LevelProblemRow> rows = SelectedRow is null ? [] : _selectedRows.Contains(SelectedRow) ? _selectedRows : [SelectedRow];
+
+        return rows.Select(static row => row.Parent ?? row).Where(static row => row.Finding is not null).Distinct();
+    }
+
+    private LevelFinding[] GetSelectedFindings()
+        => [.. GetSelectedRows().Select(static row => row.Finding!)];
+
+    private bool CanIgnoreInLevel()
+        => GetSelectedFindings().Any(finding => _edits.Value.CanIgnore(finding, inRoom: false));
+
+    /// <summary>Ignores the messages of the selected problems in the whole level, after the user wrote why.</summary>
+    [RelayCommand(CanExecute = nameof(CanIgnoreInLevel))]
+    private void IgnoreInLevel()
+        => Ignore(inRoom: false, "~TombEditor.LevelProblems.IgnoreInLevelTitle");
+
+    private bool CanIgnoreInRoom()
+        => GetSelectedFindings().Any(finding => _edits.Value.CanIgnore(finding, inRoom: true));
+
+    /// <summary>Ignores the message of each selected problem in its room, after the user wrote why.</summary>
+    [RelayCommand(CanExecute = nameof(CanIgnoreInRoom))]
+    private void IgnoreInRoom()
+        => Ignore(inRoom: true, "~TombEditor.LevelProblems.IgnoreInRoomTitle");
+
+    private void Ignore(bool inRoom, string titleKey)
+    {
+        LevelFinding[] findings = GetSelectedFindings();
+        string shownNote = inRoom ? _edits.Value.FindNoteInRooms(findings) : string.Empty;
+
+        if (AskForNote(titleKey, shownNote) is { } note)
+            _edits.Value.Ignore(findings, inRoom, note, shownNote);
+    }
+
+    // The selected problems can be ignored for different reasons. One text in the box would hide that and replace them all.
+    private bool CanEditNote()
+        => GetSelectedRows().Where(static row => row.IsIgnored).Select(static row => row.Note).Distinct().Count() == 1;
+
+    /// <summary>Lets the user write another note for the selected ignored problems, which have the same one.</summary>
+    [RelayCommand(CanExecute = nameof(CanEditNote))]
+    private void EditNote()
+    {
+        LevelProblemRow[] rows = [.. GetSelectedRows().Where(static row => row.IsIgnored)];
+        LevelFinding[] findings = [.. rows.Select(static row => row.Finding!)];
+
+        if (AskForNote("~TombEditor.LevelProblems.EditNoteTitle", rows[0].Note) is { } note)
+            _edits.Value.SetNote(findings, note);
+    }
+
+    private bool CanStopIgnoring()
+        => IsIgnoredSelected;
+
+    /// <summary>Lists the selected ignored problems again.</summary>
+    [RelayCommand(CanExecute = nameof(CanStopIgnoring))]
+    private void StopIgnoring()
+        => _edits.Value.StopIgnoring(GetSelectedRows().Where(static row => row.IsIgnored).Select(static row => row.Finding!));
+
+    private string? AskForNote(string titleKey, string note)
+        => InputBox.Show(WPFUtils.GetWindowOwner(), _localization[titleKey], _localization["~TombEditor.LevelProblems.NoteLabel"], note, allowEmpty: true, IgnoredFindings.MaxNoteLength);
 
     private bool HasSelectedRow()
         => SelectedRow is not null;
@@ -368,7 +513,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     private readonly record struct ExpansionKey(string Check, string? Text, Room? Room, object? Subject)
     {
         public static ExpansionKey Of(LevelFinding finding)
-            => new(finding.Check, finding.Message.Format?.Key, finding.Room, SubjectOf(finding.Object));
+            => new(finding.Check, finding.Id, finding.Room, SubjectOf(finding.Object));
 
         // A room can have the same problem with several kinds of objects and with several portals. An object itself is no key: it is only the first one of its kind, which can be deleted.
         private static object? SubjectOf(ObjectInstance? instance) => instance switch

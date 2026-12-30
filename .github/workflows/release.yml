@@ -19,7 +19,6 @@ on:
     # Pushes that change nothing that is built or shipped.
     paths-ignore:
       - '**/*.md'
-      - '.github/ISSUE_TEMPLATE/**'
       - '.github/workflows/changelogCheck.yml'
       - '.github/workflows/comment_build.yml'
       - '.github/workflows/nightly.yml'

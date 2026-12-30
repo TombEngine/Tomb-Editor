@@ -14,9 +14,9 @@ public sealed class FileOptionRowTests
     [DataRow(FileOptionKind.FileToOpen, "Pictures|*.png;*.tga|Text|*.txt|All files|*.*")]
     [DataRow(FileOptionKind.FileToSave, "Pictures|*.png;*.tga|Text|*.txt")]
     public void TheTypesBecomeTheFilterOfTheDialog(FileOptionKind kind, string expected)
-        => Assert.AreEqual(expected, FileOptionRow.GetFilter(new FileOption("file", "File", kind) { Types = [new("Pictures", ["png", ".tga"]), new("Text", ["*.txt"])] }));
+        => Assert.AreEqual(expected, FileDialogs.GetFilter(kind, [new("Pictures", ["png", ".tga"]), new("Text", ["*.txt"])]));
 
     [TestMethod]
     public void WithoutTypes_EveryFileCanBeChosen()
-        => Assert.AreEqual("All files|*.*", FileOptionRow.GetFilter(new FileOption("file", "File", FileOptionKind.FileToSave)));
+        => Assert.AreEqual("All files|*.*", FileDialogs.GetFilter(FileOptionKind.FileToSave, []));
 }

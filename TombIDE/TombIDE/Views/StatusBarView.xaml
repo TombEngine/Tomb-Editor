@@ -4,7 +4,9 @@
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
 	xmlns:agentBridge="clr-namespace:TombLib.Workbench.Wpf.AgentBridge;assembly=TombLib.Workbench.Wpf.Hosting"
+	xmlns:bars="clr-namespace:TombLib.Workbench.Wpf.StatusBars;assembly=TombLib.Workbench.Wpf.Hosting"
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+	xmlns:extensions="clr-namespace:TombLib.Workbench.Wpf.Extensions;assembly=TombLib.Workbench.Wpf.Hosting"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:shell="clr-namespace:TombIDE.Presentation.Shell;assembly=TombIDE.Presentation"
 	xmlns:views="clr-namespace:TombIDE.Views"
@@ -23,18 +25,24 @@
 
 	<!--
 		The status bar: 22 px, the DarkUI status bar with its Border edge on top, 10 px padding, 14 px between the items. The message is at the left; at the right come the
-		connected agents, the number of open projects and the engine item, a flat 22 px button whose text ends on the padding edge.
+		connected agents, the items of the extensions, the number of open projects and the engine item, a flat 22 px button whose text ends on the padding edge.
 	-->
 	<StatusBar
+		x:Name="Bar"
 		Height="22"
 		FontSize="{StaticResource Metric_DefaultFontSize}">
 		<StatusBar.Padding>
 			<Thickness Left="10" Right="10" />
 		</StatusBar.Padding>
+		<StatusBar.ItemsPanel>
+			<ItemsPanelTemplate>
+				<bars:StatusBarPanel />
+			</ItemsPanelTemplate>
+		</StatusBar.ItemsPanel>
 
 		<StatusBarItem
 			Padding="0"
-			DockPanel.Dock="Right"
+			bars:StatusBarPanel.Place="Right"
 			Visibility="{Binding HasEngine, Converter={StaticResource VisibleIfTrue}}">
 			<Button
 				Height="22"
@@ -68,16 +76,17 @@
 		<StatusBarItem
 			Padding="14,0,0,0"
 			VerticalAlignment="Center"
-			DockPanel.Dock="Right"
+			bars:StatusBarPanel.Place="Right"
 			Visibility="{Binding HasProjectCount, Converter={StaticResource VisibleIfTrue}}">
 			<TextBlock Text="{Binding ProjectCountText}" />
 		</StatusBarItem>
+		<extensions:ExtensionStatusItemsView x:Name="ExtensionItems" Margin="8,0,-6,0" />
 
 		<!--  The agents of the projects and of each open studio, one status for each bridge with a connected agent. They share the room equally when it is short, so every Stop stays in the bar.  -->
 		<StatusBarItem
 			Padding="0"
 			VerticalContentAlignment="Stretch"
-			DockPanel.Dock="Right">
+			bars:StatusBarPanel.Place="Right">
 			<ItemsControl Focusable="False" ItemsSource="{Binding AgentStatuses.Connected, RelativeSource={RelativeSource AncestorType={x:Type views:ShellWindow}}}">
 				<ItemsControl.ItemsPanel>
 					<ItemsPanelTemplate>

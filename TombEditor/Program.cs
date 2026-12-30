@@ -20,6 +20,7 @@ using TombEditor.Composition;
 using TombEditor.Features.Dialogs;
 using TombEditor.LevelFiles;
 using TombEditor.Settings;
+using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.NG;
 using TombLib.Services;
@@ -67,7 +68,8 @@ public static class Program
         SetProcessDpiAwarenessContext(new IntPtr(-4));
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
-        string? startFile = GetStartFile(args);
+        ExtensionArguments extensionArguments = ExtensionArguments.Parse(args);
+        string? startFile = GetStartFile(extensionArguments.Rest);
         string? batchFile = BatchBuildCommand.FindListFile(args);
         bool doBatchCompile = batchFile is not null;
 
@@ -123,7 +125,8 @@ public static class Program
 
         ServiceLocator.Configure(provider);
 
-        bool runs = doBatchCompile || ownsInstance || args.Contains(SingleInstanceManagement.NewWindowSwitch) || settings.Get(GeneralSettings.AllowMultipleInstances);
+        // The editor that runs already cannot take an extension in, so one of the command line gets a window of its own.
+        bool runs = doBatchCompile || ownsInstance || args.Contains(SingleInstanceManagement.NewWindowSwitch) || extensionArguments.Folders.Count > 0 || settings.Get(GeneralSettings.AllowMultipleInstances);
         bool answered = true;
 
         if (!runs && instanceMutex is not null)
@@ -270,9 +273,9 @@ public static class Program
             LogManager.GetCurrentClassLogger().Warn("The settings are not saved: " + result.Reason);
     }
 
-    private static string? GetStartFile(string[] args)
+    private static string? GetStartFile(IReadOnlyList<string> args)
     {
-        if (args.Length == 0)
+        if (args.Count == 0)
             return null;
 
         return args[0].EndsWith(".prj", StringComparison.InvariantCultureIgnoreCase)

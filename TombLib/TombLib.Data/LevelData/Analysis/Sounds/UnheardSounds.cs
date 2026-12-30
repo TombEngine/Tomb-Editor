@@ -18,9 +18,9 @@ public static class UnheardSounds
     private const int MaxNamedSounds = 20;
 
     private static readonly FindingFormat s_notSelected = new("Sounds.NotSelected", "The animations of the placed objects play {0} sounds that the level does not select, so the game is silent there: {1}.");
-    private static readonly FindingFormat s_notSelectedOne = new("Sounds.NotSelectedOne", "The animations of the placed objects play a sound that the level does not select, so the game is silent there: {0}.");
+    private static readonly FindingFormat s_notSelectedOne = new("Sounds.NotSelectedOne", "The animations of the placed objects play a sound that the level does not select, so the game is silent there: {0}.") { Kind = "Sounds.NotSelected" };
     private static readonly FindingFormat s_withoutSamples = new("Sounds.WithoutSamples", "{0} selected sounds have no sample in their sound catalog, so the game plays nothing for them: {1}.");
-    private static readonly FindingFormat s_withoutSamplesOne = new("Sounds.WithoutSamplesOne", "The selected sound {0} has no sample in its sound catalog, so the game plays nothing for it.");
+    private static readonly FindingFormat s_withoutSamplesOne = new("Sounds.WithoutSamplesOne", "The selected sound {0} has no sample in its sound catalog, so the game plays nothing for it.") { Kind = "Sounds.WithoutSamples" };
 
     /// <summary>Finds the sounds that the animations of placed moveables play, that a loaded catalog has with samples, and that the level does not select.</summary>
     /// <param name="level">The level.</param>

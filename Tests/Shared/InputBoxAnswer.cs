@@ -1,6 +1,6 @@
 using TombLib.WPF.ViewModels;
 
-namespace WadTool.Tests.Infrastructure;
+namespace TestSupport;
 
 /// <summary>Answers the next input box that opens on the UI thread of the tests with a text and OK.</summary>
 internal sealed class InputBoxAnswer : DialogAnswer<InputBoxWindowViewModel>
