@@ -9,8 +9,10 @@ using TombEditor.Settings;
 using TombEditor.Tests.Characterization;
 using TombLib.Extensions;
 using TombLib.LevelData;
+using TombLib.LuaProperties;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -134,6 +136,34 @@ public sealed class OpenLevelWadsTests
         using var canceled = new CancellationTokenSource();
         canceled.Cancel();
         await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => rig.Extension.ReadModelAsync(s_wolf, canceled.Token));
+    }
+
+    [TestMethod]
+    public async Task ALuaPropertyTellsWhatItIsFor()
+    {
+        var key = new LuaPropertyObjectKey(ObjectKind.Moveable, 7);
+        Dictionary<LuaPropertyObjectKey, List<LuaPropertyDefinition>> catalog = LuaPropertyCatalog.GetCatalog(TRVersion.Game.TombEngine);
+        List<LuaPropertyDefinition>? before = catalog.GetValueOrDefault(key);
+
+        catalog[key] = [new() { InternalName = "speed", DisplayName = "Speed", Description = "How fast it walks.", Type = LuaPropertyType.Int, DefaultValue = "5" }];
+
+        try
+        {
+            using var rig = new Rig();
+            rig.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+            rig.Level.Settings.Wads.Add(InMemoryWad.Create(CreateWad()));
+
+            LuaPropertyInfo speed = (await rig.Extension.ReadAsync())!.Objects.Single(static item => item.Slot == s_wolf).LuaProperties.Single();
+
+            Assert.AreEqual(("speed", "Speed", "How fast it walks."), (speed.Name, speed.Title, speed.Description));
+        }
+        finally
+        {
+            if (before is null)
+                _ = catalog.Remove(key);
+            else
+                catalog[key] = before;
+        }
     }
 
     private static Wad2 CreateWad()

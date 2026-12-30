@@ -223,6 +223,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
                     PolygonCount = moveable.Bones.Sum(static bone => bone.Mesh?.Polys.Count ?? 0),
                     Lighting = GetLighting(moveable.Bones.Select(static bone => bone.Mesh).OfType<WadMesh>()),
                     Scale = moveable.ScaleNote?.Factors ?? Vector3.One,
+                    MovementScale = moveable.ScaleNote?.MovementFactors ?? Vector3.One,
                     AnimationCount = moveable.Animations.Count
                 }),
                 .. wad.Statics.Values.Select(wadStatic => new WadObject

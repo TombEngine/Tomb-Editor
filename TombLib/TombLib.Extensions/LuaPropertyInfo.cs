@@ -11,6 +11,9 @@ namespace TombLib.Extensions;
 /// <param name="Default">The value of an object that has none of its own, as Lua writes it.</param>
 public sealed record LuaPropertyInfo(string Name, string Title, string Type, string Default)
 {
+    /// <summary>Gets what it is for, as the property list of the program explains it, or an empty text when that says nothing.</summary>
+    public string Description { get; init; } = string.Empty;
+
     /// <summary>Gets the names of the values of an <c>Enum</c>.</summary>
     public IReadOnlyList<string> Choices { get; init; } = [];
 }

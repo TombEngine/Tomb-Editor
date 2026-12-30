@@ -529,6 +529,7 @@ public sealed record WadTool.Extensions.WadObject
     public int AnimationCount { get; init; }
     public WadLighting? Lighting { get; init; }
     public int MeshCount { get; init; }
+    public Vector3 MovementScale { get; init; }
     public required string Name { get; init; }
     public int PolygonCount { get; init; }
     public Vector3 Scale { get; init; }

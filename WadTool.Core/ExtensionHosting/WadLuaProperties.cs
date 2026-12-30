@@ -43,7 +43,11 @@ internal static class WadLuaProperties
         =>
         [
             .. GetDefinitions(wadObject, version).Select(definition => new WadLuaProperty(
-                new LuaPropertyInfo(definition.InternalName, definition.DisplayName, definition.Type.ToString(), definition.GetEffectiveDefault(null)) { Choices = [.. definition.EnumValues] },
+                new LuaPropertyInfo(definition.InternalName, definition.DisplayName, definition.Type.ToString(), definition.GetEffectiveDefault(null))
+                {
+                    Description = definition.Description,
+                    Choices = [.. definition.EnumValues]
+                },
                 GetValues(wadObject)?.GetValue(definition.InternalName)))
         ];
 }

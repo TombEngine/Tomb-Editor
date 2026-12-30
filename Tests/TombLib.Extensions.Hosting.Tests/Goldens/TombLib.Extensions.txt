@@ -275,6 +275,7 @@ public sealed record TombLib.Extensions.LuaPropertyInfo
     public LuaPropertyInfo(string Name, string Title, string Type, string Default)
     public IReadOnlyList<string> Choices { get; init; }
     public string Default { get; init; }
+    public string Description { get; init; }
     public string Name { get; init; }
     public string Title { get; init; }
     public string Type { get; init; }
