@@ -42,6 +42,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.TryAddSingleton(provider => new ExtensionEnvironment(
 			SuiteUserData.TombIDE, "TombIDE", GetExtensionsFolder(environment), GetDataFolder(environment), static () => AppLocalization.Instance.LanguageTag)
 		{
+			SuppliedFolder = SuiteUserData.SuppliedExtensionsFolder,
 			ProgramLibrary = typeof(IOpenProjects).Assembly,
 			LogFile = Logging.LogFileName,
 			OffersCommand = id => provider.GetRequiredService<ShellViewModel>().Commands.Find(id) is not null

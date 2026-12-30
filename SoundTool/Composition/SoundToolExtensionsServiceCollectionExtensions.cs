@@ -31,6 +31,7 @@ public static class SoundToolExtensionsServiceCollectionExtensions
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.SoundTool, "SoundTool", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
+            SuppliedFolder = SuiteUserData.SuppliedExtensionsFolder,
             ProgramLibrary = typeof(IOpenCatalog).Assembly,
             LogFile = Logging.LogFileName
         });

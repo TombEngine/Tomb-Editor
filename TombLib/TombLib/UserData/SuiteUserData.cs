@@ -63,6 +63,9 @@ public static class SuiteUserData
     /// <summary>Gets the folder that has one folder for each extension. The tools share it, because one extension can serve several of them.</summary>
     public static string ExtensionsFolder => Path.Combine(SharedFolder, "Extensions");
 
+    /// <summary>Gets the folder with the extensions that come with the tools, beside the programs. Nothing is written there.</summary>
+    public static string SuppliedExtensionsFolder => Path.Combine(AppContext.BaseDirectory, "Extensions");
+
     /// <summary>Gets the folder that has one folder for the files of each extension, which stay when the extension is replaced.</summary>
     public static string ExtensionDataFolder => Path.Combine(SharedFolder, "ExtensionData");
 

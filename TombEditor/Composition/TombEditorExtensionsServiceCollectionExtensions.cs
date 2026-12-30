@@ -105,6 +105,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton(static _ => new ExtensionEnvironment(
             SuiteUserData.TombEditor, "Tomb Editor", SuiteUserData.ExtensionsFolder, SuiteUserData.ExtensionDataFolder, static () => AppLocalization.Instance.LanguageTag)
         {
+            SuppliedFolder = SuiteUserData.SuppliedExtensionsFolder,
             ProgramLibrary = typeof(IOpenLevel).Assembly,
             LogFile = Logging.LogFileName
         });

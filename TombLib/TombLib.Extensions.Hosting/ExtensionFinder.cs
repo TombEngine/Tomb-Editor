@@ -6,29 +6,32 @@ using System.Linq;
 namespace TombLib.Extensions.Hosting;
 
 /// <summary>
-/// Finds the extensions in the folder of the extensions and checks what can be checked without running their code.
+/// Finds the extensions of the user and those that come with the program, and checks what can be checked without running their code.
 /// </summary>
 public static class ExtensionFinder
 {
     /// <summary>
     /// Finds the extensions.
     /// </summary>
-    /// <param name="environment">The program, and the folder that has one folder for each extension. The folder need not exist.</param>
+    /// <param name="environment">The program, and the folders that have one folder for each extension. They need not exist.</param>
     /// <returns>
-    /// The extensions by name, those with a problem included. A folder without a description file is no extension, and one that has nothing for the program is left out.
+    /// The extensions by name, those with a problem included. A folder without a description file is no extension, and one that has nothing for the program is left out. One that comes with the
+    /// program is left out when the user has installed one with the same id.
     /// </returns>
-    /// <exception cref="IOException">The folder cannot be read.</exception>
-    /// <exception cref="UnauthorizedAccessException">The folder cannot be read.</exception>
+    /// <exception cref="IOException">A folder cannot be read.</exception>
+    /// <exception cref="UnauthorizedAccessException">A folder cannot be read.</exception>
     public static IReadOnlyList<FoundExtension> Find(ExtensionEnvironment environment)
     {
-        if (!Directory.Exists(environment.Folder))
-            return [];
+        FoundExtension[] installed = FindIn(environment.Folder, environment);
+        HashSet<string> installedIds = installed.Select(static extension => extension.Manifest?.Id).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        FoundExtension[] found = Directory.GetDirectories(environment.Folder)
-            .Where(static folder => File.Exists(Path.Combine(folder, ExtensionManifestReader.FileName)))
-            .Select(folder => Inspect(folder, environment))
-            .OfType<FoundExtension>()
-            .ToArray();
+        FoundExtension[] found =
+        [
+            .. installed,
+            .. FindIn(environment.SuppliedFolder, environment)
+                .Where(extension => extension.Manifest is null || !installedIds.Contains(extension.Manifest.Id))
+                .Select(static extension => extension with { IsSupplied = true })
+        ];
 
         HashSet<string> sharedIds = found
             .Where(static extension => extension.Manifest is not null)
@@ -61,6 +64,15 @@ public static class ExtensionFinder
 
         return Inspect(folder, environment) ?? new FoundExtension(folder, null, $"It has nothing for {environment.ProgramName}.");
     }
+
+    private static FoundExtension[] FindIn(string? parent, ExtensionEnvironment environment)
+        => !Directory.Exists(parent) ? [] :
+        [
+            .. Directory.GetDirectories(parent)
+                .Where(static folder => File.Exists(Path.Combine(folder, ExtensionManifestReader.FileName)))
+                .Select(folder => Inspect(folder, environment))
+                .OfType<FoundExtension>()
+        ];
 
     // Whatever is wrong with one folder is a problem of that extension alone, because the program looks into all of them while it starts.
     private static FoundExtension? Inspect(string folder, ExtensionEnvironment environment)

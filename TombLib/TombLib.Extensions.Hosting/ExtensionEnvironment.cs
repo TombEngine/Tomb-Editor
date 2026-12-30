@@ -14,6 +14,12 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="GetLanguage">Gets the tag of the language of the program, such as <c>en</c>, or <see langword="null"/> before a language is loaded.</param>
 public sealed record ExtensionEnvironment(string ProgramId, string ProgramName, string Folder, string DataFolder, Func<string?> GetLanguage)
 {
+    /// <summary>
+    /// Gets the full path of the folder with the extensions that come with the program, which has one folder for each, or <see langword="null"/> when none come with it. It need not exist. Nothing is
+    /// written there: an update of the program brings their new versions. When <see cref="Folder"/> has an extension with the same id, that one counts.
+    /// </summary>
+    public string? SuppliedFolder { get; init; }
+
     /// <summary>Gets the library with what extensions can use in this program alone, or <see langword="null"/> when the program has none.</summary>
     public Assembly? ProgramLibrary { get; init; }
 

@@ -121,7 +121,7 @@ public sealed partial class ExtensionItemViewModel : ObservableObject
     public bool HasChange => ChangeNote.Length > 0;
 
     /// <summary>Gets a value indicating whether the user can remove it.</summary>
-    public bool CanRemove => !Extension.IsRemoved && !Extension.IsForThisRun;
+    public bool CanRemove => !Extension.IsRemoved && !Extension.IsForThisRun && !Extension.IsSupplied;
 
     /// <summary>Gets a value indicating whether it runs after the next start of the program.</summary>
     public bool WillStart => IsTurnedOn && !HasProblem && !Extension.IsRemoved;
