@@ -230,8 +230,12 @@ namespace TombEditor.Controls.Panel3D
             if (filesToProcess == 0)
                 return;
 
-            // Now try to put data on pointed sector
             Point loc = PointToClient(new Point(e.X, e.Y));
+
+            if (filesToProcess > 0 && DropForExtensions(DroppedFiles.GetFiles(e)!, loc) == filesToProcess)
+                return;
+
+            // Now try to put data on pointed sector
             PickingResult newPicking = DoPicking(GetRay(loc.X, loc.Y), _settings.Get(ViewportSettings.AutoswitchCurrentRoom));
 
             if (newPicking is PickingResultSector)
@@ -317,7 +321,7 @@ namespace TombEditor.Controls.Panel3D
                 e.Effect = DragDropEffects.Copy;
             else if (e.Data.GetData(e.Data.GetFormats()[0]) as IWadObject[] != null)
                 e.Effect = DragDropEffects.Copy;
-            else if (DroppedFiles.AreSupported(e, true))
+            else if (DroppedFiles.AreSupported(e, true) || (DroppedFiles.GetFiles(e) is { } files && _extensionDrops.TakesAny(files)))
                 e.Effect = DragDropEffects.Copy;
             else
                 e.Effect = DragDropEffects.None;

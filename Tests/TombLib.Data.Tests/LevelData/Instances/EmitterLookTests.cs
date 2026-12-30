@@ -7,7 +7,7 @@ using static TombLib.LevelData.EmitterEffect;
 
 namespace TombLib.Data.Tests.LevelData.Instances;
 
-/// <summary>What the emitters of fire and smoke show, by engine, slot, OCB and rotation.</summary>
+/// <summary>What the emitters show, by engine, slot, OCB and rotation.</summary>
 [TestClass]
 public class EmitterLookTests
 {
@@ -18,6 +18,8 @@ public class EmitterLookTests
     private const uint WhiteSmokeOfTr4 = 380;
     private const uint WhiteSmokeOfTr5 = 363;
     private const uint WhiteSmokeOfTombEngine = 1020;
+    private const uint WaterfallOfTombEngine = 1088;
+    private const uint FirefliesOfTombEngine = 1089;
 
     [TestMethod]
     [DataRow(TRVersion.Game.TR1, 179u)]
@@ -186,6 +188,49 @@ public class EmitterLookTests
     }
 
     [TestMethod]
+    [DataRow(1, 256.0f, false)]
+    [DataRow(4, 1024.0f, false)]
+    [DataRow(9, 2304.0f, false)]
+    [DataRow(10, 2560.0f, true)]
+    [DataRow(42, 10752.0f, true)]
+    [DataRow(0, 25.6f, false, DisplayName = "Without an OCB it is a thread")]
+    [DataRow(-42, 25.6f, false, DisplayName = "A negative OCB is no width")]
+    public void TheOcbIsTheWidthOfAWaterfallInClicks(int ocb, float width, bool hasLargeDrops)
+    {
+        EmitterLook? look = Look(TRVersion.Game.TombEngine, WaterfallOfTombEngine, ocb);
+
+        AssertLook(EmitterEffect.Waterfall, 1.0f, new Vector3(0.0f, 64.0f, 0.0f), look);
+        Assert.AreEqual((width, hasLargeDrops), (look!.Value.Waterfall!.Value.Width, look.Value.Waterfall.Value.HasLargeDrops));
+        Assert.AreEqual(new Vector3(0.5f), look.Value.Color);
+    }
+
+    [TestMethod]
+    public void AWaterfallGoesWhereItsObjectLooks()
+    {
+        EmitterWaterfall turned = Look(TRVersion.Game.TombEngine, WaterfallOfTombEngine, 4, 90.0f)!.Value.Waterfall!.Value;
+        AssertNear(new Vector3(12.5f, 0.0f, 0.0f), turned.Velocity);
+        AssertNear(-Vector3.UnitZ, turned.Across);
+
+        // A tilt slows it down, and does not push it up or down.
+        AssertNear(new Vector3(0.0f, 0.0f, 6.25f), Look(TRVersion.Game.TombEngine, WaterfallOfTombEngine, 4, 0.0f, 60.0f)!.Value.Waterfall!.Value.Velocity);
+    }
+
+    [TestMethod]
+    [DataRow(0, Fireflies, 0)]
+    [DataRow(8, Fireflies, 8)]
+    [DataRow(100, Fireflies, 8)]
+    [DataRow(-3, DarkFlies, 3)]
+    [DataRow(short.MinValue, DarkFlies, 8)]
+    public void TheOcbIsTheSpreadOfTheFlies(int ocb, EmitterEffect effect, int spread)
+    {
+        EmitterLook? look = Look(TRVersion.Game.TombEngine, FirefliesOfTombEngine, ocb);
+
+        AssertLook(effect, 1.0f, new Vector3(0.0f, 200.0f, 0.0f), look);
+        Assert.AreEqual(spread, look!.Value.Spread);
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4, WaterfallOfTombEngine, DisplayName = "The waterfall of Tomb Engine in TR4")]
     [DataRow(TRVersion.Game.TR4, 142u, DisplayName = "The flame itself")]
     [DataRow(TRVersion.Game.TR4, 247u, DisplayName = "A torch, which Lara has to light")]
     [DataRow(TRVersion.Game.TR3, FlameOfTr4, DisplayName = "The slot of TR4 in TR3")]

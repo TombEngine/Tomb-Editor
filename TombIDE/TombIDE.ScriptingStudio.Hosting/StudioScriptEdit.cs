@@ -121,5 +121,8 @@ public enum StudioScriptEditProblem
 	Failed,
 
 	/// <summary>A file could not be written, and not everything could be taken back; <see cref="StudioScriptEditReport.Detail"/> is what the disk or the editor said.</summary>
-	Broken
+	Broken,
+
+	/// <summary>The user was asked and said no.</summary>
+	Declined
 }

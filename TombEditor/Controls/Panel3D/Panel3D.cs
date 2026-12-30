@@ -86,7 +86,7 @@ namespace TombEditor.Controls.Panel3D
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowDistanceFog { get; set; }
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-        public bool ShowFlamesAndSmoke { get; set; } = true;
+        public bool ShowParticleEffects { get; set; } = true;
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public bool ShowFlyModeCrosshair { get; set; } = true;
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
@@ -189,6 +189,7 @@ namespace TombEditor.Controls.Panel3D
         private readonly EnemyReachText _enemyReachText = new();
         private readonly Func<Func<Panel3DSettings>, Gizmo> _createGizmo;
         private readonly DroppedFiles _droppedFiles;
+        private readonly LevelDrops _extensionDrops;
         private readonly ILocalizationService _localization;
         private readonly IDisposable? _cameraAttachment;
         private readonly IDisposable? _gestureWatch;
@@ -295,6 +296,7 @@ namespace TombEditor.Controls.Panel3D
             LevelView levelView,
             Func<Func<Panel3DSettings>, Gizmo> createGizmo,
             DroppedFiles droppedFiles,
+            LevelDrops extensionDrops,
             ILocalizationService localization,
             SplitHighlightKeys? splitKeys = null)
         {
@@ -322,6 +324,7 @@ namespace TombEditor.Controls.Panel3D
             _enemyReach = enemyReach;
             _createGizmo = createGizmo;
             _droppedFiles = droppedFiles;
+            _extensionDrops = extensionDrops;
             _localization = localization;
             _splitKeys = splitKeys;
 

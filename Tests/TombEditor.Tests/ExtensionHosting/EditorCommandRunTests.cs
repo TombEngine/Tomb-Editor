@@ -319,6 +319,51 @@ public sealed class EditorCommandRunTests
         });
 
     [TestMethod]
+    public void FilesAreSavedAndExported_WhereTheExtensionSays()
+        => Run(static rig =>
+        {
+            string folder = Directory.CreateTempSubdirectory("commandfiles").FullName;
+            string level = Path.Combine(folder, "level.prj2");
+            string model = Path.Combine(folder, "room.obj");
+
+            try
+            {
+                SelectSectors(rig);
+                AssertDone(Execute(rig, "SaveLevelAs", ("path", level)));
+                Assert.AreEqual((level, false), (rig.Workspace.Level.Settings.LevelFilePath, rig.Workspace.Document.HasUnsavedChanges));
+
+                // The file is there when the run has ended.
+                AssertDone(Execute(rig, "ExportRooms", ("path", model)));
+                Assert.IsTrue(new FileInfo(model).Length > 0);
+
+                CommandOutcome kept = Execute(rig, "ExportRooms", ("path", model), ("replace", false));
+
+                Assert.AreEqual(CommandOutcomeKind.Unavailable, kept.Kind);
+                StringAssert.Contains(kept.Reason, model);
+
+                foreach (string id in new[] { "SaveLevelAs", "ExportRooms", "ImportRooms", "ImportPrj" })
+                    Assert.AreEqual(CommandOutcomeKind.InvalidValues, Execute(rig, id, ("path", "level.prj2")).Kind, id);
+
+                Assert.AreEqual(CommandOutcomeKind.InvalidValues, Execute(rig, "ExportRooms", ("path", model), ("preset", "Another")).Kind);
+
+                foreach (string id in new[] { "ImportRooms", "ImportPrj" })
+                    AssertNotPossible(Execute(rig, id, ("path", Path.Combine(folder, "gone"))));
+
+                List<ImportedGeometry> models = rig.Workspace.Level.Settings.ImportedGeometries;
+                int count = models.Count;
+
+                AssertDone(Execute(rig, "ImportRooms", ("path", model)));
+                Assert.AreEqual((count + 1, model), (models.Count, models[^1].Info.Path));
+                rig.Workspace.Undo.Undo();
+                Assert.AreEqual(count, rig.Workspace.Level.Settings.ImportedGeometries.Count);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        });
+
+    [TestMethod]
     public void ACommandThatDoesNothing_IsNotDone()
         => Run(static rig =>
         {

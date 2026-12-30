@@ -256,6 +256,68 @@ public class LevelListTests
 	}
 
 	[TestMethod]
+	[DataRow("Levels/Moss Garden", "The same folder")]
+	[DataRow("Levels/Moss Garden/Inside", "A folder in it")]
+	public async Task AFolderThatAnotherLevelIsInToo_IsNotDeleted(string folderOfTheOther, string message)
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+
+		_ = Prj2Fixtures.Write(fixture.Absolute(folderOfTheOther + "/Pepper.prj2"));
+		project = await AddAsync(project, new LevelEntry("Pepper", folderOfTheOther, "Pepper.prj2"));
+
+		string[] before = Scenarios.Snapshot(fixture.Absolute("Levels"));
+
+		Assert.AreEqual(new LevelRemovalPlan(LevelFolderFate.Shared, "Pepper") { ComesBack = folderOfTheOther != "Levels/Moss Garden" }, LevelRemovalPlan.For(project, Find(project, "Moss Garden")), message);
+
+		LevelOperationException refused = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.RemoveAsync(project, Find(project, "Moss Garden"), deleteFiles: true));
+
+		Assert.AreEqual((LevelProblem.FolderShared, "Pepper"), (refused.Problem, refused.Detail));
+
+		// Of two levels in one folder the one that was meant leaves the list.
+		LevelRemovalResult result = await _list.RemoveAsync(project, Find(project, "Pepper"), deleteFiles: false);
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, Names(result.Project));
+		Assert.AreEqual(0, _recycler.Recycled.Count);
+		CollectionAssert.AreEqual(before, Scenarios.Snapshot(fixture.Absolute("Levels")));
+		Assert.AreEqual(LevelFolderFate.Recycled, LevelRemovalPlan.For(result.Project, Find(result.Project, "Moss Garden")).Folder);
+		Assert.AreEqual(LevelFolderFate.External, LevelRemovalPlan.For(project, Find(project, "Harbor Vault")).Folder);
+	}
+
+	[TestMethod]
+	public async Task ALevelThatLeftTheListIsNotTakenForTheOtherOneOfItsFolder()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+
+		project = await AddAsync(project, new LevelEntry("Pepper", "Levels/Moss Garden", null));
+
+		ProjectLevel pepper = Find(project, "Pepper");
+		LevelRemovalResult first = await _list.RemoveAsync(project, pepper, deleteFiles: false);
+
+		Assert.AreEqual((LevelFolderFate.Shared, "Moss Garden"), (LevelRemovalPlan.For(first.Project, pepper).Folder, LevelRemovalPlan.For(first.Project, pepper).OtherLevel));
+
+		foreach (bool deleteFiles in new[] { true, false })
+		{
+			LevelOperationException refused = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.RemoveAsync(first.Project, pepper, deleteFiles));
+
+			Assert.AreEqual(LevelProblem.NotListed, refused.Problem);
+		}
+
+		Assert.AreEqual(LevelProblem.NotListed, (await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _list.MoveAsync(first.Project, pepper, 2))).Problem);
+		Assert.AreEqual(0, _recycler.Recycled.Count);
+		Assert.IsTrue(Directory.Exists(fixture.Absolute("Levels/Moss Garden")));
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Salt Cellar", "Harbor Vault" }, Names(first.Project));
+	}
+
+	private static async Task<Project> AddAsync(Project project, LevelEntry entry)
+	{
+		ProjectDocument document = project.Document with { Levels = [.. project.Document.Levels, entry] };
+
+		await new ProjectFileWriter().WriteAsync(project.FilePath, document);
+
+		return project.WithDocument(document);
+	}
+
+	[TestMethod]
 	public async Task TheFilesOfALevelAreListedWithoutBackupsUnlessAskedFor()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();

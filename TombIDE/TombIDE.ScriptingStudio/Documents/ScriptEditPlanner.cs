@@ -262,7 +262,12 @@ internal sealed class ScriptEditPlanner(DocumentSession documents, ScriptFileRul
 	private StudioScriptEditReport Report(StudioScriptEditProblem problem, int index, string path)
 		=> new(problem) { Change = index, Path = files.Relative(path) };
 
-	private static StudioScriptEditProblem ToProblem(ScriptFileProblem problem) => problem switch
+	/// <summary>
+	/// Names a problem of a file for the host.
+	/// </summary>
+	/// <param name="problem">The problem.</param>
+	/// <returns>What the report says.</returns>
+	public static StudioScriptEditProblem ToProblem(ScriptFileProblem problem) => problem switch
 	{
 		ScriptFileProblem.Missing => StudioScriptEditProblem.Missing,
 		ScriptFileProblem.Taken => StudioScriptEditProblem.Taken,

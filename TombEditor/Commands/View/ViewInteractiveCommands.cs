@@ -72,7 +72,7 @@ internal sealed class ViewInteractiveCommands(
         table.Add("ShowRoomLightsOnObjects", "Show room lights on objects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowRoomLightsOnObjects));
         table.Add("ShowFogBulbs", "Show fog bulbs", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowFogBulbs));
         table.Add("ShowDistanceFog", "Show distance fog", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowDistanceFog));
-        table.Add("ShowFlamesAndSmoke", "Show flames and smoke", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowFlamesAndSmoke));
+        table.Add("ShowParticleEffects", "Show particle effects", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowParticleEffects));
         table.Add("DisableGeometryPicking", "Disable geometry picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForImportedGeometry));
         table.Add("DisableHiddenRoomPicking", "Disable hidden room picking", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.DisablePickingForHiddenRooms));
         table.Add("DrawAllRooms", "Draw all rooms", CommandType.View, static (view, _) => view.Toggle(ViewportSettings.ShowAllRooms));

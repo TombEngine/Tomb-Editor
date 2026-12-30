@@ -8,6 +8,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using TombLib.Theming.Wpf;
+using TombLib.Updates;
 using TombLib.Workbench.Wpf.Extensions;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
@@ -73,7 +74,7 @@ public sealed class SoundToolDialogs(
     public void ShowAbout()
     {
         var artwork = new BitmapImage(new Uri("pack://application:,,,/SoundTool;component/Resources/misc/misc_AboutScreen_800.png"));
-        new AboutWindow(artwork) { Owner = Owner }.ShowDialog();
+        new AboutWindow(artwork, SuiteApp.SoundTool) { Owner = Owner }.ShowDialog();
     }
 
     public bool Close() => Owner.TryClose();

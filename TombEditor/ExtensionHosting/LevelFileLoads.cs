@@ -7,6 +7,7 @@ using System.Linq;
 using TombEditor.Extensions;
 using TombEditor.LevelResources;
 using TombLib;
+using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -70,6 +71,10 @@ internal sealed class LevelFileLoads
                     loads.Add(index, added.Kind, new Page(stored, false, false) { Content = loads.FindContent(added.Kind, stored) });
                     break;
 
+                case AddLevelFile { Kind: LevelFileKind.ImportedGeometry } added when FindImportSettings(added.Preset) is not null && loads.GetStoredPath(added.Path) is { } stored:
+                    loads.Add(index, added.Kind, new Page(stored, false, false) { Preset = added.Preset });
+                    break;
+
                 case ReplaceLevelFile { Kind: LevelFileKind.Wad or LevelFileKind.SoundCatalog } replaced when loads.GetStoredPath(replaced.Path) is { } stored:
                     loads.Add(index, replaced.Kind, new Page(stored, false, false) { Content = loads.FindContent(replaced.Kind, stored) });
                     break;
@@ -97,6 +102,12 @@ internal sealed class LevelFileLoads
 
         return Path.IsPathFullyQualified(path) ? settings.MakeRelative(path, VariableType.LevelDirectory) : null;
     }
+
+    /// <summary>Finds the settings for the import of a model.</summary>
+    /// <param name="preset">Their name, or <see langword="null"/> for the first ones.</param>
+    /// <returns>The settings, or <see langword="null"/> when none have the name.</returns>
+    public static IOGeometrySettings? FindImportSettings(string? preset)
+        => IOSettingsPresets.GeometryImportSettingsPresets.Find(known => preset is null || known.Name == preset)?.Settings;
 
     /// <summary>Tells whether the files were read for a level.</summary>
     /// <param name="level">The level.</param>
@@ -167,6 +178,14 @@ internal sealed class LevelFileLoads
             case LevelFileKind.SoundCatalog:
                 return new LoadedFile(new ReferencedSoundCatalog(_settings, path), request.FullPath, null);
 
+            case LevelFileKind.ImportedGeometry:
+                var model = new ImportedGeometry();
+
+                // Only a name that has settings asks for a file.
+                _settings.ImportedGeometryUpdate(model, new ImportedGeometryInfo(path, FindImportSettings(request.Page.Preset)!));
+
+                return new LoadedFile(model, request.FullPath, null);
+
             case LevelFileKind.Texture:
                 return new LoadedFile(new LevelTexture(_settings, path, request.Page.SplitsWidePages, request.Page.IsMagentaTransparent), request.FullPath, null);
 
@@ -192,6 +211,9 @@ internal sealed class LevelFileLoads
     {
         // The picture, the wad or the sounds that the level has of the file, or none for a file that it does not have. After the file was loaded again it is another one, and what was read before is old.
         public object? Content { get; init; }
+
+        // The name of the settings for the import of a model.
+        public string? Preset { get; init; }
     }
 
     // Without a kind, only the picture with the bumps is read.
@@ -199,7 +221,7 @@ internal sealed class LevelFileLoads
 }
 
 /// <summary>A file that was read for an edit.</summary>
-/// <param name="Resource">The texture, the wad or the sound catalog, which has the error when the file could not be read, or <see langword="null"/> when only a picture with bumps was read.</param>
+/// <param name="Resource">The texture, the wad, the sound catalog or the model, which has the error when the file could not be read, or <see langword="null"/> when only a picture with bumps was read.</param>
 /// <param name="FullPath">The full path that was read.</param>
 /// <param name="CatalogBeside">The sound catalog beside a wad, or <see langword="null"/>.</param>
 internal sealed record LoadedFile(IReloadableResource? Resource, string FullPath, ReferencedSoundCatalog? CatalogBeside)
