@@ -8,6 +8,7 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using WadTool.Notifications;
 using WadTool.Operations;
 

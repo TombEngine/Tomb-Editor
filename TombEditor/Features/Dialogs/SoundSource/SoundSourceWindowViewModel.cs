@@ -12,7 +12,6 @@ using TombLib.LevelData;
 using TombLib.Wad;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.SoundSource;
@@ -49,15 +48,15 @@ internal partial class SoundSourceWindowViewModel : DialogViewModel
     public SoundSourceWindowViewModel(
         SoundSourceInstance soundSource,
         LevelSession session,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null,
+        IMessageService messageService,
+        ILocalizationService localizationService,
         Action? stopSound = null)
     {
         _soundSource = soundSource;
         _stopSound = stopSound ?? (static () => WadSoundPlayer.StopSample());
         _level = session.Level;
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         ShownSounds = new FilteredSelection<SoundEntry>(Sounds, sound => sound.DisplayName.Contains(SearchText, StringComparison.InvariantCultureIgnoreCase), () => SelectedSound, sound => SelectedSound = sound);
 

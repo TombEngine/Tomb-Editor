@@ -14,7 +14,6 @@ using TombLib.LevelData.Engines;
 using TombLib.NG;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.WPF.ViewModels;
 
@@ -72,22 +71,22 @@ public partial class TriggerWindowViewModel : DialogViewModel
     public Level Level => _level;
 
     /// <summary>Gets or sets what the parameter controls call to show an object of the level.</summary>
-    public Action<ObjectInstance> SelectObject { get; init; } = _ => { };
+    public Action<ObjectInstance> SelectObject { get; set; } = _ => { };
 
     /// <summary>Gets or sets what the parameter controls call to select a room of the level.</summary>
-    public Action<Room> SelectRoom { get; init; } = _ => { };
+    public Action<Room> SelectRoom { get; set; } = _ => { };
 
     public TriggerWindowViewModel(
         TriggerInstance trigger,
         Level level,
-        IDialogService? dialogService = null,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        IDialogService dialogService,
+        IMessageService messageService,
+        ILocalizationService localizationService)
     {
         // Services
-        _dialogService = ServiceLocator.ResolveService(dialogService);
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _dialogService = dialogService;
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         // Properties and Fields
         _trigger = trigger;

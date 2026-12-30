@@ -159,7 +159,7 @@ namespace TombLib.LevelData.Compilers
 
         private tr_room BuildRoom(Room room)
         {
-            WarnOfRoomSize(room);
+            RoomSizeWarning.Report(room, _limits[Limit.RoomDimensions], _level.Settings.Engine.Name, _progressReporter);
 
             tr_room newRoom = CreateRoom(room);
             SetRoomFlags(room, newRoom);
@@ -186,17 +186,6 @@ namespace TombLib.LevelData.Compilers
             AddVertexForLights(room, newRoom);
 
             return newRoom;
-        }
-
-        private void WarnOfRoomSize(Room room)
-        {
-            int maxDimensions = _limits[Limit.RoomDimensions];
-
-            if (room.NumXSectors > maxDimensions || room.NumZSectors > maxDimensions)
-            {
-                _progressReporter.ReportWarn("Room '" + room + "' has " + room.NumXSectors + " by " + room.NumZSectors + " sectors, but " + _level.Settings.Engine.Name + " has room for " + maxDimensions +
-                    " on a side, the border walls included. In the game its far walls turn up on the wrong side of the room. Make the room smaller or split it.");
-            }
         }
 
         private tr_room CreateRoom(Room room) => new()

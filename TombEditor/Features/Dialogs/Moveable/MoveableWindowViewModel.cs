@@ -4,12 +4,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Numerics;
 using System.Windows.Media;
+using TombEditor.Lighting;
 using TombEditor.Objects;
 using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.WPF;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Moveable;
@@ -41,13 +41,13 @@ internal partial class MoveableWindowViewModel : DialogViewModel
         MoveableInstance moveable,
         LevelSession session,
         ObjectColors colors,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null)
+        IMessageService messageService,
+        ILocalizationService localizationService)
     {
         _moveable = moveable;
         _colors = colors;
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         IsOcbEnabled = session.Level.Settings.Engine.Objects.HasMoveableOcb;
 
@@ -68,14 +68,14 @@ internal partial class MoveableWindowViewModel : DialogViewModel
         _clearBody = moveable.ClearBody;
 
         // The display swatch shows the color halved, because the stored color ranges up to 2.
-        _displayColor = (moveable.Color * 0.5f).ToClampedWPFColor();
+        _displayColor = moveable.Color.ToShownColor().ToClampedWPFColor();
     }
 
     [RelayCommand]
     private void ResetTint()
     {
         DisplayColor = Colors.Gray;
-        _colors.Apply(_moveable, ColorToVector3(Colors.Gray) * 2.0f);
+        _colors.Apply(_moveable, ColorToVector3(Colors.Gray).ToStoredColor());
     }
 
     // The window takes the color along when it is accepted (see ObjectWindowEditing), so picking one is no step of its own.

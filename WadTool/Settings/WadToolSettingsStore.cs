@@ -16,8 +16,6 @@ public sealed class WadToolSettingsStore : JsonRecordStore<WadToolSettings>, IWa
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-    private static readonly HashSet<string> s_logLevels = new(["Trace", "Debug", "Info", "Warn", "Error", "Fatal", "Off"], StringComparer.OrdinalIgnoreCase);
-
     // The lowest depth of the undo of the animation editor that makes sense; the dialog of the options allows no less.
     private const int MinUndoDepth = 1;
 
@@ -87,7 +85,7 @@ public sealed class WadToolSettingsStore : JsonRecordStore<WadToolSettings>, IWa
     private static WadToolSettings Normalize(WadToolSettings settings)
         => settings with
         {
-            LogMinLevel = s_logLevels.TryGetValue(settings.LogMinLevel ?? string.Empty, out string? level) ? level : s_defaults.LogMinLevel,
+            LogMinLevel = LogLevelNames.Find(settings.LogMinLevel) ?? s_defaults.LogMinLevel,
             LogArchiveCount = Math.Max(0, settings.LogArchiveCount),
             ReferenceProject = settings.ReferenceProject ?? string.Empty,
             AnimationEditorUndoDepth = Math.Max(MinUndoDepth, settings.AnimationEditorUndoDepth),

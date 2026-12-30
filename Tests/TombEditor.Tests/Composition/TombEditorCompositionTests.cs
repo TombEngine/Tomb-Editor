@@ -128,7 +128,7 @@ public class TombEditorCompositionTests
         var services = new ServiceCollection();
 
         services.AddSingleton(TestSettings.Quiet());
-        services.AddTombEditorState();
+        services.AddLocatedDialogServices().AddTombEditorState();
 
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var workspace = new Workspace(provider, Level.CreateSimpleLevel());

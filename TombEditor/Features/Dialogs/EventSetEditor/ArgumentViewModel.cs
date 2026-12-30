@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
+using TombEditor.Lighting;
 using TombLib.LevelData;
 using TombLib.LevelData.VisualScripting;
 using TombLib.Utils;
@@ -259,7 +260,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 case ArgumentType.Color:
                     if (data is IColorable colorable)
                     {
-                        ColorValue = (colorable.Color * 0.5f).ToClampedWPFColor();
+                        ColorValue = colorable.Color.ToShownColor().ToClampedWPFColor();
                     }
                     break;
 

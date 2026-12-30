@@ -15,7 +15,6 @@ using TombLib.Utils;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
-using TombLib.WPF.ViewModels;
 
 namespace TombEditor.LevelResources;
 
@@ -131,19 +130,14 @@ public sealed class ImportedGeometryFiles(
         if (string.IsNullOrEmpty(path))
             return null;
 
-        var viewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-
-        viewModel.SelectPreset(programSettings.Get(UiStateSettings.GeometryImportPreset));
-        DialogHost.Show(viewModel, owner);
-
-        if (viewModel.DialogResult != true)
+        if (GeometrySettingsPrompt.Ask(IOSettingsPresets.GeometryImportSettingsPresets, new(), programSettings.Get(UiStateSettings.GeometryImportPreset), owner) is not { } chosen)
             return null;
 
-        _ = programSettings.SetAsync(UiStateSettings.GeometryImportPreset, viewModel.SelectedPreset?.Name ?? string.Empty);
+        _ = programSettings.SetAsync(UiStateSettings.GeometryImportPreset, chosen.Preset ?? string.Empty);
 
         var geometry = new ImportedGeometry();
 
-        Settings.ImportedGeometryUpdate(geometry, new ImportedGeometryInfo(path, viewModel.GetCurrentSettings()));
+        Settings.ImportedGeometryUpdate(geometry, new ImportedGeometryInfo(path, chosen.Settings));
         return geometry;
     }
 }
