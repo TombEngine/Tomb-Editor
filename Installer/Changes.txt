@@ -215,6 +215,7 @@ Tomb Editor - fixes:
  * Fixed animated textures getting lost when rooms are pasted into another level and two animations share a texture.
  * Fixed autosave deleting the older, whole backups of a level whose file is damaged: the backups of such a level have "(damaged)" in their name and are counted apart.
  * Fixed Save after "Import TRLE level..." replacing an existing .prj2 file of the same name without asking.
+ * Fixed Save replacing another level without asking after its name was typed into the level settings.
  * Fixed "Export rooms" failing when a texture crosses the border of a 256 pixel page. A warning names the face.
  * Fixed text fields losing their selection when the mouse moves over the 3D view or the 2D map.
  * Fixed the first texture added in the level settings not being shown in the texture panel right away.
