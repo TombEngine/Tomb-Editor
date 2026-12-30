@@ -1,11 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
+using System.Reflection;
 using System.Windows.Controls;
 using TestSupport;
 using TombIDE.Core.Hosting;
 using TombIDE.Core.Settings;
 using TombIDE.Hosting;
 using TombIDE.Presentation.Shell;
+using TombIDE.ScriptingStudio.Composition;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
 using TombLib.Extensions.Hosting;
@@ -93,6 +95,26 @@ internal sealed class Ide : IDisposable
 		{
 			// Windows keeps the DLLs of the extensions that ran locked until the process ends.
 		}
+	}
+
+	/// <summary>Adds services to the script editor of every project, after those of the program.</summary>
+	public static void ConfigureStudio(IServiceCollection services, Action<IServiceCollection> configure)
+	{
+		Func<IServiceProvider, object> create = services.Last(static service => service.ServiceType == typeof(StudioContainers)).ImplementationFactory!;
+
+		services.AddSingleton(provider =>
+		{
+			var original = (StudioContainers)create(provider);
+			var program = (Action<IServiceCollection>)typeof(StudioContainers).GetField("_configure", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(original)!;
+
+			WpfTestHost.Await(original.DisposeAsync().AsTask());
+
+			return new StudioContainers(studio =>
+			{
+				program(studio);
+				configure(studio);
+			});
+		});
 	}
 
 	private static void CopyFolder(string source, string target)

@@ -67,12 +67,80 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 		}
 	}
 
+	/// <inheritdoc/>
+	public Task<ScriptReviewOutcome> ReviewAsync(ScriptReview review, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(review.Title);
+
+		StudioScriptEdit copy = new(review.Title, [.. review.Changes.Select(ToStudioChange)]) { Origin = extension.Id };
+		IReadOnlyList<ReviewedScript> files = [];
+
+		return dispatcher.RunAsync(RunAsync, cancellationToken);
+
+		async Task<ScriptReviewOutcome> RunAsync()
+		{
+			ScriptEditOutcome outcome = await RunOnUiThreadAsync(review.Project, AskAsync, cancellationToken).ConfigureAwait(true);
+
+			return new ScriptReviewOutcome(outcome.Kind) { Reason = outcome.Reason, Refusal = outcome.Refusal, RefusedChange = outcome.RefusedChange, Files = files };
+		}
+
+		async Task<ScriptEditOutcome> AskAsync(ProjectSessionViewModel session, IStudioScripts scripts)
+		{
+			// An edit that cannot be made, or that changes nothing, takes the user nowhere.
+			StudioScriptEditReport report = await scripts.CheckReviewAsync(copy, cancellationToken).ConfigureAwait(true);
+
+			if (report.Problem != StudioScriptEditProblem.None || !report.IsChanged)
+				return ToOutcome(report, session);
+
+			ProjectRefusal? hidden = null;
+			ScriptEditOutcome? made = null;
+			StudioScriptReview choice = await scripts.AskToReviewAsync(copy, text.Format("TombIDE.Shell.Extensions.ProblemSource", extension.Name), review.OffersToSave, MayShow, MakeAsync, cancellationToken).ConfigureAwait(true);
+
+			if (made is not null)
+				return made;
+
+			return choice.Report.Problem switch
+			{
+				StudioScriptEditProblem.Declined => Refuse(RefusalKind.Declined, text["TombIDE.Shell.Extensions.Edit.NotChosen"]),
+				StudioScriptEditProblem.NotShown => Refuse(hidden?.Kind ?? RefusalKind.Busy, hidden?.Reason ?? text["TombIDE.Shell.Extensions.WindowOpen"]),
+				_ => ToOutcome(choice.Report, session)
+			};
+
+			// Another review, or the comparison of the texts, can have taken a while. The user sees the project that the window is about.
+			bool MayShow()
+			{
+				hidden = GetBusyReason(session) is { } reason ? new ProjectRefusal(RefusalKind.Busy, reason) : opening.BringToFront(session);
+
+				return hidden is null;
+			}
+
+			// The user has agreed, so neither a late cancel nor another window takes that back, but a project that closes or is worked on does.
+			async Task MakeAsync(StudioScriptReview chosen)
+			{
+				if (opening.GetOperationReason(session) is { } reason)
+				{
+					made = Refuse(RefusalKind.Busy, reason);
+					return;
+				}
+
+				// An index would be one of the chosen edit, which the extension does not know.
+				ScriptEditOutcome outcome = ToOutcome(await scripts.EditAsync(chosen.Edit!, CancellationToken.None).ConfigureAwait(true), session) with { RefusedChange = null };
+
+				// Each file is looked at by itself. A folder that cannot be read says nothing about an edit that is made.
+				if (outcome.Kind == OutcomeKind.Done)
+					files = [.. chosen.Files.Select(file => new ReviewedScript(file.Path, file.Accepted, file.LeftOut) { IsSaved = scripts.Find(file.Path) is { HasUnsavedChanges: false } })];
+
+				made = outcome;
+			}
+		}
+	}
+
 	private Task<ScriptEditOutcome> RunAsync(ScriptEdit edit, Func<IStudioScripts, StudioScriptEdit, Task<StudioScriptEditReport>> run, CancellationToken cancellationToken)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
 
 		// The extension can change its list while the script editor starts.
-		StudioScriptEdit copy = new(edit.Title, [.. edit.Changes.Select(ToStudioChange)]) { Origin = extension.Id };
+		StudioScriptEdit copy = new(edit.Title, [.. edit.Changes.Select(ToStudioChange)]) { Origin = extension.Id, LeavesUnsaved = edit.LeavesUnsaved };
 
 		return dispatcher.RunAsync(
 			() => RunOnUiThreadAsync(edit.Project, async (session, scripts) => ToOutcome(await run(scripts, copy).ConfigureAwait(true), session), cancellationToken),

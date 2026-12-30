@@ -33,6 +33,10 @@ namespace TombEditor
         /// <summary>Tells whether the state that the instance recorded differs from the present one, for a caller that pushes a step only after a real change.</summary>
         /// <returns><see langword="true"/> when the undo would change something, or for a kind of instance that cannot tell.</returns>
         internal virtual bool HasChanged() => true;
+
+        /// <summary>Finds the rooms that the instance changes, whether it has played or not. What belongs to no room, such as a setting of the level, has none.</summary>
+        /// <returns>The rooms, also ones that are not in the level now. One can come twice.</returns>
+        internal virtual IEnumerable<Room> FindRooms() => Room is null ? [] : [Room];
     }
 
     public class EditorUndoRedoBatch : EditorUndoRedoInstance
@@ -49,6 +53,8 @@ namespace TombEditor
         }
 
         internal override bool HasChanged() => _instances.Any(instance => instance.HasChanged());
+
+        internal override IEnumerable<Room> FindRooms() => _instances.SelectMany(static instance => instance.FindRooms());
 
         private void Execute(Action action)
         {
@@ -94,11 +100,16 @@ namespace TombEditor
             Rooms.ForEach(room => Sizes.Add(room, room.SectorSize));
 
             Valid = () => Rooms != null && Rooms.All(room => room != null && room.ExistsInLevel && !room.Properties.Locked) &&
-                                           Rooms.All(room => !Parent.Level.GetConnectedRooms(room).Except(Rooms).Any()) &&
+                                           (IsStraightUpOrDown || Rooms.All(room => !Parent.Level.GetConnectedRooms(room).Except(Rooms).Any())) &&
                                            Rooms.All(room => Sizes.ContainsKey(room) && room.SectorSize == Sizes[room]);
             UndoAction = () => new RoomMoves(Parent.Document, Parent.RebuildRoom).Move(Rooms, Delta);
             RedoInstance = () => new MoveRoomsUndoInstance(Parent, Rooms, Delta);
         }
+
+        internal override IEnumerable<Room> FindRooms() => Rooms;
+
+        // Only a move sideways tears a portal to a room that stays apart.
+        private bool IsStraightUpOrDown => Delta.X == 0 && Delta.Z == 0;
     }
 
     public class AddRemoveObjectUndoInstance : EditorUndoRedoInstance
@@ -237,6 +248,9 @@ namespace TombEditor
                (UndoObject as ISizeable)?.Size != Size || (UndoObject as IScaleable)?.Scale != Scale ||
                (UndoObject as IRotateableY)?.RotationY != RotationY || (UndoObject as IRotateableYX)?.RotationX != RotationX ||
                (UndoObject as IRotateableYXRoll)?.Roll != Roll;
+
+        // The object goes back to the first one from the second one.
+        internal override IEnumerable<Room> FindRooms() => new[] { Room, UndoObject.Room }.OfType<Room>();
     }
 
     public class ChangeObjectPropertyUndoInstance : EditorUndoRedoInstance
@@ -809,12 +823,18 @@ namespace TombEditor
         /// </summary>
         public bool EnsureNoResourceChangePending()
         {
-            if (_pendingBackgroundResourceChanges == 0)
+            if (PendingResourceChange is not { } reason)
                 return true;
 
-            Notifications.Refuse("A resource is still being reloaded; try again when it finishes.", PopupType.Info);
+            Notifications.Refuse(reason, PopupType.Info);
             return false;
         }
+
+        /// <summary>
+        /// Gets the words for the user while a change of the level resources runs in the background, or <see langword="null"/> when none does.
+        /// </summary>
+        internal string? PendingResourceChange
+            => _pendingBackgroundResourceChanges == 0 ? null : "A resource is still being reloaded; try again when it finishes.";
 
         internal void EndBackgroundResourceChange()
             => _pendingBackgroundResourceChanges--;

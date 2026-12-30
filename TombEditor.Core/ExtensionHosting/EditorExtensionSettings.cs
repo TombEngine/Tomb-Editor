@@ -11,7 +11,7 @@ namespace TombEditor.ExtensionHosting;
 /// <summary>
 /// Keeps what the user chose about the extensions in the settings of the editor (<see cref="ExtensionSettings"/>).
 /// </summary>
-public sealed class EditorExtensionSettings : IExtensionSettings
+public sealed class EditorExtensionSettings : IExtensionSettings, IExtensionWindowSettings
 {
     private readonly ISettings _settings;
 
@@ -42,6 +42,9 @@ public sealed class EditorExtensionSettings : IExtensionSettings
     public IReadOnlyDictionary<string, string> Options => _settings.Get(ExtensionSettings.Options);
 
     /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> Windows => _settings.Get(ExtensionSettings.Windows);
+
+    /// <inheritdoc />
     public Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
         => _settings.SetAsync(ExtensionSettings.HiddenStatusItems, ids);
 
@@ -57,4 +60,8 @@ public sealed class EditorExtensionSettings : IExtensionSettings
         if (!result.Succeeded)
             throw new IOException(result.Reason);
     }
+
+    /// <inheritdoc />
+    public void SetWindow(string key, string value)
+        => _ = _settings.SetAsync(ExtensionSettings.Windows, new Dictionary<string, string>(Windows) { [key] = value });
 }

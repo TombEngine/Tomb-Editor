@@ -32,6 +32,7 @@ using TombLib.Workbench.DependencyInjection;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Theming;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.Workbench.Wpf.Extensions.Panels;
 using TombLib.WPF;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -141,7 +142,7 @@ public static class Program
                 doBatchCompile ? BatchLogFileName : null);
             var application = Application.Current ?? throw new InvalidOperationException("WPF initialization did not create an application.");
             var messages = ServiceLocator.ResolveService<IMessageService>();
-            ConfigureExceptionHandling(application, log, messages, batchReport);
+            ConfigureExceptionHandling(application, log, messages, batchReport, provider);
             var synchronizationContext = new DispatcherSynchronizationContext(application.Dispatcher);
             SynchronizationContext.SetSynchronizationContext(synchronizationContext);
             LoadCatalogs(log, messages, batchReport);
@@ -282,13 +283,20 @@ public static class Program
             || args[0].EndsWith(".prj2", StringComparison.InvariantCultureIgnoreCase) ? args[0] : null;
     }
 
-    private static void ConfigureExceptionHandling(Application application, Logging log, IMessageService messages, BatchReport? batchReport)
+    private static void ConfigureExceptionHandling(Application application, Logging log, IMessageService messages, BatchReport? batchReport, IServiceProvider services)
     {
         // An exception that nothing handles (the device or the editor cannot be created) ends a batch run with the report, not with a crash window.
         if (batchReport is not null)
             AppDomain.CurrentDomain.UnhandledException += (_, e) => ExitBatch(batchReport, BatchExitCode.UnexpectedError, (e.ExceptionObject as Exception)?.Message ?? "Unhandled exception.");
 
         application.DispatcherUnhandledException += (_, e) => {
+            // No extension runs in batch mode.
+            if (batchReport is null && services.GetRequiredService<ExtensionFaults>().TryHandle(e.Exception))
+            {
+                e.Handled = true;
+                return;
+            }
+
             log.HandleException(e.Exception);
             e.Handled = true;
 
@@ -352,10 +360,8 @@ public static class Program
             start.AddNodeCatalogs(extensionsRun: true);
 
             var mainWindow = ActivatorUtilities.CreateInstance<MainWindow>(services);
-            using var openLevel = new OpenLevelMark();
 
-            // The other windows see which level file this one has open.
-            services.GetRequiredService<OpenLevelFile>().Follow(openLevel.Set);
+            start.MarkOpenFile();
 
             // An update that another tool runs asks Tomb Editor to save and close. The slot stays taken until the process ends.
             _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);

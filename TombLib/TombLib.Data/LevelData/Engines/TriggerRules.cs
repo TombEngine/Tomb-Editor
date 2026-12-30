@@ -75,8 +75,23 @@ public sealed record TriggerRules
     /// </summary>
     public required int? MaxFlipMap { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the target types <see cref="TriggerTargetType.FlipOn"/> and <see cref="TriggerTargetType.FlipOff"/> do nothing before the flip map has all five code bits. TR5 does not
+    /// look at the bits there (<c>TestTriggers</c>).
+    /// </summary>
+    public required bool FlipOnNeedsCodeBits { get; init; }
+
     /// <summary>Gets which flip effects a trigger can name.</summary>
     public required FlipEffectSet FlipEffects { get; init; }
+
+    /// <summary>Gets the flip effects that turn a flip map, beside the target types that do.</summary>
+    public IReadOnlyList<int> FlippingEffects { get; init; } = [];
+
+    /// <summary>Gets the slots of the objects that turn a flip map by themselves, where the name of their slot in Tomb Engine does not tell it.</summary>
+    public IReadOnlyList<uint> FlippingSlots { get; init; } = [];
+
+    /// <summary>Gets the slots of the objects that carry or throw Lara to a higher place, where the name of their slot in Tomb Engine does not tell it.</summary>
+    public IReadOnlyList<uint> CarryingSlots { get; init; } = [];
 
     /// <summary>
     /// Gets the flip effects that the game can run from a trigger and that end by themselves, or <see langword="null"/> where none is known to do harm. The compiler writes a trigger with another one, with a warning

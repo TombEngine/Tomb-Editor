@@ -124,6 +124,8 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseMoved(MouseButtons button, Point location)
         {
+            _isPointerOver = true;
+
             if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 
@@ -166,7 +168,7 @@ namespace TombEditor.Controls.Panel3D
             }
 
             // While a frame with another camera is still to come, the search below sees the old one, and that frame has to search again.
-            bool isPointedVolumeOld = _isPointedVolumeOld;
+            bool isPointedObjectOld = _isPointedObjectOld;
 
             if (MovePointer(button == MouseButtons.None ? location : null))
                 redrawWindow = true;
@@ -174,7 +176,7 @@ namespace TombEditor.Controls.Panel3D
             if (redrawWindow)
             {
                 Invalidate();
-                _isPointedVolumeOld = isPointedVolumeOld; // The redraw for the move itself needs no other search.
+                _isPointedObjectOld = isPointedObjectOld; // The redraw for the move itself needs no other search.
                 Update(); // Magic fix for gizmo stiffness!
             }
 

@@ -56,7 +56,7 @@ public sealed class ThinStepsCheck : ILevelCheck
             return null;
 
         IReadOnlyList<LevelFindingPlace> places = LevelFindingPlace.OfSectors(steps.Select(static step => (step.Position, PlaceTexts.Face(step.Face))));
-        VectorInt2[] sectors = places.Count == 0 ? [steps[0].Position] : [.. places.Select(static place => place.Sector)];
+        VectorInt2[] sectors = places.Count == 0 ? [steps[0].Position] : [.. places.Select(static place => place.Sector).OfType<VectorInt2>()];
 
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, sectors[0], s_found.With(PlaceTexts.Sectors(sectors, MaxListed)), s_level) { Places = places };
     }

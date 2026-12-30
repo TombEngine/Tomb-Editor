@@ -197,28 +197,28 @@ move the corners of Ceiling3 by -128 for each corner more: n=400 fnv=188d707e58f
 move the corners of the grid in <0, 0> to <4, 4> for Ceiling3: n=400 fnv=400e53e2f6ec31c4
 move the corners of the grid in <1, 1> to <2, 3> for Ceiling3: n=400 fnv=066b8373627eae66
 move the corners of the grid in <3, 2> to <4, 2> for Ceiling3: n=400 fnv=7df7dd6f81081723
-cut a room: n=16 fnv=d1df4675888631ce
-cut a room and keep the floor: n=16 fnv=cd0df34122efbe09
-enlarge a room: n=16 fnv=f48dcf7969c46c2d
-enlarge a room with walls: n=16 fnv=f160867e1381ecf2
-cut a room on one side and enlarge it on another: n=16 fnv=5bbe4495392a144e
-move the floor and the ceiling of a room: n=16 fnv=82c49fad35b5609a
-split a room at <0, 0> to <2, 4>: n=16 fnv=1c0a8b28dad3d197
-split a room at <2, 0> to <4, 4>: n=16 fnv=12d3ff9b9506a357
-split a room at <0, 0> to <4, 2>: n=16 fnv=f955cb685d821136
-split a room at <0, 2> to <4, 4>: n=16 fnv=54b88a5feee9a955
-split a room at <1, 1> to <3, 3>: n=16 fnv=15688881dab6cb6f
-split a room at <0, 1> to <2, 3>: n=16 fnv=9ebded007567e674
-split a room at <0, 0> to <4, 4>: n=16 fnv=b8991da07945231d
-copy a room: n=16 fnv=c0a51d172f514029
-copy a room with all that flip rooms have: n=16 fnv=13e4fe7eee143e45
-copy a room without its objects: n=16 fnv=f7850d283f822f05
-resize a room to <1, 1> to <4, 4> and repair the portals around it: n=32 fnv=2d6c801086430617
-resize a room to <-2, 0> to <4, 3> and repair the portals around it: n=32 fnv=973f78c4008cd350
-resize a room to <0, 0> to <3, 4> and repair the portals around it: n=32 fnv=dc766a7a8292edad
-split a room at <0, 0> to <4, 2> and repair the portals around it: n=32 fnv=a732f949452d42ab
-split a room at <1, 1> to <3, 3> and repair the portals around it: n=32 fnv=886a93a185b350b1
-give the rooms around a room the portals that they lost: n=32 fnv=7c6fed19ac2bf34c
-take away the portals to other rooms: n=32 fnv=6ae3465110d8d714
-take away the portals to other rooms, which is refused: n=32 fnv=f4ae090f77266cc5
-take away the portals to other rooms of all rooms: n=32 fnv=45ea71e793e766e1
+cut a room: n=16 fnv=fa2fb62aaa3c6ea6
+cut a room and keep the floor: n=16 fnv=0d8fded758c28f15
+enlarge a room: n=16 fnv=09641719079e4fa7
+enlarge a room with walls: n=16 fnv=6cf3c471fda6c01c
+cut a room on one side and enlarge it on another: n=16 fnv=2eea02c86468361e
+move the floor and the ceiling of a room: n=16 fnv=7027b8d5cea0ab46
+split a room at <0, 0> to <2, 4>: n=16 fnv=5320f69be05c3c8b
+split a room at <2, 0> to <4, 4>: n=16 fnv=c9487708f242a59f
+split a room at <0, 0> to <4, 2>: n=16 fnv=497da072cd49b406
+split a room at <0, 2> to <4, 4>: n=16 fnv=28aec4f451de3b79
+split a room at <1, 1> to <3, 3>: n=16 fnv=555ac17dae7283f1
+split a room at <0, 1> to <2, 3>: n=16 fnv=0f85b50189589e1e
+split a room at <0, 0> to <4, 4>: n=16 fnv=861daa6cec91d525
+copy a room: n=16 fnv=f8f0f3a90599c46f
+copy a room with all that flip rooms have: n=16 fnv=c8abdb22fabb7895
+copy a room without its objects: n=16 fnv=c7a0d64915f1c51d
+resize a room to <1, 1> to <4, 4> and repair the portals around it: n=32 fnv=15d9e18ceb3eb8eb
+resize a room to <-2, 0> to <4, 3> and repair the portals around it: n=32 fnv=26929084ad8e5002
+resize a room to <0, 0> to <3, 4> and repair the portals around it: n=32 fnv=5ea50fa979624125
+split a room at <0, 0> to <4, 2> and repair the portals around it: n=32 fnv=e284985581b1356f
+split a room at <1, 1> to <3, 3> and repair the portals around it: n=32 fnv=adeb82d336afa9ab
+give the rooms around a room the portals that they lost: n=32 fnv=2bcdf967f5a68ea8
+take away the portals to other rooms: n=32 fnv=4407211b51a4a038
+take away the portals to other rooms, which is refused: n=32 fnv=15806da2440efe81
+take away the portals to other rooms of all rooms: n=32 fnv=f0986c4d209e8af5

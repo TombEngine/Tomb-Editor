@@ -47,7 +47,7 @@ that exposes its commands to an agent. `AddAgentToolController` registers what t
 live in that control and nowhere else.
 
 **Extensions.** Tomb Editor, WadTool, SoundTool and TombIDE start the extensions of the user before the main window is made (`ExtensionStartup`). `TombLib.Extensions` is what every extension builds
-against, `<Program>.Extensions` has what only one program gives, `TombLib.Extensions.Hosting` finds and runs them, and `TombLib.Workbench.Wpf.Hosting/Extensions` has the menu, the page and
+against, `TombLib.Extensions.Wpf` has the panels and windows of extensions, `<Program>.Extensions` has what only one program gives, `TombLib.Extensions.Hosting` finds and runs them, and `TombLib.Workbench.Wpf.Hosting/Extensions` has the menu, the page and
 the dialogs. A program adds its `ExtensionEnvironment`, its settings and its messages in one call of its composition (`AddSoundToolExtensions` is the shortest one). In SoundTool an
 extension reads the open catalog with what is not saved yet, hears of its changes, changes its sounds as one undo step (`SoundEdits`), and has commands in the menu of the list; the edits go through
 `MainViewModel.ApplyChange`, which takes a whole new state of the catalog. In WadTool the changes of an edit are worked out beside the wad (`WadEditPlan`) and go into it as one step of `WadHistory`
@@ -62,6 +62,7 @@ A command that can run without asking the user takes values from an extension: t
 In Tomb Editor `CommandValues` describes them and `InteractiveCommandValues` carries them: what a key, an arrow of the selection or a question of a window decides for the user (the step height, the corners,
 the split, the answers before a merge) is a value there, whose default is what the user has set. An answer that is `null` means that nobody gave one, and the command asks. With the answer no it ends as not possible and says why.
 A command that opens, saves, imports or exports takes the paths of its files in the same way. The question about unsaved work is never a value: only the user answers it.
+With the value `unattended` the import of an old level leaves no window open, and what it would ask becomes a warning (`LoadReporter`). `Level.LoadWarnings` keeps the warnings of an open or an import, and extensions read them as the `LevelLoadReport` of the level.
 Edits outside of a command are one undo step when the extension makes them in `RunGroupAsync` of the edit service. The group is an `ExtensionRun` like that of a command, so an edit joins the newest step as
 long as nothing came between: nothing holds the history or the user up while the work waits, and what the user does meanwhile stays a step of its own and splits the group. The group belongs to the file that
 was open when it began. Every step has the id of its extension as its author (`null` for the user); steps of two authors never merge, and what an extension changes in the run of another one belongs to the step of that run. `UndoOwnAsync` undoes the newest step only when the asking extension
@@ -75,7 +76,7 @@ the level hold the text as it is. A ghost block has a sector and a shape and not
 The settings of the level are a `LevelSetup`. `LevelSetupValues` shows only what the engine uses, by the same questions to `EngineSpec` as the level settings window, and an edit writes a `ChangeSetup` into one copy of the settings
 (`LevelEditPlan.Settings`), which the level gets last. So the other changes of the edit are checked with the settings before it. The movement of Lara goes through `MovementProfile.FindProblems`.
 The files of a level (`AddLevelFile`, `ReplaceLevelFile`, `MoveLevelFile`, `RemoveLevelFile`) are changed in the same copy, in the order of the edit, with what the level settings window does: the sound catalog beside a wad
-comes along, and the wads can switch the engine. A model comes in with one of the import presets of the program. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. The user works on meanwhile, so the second visit looks again for what the edit needs, and the files are read
+comes along, and the wads can switch the engine. A model comes in with one of the import presets of the program, and with a scale and a name of its own when the edit gives them. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. The user works on meanwhile, so the second visit looks again for what the edit needs, and the files are read
 again when the level has another path or other settings of a texture by then. Reading all files again is
 no edit; the commands `ReloadTextures`, `ReloadWads` and `ReloadSounds` do it.
 `ChangeTexture` and `ChangeAnimatedTextures` work in the copy too (`TextureEditCheck`). A copy of a texture shares its squares with the original, so `DetachTileMaps` comes before the first change; a frame of an animated texture names
@@ -88,6 +89,8 @@ The marks of extensions (`ILevelMarks`) are in `LevelMarks`, by room and by view
 2D grid draw theirs with `FlatMarkPainter`, which keeps shaped texts and draws all slanted lines of a color at once. Without marks a view asks one dictionary or finds `null`. `LevelMarksChangedMessage` tells the views to draw
 again. A mark without a color gets the one of the outlines on the map, which follows the theme, and black or white in the grid, whichever can be seen on a floor.
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
+`TurnRooms`, `MergeRooms` and `SplitRoom` are the room work of the menu (`RoomWork`). It runs the same `RoomTransforms`, `RoomMerging` and `RoomSplitting` with `keepsView`, so they send no request to the camera, and `SelectionFollow`
+moves the selection to the rooms and sectors that took the place of the selected ones. Such a change is an edit of its own, because it replaces rooms that the other changes would name. A group makes one step of it with others.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
 A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. Of the commands of the editor, a raise or a lowering of the floor or the ceiling and the texturing change only the
 selected half; all others, also the smooth raise and the raise of an extra split, change the whole sector. An edit shapes the main half with
@@ -102,9 +105,21 @@ With `EditAnimations.MovesFrameLinks`, `AnimationFrameLinks` moves the commands,
 one new texture, because the file of the wad keeps each picture once.
 What a loader leaves out or repairs goes into the log and into `Wad2.LoadNotes`, which an extension reads as `OpenWad.LoadProblems`.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
-the types of the extensions in the background.
+the types of the extensions in the background. `LuaPropertyInfos` makes the records of Lua properties for both programs, and `FindSamplesAsync` looks for the files of samples off the UI thread, by the rules of the compiler (`LevelSettings.GetSoundPaths`).
+`ILevelBackups.WriteCopyAsync` writes the level to a file that does not become its own: `LevelCopies` refuses it, and `LevelCopyFile` rewrites the paths for the folder of the copy with the `LevelFileMove` of a save and takes that back at once.
+Whether something else has written the file of the level is decided by `DiskFileStamp` alone, for the question before a save (`LevelFileServices.IsOwnFileChanged`) and for `IOpenLevel.ReadFileStateAsync`. `OpenLevelMark` knows which files other windows have open.
 `ILevelBuilds.BuildAsync` runs the command `BuildLevel` like the user, so its questions, its checks and the rule that nothing runs beside it are the same. `LevelBuildDialogs` follows every build with a `LevelBuildLog`, which
-hands the lines of the window on and keeps them for the `LevelBuildOutcome`; the window of a build that an extension asked for closes by itself. `Ended` comes when the window is closed and the level can be changed again.
+hands the lines of the window on and keeps them for the `LevelBuildOutcome`; the window of a build that an extension asked for closes by itself, after a failure only with `LevelBuildOptions.ClosesWhenFailed`. `Ended` comes when the window is closed and the level can be changed again.
+`ILevelChecks` adds checks to "Check level". `AddedLevelChecks` holds them for the program, and `ExtensionCheckSource` runs them for the list of the problems, after those of the program. A check runs in the background as work that may only
+read, and it reads the copies of `IOpenLevel`, so it never sees a level that is half changed. `FoundProblems` looks through what it returns before the UI thread turns it into findings: a room, an object or sectors that the level does not have are left
+out, and a finding without a text or with a wrong code is the failure of the check. A check that tells no progress for two minutes counts as failed too. Nothing can end its code, so it is not started again before it has ended by itself. The id of a finding is `<extension>/<check>/<code>`,
+by which the level keeps what the user ignores. `LevelCheckAccess` runs all checks with the command `CheckLevel` like the user, and tells the extensions when a run came to its end.
+`IEnemyWays` reads the pathfinding boxes and searches the ways of enemies over them. `PathfindingBoxes` makes the boxes of the level of a session once for everybody who asks, the 3D view (`EnemyReachService`) among them, and keeps those that it made
+last: a copy of the level is taken on the UI thread, and the boxes are built from it in the background. A search takes little time and reads the rooms of the level, so it runs on the UI thread. An edit meanwhile makes a question wait for the boxes of the
+new level, so an answer and the revision that it names always belong together. The number of a box means nothing after an edit, and therefore each answer holds the boxes that its numbers belong to.
+`ILaraWays` asks the movement rules of the way check (`MovementRules`, `JumpReach`, `RouteFinder`). `LevelGround` keeps them over the level of a session until it changes. Bridges and shut trapdoors are floors in them (`BridgedSpace`), doors are not looked at.
+There is no copy of a level that the rules could work on. One jump and the moves from one sector are found on the UI thread. A way is searched in the background on the open level with rules of its own, and like the checks of the level it ends without an answer
+when the level changes.
 `ILevelTextures` reads parts of the texture pictures and changes their files. A loaded `ImageC` of a texture is never written to, so the pixels are copied in the background. A change is the only place where an extension
 writes a file of the user that is not its own, so `LevelTexturePixels` asks the user first, each time, with the name of the extension and of the file. `TextureFilePatch` makes the new content before the question and reads it back like the level, so a format
 that cannot hold the pixels is refused. A file whose other pixels would change is refused too (`TextureFileFormat`). The file is no part of the level, so there is no undo step.
@@ -115,17 +130,20 @@ camera or in a room that is not shown. `FindAll` takes many rays in one visit to
 A point that a tool or a search gets (`ToolPoint`) says where on the face it is, which way the surface looks, what texture it shows there, and which keys are held. `PointedFace` finds that out for the one face that was hit
 (`FaceSpot`), and only for a stroke or a search: the shape that hangs at the pointer needs just the sector. A stroke of a tool with `LevelTool.KeepsPress` looks nothing up after the press; it gets the ray of the pointer.
 `ILevelView.DrawAsync` draws the scene of the view into a picture (`IShownView.Draw`, `LevelPictureRenderer`). It takes a renderer of its own for each picture and collects the rooms on its own too, so the view and what the
-pointer finds in it stay as they are. What follows the pointer, and every text, is in no picture; what only helps the work is there on request (`Panel3D.SceneFrame`).
+pointer finds in it stay as they are. What follows the pointer, and every text but the names of the rooms, is in no picture; what only helps the work is there on request (`Panel3D.SceneFrame`). `ViewContents` are the switches of the view, for a picture and to read them (`ILevelView.State`).
+A picture in the lighting mode has the light that the rooms hold, so `ILevelView.LightAsync` lights outdated ones before (`ILevelLighting.LightRooms`).
 `IOpenLevel.GetChangesSinceAsync` names the parts, rooms and objects that changed after a revision. `LevelChangeLog` writes them down from the messages of the program, so a new message about a change of the level (`ILevelChange`) needs its part there;
 a test asks for every kind. Objects that go or move with something else, such as the triggers of a deleted object, have no message of their own, so the log compares the places of all rooms and objects when it is asked.
 The same goes for what shows a name or a file from elsewhere, such as the volumes of a renamed event set and the rooms with a texture of another file: `LevelReadings` holds what the level settings give to an extension, and the log compares it with the reading before. What it cannot name exactly it names too widely, and for a revision that is too old it answers `null`.
+A command that an extension runs (`IProgramCommands`) belongs to it: `ExtensionRuns.CommandCaller` tells `TombEditorUndoContributor` which extension runs it, and the step of the command gets its name in the history (`UndoWork`). In a group,
+the step joins the one of the group. An entry of `ILevelHistory` has the rooms that its step touched, with the names that they had then (`LevelHistoryLog`), which each undo instance names with `FindRooms`.
 `ILevelModes` tells the mode, the tool and the shape of the brush. An extension changes them with the commands of the program. `CommandRun.HeldKeys` has the modifier keys of a click. They are read before the values are asked for, and
 are none when a key or another command started the run, because the keys of a shortcut are no choice of the user.
 A `LevelPiece` is what the clipboard of the editor would hold, with a version, a checksum and a list of what it needs. `ILevelPieces` makes it, and an edit with one `AddPiece` places it through `PiecePlacement`, which calls what a paste of the
 user calls. A change of the clipboard format needs a new version of the piece that still reads the old one.
 Files that are dropped on the 3D view go to the editor when it knows their kind (`DroppedFiles.IsOwnKind`), and otherwise to the first extension that has asked for the kind (`ILevelDrops`). Its handler starts after the drop.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
-file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`.
+file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`. It tells them in a turn of its own. When the user saves a level to go on to another one or to end Tomb Editor, `LevelLeavingMessage` has the waiting ones told at once, while the level is still open; a message loop at that point would let a second Close or another file in.
 `IExtensionLog` writes to the log of the program. The column of the logger holds `Extension <id>`, which `ExtensionLogs` sets, so an extension cannot write in the name of another part. A failure that the program notices
 (the start, a notice, a command) goes through `ExtensionLog.Fail` and has the same stamp; the page of the extensions then shows a button to the log beside the extension. More than 200 entries in 10 seconds are left out, and the log
 says how many; the failures that the program notices are counted apart. The text of an exception is a part of the entry, indented and cut like the rest.
@@ -154,7 +172,20 @@ extension can change its item as often as it likes. `ExtensionStatusBar.Attach` 
 settings of the program (`IExtensionSettings.HiddenStatusItems`). A bar that takes items has a `StatusBarPanel` with an `ExtensionStatusItemsView` in it. The panel gives each part its place and its room: the text in the
 middle gives way first unless it tells of a failure, then the items, which go behind their "..." button (`OverflowRow`), and the texts at the left last. `StatusBarArrangement` decides that without WPF. A text that gets shorter keeps
 its room for a moment and as long as a mouse button is down (`HeldWidth`), so that nothing moves with every number. In TombIDE only the bar of the shell has items, not the one of the studio.
-The public types of the five libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
+An extension can have panels and windows of its own (`TombLib.Extensions.Wpf`, the only library for extensions with types of WPF, and experimental), such as a panel with notes and to-dos of the open level that stays beside the work, or a
+window that shows a preview while the user sets up a generator. A panel is named while the extension registers (`IExtensionPanels.Add`), and `ExtensionPanels` gives it a command, so it has an item in a menu and can have a key.
+In Tomb Editor `ExtensionDock` docks it like the panels of the editor and the item is in the Window menu; in WadTool and SoundTool `ToolWindowPanels` shows it in a window beside the main window, with the item in the Extensions menu.
+In TombIDE a panel is a pane in the dock of the script editor, and each open project has one with a content of its own: `PanelPlace.ProjectFolder` says which project it is for, and the content ends when the project is closed. `ExtensionPanes` brings the panes into the dock of a project, and `StudioPanels` shows and hides those of
+the project in front, for the Extensions menu and for the extension (`ShowAsync` also opens the page of the script editor). Without a project, or before its script editor has started, that is refused. The View menu of the script editor has the panes too. The built-in layouts show none of them, and the start page and the other pages of a project have none.
+The layout of Tomb Editor names a panel only once it was shown, and that of the script editor of TombIDE names each panel of the extensions that run. When its extension does not run, the panel is hidden and keeps its place, and its id in the layout ends with `#waiting` if it was shown, so it comes back with the extension; the panel of an extension that is not installed any more goes.
+The windows open through `DialogHost`. A dialog of an extension takes turns with the questions, and what the extension asks while it is open comes over it.
+Before another layout is loaded, `ExtensionDock` and `ExtensionPanes` take the contents out of the panels one by one, and put them back when the load has ended or failed. So a content that throws while it is hidden cannot leave the window half built.
+The content is made with the code of the extension inside an `ExtensionContent`, when it is seen for the first time. It belongs to that one place: an element that is in another panel or window already is refused. What it throws while it is made, laid out or drawn stays there: a text with a button to try again takes its place. An exception in a click, a timer or after an `await`
+arrives at the handler of the program for unhandled exceptions, which asks `ExtensionFaults` first. `FaultOrigin` looks for the code nearest to where the exception was thrown: an extension is named and the program goes on, and a fault of the program is asked about as always, also when an extension had called it.
+The one exception is an `ArgumentException`, `InvalidOperationException` or `OperationCanceledException` that a method of the program throws itself when an extension calls it: that is how the program refuses a wrong call, so it is a fault of the extension (`FaultOrigin.IsRefusalOfCall`).
+After three faults in ten seconds the contents of the extension are taken out. What WPF throws itself, such as for a wrong binding, has no code of an extension nearest on its stack. When WPF threw it while it laid out an element, that element decides: inside an `ExtensionContent` it is a fault of the extension. Any other one is asked about too.
+While the focus is inside a content, `TombEditorKeyGate` and `StudioKeyGate` leave the keys without Ctrl and Alt, and those that select, copy and delete, to it. `ProgramResources` has the keys of the colors and distances that extensions can rely on; each of them must keep its key and its type in every theme.
+The public types of the six libraries are recorded in `Tests/TombLib.Extensions.Hosting.Tests/Goldens` (`PublicSurfaceTests`, renewed with `TE_UPDATE_GOLDENS=1`). The diff of a record shows what a
 change means for the extensions that exist; the project file of `TombLib.Extensions` says which version it raises.
 
 **Data of extensions in a file.** An extension of Tomb Editor can keep data in the `.prj2` (`IOwnLevelData`, `ChangeOwnData`) and one of WadTool in the `.wad2` (`IOwnWadData`, `SetOwnData`), both as
@@ -295,17 +326,21 @@ floats over the 3D view (WinForms could also dock it, which nobody used by defau
 in WinForms; hiding and showing a panel from the Window menu restores a usable size.
 
 The panel of the level problems is a tab beside the content browser and the palette. "Check level" runs the registered level checks
-(`ILevelCheck`) once, in a progress window that also keeps the user from changing the level meanwhile, since the checks read it on
-another thread. The list stays until the next check or another level (`ILevelProblemList`, one per level session); after a change
-of the level it says that it is older. While all checks are shown, each lists only its first rows, because the seams can be hundreds.
-A problem at several places of its room (`LevelFinding.Places`) is one row that expands to a row for each place; the numbers count the
+(`ILevelCheckSource`; those of the program are `ILevelCheck`, those of extensions `LevelCheck`) once, on another thread, while the user goes on. A line under the buttons
+says which check runs, how far it is and for how long, with a Stop button. The checks read the open level itself. That does no harm to
+the level, but a check that reads while an edit is made can find nonsense or throw. So a change of the level stops the run, and after
+each check the list looks on the UI thread whether the level changed before it believes anything (`LevelProblemList`). A run that was
+stopped shows nothing of what it found: the old list stays, with a note that says why and that it is older. The list stays until the
+next check or another level (`ILevelProblemList`, one per level session); after a change of the level it says that it is older. While
+all checks are shown, each lists only its first rows, because the seams can be hundreds.
+A problem at several places (`LevelFinding.Places`) is one row that expands to a row for each place; the numbers count the
 problems. The panel orders the rows itself, since the grid would tear the places from their problem.
 A check that fails is a warning in the list and takes nothing from the others.
 
 A message of the checks can be ignored in the level or in one room, with an optional note that says why (the menu of a row). It is known by
 the kind of its text (`LevelFinding.Id`, `FindingFormat.Kind`): the texts for one place and for several, or for another engine, are one kind.
 A problem in several rooms (`LevelFinding.OtherRooms`) is ignored by its rooms when all of them ignore it, so it comes back when it reaches another room.
-A kind never changes once it is released; `Goldens/FindingIds.txt` holds them all, except `CheckFailed.<check>`, which every check can have. The level file
+A kind never changes once it is released; `Goldens/FindingIds.txt` holds them all, except `CheckFailed.<check>`, which every check can have, and those of extensions. The level file
 keeps the ids and the notes with the settings of the level and with each room (`LevelSettings.IgnoredFindings`, `Room.IgnoredFindings`),
 also those that this version does not know. The checks find ignored problems as before; the panel and the status bar leave them out, and
 "Show ignored" lists them greyed. Ignoring is an undo step, and it does not make the list older, since no check looks at it.

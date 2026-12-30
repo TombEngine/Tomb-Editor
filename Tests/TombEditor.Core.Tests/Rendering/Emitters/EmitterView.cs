@@ -43,6 +43,13 @@ internal sealed class EmitterView : IDisposable
 
     public Camera Camera { get; set; }
 
+    /// <summary>Gets or sets the selected object.</summary>
+    public ObjectInstance? Selected { get; set; }
+
+    /// <summary>Draws the rooms without the emitters and without their models, which their effects take the place of.</summary>
+    public byte[] DrawRooms(EditorMode mode = EditorMode.FaceEdit)
+        => Draw(false, showsMoveables: false, mode: mode);
+
     public byte[] Draw(bool showsEmitters, TimeSpan? time = null, bool showsMoveables = true, bool hidesHiddenRooms = false, SceneFog? fog = null, EditorMode mode = EditorMode.FaceEdit)
     {
         RenderScene scene = CreateScene(showsEmitters, time, showsMoveables, hidesHiddenRooms, fog, mode);
@@ -115,5 +122,6 @@ internal sealed class EmitterView : IDisposable
     private RenderScene CreateScene(bool showsEmitters, TimeSpan? time, bool showsMoveables, bool hidesHiddenRooms, SceneFog? fog, EditorMode mode)
         => new(_level, Camera, _size, Camera.GetViewProjectionMatrix(_size.Width, _size.Height), _rooms[0],
             SectorRegion.Empty, SectorSelection.None.Bounds, ArrowType.EntireFace, _colors, false, false, false, hidesHiddenRooms, showsMoveables, false, false,
-            false, false, false, false, mode, 0.0f, animationTime: time, fog: fog, showParticleEffects: showsEmitters);
+            false, false, false, false, mode, 0.0f, animationTime: time, fog: fog, showParticleEffects: showsEmitters,
+            highlighted: Selected is null ? null : HighlightedObjects.Create(Selected));
 }

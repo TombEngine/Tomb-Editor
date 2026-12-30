@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using TombLib.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.LevelData;
 using TombLib.LuaProperties;
 using TombLib.Wad;
@@ -43,11 +43,7 @@ internal static class WadLuaProperties
         =>
         [
             .. GetDefinitions(wadObject, version).Select(definition => new WadLuaProperty(
-                new LuaPropertyInfo(definition.InternalName, definition.DisplayName, definition.Type.ToString(), definition.GetEffectiveDefault(null))
-                {
-                    Description = definition.Description,
-                    Choices = [.. definition.EnumValues]
-                },
+                LuaPropertyInfos.Create(definition, definition.GetEffectiveDefault(null)),
                 GetValues(wadObject)?.GetValue(definition.InternalName)))
         ];
 }

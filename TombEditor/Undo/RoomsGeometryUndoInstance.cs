@@ -37,6 +37,9 @@ internal sealed class RoomsGeometryUndoInstance : EditorUndoRedoInstance
     internal override bool HasChanged()
         => Copies.Any(static copy => copy.HasChanged());
 
+    internal override IEnumerable<Room> FindRooms()
+        => Copies.SelectMany(static copy => copy.FindRooms());
+
     /// <summary>Brings back the sectors of rooms and builds the rooms and their neighbors once, while the 3D view does not draw.</summary>
     /// <param name="parent">The undo history of the level.</param>
     /// <param name="copies">The copies of the rooms, one of each.</param>

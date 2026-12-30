@@ -24,6 +24,7 @@
     <Compile Include="..\Shared\LongCommand.cs" Link="Shared\LongCommand.cs" />
     <Compile Include="..\Shared\SmallestSizeKit.cs" Link="Shared\SmallestSizeKit.cs" />
     <Compile Include="..\Shared\ShownContent.cs" Link="Shared\ShownContent.cs" />
+    <Compile Include="..\Shared\PanelExtension.cs" Link="Shared\PanelExtension.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
     <Compile Include="..\Shared\ShippedPackages.cs" Link="Shared\ShippedPackages.cs" />
     <Compile Include="..\Shared\QueuedSynchronizationContext.cs" Link="Shared\QueuedSynchronizationContext.cs" />

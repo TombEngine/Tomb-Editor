@@ -1,0 +1,103 @@
+<Window
+	x:Class="TombIDE.ScriptingStudio.Features.ChangeReview.ChangeReviewWindow"
+	x:ClassModifier="internal"
+	xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:review="clr-namespace:TombIDE.ScriptingStudio.Features.ChangeReview"
+	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
+	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	Title="{Binding Texts.Caption, Mode=OneWay}"
+	Width="900"
+	Height="680"
+	MinWidth="520"
+	MinHeight="360"
+	darkUI:WindowOptions.ShowMinMaxButtons="False"
+	Background="{DynamicResource Brush_Surface}"
+	ShowInTaskbar="False"
+	Style="{DynamicResource CustomWindowStyle}"
+	WindowStartupLocation="CenterOwner">
+
+	<!-- The review of a proposed change: every changed line of every hunk, a choice for each hunk, and the description of the change last, labeled as the one of who proposes it.
+	     The document headers, hunk headers and lines are one flat list that the panel virtualizes, so a rewrite of a large script does not make tens of thousands of elements; nothing is cut. -->
+	<Window.Resources>
+		<DataTemplate DataType="{x:Type review:DocumentChange}">
+			<TextBlock Margin="0,10,0,4" FontWeight="Bold" Text="{Binding DisplayPath, Mode=OneWay}" />
+		</DataTemplate>
+
+		<DataTemplate DataType="{x:Type review:ChangeHunk}">
+			<CheckBox Margin="0,6,0,2" FontWeight="SemiBold" IsChecked="{Binding IsAccepted}" Content="{Binding Header, Mode=OneWay}" />
+		</DataTemplate>
+
+		<DataTemplate DataType="{x:Type review:ChangeHunkLine}">
+			<Border x:Name="Row" Margin="16,0,0,0" Background="{DynamicResource Brush_Status_Success_Background}">
+				<TextBlock FontFamily="Consolas" TextWrapping="NoWrap">
+					<Run Text="{Binding Marker, Mode=OneWay}" /><Run Text="{Binding Text, Mode=OneWay}" />
+				</TextBlock>
+			</Border>
+			<DataTemplate.Triggers>
+				<DataTrigger Binding="{Binding Kind}" Value="Removed">
+					<Setter TargetName="Row" Property="Background" Value="{DynamicResource Brush_Status_Error_Background}" />
+				</DataTrigger>
+			</DataTemplate.Triggers>
+		</DataTemplate>
+	</Window.Resources>
+
+	<Grid Margin="12" RowDefinitions="*,Auto,Auto">
+		<spaced:SpacedGrid RowDefinitions="Auto,*" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
+			<TextBlock Grid.Row="0" TextWrapping="Wrap" Text="{Binding Texts.Intro, Mode=OneWay}" />
+
+			<ItemsControl
+				x:Name="ChangesList"
+				Grid.Row="1"
+				AutomationProperties.Name="{tombLib:Localize ~TombIDE.ChangeReview.ChangesName}"
+				ItemsSource="{Binding Rows, Mode=OneWay}"
+				ScrollViewer.CanContentScroll="True"
+				ScrollViewer.HorizontalScrollBarVisibility="Auto"
+				ScrollViewer.VerticalScrollBarVisibility="Auto"
+				VirtualizingPanel.IsVirtualizing="True"
+				VirtualizingPanel.VirtualizationMode="Recycling">
+				<ItemsControl.Template>
+					<ControlTemplate TargetType="{x:Type ItemsControl}">
+						<ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
+							<ItemsPresenter />
+						</ScrollViewer>
+					</ControlTemplate>
+				</ItemsControl.Template>
+				<ItemsControl.ItemsPanel>
+					<ItemsPanelTemplate>
+						<VirtualizingStackPanel IsVirtualizing="True" VirtualizationMode="Recycling" />
+					</ItemsPanelTemplate>
+				</ItemsControl.ItemsPanel>
+			</ItemsControl>
+		</spaced:SpacedGrid>
+
+		<!-- What comes after the facts. The panel is collapsed when it is empty; its top margin goes with it, so no gap is left. -->
+		<spaced:SpacedStackPanel
+			x:Name="NotesPanel"
+			Grid.Row="1"
+			Margin="0,8,0,0"
+			Spacing="8">
+			<!-- The description, as the claim of who proposes the change, on one line. -->
+			<spaced:SpacedStackPanel x:Name="DescriptionPanel" Orientation="Horizontal" Spacing="6">
+				<TextBlock FontStyle="Italic" Text="{Binding Texts.DescriptionLabel, Mode=OneWay}" />
+				<TextBlock TextTrimming="CharacterEllipsis" MaxWidth="600" Text="{Binding Description}" />
+			</spaced:SpacedStackPanel>
+
+			<!-- Shown only when the one who proposes the change asks for it. -->
+			<CheckBox x:Name="SaveBox" Content="{tombLib:Localize ~TombIDE.ChangeReview.Save}" IsChecked="{Binding IsSaving}" />
+		</spaced:SpacedStackPanel>
+
+		<darkUI:DialogFooter Grid.Row="2">
+			<darkUI:DialogFooter.LeadingContent>
+				<spaced:SpacedStackPanel Orientation="Horizontal" Spacing="{StaticResource Metric_MediumThicknessWidth}">
+					<Button Command="{Binding SelectAllCommand}" Content="{tombLib:Localize ~TombIDE.ChangeReview.SelectAll}" />
+					<Button Command="{Binding SelectNoneCommand}" Content="{tombLib:Localize ~TombIDE.ChangeReview.SelectNone}" />
+				</spaced:SpacedStackPanel>
+			</darkUI:DialogFooter.LeadingContent>
+
+			<Button x:Name="ApplyButton" Command="{Binding ApplyCommand}" Content="{tombLib:Localize ~TombIDE.ChangeReview.Accept}" />
+			<Button Command="{Binding RejectCommand}" Content="{tombLib:Localize ~TombIDE.ChangeReview.Reject}" IsCancel="True" />
+		</darkUI:DialogFooter>
+	</Grid>
+</Window>

@@ -1921,7 +1921,9 @@ direction turned around, for the light and the bump maps on them.
     - The flames have about the place, the size, the color and the speed of the game: `FLAME_EMITTER`, 2 and 3, and the smoke emitters. TR4, TRNG, TR5 and Tomb Engine with several OCBs: the jet points the same way as in
       the game, also from a turned emitter, and bursts come and stop.
     - Black smoke darkens what is behind it, without a visible square around it, with a wad whose sprites were imported from PNG files too.
-    - A click on the null mesh selects the emitter, a click on the flame alone what is behind it. A hidden object, a hidden room and "Draw moveables" off show no flame.
+    - The null mesh is gone while its effect shows, and back with the switch off and more than 35 sectors away. A faint white box comes where the pointer is over its place, a click anywhere on that
+      box selects the emitter, and then the box has the color of the selection. A click on the flame beside the box takes what is behind it. No box stays behind when the pointer leaves the view, a menu opens or a drag begins.
+    - A hidden object, a hidden room and "Draw moveables" off show no flame.
     - A new OCB, undo, a move and another wad show at once. Without sprites in the wads only the null mesh is there.
     - Off, the Task Manager shows no load of the editor. On and moving, it shows none while the camera looks away from every flame, or while another program is in front.
     - A level with many torches: moving the camera feels as smooth as with the switch off.
@@ -1953,3 +1955,14 @@ Heights of the floor corners in clicks, in the order XnZp, XpZp, XpZn, XnZn.
 | TombEngine | the same step | only the sloped half, toward the higher Z |
 | TR2 | 0, 5, 0, 0 | none; from TR3 on, the half at XpZp has one toward the lower X |
 | TR4, TR1X | 0, 2, 0, 0, diagonal step with the corner XnZn, whose half at XpZp is at 6 on the diagonal | none; with 1 and 5 there is one toward the higher X |
+
+## A level file that something else has changed
+
+Tomb Editor with "Allow multiple instances" on, and a level that is saved.
+
+1. Open the level, copy an older version of its file over it in Explorer, change something in the level and press Ctrl+S. A question names the file and says that something else wrote it, and No is the default button. No and X
+   leave the file and the unsaved changes as they are, "Save level as..." then saves to another file, and Yes replaces the file. The next Ctrl+S asks nothing.
+2. The same with "Yes" to the question about unsaved changes when the editor is closed: No to the second question keeps the editor open.
+3. Open the level in two windows, change and save it in both. The second save asks. Then save in the first one again: it asks too.
+4. Wait for an autosave while the file has changed: nothing asks, and the backup is there.
+5. Work for a while on a level in a folder that OneDrive or another program keeps in step, and save now and then. When nobody else changes the file, nothing asks.

@@ -167,6 +167,14 @@ public sealed class SelectionService : ISelectionService, IDisposable
     }
 
     /// <inheritdoc/>
+    public void Replace(ObjectInstance old, ObjectInstance current)
+    {
+        State state = _state;
+
+        ReplaceObject(ReferenceEquals(state.Object, old) ? current : state.Object, [.. state.UngroupedObjects.Select(instance => ReferenceEquals(instance, old) ? current : instance)], state.LastKind);
+    }
+
+    /// <inheritdoc/>
     public void NoteObjectSelected()
     {
         if (_isDisposed)

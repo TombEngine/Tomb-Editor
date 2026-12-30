@@ -93,6 +93,7 @@ public sealed class SoundToolSettingsStore : JsonRecordStore<SoundToolSettings>,
             ExtensionsTurnedOn = settings.ExtensionsTurnedOn ?? [],
             ExtensionsHiddenInStatusBar = settings.ExtensionsHiddenInStatusBar ?? [],
             ExtensionOptions = settings.ExtensionOptions ?? FrozenDictionary<string, string>.Empty,
+            ExtensionWindows = settings.ExtensionWindows ?? FrozenDictionary<string, string>.Empty,
             Window = settings.Window ?? new SoundToolWindowPlacement()
         };
 

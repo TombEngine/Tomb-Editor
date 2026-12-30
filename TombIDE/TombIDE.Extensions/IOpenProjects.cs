@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
 using TombLib.Extensions;
@@ -86,7 +87,17 @@ public interface IOpenProjects
 	Task<ProjectOutcome> RenameAsync(ProjectId project, ProjectRename rename, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Reads which version of the engine a project has, and whether TombIDE has an update for it. Nothing is changed.
+	/// Reads the languages of an open project, and looks for the program that starts the game and for the main script. The version of the engine is in <see cref="GetEngineStatusAsync"/>. An extension can
+	/// write a data sheet of the project, or a list of what is still to be translated.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="cancellationToken">Cancels the search.</param>
+	/// <returns>The details, or <see langword="null"/> when the project is not open.</returns>
+	[Experimental(ExperimentalTypes.Projects)]
+	Task<ProjectDetails?> GetDetailsAsync(ProjectId project, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Reads which version of the engine a project has, whether TombIDE has an update for it, and what that would replace. Nothing is changed.
 	/// </summary>
 	/// <param name="project">The project.</param>
 	/// <param name="cancellationToken">Cancels the wait.</param>

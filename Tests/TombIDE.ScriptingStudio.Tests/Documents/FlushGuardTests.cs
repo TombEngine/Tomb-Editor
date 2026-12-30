@@ -40,7 +40,7 @@ public sealed partial class FlushGuardTests
 	// flush of the session, or it is listed here with its reason.
 	private static readonly string[] s_storeReaders =
 	[
-		"AgentChangeReview.cs",       // the agent's review of its own edits, which the applier made
+		"ChangeReviewer.cs",          // hands the chosen hunks of a review to the session's ApplyEditAsync, after it read the texts again
 		"AgentCheckCommand.cs",       // tells the version of a document that was flushed through the session a moment before
 		"AgentCommands.cs",           // flushes through the session before it reads the version
 		"AgentDocumentWriter.cs",     // flushes through the session before it reads the version, and hands its writes to the session's ApplyEditAsync
@@ -52,6 +52,7 @@ public sealed partial class FlushGuardTests
 		"FindInFilesViewModel.cs",    // hands the replacement to the session's ApplyEditAsync
 		"ScriptEditPlanner.cs",       // flushes through the session before it reads the text of an open file
 		"ScriptEditing.cs",           // hands the texts of a script edit to the session's ApplyEditAsync
+		"ScriptFileCheck.cs",         // flushes through the session before it checks, then compares the version of each open file with the version of its diagnostics
 		"StudioPaletteModes.cs",      // counts the lines of an open tab for the palette (display only)
 		"ProblemsAnalysisState.cs",   // flushes the open documents through the session, then compares the version of each with the version of its diagnostics
 		"ReferencesViewModel.cs",     // hands the rename of the references to the session's ApplyEditAsync

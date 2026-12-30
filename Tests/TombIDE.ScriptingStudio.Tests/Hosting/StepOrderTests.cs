@@ -31,7 +31,7 @@ public class StepOrderTests
 			// Window, then the modules (their menus come after the core menus), then the restore, then the drafts.
 			"WorkbenchStartup", "PaneCommands", "PartCommands",
 			"BuildOnSaveService", "HoverActionShortcuts",
-			"LanguageActivationStep", "HelpCommands", "AgentBridgeController",
+			"LanguageActivationStep", "HelpCommands", "ExtensionPanes", "AgentBridgeController",
 			"SessionPersistence",
 			"DocumentDraftService", "DocumentAutosaveService"
 		];
@@ -46,7 +46,7 @@ public class StepOrderTests
 
 		string[] order = [.. StudioSteps.Order(studio.Services.GetServices<IStudioStopStep>()).Select(static step => step.GetType().Name)];
 
-		CollectionAssert.AreEqual(new[] { "ScriptEditing", "DocumentReloadService", "ProblemsCommands", "AgentBridgeController", "ExplorerStopStep", "SessionPersistence", "DocumentDraftService" }, order);
+		CollectionAssert.AreEqual(new[] { "ScriptReviewing", "ScriptEditing", "DocumentReloadService", "ProblemsCommands", "ExtensionPanes", "AgentBridgeController", "ExplorerStopStep", "SessionPersistence", "DocumentDraftService" }, order);
 	});
 
 	[TestMethod]

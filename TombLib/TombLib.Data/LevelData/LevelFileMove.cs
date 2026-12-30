@@ -84,6 +84,25 @@ public sealed class LevelFileMove
     }
 
     /// <summary>
+    /// Rewrites the paths of wads and sound catalogs that were loaded for a level, and are not in it yet, where they lead to other files since the level got another file.
+    /// </summary>
+    /// <param name="oldSettings">The settings that the files were loaded with.</param>
+    /// <param name="settings">The settings of the level now.</param>
+    /// <param name="wads">The wads.</param>
+    /// <param name="soundCatalogs">The sound catalogs.</param>
+    public static void KeepFiles(LevelSettings oldSettings, LevelSettings settings, IEnumerable<ReferencedWad> wads, IEnumerable<ReferencedSoundCatalog> soundCatalogs)
+    {
+        foreach (ReferencedWad wad in wads)
+            wad.Path = Keep(wad.Path);
+
+        foreach (ReferencedSoundCatalog catalog in soundCatalogs)
+            catalog.Path = Keep(catalog.Path);
+
+        string Keep(string path)
+            => oldSettings.MakeAbsolute(path) is { } file && !IsSame(file, settings.MakeAbsolute(path)) ? settings.MakeRelative(file, VariableType.LevelDirectory) : path;
+    }
+
+    /// <summary>
     /// Gives the settings their old level file and their old paths back, for a level that could not be written.
     /// </summary>
     public void Revert()

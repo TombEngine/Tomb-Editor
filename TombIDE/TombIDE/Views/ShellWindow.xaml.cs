@@ -96,6 +96,7 @@ public partial class ShellWindow : Window
 	internal void ShowExtensionCommands(ExtensionsMenu menu, CommandHost host, OpenStudios studios)
 	{
 		menu.Fill(_titleBar.ExtensionsMenuItem, id => new HostCommand(host, id));
+		menu.AddPanels(_titleBar.ExtensionsMenuItem, id => new HostCommand(host, id));
 		studios.Follow((_, studio) => studio.EditorMenuOpening += (_, e) => menu.AddToOpening(e.Menu, ScriptMenus.Editor, id => new HostCommand(host, id)));
 	}
 

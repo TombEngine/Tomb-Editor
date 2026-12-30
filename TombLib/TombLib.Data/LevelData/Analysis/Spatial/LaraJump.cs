@@ -64,6 +64,9 @@ public sealed record LaraJump(int RiseSpeed, int ForwardSpeed, int StartDistance
     /// <summary>A jump straight up with her arms raised: the animations STAND_TO_JUMP_UP and JUMP_UP_START.</summary>
     public static LaraJump Up { get; } = new(110, 2, 0, 870);
 
+    /// <summary>The jump back off a pole: the animation POLE_JUMP_BACK.</summary>
+    public static LaraJump OffPole { get; } = new(100, 50, 0, 767);
+
     /// <summary>Gets how high her feet rise above the floor she jumps from, in units, when no ceiling stops her.</summary>
     public int Rise
     {
@@ -102,6 +105,33 @@ public sealed record LaraJump(int RiseSpeed, int ForwardSpeed, int StartDistance
         float reach = Fly(StartDistance, rise, grab, _ => height);
 
         return reach > 0.0f ? reach / Level.SectorSizeUnit : null;
+    }
+
+    /// <summary>
+    /// Gets the longest gap before a sector with a monkey swing that she catches in the jump: she does when her head touches the ceiling there while she reaches (<c>CanGrabMonkeySwing</c> in
+    /// <c>Game/Lara/PlayerContext.cpp</c> of TombEngine, <c>LaraTestHangJump</c> of TR3 and TR4).
+    /// </summary>
+    /// <param name="ceiling">How high the ceiling of the sector is above the take-off, in units; negative when lower.</param>
+    /// <returns>The gap, in sectors, or <see langword="null"/> when her head does not get up to the ceiling.</returns>
+    public float? LongestGapToSwing(int ceiling)
+    {
+        float distance = StartDistance;
+        float? farthest = null;
+        int height = 0;
+
+        for (int speed = RiseSpeed; speed > -FreeFall;)
+        {
+            speed -= speed > -FastFall ? Gravity : 1;
+            height += speed;
+            distance += ForwardSpeed;
+
+            if (height + BodyHeight >= ceiling)
+                farthest = distance / Level.SectorSizeUnit;
+            else if (speed < 0)
+                break;
+        }
+
+        return farthest;
     }
 
     /// <summary>

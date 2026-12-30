@@ -2,8 +2,13 @@
 
 using System;
 using TombEditor.Extensions;
+using TombEditor.Sessions;
 using TombLib;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.LevelData.RoomEditing;
+using TombLib.Wad.Catalog;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
@@ -33,6 +38,28 @@ internal sealed class LevelEditRefusals(ILocalizationService? text = null)
     /// <returns>The exception to throw.</returns>
     public LevelEditRefusedException Create(string reason, params object[] arguments)
         => new(Describe(reason, arguments));
+
+    /// <summary>Finds what keeps an extension from working with the files of the level at the moment.</summary>
+    /// <param name="session">The open level, or <see langword="null"/>.</param>
+    /// <param name="run">The run of the extension that asks, or <see langword="null"/>.</param>
+    /// <param name="user">Tells what the user is in the middle of.</param>
+    /// <returns>The kind and the words of the refusal, or <see langword="null"/> when nothing does.</returns>
+    public (RefusalKind Kind, string Reason)? FindRefusal(LevelSession? session, ExtensionRun? run, IUserActivity user)
+    {
+        if (session is null)
+            return (RefusalKind.NothingOpen, Describe("NoLevel"));
+
+        if (run?.CanChange(session) == false)
+            return (RefusalKind.NothingOpen, Describe("GroupOfOtherLevel"));
+
+        if (run is { IsReadOnly: true })
+            return (RefusalKind.NotPossible, Describe("BeforeBuild"));
+
+        if (user.IsWindowOpen)
+            return (RefusalKind.Busy, Describe("WindowOpen"));
+
+        return user.IsDragging ? (RefusalKind.Busy, Describe("Dragging")) : null;
+    }
 
     /// <summary>Refuses a value that its type does not have, such as one of a later version.</summary>
     /// <typeparam name="T">The type.</typeparam>
@@ -69,5 +96,21 @@ internal sealed class LevelEditRefusals(ILocalizationService? text = null)
         return isInside
             ? new RectangleInt2(sectors.X, sectors.Z, sectors.X + sectors.Width - 1, sectors.Z + sectors.Length - 1)
             : throw Create("SectorOutside", room.NumXSectors, room.NumZSectors);
+    }
+
+    /// <summary>Refuses a size that no room can have. An old room can be larger than the engine takes: it need not shrink, but it does not grow either.</summary>
+    /// <param name="size">The size that the room gets.</param>
+    /// <param name="present">The size that it has, or 0 for a new one.</param>
+    /// <param name="settings">The settings of the level.</param>
+    /// <param name="allowOversized">Whether the room can be larger than the engine takes.</param>
+    /// <exception cref="LevelEditRefusedException">The room is too small or too large.</exception>
+    public void CheckRoomSize(VectorInt2 size, VectorInt2 present, LevelSettings settings, bool allowOversized)
+    {
+        const int smallest = RoomResize.MinDimensions;
+        const int highest = RoomResize.MaxOversizedDimensions;
+        int largest = Math.Min(RoomResize.MaxDimensions(settings.Engine.LimitOf(Limit.RoomDimensions), allowOversized), highest);
+
+        if (size.X < smallest || size.Y < smallest || size.X > Math.Max(largest, present.X) || size.Y > Math.Max(largest, present.Y))
+            throw largest < highest ? Create("RoomSizeOfEngine", smallest, largest, highest) : Create("RoomSize", smallest, largest);
     }
 }

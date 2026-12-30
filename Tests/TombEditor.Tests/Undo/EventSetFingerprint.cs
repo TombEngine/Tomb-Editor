@@ -47,7 +47,10 @@ internal static class EventSetFingerprint
                 text.AppendLine($"  {type}: {evt.Mode} '{evt.Function}' '{evt.Argument}' {evt.NodePosition.ToString("R", CultureInfo.InvariantCulture)} calls {evt.CallCounter} enabled {evt.Enabled}");
 
                 foreach (var node in evt.Nodes)
+                {
+                    text.AppendLine("   first node");
                     AppendNode(text, node, 4);
+                }
             }
         }
     }
@@ -58,7 +61,7 @@ internal static class EventSetFingerprint
         {
             string arguments = string.Join(",", node.Arguments.Select(argument => argument.Name + "=" + argument.Value));
 
-            text.AppendLine($"{new string(' ', indent)}{node.GetType().Name} '{node.Name}' '{node.Function}' [{arguments}] {node.Color.ToString("R", CultureInfo.InvariantCulture)} {node.ScreenPosition.ToString("R", CultureInfo.InvariantCulture)}");
+            text.AppendLine($"{new string(' ', indent)}{node.GetType().Name} '{node.Name}' '{node.Function}' [{arguments}] {node.Color.ToString("R", CultureInfo.InvariantCulture)} {node.ScreenPosition.ToString("R", CultureInfo.InvariantCulture)} locked {node.Locked}");
 
             if (node is TriggerNodeCondition { Else: { } elseNode })
                 AppendNode(text, elseNode, indent + 2);

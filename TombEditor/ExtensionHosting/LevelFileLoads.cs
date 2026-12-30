@@ -71,8 +71,8 @@ internal sealed class LevelFileLoads
                     loads.Add(index, added.Kind, new Page(stored, false, false) { Content = loads.FindContent(added.Kind, stored) });
                     break;
 
-                case AddLevelFile { Kind: LevelFileKind.ImportedGeometry } added when FindImportSettings(added.Preset) is not null && loads.GetStoredPath(added.Path) is { } stored:
-                    loads.Add(index, added.Kind, new Page(stored, false, false) { Preset = added.Preset });
+                case AddLevelFile { Kind: LevelFileKind.ImportedGeometry } added when FindImportSettings(added.Preset) is not null && (added.Scale is not { } scale || IsScale(scale)) && loads.GetStoredPath(added.Path) is { } stored:
+                    loads.Add(index, added.Kind, new Page(stored, false, false) { Preset = added.Preset, Scale = added.Scale, Name = added.Name });
                     break;
 
                 case ReplaceLevelFile { Kind: LevelFileKind.Wad or LevelFileKind.SoundCatalog } replaced when loads.GetStoredPath(replaced.Path) is { } stored:
@@ -108,6 +108,12 @@ internal sealed class LevelFileLoads
     /// <returns>The settings, or <see langword="null"/> when none have the name.</returns>
     public static IOGeometrySettings? FindImportSettings(string? preset)
         => IOSettingsPresets.GeometryImportSettingsPresets.Find(known => preset is null || known.Name == preset)?.Settings;
+
+    /// <summary>Tells whether a model can have a scale.</summary>
+    /// <param name="scale">The scale.</param>
+    /// <returns><see langword="false"/> for 0, a number below and one that is not finite.</returns>
+    public static bool IsScale(float scale)
+        => float.IsFinite(scale) && scale > 0.0f;
 
     /// <summary>Tells whether the files were read for a level.</summary>
     /// <param name="level">The level.</param>
@@ -182,7 +188,11 @@ internal sealed class LevelFileLoads
                 var model = new ImportedGeometry();
 
                 // Only a name that has settings asks for a file.
-                _settings.ImportedGeometryUpdate(model, new ImportedGeometryInfo(path, FindImportSettings(request.Page.Preset)!));
+                var info = new ImportedGeometryInfo(path, FindImportSettings(request.Page.Preset)!);
+
+                info.Scale = request.Page.Scale ?? info.Scale;
+                info.Name = request.Page.Name ?? info.Name;
+                _settings.ImportedGeometryUpdate(model, info);
 
                 return new LoadedFile(model, request.FullPath, null);
 
@@ -214,6 +224,12 @@ internal sealed class LevelFileLoads
 
         // The name of the settings for the import of a model.
         public string? Preset { get; init; }
+
+        // The scale of a model in place of that of its settings.
+        public float? Scale { get; init; }
+
+        // The name of a model in place of that of its file.
+        public string? Name { get; init; }
     }
 
     // Without a kind, only the picture with the bumps is read.

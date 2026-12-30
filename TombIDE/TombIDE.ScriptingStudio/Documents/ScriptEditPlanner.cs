@@ -209,7 +209,7 @@ internal sealed class ScriptEditPlanner(DocumentSession documents, ScriptFileRul
 		bool isSaved = !documents.IsModified(snapshot.DocumentUri);
 
 		// Another program can have the file in use, which is better known before the first file is changed.
-		if (isSaved && ScriptFileRules.FindWriteFailure(path) is { } failure)
+		if (isSaved && !edit.LeavesUnsaved && ScriptFileRules.FindWriteFailure(path) is { } failure)
 			return Report(StudioScriptEditProblem.Failed, changes[0], path) with { Detail = failure };
 
 		if (CheckText(newText, text, snapshot.FileFormat.Encoding, changes[0], path) is { } refusal)

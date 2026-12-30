@@ -8,6 +8,7 @@
 	xmlns:loc="clr-namespace:Nickelony.Toolkit.Localization.Wpf;assembly=Nickelony.Toolkit.Localization.Wpf"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
+	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	d:DataContext="{d:DesignInstance Type=hosting:ExtensionsDialogViewModel}"
 	Width="560"
 	Height="440"
@@ -37,7 +38,7 @@
 			Grid.Row="2"
 			AutomationProperties.LiveSetting="Assertive"
 			Foreground="{DynamicResource Brush_Text_Error}"
-			Text="{Binding Problem}"
+			tombLib:LiveText.Text="{Binding Problem}"
 			TextWrapping="Wrap"
 			Visibility="{Binding HasProblem, Converter={StaticResource VisibleIfTrue}}" />
 	</spaced:SpacedGrid>

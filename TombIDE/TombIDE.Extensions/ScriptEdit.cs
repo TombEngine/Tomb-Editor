@@ -11,7 +11,14 @@ namespace TombIDE.Extensions;
 /// The changes. Several <see cref="ReplaceText"/> of one file are possible, and all of their places are places in the text as it was before the edit. Of the other kinds, a file can have only one, and
 /// nothing beside it.
 /// </param>
-public sealed record ScriptEdit(ProjectId Project, string Title, IReadOnlyList<ScriptChange> Changes);
+public sealed record ScriptEdit(ProjectId Project, string Title, IReadOnlyList<ScriptChange> Changes)
+{
+	/// <summary>
+	/// Gets a value indicating whether the changed texts stay unsaved, so the user looks at them and saves them or not. A file that is not open gets a tab, which does not come to the front. New files and
+	/// new names are on the disk all the same, and a user who has the script editor save by itself has it save these texts too.
+	/// </summary>
+	public bool LeavesUnsaved { get; init; }
+}
 
 /// <summary>
 /// One change of a script file.

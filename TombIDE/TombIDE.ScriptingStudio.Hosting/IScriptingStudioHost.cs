@@ -86,6 +86,11 @@ public interface IScriptingStudioHost : IAsyncDisposable
 	IStudioProblems Problems { get; }
 
 	/// <summary>
+	/// Gets the panes of extensions. Ask for them when the studio has started.
+	/// </summary>
+	IStudioPanes Panes { get; }
+
+	/// <summary>
 	/// Gets a value indicating whether the studio is mounted into a container now.
 	/// </summary>
 	bool IsMounted { get; }

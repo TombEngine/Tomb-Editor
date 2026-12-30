@@ -37,6 +37,12 @@ public sealed class NoticeQueue<T>(IUiDispatcher? dispatcher, Action<T, string?>
             dispatcher.PostNotice(RaiseAll);
     }
 
+    /// <summary>
+    /// Tells at once what waits, on the UI thread, because the program goes on to something after which it is not true any more. The caller has to be at a point where an extension sees no half done work.
+    /// </summary>
+    public void TellNow()
+        => RaiseAll();
+
     private void RaiseAll()
     {
         KeyValuePair<T, string?>[] happened = [.. _waiting];

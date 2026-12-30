@@ -18,6 +18,7 @@ namespace TombEditor.Extensions;
 /// The edits of one run of a command are one step together, with the title of the command, as long as nothing else comes between them. While the command waits, the user can go on working:
 /// after a step of the user, an undo, a redo or a save, the next edit of the run starts another step with the same title. A run that changes nothing leaves no step.
 /// The step is one of the extension that has the command, also what an object that another extension shares changes in the run.
+/// A command of Tomb Editor that the run runs (<see cref="IProgramCommands"/>) is a part of the step as well. Outside of a run it leaves a step under its own title, which is also one of the extension.
 /// </para>
 /// <para>
 /// The edits of one stroke of a tool are one step as well, with the title of the tool. <see cref="LevelTool"/> tells what ends the step and what takes it back.
@@ -69,7 +70,7 @@ public interface ILevelEdits
     /// The group belongs to the level that is open when it begins. When another one is open later, its edits are refused with <see cref="RefusalKind.NothingOpen"/>.
     /// </para>
     /// <para>
-    /// Inside a command, a stroke of a tool or another group, the work belongs to that and to its step. A command of Tomb Editor that the work runs is a step of its own.
+    /// Inside a command, a stroke of a tool or another group, the work belongs to that and to its step. The commands of Tomb Editor that the work runs are a part of the step too, and only in a stroke a step of their own.
     /// </para>
     /// </remarks>
     /// <example>
@@ -78,6 +79,14 @@ public interface ILevelEdits
     /// {
     ///     foreach (LevelEdit edit in ReadEdits())
     ///         await edits.ApplyAsync(edit);
+    /// });
+    /// </code>
+    /// Commands of the editor can be a part of it, here two that work on the selected rooms:
+    /// <code>
+    /// await edits.RunGroupAsync("Tidy up", async () =&gt;
+    /// {
+    ///     await commands.RunAsync("RemoveAddedFaces");
+    ///     await commands.RunAsync("AverageFloor");
     /// });
     /// </code>
     /// </example>
