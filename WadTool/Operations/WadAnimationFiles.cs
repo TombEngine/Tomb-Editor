@@ -11,6 +11,7 @@ using System.Xml;
 using System.Xml.Serialization;
 using TombLib.GeometryIO;
 using TombLib.GeometryIO.Importers;
+using TombLib.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.AnimationFiles;

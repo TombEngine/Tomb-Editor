@@ -52,20 +52,6 @@ public static class AgentFilePaths
             throw new CommandInvalidArgumentsException("The file already exists: \"" + fullPath + "\". Give overwrite to replace it.");
     }
 
-    /// <summary>Tells whether two full paths name the same file, in the way the file system of the platform compares names.</summary>
-    /// <param name="first">The first full path, or <see langword="null"/>.</param>
-    /// <param name="second">The second full path, or <see langword="null"/>.</param>
-    /// <returns><see langword="true"/> when both are given and name the same file.</returns>
-    public static bool AreSameFile(string? first, string? second)
-    {
-        if (first is null || second is null)
-            return false;
-
-        StringComparison comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-
-        return string.Equals(Path.GetFullPath(first), Path.GetFullPath(second), comparison);
-    }
-
     private static string RequireFullPath(string? path, string what, string? extension)
     {
         if (string.IsNullOrWhiteSpace(path))

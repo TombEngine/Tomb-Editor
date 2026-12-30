@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using TombLib.IO;
 using TombLib.Utils;
 using TombLib.Wad;
 
