@@ -1,4 +1,4 @@
-commands: 358
+commands: 359
 
 # commands (name | type | friendly name | default hotkeys of the QWERTY layout; the other layouts only where they differ)
 AddBoxVolume | Objects | Add box volume | Alt+V[86]
@@ -232,6 +232,7 @@ RelocateCamera | View | Relocate camera | Alt+Z[90]
     Qwertz: Alt+Y[89]
     Azerty: Alt+W[87]
 RemapTexture | Textures | Remap texture... | Ctrl+Alt+R[82]
+RemoveAddedFaces | Rooms | Remove added faces | -
 RemoveTextures | Textures | Remove all textures | -
 RemoveWads | Objects | Remove all wads | -
 RenameObject | Objects | Rename object... | N[78]
@@ -305,7 +306,6 @@ SharpRandomFloorUp | Geometry | Sharp random floor up | Ctrl+Alt+E[69]
 ShowCommandPalette | General | Command palette... | Ctrl+Shift+P[80]
 ShowContentBrowser | Windows | Show content browser | -
 ShowDistanceFog | View | Show distance fog | -
-ShowFlamesAndSmoke | View | Show flames and smoke | -
 ShowFlybyTimeline | Windows | Flyby timeline | -
 ShowFogBulbs | View | Show fog bulbs | -
 ShowImportedGeometryBrowser | Windows | Show imported geometry browser | -
@@ -315,6 +315,7 @@ ShowLevelProblems | Windows | Show level problems | -
 ShowLighting | Windows | Show lighting | -
 ShowObjectList | Windows | Show object list | -
 ShowPalette | Windows | Show palette | -
+ShowParticleEffects | View | Show particle effects | -
 ShowRealTintForObjects | View | Show real tint for objects | -
 ShowRoomLightsOnObjects | View | Show room lights on objects | -
 ShowRoomOptions | Windows | Show room options | -
@@ -423,7 +424,7 @@ View > Draw trigger links [DrawTriggerLinks]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
 View > Show fog bulbs [ShowFogBulbs]
 View > Show distance fog [ShowDistanceFog]
-View > Show flames and smoke [ShowFlamesAndSmoke]
+View > Show particle effects [ShowParticleEffects]
 Rooms > New room > New room up [NewRoomUp]
 Rooms > New room > New room down [NewRoomDown]
 Rooms > New room > New room left [NewRoomLeft]
@@ -435,6 +436,7 @@ Rooms > Crop room... [CropRoom]
 Rooms > Split room [SplitRoom]
 Rooms > Merge rooms horizontally [MergeRoomsHorizontally]
 Rooms > Delete rooms [DeleteRooms]
+Rooms > Remove added faces [RemoveAddedFaces]
 Rooms > Move rooms > Move room up [MoveRoomUp]
 Rooms > Move rooms > Move room up (4 clicks) [MoveRoomUp4Clicks]
 Rooms > Move rooms > Move room down [MoveRoomDown]
@@ -574,7 +576,7 @@ DrawStaticTint | ShowRealTintForObjects | Toggle | flag viewport.showRealTintFor
 DrawRoomLightsOnObjects | ShowRoomLightsOnObjects | Toggle | flag viewport.showRoomLightsOnObjects
 DrawFogBulbs | ShowFogBulbs | Toggle | flag viewport.showFogBulbs
 DrawDistanceFog | ShowDistanceFog | Toggle | flag viewport.showDistanceFog
-DrawFlamesAndSmoke | ShowFlamesAndSmoke | Toggle | flag viewport.showFlamesAndSmoke
+DrawParticleEffects | ShowParticleEffects | Toggle | flag viewport.showParticleEffects
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
@@ -584,7 +586,7 @@ DrawTriggerLinks | DrawTriggerLinks | Toggle | flag viewport.showTriggerLinks
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
-DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawTriggerLinks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowFlamesAndSmoke
+DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawTriggerLinks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowParticleEffects
 DrawObjects | - | Menu | menu DrawMoveables DrawStatics DrawImportedGeometry DrawGhostBlocks DrawVolumes DrawBoundingBoxes DrawOtherObjects DrawLightRadius
 FlipMap | ToggleFlipMap | Toggle | -
 Copy | Copy | Button | -

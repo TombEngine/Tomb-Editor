@@ -65,10 +65,11 @@ internal sealed class SectorClipboard(
 
     /// <summary>
     /// Pastes sectors from the first selected sector on, as one undo step. One selected sector, or none, takes them all; several take only what lies within the selection. Nothing happens when no
-    /// sector is left within the border walls.
+    /// sector is left within the border walls, or when only border walls are left for sectors that are none. A message refuses sectors with data that this version does not know, because the level
+    /// would be saved without it.
     /// </summary>
     /// <param name="data">The copied sectors.</param>
-    /// <returns><see langword="false"/> when it did nothing.</returns>
+    /// <returns><see langword="false"/> when no sector could be pasted; a refusal is told already.</returns>
     public bool Paste(SectorsClipboardData data)
     {
         if (selection.Room is not { } room)
@@ -76,11 +77,39 @@ internal sealed class SectorClipboard(
 
         SectorSelection selected = selection.Sectors;
 
-        if (SectorPaste.GetArea(room, selected.Bounds.Start, new VectorInt2(data.Width, data.Height)) is not { } area)
+        return Paste(room, selected.Bounds.Start, selected.Empty || selected.Single ? null : selected.Region, data);
+    }
+
+    /// <summary>Gets the sectors that a paste into a room covers.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="corner">The sector that takes the first copied sector.</param>
+    /// <param name="within">The sectors that the paste may change, or <see langword="null"/> for all.</param>
+    /// <param name="copied">The copied sectors.</param>
+    /// <returns>The area, or <see langword="null"/> when no sector would change: none is left within the border walls, or only border walls are left for sectors that are none.</returns>
+    public static RectangleInt2? GetArea(Room room, VectorInt2 corner, SectorRegion? within, Sector[,] copied)
+        => SectorPaste.GetArea(room, corner, new VectorInt2(copied.GetLength(0), copied.GetLength(1))) is { } area && SectorPaste.TakesAny(room, area, within, copied) ? area : null;
+
+    /// <summary>Pastes sectors into a room, as one undo step. Nothing happens when <see cref="GetArea"/> finds no sector, and a message refuses sectors with data that this version does not know.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="corner">The sector that takes the first copied sector.</param>
+    /// <param name="within">The sectors that the paste may change, or <see langword="null"/> for all.</param>
+    /// <param name="data">The copied sectors.</param>
+    /// <returns><see langword="false"/> when no sector could be pasted; a refusal is told already.</returns>
+    public bool Paste(Room room, VectorInt2 corner, SectorRegion? within, SectorsClipboardData data)
+    {
+        Sector[,] copied = data.GetSectors(session.Level.Settings.Textures, out bool hasUnknownData);
+
+        if (GetArea(room, corner, within, copied) is not { } area)
             return false;
 
+        if (hasUnknownData)
+        {
+            notifications.Refuse(_text["~TombEditor.Clipboard.NewerSectors"], PopupType.Warning);
+            return true;
+        }
+
         history.PushGeometryChanged(room);
-        SectorPaste.Apply(session.Level, room, area, selected.Empty || selected.Single ? null : selected.Region, data.GetSectors(session.Level.Settings.Textures));
+        SectorPaste.Apply(session.Level, room, area, within, copied);
         rebuild.RebuildArea(room, area);
 
         foreach (Room neighbor in SectorPaste.GetNeighborsTouched(room, area))

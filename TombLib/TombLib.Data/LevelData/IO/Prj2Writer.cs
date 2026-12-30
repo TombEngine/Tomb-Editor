@@ -104,6 +104,14 @@ namespace TombLib.LevelData.IO
                 CopyDependentLevelSettingsArgs copyInstance = new CopyDependentLevelSettingsArgs(null, settingsToSave, level.Settings, false);
                 foreach (ObjectInstance instance in objects)
                     instance.CopyDependentLevelSettings(copyInstance);
+
+                // The path of a model can name the game folder or the engine. The folder is written in full, which tells such a copy from an older one that has the folder of a new level.
+                if (settingsToSave.ImportedGeometries.Count > 0)
+                {
+                    settingsToSave.GameDirectory = level.Settings.GetVariable(VariableType.GameDirectory);
+                    settingsToSave.GameVersion = level.Settings.GameVersion;
+                }
+
                 LevelSettingsIds levelSettingIds = WriteLevelSettings(chunkIO, settingsToSave);
 
                 // Write objects
@@ -530,6 +538,8 @@ namespace TombLib.LevelData.IO
                                     }
                             chunkIO.WriteChunkEnd();
                         }
+
+                        Prj2AddedFacesChunk.Write(chunkIO, room, levelSettingIds.LevelTextures);
 
                         // Write room properties
                         chunkIO.WriteChunkVector3(Prj2Chunks.RoomAmbientLight, room.Properties.AmbientLight);

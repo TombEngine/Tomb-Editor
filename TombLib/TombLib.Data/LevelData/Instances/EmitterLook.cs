@@ -6,7 +6,7 @@ using TombLib.LevelData.Engines;
 
 namespace TombLib.LevelData;
 
-/// <summary>What a flame or smoke emitter shows in the game while it is active, by its slot, its OCB and its rotation.</summary>
+/// <summary>What an emitter shows in the game while it is active, by its slot, its OCB and its rotation.</summary>
 /// <param name="Effect">What it shows.</param>
 /// <param name="Offset">How far the effect is from the position of the object, in the axes of the level.</param>
 /// <param name="Size">The size, where 1 is the largest fire of the game.</param>
@@ -18,9 +18,18 @@ public readonly record struct EmitterLook(EmitterEffect Effect, Vector3 Offset, 
     /// <summary>Gets the speed to the sides with which every particle of a smoke starts, in units per tick, or zero when each one gets its own at random.</summary>
     public Vector3 Drift { get; init; }
 
+    /// <summary>Gets the drops of a waterfall.</summary>
+    public EmitterWaterfall? Waterfall { get; init; }
+
+    /// <summary>Gets how far a swarm of flies spreads, from 0 to 8.</summary>
+    public int Spread { get; init; }
+
+    /// <summary>Gets the color of the object as Tomb Engine reads it, where one half is neutral. Only the waterfall and the fireflies use it.</summary>
+    public Vector3 Color { get; init; }
+
     /// <summary>Finds out what a moveable of a level shows.</summary>
     /// <param name="moveable">The moveable, which is in a room.</param>
-    /// <returns>What it shows, or <see langword="null"/> when it is no emitter or shows neither fire nor smoke.</returns>
+    /// <returns>What it shows, or <see langword="null"/> when it is no emitter or shows nothing.</returns>
     public static EmitterLook? Of(MoveableInstance moveable)
     {
         EmitterRules rules = moveable.Room.Level.Settings.Engine.Objects.Emitters;
@@ -34,6 +43,8 @@ public readonly record struct EmitterLook(EmitterEffect Effect, Vector3 Offset, 
             EmitterKind.TorchFlame => OfTorch(rules.Style, moveable),
             EmitterKind.FlameGrid => rules.Style == EmitterStyle.Tr3 || moveable.Ocb == 0 ? new EmitterLook(EmitterEffect.FlameGrid, Vector3.Zero) : null,
             EmitterKind.SideFlame => OfSideFlame(moveable),
+            EmitterKind.Waterfall => OfWaterfall(moveable),
+            EmitterKind.Fireflies => OfFireflies(moveable),
             _ => OfSmoke(rules.Style, kind, moveable)
         };
     }
@@ -184,6 +195,30 @@ public readonly record struct EmitterLook(EmitterEffect Effect, Vector3 Offset, 
 
         return IsAlongAxis(moveable.RotationY) ? -GetForward(moveable.RotationY) : Vector3.UnitX;
     }
+
+    private static EmitterLook OfWaterfall(MoveableInstance moveable)
+    {
+        const float Click = 256.0f;
+        const float LeastWidth = Click / 10.0f;
+        const float Speed = 12.5f;
+
+        // The speed along the direction of the object. What the tilt takes away from it does not go into the fall.
+        Vector3 forward = GetForward(moveable.RotationY) * MathF.Cos(moveable.RotationX * MathF.PI / 180.0f);
+        Vector3 across = Vector3.Transform(Vector3.UnitX, moveable.RotationMatrix);
+
+        return new EmitterLook(EmitterEffect.Waterfall, new Vector3(0.0f, 64.0f, 0.0f))
+        {
+            Waterfall = new EmitterWaterfall(MathF.Max(moveable.Ocb * Click, LeastWidth), across, forward * Speed, HasLargeDrops: moveable.Ocb >= 10),
+            Color = moveable.Color / 2.0f
+        };
+    }
+
+    private static EmitterLook OfFireflies(MoveableInstance moveable)
+        => new(moveable.Ocb < 0 ? EmitterEffect.DarkFlies : EmitterEffect.Fireflies, new Vector3(0.0f, 200.0f, 0.0f))
+        {
+            Spread = Math.Min(Math.Abs((int)moveable.Ocb), 8),
+            Color = moveable.Color / 2.0f
+        };
 
     // Tomb Engine blows out behind the object, whatever its tilt.
     private static Vector3 GetTiltedDirection(MoveableInstance moveable)

@@ -378,6 +378,28 @@ public class LevelFileCommandTests
     }
 
     [TestMethod]
+    public void ALevelThatGotTheNameOfAnotherFile_AsksBeforeItReplacesThatFile()
+    {
+        string own = Path.Combine(_folder, "Own.prj2");
+        string other = Path.Combine(_folder, "Other.prj2");
+
+        File.WriteAllText(other, "the work of the user");
+
+        StaUiThread.Run(() =>
+        {
+            using var workspace = Workspace.Create();
+            LevelFileServices files = FilesOf(workspace, new RecordedRecentLevelFiles());
+
+            files.WriteTo(own);
+
+            Assert.IsFalse(files.IsFileOfAnotherLevel(own));
+            Assert.IsFalse(files.IsFileOfAnotherLevel(Path.Combine(_folder, ".", "Own.prj2")), "The same file, written in another way.");
+            Assert.IsFalse(files.IsFileOfAnotherLevel(Path.Combine(_folder, "New.prj2")), "There is nothing to lose.");
+            Assert.IsTrue(files.IsFileOfAnotherLevel(other), "As after another file was chosen in the level settings.");
+        });
+    }
+
+    [TestMethod]
     public void AnImportReportsTheFilesThatAreMissing_AndReadsTheLevelWithoutThem()
     {
         string old = Path.Combine(_folder, "Tomb.prj");

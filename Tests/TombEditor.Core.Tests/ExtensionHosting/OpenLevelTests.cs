@@ -239,6 +239,98 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void WhatChangedSinceARevision_IsNamed()
+    {
+        using var rig = new Rig();
+        var ids = rig.Ids;
+        Room other = AddRoom(rig.Level, 1, "Other");
+        var memo = new MemoInstance();
+        long start = rig.Extension.Revision;
+
+        // A room comes with its objects.
+        other.AddObject(rig.Level, memo);
+        rig.Document.AnnounceRoomListChange();
+        AssertChanges(start, LevelParts.RoomList | LevelParts.Objects, [other], [memo]);
+        start = rig.Extension.Revision;
+
+        AssertChanges(start, LevelParts.None, [], []);
+        rig.Document.AnnounceRoomGeometryChange(rig.Hall);
+
+        long geometry = rig.Extension.Revision;
+
+        rig.Document.AnnounceObjectChange(memo, ObjectChangeType.Change);
+        AssertChanges(start, LevelParts.RoomGeometry | LevelParts.Objects, [rig.Hall], [memo]);
+        AssertChanges(geometry, LevelParts.Objects, [], [memo]);
+
+        long before = rig.Extension.Revision;
+
+        rig.Level.Rooms[1] = null!;
+        rig.Level.Rooms[5] = other;
+        rig.Document.AnnounceRoomListChange();
+        AssertChanges(before, LevelParts.RoomList, [other], []);
+        before = rig.Extension.Revision;
+        other.Position += new VectorInt3(1, 0, 0);
+        rig.Document.AnnounceRoomPositionChange(other);
+        AssertChanges(before, LevelParts.RoomSettings | LevelParts.Objects, [other], [memo]);
+        before = rig.Extension.Revision;
+        rig.Document.MarkChanged();
+        AssertChanges(before, LevelParts.Settings, [], []);
+
+        // What goes with something else has no message of its own.
+        before = rig.Extension.Revision;
+        other.RemoveObject(rig.Level, memo);
+        rig.Document.AnnounceRoomSectorPropertiesChange(rig.Hall);
+        AssertChanges(before, LevelParts.SectorFlags | LevelParts.Objects, [rig.Hall], [memo]);
+
+        // Also when it came after the last look.
+        rig.Hall.AddObject(rig.Level, memo);
+        rig.Document.AnnounceObjectChange(memo, ObjectChangeType.Add);
+        before = rig.Extension.Revision;
+        rig.Hall.RemoveObject(rig.Level, memo);
+        rig.Document.AnnounceRoomSectorPropertiesChange(rig.Hall);
+        AssertChanges(before, LevelParts.SectorFlags | LevelParts.Objects, [rig.Hall], [memo]);
+
+        // Another engine has other values for everything.
+        before = rig.Extension.Revision;
+        other.AddObject(rig.Level, memo);
+        rig.Level.Settings.GameVersion = TRVersion.Game.TombEngine;
+        rig.Document.Announce(new GameVersionChangedMessage());
+        AssertChanges(before, LevelParts.Settings | LevelParts.Objects, [.. rig.Level.ExistingRooms], [.. rig.Level.GetAllObjects()]);
+
+        Assert.IsNull(rig.Extension.GetChangesSinceAsync(rig.Extension.Revision + 1).Result);
+        before = rig.Extension.Revision;
+        rig.Messenger.Send(new LevelOpenedMessage(rig.Level, [], rig.Sessions.Open(Level.CreateSimpleLevel(TRVersion.Game.TR4))));
+        Assert.IsNull(rig.Extension.GetChangesSinceAsync(before).Result, "Another level has nothing of the one before.");
+        Assert.AreEqual(LevelParts.None, rig.Extension.GetChangesSinceAsync(rig.Extension.Revision).Result!.Parts);
+
+        void AssertChanges(long since, LevelParts parts, Room[] rooms, ObjectInstance[] objects)
+        {
+            LevelChanges changes = rig.Extension.GetChangesSinceAsync(since).Result!;
+
+            Assert.AreEqual((rig.Extension.Revision, parts), (changes.Revision, changes.Parts));
+            CollectionAssert.AreEquivalent(rooms.Select(ids.GetId).ToArray(), changes.Rooms.ToArray());
+            CollectionAssert.AreEquivalent(objects.Select(ids.GetId).ToArray(), changes.Objects.ToArray());
+        }
+    }
+
+    [TestMethod]
+    public void EveryKindOfChange_BelongsToAPart()
+    {
+        // These are the settings of the level; a new kind has to be put somewhere before it is left there.
+        Type[] settings = [typeof(GameVersionChangedMessage), typeof(MergedStaticsChangedMessage)];
+        Type[] kinds = [.. typeof(ILevelChange).Assembly.GetTypes().Where(static type => type.IsClass && type.IsAssignableTo(typeof(ILevelChange)))];
+
+        Assert.IsTrue(kinds.Length > 15);
+
+        foreach (Type kind in kinds)
+        {
+            var change = (ILevelChange)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(kind);
+
+            Assert.AreEqual(settings.Contains(kind), LevelChangeLog.GetPart(change) == LevelParts.Settings, kind.Name);
+        }
+    }
+
+    [TestMethod]
     [DataRow(TRVersion.Game.TR1X)]
     [DataRow(TRVersion.Game.TR4)]
     [DataRow(TRVersion.Game.TRNG)]
@@ -429,13 +521,13 @@ public sealed class OpenLevelTests
             if (isOpen)
                 Sessions.Open(Level);
 
-            var ids = new LevelIds();
+            LevelIds ids = Ids;
             var notices = new ExtensionNotices(new SilentMessages());
             _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), new DrawnRoomReader(ids),
-                _services.GetRequiredService<ICurrent<ILevelLighting>>(), Messenger, notices);
-            _extension.Opened += _ => Hear("Opened");
-            _extension.Changed += _ => Hear("Changed");
-            _extension.Saved += _ => Hear("Saved");
+                _services.GetRequiredService<ICurrent<ILevelLighting>>(), Messenger, ids, notices);
+            Extension.Opened += _ => Hear("Opened");
+            Extension.Changed += _ => Hear("Changed");
+            Extension.Saved += _ => Hear("Saved");
             _selection = new LevelSelection(Sessions, _services.GetRequiredService<ICurrent<ISelectionService>>(), ids, Messenger, notices);
             _selection.Changed += _ => Hear("Selected");
 
@@ -446,6 +538,8 @@ public sealed class OpenLevelTests
                 return Task.CompletedTask;
             }
         }
+
+        public LevelIds Ids { get; } = new();
 
         public ILevelSessionHost Sessions { get; }
 
@@ -463,7 +557,8 @@ public sealed class OpenLevelTests
 
         public IModeService Modes => _services.GetRequiredService<IModeService>();
 
-        public IOpenLevel Extension => _extension;
+        // As an extension gets it.
+        public IOpenLevel Extension => _extension.For("test");
 
         public ILevelSelection Selection => _selection;
 

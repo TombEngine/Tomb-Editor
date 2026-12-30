@@ -31,5 +31,14 @@ public enum EmitterEffect
     BlackSmoke,
 
     /// <summary>Thin smoke.</summary>
-    Steam
+    Steam,
+
+    /// <summary>Drops that fall down to a floor or to water (<see cref="EmitterLook.Waterfall"/>).</summary>
+    Waterfall,
+
+    /// <summary>Flies that glow (<see cref="EmitterLook.Spread"/>).</summary>
+    Fireflies,
+
+    /// <summary>Flies that darken what is behind them (<see cref="EmitterLook.Spread"/>).</summary>
+    DarkFlies
 }

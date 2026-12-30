@@ -40,7 +40,8 @@ internal sealed class LevelEditSteps(
     RoomEditSteps rooms,
     SectorChangeSteps sectors,
     TriggerEditSteps triggers,
-    GhostBlockEditSteps ghostBlocks)
+    GhostBlockEditSteps ghostBlocks,
+    PiecePlacement pieces)
 {
     /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
     /// <param name="title">The name of the step.</param>
@@ -51,11 +52,20 @@ internal sealed class LevelEditSteps(
     public bool Run(string title, LevelEditPlan plan, object? owner = null, string? author = null)
         => history.RunWhole(title, () =>
         {
+            if (plan.Piece is { } piece)
+            {
+                pieces.Run(piece);
+                return;
+            }
+
             HashSet<Room> unlit = [];
             List<ObjectInstance> before = plan.Structure.LosesObjects || plan.Deletions.Count > 0 || plan.Triggers.Deletions.Count > 0 ? [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects)] : [];
 
             // First, because its references follow what takes the place of a room or an object from here on.
             Change(plan.ExtensionParts);
+
+            // Volumes can name the new event sets.
+            Change(plan.EventSets);
 
             // The copies of rooms are made before anything else changes, and the places of objects are those in the moved rooms.
             IReadOnlySet<Room> unbuilt = rooms.Run(plan.Structure, plan.Copied);
@@ -74,7 +84,7 @@ internal sealed class LevelEditSteps(
             rooms.Delete(plan.Structure);
 
             // A build lights its room with the lights that are there then, so it comes after them.
-            unlit.ExceptWith(sectors.Run(plan.Sectors, plan.MissingFaces, unbuilt.Where(static room => room.ExistsInLevel).ToHashSet()));
+            unlit.ExceptWith(sectors.Run(plan.Sectors, plan.AddedFaces, plan.MissingFaces, unbuilt.Where(static room => room.ExistsInLevel).ToHashSet()));
             unlit.RemoveWhere(static room => !room.ExistsInLevel);
 
             if (unlit.Count > 0)
@@ -92,6 +102,24 @@ internal sealed class LevelEditSteps(
         history.Push(new ExtensionPartsUndoInstance(history));
         session.Level.ExtensionParts = parts;
         document.MarkChanged();
+    }
+
+    private void Change(EventSetsPlan? sets)
+    {
+        if (sets is null)
+            return;
+
+        EventSetsSnapshot before = EventSetsSnapshot.Capture(session.Level);
+        EventSetsSnapshot after = sets.Apply(before);
+
+        if (before.IsSameAs(after))
+            return;
+
+        List<VolumeInstance> volumes = after.Restore(session.Level);
+
+        history.PushEventSetsChanged(before);
+        volumes.ForEach(volume => document.AnnounceObjectChange(volume, ObjectChangeType.Change));
+        document.AnnounceEventSetsChange();
     }
 
     // Last, because everything before was checked with the settings that the level has. The same settings are no change of the level.

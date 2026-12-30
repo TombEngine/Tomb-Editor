@@ -50,7 +50,10 @@ public class LevelFolderLinkTests
 	[TestCleanup]
 	public void DeleteProject()
 	{
-		foreach (string link in new[] { PathOf("Linked"), PathOf("Fern"), PathOf("linked"), Path.Combine(PathOf("Garden"), "Textures"), Path.Combine(PathOf("Court"), "Textures") })
+		string recycled = Path.Combine(_parent, "Project", "Bin1");
+
+		// First the links: on Windows, the recursive delete fails at a junction.
+		foreach (string link in new[] { PathOf("Linked"), PathOf("Fern"), PathOf("linked"), Path.Combine(PathOf("Garden"), "Textures"), Path.Combine(PathOf("Court"), "Textures"), Path.Combine(recycled, "Textures") })
 			Junctions.Delete(link);
 
 		Directory.Delete(_parent, recursive: true);

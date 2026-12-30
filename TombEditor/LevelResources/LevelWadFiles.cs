@@ -95,7 +95,7 @@ public sealed class LevelWadFiles(
 
     /// <summary>Puts loaded wads and their sound catalogs before those of the level, and changes the game version to the one of the wads when they ask for it (<see cref="MatchGameVersion"/>).</summary>
     /// <param name="wads">The wads; without any, nothing is added.</param>
-    /// <param name="soundCatalogs">The sound catalogs.</param>
+    /// <param name="soundCatalogs">The sound catalogs. Those that the level has already are left out.</param>
     /// <returns><see langword="false"/> when nothing was added.</returns>
     public bool AddLoaded(List<ReferencedWad> wads, List<ReferencedSoundCatalog> soundCatalogs)
     {
@@ -104,6 +104,14 @@ public sealed class LevelWadFiles(
 
         if (FindDamage(wads) is { } damage)
             notifications.NotifyOrClear(damage, PopupType.Warning);
+
+        // A catalog that the level has already keeps its place.
+        var known = Settings.SoundCatalogs.Select(GetFile).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        soundCatalogs = soundCatalogs.FindAll(catalog => string.IsNullOrEmpty(catalog.Path) || known.Add(GetFile(catalog)));
+
+        string? GetFile(ReferencedSoundCatalog catalog)
+            => Settings.MakeAbsolute(catalog.Path);
 
         void Insert(LevelSettings settings)
         {

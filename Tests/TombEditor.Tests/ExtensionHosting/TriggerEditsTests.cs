@@ -344,6 +344,8 @@ public sealed class TriggerEditsTests
         ObjectId second = ObjectId.CreateNew();
         var place = new Vector3(60 * 1024, 0, 0);
 
+        rig.Base.ChecksChanges = true;
+
         Action[] work =
         [
             () => Edit(new AddRoom(place, 8, 8, 2048) { Id = tower }, new AddObject(LevelObjectKind.Moveable, tower, place + new Vector3(1536, 0, 1536)) { Id = wolf, Slot = new WadSlot(WadObjectKind.Moveable, LevelEditRig.WolfSlot) },

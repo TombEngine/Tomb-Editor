@@ -11,7 +11,7 @@ using TombLib.Wad;
 
 namespace TombEditor.Core.Tests.Rendering.Emitters;
 
-/// <summary>A level with painted rooms and a wad made in code: a small cross for each emitter, and sprites of fire and smoke as the engine looks for them.</summary>
+/// <summary>A level with painted rooms and a wad made in code: a small cross for each emitter, and sprites of fire, smoke, water and flies as the engine looks for them.</summary>
 internal sealed class EmitterLevel
 {
     private const int SpriteSize = 64;
@@ -49,17 +49,38 @@ internal sealed class EmitterLevel
     }
 
     /// <summary>Adds a room with painted faces.</summary>
-    public Room AddRoom(int sizeX, int sizeZ, VectorInt3 position = default)
+    public Room AddRoom(int sizeX, int sizeZ, VectorInt3 position = default, int ceiling = Room.DefaultHeight)
     {
-        Room room = _builder.AddRoom($"Room {position}", sizeX, sizeZ, position).Room;
+        Room room = _builder.AddRoom($"Room {position}", sizeX, sizeZ, position, ceiling: ceiling).Room;
         room.Properties.AmbientLight = new Vector3(0.35f);
+        Paint(room);
+        return room;
+    }
+
+    /// <summary>Opens the floor of a room to the room below.</summary>
+    /// <param name="upper">The upper room.</param>
+    /// <param name="area">The sectors in the upper room.</param>
+    /// <param name="lower">The lower room.</param>
+    public void OpenFloor(Room upper, RectangleInt2 area, Room lower)
+    {
+        new RoomBuilder(Level, upper).Portal(area, PortalDirection.Floor, lower);
+        Paint(upper);
+        Paint(lower);
+    }
+
+    /// <summary>Makes the flip room of a room.</summary>
+    public Room AddFlipRoom(Room room)
+        => _builder.AddFlipRoom(room, 1).Room;
+
+    /// <summary>Builds the faces of a room and paints all of them.</summary>
+    public void Paint(Room room)
+    {
         room.BuildGeometry();
 
         foreach (SectorFaceIdentity face in new List<SectorFaceIdentity>(room.Drawn.SectorFaces()))
             room.Sectors[face.Position.X, face.Position.Y].SetFaceTexture(face.Face, _stone);
 
         room.BuildGeometry();
-        return room;
     }
 
     /// <summary>Adds an emitter at a place that is measured from the corner of the room.</summary>
@@ -97,7 +118,41 @@ internal sealed class EmitterLevel
             wad.SpriteSequences.Add(sequence.Id, sequence);
         }
 
+        // A splash and two streams, and a light and a dark fly.
+        if (Rules.WaterfallSprites is { } waterfall)
+            AddSequence(wad, waterfall, CreateCloud(0), CreateCloud(1), CreateCloud(2));
+
+        if (Rules.FireflySprites is { } flies)
+            AddSequence(wad, flies, CreateDot(), CreateDot());
+
         return wad;
+    }
+
+    private static void AddSequence(Wad2 wad, uint slot, params ImageC[] images)
+    {
+        var sequence = new WadSpriteSequence(new WadSpriteSequenceId(slot));
+
+        foreach (ImageC image in images)
+            sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(image) });
+
+        wad.SpriteSequences.Add(sequence.Id, sequence);
+    }
+
+    // A round fly on black, which has hardly more than a pixel in most pictures.
+    private static ImageC CreateDot()
+    {
+        ImageC image = ImageC.CreateNew(16, 16);
+
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                byte value = (byte)(Math.Clamp(1.5f - (new Vector2(x - 7.5f, y - 7.5f).Length() / 6.0f), 0.0f, 1.0f) * 255.0f);
+                image.SetPixel(x, y, value, value, value, 255);
+            }
+        }
+
+        return image;
     }
 
     // Three thin boxes along the axes, as the meshes of emitters often look.

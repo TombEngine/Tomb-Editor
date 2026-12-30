@@ -11,6 +11,7 @@ using System.Windows.Media.Imaging;
 using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Settings;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombLib.Updates;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Options;
 using TombLib.WPF.Features.About;
@@ -70,7 +71,7 @@ public class DialogKeyboardTests
 	[TestMethod]
 	public void About_HasAnOkButtonThatTheKeyboardReaches_AndEscapeAnswers() => WpfTestHost.RunAsync(async () =>
 	{
-		var window = new AboutWindow(new WriteableBitmap(8, 8, 96.0, 96.0, PixelFormats.Bgr32, null));
+		var window = new AboutWindow(new WriteableBitmap(8, 8, 96.0, 96.0, PixelFormats.Bgr32, null), SuiteApp.TombIDE);
 
 		try
 		{
@@ -78,6 +79,8 @@ public class DialogKeyboardTests
 
 			Assert.IsTrue(controls.Count >= 1, "Something takes the focus: " + string.Join(", ", controls.Select(Describe)));
 			Assert.IsTrue(controls.All(static control => NameOf(control).Length > 0), "Every stop has a name: " + string.Join(", ", controls.Select(Describe)));
+			Assert.IsTrue(controls.Count(static control => control is DataGridCell or DataGridRow or DataGrid) == 1, "The table of the components is one stop: " + string.Join(", ", controls.Select(Describe)));
+			CollectionAssert.IsSubsetOf(new[] { "Open website", "Read license", "OK" }, controls.Select(NameOf).ToArray(), "The buttons are reached by Tab.");
 			Assert.IsTrue(Descendants<Button>(window).Any(static button => button.IsCancel || button.IsDefault), "A button answers Enter or Escape.");
 		}
 		finally

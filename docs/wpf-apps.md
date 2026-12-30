@@ -59,6 +59,9 @@ it returns a `CommandEnd`, and `EndRun` ends the run with it. That is silent, be
 `CommandEnd.InBackground`: the user goes on at once, and an extension waits for the end of the work (`CommandWork`). In Tomb Editor a body of the command table can also return `false`, and
 `InteractiveCommandRunner` then takes the message that the body gave the user (`INotificationService.Refuse`, or one of the type Error) as the reason.
 A command that can run without asking the user takes values from an extension: the program registers them with `AddProgramCommandValues`, and they arrive as the arguments of the command.
+In Tomb Editor `CommandValues` describes them and `InteractiveCommandValues` carries them: what a key, an arrow of the selection or a question of a window decides for the user (the step height, the corners,
+the split, the answers before a merge) is a value there, whose default is what the user has set. An answer that is `null` means that nobody gave one, and the command asks. With the answer no it ends as not possible and says why.
+A command that opens, saves, imports or exports takes the paths of its files in the same way. The question about unsaved work is never a value: only the user answers it.
 Edits outside of a command are one undo step when the extension makes them in `RunGroupAsync` of the edit service. The group is an `ExtensionRun` like that of a command, so an edit joins the newest step as
 long as nothing came between: nothing holds the history or the user up while the work waits, and what the user does meanwhile stays a step of its own and splits the group. The group belongs to the file that
 was open when it began. Every step has the id of its extension as its author (`null` for the user); steps of two authors never merge, and what an extension changes in the run of another one belongs to the step of that run. `UndoOwnAsync` undoes the newest step only when the asking extension
@@ -72,10 +75,18 @@ the level hold the text as it is. A ghost block has a sector and a shape and not
 The settings of the level are a `LevelSetup`. `LevelSetupValues` shows only what the engine uses, by the same questions to `EngineSpec` as the level settings window, and an edit writes a `ChangeSetup` into one copy of the settings
 (`LevelEditPlan.Settings`), which the level gets last. So the other changes of the edit are checked with the settings before it. The movement of Lara goes through `MovementProfile.FindProblems`.
 The files of a level (`AddLevelFile`, `ReplaceLevelFile`, `MoveLevelFile`, `RemoveLevelFile`) are changed in the same copy, in the order of the edit, with what the level settings window does: the sound catalog beside a wad
-comes along, and the wads can switch the engine. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. Reading all files again is
+comes along, and the wads can switch the engine. A model comes in with one of the import presets of the program. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. The user works on meanwhile, so the second visit looks again for what the edit needs, and the files are read
+again when the level has another path or other settings of a texture by then. Reading all files again is
 no edit; the commands `ReloadTextures`, `ReloadWads` and `ReloadSounds` do it.
 `ChangeTexture` and `ChangeAnimatedTextures` work in the copy too (`TextureEditCheck`). A copy of a texture shares its squares with the original, so `DetachTileMaps` comes before the first change; a frame of an animated texture names
 the texture object of the level and not the one of the copy, because the level keeps its own.
+Event sets are read apart from the level (`ILevelEventSets`), because their nodes can be many. `EventSetCheck` works on copies of all sets, one change after the other, so the objects of the same edit can name a new set, and
+`EventSetsSnapshot.With` makes the state that the level gets. `EventSetOrder` puts the sets in the order of the list, as the window does. An event that stays the same is not checked again.
+An extension brings functions for nodes in its folder `NodeCatalogs` (`ExtensionNodeCatalogs`). They join `ScriptingUtils.NodeFunctions` before a level is open, and `GetNodeScripts` gives the compiler their files, whose copies begin with `Ext_` and the id of
+the extension; the number after it tells ids apart that differ only in their signs. A batch build takes them too, without starting the extension. A function that no catalog has is named when a level is opened and built, and its nodes stay as they are.
+The marks of extensions (`ILevelMarks`) are in `LevelMarks`, by room and by view, and are no part of the level. The 3D view gets texts as labels and lines as `RenderScene.MarkLines`, those of a room out of the picture too, because they can reach into it; a box is twelve lines there. The 2D map and the
+2D grid draw theirs with `FlatMarkPainter`, which keeps shaped texts and draws all slanted lines of a color at once. Without marks a view asks one dictionary or finds `null`. `LevelMarksChangedMessage` tells the views to draw
+again. A mark without a color gets the one of the outlines on the map, which follows the theme, and black or white in the grid, whichever can be seen on a floor.
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
 A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. Of the commands of the editor, a raise or a lowering of the floor or the ceiling and the texturing change only the
@@ -83,7 +94,7 @@ selected half; all others, also the smooth raise and the raise of an extra split
 `SurfaceChange.Heights` and the other one with `Step`.
 `IOpenLevel.ReadDrawnAsync` gives the faces of a room from `room.Drawn`, so with diagonal steps, folds and portals as the 3D view shows them, and with the light of `PortalLight`, which matches the rooms at their portals as
 the compiled level does. Outside the lighting mode the rooms are not lit after a change, so `ILevelLighting.GetLight` calculates the light of an outdated room
-for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`.
+for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`. Added faces (below) are among the faces, and the ones that they cover are not.
 Files by path (`WadFilesByPath`, `CatalogFiles`) go through the operations of the main window, with the question about unsaved work, but a failure goes only to the extension and shows no message box.
 The animation tools of an extension (`EditAnimations`) use the same code as the animation editor, on key frames that were never turned into the radians of its 3D view, so an untouched frame keeps its exact values.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
@@ -97,6 +108,16 @@ that cannot hold the pixels is refused. A file whose other pixels would change i
 `ILevelView` moves the camera of the 3D view and searches in it. The view attaches itself to `LevelView` as `IShownView`, as it does to `CameraRequests` for the rest of the editor. `ViewCamera` has the angles of
 a flyby camera that looks the same way, not those of the orbit camera. A search goes through the picking of the pointer, so it finds what the user could click; only a ray also finds what is behind the
 camera or in a room that is not shown.
+`ILevelView.DrawAsync` draws the scene of the view into a picture (`IShownView.Draw`, `LevelPictureRenderer`). It takes a renderer of its own for each picture and collects the rooms on its own too, so the view and what the
+pointer finds in it stay as they are. What follows the pointer, and every text, is in no picture; what only helps the work is there on request (`Panel3D.SceneFrame`).
+`IOpenLevel.GetChangesSinceAsync` names the parts, rooms and objects that changed after a revision. `LevelChangeLog` writes them down from the messages of the program, so a new message about a change of the level (`ILevelChange`) needs its part there;
+a test asks for every kind. Objects that go or move with something else, such as the triggers of a deleted object, have no message of their own, so the log compares the places of all rooms and objects when it is asked.
+The same goes for what shows a name or a file from elsewhere, such as the volumes of a renamed event set and the rooms with a texture of another file: `LevelReadings` holds what the level settings give to an extension, and the log compares it with the reading before. What it cannot name exactly it names too widely, and for a revision that is too old it answers `null`.
+`ILevelModes` tells the mode, the tool and the shape of the brush. An extension changes them with the commands of the program. `CommandRun.HeldKeys` has the modifier keys of a click. They are read before the values are asked for, and
+are none when a key or another command started the run, because the keys of a shortcut are no choice of the user.
+A `LevelPiece` is what the clipboard of the editor would hold, with a version, a checksum and a list of what it needs. `ILevelPieces` makes it, and an edit with one `AddPiece` places it through `PiecePlacement`, which calls what a paste of the
+user calls. A change of the clipboard format needs a new version of the piece that still reads the old one.
+Files that are dropped on the 3D view go to the editor when it knows their kind (`DroppedFiles.IsOwnKind`), and otherwise to the first extension that has asked for the kind (`ILevelDrops`). Its handler starts after the drop.
 `ExtensionNotices` calls the handlers of an event on the UI thread, waits for none of them unless the caller does, and names an extension whose handler failed. A service that changes the open
 file for an extension does so inside `ChangeAs`; a `NoticeQueue` collects the messages of the program and knows whether one extension made all of the change, which the notice tells it as `IsOwn`. It tells them in a turn of its own. When the user saves a level to go on to another one or to end Tomb Editor, `LevelLeavingMessage` has the waiting ones told at once, while the level is still open; a message loop at that point would let a second Close or another file in.
 `IExtensionLog` writes to the log of the program. The column of the logger holds `Extension <id>`, which `ExtensionLogs` sets, so an extension cannot write in the name of another part. A failure that the program notices
@@ -158,6 +179,33 @@ How it is stored is in `docs/tomblib.md`. Rules that follow from it:
   a run of the program. Nothing warns where the file is not edited: a source wad, a reference level, a wad of a level, a batch build, TombIDE and SoundTool.
 - **Older programs.** Tomb Editor 2.0.2 opens a level with such data only read-only, but its autosave writes backups without the data. WadTool 2.0.2 warns that the wad is of a newer version and saves it without the data when the user
   goes on; Tomb Editor 2.0.2 warns the same when such a wad is added to a level, uses it, and leaves the file as it is. TombIDE 2.0.2 changes the game settings in the levels of a project that it imports or opens, and writes them without the data and without a warning. A file without such data is no different from before.
+
+**Faces of extensions.** An extension of Tomb Editor can give a floor, a ceiling or a wall faces that are only drawn, lit and compiled (`ChangeAddedFaces`, read with `ILevelAddedFaces`), such as rounded ground or stones. Nothing collides with them.
+They belong to the sector (`SectorLooks.AddedFaces`, one `AddedFaceGroup` for each set of an extension on a face) and not to the extension: the editor stores them in the `.prj2`, moves, turns, mirrors, resizes and copies them with the sector, and draws and
+builds them without the extension too. `Room.Added` has them as they are drawn now. The types for extensions are experimental (`TESUITE003`), so they can still change with a minor version. Rules that follow from it:
+
+- **Sets.** An extension can have several sets on one face, each with a name (`ChangeAddedFaces.Set`), and a change replaces one of them. The names are compared exactly. When two sets cover the same face, both are drawn, which flickers; a later version can draw only one of them, so an extension covers a face
+  once and looks for the sets of others first.
+- **Data.** A set can hold up to 64 KB of the extension (`AddedFaces.Data`), so that a command can find its own work again and change it, such as the seed of its stones or the ends of a cable. The editor cannot turn what is in there. `AddedFaces.Turn` says how the sector was mirrored and turned since the set was
+  made, and `SetTurn.Apply` turns a direction the same way. A set that is read and written with a change keeps both.
+- **Halves.** Only a diagonal step gives a surface two halves with added faces of their own. A floor that is folded is one face for them, and a name of one of its halves means all of it.
+- **A corner is a place on the face of the sector and an offset.** So the faces follow when the user moves the corners of the sector. While the sector does not have the face, for example after a diagonal step was removed, the group rests: it is
+  stored and not drawn, and comes back with the face.
+- **The light and the texture come from the face of the sector** where the extension gives nothing else. A corner at the outer edge without an offset has exactly the light of the edge, so a covered floor shows no edge to the next one. A part of a sector that has a
+  texture of its own does not change when the user textures the sector.
+- **Clicks, the texture tools, the sector grid, collision, footsteps, pathfinding and the seam check** know only the face of the sector.
+- **Bent quads** are two triangles, cut from the first to the third corner, in the view and in every engine.
+- **Limits.** A group has 4096 corners and 4096 faces at most. The files of the classic engines count 65,535 vertices, quads and triangles for a room, and much smaller numbers are already too many for the original games, which the build says. A group that no longer fits, or has a
+  corner at a place that the file has no number for, is left out as a whole with a warning, and the faces of the sector that it covers are written instead, so there is no hole. Stay within half a sector around the room: what is farther away can vanish while the
+  room is not in view. `AddedFacesCheck` names such sectors in the list of the problems of the level.
+- **Animated textures.** The frames play on the parts of a divided face, but they are dear in the classic engines: every different part is an animation of its own. A floor in 256 parts with an animation of 3 frames takes 6 texture pages and 1,536 texture infos in TR4. A texture that
+  scrolls or plays a video stands still on a part, because the engines move only a whole picture; `AddedFacesCheck` names these too.
+- **Drawn faces.** `ReadDrawnAsync` has the added faces and leaves out those that they cover. `DrawnFace.Added` tells the extension, the set and the place of the face in it, so an extension that exports or measures a room can leave them out.
+- **Copies.** Copied sectors and rooms have their added faces, with the data. Sectors that a newer version of the editor copied with something unknown are not pasted, and for such rooms the user is told that something was lost.
+- **Export.** Rooms that are exported as a 3D model have the added faces, without the faces that they cover.
+- **The user** can take them all away with "Remove added faces" in the Rooms menu, which is there while a selected room has some.
+- **Older programs.** Tomb Editor 2.0.2 does not know the faces, so it opens such a level only read-only and without them. A level without added faces is no different from before.
+- **Newer programs.** Whatever a later version adds to a set gets a flag of its own in `AddedFaceGroupBytes`, also a value that only leaves its old range. A version that does not know the flag opens the level read-only, and never takes the set for a damaged one, which a save would lose.
 
 **Command palette.** Tomb Editor opens a command palette with Ctrl+Shift+P, from the View menu, or from the search box at the right
 end of the menu bar, which shows the current key of the command. The key is the default of the command mode of the shared palette

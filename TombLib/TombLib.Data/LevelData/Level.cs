@@ -535,16 +535,25 @@ namespace TombLib.LevelData
             return Rooms.OrderBy(r => !verticallyConnectedRooms.Contains(r)).ToArray();
         }
 
-        public void RemoveTextures(Predicate<LevelTexture> askIfTextureToRemove)
+        /// <summary>Removes textures from the faces, the animated textures and the default texture.</summary>
+        /// <param name="askIfTextureToRemove">Tells whether a texture goes.</param>
+        /// <returns>The rooms whose faces lost a texture.</returns>
+        public IReadOnlyList<Room> RemoveTextures(Predicate<LevelTexture> askIfTextureToRemove)
         {
             // Clean up default texture first, in case removed texture set contains it
             if (Settings.DefaultTexture.Texture != null && askIfTextureToRemove(Settings.DefaultTexture.Texture as LevelTexture))
                 Settings.DefaultTexture = TextureArea.None;
 
+            List<Room> rooms = ExistingRooms;
+            bool[] isChanged = new bool[rooms.Count];
+
             // Remove all texture occurences from room faces
-            Parallel.ForEach(ExistingRooms, room =>
+            Parallel.For(0, rooms.Count, index =>
             {
+                Room room = rooms[index];
+
                 foreach (Sector sector in room.Sectors)
+                {
                     foreach (SectorFace face in sector.GetFaceTextures().Keys)
                     {
                         TextureArea currentTextureArea = sector.GetFaceTexture(face);
@@ -552,8 +561,14 @@ namespace TombLib.LevelData
                         if (currentTexture != null && askIfTextureToRemove(currentTexture))
                         {
                             sector.SetFaceTexture(face, TextureArea.None);
+                            isChanged[index] = true;
                         }
                     }
+
+                    if (sector.Looks.ChangeAddedTextures(texture => askIfTextureToRemove((LevelTexture)texture.Texture!) ? TextureArea.None : texture) > 0)
+                        isChanged[index] = true;
+                }
+
                 room.Rebuild(relight: true, highQualityLighting: true);
             });
 
@@ -562,9 +577,15 @@ namespace TombLib.LevelData
 
             // Clean up empty texture sets as well
             Settings.AnimatedTextureSets.RemoveAll(set => set.Frames.Count == 0);
+
+            return [.. rooms.Where((_, index) => isChanged[index])];
         }
 
-        public void ApplyNewLevelSettings(LevelSettings newSettings, Action<ObjectInstance> objectChangedNotification)
+        /// <summary>Gives the level other settings. The wads, textures, models and sound catalogs that it has already stay the same objects, and what used one that is gone lets go of it.</summary>
+        /// <param name="newSettings">The settings.</param>
+        /// <param name="objectChangedNotification">Hears of each object that lost its model.</param>
+        /// <param name="roomChangedNotification">Hears of each room whose faces lost a texture.</param>
+        public void ApplyNewLevelSettings(LevelSettings newSettings, Action<ObjectInstance> objectChangedNotification, Action<Room> roomChangedNotification = null)
         {
             LevelSettings oldSettings = Settings;
             Settings = newSettings;
@@ -660,7 +681,8 @@ namespace TombLib.LevelData
 
                 // Reset level texture objects if any objects are now missing
                 if (oldLookup.Count != 0)
-                    RemoveTextures(texture => oldLookup.ContainsKey(texture.UniqueID));
+                    foreach (Room room in RemoveTextures(texture => oldLookup.ContainsKey(texture.UniqueID)))
+                        roomChangedNotification?.Invoke(room);
             }
         }
         public void ApplyNewLevelSettings(LevelSettings newSettings) => ApplyNewLevelSettings(newSettings, s => { });

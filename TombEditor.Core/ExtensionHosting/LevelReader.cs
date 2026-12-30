@@ -55,11 +55,20 @@ public sealed class LevelReader(LevelIds ids)
     public static SectorArea GetArea(RectangleInt2 area)
         => new(area.X0, area.Y0, area.Width + 1, area.Height + 1);
 
-    // As the two compilers number them. The one that keeps the order has no use for the option.
-    private static IEnumerable<Room> FindCompiledRooms(Level level)
+    /// <summary>
+    /// Gets the rooms in the order in which the two compilers number them. The one that keeps the order has no use for the option.
+    /// </summary>
+    /// <param name="level">The level.</param>
+    /// <returns>The rooms.</returns>
+    internal static IEnumerable<Room> FindCompiledRooms(Level level)
         => level.Settings.Engine.Options.IsUsed(LevelOption.RearrangeVerticalRooms) ? level.GetRearrangedRooms().Where(static room => room is not null) : level.ExistingRooms;
 
-    private static IEnumerable<LevelFile> ReadFiles(LevelSettings settings)
+    /// <summary>
+    /// Reads the files that a level uses.
+    /// </summary>
+    /// <param name="settings">The settings of the level.</param>
+    /// <returns>The files.</returns>
+    internal static IEnumerable<LevelFile> ReadFiles(LevelSettings settings)
     {
         IEnumerable<LevelFile> textures = settings.Textures.Where(static texture => !string.IsNullOrEmpty(texture.Path))
             .Select(texture => new LevelFile(LevelFileKind.Texture, settings.MakeAbsolute(texture.Path))

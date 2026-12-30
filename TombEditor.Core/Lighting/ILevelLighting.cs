@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 
 namespace TombEditor.Lighting;
 
@@ -27,6 +28,11 @@ public interface ILevelLighting
     /// <param name="room">The room.</param>
     /// <returns>The light, in the order of <see cref="RoomFaces.Colors"/>.</returns>
     IReadOnlyList<Vector3> GetLight(Room room);
+
+    /// <summary>Gets the light of each corner of the added faces of a room (<see cref="Room.Added"/>), by the same rules as <see cref="GetLight"/>.</summary>
+    /// <param name="room">The room.</param>
+    /// <returns>The light, in the order of <see cref="AddedRoomFaces.Colors"/>; empty when the room has no added faces.</returns>
+    IReadOnlyList<Vector3> GetAddedLight(Room room);
 
     /// <summary>
     /// Follows the quality of the light preview of the settings: when it differs from the quality that the rooms were last lit at, every room of the level is updated as by

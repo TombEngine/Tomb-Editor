@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Extensions;
 using TombEditor.LevelResources;
+using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.Utils;
 
@@ -26,6 +27,9 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
     /// <exception cref="LevelEditRefusedException">The change is not possible.</exception>
     public void Apply(LevelChange change, LoadedFile? file, LevelSettings next, EditTargets targets, List<EditNotice> notices)
     {
+        if (change is AddLevelFile { Kind: not LevelFileKind.ImportedGeometry, Preset: not null })
+            throw refusals.Create("FilePresetKind");
+
         switch (change)
         {
             case AddLevelFile { Kind: LevelFileKind.Texture } added:
@@ -40,13 +44,23 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
                 AddWad(added, (ReferencedWad)CheckFile(added.Path, file, next), file?.CatalogBeside, next, notices);
                 break;
 
+            case AddLevelFile { Kind: LevelFileKind.ImportedGeometry } added:
+                AddModel(added, file, next);
+                break;
+
             case ReplaceLevelFile { Kind: LevelFileKind.Texture } replaced:
                 LevelTexture texture = Find(replaced.FileName, next.Textures, next);
 
                 if (!targets.Take(texture.UniqueID))
                     throw refusals.Create("FileTwice", replaced.FileName);
 
-                texture.AssignFile((LevelTexture)CheckReplacement(replaced, file, next.Textures, next));
+                var replacement = (LevelTexture)CheckReplacement(replaced, file, next.Textures, next);
+
+                // The same edit can give the level another game folder, so that the name leads to another texture than the one that the file was read for.
+                if ((replacement.Convert512PixelsToDoubleRows, replacement.ReplaceMagentaWithTransparency) != (texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency))
+                    throw refusals.Create("FileMoved", replaced.FileName);
+
+                texture.AssignFile(replacement);
                 break;
 
             case ReplaceLevelFile { Kind: LevelFileKind.Wad } replaced:
@@ -118,11 +132,11 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
 
     private IReloadableResource CheckFile(string path, LoadedFile? file, LevelSettings settings)
     {
-        if (file?.Resource is not { } resource)
+        if (LevelFileLoads.GetStoredPath(settings, path) is not { } stored)
             throw refusals.Create("FilePath", path);
 
         // The same edit can give the level another game folder.
-        if (LevelFileLoads.GetStoredPath(settings, path) is not { } stored || !LevelTextures.IsFile(settings, stored, file.FullPath))
+        if (file?.Resource is not { } resource || !LevelTextures.IsFile(settings, stored, file.FullPath))
             throw refusals.Create("FileMoved", path);
 
         return resource.LoadException is { } problem ? throw refusals.Create("FileUnreadable", file.FullPath, problem.Message) : resource;
@@ -150,6 +164,17 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
     {
         CheckNew(settings.MakeAbsolute(resource.GetPath()), files, settings);
         Insert(resource, files, change.Index ?? GetNamed(files).Count);
+    }
+
+    private void AddModel(AddLevelFile change, LoadedFile? file, LevelSettings next)
+    {
+        if (!change.Path.IsANSI())
+            throw refusals.Create("FileCharacters", change.Path);
+
+        if (LevelFileLoads.FindImportSettings(change.Preset) is null)
+            throw refusals.Create("FilePreset", change.Preset ?? string.Empty, string.Join(", ", IOSettingsPresets.GeometryImportSettingsPresets.Select(static preset => preset.Name)));
+
+        Add(change, (ImportedGeometry)CheckFile(change.Path, file, next), next.ImportedGeometries, next);
     }
 
     private void AddWad(AddLevelFile change, ReferencedWad wad, ReferencedSoundCatalog? catalog, LevelSettings next, List<EditNotice> notices)

@@ -443,6 +443,9 @@ public sealed class EditorExtensionTests
 
         public long Revision => 0;
 
+        public Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default)
+            => Task.FromResult<LevelChanges?>(null);
+
         public Task<LevelContent?> ReadAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<LevelContent?>(null);
 

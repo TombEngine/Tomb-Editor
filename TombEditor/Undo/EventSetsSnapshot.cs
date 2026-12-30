@@ -28,6 +28,12 @@ public sealed class EventSetsSnapshot
     private readonly HashSet<string> _collapsedVolumeFolders;
     private readonly List<VolumeState> _volumes;
 
+    private EventSetsSnapshot(List<SetState> globalSets, List<SetState> volumeSets, EventSetsSnapshot view, List<VolumeState> volumes)
+    {
+        (_globalSets, _volumeSets, _volumes) = (globalSets, volumeSets, volumes);
+        (_collapsedGlobalFolders, _collapsedVolumeFolders) = (view._collapsedGlobalFolders, view._collapsedVolumeFolders);
+    }
+
     private EventSetsSnapshot(LevelSettings settings, IEnumerable<VolumeInstance> volumes)
     {
         _globalSets = CaptureSets(settings.GlobalEventSets);
@@ -42,6 +48,27 @@ public sealed class EventSetsSnapshot
     /// </summary>
     public static EventSetsSnapshot Capture(Level level)
         => new(level.Settings, level.GetAllObjects().OfType<VolumeInstance>());
+
+    /// <summary>
+    /// Describes this state with other event sets, which <see cref="Restore"/> then gives to the level. The volumes whose event set is not among them have none.
+    /// </summary>
+    /// <param name="globalSets">The global event sets in their order, each with the content that it gets.</param>
+    /// <param name="volumeSets">The volume event sets in their order, each with the content that it gets.</param>
+    /// <returns>The other state.</returns>
+    public EventSetsSnapshot With(IEnumerable<(EventSet Instance, EventSet Content)> globalSets, IEnumerable<(EventSet Instance, EventSet Content)> volumeSets)
+    {
+        List<SetState> volumes = Describe(volumeSets);
+        HashSet<EventSet> gone = new(_volumeSets.Select(static state => state.Instance).Where(set => !volumes.Exists(state => ReferenceEquals(state.Instance, set))), ReferenceEqualityComparer.Instance);
+
+        return new EventSetsSnapshot(Describe(globalSets), volumes, this, [.. _volumes.Select(state => state.EventSet is { } set && gone.Contains(set) ? state with { EventSet = null } : state)]);
+    }
+
+    /// <summary>Tells whether two lists of event sets are the same: the same instances in the same order with equal contents.</summary>
+    /// <param name="first">The first list, each set with the content that counts.</param>
+    /// <param name="second">The second list.</param>
+    /// <returns><see langword="true"/> when nothing differs.</returns>
+    public static bool AreSame(IEnumerable<(EventSet Instance, EventSet Content)> first, IEnumerable<(EventSet Instance, EventSet Content)> second)
+        => SetsAreSame(Describe(first), Describe(second));
 
     /// <summary>
     /// Returns whether another snapshot describes the same state: the same instances in the same order with equal contents, and the same
@@ -108,6 +135,9 @@ public sealed class EventSetsSnapshot
 
     private static List<SetState> CaptureSets(List<EventSet> sets)
         => [.. sets.Select(set => new SetState(set, set.Clone(), Describe(set)))];
+
+    private static List<SetState> Describe(IEnumerable<(EventSet Instance, EventSet Content)> sets)
+        => [.. sets.Select(static set => new SetState(set.Instance, set.Content, Describe(set.Content)))];
 
     private static bool ContainsInstance(List<EventSet> sets, EventSet set)
         => sets.Any(item => ReferenceEquals(item, set));
