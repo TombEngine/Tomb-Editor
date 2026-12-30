@@ -1,4 +1,6 @@
 using Moq;
+using Nickelony.Toolkit.Commands;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -11,7 +13,9 @@ using TombEditor.Tests.Undo;
 using TombLib.IO;
 using TombLib.Input;
 using TombLib.LevelData;
+using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
+using TombLib.Workbench.Commands;
 
 namespace TombEditor.Tests.Commands.LevelFiles;
 
@@ -165,6 +169,148 @@ public sealed class LevelFileActionsTests
             Drop(log, "a level and an old level", static s => [s.CreateLevel("first.prj2"), s.CreateText("old.PRJ")], ["Cancel"]);
             log.Verify();
         });
+
+    [TestMethod]
+    public void SaveToAFileThatAnExtensionNames()
+        => StaUiThread.Run(() =>
+        {
+            var log = new FileActionLog("Commands/LevelFiles");
+
+            log.Write("a new file", [], Change, static s => SaveAs(s, "new.prj2", null));
+            log.Write("the file of the level", [], Change, static s => SaveAs(s, "level.prj2", false));
+            log.Write("a file that is there, which is not to be replaced", [], ChangeBesideAnotherLevel, static s => SaveAs(s, "other.prj2", false));
+            log.Write("a file that is there, which is to be replaced", [], ChangeBesideAnotherLevel, static s => SaveAs(s, "other.prj2", true));
+
+            foreach (string answer in new[] { "Yes", "No", "X" })
+                log.Write($"a file that is there, with nothing said: {answer}", [answer], ChangeBesideAnotherLevel, static s => SaveAs(s, "other.prj2", null));
+
+            log.Write("an imported level beside a level of its name", ["No"], ImportBesideAnotherLevel, static s => SaveAs(s, "level.prj2", null));
+            log.Write("a file with another end", [], Change, static s => SaveAs(s, "new.prj", null));
+            log.Write("a folder that is gone", [], Change, static s => SaveAs(s, "gone/new.prj2", null));
+            log.Write("a read-only level", [], static s =>
+            {
+                Change(s);
+                s.Settings.HasUnknownData = true;
+            }, static s => SaveAs(s, "new.prj2", null));
+            log.Verify();
+        });
+
+    [TestMethod]
+    public void ImportPrjThatAnExtensionNames()
+        => StaUiThread.Run(() =>
+        {
+            var log = new FileActionLog("Commands/LevelFiles");
+
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+            foreach (string answer in new[] { "Cancel", "No", "Yes" })
+                log.Write($"unsaved changes: {answer}", [answer], Change, static s => ImportWith(s, new() { Path = CreateOldLevel(s) }));
+
+            log.Write("with a sound catalog", [], static _ => { }, static s => ImportWith(s, new() { Path = CreateOldLevel(s), Sounds = s.CreateSounds("sounds.xml"), RespectMousepatch = true, HalfPixelCorrection = true }));
+            log.Write("a file that is no level", [], Change, static s => ImportWith(s, new() { Path = s.PathOf("gone.prj") }));
+            log.Write("a sound catalog that is gone", [], Change, static s => ImportWith(s, new() { Path = CreateOldLevel(s), Sounds = s.PathOf("gone.xml") }));
+            log.Verify();
+        });
+
+    [TestMethod]
+    public void ExportToAFileThatAnExtensionNames()
+        => StaUiThread.Run(() =>
+        {
+            var log = new FileActionLog("Commands/LevelFiles");
+
+            log.Write("a room without textures", [], static _ => { }, static s => Export(s, new() { Path = s.PathOf("room.obj") }));
+            log.Write("a new file", [], TextureFloor, static s => Export(s, new() { Path = s.PathOf("room.obj") }));
+            log.Write("a file that is there: No", ["No"], static s => s.CreateText("room.obj"), static s => Export(s, new() { Path = s.PathOf("room.obj") }));
+            log.Write("a file that is there, which is not to be replaced", [], static s => s.CreateText("room.obj"), static s => Export(s, new() { Path = s.PathOf("room.obj"), Replace = false }));
+            log.Write("a file that is there, which is to be replaced", [], static s =>
+            {
+                TextureFloor(s);
+                s.CreateText("room.obj");
+            }, static s => Export(s, new() { Path = s.PathOf("room.obj"), Replace = true }));
+            log.Write("a format that is not written", [], static _ => { }, static s => Export(s, new() { Path = s.PathOf("room.fbx") }));
+            log.Write("a path with other characters", [], static _ => { }, static s => Export(s, new() { Path = s.PathOf("\u5BA4.obj") }));
+            log.Verify();
+        });
+
+    [TestMethod]
+    public void AnExportHasTheSizeOfItsPreset()
+        => StaUiThread.Run(() =>
+        {
+            using var scenario = new FileActionScenario();
+
+            TextureFloor(scenario);
+
+            float normal = GetWidth(scenario, "Normal scale");
+
+            Assert.IsTrue(normal > 0);
+            Assert.AreEqual(normal * Level.SectorSizeUnit, GetWidth(scenario, "Keep original TR scale"), 1.0f);
+
+            static float GetWidth(FileActionScenario s, string preset)
+            {
+                Export(s, new() { Path = s.PathOf("room.obj"), Replace = true, Preset = preset });
+
+                float[] places = [.. File.ReadLines(s.PathOf("room.obj")).Where(static line => line.StartsWith("v ")).Select(static line => float.Parse(line.Split(' ')[1], CultureInfo.InvariantCulture))];
+
+                return places.Max() - places.Min();
+            }
+        });
+
+    private static string SaveAs(FileActionScenario s, string file, bool? replaces)
+        => Describe(Files(s).SaveAs(UndoTestSupport.Owner, s.PathOf(file), replaces));
+
+    private static string ImportWith(FileActionScenario s, InteractiveCommandValues values)
+        => Describe(Files(s).Import(UndoTestSupport.Owner, values));
+
+    private static string Export(FileActionScenario s, InteractiveCommandValues values)
+    {
+        CommandEnd end = s.Workspace.Get<RoomFileInteractiveCommands>().ExportSelected(UndoTestSupport.Owner, values);
+
+        try
+        {
+            var work = CommandWork.Follow();
+
+            end.EndRun();
+
+            Task written = work.WaitAsync();
+
+            // The thread that writes the file tells the user on this one.
+            while (!written.IsCompleted)
+                ShownView.Pump();
+
+            written.GetAwaiter().GetResult();
+
+            return "done";
+        }
+        catch (CommandUnavailableException refusal)
+        {
+            return refusal.Message;
+        }
+    }
+
+    private static string Describe(CommandEnd end)
+        => end.IsDone ? "done" : end.Reason ?? "no reason";
+
+    private static string CreateOldLevel(FileActionScenario s)
+    {
+        OldLevelFile.Write(s.PathOf("old.prj"));
+        return s.PathOf("old.prj");
+    }
+
+    private static void TextureFloor(FileActionScenario s)
+    {
+        TextureArea texture = FaceTextures.Tile;
+        Room room = s.Workspace.Level.Rooms[0];
+
+        texture.Texture = new LevelTexture(s.Settings, s.CreateImage("texture.png"));
+        room.Sectors[2, 2].SetFaceTexture(SectorFace.Floor, texture);
+        room.BuildGeometry();
+    }
+
+    private static void ChangeBesideAnotherLevel(FileActionScenario s)
+    {
+        Change(s);
+        s.CreateLevel("other.prj2");
+    }
 
     private static void Open(FileActionLog log, string title, string[] answers, Func<FileActionScenario, string> create)
     {

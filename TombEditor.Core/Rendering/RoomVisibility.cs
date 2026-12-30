@@ -94,6 +94,14 @@ internal sealed class RoomVisibility
         _visible.Clear();
     }
 
+    /// <summary>Takes rooms that somebody named, instead of collecting them.</summary>
+    /// <param name="rooms">The rooms.</param>
+    public void Show(IEnumerable<Room> rooms)
+    {
+        _candidates.Clear();
+        _candidates.AddRange(rooms);
+    }
+
     public List<Room> Collect(Level level, Room selected, bool all, bool throughPortals, int maxDepth, Vector3 cameraDirection)
     {
         _candidates.Clear();

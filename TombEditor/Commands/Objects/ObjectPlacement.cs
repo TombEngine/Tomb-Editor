@@ -68,25 +68,27 @@ internal sealed class ObjectPlacement(
             return;
         }
 
-        if (instance is not ISpatial)
-            return;
-
-        IEnumerable<ObjectInstance> pasted = instance is ObjectGroup group ? group : [instance];
-
-        foreach (ImportedGeometryInstance geometry in pasted.OfType<ImportedGeometryInstance>())
-            UseGeometryOfLevel(session.Level.Settings, geometry);
-
         Place(instance, room, sector);
     }
 
-    // A pasted object brings a geometry of its own; the object shows the one that the level has loaded from the same file, when there is one.
-    private static void UseGeometryOfLevel(LevelSettings settings, ImportedGeometryInstance instance)
+    /// <summary>Puts the objects of a copy on a sector. Open a step around it, because the copy can bring settings along.</summary>
+    /// <param name="data">The copy.</param>
+    /// <param name="room">The room.</param>
+    /// <param name="sector">The sector of the room.</param>
+    /// <returns>The objects that are in the room now.</returns>
+    /// <exception cref="CommandRefusedException">They cannot be there.</exception>
+    public IReadOnlyList<ObjectInstance> Place(ObjectClipboardData data, Room room, VectorInt2 sector)
     {
-        string path = settings.MakeAbsolute(instance.Model.Info.Path);
+        if (clipboard.MakeObject(data) is not { } instance)
+            return [];
 
-        if (settings.ImportedGeometries.FirstOrDefault(geometry => settings.MakeAbsolute(geometry.Info.Path) == path) is { } loaded)
-            instance.Model = loaded;
+        objects.Place(room, sector, instance);
+
+        return GetSingle(instance);
     }
+
+    private static IReadOnlyList<ObjectInstance> GetSingle(ObjectInstance instance)
+        => instance is ObjectGroup group ? [.. group] : [instance];
 
     /// <summary>Adds a flyby camera to a sector. It follows the selected one, which renumbers the cameras after it, in one undo step.</summary>
     /// <param name="room">The room.</param>

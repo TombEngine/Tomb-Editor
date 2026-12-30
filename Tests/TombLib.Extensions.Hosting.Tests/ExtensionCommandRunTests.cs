@@ -59,6 +59,42 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task TheKeysOfAClick_AreThoseBeforeTheValuesAreAskedFor_AndNobodyElsesClick()
+    {
+        var prompt = new LetGo();
+        var heard = new List<HeldKeys>();
+        IProgramCommands? commands = null;
+        using var program = new Program(
+            prompt, null, null, [],
+            new ExtensionCommand("Build", "Build", run =>
+            {
+                heard.Add(run.HeldKeys);
+
+                return Task.CompletedTask;
+            }) { Values = [s_steps] },
+            new ExtensionCommand("Both", "Both", async _ =>
+            {
+                prompt.Keys!.Held = HeldKeys.Control;
+                await commands!.RunAsync(BuildId);
+            }));
+
+        Keyboard keys = prompt.Keys = program.Keys;
+
+        keys.Held = HeldKeys.Shift | HeldKeys.Alt;
+        commands = program.Commands;
+        await program.Host.RunAsync(new CommandRunRequest(BuildId));
+        CollectionAssert.AreEqual(new[] { HeldKeys.Shift | HeldKeys.Alt }, heard);
+        Assert.AreEqual(HeldKeys.None, keys.Held);
+
+        await program.Host.RunAsync(new CommandRunRequest("extension.test.a.both"));
+        Assert.AreEqual(HeldKeys.None, heard[1], "Another command ran it.");
+
+        keys.Held = HeldKeys.Control;
+        await commands.RunAsync(BuildId);
+        Assert.AreEqual(HeldKeys.None, heard[2], "An extension ran it outside of a command.");
+    }
+
+    [TestMethod]
     public async Task WorkThatMayOnlyRead_RunsNoCommandOfTheProgram()
     {
         int saved = 0;
@@ -413,6 +449,7 @@ public sealed class ExtensionCommandRunTests
 
         CommandOutcome gray = await program.Commands.RunAsync("extension.test.a.gray");
         Assert.AreEqual((CommandOutcomeKind.Unavailable, "Nothing is selected."), (gray.Kind, gray.Reason));
+        Assert.AreEqual(gray, await program.Commands.RunAsync("extension.test.a.gray", new Dictionary<string, object>()), "Values make no difference.");
         Assert.AreEqual(0, shown, "The program shows the user the failures of the runs that it hears of.");
     }
 
@@ -560,6 +597,27 @@ public sealed class ExtensionCommandRunTests
             => commandId == RefusedCommand ? "Nothing is selected." : null;
     }
 
+    private sealed class Keyboard : IHeldKeys
+    {
+        public HeldKeys Held { get; set; }
+
+        public HeldKeys Read()
+            => Held;
+    }
+
+    // The user lets go of the keys in the window that asks.
+    private sealed class LetGo : ICommandValuePrompt
+    {
+        public Keyboard? Keys { get; set; }
+
+        public IReadOnlyDictionary<string, object>? Ask(ExtensionCommandEntry entry)
+        {
+            Keys!.Held = HeldKeys.None;
+
+            return new Dictionary<string, object>();
+        }
+    }
+
     /// <summary>A program that is ready, with one extension.</summary>
     private sealed class Program : IDisposable
     {
@@ -584,11 +642,14 @@ public sealed class ExtensionCommandRunTests
 
             var extensionCommands = new ExtensionCommands([extension]);
 
-            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs, program: _rig.Get<ExtensionProgram>(), logs: _rig.Get<ExtensionLogs>()));
+            Host.Register(new ExtensionCommandContributor(extensionCommands, prompt, windows, runs: Runs, program: _rig.Get<ExtensionProgram>(), logs: _rig.Get<ExtensionLogs>(), keys: Keys));
             _rig.Get<ExtensionProgram>().AnnounceReady();
             Commands = new ProgramCommands(
                 _rig.Get<ExtensionProgram>(), () => Host, () => extensionCommands, runs: Runs, activity: activity, offersCommand: id => OffersCommand(id), values: values);
         }
+
+        /// <summary>Gets the keyboard, whose keys the test holds.</summary>
+        public Keyboard Keys { get; } = new();
 
         public CommandHost Host { get; } = new();
 

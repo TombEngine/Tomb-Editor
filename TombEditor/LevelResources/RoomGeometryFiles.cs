@@ -117,11 +117,6 @@ internal sealed class RoomGeometryFiles(LevelSession session, ILevelDocument doc
             ImportedGeometry newObject = new ImportedGeometry();
             session.Level.Settings.ImportedGeometryUpdate(newObject, info);
 
-            // One undo step of the geometry and its instances, also of what an import that fails leaves behind.
-            using ResourceChangeScope undo = history.BeginResourceChange(settings => settings.ImportedGeometries.Add(newObject));
-
-            session.Level.Settings.ImportedGeometries.Add(newObject);
-
             var model = newObject.LoadedModel ?? throw new InvalidOperationException("The geometry could not be loaded.", newObject.LoadException);
 
             // Translate the vertices to room's origin
@@ -173,16 +168,24 @@ internal sealed class RoomGeometryFiles(LevelSession session, ILevelDocument doc
                 } while (currentIndex < mesh.Name.Length);
             }
 
+            Room[] rooms = [.. roomIndices.Values.Select(index => session.Level.Rooms[index] ?? throw new InvalidOperationException("The level has no room " + index + "."))];
+
+            // Only now, so that an import that fails leaves the level as it was. The geometry and its instances are one undo step.
+            using ResourceChangeScope undo = history.BeginResourceChange(settings => settings.ImportedGeometries.Add(newObject));
+
+            session.Level.Settings.ImportedGeometries.Add(newObject);
+
             // Add rooms
-            foreach (var pair in roomIndices)
+            foreach (Room room in rooms)
             {
-                Room room = session.Level.Rooms[pair.Value];
                 var newImported = new ImportedGeometryInstance();
                 newImported.Position = Vector3.Zero;
                 newImported.Model = newObject;
                 room.AddObject(session.Level, newImported);
                 undo.AddCompanion(new AddRemoveObjectUndoInstance(history, newImported, true));
             }
+
+            document.AnnounceLoadedImportedGeometriesChange();
 
             return CommandEnd.Done;
         }
@@ -195,11 +198,6 @@ internal sealed class RoomGeometryFiles(LevelSession session, ILevelDocument doc
             notifications.NotifyOrClear(message, PopupType.Error);
 
             return CommandEnd.Failed(message);
-        }
-        finally
-        {
-            // An import that fails may leave its geometry in the level too, so the level counts as changed either way.
-            document.AnnounceLoadedImportedGeometriesChange();
         }
     }
 }
