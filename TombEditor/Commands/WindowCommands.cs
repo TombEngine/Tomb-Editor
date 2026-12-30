@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using TombEditor.Features.CommandPalette;
 using TombEditor.Features.Extensions;
 using TombLib.Workbench.Wpf.Commands;
@@ -21,7 +22,8 @@ namespace TombEditor.Commands;
 /// <param name="keys">Brings the keys to life.</param>
 /// <param name="palette">Opens the command palette.</param>
 /// <param name="extensions">Fills the menu of the extensions.</param>
-/// <param name="surfaces">Gives the command that an item of that menu runs.</param>
+/// <param name="statusItems">Brings the items of the extensions to the status bar.</param>
+/// <param name="surfaces">Gives the command that an item of that menu or of the status bar runs.</param>
 /// <param name="extensionStates">Has the toolbar follow the state of the commands of the extensions.</param>
 /// <param name="shortcuts">The texts of the shortcuts.</param>
 /// <param name="commands">The commands of the host. The menu and the buttons run commands through it.</param>
@@ -32,6 +34,7 @@ internal sealed class WindowCommands(
     TombEditorKeys keys,
     CommandPaletteLauncher palette,
     ExtensionsMenu extensions,
+    ExtensionStatusBar statusItems,
     EditorSurfaceBindings surfaces,
     ExtensionStateNotices extensionStates,
     ShortcutTexts shortcuts,
@@ -85,6 +88,12 @@ internal sealed class WindowCommands(
     /// <param name="menu">The menu, which is empty.</param>
     public void FillExtensionsMenu(MenuItem menu)
         => extensions.Fill(menu, id => surfaces.GetCommand(id, CommandSurface.Menu));
+
+    /// <summary>Shows the items of the extensions in the status bar.</summary>
+    /// <param name="bar">The status bar.</param>
+    /// <param name="view">Where the items stand in it.</param>
+    public void ShowExtensionStatusItems(StatusBar bar, ExtensionStatusItemsView view)
+        => statusItems.Attach(bar, view, id => surfaces.GetCommand(id, CommandSurface.Menu));
 
     /// <summary>Opens the command palette.</summary>
     public void ShowPalette()

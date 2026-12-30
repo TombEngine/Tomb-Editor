@@ -24,7 +24,7 @@ namespace TombEditor.Features.StatusBar;
 /// The status bar shown at the very bottom of the window. It has six fields: the selected room
 /// summary, the world-space selection area, the local selection size, a hint about a selected diagonal
 /// step that the engine of the level does not collide with as it is drawn, the numbers of the errors and
-/// warnings that a check of the level found, and the autosave status.
+/// warnings that a check of the level found, and, in the middle, the autosave status.
 /// The texts of the other fields and their formatting are fixed; users and documentation rely on them.
 /// </summary>
 internal partial class StatusBarViewModel : ObservableObject
@@ -48,6 +48,8 @@ internal partial class StatusBarViewModel : ObservableObject
     [ObservableProperty] private int _warningCount;
     [ObservableProperty] private string? _problemsTooltip;
     [ObservableProperty] private string _autosaveText = string.Empty;
+    [ObservableProperty] private string _autosaveShortText = string.Empty;
+    [ObservableProperty] private string? _autosaveTooltip;
     [ObservableProperty] private bool _autosaveFailed;
 
     /// <summary>Initializes a new instance of the <see cref="StatusBarViewModel"/> class, which hears the messages from now on, until <see cref="Cleanup"/>.</summary>
@@ -102,9 +104,9 @@ internal partial class StatusBarViewModel : ObservableObject
     public bool HasStepHint
         => StepHintText.Length > 0;
 
-    /// <summary>Starts to show the hints about diagonal steps; without a call the bar shows none.</summary>
+    /// <summary>Starts to show the hints about diagonal steps and the autosave status; without a call the bar shows neither.</summary>
     /// <param name="localizationService">The texts of the program.</param>
-    public void ShowStepHints(ILocalizationService localizationService)
+    public void Translate(ILocalizationService localizationService)
     {
         _localizationService = localizationService.WithKeysFor(this);
         UpdateStepHint();
@@ -120,16 +122,23 @@ internal partial class StatusBarViewModel : ObservableObject
 
     private void ClearAutosave()
     {
-        AutosaveText = string.Empty;
+        AutosaveText = AutosaveShortText = string.Empty;
+        AutosaveTooltip = null;
         AutosaveFailed = false;
     }
 
     private void ShowAutosave(AutoSaveCompletedMessage autosave)
     {
+        if (_localizationService is null)
+            return;
+
+        // The time in the bar is short, in the format of the user; the tooltip has the rest.
         bool success = autosave.Error is null;
 
-        AutosaveText = success ? "Autosave OK: " + autosave.Time : "Autosave failed!";
+        AutosaveText = success ? _localizationService.Format("Autosaved", autosave.Time.ToString("t")) : _localizationService["AutosaveFailed"];
         AutosaveFailed = !success;
+        AutosaveShortText = success ? _localizationService["AutosavedShort"] : string.Empty;
+        AutosaveTooltip = (success ? autosave.FileName : autosave.Error!.Message) + Environment.NewLine + autosave.Time;
     }
 
     private void ShowLevel()

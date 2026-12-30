@@ -151,6 +151,7 @@ internal partial class MainWindow : Window, IShellCommands
 
         InitializeComponent();
         _commands.FillExtensionsMenu(extensionsMenu);
+        _commands.ShowExtensionStatusItems(statusBarView.Bar, statusBarView.ExtensionItems);
 
         // The bars and the map hear a message before the panels, which are attached later.
         panels.Attach(statusBarView);
@@ -158,7 +159,7 @@ internal partial class MainWindow : Window, IShellCommands
         panels.Attach(panel2DMap);
         panels.Attach(toolbarView);
 
-        statusBarView.ShowStepHints(_localizationService);
+        statusBarView.Translate(_localizationService);
 
         // The box at the right end of the menu bar opens the palette and shows the key of the command, which follows a rebinding. It docks before the menu, which fills the rest of the row.
         DockPanel.SetDock(paletteBox, Dock.Right);

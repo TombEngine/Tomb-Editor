@@ -1,5 +1,6 @@
 #nullable enable
 
+using DarkUI.WPF.Theming;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Nickelony.Toolkit.KeyBindings;
@@ -19,6 +20,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using TestSupport;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Theming.Wpf;
 using TombLib.Utils;
@@ -26,6 +28,7 @@ using TombLib.Wad;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Keys;
 using TombLib.Workbench.Wpf.Extensions;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Theming;
 
@@ -329,6 +332,45 @@ public class SoundToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AnExtensionFollowsTheThemeOfTheProgram()
+        => StaUiThread.Run(static () =>
+        {
+            const string Code = """
+                public sealed class Entry : IExtension
+                {
+                    public Entry(IProgram program, IExtensionMessages messages)
+                        => program.ThemeChanged += notice => { messages.Show((notice.IsDark ? "dark" : "light") + " " + program.IsDarkTheme); return Task.CompletedTask; };
+
+                    public void Register(IExtensionRegistration registration) { }
+                }
+                """;
+
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder, folder.AddFor(["SoundTool"], "Follows", "SoundTool", Code));
+            var themes = host.Provider.GetRequiredService<AppThemeService>();
+            string before = themes.Current.Id;
+            var shown = new List<string>();
+
+            host.Provider.GetRequiredService<SoundToolExtensionMessages>().Shown += (text, _) => shown.Add(text);
+
+            try
+            {
+                foreach (string id in new[] { BuiltInThemes.Light.Id, BuiltInThemes.Classic.Id, BuiltInThemes.Black.Id, BuiltInThemes.Dark.Id })
+                {
+                    themes.Preview(id);
+                    Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
+                }
+            }
+            finally
+            {
+                themes.Preview(before);
+            }
+
+            StringAssert.Contains(string.Join("|", shown), "Follows: light False|Follows: dark True");
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void ThePageOfTheOptionsStoresSwitchesAndOptions()
         => StaUiThread.Run(static () =>
         {
@@ -366,6 +408,73 @@ public class SoundToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void AButtonThatAsksAfterTheOptionsWereOpenedAgain_IsAnsweredThere()
+        => StaUiThread.Run(static () =>
+        {
+            const string Signal = "SoundTool.Tests.Asks";
+            var asks = new TaskCompletionSource();
+            AppDomain.CurrentDomain.SetData(Signal, asks);
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder, folder.AddFor(["SoundTool"], "Asker", "SoundTool", $$"""
+                public sealed class Entry(IExtensionQuestions questions) : IExtension
+                {
+                    public void Register(IExtensionRegistration registration)
+                        => registration.Add(new ButtonOption("Ask", "Ask", async _ =>
+                        {
+                            await ((TaskCompletionSource)AppDomain.CurrentDomain.GetData("{{Signal}}")!).Task;
+
+                            return new ButtonAnswer((await questions.AskAsync(new MessageQuestion("Done."))).Kind.ToString());
+                        }));
+                }
+                """));
+            var dialogs = host.Provider.GetRequiredService<DialogHost>();
+            string? answer = null;
+
+            host.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+
+            Open(static row =>
+            {
+                row.RunCommand.Execute(null);
+
+                return Task.CompletedTask;
+            });
+            Open(async row =>
+            {
+                Assert.IsTrue(row.RunCommand.IsRunning);
+                asks.SetResult();
+
+                while (row.RunCommand.IsRunning)
+                    await Task.Delay(5);
+
+                answer = row.Answer?.Text;
+            });
+
+            Assert.AreEqual(nameof(OutcomeKind.Done), answer);
+
+            void Open(Func<ButtonOptionRow, Task> act)
+            {
+                ExtensionsViewModel page = host.Provider.GetRequiredService<Func<ExtensionsViewModel>>()();
+                var themes = new ThemePickerViewModel(host.Provider.GetRequiredService<AppThemeService>(), new LocalizationService());
+                var options = new OptionsViewModel(host.Settings.Current, themes, extensions: page) { SelectedPageIndex = 2 };
+
+                // The dialog has its own message loop by then.
+                _ = Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(async () =>
+                {
+                    try
+                    {
+                        await act((ButtonOptionRow)page.Options.Groups.Single().Rows.Single());
+                    }
+                    finally
+                    {
+                        dialogs.CloseTool(options);
+                    }
+                }));
+                dialogs.ShowModal(options);
+            }
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void AnExtensionHearsOnTheThreadOfTheWindowThatTheUserChangedItsOptions()
         => StaUiThread.Run(static () =>
         {
@@ -399,6 +508,22 @@ public class SoundToolExtensionTests
 
     [TestMethod]
     [Timeout(60000)]
+    public void OptionsThatAnExtensionSets_AreInTheSettingsAtOnce()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using SoundToolTestHost host = Create(folder);
+            IExtensionSettings settings = host.Provider.GetRequiredService<IExtensionSettings>();
+            int told = 0;
+            settings.OptionsChanged += () => told++;
+
+            settings.ChangeOptionsAsync(static stored => new Dictionary<string, string>(stored) { ["test.Hello/Loud"] = "True" }).GetAwaiter().GetResult();
+
+            Assert.AreEqual((1, "True"), (told, host.Settings.Current.ExtensionOptions["test.Hello/Loud"]));
+        });
+
+    [TestMethod]
+    [Timeout(60000)]
     public void AnExtensionThatFailsToStartIsTurnedOffAndNamed_AndTheSwitchStartsNone()
         => StaUiThread.Run(static () =>
         {
@@ -414,7 +539,7 @@ public class SoundToolExtensionTests
 
             using (SoundToolTestHost safe = Build(folder, ids))
             {
-                Start(safe, ExtensionStartup.NoExtensionsSwitch);
+                Start(safe, ExtensionArguments.NoExtensionsSwitch);
                 Assert.AreEqual(0, safe.Provider.GetRequiredService<ExtensionHost>().Running.Count);
                 Assert.AreEqual(2, safe.Settings.Current.ExtensionsTurnedOn.Count);
             }
@@ -436,6 +561,44 @@ public class SoundToolExtensionTests
         });
 
     [TestMethod]
+    [Timeout(60000)]
+    public void AnExtensionOfTheCommandLine_RunsBesideTheInstalledOnes_AndThePageStoresNothingOfIt()
+        => StaUiThread.Run(static () =>
+        {
+            using var folder = new ExtensionFolder();
+            using var work = new ExtensionFolder();
+            string id = folder.AddFor(["SoundTool"], "Hello", "SoundTool", Commands);
+            work.AddFor(["SoundTool"], "Hello", "SoundTool", Commands);
+            work.AddDescription("Broken", "{");
+            using SoundToolTestHost host = Build(folder, id);
+            ExtensionStartup startup = ActivatorUtilities.CreateInstance<ExtensionStartup>(host.Provider);
+
+            startup.Start([ExtensionArguments.ExtensionSwitch, Path.Combine(work.Path, "Hello"), ExtensionArguments.ExtensionSwitch, Path.Combine(work.Path, "Broken")]);
+            startup.ShowFailures();
+            StringAssert.StartsWith(host.Messages.Errors.Single(), "The extension \"Broken\" of the command line failed to start:\nextension.json is damaged");
+
+            RunningExtension running = host.Provider.GetRequiredService<ExtensionHost>().Running.Single();
+            Assert.AreEqual(Path.Combine(work.Path, "Hello"), running.Folder);
+
+            ExtensionsViewModel page = host.Provider.GetRequiredService<Func<ExtensionsViewModel>>()();
+            var themes = host.Provider.GetRequiredService<AppThemeService>();
+            var options = new OptionsViewModel(host.Settings.Current, new ThemePickerViewModel(themes, new LocalizationService()), extensions: page);
+            ExtensionItemViewModel item = page.Items.First(static item => item.Name == "Hello");
+
+            Assert.AreEqual((2, true, false, false, false), (page.Items.Count, item.IsTurnedOn, item.CanSwitch, item.CanRemove, page.NeedsRestart));
+
+            page.BeginFollow();
+            ((SwitchOptionRow)page.Options.Groups.Single().Rows.Single()).IsOn = true;
+            SoundToolSettings stored = options.WriteTo(host.Settings.Current);
+
+            Assert.AreEqual((id, 0), (string.Join(", ", stored.ExtensionsTurnedOn), stored.ExtensionOptions.Count));
+            Assert.AreEqual("True", running.RunSettings!.Options[id + "/Loud"]);
+            Assert.AreEqual(0, page.Options.GetChanges().Count);
+            page.EndFollow();
+            options.OnClosed();
+        });
+
+    [TestMethod]
     public void TheSettingsKeepTheExtensions_AndAnOlderFileHasNone()
     {
         string folder = Directory.CreateTempSubdirectory("SoundToolExtensions").FullName;
@@ -444,15 +607,16 @@ public class SoundToolExtensionTests
         {
             string file = Path.Combine(folder, "SoundToolSettings.json");
 
-            File.WriteAllText(file, """{ "version": 2, "extensionsTurnedOn": null, "extensionOptions": null }""");
+            File.WriteAllText(file, """{ "version": 2, "extensionsTurnedOn": null, "extensionsHiddenInStatusBar": null, "extensionOptions": null }""");
 
             SoundToolSettingsStore store = Open();
-            Assert.AreEqual(0, store.Current.ExtensionsTurnedOn.Count + store.Current.ExtensionOptions.Count);
+            Assert.AreEqual(0, store.Current.ExtensionsTurnedOn.Count + store.Current.ExtensionsHiddenInStatusBar.Count + store.Current.ExtensionOptions.Count);
 
-            store.Update(static current => current with { ExtensionsTurnedOn = ["a.b"], ExtensionOptions = new Dictionary<string, string> { ["a.b/Loud"] = "True" } });
+            store.Update(static current => current with { ExtensionsTurnedOn = ["a.b"], ExtensionsHiddenInStatusBar = ["c.d"], ExtensionOptions = new Dictionary<string, string> { ["a.b/Loud"] = "True" } });
 
             SoundToolSettings read = Open().Current;
             Assert.AreEqual("a.b", string.Join(", ", read.ExtensionsTurnedOn));
+            Assert.AreEqual("c.d", string.Join(", ", read.ExtensionsHiddenInStatusBar));
             Assert.AreEqual("True", read.ExtensionOptions["a.b/Loud"]);
 
             SoundToolSettingsStore Open()

@@ -497,7 +497,7 @@ public class LevelProblemsViewModelTests
         var list = new StubProblems(workspace, null);
         var shell = new Mock<IShellCommands>();
         var bar = workspace.MakePanel<StatusBarViewModel>(list, shell.Object);
-        bar.ShowStepHints(ServiceLocator.ResolveService<ILocalizationService>());
+        bar.Translate(ServiceLocator.ResolveService<ILocalizationService>());
 
         Assert.IsFalse(bar.HasCheckedLevel);
 

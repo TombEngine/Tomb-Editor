@@ -168,8 +168,7 @@
         "TombLib/TombLib.WPF/WPFInitializer.cs",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Features/Dialogs/AnimationEditor/AnimationEditorWindow.xaml",
-        "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml",
-        "WadTool/MainWindow.xaml"
+        "WadTool/Features/Dialogs/MeshEditor/MeshEditorWindow.xaml"
       ],
       "notes": "Section header band, inactive tool window caption, dialog button row. From Color_Background_Alternative (the alias target of that key)."
     },
@@ -848,6 +847,8 @@
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
+        "TombLib/TombLib.Workbench.Wpf.Hosting/Extensions/ExtensionOptionRows.xaml",
+        "TombLib/TombLib.Workbench.Wpf.Hosting/Extensions/ExtensionStatusItemView.xaml",
         "TombLib/TombLib.Workbench.Wpf/Options/OptionsWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml"
       ],
@@ -881,6 +882,7 @@
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.Workbench.Wpf.Hosting/AgentBridge/AgentStatusIndicator.xaml",
+        "TombLib/TombLib.Workbench.Wpf.Hosting/Extensions/ExtensionStatusItemView.xaml",
         "TombLib/TombLib.Workbench.Wpf/Theming/NickelonyThemeBridge.xaml",
         "WadTool/Features/Dialogs/ResizeModel/ResizeModelWindow.xaml",
         "WadTool/Features/Dialogs/StaticEditor/StaticEditorWindow.xaml"
