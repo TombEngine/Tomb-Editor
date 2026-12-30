@@ -169,6 +169,7 @@ public interface WadTool.Extensions.IWadModels
     IReadOnlyList<string> ImportPresets { get; }
     Task<IReadOnlyList<FileAnimation>> ReadAnimationsAsync(string file, AnimationFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
     Task<IWadMesh> ReadAsync(string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ModelPresets> ReadPresetsAsync(CancellationToken cancellationToken = default(CancellationToken))
 
 public interface WadTool.Extensions.IWadSelection
     event Func<WadSelectionNotice, Task> Changed
@@ -220,6 +221,25 @@ public sealed record WadTool.Extensions.ModelFileOptions
     public ModelFileOptions()
     public IReadOnlyList<int>? Animations { get; init; }
     public string? Preset { get; init; }
+
+public sealed record WadTool.Extensions.ModelPreset
+    public ModelPreset(string Name)
+    public bool IsLastUsed { get; init; }
+    public bool MirrorsX { get; init; }
+    public bool MirrorsY { get; init; }
+    public bool MirrorsZ { get; init; }
+    public string Name { get; init; }
+    public float Scale { get; init; }
+    public bool SwapsXY { get; init; }
+    public bool SwapsXZ { get; init; }
+    public bool SwapsYZ { get; init; }
+    public bool TurnsFollowAxes { get; init; }
+
+public sealed record WadTool.Extensions.ModelPresets
+    public ModelPresets()
+    public IReadOnlyList<ModelPreset> Animations { get; init; }
+    public IReadOnlyList<ModelPreset> Export { get; init; }
+    public IReadOnlyList<ModelPreset> Import { get; init; }
 
 public sealed record WadTool.Extensions.MoveCommand : AnimationCommand
     public MoveCommand(int X, int Y, int Z)

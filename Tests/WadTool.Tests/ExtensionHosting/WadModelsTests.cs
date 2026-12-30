@@ -176,6 +176,44 @@ public sealed class WadModelsTests
     }
 
     [TestMethod]
+    public async Task ThePresetsTellWhatTheyDo()
+    {
+        using var scope = Open();
+        IWadModels models = CreateModels(scope);
+
+        scope.Configuration.GeometryIO_LastUsedGeometryImportPresetName = models.ImportPresets[2];
+        scope.Configuration.GeometryIO_LastUsedGeometryExportPresetName = "One of the user";
+
+        ModelPresets presets = await models.ReadPresetsAsync();
+
+        CollectionAssert.AreEqual(models.ImportPresets.ToArray(), presets.Import.Select(static preset => preset.Name).ToArray());
+        CollectionAssert.AreEqual(models.ExportPresets.ToArray(), presets.Export.Select(static preset => preset.Name).ToArray());
+        CollectionAssert.AreEqual(models.AnimationPresets.ToArray(), presets.Animations.Select(static preset => preset.Name).ToArray());
+        Assert.AreEqual(models.ImportPresets[2], presets.Import.Single(static preset => preset.IsLastUsed).Name);
+        Assert.IsFalse(presets.Export.Any(static preset => preset.IsLastUsed));
+
+        // A file has the positions that the preset says, and they come back.
+        WadMesh mesh = scope.Wads.Destination.Statics[new WadStaticId(5)].Mesh;
+        float height = mesh.VertexPositions.Max(static position => position.Y) - mesh.VertexPositions.Min(static position => position.Y);
+
+        foreach (ModelPreset preset in presets.Export)
+        {
+            string file = Path.Combine(_folder, "Static.obj");
+
+            await models.ExportAsync(WadPlace.Destination, s_static, file, new ModelFileOptions { Preset = preset.Name });
+
+            float[] heights =
+            [
+                .. File.ReadLines(file).Where(static line => line.StartsWith("v ", StringComparison.Ordinal))
+                    .Select(static line => float.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[2], System.Globalization.CultureInfo.InvariantCulture))
+            ];
+
+            Assert.IsFalse(preset.SwapsXY || preset.SwapsYZ);
+            Assert.AreEqual(height, (heights.Max() - heights.Min()) * preset.Scale, 0.1f, preset.Name);
+        }
+    }
+
+    [TestMethod]
     public async Task WhatCannotBeReadOrWritten_FailsWithTheReason()
     {
         using var scope = Open();

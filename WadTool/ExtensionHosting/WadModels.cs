@@ -26,8 +26,9 @@ namespace WadTool.ExtensionHosting;
 /// Reads and writes 3D files for the extensions. What it needs of a wad is taken on the UI thread, and the work with the file runs on the thread pool.
 /// </summary>
 /// <param name="content">Finds the open wads and their objects.</param>
+/// <param name="configuration">Remembers the presets that the user took last.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to read the wads on the thread of the caller.</param>
-public sealed class WadModels(WadContentService content, IUiDispatcher? dispatcher = null) : IWadModels
+public sealed class WadModels(WadContentService content, Configuration configuration, IUiDispatcher? dispatcher = null) : IWadModels
 {
     /// <inheritdoc />
     public IReadOnlyList<string> ImportPresets { get; } = GetNames(IOSettingsPresets.GeometryImportSettingsPresets);
@@ -37,6 +38,17 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
 
     /// <inheritdoc />
     public IReadOnlyList<string> AnimationPresets { get; } = GetNames(IOSettingsPresets.AnimationSettingsPresets);
+
+    /// <inheritdoc />
+    public Task<ModelPresets> ReadPresetsAsync(CancellationToken cancellationToken = default)
+        => dispatcher.RunOnUiThreadAsync(
+            () => new ModelPresets
+            {
+                Import = Read(IOSettingsPresets.GeometryImportSettingsPresets, configuration.GeometryIO_LastUsedGeometryImportPresetName),
+                Export = Read(IOSettingsPresets.GeometryExportSettingsPresets, configuration.GeometryIO_LastUsedGeometryExportPresetName),
+                Animations = Read(IOSettingsPresets.AnimationSettingsPresets, configuration.GeometryIO_LastUsedAnimationPresetName)
+            },
+            cancellationToken);
 
     /// <inheritdoc />
     public async Task<IWadMesh> ReadAsync(string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default)
@@ -222,6 +234,22 @@ public sealed class WadModels(WadContentService content, IUiDispatcher? dispatch
         => preset is null
             ? presets[0].Settings
             : presets.FirstOrDefault(known => known.Name == preset)?.Settings ?? throw new ArgumentException($"There is no preset \"{preset}\".", nameof(preset));
+
+    private static IReadOnlyList<ModelPreset> Read(IEnumerable<IOGeometrySettingsPreset> presets, string? lastUsed) =>
+    [
+        .. presets.Select(preset => new ModelPreset(preset.Name)
+        {
+            Scale = preset.Settings.Scale,
+            SwapsXY = preset.Settings.SwapXY,
+            SwapsXZ = preset.Settings.SwapXZ,
+            SwapsYZ = preset.Settings.SwapYZ,
+            MirrorsX = preset.Settings.FlipX,
+            MirrorsY = preset.Settings.FlipY,
+            MirrorsZ = preset.Settings.FlipZ,
+            TurnsFollowAxes = preset.Settings.RotationsFollowAxes,
+            IsLastUsed = preset.Name == lastUsed
+        })
+    ];
 
     private static string[] GetNames(IEnumerable<IOGeometrySettingsPreset> presets)
         => [.. presets.Select(static preset => preset.Name)];

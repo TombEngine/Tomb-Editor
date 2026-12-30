@@ -38,6 +38,22 @@ public interface IWadModels
     IReadOnlyList<string> AnimationPresets { get; }
 
     /// <summary>
+    /// Reads what the presets do, and which ones the user took last.
+    /// </summary>
+    /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>
+    /// <returns>The presets, in the order of their names in the lists above.</returns>
+    /// <example>
+    /// How high a model will be after the import, in the units of the game:
+    /// <code>
+    /// ModelPresets presets = await models.ReadPresetsAsync();
+    /// ModelPreset preset = presets.Import.FirstOrDefault(item =&gt; item.IsLastUsed) ?? presets.Import[0];
+    /// float height = heightInFile * preset.Scale;
+    /// </code>
+    /// </example>
+    /// <exception cref="OperationCanceledException">The read was canceled, or WadTool has ended.</exception>
+    Task<ModelPresets> ReadPresetsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads the meshes of a file as one mesh for the destination wad. The wad does not change: <see cref="SetStatic"/> puts the mesh into it.
     /// </summary>
     /// <param name="file">The full path of the file. Its extension names the format.</param>
@@ -135,6 +151,55 @@ public interface IWadModels
     /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
     /// <exception cref="InvalidOperationException">No wad is open in the place, or the file could not be written.</exception>
     Task ExportAnimationAsync(WadPlace place, WadSlot slot, int animation, string file, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// The presets for 3D files that WadTool comes with. Those that the user has made in the windows are not among them.
+/// </summary>
+public sealed record ModelPresets
+{
+    /// <summary>Gets the presets for <see cref="IWadModels.ReadAsync"/>.</summary>
+    public IReadOnlyList<ModelPreset> Import { get; init; } = [];
+
+    /// <summary>Gets the presets for <see cref="IWadModels.ExportAsync(WadPlace, WadSlot, string, ModelFileOptions?, CancellationToken)"/>.</summary>
+    public IReadOnlyList<ModelPreset> Export { get; init; } = [];
+
+    /// <summary>Gets the presets for <see cref="IWadModels.ReadAnimationsAsync"/>. The turns of the bones are read as if Y and Z were swapped, unless <see cref="ModelPreset.TurnsFollowAxes"/> is set.</summary>
+    public IReadOnlyList<ModelPreset> Animations { get; init; } = [];
+}
+
+/// <summary>
+/// What a preset does with the positions of a 3D file. First the axes are swapped, X with Y, then X with Z, then Y with Z, and then they are mirrored.
+/// </summary>
+/// <param name="Name">The name, as in <see cref="ModelFileOptions.Preset"/>.</param>
+public sealed record ModelPreset(string Name)
+{
+    /// <summary>Gets how many units of the game one unit of the file is. An import multiplies by it, and an export divides.</summary>
+    public float Scale { get; init; } = 1;
+
+    /// <summary>Gets whether X and Y are swapped.</summary>
+    public bool SwapsXY { get; init; }
+
+    /// <summary>Gets whether X and Z are swapped.</summary>
+    public bool SwapsXZ { get; init; }
+
+    /// <summary>Gets whether Y and Z are swapped.</summary>
+    public bool SwapsYZ { get; init; }
+
+    /// <summary>Gets whether X changes its sign.</summary>
+    public bool MirrorsX { get; init; }
+
+    /// <summary>Gets whether Y changes its sign.</summary>
+    public bool MirrorsY { get; init; }
+
+    /// <summary>Gets whether Z changes its sign.</summary>
+    public bool MirrorsZ { get; init; }
+
+    /// <summary>Gets whether the turns of the bones of an animation follow these axes, and the positions of its key frames the scale.</summary>
+    public bool TurnsFollowAxes { get; init; }
+
+    /// <summary>Gets whether the user took this one last in the windows of WadTool. None is when they took one of their own, or none yet.</summary>
+    public bool IsLastUsed { get; init; }
 }
 
 /// <summary>
