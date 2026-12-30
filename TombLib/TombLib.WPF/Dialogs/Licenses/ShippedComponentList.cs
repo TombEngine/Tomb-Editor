@@ -25,6 +25,7 @@ public sealed class ShippedComponentList
     private static readonly JsonSerializerOptions s_options = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        RespectNullableAnnotations = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase, allowIntegerValues: false) }
     };
@@ -53,6 +54,10 @@ public sealed class ShippedComponentList
         using FileStream stream = File.OpenRead(Path.Combine(folder, FileName));
         FileContent content = JsonSerializer.Deserialize<FileContent>(stream, s_options) ?? throw new JsonException("The file holds no list.");
 
+        // The reader checks the members, but not the entries of a list.
+        if (content.Components.Any(static component => component is null || HasNull(component.Packages, component.Copyright, component.Texts, component.UsedBy)))
+            throw new JsonException("The list has an entry without a value.");
+
         return new ShippedComponentList(folder, content.Components);
     }
 
@@ -68,6 +73,9 @@ public sealed class ShippedComponentList
     /// <exception cref="IOException">A file is missing or cannot be read.</exception>
     public string ReadText(ShippedComponent component)
         => string.Join(Environment.NewLine + Environment.NewLine, component.Texts.Select(file => File.ReadAllText(Path.Combine(_folder, file))));
+
+    private static bool HasNull(params IReadOnlyList<string>[] lists)
+        => lists.Any(static list => list.Any(static text => text is null));
 
     private sealed record FileContent
     {

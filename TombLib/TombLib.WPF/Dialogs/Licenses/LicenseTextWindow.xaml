@@ -33,7 +33,7 @@
             Grid.Row="1"
             Height="Auto"
             AcceptsReturn="True"
-            AutomationProperties.Name="{tombLib:Localize ~TombLib.Licenses.Text}"
+            AutomationProperties.Name="{tombLib:Localize ~TombLib.ShippedComponents.Text}"
             HorizontalScrollBarVisibility="Disabled"
             IsReadOnly="True"
             IsReadOnlyCaretVisible="True"

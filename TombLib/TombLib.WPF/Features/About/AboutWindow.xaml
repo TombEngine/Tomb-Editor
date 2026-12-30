@@ -62,7 +62,7 @@
         <spaced:SpacedGrid
             Width="612"
             Margin="8,8,8,4"
-            RowDefinitions="Auto,Auto,*,Auto"
+            RowDefinitions="Auto,*,Auto"
             RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
 
             <!--  Credits (same entries as the shared FormAbout)  -->
@@ -80,20 +80,14 @@
                 <TextBlock Grid.Row="3" Grid.Column="1" Style="{StaticResource BodyText}" Text="1mustard, Caesum, Dark Enchanter, Dustie, Gecko, Gemini, JMN, Joey79100, Lore, Titak" />
             </Grid>
 
-            <TextBlock
-                x:Name="licensesHeading"
-                Grid.Row="1"
-                FontWeight="Bold"
-                Foreground="{DynamicResource Brush_Text}" />
-
             <licenses:ShippedComponentsView
                 x:Name="components"
-                Grid.Row="2"
-                MinHeight="100"
-                MaxHeight="220" />
+                Grid.Row="1"
+                MinHeight="120"
+                MaxHeight="240" />
 
             <TextBlock
-                Grid.Row="3"
+                Grid.Row="2"
                 FontSize="{StaticResource Metric_SmallFontSize}"
                 Foreground="{DynamicResource Brush_Text}"
                 Text="Tomb Raider, Tomb Raider Level Editor, Lara Croft are &#x00A9; and trademarks of Embracer Group AB.&#x0a;This software is a freeware and intended only for personal and non-commercial use."

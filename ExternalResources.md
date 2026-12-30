@@ -1,11 +1,12 @@
 # External resources
 
-The libraries, programs, icons, themes and other parts of other authors that Tomb Editor, WadTool, SoundTool and TombIDE ship.
+The libraries, programs, icons, themes and other components that Tomb Editor, WadTool, SoundTool and TombIDE ship.
 
 This file is written from the list `TombLib/TombLib.WPF/Licenses/components.json`; change the list, not this file. The full texts of
 the licenses lie beside the list and ship in the folder `Licenses` beside the programs, where the About window of each program reads
 them. To write this file again, set `TE_UPDATE_GOLDENS=1` and run the test `ShippedComponentListTests` of `Tests/TombLib.Tests`.
-"Not stated" means that no source states a license; the last column says where somebody looked.
+"Not stated" means that no source states a license; the last column says where somebody looked. Parts inside a program or an archive of
+another author, such as the libraries in an engine, have no row of their own.
 
 ## Packages and libraries
 
@@ -55,14 +56,14 @@ The versions are in the project files and in `Directory.Build.props`.
 | [Nerdbank.Streams](https://github.com/AArnott/Nerdbank.Streams) | MIT | Copyright (c) Andrew Arnott | TombIDE |  |
 | [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) | MIT | Copyright (c) 2007 James Newton-King | TombIDE |  |
 | [NG_Scripter.NET](https://github.com/Nickelony/NG_Scripter.NET) | MIT | Copyright (c) 2025-2026 Kewin Kupilas | TombIDE | The IrisScript libraries, from `Libs/NGScripter`; `Libs/NGScripter/README.md` names the commit. |
-| [Nickelony Toolkit, CodeKit and Lsp](https://github.com/Nickelony/Toolkit) | MIT | Copyright (c) Kewin Kupilas 2018-2026 | All | Our own libraries, from `Libs/Nickelony`: one row for all, because they have one repository, one license and one version. |
+| Nickelony Toolkit, CodeKit and Lsp | MIT | Copyright (c) Kewin Kupilas 2018-2026 | All | Our own libraries, from `Libs/Nickelony`: one row for all, because they have one repository, one license and one version. The text is the standard text of the MIT License with this copyright line, put together for this list; the packages name the license and the copyright, and hold no license file. |
 | [NLog](https://github.com/NLog/NLog) | BSD-3-Clause | Copyright (c) 2004-2024 Jaroslaw Kowalski \<jaak@jkowalski.net>, Kim Christensen, Julian Verdurmen | All |  |
 | [NLog.Extensions.Logging](https://github.com/NLog/NLog.Extensions.Logging) | BSD-2-Clause | Copyright (c) 2016, NLog | All |  |
 | [NVorbis](https://github.com/NVorbis/NVorbis) | MIT | Copyright (c) 2020 Andrew Ward | All |  |
 | [Onigwrap](https://github.com/aikawayataro/Onigwrap) | MIT | Copyright (c) 2024 Aikawa Yataro | TombIDE |  |
 | [Pfim](https://github.com/nickbabcock/Pfim) | MIT | Nick Babcock | All | The text names no copyright holder; the line is the one of the package. |
 | [PolyType](https://github.com/eiriktsarpalis/PolyType) | MIT | Copyright (c) 2023 Eirik Tsarpalis | TombIDE |  |
-| [SharpVectors.Reloaded](https://github.com/ElinamLLC/SharpVectors) | BSD-3-Clause | Copyright (c) 2010 - 2026, Elinam LLC | All |  |
+| [SharpVectors.Reloaded](https://github.com/ElinamLLC/SharpVectors) | BSD-3-Clause | Copyright (c) 2010 - 2021, Elinam LLC | All |  |
 | [Silk.NET.Core](https://github.com/dotnet/Silk.NET) | MIT | Copyright (c) 2019-2020 Ultz Limited; Copyright (c) 2021- .NET Foundation and Contributors | All |  |
 | [Silk.NET.Direct3D11](https://github.com/dotnet/Silk.NET) | MIT | Copyright (c) 2019-2020 Ultz Limited; Copyright (c) 2021- .NET Foundation and Contributors | All |  |
 | [Silk.NET.DXGI](https://github.com/dotnet/Silk.NET) | MIT | Copyright (c) 2019-2020 Ultz Limited; Copyright (c) 2021- .NET Foundation and Contributors | All |  |
@@ -93,28 +94,35 @@ The versions are in the project files and in `Directory.Build.props`.
 | Name | License | Copyright | Used by | Notes |
 | --- | --- | --- | --- | --- |
 | [A Simple - Yet Quite Powerful - Palette Quantizer in C#](https://www.codeproject.com/Articles/66341/A-Simple-Yet-Quite-Powerful-Palette-Quantizer-in-C) | CPOL-1.02 | (c) Smart-K8 | All | `TombLib/TombLib.Data/Utils/ImageQuantizer.cs`, changed; the file names the license. |
+| [Answers on Stack Overflow](https://stackoverflow.com) | Not stated |  | All | `Round` (question 40460850) and `GetCentroid` (question 9815699) in `TombLib/TombLib.Data/Utils/MathC.cs`, `GetRelativePath` (question 9042861) in `PathC.cs` there, and `IsFileLocked` (question 1304) in `TombEditor/FileWatching/FileSystemWatcherManager.cs`. Looked in: the comments and the history, which name the questions, but no answer, author or date. The site has versions of CC BY-SA that go by the date of an answer. |
+| [Conversion between quaternions and Euler angles (Wikipedia)](https://en.wikipedia.org/wiki/Conversion_between_quaternions_and_Euler_angles) | CC-BY-SA-3.0 |  | All | `QuaternionToEuler` in `TombLib/TombLib.Data/Utils/MathC.cs`, changed. The authors are in the history of the article. The code came here in May 2018, and the license is the one of Wikipedia at that time. |
 | [DarkUI](https://github.com/RobinPerris/DarkUI) | MIT | Copyright (c) 2017 Robin | All | `DarkUI/DarkUI.WPF`, ported to WPF from the fork Lwmte/DarkUI; see `Subtrees.md`. |
 | [Lua grammar (sumneko/lua.tmbundle)](https://github.com/sumneko/lua.tmbundle) | MIT | Copyright (c) 2022 最萌小汐 | TombIDE | `lua.tmLanguage.json`, with a few changes. |
-| [OpenFolderDialog](https://www.medo64.com/2011/12/openfolderdialog) | MIT | Copyright (c) 2011 Josip Medved \<jmedved@jmedved.com> | All | `TombLib/TombLib.WPF/Services/BrowseFolderDialog.cs`, adapted. |
-| [SharpDX](https://github.com/sharpdx/SharpDX) | MIT | Copyright (c) 2010-2014 SharpDX - Alexandre Mutel | All | `TombLib/TombLib.Data/Utils/Collision.cs`. |
+| [OpenFolderDialog](https://www.medo64.com/2011/12/openfolderdialog) | MIT | Copyright (c) 2011 Josip Medved \<jmedved@jmedved.com> | All | `TombLib/TombLib.WPF/Services/BrowseFolderDialog.cs`, adapted. The text is the standard text of the MIT License with this copyright line, put together for this list; the source file names both. |
+| [SharpDX](https://github.com/sharpdx/SharpDX) | MIT | Copyright (c) 2010-2014 SharpDX - Alexandre Mutel | All | `TombLib/TombLib.Data/Utils/Collision.cs`, and `NearEqual` and `IsZero` in `TombLib/TombLib.Data/Utils/MathC.cs`. |
 | [SlimMath](https://github.com/SlimDX/slimdx) | MIT | Copyright (c) 2007-2011 SlimDX Group | All | The origin of the part of SharpDX in `TombLib/TombLib.Data/Utils/Collision.cs`. |
 | [Spline of java-gaming.org](http://www.java-gaming.org/index.php?topic=9830.0) | Not stated |  | All | `TombLib/TombLib.Data/Graphics/Spline.cs`, ported. Looked in: the source file. |
 | [syncProj](https://github.com/tapika/syncproj) | License of syncProj | Copyright 2017-2018 Tarmo Pikaro | All | The relative paths of `TombLib/TombLib.Data/Utils/PathC.cs` are based on it. |
-| [TRX gameflow schema](https://github.com/LostArtefacts/TRX) | GPL-3.0 |  | TombIDE | `Resources/TRX/gameflow.schema.json`, from `docs/gameflow.schema.json` of the project; the license is `COPYING.md` there. |
-| XnaGeometry (Mono.Xna) | MIT | Copyright (c) 2006 The Mono.Xna Team | All | Two methods in `TombLib/TombLib.Data/Utils/MathC.cs`, which names the license. |
+| [TRX gameflow schema](https://github.com/LostArtefacts/TRX) | GPL-3.0-only |  | TombIDE | `Resources/TRX/gameflow.schema.json`, from `docs/gameflow.schema.json` of the project; the license is `COPYING.md` there. Its README does not say "or any later version". |
+| XnaGeometry (Mono.Xna) | MIT | Copyright (c) 2006 The Mono.Xna Team | All | Two methods in `TombLib/TombLib.Data/Utils/MathC.cs`, which names the license. The text is the standard text of the MIT License with this copyright line, put together for this list; the source file names both. |
 
 ## Icons, themes and other assets
 
-The color themes are in `TombLib/TombLib.Theming.Wpf/Themes`; each link names the commit that the files were copied from.
+The color themes are in `TombLib/TombLib.Theming.Wpf/Themes`; the link of a copied theme names the commit that its files are from.
 
 | Name | License | Copyright | Used by | Notes |
 | --- | --- | --- | --- | --- |
 | [Ayu](https://github.com/ayu-theme/vscode-ayu/tree/605c9c8504682854d77adc0b630742182a86676b) | MIT | Copyright (c) 2016 Ike Kurghinyan | All | `Themes/Ayu`. |
+| Default font, sky, TR5 effects and palette of a level | Not stated |  | All | `Font.pc.png`, `font.bin`, `pcsky.raw.png`, `Extra.Tr5.pc.png` and `palette.bin` in `TombLib/TombLib.Data/ResourcesC`. Looked in: the files and the history, which name no source. |
+| Game badges | Not stated |  | TombIDE | `TombIDE/TombIDE/Resources/Badges/*_LVL.png`. Looked in: the files and the history, which name no source. |
+| Game icons and TR4 pictures of new projects | Not stated |  | TombIDE | `Templates/Defaults`: `Game Icons/*.ico`, `TR4 Resources/uklogo.pak` and `TR4 Resources/load.bmp`. Looked in: the files and the history, which name no source. |
 | [Icons8](https://icons8.com) | CC-BY-ND-3.0 |  | All | Additional icons and graphics. |
+| Monokai, Obsidian, NG Center, SharpLua Classic and VS15 themes | Not stated |  | All | `Themes/TombIDE`: color schemes of older versions of TombIDE. Looked in: the files and the history, which name no source of the colors. |
 | [One Dark Pro](https://github.com/Binaryify/OneDark-Pro/tree/c2f18e25bd971c25dbbdb15df153d5fefd62b5cf/themes) | MIT | Copyright (c) 2013-2022 Binaryify | All | `Themes/OneDarkPro`. |
 | Sounds, music, pictures and objects of the project templates | Not stated |  | TombEditor, TombIDE | `Templates/Sounds`, `Templates/Shared` and `Templates/Presets` of TombIDE and `TombEditor/Resources/assets`. Looked in: the files, the archives and the history. |
 | [Tokyo Night](https://github.com/enkia/tokyo-night-vscode-theme/tree/7c0f11eaef322f293621ca7befe462214b7ea468/themes) | MIT | Copyright (c) 2018-present Enkia | All | `Themes/TokyoNight`. One local change: line 5 of `tokyo-night-light-color-theme.json` says `"type": "light"` where the upstream file says `"dark"`. |
-| [VS Code default themes](https://github.com/microsoft/vscode/tree/bfbf12b35b9978b92b2d341e81ade49f2b18c68c/extensions/theme-defaults/themes) | MIT | Copyright (c) 2015 - present Microsoft Corporation | All | `Themes/VSCode`: Dark Modern, Dark+, Light Modern, Light+, High Contrast Dark and Light, and the files that they include. |
+| [Tomorrow Theme](https://github.com/chriskempson/tomorrow-theme) | MIT | Copyright (C) 2011 [Chris Kempson](https://github.com/chriskempson) | All | The colors of `Themes/TombIDE/tomorrow-night-color-theme.json` and `tomorrow-color-theme.json`; the yellow of Tomorrow is a darker one. |
+| [VS Code default themes](https://github.com/microsoft/vscode/tree/bfbf12b35b9978b92b2d341e81ade49f2b18c68c/extensions/theme-defaults/themes) | MIT | Copyright (c) 2015 - present Microsoft Corporation | All | `Themes/VSCode`: Dark Modern, Dark+, Light Modern, Light+, High Contrast Dark and Light, and the files that they include. The Light theme of DarkUI (`darkui-light-color-theme.json`) has the colors of Light Modern. |
 
 ## Programs, engines and controls that ship with TombIDE
 
@@ -133,25 +141,25 @@ The paths are below `TombIDE/TombIDE/TIDE`; the archives are the engines of new 
 | FLEP (FLExible Patcher) 1.1.1.44 | Not stated | No Copyrights | TombIDE | `FLEP.zip`, by ZIPTeam, with `Plugin_FlexiblePatcher.dll` for TRNG. Looked in: the version information of the files, which says "No Copyrights", and the readme. |
 | GameFlow 1.0.0.0 | Not stated | Copyright (c) SuiKaze Raider 2015 | TombIDE | `GFL/gameflow.exe`, the script compiler of TR2. Looked in: the version information of the file and the history. |
 | [libVLC with its modules](https://github.com/videolan/vlc) 4.0.0-dev | LGPL-2.1-or-later AND GPL-2.0-or-later | Copyright (c) 1996-2025 VideoLAN and VLC Authors | TombIDE | `TEN External DLLs.zip`. The project gives VLC under the GPL and libVLC, the engine, under the LGPL. |
-| [Lua](https://www.lua.org) 5.3 | MIT | Copyright (C) 1994-2020 Lua.org, PUC-Rio. | TombIDE | `lua53.dll` in `TEN External DLLs.zip`. |
+| [Lua](https://www.lua.org) 5.3 | MIT | Copyright (C) 1994-2018 Lua.org, PUC-Rio. | TombIDE | `lua53.dll` in `TEN External DLLs.zip`. The library itself says only "Lua 5.3". The same file lies in `Libs/lua` of the Tomb Engine repository, beside a `lua.h` of 5.3.5, which the years and the text are from. |
 | [Lua Language Server](https://github.com/LuaLS/lua-language-server) 3.18.1 | MIT | Copyright (c) 2018 最萌小汐 | TombIDE | `LuaLS.zip`. |
 | Microsoft Visual C++ runtime | Not stated | (c) Microsoft Corporation. All rights reserved. | TombIDE | `msvcp140_atomic_wait.dll` in `TEN External DLLs.zip`, the runtime files in `LuaLS.zip`, `msvcp100.dll` and `msvcr100.dll` in `TRNG.zip`. Looked in: the version information of the file. |
 | Mscomctl.ocx 6.01.9545 | Not stated | Copyright (c) 1987-2000 Microsoft Corp. | TombIDE | An ActiveX control that NG Center needs, in `TombIDE Library Registration.dll`. Looked in: the version information of the file. |
-| [NG Center](http://www.trlevelmanager.eu/ng.htm) October 2023 | Not stated | Paolone | TombIDE | `NGC/NG_Center.exe`, the script compiler of TRNG. Looked in: the program and the history; it has no version information. |
+| [NG Center](http://www.trlevelmanager.eu/ng.htm) October 2023 | Not stated | Paolone | TombIDE | `NGC/NG_Center.exe`, the script compiler of TRNG, with its help texts (`help_*.txt`), `scripter_constants.txt` and `Objects.h`. Looked in: the files and the history; the program has no version information. |
 | PicFormat32.ocx 1.00.0001 | Not stated | Copyright 2000, Edward Grubb III | TombIDE | An ActiveX control that NG Center needs, in `TombIDE Library Registration.dll`. Looked in: the version information of the file. |
 | Richtx32.ocx 6.01.9816 | Not stated | Copyright (c) 1987-2000 Microsoft Corp. | TombIDE | An ActiveX control that NG Center needs, in `TombIDE Library Registration.dll`. Looked in: the version information of the file. |
-| [SDL 1.2](https://github.com/libsdl-org/SDL-1.2) 1.2.14 | LGPL-2.1 | Copyright (c) 2009 Sam Lantinga | TombIDE | `SDL.dll` in `TR3.zip`. |
+| [SDL 1.2](https://github.com/libsdl-org/SDL-1.2) 1.2.14 | LGPL-2.1-or-later | Copyright (c) 2009 Sam Lantinga | TombIDE | `SDL.dll` in `TR3.zip`. The sources of the project say "or any later version". |
 | [SDL 3](https://github.com/libsdl-org/SDL) 3.4.8 | Zlib | Copyright (C) 1997-2026 Sam Lantinga \<slouken@libsdl.org> | TombIDE | `TEN External DLLs.zip`. |
 | [Tomb Engine](https://github.com/TombEngine/TombEngine) 2.0.2.0 | Modified MIT License (for non-commercial use only) | Copyright (c) 2025 Tomb Engine Team | TombIDE | `TEN.zip`, and the API description of the Scripting Studio. |
 | [Tomb Next Generation](http://www.trlevelmanager.eu/ng.htm) 1.3.0.7 | Not stated | Paolone | TombIDE | `Tomb_NextGeneration.dll` and `Plugin_Video.dll` in `TRNG.zip`. Looked in: the version information of the files and their readme. |
-| [Tomb Raider II Community Edition](https://github.com/Arsunt/TR2Main) 0.9 | GPL-3.0 | Copyright (c) 2017-2020 Michael Chaban | TombIDE | `TR2Main.dll` in `TR2.zip`, which holds the text too (`COPYING.txt`). |
-| [Tomb Raider III Community Edition](https://github.com/Trxyebeep/tomb3) 2.0.2.0 | GPL-3.0 | Copyright (C) 2023 | TombIDE | `tomb3.exe` and `tomb3.dll` in `TR3.zip`. The license is `LICENSE.md` of the project. |
-| [Tomb Raider X: Community Edition](https://github.com/LostArtefacts/TRX) 1.12 | GPL-3.0 | LostArtefacts | TombIDE | `TR1.zip`, `TR2X.zip`, `TR3X.zip`. The license is `COPYING.md` of the project. |
+| [Tomb Raider II Community Edition](https://github.com/Arsunt/TR2Main) 0.9 | GPL-3.0-or-later | Copyright (c) 2017-2020 Michael Chaban | TombIDE | `TR2Main.dll` in `TR2.zip`, which holds the text too (`COPYING.txt`). The sources of the project say "or any later version". |
+| [Tomb Raider III Community Edition](https://github.com/Trxyebeep/tomb3) 2.0.2.0 | GPL-3.0-only | Copyright (C) 2023 | TombIDE | `tomb3.exe` and `tomb3.dll` in `TR3.zip`. The license is `LICENSE.md` of the project. Its README does not say "or any later version". |
+| [Tomb Raider X: Community Edition](https://github.com/LostArtefacts/TRX) 1.12 | GPL-3.0-only | LostArtefacts | TombIDE | `TR1.zip`, `TR2X.zip`, `TR3X.zip`. The license is `COPYING.md` of the project. Its README does not say "or any later version". |
 | Tomb2.exe and sound.dll | Not stated |  | TombIDE | `TR2.zip`. Looked in: the files, which have no version information. |
 | [tomb3 Configuration Tool](https://github.com/lahm86/tomb3_ConfigTool) 1.2.2 | MIT | Copyright (c) 2022 lahm86 | TombIDE | `TR3.zip`. |
 | tomb4.exe | Not stated |  | TombIDE | The engine of the original level editor in `TR4.zip`, `TRNG.zip` and `FLEP.zip`. Looked in: the file, which has no version information. |
 | [TRGameflow](https://github.com/Trxyebeep/TRGameflow) 1.1.0.0 | Not stated | Copyright (C) 2023 | TombIDE | `GF3/TRGameflow.exe`, the script compiler of TR3, with its two manuals. Looked in: the version information of the file, which names no holder, and the project, which has no license file. |
-| [Universal Tomb Launcher](https://github.com/Nickelony/Universal-Tomb-Launcher) 2.0.3.5 | GPL-3.0 |  | TombIDE | `Templates/Shared/PLAY.exe`, the launcher of new projects. The license is the file `LICENSE` of the project. |
+| [Universal Tomb Launcher](https://github.com/Nickelony/Universal-Tomb-Launcher) 2.0.3.5 | GPL-3.0-only |  | TombIDE | `Templates/Shared/PLAY.exe`, the launcher of new projects. The license is the file `LICENSE` of the project. Its README does not say "or any later version". |
 | Video libraries of the original games | Not stated | Eidos Technologies Ltd. 1996-1998 | TombIDE | `Dec130.dll`, `Edec.dll`, `WINPLAY.DLL`, `WINSDEC.DLL` and `WINSTR.DLL` in `TR2.zip` and `TR3.zip`. Looked in: the version information of the file. |
 | [XAudio 2.9 redistributable](https://www.nuget.org/packages/Microsoft.XAudio2.Redist) 1.0.2210.26001 | Microsoft Software License Terms | (c) Microsoft Corporation. All rights reserved. | TombIDE | `TEN External DLLs.zip`. The text is the one of the package Microsoft.XAudio2.Redist 1.2.11. |
 | ~audio3.exe | Not stated |  | TombIDE | `TR3.zip`. Looked in: the file, which has no version information. |

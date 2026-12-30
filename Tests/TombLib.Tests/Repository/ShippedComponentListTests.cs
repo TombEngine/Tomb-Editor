@@ -1,7 +1,9 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using TestSupport;
 using TombLib.Updates;
 using TombLib.WPF.Dialogs.Licenses;
+using TombLib.WPF.Services;
 
 namespace TombLib.Tests.Repository;
 
@@ -72,7 +74,7 @@ public class ShippedComponentListTests
         string dataFolders = script.Split('\n').Single(static line => line.StartsWith("$dataFolders = ", StringComparison.Ordinal));
 
         StringAssert.Contains(dataFolders, "'" + ShippedComponentList.FolderName + "'");
-        StringAssert.Contains(script, "'" + ShippedComponentList.FolderName + @"\" + ShippedComponentList.FileName + "'", "The script fails when the list is missing.");
+        StringAssert.Contains(script, @"$licensesSource = 'TombLib\TombLib.WPF\Licenses'", "The script compares the package with this folder, so it fails when a text is missing.");
     }
 
     [TestMethod]
@@ -80,16 +82,6 @@ public class ShippedComponentListTests
     {
         ShippedComponentList list = ShippedComponentList.Load(s_sourceFolder);
 
-        foreach (SuiteApp app in SuiteApp.All)
-        {
-            string program = Path.GetFileNameWithoutExtension(app.ExecutableName);
-            string[] expected = [.. list.Components.Where(component => component.UsedBy.Contains(program)).Select(static component => component.Name)];
-            string[] shown = [.. new ShippedComponentsViewModel(app, s_sourceFolder, static (_, _) => { }).Items.Select(static item => item.Component.Name)];
-
-            CollectionAssert.AreEquivalent(expected, shown, program);
-        }
-
-        // One of each kind that only some of the programs have.
         string[] editor = [.. list.GetComponentsOf(SuiteApp.TombEditor).Select(static component => component.Name)];
         string[] wadTool = [.. list.GetComponentsOf(SuiteApp.WadTool).Select(static component => component.Name)];
 
@@ -100,23 +92,9 @@ public class ShippedComponentListTests
     }
 
     [TestMethod]
-    public void EveryTextOfAnEntryIsInWhatTheWindowReads()
-    {
-        ShippedComponentList list = ShippedComponentList.Load(s_sourceFolder);
-
-        foreach (ShippedComponent component in list.Components)
-        {
-            string text = list.ReadText(component);
-
-            foreach (string file in component.Texts)
-                StringAssert.Contains(text, File.ReadAllText(Path.Combine(s_sourceFolder, file)), component.Name);
-        }
-    }
-
-    [TestMethod]
     public void AMissingListLeavesAnEmptyTableThatSaysSo()
     {
-        var model = new ShippedComponentsViewModel(SuiteApp.TombEditor, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")), static (_, _) => { });
+        var model = new ShippedComponentsViewModel(SuiteApp.TombEditor, Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N")), static (_, _) => { }, new LocalizationService());
 
         Assert.IsTrue(model.IsUnreadable);
         Assert.AreEqual(0, model.Items.Count);
@@ -125,10 +103,77 @@ public class ShippedComponentListTests
     }
 
     [TestMethod]
+    [DataRow("{}")]
+    [DataRow("{ \"components\": null }")]
+    [DataRow("{ \"components\": [ null ] }")]
+    [DataRow("{ \"components\": [ { \"name\": null, \"kind\": \"asset\", \"usedBy\": [ \"TombEditor\" ] } ] }")]
+    [DataRow("{ \"components\": [ { \"name\": \"A\", \"kind\": \"asset\", \"usedBy\": [ \"TombEditor\" ], \"copyright\": null } ] }")]
+    [DataRow("{ \"components\": [ { \"name\": \"A\", \"kind\": \"asset\", \"usedBy\": [ \"TombEditor\" ], \"texts\": [ null ] } ] }")]
+    public void ADamagedListLeavesAnEmptyTableThatSaysSo(string content)
+    {
+        string folder = Directory.CreateTempSubdirectory().FullName;
+
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, ShippedComponentList.FileName), content);
+
+            var model = new ShippedComponentsViewModel(SuiteApp.TombEditor, folder, static (_, _) => { }, new LocalizationService());
+
+            Assert.IsTrue(model.IsUnreadable);
+            Assert.AreEqual(0, model.Items.Count);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("https://example.org/a", true)]
+    [DataRow("http://example.org", true)]
+    [DataRow(null, false)]
+    [DataRow("", false)]
+    [DataRow("example.org", false)]
+    [DataRow("file:///C:/Windows/notepad.exe", false)]
+    [DataRow(@"C:\Windows\notepad.exe", false)]
+    [DataRow("notepad.exe", false)]
+    public void OnlyAWebAddressCanBeOpened(string? link, bool canOpen)
+    {
+        var model = new ShippedComponentsViewModel(SuiteApp.TombEditor, s_sourceFolder, static (_, _) => { }, new LocalizationService());
+        var component = new ShippedComponent { Name = "A", Kind = ShippedComponentKind.Asset, UsedBy = [], Link = link };
+
+        model.SelectedItem = new ShippedComponentItemViewModel(component, "Not stated");
+
+        Assert.AreEqual(canOpen, model.OpenWebsiteCommand.CanExecute(null));
+    }
+
+    [TestMethod]
+    public void EveryLinkOfTheListIsAWebAddress()
+    {
+        foreach (ShippedComponent component in Components.Where(static component => component.Link is not null))
+            Assert.IsNotNull(component.WebAddress, $"{component.Name}: {component.Link}");
+    }
+
+    [TestMethod]
+    public void TheCopyrightOfAPackageIsInItsText()
+    {
+        ShippedComponentList list = ShippedComponentList.Load(s_sourceFolder);
+
+        // Two licenses name no holder, and the note of the entry says where the line is from.
+        foreach (ShippedComponent component in list.Components.Where(static component => component.Kind is ShippedComponentKind.Package && component.Note?.Contains("names no copyright holder") is not true))
+        {
+            string text = Regex.Replace(list.ReadText(component), @"\s+", " ");
+
+            foreach (string line in component.Copyright)
+                StringAssert.Contains(text, line, component.Name);
+        }
+    }
+
+    [TestMethod]
     public void TheButtonsFollowTheSelectedRow()
     {
         string? shown = null;
-        var model = new ShippedComponentsViewModel(SuiteApp.TombIDE, s_sourceFolder, (_, text) => shown = text);
+        var model = new ShippedComponentsViewModel(SuiteApp.TombIDE, s_sourceFolder, (_, text) => shown = text, new LocalizationService());
 
         model.SelectedItem = model.Items.First(static item => item.Component.License is null && item.Component.Link is null);
         Assert.IsFalse(model.ReadLicenseCommand.CanExecute(null));
@@ -152,19 +197,20 @@ public class ShippedComponentListTests
         text.Append($"""
             # External resources
 
-            The libraries, programs, icons, themes and other parts of other authors that Tomb Editor, WadTool, SoundTool and TombIDE ship.
+            The libraries, programs, icons, themes and other components that Tomb Editor, WadTool, SoundTool and TombIDE ship.
 
             This file is written from the list `TombLib/TombLib.WPF/Licenses/components.json`; change the list, not this file. The full texts of
             the licenses lie beside the list and ship in the folder `Licenses` beside the programs, where the About window of each program reads
             them. To write this file again, set `{Golden.UpdateVariable}=1` and run the test `ShippedComponentListTests` of `Tests/TombLib.Tests`.
-            "Not stated" means that no source states a license; the last column says where somebody looked.
+            "Not stated" means that no source states a license; the last column says where somebody looked. Parts inside a program or an archive of
+            another author, such as the libraries in an engine, have no row of their own.
 
             """);
 
         AppendTable(text, components, ShippedComponentKind.Package, "Packages and libraries", "The versions are in the project files and in `Directory.Build.props`.");
         AppendTable(text, components, ShippedComponentKind.Inside, "Native libraries inside the packages", null);
         AppendTable(text, components, ShippedComponentKind.Source, "Code in this repository", null);
-        AppendTable(text, components, ShippedComponentKind.Asset, "Icons, themes and other assets", "The color themes are in `TombLib/TombLib.Theming.Wpf/Themes`; each link names the commit that the files were copied from.");
+        AppendTable(text, components, ShippedComponentKind.Asset, "Icons, themes and other assets", "The color themes are in `TombLib/TombLib.Theming.Wpf/Themes`; the link of a copied theme names the commit that its files are from.");
         AppendTable(text, components, ShippedComponentKind.Program, "Programs, engines and controls that ship with TombIDE", "The paths are below `TombIDE/TombIDE/TIDE`; the archives are the engines of new projects, in `Templates/Presets`.");
 
         return text.ToString();

@@ -38,7 +38,7 @@ public class AboutWindowTests
                     string[] rows = [.. grid.Items.Cast<ShippedComponentItemViewModel>().Select(static item => item.Component.Name)];
 
                     CollectionAssert.AreEqual(expected, rows, app.DisplayName);
-                    Assert.IsTrue(grid.ActualHeight is > 60 and <= 220, $"The table is {grid.ActualHeight} high.");
+                    Assert.IsTrue(grid.ActualHeight is > 60 and <= 240, $"The table is {grid.ActualHeight} high.");
                     Assert.IsTrue(Descendants<DataGridRow>(grid).Count() < expected.Length, "The table makes only the rows that are shown.");
 
                     DataGridRow first = Descendants<DataGridRow>(grid).First();

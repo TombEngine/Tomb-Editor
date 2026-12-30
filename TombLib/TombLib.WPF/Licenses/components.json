@@ -40,6 +40,7 @@
     {
       "name": "CoreCLR-NCalc",
       "kind": "package",
+      "checkedVersion": "2.2.101",
       "license": "MIT",
       "copyright": ["Copyright (c) 2011 Sebastien Ros", "Copyright (c) 2016 Sebastian Klose"],
       "link": "https://github.com/sklose/NCalc2",
@@ -109,6 +110,7 @@
     {
       "name": "K4os.Compression.LZ4",
       "kind": "package",
+      "checkedVersion": "1.3.8",
       "license": "MIT",
       "copyright": ["Copyright (c) 2017 Milosz Krajewski"],
       "link": "https://github.com/MiloszKrajewski/K4os.Compression.LZ4",
@@ -118,6 +120,7 @@
     {
       "name": "ksemenenko.ColorThief",
       "kind": "package",
+      "checkedVersion": "1.1.1.4",
       "license": "MIT",
       "copyright": ["Copyright (c) 2015 Kos"],
       "link": "https://github.com/KSemenenko/ColorThief",
@@ -386,10 +389,9 @@
       "packages": ["Nickelony.*"],
       "license": "MIT",
       "copyright": ["Copyright (c) Kewin Kupilas 2018-2026"],
-      "link": "https://github.com/Nickelony/Toolkit",
       "texts": ["Nickelony.txt"],
       "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
-      "note": "Our own libraries, from `Libs/Nickelony`: one row for all, because they have one repository, one license and one version."
+      "note": "Our own libraries, from `Libs/Nickelony`: one row for all, because they have one repository, one license and one version. The text is the standard text of the MIT License with this copyright line, put together for this list; the packages name the license and the copyright, and hold no license file."
     },
     {
       "name": "NLog",
@@ -430,6 +432,7 @@
     {
       "name": "Pfim",
       "kind": "package",
+      "checkedVersion": "0.10.3",
       "license": "MIT",
       "copyright": ["Nick Babcock"],
       "link": "https://github.com/nickbabcock/Pfim",
@@ -451,7 +454,7 @@
       "kind": "package",
       "packages": ["SharpVectors.*"],
       "license": "BSD-3-Clause",
-      "copyright": ["Copyright (c) 2010 - 2026, Elinam LLC"],
+      "copyright": ["Copyright (c) 2010 - 2021, Elinam LLC"],
       "link": "https://github.com/ElinamLLC/SharpVectors",
       "texts": ["SharpVectors.txt"],
       "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"]
@@ -560,6 +563,7 @@
       "kind": "package",
       "packages": ["bzPSD"],
       "version": "1.0.0.0",
+      "checkedVersion": "1.0.0.0",
       "license": "BSD-3-Clause",
       "copyright": ["Copyright (c) 2020, Darren Horrocks"],
       "link": "https://github.com/bizzehdee/System.Drawing.PSD",
@@ -644,6 +648,24 @@
       "note": "`TombLib/TombLib.Data/Utils/ImageQuantizer.cs`, changed; the file names the license."
     },
     {
+      "name": "Answers on Stack Overflow",
+      "kind": "source",
+      "license": null,
+      "link": "https://stackoverflow.com",
+      "texts": [],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`Round` (question 40460850) and `GetCentroid` (question 9815699) in `TombLib/TombLib.Data/Utils/MathC.cs`, `GetRelativePath` (question 9042861) in `PathC.cs` there, and `IsFileLocked` (question 1304) in `TombEditor/FileWatching/FileSystemWatcherManager.cs`. Looked in: the comments and the history, which name the questions, but no answer, author or date. The site has versions of CC BY-SA that go by the date of an answer."
+    },
+    {
+      "name": "Conversion between quaternions and Euler angles (Wikipedia)",
+      "kind": "source",
+      "license": "CC-BY-SA-3.0",
+      "link": "https://en.wikipedia.org/wiki/Conversion_between_quaternions_and_Euler_angles",
+      "texts": ["CC-BY-SA-3.0.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`QuaternionToEuler` in `TombLib/TombLib.Data/Utils/MathC.cs`, changed. The authors are in the history of the article. The code came here in May 2018, and the license is the one of Wikipedia at that time."
+    },
+    {
       "name": "DarkUI",
       "kind": "source",
       "license": "MIT",
@@ -671,7 +693,7 @@
       "link": "https://www.medo64.com/2011/12/openfolderdialog",
       "texts": ["OpenFolderDialog.txt"],
       "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
-      "note": "`TombLib/TombLib.WPF/Services/BrowseFolderDialog.cs`, adapted."
+      "note": "`TombLib/TombLib.WPF/Services/BrowseFolderDialog.cs`, adapted. The text is the standard text of the MIT License with this copyright line, put together for this list; the source file names both."
     },
     {
       "name": "SharpDX",
@@ -681,7 +703,7 @@
       "link": "https://github.com/sharpdx/SharpDX",
       "texts": ["SharpDX.txt"],
       "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
-      "note": "`TombLib/TombLib.Data/Utils/Collision.cs`."
+      "note": "`TombLib/TombLib.Data/Utils/Collision.cs`, and `NearEqual` and `IsZero` in `TombLib/TombLib.Data/Utils/MathC.cs`."
     },
     {
       "name": "SlimMath",
@@ -715,11 +737,11 @@
     {
       "name": "TRX gameflow schema",
       "kind": "source",
-      "license": "GPL-3.0",
+      "license": "GPL-3.0-only",
       "link": "https://github.com/LostArtefacts/TRX",
       "texts": ["GPL-3.0.txt"],
       "usedBy": ["TombIDE"],
-      "note": "`Resources/TRX/gameflow.schema.json`, from `docs/gameflow.schema.json` of the project; the license is `COPYING.md` there."
+      "note": "`Resources/TRX/gameflow.schema.json`, from `docs/gameflow.schema.json` of the project; the license is `COPYING.md` there. Its README does not say \"or any later version\"."
     },
     {
       "name": "XnaGeometry (Mono.Xna)",
@@ -728,7 +750,7 @@
       "copyright": ["Copyright (c) 2006 The Mono.Xna Team"],
       "texts": ["Mono.Xna.txt"],
       "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
-      "note": "Two methods in `TombLib/TombLib.Data/Utils/MathC.cs`, which names the license."
+      "note": "Two methods in `TombLib/TombLib.Data/Utils/MathC.cs`, which names the license. The text is the standard text of the MIT License with this copyright line, put together for this list; the source file names both."
     },
     {
       "name": "Ayu",
@@ -741,6 +763,30 @@
       "note": "`Themes/Ayu`."
     },
     {
+      "name": "Default font, sky, TR5 effects and palette of a level",
+      "kind": "asset",
+      "license": null,
+      "texts": [],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`Font.pc.png`, `font.bin`, `pcsky.raw.png`, `Extra.Tr5.pc.png` and `palette.bin` in `TombLib/TombLib.Data/ResourcesC`. Looked in: the files and the history, which name no source."
+    },
+    {
+      "name": "Game badges",
+      "kind": "asset",
+      "license": null,
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`TombIDE/TombIDE/Resources/Badges/*_LVL.png`. Looked in: the files and the history, which name no source."
+    },
+    {
+      "name": "Game icons and TR4 pictures of new projects",
+      "kind": "asset",
+      "license": null,
+      "texts": [],
+      "usedBy": ["TombIDE"],
+      "note": "`Templates/Defaults`: `Game Icons/*.ico`, `TR4 Resources/uklogo.pak` and `TR4 Resources/load.bmp`. Looked in: the files and the history, which name no source."
+    },
+    {
       "name": "Icons8",
       "kind": "asset",
       "license": "CC-BY-ND-3.0",
@@ -748,6 +794,14 @@
       "texts": ["CC-BY-ND-3.0.txt"],
       "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
       "note": "Additional icons and graphics."
+    },
+    {
+      "name": "Monokai, Obsidian, NG Center, SharpLua Classic and VS15 themes",
+      "kind": "asset",
+      "license": null,
+      "texts": [],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "`Themes/TombIDE`: color schemes of older versions of TombIDE. Looked in: the files and the history, which name no source of the colors."
     },
     {
       "name": "One Dark Pro",
@@ -778,6 +832,16 @@
       "note": "`Themes/TokyoNight`. One local change: line 5 of `tokyo-night-light-color-theme.json` says `\"type\": \"light\"` where the upstream file says `\"dark\"`."
     },
     {
+      "name": "Tomorrow Theme",
+      "kind": "asset",
+      "license": "MIT",
+      "copyright": ["Copyright (C) 2011 [Chris Kempson](https://github.com/chriskempson)"],
+      "link": "https://github.com/chriskempson/tomorrow-theme",
+      "texts": ["theme-Tomorrow.txt"],
+      "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
+      "note": "The colors of `Themes/TombIDE/tomorrow-night-color-theme.json` and `tomorrow-color-theme.json`; the yellow of Tomorrow is a darker one."
+    },
+    {
       "name": "VS Code default themes",
       "kind": "asset",
       "license": "MIT",
@@ -785,7 +849,7 @@
       "link": "https://github.com/microsoft/vscode/tree/bfbf12b35b9978b92b2d341e81ade49f2b18c68c/extensions/theme-defaults/themes",
       "texts": ["theme-VSCode.txt"],
       "usedBy": ["TombEditor", "WadTool", "SoundTool", "TombIDE"],
-      "note": "`Themes/VSCode`: Dark Modern, Dark+, Light Modern, Light+, High Contrast Dark and Light, and the files that they include."
+      "note": "`Themes/VSCode`: Dark Modern, Dark+, Light Modern, Light+, High Contrast Dark and Light, and the files that they include. The Light theme of DarkUI (`darkui-light-color-theme.json`) has the colors of Light Modern."
     },
     {
       "name": "BASS and BASSmix",
@@ -906,11 +970,11 @@
       "kind": "program",
       "version": "5.3",
       "license": "MIT",
-      "copyright": ["Copyright (C) 1994-2020 Lua.org, PUC-Rio."],
+      "copyright": ["Copyright (C) 1994-2018 Lua.org, PUC-Rio."],
       "link": "https://www.lua.org",
       "texts": ["Lua.txt"],
       "usedBy": ["TombIDE"],
-      "note": "`lua53.dll` in `TEN External DLLs.zip`."
+      "note": "`lua53.dll` in `TEN External DLLs.zip`. The library itself says only \"Lua 5.3\". The same file lies in `Libs/lua` of the Tomb Engine repository, beside a `lua.h` of 5.3.5, which the years and the text are from."
     },
     {
       "name": "Lua Language Server",
@@ -951,7 +1015,7 @@
       "link": "http://www.trlevelmanager.eu/ng.htm",
       "texts": [],
       "usedBy": ["TombIDE"],
-      "note": "`NGC/NG_Center.exe`, the script compiler of TRNG. Looked in: the program and the history; it has no version information."
+      "note": "`NGC/NG_Center.exe`, the script compiler of TRNG, with its help texts (`help_*.txt`), `scripter_constants.txt` and `Objects.h`. Looked in: the files and the history; the program has no version information."
     },
     {
       "name": "PicFormat32.ocx",
@@ -977,12 +1041,12 @@
       "name": "SDL 1.2",
       "kind": "program",
       "version": "1.2.14",
-      "license": "LGPL-2.1",
+      "license": "LGPL-2.1-or-later",
       "copyright": ["Copyright (c) 2009 Sam Lantinga"],
       "link": "https://github.com/libsdl-org/SDL-1.2",
       "texts": ["LGPL-2.1.txt"],
       "usedBy": ["TombIDE"],
-      "note": "`SDL.dll` in `TR3.zip`."
+      "note": "`SDL.dll` in `TR3.zip`. The sources of the project say \"or any later version\"."
     },
     {
       "name": "SDL 3",
@@ -1021,34 +1085,34 @@
       "name": "Tomb Raider II Community Edition",
       "kind": "program",
       "version": "0.9",
-      "license": "GPL-3.0",
+      "license": "GPL-3.0-or-later",
       "copyright": ["Copyright (c) 2017-2020 Michael Chaban"],
       "link": "https://github.com/Arsunt/TR2Main",
       "texts": ["GPL-3.0.txt"],
       "usedBy": ["TombIDE"],
-      "note": "`TR2Main.dll` in `TR2.zip`, which holds the text too (`COPYING.txt`)."
+      "note": "`TR2Main.dll` in `TR2.zip`, which holds the text too (`COPYING.txt`). The sources of the project say \"or any later version\"."
     },
     {
       "name": "Tomb Raider III Community Edition",
       "kind": "program",
       "version": "2.0.2.0",
-      "license": "GPL-3.0",
+      "license": "GPL-3.0-only",
       "copyright": ["Copyright (C) 2023"],
       "link": "https://github.com/Trxyebeep/tomb3",
       "texts": ["GPL-3.0.txt"],
       "usedBy": ["TombIDE"],
-      "note": "`tomb3.exe` and `tomb3.dll` in `TR3.zip`. The license is `LICENSE.md` of the project."
+      "note": "`tomb3.exe` and `tomb3.dll` in `TR3.zip`. The license is `LICENSE.md` of the project. Its README does not say \"or any later version\"."
     },
     {
       "name": "Tomb Raider X: Community Edition",
       "kind": "program",
       "version": "1.12",
-      "license": "GPL-3.0",
+      "license": "GPL-3.0-only",
       "copyright": ["LostArtefacts"],
       "link": "https://github.com/LostArtefacts/TRX",
       "texts": ["GPL-3.0.txt"],
       "usedBy": ["TombIDE"],
-      "note": "`TR1.zip`, `TR2X.zip`, `TR3X.zip`. The license is `COPYING.md` of the project."
+      "note": "`TR1.zip`, `TR2X.zip`, `TR3X.zip`. The license is `COPYING.md` of the project. Its README does not say \"or any later version\"."
     },
     {
       "name": "Tomb2.exe and sound.dll",
@@ -1092,11 +1156,11 @@
       "name": "Universal Tomb Launcher",
       "kind": "program",
       "version": "2.0.3.5",
-      "license": "GPL-3.0",
+      "license": "GPL-3.0-only",
       "link": "https://github.com/Nickelony/Universal-Tomb-Launcher",
       "texts": ["GPL-3.0.txt"],
       "usedBy": ["TombIDE"],
-      "note": "`Templates/Shared/PLAY.exe`, the launcher of new projects. The license is the file `LICENSE` of the project."
+      "note": "`Templates/Shared/PLAY.exe`, the launcher of new projects. The license is the file `LICENSE` of the project. Its README does not say \"or any later version\"."
     },
     {
       "name": "Video libraries of the original games",

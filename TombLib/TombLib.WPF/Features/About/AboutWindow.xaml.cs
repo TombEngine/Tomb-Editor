@@ -9,6 +9,7 @@ using System.Windows.Media;
 using TombLib.Updates;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs.Licenses;
+using TombLib.WPF.Services;
 
 namespace TombLib.WPF.Features.About;
 
@@ -30,8 +31,7 @@ public partial class AboutWindow : Window
         versionText.Text = "Version " + System.Diagnostics.FileVersionInfo.GetVersionInfo(Assembly.GetEntryAssembly()?.Location ?? string.Empty).ProductVersion +
             " (.NET " + Logging.FrameworkVersion + ", " + bitness + ")";
 
-        licensesHeading.Text = string.Format(AppLocalization.Instance["TombLib.Licenses.Heading"], app.DisplayName);
-        components.DataContext = new ShippedComponentsViewModel(app, ShippedComponentList.ProgramFolder, ShowLicense);
+        components.DataContext = new ShippedComponentsViewModel(app, ShippedComponentList.ProgramFolder, ShowLicense, new LocalizationService());
     }
 
     /// <inheritdoc/>

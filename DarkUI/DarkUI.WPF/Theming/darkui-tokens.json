@@ -732,6 +732,7 @@
         "TombLib/TombLib.WPF/CustomControls/TriggerParameterView.xaml",
         "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
         "TombLib/TombLib.WPF/Dialogs/Licenses/LicenseTextWindow.xaml",
+        "TombLib/TombLib.WPF/Dialogs/Licenses/ShippedComponentsView.xaml",
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",

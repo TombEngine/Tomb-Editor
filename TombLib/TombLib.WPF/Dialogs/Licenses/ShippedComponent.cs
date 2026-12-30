@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 using TombLib.Updates;
 
 namespace TombLib.WPF.Dialogs.Licenses;
@@ -24,6 +25,12 @@ public sealed record ShippedComponent
 
     /// <summary>Gets the version, or <see langword="null"/> for a NuGet package: its project file or <c>Directory.Build.props</c> holds it.</summary>
     public string? Version { get; init; }
+
+    /// <summary>
+    /// Gets the version of the package whose license somebody read, for a package that says nothing about its license that a test can compare: only an address, or nothing at all.
+    /// A new version of such a package fails a test until somebody reads its license again.
+    /// </summary>
+    public string? CheckedVersion { get; init; }
 
     /// <summary>Gets the SPDX id of the license, its name when it has no id, or <see langword="null"/> when no source states one.</summary>
     public string? License { get; init; }
@@ -47,6 +54,11 @@ public sealed record ShippedComponent
 
     /// <summary>Gets where the component is, in Markdown, or <see langword="null"/>. The developers read it in <c>ExternalResources.md</c>.</summary>
     public string? Note { get; init; }
+
+    /// <summary>Gets <see cref="Link"/> as an address that a browser opens, or <see langword="null"/> when it is missing or anything else than an http or https address.</summary>
+    [JsonIgnore]
+    public Uri? WebAddress
+        => Uri.TryCreate(Link, UriKind.Absolute, out Uri? address) && (address.Scheme == Uri.UriSchemeHttp || address.Scheme == Uri.UriSchemeHttps) ? address : null;
 
     /// <summary>Tells whether a program uses the component.</summary>
     /// <param name="app">The program.</param>

@@ -38,6 +38,7 @@ internal static class ShippedPackages
             2. Add an entry of the kind "package" to {ListPath}: name, license (the SPDX id), copyright (as in the license text), link, texts, usedBy.
             3. Put the license text into the folder of the list, and also the notices (NOTICE, THIRD-PARTY-NOTICES) when the package has some. An entry can share a text that is there already.
             4. Write ExternalResources.md again: {Golden.UpdateVariable}=1 and the test ShippedComponentListTests of TombLib.Tests.
+            When the package holds no license file and no SPDX id, set "checkedVersion" to its version.
             When no source states a license, leave "license" and "texts" empty, say in "note" where you looked, and ask before you add the package.
             """);
 
@@ -63,7 +64,8 @@ internal static class ShippedPackages
         AssertSameLicenses(program, shipped, listed);
     }
 
-    // A package can state its license as an SPDX id, and an update can change it. Where the packages of the build are not on this machine, there is nothing to compare.
+    // What a package says about its license can change with an update: the SPDX id, or the files with the license and the notices. Where the packages of the build are not on this machine,
+    // only the versions are compared that somebody recorded for the packages that say nothing.
     private static void AssertSameLicenses(string program, Dictionary<string, string> shipped, ShippedComponent[] listed)
     {
         string packages = Environment.GetEnvironmentVariable("NUGET_PACKAGES")
@@ -73,27 +75,56 @@ internal static class ShippedPackages
 
         foreach ((string package, string version) in shipped)
         {
-            string id = package.ToLowerInvariant();
-            string path = Path.Combine(packages, id, version.ToLowerInvariant(), id + ".nuspec");
-
-            if (!File.Exists(path))
-                continue;
-
-            string? stated = XDocument.Load(path).Descendants()
-                .FirstOrDefault(static element => element.Name.LocalName == "license" && (string?)element.Attribute("type") == "expression")?.Value.Trim();
-
             ShippedComponent component = listed.First(component => component.IsPackage(package));
 
-            if (stated is not null && !string.Equals(stated, component.License, StringComparison.OrdinalIgnoreCase))
-                differences.Add($"{package} {version}: the package says {stated}, the list says {component.License ?? "nothing"}");
+            if (component.CheckedVersion is { } checkedVersion && checkedVersion != version)
+                differences.Add($"{package} {version}: somebody read the license of {checkedVersion}, and the package does not state it. Read it for this version, then set \"checkedVersion\"");
+
+            if (FindPackage(packages, package, component.Name, version) is { } folder)
+                differences.AddRange(Compare(folder, component).Select(difference => $"{package} {version}: {difference}"));
         }
 
         Assert.AreEqual(0, differences.Count, $"""
-            Packages of {program} state another license than {ListPath}:
-            {string.Join(Environment.NewLine, differences)}
-            Correct the entry, and put the license text of this version into the folder of the list.
+            Packages of {program} say something else about their license than {ListPath}:
+            {string.Join(Environment.NewLine, differences.Distinct())}
+            Correct the entry (license, copyright), and put the text of this version into the folder of the list.
             """);
     }
+
+    private static IEnumerable<string> Compare(string folder, ShippedComponent component)
+    {
+        XElement? license = XDocument.Load(Directory.GetFiles(folder, "*.nuspec").Single()).Descendants().FirstOrDefault(static element => element.Name.LocalName == "license");
+        string? stated = (string?)license?.Attribute("type") == "expression" ? license?.Value.Trim() : null;
+
+        if (stated is not null && !string.Equals(stated, component.License, StringComparison.OrdinalIgnoreCase))
+            yield return $"the package says {stated}, the list says {component.License ?? "nothing"}";
+
+        string[] files = [.. Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Where(static path => IsLicenseFile(Path.GetFileName(path)))];
+        string[] texts = [.. component.Texts.Select(static text => ReadWithoutSpaces(Path.Combine(ShippedComponentList.ProgramFolder, text)))];
+
+        foreach (string file in files.Where(file => !texts.Contains(ReadWithoutSpaces(file))))
+            yield return $"{Path.GetRelativePath(folder, file)} is none of the texts {string.Join(", ", component.Texts)}";
+
+        if (stated is null && files.Length == 0 && component.CheckedVersion is null)
+            yield return "the package states no license that this test can compare, so the entry needs \"checkedVersion\", the version whose license somebody read";
+    }
+
+    // A library that is referenced as a file has the name of its assembly, and a version of four numbers.
+    private static string? FindPackage(string packages, string package, string component, string version)
+    {
+        string[] versions = version.EndsWith(".0", StringComparison.Ordinal) ? [version, version[..^2]] : [version];
+
+        return new[] { package, component }
+            .SelectMany(name => versions.Select(version => Path.Combine(packages, name.ToLowerInvariant(), version.ToLowerInvariant())))
+            .FirstOrDefault(Directory.Exists);
+    }
+
+    private static bool IsLicenseFile(string name)
+        => Path.GetExtension(name).ToLowerInvariant() is "" or ".txt" or ".md"
+            && new[] { "LICENSE", "NOTICE", "COPYING" }.Any(part => name.Contains(part, StringComparison.OrdinalIgnoreCase));
+
+    private static string ReadWithoutSpaces(string path)
+        => string.Concat(File.ReadAllText(path).Where(static character => !char.IsWhiteSpace(character)));
 
     // The packages with files that ship on Windows, and the libraries that the projects reference as files, with their versions.
     private static Dictionary<string, string> Read(string path)

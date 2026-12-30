@@ -25,13 +25,19 @@
         </Style>
     </UserControl.Resources>
 
-    <spaced:SpacedGrid RowDefinitions="*,Auto" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+    <spaced:SpacedGrid RowDefinitions="Auto,*,Auto" RowSpacing="{StaticResource Metric_SmallThicknessWidth}">
+        <TextBlock
+            FontWeight="Bold"
+            Foreground="{DynamicResource Brush_Text}"
+            Text="{Binding Heading}" />
+
         <!--  Tab goes into the table and out of it again, not through every cell; the arrow keys go through the rows.  -->
         <DataGrid
             x:Name="ComponentsGrid"
+            Grid.Row="1"
             tombLib:RowDoubleClick.Command="{Binding ReadLicenseCommand}"
             AutoGenerateColumns="False"
-            AutomationProperties.Name="{tombLib:Localize ~TombLib.Licenses.Table}"
+            AutomationProperties.Name="{tombLib:Localize Table}"
             CanUserAddRows="False"
             CanUserDeleteRows="False"
             GridLinesVisibility="None"
@@ -54,23 +60,26 @@
                     Width="230"
                     Binding="{Binding Name}"
                     ElementStyle="{StaticResource CellText}"
-                    Header="{tombLib:Localize ~TombLib.Licenses.Component}" />
+                    Header="{tombLib:Localize Component}" />
                 <DataGridTextColumn
                     Width="100"
                     Binding="{Binding License}"
                     CellStyle="{StaticResource CellBesideName}"
                     ElementStyle="{StaticResource CellText}"
-                    Header="{tombLib:Localize ~TombLib.Licenses.License}" />
+                    Header="{tombLib:Localize License}" />
                 <DataGridTextColumn
                     Width="*"
                     Binding="{Binding Copyright}"
                     CellStyle="{StaticResource CellBesideName}"
                     ElementStyle="{StaticResource CellText}"
-                    Header="{tombLib:Localize ~TombLib.Licenses.Copyright}" />
+                    Header="{tombLib:Localize Copyright}" />
             </DataGrid.Columns>
         </DataGrid>
 
-        <darkUI:EmptyState IsHitTestVisible="False" Message="{tombLib:Localize ~TombLib.Licenses.Unreadable}">
+        <darkUI:EmptyState
+            Grid.Row="1"
+            IsHitTestVisible="False"
+            Message="{tombLib:Localize Unreadable}">
             <darkUI:EmptyState.Style>
                 <Style BasedOn="{StaticResource {x:Type darkUI:EmptyState}}" TargetType="darkUI:EmptyState">
                     <Setter Property="Visibility" Value="Collapsed" />
@@ -83,20 +92,20 @@
             </darkUI:EmptyState.Style>
         </darkUI:EmptyState>
 
-        <DockPanel Grid.Row="1">
+        <DockPanel Grid.Row="2">
             <spaced:SpacedStackPanel
                 DockPanel.Dock="Right"
                 Orientation="Horizontal"
                 Spacing="{StaticResource Metric_SmallThicknessWidth}">
-                <Button Command="{Binding OpenWebsiteCommand}" Content="{tombLib:Localize ~TombLib.Licenses.OpenWebsite}" />
-                <Button Command="{Binding ReadLicenseCommand}" Content="{tombLib:Localize ~TombLib.Licenses.ReadLicense}" />
+                <Button Command="{Binding OpenWebsiteCommand}" Content="{tombLib:Localize OpenWebsite}" />
+                <Button Command="{Binding ReadLicenseCommand}" Content="{tombLib:Localize ReadLicense}" />
             </spaced:SpacedStackPanel>
 
             <TextBlock
                 VerticalAlignment="Center"
                 FontSize="{StaticResource Metric_SmallFontSize}"
                 Foreground="{DynamicResource Brush_Text_Muted}"
-                Text="{tombLib:Localize ~TombLib.Licenses.Folder}"
+                Text="{tombLib:Localize Folder}"
                 TextWrapping="Wrap" />
         </DockPanel>
     </spaced:SpacedGrid>

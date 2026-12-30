@@ -345,8 +345,8 @@
         "NeededBy": "These extensions need {0} and do not start without it: {1}",
         "DataWithoutExtension": "This file holds data of extensions that are not running: {0}.\nThe data is kept when you save, but the extensions do not see what you change."
     },
-    "Licenses": {
-        "Heading": "Components of other authors that {0} uses",
+    "ShippedComponents": {
+        "Heading": "Components of {0}",
         "Table": "Components and licenses",
         "Component": "Component",
         "License": "License",
