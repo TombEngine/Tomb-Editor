@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
+using TombLib.Extensions;
 
 namespace TombEditor.Extensions;
 
@@ -87,4 +90,26 @@ public interface ILevelView
     /// <returns>What each ray hits, in the order of the rays, with <see langword="null"/> for one that hits nothing, and for all while no level is open.</returns>
     /// <exception cref="ArgumentException">A ray has no direction, a number is not finite, or the level does not have the room.</exception>
     IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room = null, ToolTargets targets = ToolTargets.Sectors | ToolTargets.Objects);
+
+    /// <summary>
+    /// Draws a picture of the level on the UI thread, from any place and in any size. The view of the user stays as it is. Each picture is made from nothing, so one of a large level takes a moment.
+    /// </summary>
+    /// <param name="picture">What to draw.</param>
+    /// <param name="cancellationToken">Cancels a picture that waits for the UI thread.</param>
+    /// <returns>The picture, without anything see-through, or <see langword="null"/> while no level is open or the view cannot draw.</returns>
+    /// <exception cref="ArgumentException">The picture is too small or too large, a number of the camera is wrong as in <see cref="SetCamera"/>, the mode is the map, or the level does not have a room.</exception>
+    /// <exception cref="OperationCanceledException">The picture was canceled, or the editor has ended.</exception>
+    /// <example>
+    /// A small picture of one room from above, with its light:
+    /// <code>
+    /// var middle = room.Position + new Vector3(room.Width * 512, 0, room.Length * 512);
+    /// ExtensionPicture? small = await view.DrawAsync(new ViewPicture(128, 128)
+    /// {
+    ///     Camera = new ViewCamera(middle, 0, -90, 1500 * Math.Max(room.Width, room.Length)),
+    ///     Rooms = [room.Id],
+    ///     Mode = LevelModeKind.Lighting
+    /// });
+    /// </code>
+    /// </example>
+    Task<ExtensionPicture?> DrawAsync(ViewPicture picture, CancellationToken cancellationToken = default);
 }

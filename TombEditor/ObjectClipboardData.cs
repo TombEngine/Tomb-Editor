@@ -102,6 +102,18 @@ namespace TombEditor
 
             PastedEventSets.Fit(level.Settings.VolumeEventSets, loadedObjects.Objects.OfType<VolumeInstance>());
 
+            // The models of the level itself, so that a pasted object shows the one that the level has.
+            newLevelSettings.ImportedGeometries = [.. level.Settings.ImportedGeometries];
+
+            // A copy of an older version has the game folder and the engine of a new level, so the paths that name them stay as they are.
+            if (loadedObjects.Settings.GameDirectory == new LevelSettings().GameDirectory)
+            {
+                loadedObjects.Settings.GameDirectory = level.Settings.GetVariable(VariableType.GameDirectory);
+                loadedObjects.Settings.GameVersion = level.Settings.GameVersion;
+            }
+
+            CopiedFilePaths.KeepFiles(loadedObjects.Settings, newLevelSettings);
+
             var unpackedObjects = loadedObjects.Objects.Select(obj =>
             {
                 obj.CopyDependentLevelSettings(

@@ -1,13 +1,25 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Drawing;
 using System.Numerics;
 using TombEditor.Extensions;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.Graphics;
 using TombLib.LevelData;
 
 namespace TombEditor.ExtensionHosting;
+
+/// <summary>
+/// What a picture of the level shows. A value that is missing is the one of the view.
+/// </summary>
+/// <param name="Size">The size in pixels.</param>
+/// <param name="Camera">What the camera turns around, its angles (<see cref="Camera.RotationX"/> and <see cref="Camera.RotationY"/>) and its distance.</param>
+/// <param name="Rooms">The rooms.</param>
+/// <param name="Mode">The mode whose look the picture has.</param>
+/// <param name="WithHelpers">Whether the picture has what the view shows only for the work.</param>
+internal sealed record PictureOrder(Size Size, (Vector3 Target, Vector2 Rotation, float Distance)? Camera, IReadOnlyList<Room>? Rooms, EditorMode? Mode, bool WithHelpers);
 
 /// <summary>
 /// The 3D view as <see cref="LevelView"/> uses it, on the UI thread while a level is open.
@@ -44,4 +56,9 @@ internal interface IShownView
     /// <param name="extension">The id of the extension that asks.</param>
     /// <returns>What each ray hits, or <see langword="null"/> for nothing.</returns>
     ToolPoint?[] Find(IReadOnlyList<Ray> rays, Room? room, ToolTargets targets, string extension);
+
+    /// <summary>Draws a picture of the level and leaves the view as it is.</summary>
+    /// <param name="order">What to draw.</param>
+    /// <returns>The picture, or <see langword="null"/> when the view cannot draw.</returns>
+    ExtensionPicture? Draw(PictureOrder order);
 }

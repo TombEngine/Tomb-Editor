@@ -99,6 +99,7 @@ public sealed class TombLib.Extensions.CommandRun
     public string? Answer { get; set; }
     public CancellationToken CancellationToken { get; init; }
     public T Get<T>(ExtensionOption<T> value)
+    public HeldKeys HeldKeys { get; init; }
     public IProgress<CommandProgress> Progress { get; init; }
     public IReadOnlyDictionary<string, object> Values { get; init; }
 

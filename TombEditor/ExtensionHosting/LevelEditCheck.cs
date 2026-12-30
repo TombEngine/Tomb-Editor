@@ -46,6 +46,7 @@ internal sealed class LevelEditCheck(
     SectorChangeCheck sectors,
     AddedFaceCheck addedFaces,
     TriggerEditCheck triggers,
+    PiecePlacement pieces,
     LevelEditRefusals refusals)
 {
     /// <summary>Checks an edit. The level does not change.</summary>
@@ -60,6 +61,13 @@ internal sealed class LevelEditCheck(
         var plan = new LevelEditPlan { NewNumbers = targets.NewNumbers };
         var names = new NameChanges();
         var textures = new LevelTextures(session.Level.Settings);
+
+        if (pieces.Check(edit, targets) is { } piece)
+        {
+            plan.Piece = piece;
+
+            return plan;
+        }
 
         // The volumes of the edit can name the event sets that it brings.
         plan.EventSets = eventSets.Check(edit);

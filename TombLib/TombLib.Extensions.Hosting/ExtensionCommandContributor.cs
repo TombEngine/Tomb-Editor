@@ -20,8 +20,9 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="program">Ends the runs with the program, or <see langword="null"/> to leave them.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> when the program has none.</param>
 /// <param name="logs">Takes the commands that failed and the states that could not be read, or <see langword="null"/>.</param>
+/// <param name="keys">Knows the modifier keys of a click, or <see langword="null"/> when the program has no keyboard.</param>
 public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICommandValuePrompt? prompt = null, ICommandProgressWindows? progress = null, ExtensionRuns? runs = null,
-    IProgram? program = null, IUiDispatcher? dispatcher = null, ExtensionLogs? logs = null) : ICommandContributor
+    IProgram? program = null, IUiDispatcher? dispatcher = null, ExtensionLogs? logs = null, IHeldKeys? keys = null) : ICommandContributor
 {
     /// <summary>The category of the commands, which the lists of commands show.</summary>
     public const string Category = "Extensions";
@@ -52,6 +53,9 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
     // A command can change the state of the other commands of its extension, for example when two of them are a choice.
     private async Task<ExtensionCommandAnswer> RunAsync(ExtensionCommandEntry entry, ExtensionCommandArguments arguments, ICommandStateNotifier state, CancellationToken cancellationToken)
     {
+        // The user lets go of the keys while the values are asked for.
+        HeldKeys heldKeys = keys is null || arguments.IsFromExtension ? HeldKeys.None : keys.Read();
+
         if (GetValues(entry, arguments) is not { } values)
             return new ExtensionCommandAnswer(IsCancelled: true);
 
@@ -59,8 +63,8 @@ public sealed class ExtensionCommandContributor(ExtensionCommands commands, ICom
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, program?.CancellationToken ?? CancellationToken.None);
         using ICommandProgressWindow? window = progress?.Begin(entry, cancellation.Cancel);
         CommandRun run = window is null
-            ? new CommandRun { CancellationToken = cancellation.Token, Values = values }
-            : new CommandRun { CancellationToken = cancellation.Token, Values = values, Progress = window };
+            ? new CommandRun { CancellationToken = cancellation.Token, Values = values, HeldKeys = heldKeys }
+            : new CommandRun { CancellationToken = cancellation.Token, Values = values, HeldKeys = heldKeys, Progress = window };
 
         try
         {

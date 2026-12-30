@@ -61,11 +61,14 @@ namespace TombLib.Utils
             return result;
         }
 
-        public static bool Matches(this IEnumerable<FileFormat> fileFormats, string fileExtension)
+        /// <summary>Tells whether a file has one of the formats.</summary>
+        /// <param name="fileFormats">The formats.</param>
+        /// <param name="file">The name of the file, or only its end with the dot.</param>
+        public static bool Matches(this IEnumerable<FileFormat> fileFormats, string file)
         {
             foreach (FileFormat fileFormat in fileFormats)
                 foreach (string extension in fileFormat.Extensions)
-                    if (fileExtension.EndsWith(extension, StringComparison.InvariantCultureIgnoreCase))
+                    if (file.EndsWith("." + extension, StringComparison.InvariantCultureIgnoreCase))
                         return true;
             return false;
         }

@@ -5,14 +5,18 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading;
+using System.Threading.Tasks;
 using TombEditor.Extensions;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Viewport;
 using TombLib;
+using TombLib.Extensions;
 using TombLib.Graphics;
 using TombLib.LevelData;
 using TombLib.Workbench.Threading;
+using Size = System.Drawing.Size;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -28,6 +32,9 @@ namespace TombEditor.ExtensionHosting;
 internal sealed class LevelView(
     ILevelSessionHost sessions, ICurrent<ISelectionService> current, ILevelSelection selection, LevelIds ids, ICameraRequests requests, IUiDispatcher? dispatcher = null)
 {
+    private const int MinPictureEdge = 16;
+    private const int MaxPictureEdge = 4096;
+
     private readonly RequestTarget<IShownView> _view = new();
 
     /// <inheritdoc cref="ILevelView.Camera" />
@@ -43,16 +50,14 @@ internal sealed class LevelView(
     /// <inheritdoc cref="ILevelView.SetCamera" />
     public bool SetCamera(ViewCamera camera)
     {
-        if (!IsFinite(camera.Target) || !float.IsFinite(camera.RotationY) || !float.IsFinite(camera.Distance) || !(MathF.Abs(camera.RotationX) <= 90.0f))
-            throw new ArgumentException("The camera has a number that no camera can have.", nameof(camera));
+        Check(camera);
 
         return Move(view =>
         {
             if (camera.Room is { } room)
                 SelectRoom(room);
 
-            // The camera of the view is told by the way from its target to itself.
-            view.PlaceCamera(camera.Target, new Vector2(-float.DegreesToRadians(camera.RotationX), float.DegreesToRadians(camera.RotationY) + MathF.PI), camera.Distance);
+            view.PlaceCamera(camera.Target, GetRotation(camera), camera.Distance);
         });
     }
 
@@ -139,6 +144,44 @@ internal sealed class LevelView(
 
         return new Ray(ray.Position, Vector3.Normalize(way));
     }
+
+    /// <inheritdoc cref="ILevelView.DrawAsync" />
+    public Task<ExtensionPicture?> DrawAsync(ViewPicture picture, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(picture);
+
+        if (picture is not { Width: >= MinPictureEdge and <= MaxPictureEdge, Height: >= MinPictureEdge and <= MaxPictureEdge })
+            throw new ArgumentException($"A picture is {MinPictureEdge} to {MaxPictureEdge} pixels wide and high.", nameof(picture));
+
+        if (picture.Camera is { } given)
+            Check(given);
+
+        EditorMode? mode = picture.Mode switch
+        {
+            null => null,
+            LevelModeKind.Geometry => EditorMode.Geometry,
+            LevelModeKind.FaceTexturing => EditorMode.FaceEdit,
+            LevelModeKind.Lighting => EditorMode.Lighting,
+            LevelModeKind.ObjectPlacement => EditorMode.ObjectPlacement,
+            _ => throw new ArgumentException($"The mode '{picture.Mode}' has no picture.", nameof(picture))
+        };
+
+        return dispatcher.RunOnUiThreadAsync(
+            () => sessions.Current is not null && _view.Current is { } view
+                ? view.Draw(new PictureOrder(new Size(picture.Width, picture.Height), picture.Camera is { } camera ? (camera.Target, GetRotation(camera), camera.Distance) : null, picture.Rooms?.Distinct().Select(FindRoom).ToArray(), mode, picture.WithHelpers))
+                : null,
+            cancellationToken);
+    }
+
+    private static void Check(ViewCamera camera)
+    {
+        if (!IsFinite(camera.Target) || !float.IsFinite(camera.RotationY) || !float.IsFinite(camera.Distance) || !(MathF.Abs(camera.RotationX) <= 90.0f))
+            throw new ArgumentException("The camera has a number that no camera can have.", nameof(camera));
+    }
+
+    // The camera of the view is told by the way from its target to itself.
+    private static Vector2 GetRotation(ViewCamera camera)
+        => new(-float.DegreesToRadians(camera.RotationX), float.DegreesToRadians(camera.RotationY) + MathF.PI);
 
     private static ViewCamera Describe(Camera camera)
     {
@@ -227,5 +270,8 @@ internal sealed class LevelView(
 
         public IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room, ToolTargets targets)
             => view.FindAll(rays, room, targets, extension);
+
+        public Task<ExtensionPicture?> DrawAsync(ViewPicture picture, CancellationToken cancellationToken)
+            => view.DrawAsync(picture, cancellationToken);
     }
 }

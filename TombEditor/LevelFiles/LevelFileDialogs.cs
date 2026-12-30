@@ -109,9 +109,35 @@ internal sealed class LevelFileDialogs(
         if (askForPath || string.IsNullOrEmpty(path))
             path = LevelFileDialog.BrowseFile(owner, null, path, "Save level", LevelSettings.FileFormatsLevel, null, true);
 
-        if (string.IsNullOrEmpty(path))
-            return CommandEnd.Cancelled;
+        return string.IsNullOrEmpty(path) ? CommandEnd.Cancelled : Write(path);
+    }
 
+    /// <summary>Saves the level to another file, which becomes its file.</summary>
+    /// <param name="owner">The window that owns the dialogs.</param>
+    /// <param name="path">The full path of the file, or <see langword="null"/> to let the user choose it.</param>
+    /// <param name="replaces">Whether to write over a file that exists, or <see langword="null"/> to ask the user.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd SaveAs(IWindowOwner? owner, string? path = null, bool? replaces = null)
+    {
+        if (string.IsNullOrEmpty(path))
+            return Save(owner, true);
+
+        if (CommandRefusedException.Run(notifications, files.RequireSavable) is { IsDone: false } refusal)
+            return refusal;
+
+        path = Path.GetFullPath(path);
+
+        // The window that asks for a file adds this end by itself.
+        if (!path.EndsWith(LevelFileServices.Extension, StringComparison.OrdinalIgnoreCase))
+            return CommandEnd.NotPossible($"The name of a level file ends with {LevelFileServices.Extension}: \"{path}\"");
+
+        bool isOwnFile = string.Equals(path, LevelSettings.LevelFilePath, StringComparison.OrdinalIgnoreCase) && !files.IsFileOfAnotherLevel(path);
+
+        return isOwnFile ? Write(path) : FileReplacement.Ask(owner, path, replaces, "Save level") ?? Write(path);
+    }
+
+    private CommandEnd Write(string path)
+    {
         try
         {
             files.WriteTo(path);
@@ -178,7 +204,7 @@ internal sealed class LevelFileDialogs(
 
     /// <summary>Imports a level of the original level editor, which becomes a level without a file.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
-    /// <param name="path">The full path of the file, or <see langword="null"/> to let the user choose it.</param>
+    /// <param name="path">The full path of the file, or <see langword="null"/> to let the user choose it. The user is asked for the options either way.</param>
     /// <returns>How it ended.</returns>
     public CommandEnd Import(IWindowOwner? owner, string? path = null)
     {
@@ -195,13 +221,36 @@ internal sealed class LevelFileDialogs(
 
         DialogHost.Show(options, owner);
 
-        if (options.DialogResult != true)
+        return options.DialogResult == true
+            ? Import(owner, options.PrjPath, options.SoundsPath, options.RespectMousepatchOnFlybyHandling, options.UseHalfPixelCorrection, closesWhenDone: false)
+            : CommandEnd.Cancelled;
+    }
+
+    /// <summary>Imports a level of the original level editor with the options of an extension. The user is only asked about unsaved changes.</summary>
+    /// <param name="owner">The window that owns the dialogs.</param>
+    /// <param name="values">The file and the options.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Import(IWindowOwner? owner, InteractiveCommandValues values)
+    {
+        if (values.Path is not { Length: > 0 } path)
+            return Import(owner);
+
+        if (new[] { path, values.Sounds }.FirstOrDefault(static file => !string.IsNullOrEmpty(file) && !File.Exists(file)) is { } missing)
+            return CommandEnd.NotPossible($"There is no file \"{missing}\".");
+
+        if (!AskToSave(owner, OpenCaption))
             return CommandEnd.Cancelled;
 
+        return Import(owner, path, values.Sounds ?? string.Empty, values.RespectMousepatch ?? settings.Get(GeneralSettings.RespectFlybyPatchOnPrjImport),
+            values.HalfPixelCorrection ?? settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport), closesWhenDone: true);
+    }
+
+    private CommandEnd Import(IWindowOwner? owner, string path, string soundsPath, bool respectsMousepatch, bool usesHalfPixelCorrection, bool closesWhenDone)
+    {
         Level? level = null;
 
-        CommandEnd end = Run(owner, "Import PRJ", false, false, (progress, cancellation) => level = PrjLoader.LoadFromPrj(
-            options.PrjPath, options.SoundsPath, options.RespectMousepatchOnFlybyHandling, options.UseHalfPixelCorrection, progress, cancellation));
+        CommandEnd end = Run(owner, "Import PRJ", closesWhenDone, false, (progress, cancellation) => level = PrjLoader.LoadFromPrj(
+            path, soundsPath, respectsMousepatch, usesHalfPixelCorrection, progress, cancellation));
 
         if (end.IsDone && level is not null)
             files.InstallImported(level);

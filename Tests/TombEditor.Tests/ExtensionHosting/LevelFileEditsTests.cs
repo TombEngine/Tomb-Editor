@@ -11,6 +11,7 @@ using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.Extensions;
+using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
@@ -105,6 +106,100 @@ public sealed class LevelFileEditsTests
                 Assert.AreEqual(before, edited.Save(), name + ", undone");
                 edited.Workspace.Undo.Redo();
                 Assert.AreEqual(after, edited.Save(), name + ", redone");
+            }
+        });
+
+    [TestMethod]
+    [DataRow(null, "Normal scale to TR scale")]
+    [DataRow("Metasequoia MQO unscaled", "Metasequoia MQO unscaled")]
+    public void AModelIsTheSameAsByHand(string? preset, string presetByHand)
+        => StaUiThread.Run(() =>
+        {
+            CreateModel("stone.obj");
+
+            using LevelEditRig edited = CreateRig();
+            using LevelEditRig worked = CreateRig();
+            string before = edited.Save();
+
+            LevelEditOutcome outcome = Apply(edited, Add(LevelFileKind.ImportedGeometry, "stone.obj") with { Preset = preset });
+
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+
+            var model = new ImportedGeometry();
+
+            worked.Level.Settings.ImportedGeometryUpdate(model, new ImportedGeometryInfo(Stored("stone.obj"), IOSettingsPresets.GeometryImportSettingsPresets.Single(known => known.Name == presetByHand).Settings));
+            worked.Workspace.Get<ImportedGeometryFiles>().AddLoaded(model).Dispose();
+
+            string after = edited.Save();
+
+            Assert.AreEqual(worked.Save(), after);
+            Assert.AreEqual(1, edited.Level.Settings.ImportedGeometries.Single().LoadedModel!.Meshes.Count);
+            Assert.AreEqual(model.LoadedModel!.Meshes[0].BoundingBox, edited.Level.Settings.ImportedGeometries.Single().LoadedModel!.Meshes[0].BoundingBox);
+            Assert.AreEqual((LevelFileKind.ImportedGeometry, PathOf("stone.obj"), null), edited.Extension.Read()!.Files.Where(static file => file.Kind == LevelFileKind.ImportedGeometry)
+                .Select(static file => (file.Kind, file.FileName, file.Problem)).Single());
+            edited.Workspace.Undo.Undo();
+            Assert.IsFalse(edited.Workspace.Undo.UndoPossible);
+            Assert.AreEqual(before, edited.Save());
+            edited.Workspace.Undo.Redo();
+            Assert.AreEqual(after, edited.Save());
+        });
+
+    [TestMethod]
+    public void AModelComesWithItsFirstObject_AsOneStep()
+        => StaUiThread.Run(() =>
+        {
+            CreateModel("stone.obj");
+
+            using LevelEditRig rig = CreateRig();
+            string before = rig.Save();
+            var id = ObjectId.CreateNew();
+
+            WaitFor(rig.Edits.RunGroupAsync("Place model", async () =>
+            {
+                Assert.AreEqual(OutcomeKind.Done, (await rig.Edits.ApplyAsync(new LevelEdit("Add model", [Add(LevelFileKind.ImportedGeometry, "stone.obj")]))).Kind);
+
+                var stone = new AddObject(LevelObjectKind.ImportedGeometry, rig.IdOf(rig.Hall), rig.Hall.WorldPos) { Id = id, GeometryFile = PathOf("stone.obj") };
+                LevelEditOutcome placed = await rig.Edits.ApplyAsync(new LevelEdit("Place", [stone]));
+
+                Assert.AreEqual(OutcomeKind.Done, placed.Kind, placed.Reason);
+            }));
+
+            ImportedGeometryInstance instance = rig.Hall.Objects.OfType<ImportedGeometryInstance>().Single();
+
+            Assert.AreSame(rig.Level.Settings.ImportedGeometries.Single(), instance.Model);
+            rig.Workspace.Undo.Undo();
+            Assert.IsFalse(rig.Workspace.Undo.UndoPossible);
+            Assert.AreEqual(before, rig.Save());
+        });
+
+    [TestMethod]
+    public void AModelThatCannotComeInIsRefused()
+        => StaUiThread.Run(() =>
+        {
+            CreateModel("stone.obj");
+            File.WriteAllText(PathOf("broken.obj"), "no model");
+
+            using LevelEditRig rig = CreateRig();
+
+            Assert.AreEqual(OutcomeKind.Done, Apply(rig, Add(LevelFileKind.ImportedGeometry, "stone.obj")).Kind);
+
+            string before = rig.Save();
+
+            foreach ((AddLevelFile change, string reason) in new[]
+            {
+                (Add(LevelFileKind.ImportedGeometry, "stone.obj"), "already"),
+                (Add(LevelFileKind.ImportedGeometry, "st\u5BA4ne.obj"), "characters"),
+                (Add(LevelFileKind.ImportedGeometry, "broken.obj"), "could not be read"),
+                (Add(LevelFileKind.ImportedGeometry, "gone.obj"), "could not be read"),
+                (Add(LevelFileKind.ImportedGeometry, "stone.obj") with { Preset = "Another" }, "Normal scale to TR scale"),
+                (Add(LevelFileKind.Texture, "b.png") with { Preset = "Normal scale to TR scale" }, "Only a model")
+            })
+            {
+                LevelEditOutcome outcome = Apply(rig, change);
+
+                Assert.AreEqual(OutcomeKind.Refused, outcome.Kind, change.Path);
+                StringAssert.Contains(outcome.Reason, reason);
+                Assert.AreEqual(before, rig.Save());
             }
         });
 
@@ -327,6 +422,22 @@ public sealed class LevelFileEditsTests
             StringAssert.EndsWith(settings.SoundCatalogs[0].Path, "c.xml");
             Assert.AreSame(known, settings.SoundCatalogs[1]);
         });
+
+    // Off the UI thread the files are read there, so the edit does not end at once.
+    private static LevelEditOutcome Apply(LevelEditRig rig, LevelChange change)
+    {
+        Task<LevelEditOutcome> applied = rig.Edits.ApplyAsync(new LevelEdit("Change files", [change]));
+
+        WaitFor(applied);
+
+        return applied.Result;
+    }
+
+    private void CreateModel(string name)
+    {
+        File.WriteAllText(PathOf("stone.mtl"), "newmtl Stone\nmap_Kd a.png\n");
+        File.WriteAllText(PathOf(name), "mtllib stone.mtl\no Triangle\nusemtl Stone\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nf 1/1 2/2 3/3\n");
+    }
 
     private static void WaitFor(Task task)
     {
