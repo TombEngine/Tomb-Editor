@@ -68,7 +68,7 @@ internal sealed class ObjectSettingsCheck(LevelEditRefusals refusals)
                 break;
 
             case (VolumeSettings next, VolumeSettings now):
-                if (next.EventSet is { Length: > 0 } name && name != now.EventSet && level.VolumeEventSets.Count(set => set.Name == name) != 1)
+                if (next.EventSet is { Length: > 0 } name && level.VolumeEventSets.Count(set => set.Name == name) is var count && count != 1 && (count == 0 || name != now.EventSet))
                     throw refusals.Create("NoEventSet", name);
 
                 break;

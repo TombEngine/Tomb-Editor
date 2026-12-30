@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.ExtensionHosting;
 using TombEditor.Features.ContextMenus;
 using TombEditor.LevelFiles;
 using TombEditor.Modes;
@@ -62,6 +63,7 @@ namespace TombEditor.Features.Map2D
         private IModeService _modes;
         private ISettings _settings;
         private ViewMessages _messages;
+        private LevelMarks _marks;
 
         private DepthBar _depthBar;
         private IReadOnlyList<Room> _drawnSelection; // The selected rooms while the map draws itself
@@ -144,6 +146,7 @@ namespace TombEditor.Features.Map2D
         /// <param name="modes">Tells whether the map is shown.</param>
         /// <param name="settings">The settings.</param>
         /// <param name="messages">Hands the messages to the map.</param>
+        /// <param name="marks">What extensions show on the map.</param>
         internal void Attach(
             MapRooms rooms,
             ICurrent<LevelClipboard> clipboard,
@@ -152,7 +155,8 @@ namespace TombEditor.Features.Map2D
             MapHint hint,
             IModeService modes,
             ISettings settings,
-            ViewMessages messages)
+            ViewMessages messages,
+            LevelMarks marks)
         {
             _rooms = rooms;
             _clipboard = clipboard;
@@ -162,6 +166,7 @@ namespace TombEditor.Features.Map2D
             _modes = modes;
             _settings = settings;
             _messages = messages;
+            _marks = marks;
 
             _depthBar = new DepthBar(rooms);
             _depthBar.InvalidateParent += InvalidateVisual;
@@ -176,6 +181,7 @@ namespace TombEditor.Features.Map2D
                 .On<RoomSectorPropertiesChangedMessage>(static (map, _) => map.ShowRooms())
                 .On<RoomPropertiesChangedMessage>(static (map, _) => map.ShowRooms())
                 .On<RoomListChangedMessage>(static (map, _) => map.ShowRooms())
+                .On<LevelMarksChangedMessage>(static (map, _) => map.InvalidateVisual())
                 .On<SettingsAppliedMessage>(static (map, _) => map.ShowSettings())
                 .On<ModeChangedMessage>(static (map, _) => map.ShowHint());
 

@@ -8,6 +8,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using TombLib.IO;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Engines;
 using TombLib.LuaProperties;
@@ -376,6 +377,11 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
         private void CopyNodeScripts()
         {
+            var missingFunctions = MissingNodeFunctions.Find(_level.Settings.AllEventSets);
+
+            if (missingFunctions.Count > 0)
+                _progressReporter.ReportWarn("No node catalog has these functions, which nodes of the level use: " + string.Join(", ", missingFunctions) + ". They will fail in the game. An extension that is not installed or not turned on may have them.");
+
             var scriptDirectory = Path.Combine(_level.Settings.MakeAbsolute(_level.Settings.GameDirectory), 
                                                ScriptingUtils.GameNodeScriptPath);
 
@@ -400,15 +406,22 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
             ReportProgress(99, "\nCopying node catalogs to level script folder...");
 
-            Directory.GetFiles(ScriptingUtils.NodeScriptPath).Where(p => p.EndsWith(".lua")).ToList().ForEach(src =>
+            foreach (var (src, name) in ScriptingUtils.GetNodeScripts())
             {
-                var dest = Path.Combine(scriptDirectory, Path.GetFileName(src));
+                // The catalogs were read when the editor started.
+                if (!File.Exists(src))
+                {
+                    _progressReporter.ReportWarn("The node catalog " + src + " is not there any more. Its functions will fail in the game. Restart the editor after the files of an extension have changed.");
+                    continue;
+                }
+
+                var dest = Path.Combine(scriptDirectory, name);
 
                 if (File.Exists(dest))
                     File.SetAttributes(dest, FileAttributes.Normal);
 
                 File.Copy(src, dest, true);
-            });
+            }
         }
 
         private void BuildLuaPropertyScript()

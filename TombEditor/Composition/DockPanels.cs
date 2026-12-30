@@ -10,6 +10,7 @@ using TombEditor.Commands.CopyPaste;
 using TombEditor.Controls;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Events;
+using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Dialogs;
@@ -108,7 +109,7 @@ internal sealed class DockPanels
     /// <summary>Attaches the 2D grid of the sectors.</summary>
     /// <param name="grid">The grid.</param>
     public void Attach(Panel2DGrid grid)
-        => grid.Attach(Create<SectorGridActions>(), Get<ISettings>(), Get<ISectorColoring>(), Get<ViewMessages>());
+        => grid.Attach(Create<SectorGridActions>(), Get<ISettings>(), Get<ISectorColoring>(), Get<ViewMessages>(), Get<LevelMarks>());
 
     /// <summary>Attaches the panel of the rooms.</summary>
     /// <param name="view">The panel.</param>
@@ -243,7 +244,8 @@ internal sealed class DockPanels
         var clipboard = Create<RoomClipboard>();
         var menus = new MapMenus(Create<SelectedRoomWpfContextMenu>(clipboard), Create<Space2DMapWpfContextMenu>(clipboard));
 
-        map.Attach(Create<MapRooms>(), Get<ICurrent<LevelClipboard>>(), menus, Get<DroppedFiles>(), Create<MapHint>(), Get<IModeService>(), Get<ISettings>(), Get<ViewMessages>());
+        map.Attach(Create<MapRooms>(), Get<ICurrent<LevelClipboard>>(), menus, Get<DroppedFiles>(), Create<MapHint>(), Get<IModeService>(), Get<ISettings>(), Get<ViewMessages>(),
+            Get<LevelMarks>());
     }
 
     /// <summary>Attaches the flyby timeline.</summary>

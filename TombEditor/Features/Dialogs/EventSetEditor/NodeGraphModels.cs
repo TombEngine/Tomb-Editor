@@ -105,8 +105,13 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         /// <summary>The node's function is not usable with the event type being edited (#1156).</summary>
         public bool IsUnsupported { get; }
 
-        /// <summary>Gets the text drawn above the node: its name, or a warning when its function is not supported by the event type.</summary>
-        public string LabelText => IsUnsupported ? AppLocalization.Instance["TombEditor.NodeEditor.NotSupported"] : Node.Name;
+        // Without any catalog the node shows another notice.
+        private bool IsMissing => _function is null && HasNodeFunctions && Node.Function.Length > 0;
+
+        /// <summary>Gets the text drawn above the node: its name, or a warning when its function is not supported by the event type or no catalog has it.</summary>
+        public string LabelText => IsUnsupported
+            ? AppLocalization.Instance["TombEditor.NodeEditor.NotSupported"]
+            : IsMissing ? string.Format(AppLocalization.Instance["TombEditor.NodeEditor.MissingFunction"], Node.Function) : Node.Name;
 
         /// <summary>Gets the tooltip of the function combo: the function description with line breaks.</summary>
         public string FunctionDescription => TombLib.Utils.TextExtensions.SingleLineToMultiLine(_function?.Description ?? string.Empty);

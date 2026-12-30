@@ -189,6 +189,27 @@ public sealed class ExtensionCommandRunTests
     }
 
     [TestMethod]
+    public async Task AValueThatACommandGoesWithout_IsLeftOut()
+    {
+        var got = new List<Arguments>();
+        using var program = new Program(null, null, null, values:
+        [
+            new ProgramCommandValues("wall.raise", static () => [new NumberOption("clicks", "Steps", Default: 1, Minimum: 1, Maximum: 8), new TextOption("step", "Step height") { Default = "64" }]) { Optional = ["step"] }
+        ]);
+
+        program.Host.Register("test", [CommandDescriptor.Create<Arguments, bool>("wall.raise", CommandKind.Action, (arguments, _, _) =>
+        {
+            got.Add(arguments);
+
+            return Task.FromResult(true);
+        }).WithTitle("Raise").WithCategory("Walls")]);
+
+        await program.Commands.RunAsync("wall.raise", new Dictionary<string, object> { ["clicks"] = 2 });
+        await program.Commands.RunAsync("wall.raise", new Dictionary<string, object> { ["step"] = "32" });
+        CollectionAssert.AreEqual(new Arguments[] { new Arguments() with { Clicks = 2 }, new Arguments() with { Clicks = 1, Step = "32" } }, got);
+    }
+
+    [TestMethod]
     public async Task AFileThatACommandNeeds_HasToBeNamed()
     {
         using var program = new Program(null, null, null, values: [new ProgramCommandValues("file.open", static () => [new FileOption("path", "File")])]);
