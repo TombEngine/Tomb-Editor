@@ -563,6 +563,56 @@ public sealed class ExtensionDockTests
     [TestMethod]
     public void SideExtensionVisible() => TrySide(true, 0);
 
+    [TestMethod]
+    public void FastEditor() => TryFast(false, false);
+
+    [TestMethod]
+    public void FastExtension() => TryFast(true, false);
+
+    [TestMethod]
+    public void FastThrowing() => TryFast(true, true);
+
+    private static void TryFast(bool isExtension, bool throws) => StaUiThread.Run(() =>
+    {
+        using var folder = new ExtensionFolder();
+
+        Use(folder, isOn: true, (rig, dock) =>
+        {
+            dock.Show(FindNotes(rig));
+            SurfaceRig.Pump();
+
+            LayoutAnchorable Texture() => Panels(rig).Single(static panel => panel.ContentId == "texturePanel");
+            LayoutAnchorable Panel() => isExtension ? Find(rig)! : Texture();
+            LayoutAnchorable Other() => isExtension ? Texture() : Find(rig)!;
+            var content = (Canvas)FindNotes(rig).Content.Child;
+
+            for (int i = 0; i < 15; i++)
+            {
+                Panel().ToggleAutoHide();
+                SurfaceRig.Pump();
+                Panel().ToggleAutoHide();
+                SurfaceRig.Pump();
+                Panel().IsSelected = true;
+                SurfaceRig.Pump();
+                content.Tag = throws && i == 0 ? "hide" : null;
+
+                for (int turn = 0; turn < 2; turn++)
+                {
+                    Other().IsSelected = true;
+                    SurfaceRig.Pump();
+                    Panel().IsSelected = true;
+                    SurfaceRig.Pump();
+                }
+            }
+
+            for (int wait = 0; wait < 30; wait++)
+            {
+                SurfaceRig.Pump();
+                Thread.Sleep(20);
+            }
+        });
+    });
+
     private static void TrySide(bool isExtension, double left) => StaUiThread.Run(() =>
     {
         using var folder = new ExtensionFolder();
