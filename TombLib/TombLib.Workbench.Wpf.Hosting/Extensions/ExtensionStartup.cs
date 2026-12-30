@@ -20,9 +20,10 @@ namespace TombLib.Workbench.Wpf.Extensions;
 /// <param name="messages">Shows the message.</param>
 /// <param name="installer">Replaces and removes extensions.</param>
 /// <param name="marks">Knows which extensions ended the program while they started.</param>
+/// <param name="windows">Opens the windows of the extensions over the main window.</param>
 /// <param name="contents">The panels and windows of the extensions, which are thrown away when the program ends.</param>
 public sealed class ExtensionStartup(
-    ExtensionHost extensions, ExtensionProgram program, ILocalizationService text, IMessageService messages, ExtensionInstaller installer, ExtensionStartMarks marks, ExtensionContents contents)
+    ExtensionHost extensions, ExtensionProgram program, ILocalizationService text, IMessageService messages, ExtensionInstaller installer, ExtensionStartMarks marks, ExtensionWindows windows, ExtensionContents contents)
 {
     private IReadOnlyList<string> _crashed = [];
 
@@ -48,6 +49,7 @@ public sealed class ExtensionStartup(
     /// <param name="mainWindow">The main window, before it is shown. What the program itself does with the shown window comes first, so the file that it starts with is open for the extensions.</param>
     public void Follow(Window mainWindow)
     {
+        windows.Attach(mainWindow);
         mainWindow.ContentRendered += (_, _) => program.AnnounceReady();
 
         // WPF would end the message loop before the window tells that it was closed, and the work of the extensions may still need the loop.

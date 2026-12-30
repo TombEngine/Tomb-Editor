@@ -7,12 +7,15 @@ using SoundTool.Extensions;
 using SoundTool.Settings;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Threading;
 using TestSupport;
 using TombLib.Extensions.Hosting;
@@ -199,8 +202,10 @@ public sealed class SoundToolPanelTests
         WaitUntil(() => program.Shown.Count == 2);
         Assert.AreEqual("may close: True, window ended", program.TakeShown());
 
+        // Now a panel is in front, and the window still belongs to the main window.
+        program.WaitForWindow("Tips").Activate();
         program.Run("Window");
-        program.WaitForWindow("My window");
+        Assert.AreEqual(program.Window, program.WaitForWindow("My window").Owner);
         program.TakeShown();
         program.Close();
         Assert.AreEqual("ending, window ended", string.Join(", ", program.TakeShown().Split(", ").Order()));
@@ -287,13 +292,23 @@ public sealed class SoundToolPanelTests
                 WhenOpen(program, action);
         });
 
-    private static void WaitUntil(Func<bool> condition)
+    private static void WaitUntil(Func<bool> condition, [CallerArgumentExpression(nameof(condition))] string text = "")
     {
+        var watch = Stopwatch.StartNew();
+
         while (!condition())
         {
+            Assert.IsTrue(watch.Elapsed < TimeSpan.FromSeconds(60), "Waited in vain for " + text);
             Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
             Thread.Sleep(5);
         }
+    }
+
+    // The faults of a test follow each other quickly, however slow the computer is.
+    private sealed class StoppedTime : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow()
+            => DateTimeOffset.UnixEpoch;
     }
 
     /// <summary>
@@ -308,7 +323,7 @@ public sealed class SoundToolPanelTests
             string[] references = [typeof(ExtensionPanel).Assembly.Location];
             string[] ids = [.. new[] { "Panels", other }.OfType<string>().Select(name => Directory.Exists(Path.Combine(folder.Path, name)) ? "test." + name : folder.AddFor(["SoundTool"], name, "SoundTool", PanelExtension.Code, references))];
 
-            Host = new SoundToolTestHost((settings ?? new SoundToolSettings()) with { ExtensionsTurnedOn = ids }, configure: services => services.AddSingleton(
+            Host = new SoundToolTestHost((settings ?? new SoundToolSettings()) with { ExtensionsTurnedOn = ids }, configure: services => services.AddSingleton<TimeProvider>(new StoppedTime()).AddSingleton(
                 new ExtensionEnvironment(SuiteUserData.SoundTool, "SoundTool", folder.Path, Path.Combine(folder.Path, "Data"), static () => "en") { ProgramLibrary = typeof(IOpenCatalog).Assembly, MoreLibraries = [typeof(ExtensionPanel).Assembly] }));
             Dispatcher.CurrentDispatcher.UnhandledException += TakeException;
 
@@ -351,7 +366,13 @@ public sealed class SoundToolPanelTests
         public ExtensionPanelEntry Notes => Panels.Find("ext:test.Panels/notes")!;
 
         public void Run(string title)
-            => Menu.Items.OfType<MenuItem>().First(item => item.Header as string == title).Command.Execute(null);
+        {
+            ICommand command = Menu.Items.OfType<MenuItem>().First(item => item.Header as string == title).Command;
+
+            // A command shows its message a moment before its run ends, and until then it does not start again.
+            WaitUntil(() => command.CanExecute(null));
+            command.Execute(null);
+        }
 
         public void Fail(object how)
         {

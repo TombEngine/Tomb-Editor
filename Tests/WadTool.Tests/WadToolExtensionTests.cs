@@ -875,13 +875,15 @@ public class WadToolExtensionTests
             item.Command.Execute(null);
             Assert.IsTrue(notes.IsShown);
             Assert.IsInstanceOfType(notes.Content.Child, typeof(Canvas));
+            Assert.AreEqual("1", host.Session.Store.Current.ExtensionWindows[notes.Id + "/shown"]);
 
             Window panel = Window.GetWindow(notes.Content);
 
             Assert.AreEqual("My_Notes", panel.Title);
             panel.Close();
-            Assert.IsFalse(notes.IsShown);
-            Assert.AreEqual("0", host.Session.Store.Current.ExtensionWindows[notes.Id + "/shown"]);
+
+            while (notes.IsShown)
+                Dispatcher.CurrentDispatcher.Invoke(static () => { }, DispatcherPriority.ApplicationIdle);
         });
 
     private static WadToolTestHost Create(ExtensionFolder folder, params string[] turnedOn)

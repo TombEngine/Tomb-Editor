@@ -29,6 +29,8 @@ public sealed class ExtensionContents(ExtensionNotices notices, ExtensionRuns ru
     // The faults of each extension that still count.
     private readonly Dictionary<string, List<DateTimeOffset>> _faults = new(StringComparer.OrdinalIgnoreCase);
 
+    private bool _isEnding;
+
     /// <summary>
     /// Makes the place of a content, which is empty until it is needed.
     /// </summary>
@@ -45,10 +47,12 @@ public sealed class ExtensionContents(ExtensionNotices notices, ExtensionRuns ru
     }
 
     /// <summary>
-    /// Throws all contents away, when the program ends.
+    /// Throws all contents away, when the program ends. The main window is gone by then, so faults are only logged.
     /// </summary>
     public void EndAll()
     {
+        _isEnding = true;
+
         foreach (ExtensionContent content in _contents.ToArray())
             content.End();
     }
@@ -86,7 +90,7 @@ public sealed class ExtensionContents(ExtensionNotices notices, ExtensionRuns ru
 
         times.RemoveAll(before => now - before >= Span);
         times.Add(now);
-        notices.Report(extension, what, exception, isShown: times.Count == 1);
+        notices.Report(extension, what, exception, isShown: times.Count == 1 && !_isEnding);
 
         return times.Count;
     }

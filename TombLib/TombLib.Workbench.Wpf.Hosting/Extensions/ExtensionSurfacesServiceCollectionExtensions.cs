@@ -65,7 +65,7 @@ public static class ExtensionSurfacesServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddExtensionWindows(this IServiceCollection services)
     {
-        services.TryAddSingleton(static provider => new ExtensionContents(provider.GetRequiredService<ExtensionNotices>(), provider.GetRequiredService<ExtensionRuns>(), GetTexts(provider)));
+        services.TryAddSingleton(static provider => new ExtensionContents(provider.GetRequiredService<ExtensionNotices>(), provider.GetRequiredService<ExtensionRuns>(), GetTexts(provider), provider.GetService<TimeProvider>()));
         services.TryAddSingleton<ExtensionFaults>();
         services.TryAddSingleton<ExtensionWindowPlaces>();
         services.TryAddSingleton(static provider => new ExtensionWindows(

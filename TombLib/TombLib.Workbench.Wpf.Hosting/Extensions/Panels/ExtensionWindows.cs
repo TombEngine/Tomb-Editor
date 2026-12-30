@@ -30,6 +30,18 @@ public sealed class ExtensionWindows(
     // The windows beside the main window, by their key.
     private readonly Dictionary<string, ExtensionWindowViewModel> _open = new(StringComparer.OrdinalIgnoreCase);
 
+    private Window? _mainWindow;
+
+    // A window without an owner of its own would belong to the one that is in front, such as a panel, and close with it. A window without a handle owns no other one.
+    private Window? Owner => _mainWindow is { IsLoaded: true } ? _mainWindow : null;
+
+    /// <summary>
+    /// Opens the windows over the main window from now on.
+    /// </summary>
+    /// <param name="mainWindow">The main window.</param>
+    public void Attach(Window mainWindow)
+        => _mainWindow = mainWindow;
+
     /// <summary>
     /// Gets the service that an extension names in its constructor.
     /// </summary>
@@ -82,7 +94,7 @@ public sealed class ExtensionWindows(
 
         try
         {
-            getDialogs().ShowTool(created, placement: GetPlacement(extension, window));
+            getDialogs().ShowTool(created, Owner, placement: GetPlacement(extension, window));
         }
         catch
         {
@@ -115,7 +127,7 @@ public sealed class ExtensionWindows(
         {
             try
             {
-                isAccepted = getDialogs().ShowModal(created, owner is { IsVisible: true } ? owner : null, GetPlacement(extension, window));
+                isAccepted = getDialogs().ShowModal(created, owner is { IsVisible: true } ? owner : Owner, GetPlacement(extension, window));
             }
             finally
             {
