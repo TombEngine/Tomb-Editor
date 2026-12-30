@@ -39,7 +39,7 @@ public static class TombEditorInteractiveCommandsServiceCollectionExtensions
         services.TryAddScoped<GeometryInteractiveCommands>();
         services.TryAddScoped<GhostBlockDiagonalCommands>();
         services.TryAddScoped<LevelBuildDialogs>();
-        services.TryAddScoped<LevelCheckDialog>();
+        services.TryAddScoped<LevelCheckCommand>();
         services.TryAddScoped<LevelClipboard>();
         services.TryAddScoped<LightInteractiveCommands>();
         services.TryAddScoped<NavigationInteractiveCommands>();

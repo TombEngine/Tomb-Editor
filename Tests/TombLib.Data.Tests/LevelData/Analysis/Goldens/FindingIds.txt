@@ -152,6 +152,7 @@ Playability.Place
 Playability.PlaceItem
 Playability.PlaceLara
 Playability.PlaceMore
+Playability.PlacesLookedAt
 Playability.PlainTrigger
 Playability.RoomNotJoined
 Playability.RoomNotReached

@@ -54,6 +54,9 @@ public sealed class PlayabilityAnalysis
     private readonly int _maxPlaces;
     private readonly PlayabilityAssumptions _assumptions;
     private readonly List<PlayPlan> _plans = [];
+
+    // The same plans for another thread, which asks how far the check is.
+    private volatile PlayPlan[] _countedPlans = [];
     private readonly FlipGroups _flips;
     private readonly CancellationToken _cancellation;
     private StepMemory? _memory;
@@ -98,6 +101,10 @@ public sealed class PlayabilityAnalysis
 
     // The most sets of flip maps that the check looks at: four of them that Lara turns one by one, in every combination.
     private const int MaxPlans = 16;
+
+    /// <summary>Gets how many places Lara has reached so far, in all sets of flip maps. Another thread may ask while the check runs.</summary>
+    internal int PlacesReached
+        => _countedPlans.Sum(static plan => plan.Reached.Count);
 
     // The plan that Lara starts in.
     private PlayPlan Start => _plans[0];
@@ -228,6 +235,7 @@ public sealed class PlayabilityAnalysis
 
         var plan = new PlayPlan(space, _profile, _assumptions.Links, _maxPlaces);
         _plans.Add(plan);
+        _countedPlans = [.. _plans];
 
         if (_doubts is not null)
             plan.Follow(_doubts, _step);

@@ -39,6 +39,9 @@ public sealed class PlayabilityCheck : ILevelCheck
     /// <summary>The id of the check.</summary>
     public const string CheckId = "playability";
 
+    // How often a run tells how far it is.
+    private static readonly TimeSpan s_progressInterval = TimeSpan.FromMilliseconds(250);
+
     /// <summary>Gets the number of places that a run reaches at most.</summary>
     internal int MaxPlaces { get; init; } = PlayabilityAnalysis.DefaultMaxPlaces;
 
@@ -54,15 +57,19 @@ public sealed class PlayabilityCheck : ILevelCheck
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
-        => Run(level, CancellationToken.None);
+        => Run(level, null, CancellationToken.None);
 
     /// <inheritdoc />
-    public IEnumerable<LevelFinding> Run(Level level, CancellationToken cancellation)
+    public IEnumerable<LevelFinding> Run(Level level, IProgress<FindingText>? progress, CancellationToken cancellation)
     {
         if (LaraStart.Of(level) is null)
             return [];
 
         var analysis = new PlayabilityAnalysis(level, PlayabilityAssumptions.None, MaxPlaces, cancellation);
+
+        // The clock asks, so that following a place costs nothing more.
+        using Timer? clock = progress is null ? null : new Timer(_ => progress.Report(PlayabilityText.PlacesLookedAt(analysis.PlacesReached)), null, s_progressInterval, s_progressInterval);
+
         PlayabilityReport report = analysis.Play();
         List<Judged> found = [.. Judge(report, level)];
 

@@ -7,6 +7,8 @@ using System.Windows.Input;
 using DarkUI.WPF.Extensions;
 using TestSupport;
 using TombEditor.Features.LevelProblems;
+using TombEditor.LevelProblems;
+using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
@@ -314,6 +316,36 @@ public class LevelProblemsViewTests
         return texts;
     }
 
+    [TestMethod]
+    public void TheLineOfTheRunningCheckMovesByItself_AndItsStopHandsTheKeyboardToTheNextCheck() => WithList(3, static (list, workspace, panel, view) =>
+    {
+        Assert.IsFalse(view.StopButton.IsVisible || view.StatusLine.IsVisible);
+
+        list.Running = new LevelCheckState(list.Checks[0], 1, 2, null, TimeSpan.Zero);
+        list.Announce();
+        ShownView.Pump();
+
+        Assert.IsTrue(view.StopButton.IsVisible && view.StatusLine.IsVisible);
+        Assert.IsTrue(view.ProblemsGrid.IsEnabled, "The list can be used meanwhile.");
+        Point place = view.StopButton.TranslatePoint(default, view);
+
+        list.Running = list.Running with { Progress = "1,234,567 places looked at" };
+        UiPump.WaitUntil(() => view.StatusLine.Text.Contains("1,234,567", StringComparison.Ordinal), "the number of the check");
+        Assert.AreEqual(place, view.StopButton.TranslatePoint(default, view));
+
+        ShownView.Focus(view.StopButton);
+        view.StopButton.Command.Execute(null);
+        Assert.AreEqual(1, list.Stops);
+
+        list.Running = null;
+        list.LastEnd = LevelCheckEnd.Stopped;
+        list.Announce();
+        ShownView.Pump();
+
+        Assert.IsFalse(view.StopButton.IsVisible);
+        Assert.AreSame(view.CheckButton, Keyboard.FocusedElement);
+    });
+
     private static DataGridCell Cell(DataGrid grid, LevelProblemRow row)
         => grid.Columns[1].GetCellContent(row).FindVisualAncestorOrSelf<DataGridCell>()!;
 
@@ -324,7 +356,10 @@ public class LevelProblemsViewTests
         => ShownView.Find<ToggleButton>(grid.Columns[0].GetCellContent(row)).Single();
 
     // A problem with several places and one with a single place.
-    private static void WithView(int places, Action<Workspace, LevelProblemsViewModel, LevelProblemsView> body, bool withIds = false) => StaUiThread.Run(() =>
+    private static void WithView(int places, Action<Workspace, LevelProblemsViewModel, LevelProblemsView> body, bool withIds = false)
+        => WithList(places, (_, workspace, panel, view) => body(workspace, panel, view), withIds);
+
+    private static void WithList(int places, Action<StubProblems, Workspace, LevelProblemsViewModel, LevelProblemsView> body, bool withIds = false) => StaUiThread.Run(() =>
     {
         using var services = new DialogServiceScope(withWindows: true);
         using var workspace = new Workspace(TestSettings.Quiet(), Level.CreateSimpleLevel(TRVersion.Game.TR4));
@@ -347,7 +382,7 @@ public class LevelProblemsViewTests
         list.Announce();
 
         using (new ShownView(view))
-            body(workspace, panel, view);
+            body(list, workspace, panel, view);
 
         view.Cleanup();
     });

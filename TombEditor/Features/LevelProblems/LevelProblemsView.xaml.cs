@@ -20,6 +20,7 @@ public partial class LevelProblemsView : UserControl
 {
 	private readonly List<LevelProblemRow> _openRows = [];
 	private readonly DispatcherTimer _closing = new();
+	private readonly DispatcherTimer _statusClock = new() { Interval = TimeSpan.FromMilliseconds(250) };
 	private LevelProblemsViewModel? _viewModel;
 	private long _lastPress;
 
@@ -28,6 +29,7 @@ public partial class LevelProblemsView : UserControl
 	{
 		InitializeComponent();
 		_closing.Tick += (_, _) => CloseOtherRows();
+		_statusClock.Tick += (_, _) => _viewModel?.UpdateStatus();
 	}
 
 	/// <summary>Shows the problems of the open level from now on.</summary>
@@ -36,6 +38,7 @@ public partial class LevelProblemsView : UserControl
 	{
 		_viewModel = viewModel;
 		_viewModel.SelectedRowReached += FocusSelectedRow;
+		_viewModel.PropertyChanged += HandlePropertyChanged;
 		DataContext = viewModel;
 	}
 
@@ -43,11 +46,13 @@ public partial class LevelProblemsView : UserControl
 	public void Cleanup()
 	{
 		_closing.Stop();
+		_statusClock.Stop();
 
 		if (_viewModel is null)
 			return;
 
 		_viewModel.SelectedRowReached -= FocusSelectedRow;
+		_viewModel.PropertyChanged -= HandlePropertyChanged;
 		_viewModel.Cleanup();
 	}
 
@@ -57,6 +62,18 @@ public partial class LevelProblemsView : UserControl
 		if (ProblemsGrid.HasItems)
 			ProblemsGrid.Focus();
 		else
+			CheckButton.Focus();
+	}
+
+	private void HandlePropertyChanged(object? sender, PropertyChangedEventArgs e)
+	{
+		if (e.PropertyName != nameof(LevelProblemsViewModel.IsChecking))
+			return;
+
+		_statusClock.IsEnabled = _viewModel?.IsChecking == true;
+
+		// The button that goes away with the check hands the keyboard to the one that starts the next.
+		if (!_statusClock.IsEnabled && StopButton.IsKeyboardFocused)
 			CheckButton.Focus();
 	}
 

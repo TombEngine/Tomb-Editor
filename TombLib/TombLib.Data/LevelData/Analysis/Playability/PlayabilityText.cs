@@ -30,6 +30,7 @@ public static class PlayabilityText
         "Not judged: the check stopped at its limit of places before it followed the whole level, so it cannot tell whether Lara gets here.");
     private static readonly FindingFormat s_stoppedAfter = new("Playability.StoppedAfter",
         "The check stopped after {0} places, so it did not follow the whole level and did not judge what Lara reaches beyond them.");
+    private static readonly FindingFormat s_placesLookedAt = new("Playability.PlacesLookedAt", "{0:N0} places looked at");
     private static readonly FindingFormat s_leftOut = new("Playability.LeftOut",
         "1 problem is not told, because Lara may get there on a way that this check cannot judge: {0}.");
     private static readonly FindingFormat s_severalLeftOut = new("Playability.SeveralLeftOut",
@@ -173,6 +174,12 @@ public static class PlayabilityText
     /// <returns>The text.</returns>
     public static PlayText StoppedAfter(int places)
         => new(s_stoppedAfter.With(places), null);
+
+    /// <summary>Tells how far the check is.</summary>
+    /// <param name="places">The number of places that it followed so far.</param>
+    /// <returns>The words.</returns>
+    internal static FindingText PlacesLookedAt(int places)
+        => s_placesLookedAt.With(places);
 
     /// <summary>Gets the words for flip maps that can be on in more sets than the check looks at.</summary>
     internal static FindingText ManyFlipMaps => s_manyFlipMaps;

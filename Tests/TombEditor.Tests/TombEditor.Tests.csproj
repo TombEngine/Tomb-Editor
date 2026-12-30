@@ -16,6 +16,7 @@
 
   <!-- The view tests give their own application the DarkUI.WPF templates, metrics and palette through one helper. -->
   <ItemGroup>
+    <Compile Include="../Shared/HeldChecks.cs" Link="Shared/HeldChecks.cs" />
     <Compile Include="../Shared/RecordingCameraView.cs" Link="Shared/RecordingCameraView.cs" />
     <Compile Include="../Shared/RecordingDevice.cs" Link="Shared/RecordingDevice.cs" />
     <Compile Include="../Shared/RecordingShellWindow.cs" Link="Shared/RecordingShellWindow.cs" />

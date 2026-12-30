@@ -879,7 +879,20 @@ public partial class PlayabilityAnalysisTests
         Doorway level = Doorway.Build();
         ILevelCheck check = new PlayabilityCheck();
 
-        Assert.ThrowsException<OperationCanceledException>(() => check.Run(level.Level, new CancellationToken(canceled: true)).ToArray());
+        Assert.ThrowsException<OperationCanceledException>(() => check.Run(level.Level, null, new CancellationToken(canceled: true)).ToArray());
+    }
+
+    [TestMethod]
+    public void TheCheckCountsThePlacesThatItLookedAt_InEverySetOfFlipMaps()
+    {
+        Doorway level = Doorway.Build();
+        var analysis = new PlayabilityAnalysis(level.Level, PlayabilityAssumptions.None, PlayabilityAnalysis.DefaultMaxPlaces);
+        Assert.AreEqual(0, analysis.PlacesReached);
+
+        PlayabilityReport report = analysis.Play();
+
+        Assert.AreEqual(report.Reached.Count, analysis.PlacesReached);
+        Assert.AreEqual("12,345 places looked at", PlayabilityText.PlacesLookedAt(12345).ToString());
     }
 
     /// <summary>Every value of the reachability limits decides whether Lara gets from the west to the east room of a level that is built for it.</summary>

@@ -206,7 +206,7 @@ public static class TombEditorCoreServiceCollectionExtensions
 
     /// <summary>
     /// Registers the list of the problems of a level (<see cref="ILevelProblemList"/>) and the way to their places (<see cref="LevelProblemNavigation"/>), one of each per level session, so a new level starts
-    /// unchecked. The list runs every registered <see cref="ILevelCheck"/>; this registers the ones of the editor, all of <see cref="LevelChecks.All"/>.
+    /// unchecked. The list runs the checks of every registered <see cref="ILevelCheckSource"/>; this registers the one of the program, with every registered <see cref="ILevelCheck"/>, all of <see cref="LevelChecks.All"/> among them.
     /// </summary>
     /// <param name="services">
     /// The service collection, with the messenger, the level session services and the documents of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/> and
@@ -218,6 +218,7 @@ public static class TombEditorCoreServiceCollectionExtensions
         foreach (ILevelCheck check in LevelChecks.All)
             services.TryAddEnumerable(ServiceDescriptor.Singleton(typeof(ILevelCheck), check));
 
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ILevelCheckSource, ProgramCheckSource>());
         services.TryAddScoped<ILevelProblemList, LevelProblemList>();
         services.TryAddScoped<LevelProblemNavigation>();
 

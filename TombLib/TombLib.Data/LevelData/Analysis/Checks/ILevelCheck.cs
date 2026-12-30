@@ -26,11 +26,12 @@ public interface ILevelCheck
     /// <returns>The findings, each with <see cref="LevelFinding.Check"/> set to <see cref="Id"/>; empty when the level passes.</returns>
     IEnumerable<LevelFinding> Run(Level level);
 
-    /// <summary>Runs the check so that it can be stopped. A check that takes long stops on its own; any other one is stopped at its next finding.</summary>
+    /// <summary>Runs the check so that it can be stopped and tells how far it is. A check that takes long stops on its own; any other one is stopped at its next finding and tells nothing.</summary>
     /// <param name="level">The level, which the check reads and does not change.</param>
+    /// <param name="progress">Hears from time to time how far the check is, in words, on any thread; <see langword="null"/> when nobody wants to know.</param>
     /// <param name="cancellation">Stops the check.</param>
     /// <exception cref="OperationCanceledException">The check was cancelled with <paramref name="cancellation"/>.</exception>
     /// <returns>The findings of <see cref="Run(Level)"/>.</returns>
-    IEnumerable<LevelFinding> Run(Level level, CancellationToken cancellation)
+    IEnumerable<LevelFinding> Run(Level level, IProgress<FindingText>? progress, CancellationToken cancellation)
         => Run(level);
 }

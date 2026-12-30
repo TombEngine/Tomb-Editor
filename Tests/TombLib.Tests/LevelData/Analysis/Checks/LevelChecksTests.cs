@@ -246,21 +246,15 @@ public class LevelChecksTests
     }
 
     [TestMethod]
-    public void ARunSaysWhichCheckStarts_AndEndsBeforeTheNextOneWhenItIsCancelled()
+    public void ARunEndsBeforeTheNextCheckWhenItIsCancelled()
     {
         Level level = new LevelBuilder(TRVersion.Game.TR4).Level;
         using var cancellation = new CancellationTokenSource();
-        List<string> started = [];
+        var next = new YieldingCheck(cancellation);
 
-        Assert.ThrowsException<OperationCanceledException>(() => LevelChecks.Run(level, [new FixedCheck("first"), new FixedCheck("second"), new FixedCheck("third")], check =>
-        {
-            started.Add(check.Id);
+        Assert.ThrowsException<OperationCanceledException>(() => LevelChecks.Run(level, [new CancellingCheck(cancellation), next], cancellation.Token));
 
-            if (check.Id == "second")
-                cancellation.Cancel();
-        }, cancellation.Token));
-
-        CollectionAssert.AreEqual(new[] { "first", "second" }, started);
+        Assert.AreEqual(0, next.Found);
     }
 
     [TestMethod]
@@ -268,11 +262,11 @@ public class LevelChecksTests
     {
         Level level = new LevelBuilder(TRVersion.Game.TR4).Level;
         using var duringLast = new CancellationTokenSource();
-        Assert.ThrowsException<OperationCanceledException>(() => LevelChecks.Run(level, [new FixedCheck("last")], _ => duringLast.Cancel(), duringLast.Token));
+        Assert.ThrowsException<OperationCanceledException>(() => LevelChecks.Run(level, [new CancellingCheck(duringLast)], duringLast.Token));
 
         using var betweenFindings = new CancellationTokenSource();
         var yielding = new YieldingCheck(betweenFindings);
-        Assert.ThrowsException<OperationCanceledException>(() => LevelChecks.Run(level, [yielding], null, betweenFindings.Token));
+        Assert.ThrowsException<OperationCanceledException>(() => LevelChecks.Run(level, [yielding], betweenFindings.Token));
         Assert.AreEqual(1, yielding.Found);
     }
 
@@ -322,6 +316,23 @@ public class LevelChecksTests
 
     private static void PlaceLara(RoomBuilder room, int x, int z)
         => room.Add(new MoveableInstance { WadObjectId = WadMoveableId.Lara, Position = new Vector3((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit) });
+
+    // A check without findings that the user cancels while it runs.
+    private sealed class CancellingCheck(CancellationTokenSource cancellation) : ILevelCheck
+    {
+        public string Id => "cancelling";
+
+        public FindingText Name => Id;
+
+        public FindingText Description => Id;
+
+        public IEnumerable<LevelFinding> Run(Level level)
+        {
+            cancellation.Cancel();
+
+            return [];
+        }
+    }
 
     // A check that the user cancels while it looks for its first finding.
     private sealed class YieldingCheck(CancellationTokenSource cancellation) : ILevelCheck
