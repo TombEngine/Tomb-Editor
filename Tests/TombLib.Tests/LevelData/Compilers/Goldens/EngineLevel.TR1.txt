@@ -1,5 +1,5 @@
 == a level with a room for every thing ==
-warnings: 28
+warnings: 29
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 2. Ignoring data.
   Stray shiny effect found on Moveable Lara, face 1. Ignoring data.
@@ -27,6 +27,7 @@ warnings: 28
   Trigger 'Trigger [FlipEffect] #176 (Timer: targets) in 'extended flip effect'' at sector (1,1) was not included in the level because its type, target or values are not supported by TR1.
   The trigger 'Antitrigger [FlipOn] #1 (Timer: 5) in 'trigger type Antitrigger'' is of the type Antitrigger, but TR1 does not have it and takes it as Trigger: it turns its target on, not off. It is at sector (1,1) of room trigger type Antitrigger. Use the type Antipad, or delete the trigger.
   The trigger 'Trigger [FinishLevel] #1 (Timer: 5) in 'trigger target FinishLevel'' finishes the level with the number 1, but TR1 always goes to the next level. It is at sector (1,1) of room trigger target FinishLevel. Put the levels into this order, and give the trigger the number 0.
+  The trigger 'Trigger [FlipEffect] #1 (Timer: 5) in 'trigger target FlipEffect'' names the flip effect 1, which TR1 cannot run from a trigger: the game may crash, or flip the rooms without end. It is at sector (1,1) of room trigger target FlipEffect. Use one of the flip effects 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, or delete the trigger.
   All samples are missing. This may cause crashes. Make sure you have specified correct sample path.
 version: bytes=4 fnv=4dcff574d71681d5
 number of texture pages: bytes=4 fnv=ed202287f403d086
@@ -255,7 +256,7 @@ boxes: bytes=1344 fnv=61dbef4f5bcf9b6f
 overlaps: bytes=408 fnv=fe2029d01c7ebce8
 zones: bytes=804 fnv=c2687f51cf1c167d
 animated textures: bytes=482 fnv=7bb5f72678ed83a9
-items: bytes=290 fnv=6dda00bd44139119
+items: bytes=48 fnv=02bbcb3269dcefaf
 light map: bytes=8192, drawn by the platform
 palette: bytes=768, drawn by the platform
 cinematic frames: bytes=34 fnv=20ac2b4045805357

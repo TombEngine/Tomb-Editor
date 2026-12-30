@@ -27,6 +27,8 @@ public static class TriggerMisreads
     private static readonly FindingFormat s_orderInScript = new("Triggers.OrderInScript", "Put the levels into this order, and give the trigger the number 0.");
     private static readonly FindingFormat s_flipMapTooHigh = new("Triggers.FlipMapTooHigh", "The trigger '{0}' names the flip map {1}, but {2} has room for 0 to {3} only. The game changes other data of its own instead, so the rooms may not flip as meant, or something else may break.");
     private static readonly FindingFormat s_flipMapRange = new("Triggers.FlipMapRange", "Give the trigger a flip map from 0 to {0}.");
+    private static readonly FindingFormat s_harmfulEffect = new("Triggers.HarmfulEffect", "The trigger '{0}' names the flip effect {1}, which {2} cannot run from a trigger: the game may crash, or flip the rooms without end.");
+    private static readonly FindingFormat s_harmlessEffects = new("Triggers.HarmlessEffects", "Use one of the flip effects {0}, or delete the trigger.");
 
     /// <summary>Lists what the game does not take as the trigger means it.</summary>
     /// <param name="settings">The settings of the level.</param>
@@ -56,5 +58,15 @@ public static class TriggerMisreads
 
         if (engine.Triggers.MaxFlipMap is { } maxFlipMap && trigger.NamesFlipMap() && trigger.Target is TriggerParameterUshort flipMap && flipMap.Key > maxFlipMap)
             yield return new TriggerMisread(s_flipMapTooHigh.With(trigger, flipMap.Key, engine.Name, maxFlipMap), s_flipMapRange.With(maxFlipMap));
+
+        if (HasHarmfulEffect(engine, trigger))
+            yield return new TriggerMisread(s_harmfulEffect.With(trigger, trigger.Target, engine.Name), s_harmlessEffects.With(string.Join(", ", engine.Triggers.HarmlessFlipEffects ?? [])));
     }
+
+    /// <summary>Tells whether a trigger names a flip effect that does harm (<see cref="TriggerRules.HarmlessFlipEffects"/>).</summary>
+    /// <param name="engine">The engine of the level.</param>
+    /// <param name="trigger">The trigger.</param>
+    /// <returns><see langword="true"/> for such a flip effect.</returns>
+    internal static bool HasHarmfulEffect(EngineSpec engine, TriggerInstance trigger)
+        => engine.Triggers.HarmlessFlipEffects is { } harmless && trigger is { TargetType: TriggerTargetType.FlipEffect, Target: TriggerParameterUshort effect } && !harmless.Contains(effect.Key);
 }

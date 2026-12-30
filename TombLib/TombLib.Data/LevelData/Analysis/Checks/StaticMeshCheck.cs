@@ -8,8 +8,8 @@ using TombLib.Wad;
 namespace TombLib.LevelData.Analysis.Checks;
 
 /// <summary>
-/// Checks the placed static meshes for what their wad says about them: one that reaches further from its origin than the level file holds (<see cref="ObjectReach"/>), and a large one that
-/// nothing collides with (<see cref="WalkThroughStatics"/>), the largest first, as an information, since a light beam or a bush is meant so. Each static mesh is one finding, at the first place where it stands.
+/// Checks the placed static meshes for what their wad says about them: one that reaches further from its origin than the level file holds (<see cref="ObjectReach"/>), one in a slot
+/// that the game has no place for (<see cref="StaticSlots"/>), and a large one that nothing collides with (<see cref="WalkThroughStatics"/>), the largest first, as an information, since a light beam or a bush is meant so. Each static mesh is one finding, at the first place where it stands.
 /// </summary>
 public sealed class StaticMeshCheck : ILevelCheck
 {
@@ -29,7 +29,7 @@ public sealed class StaticMeshCheck : ILevelCheck
 
     /// <inheritdoc />
     public FindingText Description { get; } = new FindingFormat("Statics.Description",
-        "Looks for static meshes that are too large for the level file, and large ones that stand in the way but have no collision box.");
+        "Looks for static meshes that are too large for the level file or in a slot that the game does not have, and large ones that stand in the way but have no collision box.");
 
     /// <inheritdoc />
     public IEnumerable<LevelFinding> Run(Level level)
@@ -49,6 +49,12 @@ public sealed class StaticMeshCheck : ILevelCheck
             {
                 yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, instances[0].Room, instances[0].SectorPosition,
                     s_tooFar.With(instances[0].ItemType, problem), s_splitIt) { Object = instances[0], OtherRooms = OtherRoomsOf(instances) };
+            }
+
+            if (StaticSlots.ProblemOf(instances[0], settings.Engine) is { } slotProblem)
+            {
+                yield return new LevelFinding(CheckId, LevelFindingSeverity.Warning, instances[0].Room, instances[0].SectorPosition,
+                    slotProblem, StaticSlots.AdviceFor(settings.Engine)) { Object = instances[0], OtherRooms = OtherRoomsOf(instances) };
             }
         }
 

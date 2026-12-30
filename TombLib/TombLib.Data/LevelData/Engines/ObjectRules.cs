@@ -49,6 +49,9 @@ public sealed record ObjectRules
     /// <summary>Gets the moveables that do nothing until something sets them off, as the sources of the engine tell.</summary>
     public required SleepingMoveables SleepingMoveables { get; init; }
 
+    /// <summary>Gets the highest slot that the game has a place for a static mesh in, or <see langword="null"/> where no such limit is known (<see cref="TombLib.LevelData.Analysis.StaticSlots"/>).</summary>
+    public uint? MaxStaticSlot { get; init; }
+
     /// <summary>Gets a value indicating whether a static mesh has an OCB, which holds its flags (collision, glass, shatter) and its scale.</summary>
     public required bool HasStaticOcb { get; init; }
 

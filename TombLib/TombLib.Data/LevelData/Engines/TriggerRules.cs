@@ -75,6 +75,20 @@ public sealed record TriggerRules
     /// <summary>Gets which flip effects a trigger can name.</summary>
     public required FlipEffectSet FlipEffects { get; init; }
 
+    /// <summary>
+    /// Gets the flip effects that the game can run from a trigger, or <see langword="null"/> where none is known to do harm. The compiler writes a trigger with another one, with a warning
+    /// (<see cref="TombLib.LevelData.Triggers.TriggerMisreads"/>).
+    /// </summary>
+    public IReadOnlyList<ushort>? HarmlessFlipEffects { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a flip effect starts only when the triggers of its sector have flipped the rooms (<see cref="TombLib.LevelData.Triggers.LoneFlipEffect"/>).
+    /// </summary>
+    public bool NeedsFlipForEffects { get; init; }
+
+    /// <summary>Gets a value indicating whether the game is known not to read the timer of a trigger with a flip effect.</summary>
+    public bool IgnoresTimerOfEffects { get; init; }
+
     /// <summary>Gets a value indicating whether the flip effect 2 plays the sound of a flood, so that a level with such a trigger needs the sound.</summary>
     public required bool HasFloodSound { get; init; }
 

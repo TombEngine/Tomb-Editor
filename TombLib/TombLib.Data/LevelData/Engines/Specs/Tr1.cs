@@ -158,6 +158,7 @@ internal static class Tr1
             SlotsWithHolsterForHead = [2],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr1,
+            MaxStaticSlot = 49,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,
@@ -212,6 +213,11 @@ internal static class Tr1
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
             FlipEffects = FlipEffectSet.AnyNumber,
+
+            // The table of the game ends at 16. 0 to 3 and 14 need an object, which a trigger does not give, and 13 flips the rooms in every frame.
+            HarmlessFlipEffects = [4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16],
+            NeedsFlipForEffects = true,
+            IgnoresTimerOfEffects = true,
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,

@@ -105,6 +105,32 @@ public class LeftOutObjectsTests
         StringAssert.Contains(warnings[1], "1 placed");
     }
 
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 1)]
+    [DataRow(TRVersion.Game.TR1X, 0)]
+    public void AStaticInASlotThatTr1DoesNotHaveIsOneWarningPerKind(TRVersion.Game version, int expected)
+    {
+        CompiledLevel compiled = Compile(version, static hall =>
+        {
+            foreach (uint slot in new uint[] { 49, 50 })
+            {
+                var id = new WadStaticId(slot);
+                var wad = new Wad2 { GameVersion = hall.Room.Level.Settings.GameVersion };
+                wad.Statics.Add(id, new WadStatic(id));
+                hall.Room.Level.Settings.Wads.Add(InMemoryWad.Create(wad));
+            }
+
+            Static(hall, 49, 1);
+            Static(hall, 50, 2);
+            Static(hall, 50, 3);
+        });
+
+        string[] warnings = [.. compiled.Warnings.Where(static warning => warning.Contains("in the slot", StringComparison.Ordinal))];
+
+        Assert.AreEqual(expected, warnings.Length, string.Join(Environment.NewLine, compiled.Warnings));
+        Assert.IsTrue(expected == 0 || (warnings[0].Contains("slot 50, but TR1", StringComparison.Ordinal) && warnings[0].Contains("(2 placed", StringComparison.Ordinal) && warnings[0].Contains("(2,5)", StringComparison.Ordinal)));
+    }
+
     // The state is the floor data of the level, word by word.
     private static CompiledLevel Compile(TRVersion.Game version, Action<RoomBuilder> fill)
     {

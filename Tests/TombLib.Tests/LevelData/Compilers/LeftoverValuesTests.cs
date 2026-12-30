@@ -109,6 +109,13 @@ public sealed class LeftoverValuesTests
             typeWord: 0x04, action: (3 << 10) | 12, warning: $"names the flip map 12, but {version} has room for 0 to 9 only");
 
     [TestMethod]
+    [DataRow(17, "names the flip effect 17, which TR1 cannot run")]
+    [DataRow(5, "TR1 starts a flip effect only when the same sector also flips the rooms")]
+    public void AFlipEffectThatTr1DoesNotRunAsItIsMeant_IsWrittenAsItIsWithAWarning(int effect, string warning)
+        => AssertWritten(TRVersion.Game.TR1, new TriggerInstance(OneSector) { TargetType = TriggerTargetType.FlipEffect, Target = new TriggerParameterUshort((ushort)effect), Timer = new TriggerParameterUshort(0) },
+            typeWord: 0x04, action: (9 << 10) | effect, warning);
+
+    [TestMethod]
     public void AnAntitriggerInTr1_IsWrittenAsItIsWithAWarning()
         => AssertWritten(TRVersion.Game.TR1, new TriggerInstance(OneSector) { TriggerType = TriggerType.Antitrigger, TargetType = TriggerTargetType.FlipMap, Target = new TriggerParameterUshort(2), Timer = new TriggerParameterUshort(0) },
             typeWord: 0x04 | (9 << 8), action: (3 << 10) | 2, warning: "is of the type Antitrigger, but TR1 does not have it and takes it as Trigger");

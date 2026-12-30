@@ -29,6 +29,24 @@ public class StaticMeshCheckTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1, 49u, 0)]
+    [DataRow(TRVersion.Game.TR1, 50u, 1)]
+    [DataRow(TRVersion.Game.TR1X, 50u, 0)]
+    [DataRow(TRVersion.Game.TR2, 50u, 0)]
+    public void AStaticInASlotThatTr1DoesNotHaveIsOneFinding(TRVersion.Game version, uint slot, int expected)
+    {
+        LevelBuilder builder = Level(out RoomBuilder room, Static(slot, new BoundingBox(Vector3.Zero, new Vector3(100))));
+        builder.Level.Settings.GameVersion = version;
+        Place(room, slot, 2, 3);
+        Place(room, slot, 4, 3);
+
+        LevelFinding[] findings = [.. new StaticMeshCheck().Run(builder.Build())];
+
+        Assert.AreEqual(expected, findings.Length);
+        Assert.IsTrue(expected == 0 || findings[0].Message.ToString().Contains("in the slot 50, but TR1 has places for 0 to 49", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
     public void ALargeBodyWithoutACollisionBoxIsFound_TheLargestFirst()
     {
         WadStatic car = Body(1, "car", new Vector3(-875, 0, -350), new Vector3(875, 540, 350));
