@@ -45,6 +45,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
         private readonly IColorPickerService _colorPickerService;
         private bool _loading;
 
+        /// <summary>Raised after the user changed the value.</summary>
+        public event Action? Edited;
+
         public ArgumentEditorKind Kind { get; }
         public string Caption => string.IsNullOrEmpty(_layout.Name) ? _layout.Description : _layout.Name;
         public string Description => TextExtensions.SingleLineToMultiLine(_layout.Description);
@@ -298,6 +301,7 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 return;
 
             var argument = _arguments[_index];
+            string? previous = argument.Value;
             argument.Value = Kind switch
             {
                 ArgumentEditorKind.Boolean => BoolValue.ToString().ToLowerInvariant(),
@@ -311,6 +315,9 @@ namespace TombEditor.Features.Dialogs.EventSetEditor
                 _ => argument.Value
             };
             _arguments[_index] = argument;
+
+            if (argument.Value != previous)
+                Edited?.Invoke();
         }
 
         // Lua scripts require invariant decimal points, so never serialize with the current culture.

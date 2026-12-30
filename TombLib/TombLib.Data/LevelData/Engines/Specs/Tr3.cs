@@ -35,6 +35,7 @@ internal static class Tr3
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 0,
+            FlipsAllRooms = static _ => true,
             MaxFlipGroupInRoomPanel = 0,
             HasSkyAndOutside = true,
             HasLensFlareSwitch = false,
@@ -66,7 +67,8 @@ internal static class Tr3
         Lara = new()
         {
             CanCrawl = true,
-            StartsWithCrawling = true
+            StartsWithCrawling = true,
+            HasRopesAndPoles = false
         },
 
         Lights = new()
@@ -219,7 +221,13 @@ internal static class Tr3
             Types = TriggerRules.ClassicTypes,
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            FlippingEffects = [13],
+            // Tony Firehands turns one while he explodes.
+            FlippingSlots = [73],
+            // The springboard, which the catalog does not list.
+            CarryingSlots = [115],
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,

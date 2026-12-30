@@ -66,7 +66,7 @@ public sealed class SleepingObjectsCheck : ILevelCheck
     }
 
     private static bool IsNamed(MoveableInstance moveable, ScriptedNames names, LevelSettings settings)
-        => names.PlaceOf(moveable.LuaName) is not null || names.PlaceOfSlot(PlayRoles.SlotName(settings.GameVersion, moveable.WadObjectId.TypeId)) is not null;
+        => names.PlaceOf(moveable, settings.GameVersion) is not null;
 
     private static HashSet<ObjectInstance> TriggeredObjects(Level level)
     {

@@ -51,6 +51,9 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
 
     private readonly HashSet<ExpansionKey> _expanded = [];
 
+    // Only while its checks run. The level can be closed without another one that tells of it.
+    private ILevelProblemList? _checkedNow;
+
     private IReadOnlyList<LevelFinding>? _findings;
     private IgnoredFinding?[] _ignored = [];
     private List<LevelProblemRow> _problemRows = [];
@@ -71,7 +74,9 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     [ObservableProperty] private int _informationCount;
     [ObservableProperty] private int _ignoredCount;
     [ObservableProperty] private string _showIgnoredText = string.Empty;
-    [ObservableProperty] private bool _isOutdated;
+    [ObservableProperty] private bool _isChecking;
+    [ObservableProperty] private string _statusText = string.Empty;
+    [ObservableProperty] private string _ageNote = string.Empty;
     [ObservableProperty] private string _limitNote = string.Empty;
     [ObservableProperty] private string _emptyText = string.Empty;
 
@@ -154,8 +159,53 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
             ShowFindingsAndKeepSelection();
         }
 
-        IsOutdated = problems.IsOutdated;
+        AgeNote = GetAgeNote(problems);
+        _checkedNow = problems.Running is null ? null : problems;
+        UpdateStatus();
     }
+
+    // Why the list is not that of a check of the level as it is now.
+    private string GetAgeNote(ILevelProblemList problems)
+    {
+        string? stopped = problems.LastEnd switch
+        {
+            LevelCheckEnd.Changed => _localization["~TombEditor.LevelProblems.StoppedByChange"],
+            LevelCheckEnd.Stopped => _localization["~TombEditor.LevelProblems.StoppedByUser"],
+            _ => null
+        };
+
+        if (stopped is not null)
+            return problems.Findings is null ? stopped : stopped + " " + _localization["~TombEditor.LevelProblems.OldList"];
+
+        return problems.IsOutdated ? _localization["~TombEditor.LevelProblems.Outdated"] : string.Empty;
+    }
+
+    /// <summary>Shows how far the checks are that run now. The view asks for it from time to time, because nothing else tells of it.</summary>
+    public void UpdateStatus()
+    {
+        LevelCheckState? running = _checkedNow?.Running;
+
+        if (running is not null)
+        {
+            string time = running.Elapsed.ToString(running.Elapsed.TotalHours < 1 ? @"m\:ss" : @"h\:mm\:ss", CultureInfo.InvariantCulture);
+            string name = running.Check.Name.ToString(_localization);
+
+            StatusText = running.Progress is null
+                ? _localization.Format("~TombEditor.LevelProblems.Running", running.Number, running.Count, name, time)
+                : _localization.Format("~TombEditor.LevelProblems.RunningWithProgress", running.Number, running.Count, name, running.Progress, time);
+        }
+        else
+        {
+            _checkedNow = null;
+        }
+
+        IsChecking = running is not null;
+    }
+
+    /// <summary>Stops the checks that run now.</summary>
+    [RelayCommand]
+    private void StopCheck()
+        => _checkedNow?.Stop();
 
     // The next problem takes the place of a selected one that is left out, so that the user can go on through the list.
     private void ShowFindingsAndKeepSelection()
@@ -207,10 +257,10 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
 
         foreach ((string id, int count) in GetListed().CountBy(static found => found.Finding.Check))
         {
-            ILevelCheck? check = FindCheck(id);
+            LevelCheckEntry? check = FindCheck(id);
             string name = check?.Name.ToString(_localization) ?? id;
 
-            choices.Add(new LevelCheckChoice(id, _localization.Format("~TombEditor.LevelProblems.CheckChoice", name, count), check?.Description.ToString(_localization)));
+            choices.Add(new LevelCheckChoice(id, _localization.Format("~TombEditor.LevelProblems.CheckChoice", name, count), check?.Description?.ToString(_localization)));
         }
 
         return choices;
@@ -340,7 +390,7 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
         SelectedRowReached?.Invoke();
     }
 
-    private ILevelCheck? FindCheck(string id)
+    private LevelCheckEntry? FindCheck(string id)
         => _problems.Value.Checks.FirstOrDefault(check => check.Id == id);
 
     private LevelProblemRow CreateRow(LevelFinding finding, IgnoredFinding? ignored, string checkName)

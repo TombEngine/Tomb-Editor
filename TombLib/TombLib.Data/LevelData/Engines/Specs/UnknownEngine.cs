@@ -25,6 +25,7 @@ internal static class UnknownEngine
             HasLightEffect = true,
             IgnoresLightEffect = false,
             MaxFlipGroup = static _ => 14,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutside = true
         },
@@ -66,6 +67,9 @@ internal static class UnknownEngine
             Types = TriggerRules.ClassicTypes,
             MisreadTypes = [],
             MaxFlipMap = null,
+            FlippingEffects = [],
+            FlippingSlots = [],
+            CarryingSlots = [],
             HarmlessFlipEffects = null,
             NeedsFlipForEffects = false,
             IgnoresTimerOfEffects = false,

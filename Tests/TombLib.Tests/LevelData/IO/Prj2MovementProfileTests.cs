@@ -25,7 +25,9 @@ public class Prj2MovementProfileTests
         LandingGap: 1.75f,
         GrabGap: 3.15f,
         JumpLandingRise: 128,
-        JumpGrabRise: 640);
+        JumpGrabRise: 640,
+        RopeGap: 3.5f,
+        PoleGap: 1.25f);
 
     [TestMethod]
     public void AChangedProfileIsSavedAndLoadedValueForValue()

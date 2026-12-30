@@ -61,6 +61,12 @@ public sealed record RoomRules
     /// </summary>
     public required Func<LevelSettings, int> MaxFlipGroup { get; init; }
 
+    /// <summary>
+    /// Tells whether a flip map of a level turns every room with a flip room, whatever its group. So do the first three games, and TRX without <see cref="LevelSettings.TrxUseAlternateGroups"/>
+    /// (<c>Room_GetFlipGroup</c>).
+    /// </summary>
+    public required Func<LevelSettings, bool> FlipsAllRooms { get; init; }
+
     /// <summary>Gets the highest flip group that the room options panel offers. A room that has a higher one keeps it.</summary>
     public required int MaxFlipGroupInRoomPanel { get; init; }
 
