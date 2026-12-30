@@ -33,6 +33,7 @@ public sealed class ToolStrokeHistoryTests
 
     // The points end right after the cancel, and what else has asked to hear of the cancel can come later. Here a listener keeps that back until the reading has ended.
     [TestMethod]
+    [Timeout(60000)]
     public async Task ACancelledStroke_EndsTheReadingWithTheException_ThoughThePointsEndFirst()
     {
         using var rig = new LevelEditRig(TRVersion.Game.TombEngine);
@@ -47,10 +48,9 @@ public sealed class ToolStrokeHistoryTests
         // The last one who asked is told first.
         using CancellationTokenRegistration listener = work.Stroke.CancellationToken.Register(isRead.Wait);
 
-        work.Strokes.Cancel(work.Stroke);
-
         try
         {
+            work.Strokes.Cancel(work.Stroke);
             await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => next.WaitAsync(TimeSpan.FromSeconds(30)));
         }
         finally
