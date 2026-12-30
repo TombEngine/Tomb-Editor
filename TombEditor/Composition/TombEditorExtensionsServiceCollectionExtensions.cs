@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -82,7 +83,9 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
         services.TryAddSingleton(static provider => new LevelBuilds(
             provider.GetRequiredService<ExtensionNotices>(), provider.GetService<ExtensionRuns>(), provider.GetRequiredService<IProgramCommands>, provider.GetService<IUiDispatcher>()));
-        services.TryAddSingleton<ILevelBackups, LevelBackups>();
+        services.TryAddSingleton<LevelCopies>();
+        services.TryAddSingleton<ILevelBackups>(static provider => new LevelBackups(
+            provider.GetRequiredService<IMessenger>(), provider.GetRequiredService<ExtensionNotices>(), provider.GetRequiredService<LevelCopies>().Write, provider.GetService<ExtensionRuns>(), provider.GetService<IUiDispatcher>()));
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.TryAddSingleton<ILevelModes, LevelModes>();
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<OpenLevelInfo>().For(extension.Id)));

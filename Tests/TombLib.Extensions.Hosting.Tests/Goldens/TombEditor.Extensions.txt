@@ -340,6 +340,7 @@ public sealed record TombEditor.Extensions.HalfSector
 
 public interface TombEditor.Extensions.ILevelBackups
     event Func<LevelBackupFailure, Task> Failed
+    Task<LevelCopyOutcome> WriteCopyAsync(string path, bool replaces = false, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelBackup, Task> Written
 
 public interface TombEditor.Extensions.ILevelBuilds
@@ -517,6 +518,9 @@ public sealed record TombEditor.Extensions.LevelContent
     public long Revision { get; init; }
     public required IReadOnlyList<LevelRoom> Rooms { get; init; }
     public LevelSetup Setup { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCopyOutcome : Outcome
+    public LevelCopyOutcome(OutcomeKind Kind)
 
 public sealed record TombEditor.Extensions.LevelEdit
     public LevelEdit(string Title, IReadOnlyList<LevelChange> Changes)

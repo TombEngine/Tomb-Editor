@@ -1,0 +1,222 @@
+using Microsoft.Extensions.DependencyInjection;
+using System.IO;
+using TestSupport;
+using TombEditor.Commands.LevelFiles;
+using TombEditor.Extensions;
+using TombEditor.Tests.Infrastructure;
+using TombEditor.Tests.Undo;
+using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
+using TombLib.IO;
+using TombLib.LevelData;
+using TombLib.LevelData.IO;
+using TombLib.Utils;
+
+namespace TombEditor.Tests.ExtensionHosting;
+
+/// <summary>
+/// The copies of the open level that an extension writes: what is in them, and that nothing else changes.
+/// </summary>
+[TestClass]
+[DoNotParallelize]
+public sealed class LevelCopyTests
+{
+    private const string TexturePath = @"$(LevelDirectory)\texture.png";
+
+    private string _folder = string.Empty;
+
+    [TestInitialize]
+    public void CreateFolder()
+        => _folder = Directory.CreateTempSubdirectory("te-copy-").FullName;
+
+    [TestCleanup]
+    public void DeleteFolder()
+        => Directory.Delete(_folder, recursive: true);
+
+    [TestMethod]
+    public void ACopyHoldsTheUnsavedChanges_AndNothingElseChanges()
+        => Run(rig =>
+        {
+            string file = SaveLevel(rig);
+            byte[] saved = File.ReadAllBytes(file);
+
+            rig.Apply(new ChangeRoom(rig.IdOf(rig.Hall)) { Name = "Cellar" });
+
+            string before = Describe(rig);
+            List<string> told = [];
+
+            rig.Extension.Saved += _ => Tell("Saved");
+            rig.Extension.Changed += _ => Tell("Changed");
+            Backups(rig).Written += _ => Tell("Written");
+
+            string copy = Path.Combine(_folder, "copy.prj2");
+
+            Assert.AreEqual(OutcomeKind.Done, Write(rig, copy).Kind);
+            Assert.AreEqual("Cellar", Read(copy).Rooms[0].Name);
+            Assert.AreEqual(rig.Save(), Convert.ToHexString(File.ReadAllBytes(copy)));
+            Assert.AreEqual(before, Describe(rig));
+            CollectionAssert.AreEqual(saved, File.ReadAllBytes(file));
+            Assert.AreEqual(string.Empty, string.Join(", ", told));
+
+            rig.Workspace.Undo.Undo();
+            Assert.AreEqual("Room 0", rig.Hall.Name);
+
+            Task Tell(string what)
+            {
+                told.Add(what);
+
+                return Task.CompletedTask;
+            }
+        });
+
+    [TestMethod]
+    public void ACopyInAnotherFolder_FindsTheFilesOfTheLevel()
+        => Run(rig =>
+        {
+            SaveLevel(rig);
+
+            string before = Describe(rig);
+            string copy = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "Copies")).FullName, "copy.prj2");
+
+            Assert.AreEqual(OutcomeKind.Done, Write(rig, copy).Kind);
+            Assert.AreEqual(before, Describe(rig));
+            Assert.AreEqual(TexturePath, rig.Level.Settings.Textures[0].Path);
+
+            LevelSettings settings = Read(copy).Settings;
+
+            Assert.AreEqual(Path.Combine(_folder, "texture.png"), settings.MakeAbsolute(settings.Textures[0].Path), ignoreCase: true);
+            Assert.IsNull(settings.Textures[0].LoadException);
+            StringAssert.StartsWith(settings.Textures[0].Path, "$(LevelDirectory)");
+        });
+
+    [TestMethod]
+    public void ALevelThatWasNeverSaved_IsCopied_AndStaysWithoutAFile()
+        => Run(rig =>
+        {
+            AddTexture(rig, Path.Combine(_folder, "texture.png"));
+
+            string before = Describe(rig);
+
+            Assert.AreEqual(OutcomeKind.Done, Write(rig, Path.Combine(_folder, "copy.prj2")).Kind);
+            Assert.AreEqual(before, Describe(rig));
+            Assert.AreEqual((null, null), (rig.Extension.FileName, rig.Level.Settings.LevelFilePath));
+            Assert.AreEqual(rig.Hall.Name, Read(Path.Combine(_folder, "copy.prj2")).Rooms[0].Name);
+        });
+
+    [TestMethod]
+    public void AFileThatIsThere_IsReplacedOnlyWhenTheExtensionSaysSo()
+        => Run(rig =>
+        {
+            string other = Path.Combine(_folder, "other.prj2");
+
+            SaveLevel(rig);
+            File.WriteAllText(other, "the work of the user");
+            AssertRefused(rig, other, RefusalKind.NotPossible, $"The file '{other}' exists already.");
+            Assert.AreEqual("the work of the user", File.ReadAllText(other));
+
+            Assert.AreEqual(OutcomeKind.Done, Write(rig, other, replaces: true).Kind);
+            Assert.AreEqual(rig.Hall.Name, Read(other).Rooms[0].Name);
+        });
+
+    [TestMethod]
+    public void TheFileOfTheLevelItself_IsNeverReplaced()
+        => Run(rig =>
+        {
+            string file = SaveLevel(rig);
+            string imported = Path.Combine(_folder, "imported.prj2");
+
+            foreach (string path in new[] { file, Path.Combine(_folder, ".", "LEVEL.prj2") })
+                AssertRefused(rig, path, RefusalKind.NotPossible, $"The file '{path}' is the one of the level itself, so no copy can be written to it.", replaces: true);
+
+            // An imported level names the file beside the old one.
+            (rig.Level.Settings.LevelFilePath, rig.Level.KnownFile) = (imported, null);
+            AssertRefused(rig, imported, RefusalKind.NotPossible, null);
+            Assert.IsFalse(File.Exists(imported));
+        });
+
+    [TestMethod]
+    public void ACopyThatIsNotPossible_ChangesNothing_AndTellsWhy()
+        => Run(rig =>
+        {
+            string copy = Path.Combine(_folder, "copy.prj2");
+            var runs = rig.Services.GetRequiredService<ExtensionRuns>();
+
+            SaveLevel(rig);
+            AssertRefused(rig, "copy.prj2", RefusalKind.NotPossible, "A copy of the level needs a full path that ends with .prj2, not 'copy.prj2'.");
+            AssertRefused(rig, Path.Combine(_folder, "copy.txt"), RefusalKind.NotPossible, null);
+
+            // The paths of the level were those of the copy for a moment.
+            AssertRefused(rig, Path.Combine(_folder, "No such folder", "copy.prj2"), RefusalKind.Failed, null);
+
+            rig.User.IsWindowOpen = true;
+            AssertRefused(rig, copy, RefusalKind.Busy, null);
+            rig.User.IsWindowOpen = false;
+            rig.User.IsDragging = true;
+            AssertRefused(rig, copy, RefusalKind.Busy, null);
+            rig.User.IsDragging = false;
+
+            using (runs.BeginReadOnly("Work before a build"))
+                AssertRefused(rig, copy, RefusalKind.NotPossible, null);
+
+            rig.Level.Settings.HasUnknownData = true;
+            AssertRefused(rig, copy, RefusalKind.NotPossible, LevelFileServices.ReadOnlyMessage);
+            Assert.IsFalse(File.Exists(copy));
+
+            using var cancelled = new CancellationTokenSource();
+
+            cancelled.Cancel();
+            Assert.IsTrue(Backups(rig).WriteCopyAsync(copy, cancellationToken: cancelled.Token).IsCanceled);
+        });
+
+    private static void Run(Action<LevelEditRig> body)
+        => StaUiThread.Run(() =>
+        {
+            using var rig = new LevelEditRig();
+
+            body(rig);
+        });
+
+    private static ILevelBackups Backups(LevelEditRig rig)
+        => rig.Services.GetForExtension<ILevelBackups>();
+
+    private static LevelCopyOutcome Write(LevelEditRig rig, string path, bool replaces = false)
+        => Backups(rig).WriteCopyAsync(path, replaces).GetAwaiter().GetResult();
+
+    private static void AssertRefused(LevelEditRig rig, string path, RefusalKind kind, string? reason, bool replaces = false)
+    {
+        string before = Describe(rig);
+        LevelCopyOutcome outcome = Write(rig, path, replaces);
+
+        Assert.AreEqual((OutcomeKind.Refused, (RefusalKind?)kind), (outcome.Kind, outcome.Refusal), outcome.Reason);
+        Assert.AreEqual(reason ?? outcome.Reason, outcome.Reason);
+        Assert.IsFalse(string.IsNullOrEmpty(outcome.Reason));
+        Assert.AreEqual(before, Describe(rig));
+    }
+
+    // Everything that a copy leaves as it is.
+    private static string Describe(LevelEditRig rig)
+        => string.Join("\n", rig.Save(), rig.Level.Settings.LevelFilePath, rig.Level.KnownFile, rig.Extension.Revision, rig.Workspace.Document.HasUnsavedChanges, rig.Workspace.Undo.UndoPossible,
+            rig.Workspace.Undo.RedoPossible, string.Join("|", rig.Workspace.Undo.Bridge.History.UndoDescriptions), string.Join("|", rig.Workspace.Settings.Get(TombEditor.Settings.UiStateSettings.RecentLevelFiles)));
+
+    // The level has a file and a texture beside it.
+    private string SaveLevel(LevelEditRig rig)
+    {
+        string file = Path.Combine(_folder, "level.prj2");
+
+        rig.Level.Settings.LevelFilePath = file;
+        AddTexture(rig, TexturePath);
+        Prj2Writer.SaveToPrj2(file, rig.Level);
+        rig.Level.KnownFile = DiskFileStamp.Read(file);
+
+        return file;
+    }
+
+    private void AddTexture(LevelEditRig rig, string path)
+    {
+        ImageC.CreateNew(64, 64).SaveToFile(Path.Combine(_folder, "texture.png"));
+        rig.Level.Settings.Textures.Add(new LevelTexture(rig.Level.Settings, path));
+    }
+
+    private static Level Read(string path)
+        => Prj2Loader.LoadFromPrj2(path, null, CancellationToken.None, new Prj2Loader.Settings());
+}

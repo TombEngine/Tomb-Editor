@@ -36,6 +36,13 @@ public static class AutoSaveBackups
     /// </remarks>
     public static string Write(Level level, string untitledFolder, AutoSaveOptions options, DateTime time)
     {
+        // While a copy of the level is written, the level has the paths of the copy.
+        lock (level)
+            return WriteNow(level, untitledFolder, options, time);
+    }
+
+    private static string WriteNow(Level level, string untitledFolder, AutoSaveOptions options, DateTime time)
+    {
         string folder;
         string levelName;
         string levelFile = level.Settings.LevelFilePath;
