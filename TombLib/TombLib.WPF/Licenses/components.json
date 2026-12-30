@@ -1160,7 +1160,7 @@
       "link": "https://github.com/Nickelony/Universal-Tomb-Launcher",
       "texts": ["GPL-3.0.txt"],
       "usedBy": ["TombIDE"],
-      "note": "`Templates/Shared/PLAY.exe`, the launcher of new projects. The license is the file `LICENSE` of the project. The project does not say whether later versions apply too, so the list names version 3 only."
+      "note": "`Templates/Shared/PLAY.exe`, the launcher of new projects. The license is the file `LICENSE` of the project. Its author allows the use here."
     },
     {
       "name": "Video libraries of the original games",
