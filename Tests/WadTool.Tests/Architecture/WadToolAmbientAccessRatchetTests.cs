@@ -25,7 +25,7 @@ public sealed class WadToolAmbientAccessRatchetTests
     {
         ["WadTool: ServiceLocator"] = 13,
         ["WadTool: DialogHost.Current"] = 0,
-        ["WadTool: Mutable static state"] = 2,
+        ["WadTool: Mutable static state"] = 1,
         ["WadTool.Core: ServiceLocator"] = 0,
         ["WadTool.Core: DialogHost.Current"] = 0,
         ["WadTool.Core: Mutable static state"] = 0,

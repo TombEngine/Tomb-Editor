@@ -18,7 +18,6 @@ using TombLib.Services;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.WPF;
-using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using WadTool.Documents;
@@ -34,7 +33,7 @@ namespace WadTool.Features.Dialogs.SpriteSequenceEditor;
 /// on OK they are written back to <see cref="SpriteSequence"/> and the wad is marked unsaved.
 /// The caller reports the change of the wad afterwards.
 /// </summary>
-public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
+public partial class SpriteSequenceEditorWindowViewModel : EditorDialogViewModel
 {
     private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
@@ -377,17 +376,12 @@ public partial class SpriteSequenceEditorWindowViewModel : DialogViewModel
         if (DialogResult == true || Sprites.Select(row => row.Sprite).SequenceEqual(SpriteSequence.Sprites))
             return true;
 
-        var answer = UserDialogs.Show(Owner, _localization["MsgUnsavedChanges"], "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-        if (answer is not (MessageBoxOutcome.Yes or MessageBoxOutcome.No))
-            return false;
-
-        if (answer == MessageBoxOutcome.Yes)
+        return AskToKeepChanges(Owner, _localization["MsgUnsavedChanges"], () =>
+        {
             SaveChanges();
 
-        RecordResult(answer == MessageBoxOutcome.Yes);
-
-        return true;
+            return true;
+        });
     }
 
     /// <summary>Asks for the sprite files to add, including the retry/ignore/abort loop for files that cannot be loaded.</summary>

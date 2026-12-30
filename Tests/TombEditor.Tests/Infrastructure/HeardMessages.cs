@@ -1,13 +1,14 @@
 using TombEditor.Documents;
 using TombEditor.Notifications;
 using TombEditor.Selection;
+using TombEditor.Shell;
 using TombEditor.Statistics;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Infrastructure;
 
 /// <summary>
-/// Writes down what an action tells the views: the messages in their order, each with its room or its object, as short lines that a test compares, under the names of the recorded files (<see cref="MessageNames"/>).
+/// Writes down what an action tells the views and asks of the main window (<see cref="RequestWindow"/>, in place of the one of the workspace): the messages and the requests in their order, each with its room or its object, as short lines that a test compares, under the names of the recorded files (<see cref="MessageNames"/>).
 /// The message of the statistics is left out: it comes from the background.
 /// </summary>
 internal static class HeardMessages
@@ -40,6 +41,8 @@ internal static class HeardMessages
                 write(Describe(part));
         });
 
+        using IDisposable window = workspace.Get<ShellCommands>().Attach(new RequestWindow(request => write(Shorten(request))));
+
         action();
     }
 
@@ -56,10 +59,7 @@ internal static class HeardMessages
 
     private static string Describe(object message)
     {
-        string name = MessageNames.Of(message);
-
-        if (name.EndsWith("Event", StringComparison.Ordinal))
-            name = name[..^"Event".Length];
+        string name = Shorten(MessageNames.Of(message));
 
         return message switch
         {
@@ -71,6 +71,9 @@ internal static class HeardMessages
             _ => MessageNames.RoomOf(message) is { } room ? $"{name} {room.Name}" : name
         };
     }
+
+    private static string Shorten(string name)
+        => name.EndsWith("Event", StringComparison.Ordinal) ? name[..^"Event".Length] : name;
 
     private static string Name(ObjectInstance? instance)
         => instance?.GetType().Name ?? "nothing";

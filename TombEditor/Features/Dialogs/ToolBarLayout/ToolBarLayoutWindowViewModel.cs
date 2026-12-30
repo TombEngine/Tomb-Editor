@@ -8,7 +8,6 @@ using System.Linq;
 using TombEditor.Settings;
 using TombLib.Extensions.Hosting;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Settings;
 using TombLib.Workbench.Wpf.Extensions;
@@ -42,11 +41,11 @@ public partial class ToolBarLayoutWindowViewModel : DialogViewModel
         IEnumerable<ToolBarLayoutEntry> availableButtons,
         ISettings settings,
         ISettingsAnnouncer announcer,
-        ILocalizationService? localizationService = null)
+        ILocalizationService localizationService)
     {
         _settings = settings;
         _announcer = announcer;
-        _localization = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _localization = localizationService.WithKeysFor(this);
         SeparatorDisplay = _localization["Separator"];
 
         _universe = availableButtons.ToList();

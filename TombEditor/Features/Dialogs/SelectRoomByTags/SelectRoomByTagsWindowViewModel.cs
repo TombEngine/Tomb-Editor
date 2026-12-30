@@ -6,8 +6,6 @@ using System.Collections.Generic;
 using System.Linq;
 using TombEditor.Sessions;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.SelectRoomByTags;
 
@@ -19,10 +17,8 @@ internal partial class SelectRoomByTagsWindowViewModel : DialogViewModel
     public IReadOnlyList<string> AutocompleteTags { get; }
 
     public SelectRoomByTagsWindowViewModel(
-        LevelSession session,
-        ILocalizationService? localizationService = null)
+        LevelSession session)
     {
-        _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
 
         AutocompleteTags = session.Level.Rooms
             .Where(r => r is not null && r.ExistsInLevel)

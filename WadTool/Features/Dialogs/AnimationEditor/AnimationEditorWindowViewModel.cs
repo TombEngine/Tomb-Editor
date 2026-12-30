@@ -3,13 +3,10 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
-using Nickelony.Toolkit.MessageBox;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
-using TombLib.WPF;
 using TombLib.WPF.CustomControls;
-using TombLib.WPF.Dialogs;
 using WadTool.Controls;
 using WadTool.Editors;
 using WadTool.Notifications;
@@ -20,7 +17,7 @@ using WadTool.Sessions;
 namespace WadTool.Features.Dialogs.AnimEditor;
 
 /// <summary>The window of the animation editor: puts the parts of the editor together, hears its messages for them, and has the undo, the save and the way the window closes.</summary>
-public partial class AnimationEditorWindowViewModel : DialogViewModel
+public partial class AnimationEditorWindowViewModel : EditorDialogViewModel
 {
     private readonly AnimationEditor _editor;
     private readonly AnimationEditorContext _context;
@@ -296,22 +293,7 @@ public partial class AnimationEditorWindowViewModel : DialogViewModel
         if (_context.IsSaved)
             return true;
 
-        var result = UserDialogs.Show(_context.Owner, AnimationEditorContext.Localize("MsgUnsavedChanges"),
-            "Confirm", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-
-        switch (result)
-        {
-            case MessageBoxOutcome.Yes:
-                RecordResult(true);
-                return true;
-
-            case MessageBoxOutcome.No:
-                RecordResult(false);
-                return true;
-
-            default:
-                return false;
-        }
+        return AskToKeepChanges(_context.Owner, AnimationEditorContext.Localize("MsgUnsavedChanges"));
     }
 
     /// <summary>Stops the playback, closes the tool windows of the editor and saves the changes of an accepted editor, whichever way the window closed.</summary>

@@ -39,7 +39,7 @@ public sealed class SecondLevelTests
         = Matrix4x4.CreateLookAt(new Vector3(0.0f, 8000.0f, 1000.0f), Vector3.Zero, Vector3.UnitY) * Matrix4x4.CreatePerspectiveFieldOfView(1.0f, 1.0f, 10.0f, 100000.0f);
 
     // The modal windows, which edit the settings or an object of one level and close when another level opens.
-    private static readonly string[] s_windowsOfOneLevel = ["ImportedGeometryListEditor", "ImportedGeometryWindowViewModel", "LevelSettingsWindowViewModel", "MoveableWindowViewModel", "ReloadableRow", "StaticWindowViewModel"];
+    private static readonly string[] s_windowsOfOneLevel = ["ImportedGeometryListEditor", "ImportedGeometryWindowViewModel", "LevelSettingsWindowViewModel", "MoveableWindowViewModel", "ReloadableRow", "StaticWindowViewModel", "TextureRemapWindowViewModel"];
 
     [TestMethod]
     public void TheMapTheDepthBarAndTheGizmoEditTheLevelThatIsOpen() => StaUiThread.Run(() =>
@@ -185,8 +185,9 @@ public sealed class SecondLevelTests
 
         Assert.IsTrue(edits.Contains(typeof(RoomMoves)) && edits.Contains(typeof(ObjectTransforms)) && edits.Contains(typeof(SectorServices)), "The registrations are read.");
 
+        // The undo history ends with its level too, and the steps in it need the rebuild of the rooms.
         string[] keepers = [.. typeof(MainWindow).Assembly.GetTypes()
-            .Where(type => !edits.Contains(type) && !edits.Contains(type.DeclaringType!) && !type.Name.StartsWith('<') && !s_windowsOfOneLevel.Contains(type.Name))
+            .Where(type => type != typeof(EditorUndoManager) && !edits.Contains(type) && !edits.Contains(type.DeclaringType!) && !type.Name.StartsWith('<') && !s_windowsOfOneLevel.Contains(type.Name))
             .Where(type => type.GetFields(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic).Any(field => edits.Contains(field.FieldType)))
             .Select(static type => type.FullName!)];
 
