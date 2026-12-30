@@ -118,6 +118,8 @@ internal sealed class RunningStroke : ToolStroke
             }
         }
 
-        either.Token.ThrowIfCancellationRequested();
+        // The points end right after the cancel, before the linked token has heard of it.
+        CancellationToken.ThrowIfCancellationRequested();
+        cancellationToken.ThrowIfCancellationRequested();
     }
 }

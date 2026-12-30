@@ -25,6 +25,10 @@ internal static class WindowMouse
     [ThreadStatic]
     private static int s_heldButton;
 
+    // Kept, because a test counts the bytes of a move.
+    [ThreadStatic]
+    private static byte[]? s_keyState;
+
     private static readonly Assembly s_core = typeof(InputManager).Assembly;
     private static readonly Type s_actions = FindType("System.Windows.Input.RawMouseActions");
 
@@ -167,7 +171,7 @@ internal static class WindowMouse
 
     private static void SetButton(int button, bool isDown)
     {
-        byte[] state = new byte[256];
+        byte[] state = s_keyState ??= new byte[256];
 
         GetKeyboardState(state);
         state[button] = isDown ? (byte)0x80 : (byte)0;
