@@ -206,7 +206,21 @@ public sealed class WadModels(WadContentService content, Configuration configura
     {
         CheckFile(file, BaseGeometryExporter.FileExtensions);
 
-        return () => new ExportedModel(0) { Files = WadMeshFiles.Write(mesh, file, settings) ?? throw new InvalidOperationException("The mesh is broken and cannot be exported.") };
+        return () =>
+        {
+            IReadOnlyList<string>? files;
+
+            try
+            {
+                files = WadMeshFiles.Write(mesh, file, settings);
+            }
+            catch (Exception exception) when (exception is not OutOfMemoryException)
+            {
+                throw new InvalidOperationException("The mesh could not be exported: " + exception.Message, exception);
+            }
+
+            return new ExportedModel(0) { Files = files ?? throw new InvalidOperationException("The mesh is broken and cannot be exported.") };
+        };
     }
 
     private static IReadOnlyList<FileAnimation> ReadAnimations(string file, IOGeometrySettings settings, int number, bool isModel)

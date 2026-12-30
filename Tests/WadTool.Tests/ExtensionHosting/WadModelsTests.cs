@@ -234,6 +234,25 @@ public sealed class WadModelsTests
     }
 
     [TestMethod]
+    [DataRow(".obj")]
+    [DataRow(".mqo")]
+    [DataRow(".gltf")]
+    public async Task AMeshWhoseFileCannotBeWritten_FailsWithTheReason(string extension)
+    {
+        using var scope = Open();
+        IWadModels models = CreateModels(scope);
+        string source = Path.Combine(_folder, "Source.obj");
+        string file = Path.Combine(_folder, "None", "Mesh" + extension);
+
+        await models.ExportAsync(WadPlace.Destination, s_static, source);
+
+        IWadMesh mesh = await models.ReadAsync(source);
+
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => models.ExportAsync(mesh, file));
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => models.ExportAsync(WadPlace.Destination, s_static, file));
+    }
+
+    [TestMethod]
     public async Task AMeshThatWasReadForAnotherEngine_IsRefused()
     {
         using var scope = Open();
