@@ -29,7 +29,7 @@
     <HotkeySet CommandName="AddTrigger" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AddTriggerWithBookmark" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AddWad" Hotkeys="UseDefault" />
-    <HotkeySet CommandName="AnimateTextures" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="AnimateTexturesAndEffects" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ApplyRoomProperties" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AssignAndClipboardScriptId" Hotkeys="UseDefault" />
     <HotkeySet CommandName="AverageCeiling" Hotkeys="UseDefault" />
@@ -80,6 +80,7 @@
     <HotkeySet CommandName="DrawSeamCracks" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawSlideDirections" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawStatics" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="DrawTriggerLinks" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawVolumes" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DrawWhiteTextureLightingOnly" Hotkeys="UseDefault" />
     <HotkeySet CommandName="DuplicateRoom" Hotkeys="UseDefault" />
@@ -290,6 +291,7 @@
     <HotkeySet CommandName="ShowCommandPalette" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowContentBrowser" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowDistanceFog" Hotkeys="UseDefault" />
+    <HotkeySet CommandName="ShowFlamesAndSmoke" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowFlybyTimeline" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowFogBulbs" Hotkeys="UseDefault" />
     <HotkeySet CommandName="ShowImportedGeometryBrowser" Hotkeys="UseDefault" />

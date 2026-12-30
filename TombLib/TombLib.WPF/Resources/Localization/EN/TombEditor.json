@@ -116,7 +116,8 @@
             "ShowRealTintForObjects": "Show real tint for objects",
             "ShowRoomLightsOnObjects": "Show room lights on objects",
             "ShowFogBulbs": "Show fog bulbs",
-            "ShowDistanceFog": "Show distance fog"
+            "ShowDistanceFog": "Show distance fog",
+            "ShowFlamesAndSmoke": "Show flames and smoke"
         },
 
         "RoomsMenu": {
