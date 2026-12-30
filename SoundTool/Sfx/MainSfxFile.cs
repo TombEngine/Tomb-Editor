@@ -4,7 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombLib.IO;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
 
 namespace SoundTool.Sfx;
@@ -12,7 +14,7 @@ namespace SoundTool.Sfx;
 /// <summary>What a build of a MAIN.SFX file did.</summary>
 /// <param name="Sounds">The number of sounds that are included.</param>
 /// <param name="Samples">The number of samples that the file holds, in the order of the included sounds.</param>
-/// <param name="MissingSamples">The file names of the samples that were not found in the sample folder; the file holds a silent sample for each.</param>
+/// <param name="MissingSamples">The file names of the samples that were not found in the sample folder or could not be read; the file holds a silent sample for each.</param>
 internal sealed record MainSfxBuild(int Sounds, int Samples, IReadOnlyList<string> MissingSamples);
 
 /// <summary>What an unpack of a MAIN.SFX file did.</summary>
@@ -49,15 +51,14 @@ internal static class MainSfxFile
         settings.WadSoundPaths.Add(new WadSoundPath(sampleFolder));
 
         var included = sounds.Where(static sound => sound.Indexed).ToList();
-        var folders = settings.GetRecursiveListOfSoundPaths();
-        string[] missing = [.. included.SelectMany(static sound => sound.Samples).Select(static sample => sample.FileName).Where(name => WadSounds.TryGetSamplePath(folders, name) is null).Distinct(StringComparer.OrdinalIgnoreCase)];
         var samples = WadSample.CompileSamples([.. sounds], settings, true, out _);
+        string[] missing = [.. included.SelectMany(static sound => sound.Samples).Where((_, index) => samples[index] == WadSample.NullSample).Select(static sample => sample.FileName).Distinct(StringComparer.OrdinalIgnoreCase)];
 
-        using (var stream = File.Create(path))
+        SafeFileWriter.Write(path, stream =>
         {
             foreach (var sample in samples.Values)
                 stream.Write(sample.Data, 0, sample.Data.Length);
-        }
+        });
 
         return new MainSfxBuild(included.Count, samples.Count, missing);
     }
@@ -70,7 +71,7 @@ internal static class MainSfxFile
     /// <exception cref="InvalidDataException">The file does not match the catalog, or the name of a sample points outside the folder.</exception>
     public static MainSfxExtraction Extract(IReadOnlyList<WadSoundInfo> sounds, string sfxFile, string folder)
     {
-        int sampleCount = 0;
+        var samples = new List<(string File, long Position, int Length)>();
         int soundCount = 0;
         using var reader = new BinaryReader(File.OpenRead(sfxFile));
 
@@ -91,15 +92,8 @@ internal static class MainSfxFile
                 if (size < 4 || size > reader.BaseStream.Length - reader.BaseStream.Position)
                     throw new InvalidDataException("Invalid RIFF size in MAIN.SFX.");
 
-                reader.BaseStream.Position -= 8;
-                var data = reader.ReadBytes(checked(size + 8));
-                var destination = Target(folder, sample.FileName);
-                var parent = Path.GetDirectoryName(destination);
-                if (parent is not null)
-                    Directory.CreateDirectory(parent);
-
-                File.WriteAllBytes(destination, data);
-                sampleCount++;
+                samples.Add((Target(folder, sample.FileName), reader.BaseStream.Position - 8, checked(size + 8)));
+                reader.BaseStream.Position += size;
             }
 
             soundCount++;
@@ -108,7 +102,17 @@ internal static class MainSfxFile
         if (reader.BaseStream.Position != reader.BaseStream.Length)
             throw new InvalidDataException("MAIN.SFX is longer than expected. Check that the sound catalog matches.");
 
-        return new MainSfxExtraction(soundCount, sampleCount);
+        // Only a file that belongs to the catalog as a whole replaces sample files.
+        foreach (var (file, position, length) in samples)
+        {
+            if (Path.GetDirectoryName(file) is { } parent)
+                Directory.CreateDirectory(parent);
+
+            reader.BaseStream.Position = position;
+            File.WriteAllBytes(file, reader.ReadBytes(length));
+        }
+
+        return new MainSfxExtraction(soundCount, samples.Count);
     }
 
     private static string Target(string folder, string fileName)

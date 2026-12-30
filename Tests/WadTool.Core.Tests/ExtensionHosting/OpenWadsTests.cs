@@ -1,10 +1,12 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using TestSupport;
 using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Catalog;
 using WadTool.Documents;
@@ -77,6 +79,34 @@ public sealed class OpenWadsTests
     }
 
     [TestMethod]
+    public async Task TheValuesOfAnObjectAreCopies()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        using OpenWads wads = Create(services, dispatcher: null);
+        Wad2 wad = CreateWad();
+        services.GetRequiredService<IWadWorkspace>().Open(WadArea.Destination, wad);
+
+        var moveable = new WadSlot(WadObjectKind.Moveable, 0);
+        Task<IReadOnlyList<SkeletonBone>?> bones = wads.ReadSkeletonAsync(WadPlace.Destination, moveable);
+        Task<IReadOnlyList<MoveableAnimation>?> animations = wads.ReadAnimationsAsync(WadPlace.Destination, moveable);
+        Task<StaticValues?> values = wads.ReadStaticAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Static, 5));
+        Task<IReadOnlyList<SpriteImage>?> sprites = wads.ReadSpritesAsync(WadPlace.Destination, new WadSlot(WadObjectKind.SpriteSequence, 463));
+
+        wad.Moveables.Values[0].Bones.Clear();
+        wad.Moveables.Values[0].Animations.Clear();
+        wad.Statics.Clear();
+        wad.SpriteSequences.Clear();
+
+        CollectionAssert.AreEqual(new int?[] { 0, 1 }, (await bones)!.Select(static bone => bone.Origin).ToArray());
+        Assert.AreEqual(1, (await animations)!.Count);
+        Assert.IsNotNull(await values);
+        Assert.AreEqual(1, (await sprites)!.Count);
+        Assert.AreEqual(0, (await wads.ReadSkeletonAsync(WadPlace.Destination, moveable))!.Count);
+        Assert.IsNull(await wads.ReadStaticAsync(WadPlace.Destination, new WadSlot(WadObjectKind.Static, 5)));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => wads.ReadAnimationsAsync(new WadPlace("shelf"), moveable));
+    }
+
+    [TestMethod]
     public void ANoticeComesWhenTheWorkIsDone_AndTellsEachThingOnce()
     {
         using ServiceProvider services = CoreServices.Create();
@@ -138,6 +168,37 @@ public sealed class OpenWadsTests
         Assert.AreEqual("Opened destination, Changed destination", string.Join(", ", heard));
     }
 
+    [TestMethod]
+    public async Task TheProblemsOfTheObjects_AreTold()
+    {
+        CatalogSetup.EnsureLoaded();
+
+        using ServiceProvider services = CoreServices.Create();
+        using OpenWads wads = Create(services, dispatcher: null);
+
+        Assert.IsNull(await wads.FindProblemsAsync(WadPlace.Destination));
+
+        Wad2 wad = CreateWad();
+        WadAnimation animation = wad.Moveables[WadMoveableId.Lara].Animations[0];
+
+        animation.KeyFrames.Add(new WadKeyFrame());
+        animation.NextAnimation = 9;
+        animation.StateChanges.Add(new WadStateChange { StateId = 1 });
+        animation.StateChanges.Add(new WadStateChange { StateId = 2, Dispatches = { new WadAnimDispatch(0, 0, 0, 0), new WadAnimDispatch(0, 0, 4, 0) } });
+        services.GetRequiredService<IWadWorkspace>().Open(WadArea.Destination, wad);
+
+        IReadOnlyList<ObjectProblem> problems = (await wads.FindProblemsAsync(WadPlace.Destination))!;
+        ObjectProblem change = problems.Single(static problem => problem.Kind == "StateChangeNextAnimationMissing");
+        ObjectProblem frames = problems.Single(static problem => problem.Kind == "KeyFrameBoneCount");
+        IReadOnlyList<MoveableAnimation> animations = (await wads.ReadAnimationsAsync(WadPlace.Destination, change.Slot))!;
+
+        Assert.AreEqual((new WadSlot(WadObjectKind.Moveable, 0), true, 0), (change.Slot, change.IsError, change.Animation));
+        Assert.AreEqual(4, animations[0].StateChanges[change.StateChange!.Value].NextAnimation, "The number is the one of the list that is read.");
+        CollectionAssert.AreEqual(new[] { 0 }, frames.KeyFrames.ToArray());
+        Assert.IsTrue(problems.Any(static problem => problem.Kind == "NextAnimationMissing"));
+        Assert.AreEqual(0, (await wads.FindProblemsAsync(WadPlace.Destination, [new WadSlot(WadObjectKind.SpriteSequence, 463), new WadSlot(WadObjectKind.Static, 99)]))!.Count);
+    }
+
     private static OpenWads Create(IServiceProvider services, IUiDispatcher? dispatcher)
         => new(services.GetRequiredService<IWadWorkspace>(), services.GetRequiredService<IMessenger>(), new ExtensionNotices(new NoMessages(), dispatcher), dispatcher);
 
@@ -152,7 +213,7 @@ public sealed class OpenWadsTests
         moveable.Bones.Add(new WadBone { Name = "Hips", Mesh = mesh });
         moveable.Bones.Add(new WadBone { Name = "Leg", Mesh = new WadMesh() });
         moveable.Animations.Add(new WadAnimation());
-        sequence.Sprites.Add(new WadSprite());
+        sequence.Sprites.Add(new WadSprite { Texture = new WadTexture(ImageC.CreateNew(2, 2)) });
 
         wad.Moveables.Add(moveable.Id, moveable);
         wad.Statics.Add(new WadStaticId(5), new WadStatic(new WadStaticId(5)));

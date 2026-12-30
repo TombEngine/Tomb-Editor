@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.Wad;
@@ -18,11 +19,12 @@ using TombLib.Workbench.Threading;
 namespace SoundTool.ExtensionHosting;
 
 /// <summary>
-/// Finds the files of the samples for the extensions, in the folders of the reference project and in the order in which the preview looks for them.
+/// Finds the files of the samples for the extensions, in the folders of the reference project and in the order in which the preview looks for them, and loads that project for them.
 /// </summary>
 public sealed class SampleFiles : ISampleFiles
 {
     private readonly MainViewModel _viewModel;
+    private readonly SoundFileRuns _files;
     private readonly IUiDispatcher? _dispatcher;
 
     /// <summary>
@@ -30,10 +32,12 @@ public sealed class SampleFiles : ISampleFiles
     /// </summary>
     /// <param name="viewModel">Holds the reference project.</param>
     /// <param name="notices">Calls the extensions.</param>
+    /// <param name="files">Runs the work with files.</param>
     /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
-    public SampleFiles(MainViewModel viewModel, ExtensionNotices notices, IUiDispatcher? dispatcher = null)
+    public SampleFiles(MainViewModel viewModel, ExtensionNotices notices, SoundFileRuns files, IUiDispatcher? dispatcher = null)
     {
         _viewModel = viewModel;
+        _files = files;
         _dispatcher = dispatcher;
 
         // There is one kind of notice, so what it carries counts for nothing.
@@ -60,6 +64,28 @@ public sealed class SampleFiles : ISampleFiles
 
         // Another project has settings of its own, and nothing changes the ones of a project that was read, so they can be used in the background.
         return settings is null ? null : await Task.Run(() => Find(settings, asked, cancellationToken), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    public Task<SoundFileOutcome> LoadReferenceAsync(string file, CancellationToken cancellationToken = default)
+    {
+        SoundFileRuns.CheckPath(file);
+
+        return _files.RunAsync(() => _files.GetOutcome(_viewModel.LoadReferenceQuietly(file)), cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<SoundFileOutcome> UnloadReferenceAsync(CancellationToken cancellationToken = default)
+        => _files.RunAsync(UnloadReference, cancellationToken);
+
+    private SoundFileOutcome UnloadReference()
+    {
+        if (!_viewModel.HasReferenceLevel)
+            return new SoundFileOutcome(OutcomeKind.Unchanged);
+
+        _viewModel.UnloadReference();
+
+        return new SoundFileOutcome(OutcomeKind.Done);
     }
 
     [return: NotNullIfNotNull(nameof(settings))]

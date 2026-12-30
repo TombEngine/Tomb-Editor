@@ -63,6 +63,19 @@ internal sealed class LevelTexturePixels(
     }
 
     /// <inheritdoc />
+    public Task<TextureSettings?> ReadSettingsAsync(string file, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+
+        return dispatcher.RunOnUiThreadAsync(() =>
+        {
+            LevelSettings? settings = sessions.Current?.Level.Settings;
+
+            return settings?.Textures.Find(texture => LevelTextures.IsFile(settings, texture.Path, file)) is { } found ? TextureSettingValues.Read(found, settings) : null;
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc />
     public async Task<TextureOutcome> ChangeAsync(TextureChange change, CancellationToken cancellationToken = default)
     {
         (ExtensionPicture before, ExtensionPicture after) = (change.Before, change.After);

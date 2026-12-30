@@ -69,6 +69,13 @@ selects it only when the user chooses the command.
 What only one kind of object has is in a record of `ObjectSettings`, such as `LightSettings`. `ObjectSettingValues` reads and writes them, `ObjectSettingsCheck` knows their limits, which are those of the windows of the
 editor. A value that the type of the object or the engine does not have is `null`, and an edit with it is refused. `ItemPropertyCheck` brings Lua properties into the form in which the panel writes them, because the scripts of
 the level hold the text as it is. A ghost block has a sector and a shape and nothing else, so it goes its own way through the edit (`GhostBlockEditCheck`, `GhostBlockEditSteps`).
+The settings of the level are a `LevelSetup`. `LevelSetupValues` shows only what the engine uses, by the same questions to `EngineSpec` as the level settings window, and an edit writes a `ChangeSetup` into one copy of the settings
+(`LevelEditPlan.Settings`), which the level gets last. So the other changes of the edit are checked with the settings before it. The movement of Lara goes through `MovementProfile.FindProblems`.
+The files of a level (`AddLevelFile`, `ReplaceLevelFile`, `MoveLevelFile`, `RemoveLevelFile`) are changed in the same copy, in the order of the edit, with what the level settings window does: the sound catalog beside a wad
+comes along, and the wads can switch the engine. `LevelFileLoads` reads the files off the UI thread between two visits there, so such an edit does not end at once, and an unreadable file refuses it. Reading all files again is
+no edit; the commands `ReloadTextures`, `ReloadWads` and `ReloadSounds` do it.
+`ChangeTexture` and `ChangeAnimatedTextures` work in the copy too (`TextureEditCheck`). A copy of a texture shares its squares with the original, so `DetachTileMaps` comes before the first change; a frame of an animated texture names
+the texture object of the level and not the one of the copy, because the level keeps its own.
 A room of a level has two numbers: `LevelRoom.Number` is its place in the level file, and the place in `LevelContent.CompiledRooms` the one in the compiled level, which `LevelReader` asks the code of the compilers for.
 An edit names a free number for a new room or a copy; a room that is there keeps its own, as in the room list. `AllowOversized` lets a room be larger than the engine takes, as the box in the windows of the editor does.
 A selected half of a sector is a `HalfSector`, named by the same `LevelFace` that an edit textures. Of the commands of the editor, a raise or a lowering of the floor or the ceiling and the texturing change only the
@@ -77,6 +84,8 @@ selected half; all others, also the smooth raise and the raise of an extra split
 `IOpenLevel.ReadDrawnAsync` gives the faces of a room from `room.Drawn`, so with diagonal steps, folds and portals as the 3D view shows them, and with the light of `PortalLight`, which matches the rooms at their portals as
 the compiled level does. Outside the lighting mode the rooms are not lit after a change, so `ILevelLighting.GetLight` calculates the light of an outdated room
 for the reader alone. `RoomLight` keeps it until `Room.InvalidateLighting`. Added faces (below) are among the faces, and the ones that they cover are not.
+Files by path (`WadFilesByPath`, `CatalogFiles`) go through the operations of the main window, with the question about unsaved work, but a failure goes only to the extension and shows no message box.
+The animation tools of an extension (`EditAnimations`) use the same code as the animation editor, on key frames that were never turned into the radians of its 3D view, so an untouched frame keeps its exact values.
 `ILevelWads` lists what the wads and sound catalogs of the level hold. A model is read on its own (`WadModel`, the same type in WadTool): `WadModelReader` copies the object on the UI thread and turns it and its pictures into
 the types of the extensions in the background.
 `ILevelBuilds.BuildAsync` runs the command `BuildLevel` like the user, so its questions, its checks and the rule that nothing runs beside it are the same. `LevelBuildDialogs` follows every build with a `LevelBuildLog`, which

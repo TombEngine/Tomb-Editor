@@ -80,6 +80,17 @@ namespace TombLib.LevelData
                 ResizeGridsToImage();
         }
 
+        /// <summary>
+        /// Takes over the file of another texture, its path and the picture as the other one reads it, and stays the same one for everything that uses it.
+        /// </summary>
+        public void AssignFile(LevelTexture other)
+        {
+            Path = other.Path;
+            Convert512PixelsToDoubleRows = other.Convert512PixelsToDoubleRows;
+            ReplaceMagentaWithTransparency = other.ReplaceMagentaWithTransparency;
+            AssignContent(other);
+        }
+
         public bool Equals(LevelTexture other)
         {
             if (other is null)

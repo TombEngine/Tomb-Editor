@@ -205,8 +205,15 @@ public partial class WadTreeView : UserControl
 
     public void Select(List<IWadObjectId> idList)
     {
+        if (idList.Count == 0)
+        {
+            SetSelection([]);
+            return;
+        }
+
+        var names = idList.Select(static id => id.ToString()).ToHashSet();
         List<WadTreeNode> selectedNodesList = CollectAllNodes(RootNodes)
-            .Where(node => node.Tag is IWadObjectId id && idList.Any(entry => entry.ToString() == id.ToString()))
+            .Where(node => node.Tag is IWadObjectId id && names.Contains(id.ToString()))
             .ToList();
 
         if (selectedNodesList.Count == 0)

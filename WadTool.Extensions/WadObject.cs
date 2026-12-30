@@ -1,3 +1,4 @@
+using System.Numerics;
 using TombLib.Extensions;
 
 namespace WadTool.Extensions;
@@ -21,6 +22,9 @@ public sealed record WadObject
 
     /// <summary>Gets how the meshes are lit, or <see langword="null"/> when they differ or there are none.</summary>
     public WadLighting? Lighting { get; init; }
+
+    /// <summary>Gets the factors by which WadTool has resized the object since it had its original size (<see cref="ResizeObject"/>).</summary>
+    public Vector3 Scale { get; init; } = Vector3.One;
 
     /// <summary>Gets the number of animations of a moveable.</summary>
     public int AnimationCount { get; init; }

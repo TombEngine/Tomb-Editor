@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
+using TombLib.IO;
 using TombLib.LevelData.Cameras;
 using TombLib.LevelData.Compilers.Objects;
 using TombLib.LevelData.Engines;

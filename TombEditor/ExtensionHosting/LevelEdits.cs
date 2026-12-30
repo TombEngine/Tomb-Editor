@@ -56,7 +56,7 @@ internal sealed class LevelEdits(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
 
-        return CallAsync((run, stroke) => Apply(edit, run, stroke), cancellationToken);
+        return CallAsync(edit, (run, stroke, loads) => Apply(edit, run, stroke, loads), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -64,7 +64,7 @@ internal sealed class LevelEdits(
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
 
-        return CallAsync((run, stroke) => Check(edit, run, stroke), cancellationToken);
+        return CallAsync(edit, (run, stroke, loads) => Check(edit, run, stroke, loads), cancellationToken);
     }
 
     /// <inheritdoc />
@@ -78,6 +78,32 @@ internal sealed class LevelEdits(
     /// <inheritdoc />
     public Task<LevelEditOutcome> UndoOwnAsync(long? expectedRevision = null, CancellationToken cancellationToken = default)
         => CallAsync((run, stroke) => UndoOwn(expectedRevision, run, stroke), cancellationToken);
+
+    // An edit without files of its own is made at once. The others read them first, unless the edit is refused already.
+    private async Task<LevelEditOutcome> CallAsync(LevelEdit edit, Func<ExtensionRun?, RunningStroke?, LevelFileLoads?, LevelEditOutcome> call, CancellationToken cancellationToken)
+    {
+        LevelFileLoads? loads = null;
+
+        LevelEditOutcome outcome = await CallAsync((run, stroke) =>
+        {
+            if (GetRefusal(edit.ExpectedRevision, run, stroke) is { } refusal)
+                return CreateRefusal(refusal.Kind, refusal.Reason);
+
+            loads = LevelFileLoads.Find(edit, sessions.Current!.Level);
+
+            return loads is null ? call(run, stroke, null) : new LevelEditOutcome(OutcomeKind.Unchanged, level.Revision);
+        }, cancellationToken).ConfigureAwait(false);
+
+        if (loads is null)
+            return outcome;
+
+        if (dispatcher is null)
+            loads.Load();
+        else
+            await Task.Run(loads.Load, cancellationToken).WaitAsync(cancellationToken).ConfigureAwait(false);
+
+        return await CallAsync((run, stroke) => call(run, stroke, loads), cancellationToken).ConfigureAwait(false);
+    }
 
     private Task<LevelEditOutcome> CallAsync(Func<ExtensionRun?, RunningStroke?, LevelEditOutcome> call, CancellationToken cancellationToken)
     {
@@ -104,8 +130,8 @@ internal sealed class LevelEdits(
         }
     }
 
-    private LevelEditOutcome Apply(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke)
-        => Try(edit, run, stroke, plan =>
+    private LevelEditOutcome Apply(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke, LevelFileLoads? loads)
+        => Try(edit, run, stroke, loads, plan =>
         {
             if (!notices.ChangeAs(extension.Id, () => Run(run?.Title ?? edit.Title, plan, stroke?.Step ?? (object?)run, run?.ExtensionId ?? extension.Id)))
                 return new LevelEditOutcome(OutcomeKind.Unchanged, level.Revision) { MissingFaces = plan.MissingFaces };
@@ -120,8 +146,8 @@ internal sealed class LevelEdits(
             };
         });
 
-    private LevelEditOutcome Check(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke)
-        => Try(edit, run, stroke, plan => new LevelEditOutcome(preview.Value.IsChange(plan) ? OutcomeKind.Done : OutcomeKind.Unchanged, level.Revision));
+    private LevelEditOutcome Check(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke, LevelFileLoads? loads)
+        => Try(edit, run, stroke, loads, plan => new LevelEditOutcome(preview.Value.IsChange(plan) ? OutcomeKind.Done : OutcomeKind.Unchanged, level.Revision));
 
     private LevelEditOutcome UndoOwn(long? expectedRevision, ExtensionRun? run, RunningStroke? stroke)
     {
@@ -141,14 +167,17 @@ internal sealed class LevelEdits(
             : new LevelEditOutcome(OutcomeKind.Done, level.Revision);
     }
 
-    private LevelEditOutcome Try(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke, Func<LevelEditPlan, LevelEditOutcome> use)
+    private LevelEditOutcome Try(LevelEdit edit, ExtensionRun? run, RunningStroke? stroke, LevelFileLoads? loads, Func<LevelEditPlan, LevelEditOutcome> use)
     {
         if (GetRefusal(edit.ExpectedRevision, run, stroke) is { } refusal)
             return CreateRefusal(refusal.Kind, refusal.Reason);
 
+        if (loads?.IsFor(sessions.Current!.Level) == false)
+            return CreateRefusal(RefusalKind.NothingOpen, refusals.Describe("GroupOfOtherLevel"));
+
         try
         {
-            return use(check.Value.Check(edit, extension));
+            return use(check.Value.Check(edit, extension, loads));
         }
         catch (LevelEditRefusedException exception)
         {
