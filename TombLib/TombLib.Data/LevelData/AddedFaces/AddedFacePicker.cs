@@ -108,6 +108,6 @@ internal sealed class AddedFacePicker(AddedRoomFaces faces)
 
         // The order of the boxes says nothing about faces at one place, so there the later one is taken.
         private static bool IsInFront(int number, float distance, in MeshPickHit hit)
-            => hit.Face >= 0 && float.Abs(distance - hit.Distance) <= DrawnFacePicker.FlatGap ? number > hit.Face : distance < hit.Distance;
+            => hit.Face < 0 ? distance < hit.Distance : DrawnFacePicker.IsHitBefore(distance, hit.Distance, isOver: number > hit.Face);
     }
 }

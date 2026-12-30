@@ -196,9 +196,12 @@ namespace TombEditor.Controls.Panel3D
                     var localRay = new Ray(ray.Position - room.WorldPos, ray.Direction);
                     float limit = result?.Distance ?? float.PositiveInfinity;
 
-                    if (addedFaces != AddedFacePicking.None && room.Added is not null)
+                    if (addedFaces != AddedFacePicking.None)
                     {
-                        if (DrawnFacePicker.Pick(room, localRay, limit, addedFaces == AddedFacePicking.All) is { } drawn && drawn.Distance < limit && drawn.Face.TryGetSector(out SectorFaceIdentity plain))
+                        // A face of another room can lie at the same place.
+                        float farthest = result is PickingResultSector ? limit + DrawnFacePicker.FlatGap : limit;
+
+                        if (DrawnFacePicker.Pick(room, localRay, farthest, addedFaces == AddedFacePicking.All) is { } drawn && IsHitBefore(drawn, room, result) && drawn.Face.TryGetSector(out SectorFaceIdentity plain))
                         {
                             float height = localRay.Position.Y + (localRay.Direction.Y * drawn.Distance);
 
@@ -218,6 +221,15 @@ namespace TombEditor.Controls.Panel3D
 
             return result;
         }
+
+        // At one place an added face lies over the faces of the sectors of all rooms, and of two rooms with added faces always the same one is over the other.
+        private static bool IsHitBefore(in DrawnFaceHit hit, Room room, PickingResult? other) => other switch
+        {
+            null => true,
+            PickingResultAddedFace added => DrawnFacePicker.IsHitBefore(hit.Distance, added.Distance, hit.Added is not null && Array.IndexOf(room.Level.Rooms, room) > Array.IndexOf(room.Level.Rooms, added.Room)),
+            PickingResultSector sector when hit.Added is not null => DrawnFacePicker.IsHitBefore(hit.Distance, sector.Distance, isOver: true),
+            _ => hit.Distance < other.Distance
+        };
 
         private enum ModelPick
         {

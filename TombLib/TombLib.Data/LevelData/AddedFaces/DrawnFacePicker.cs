@@ -3,12 +3,21 @@
 namespace TombLib.LevelData.AddedFaces;
 
 /// <summary>
-/// Finds the face that a room shows where a ray goes, one of its sectors or an added one. At one place an added face is hit before the one of the sector, and of two added ones the one that was added later.
+/// Finds the face that a room shows where a ray goes, one of its sectors or an added one. At one place an added face is hit before the one of the sector, and of two added ones the one that the view draws
+/// later: on one face the set that was added later, where a set that is replaced keeps its place.
 /// </summary>
 public static class DrawnFacePicker
 {
     /// <summary>The most that the distances of two faces at one place differ by rounding.</summary>
-    internal const float FlatGap = 0.1f;
+    public const float FlatGap = 0.1f;
+
+    /// <summary>Tells whether a face is hit before another one.</summary>
+    /// <param name="distance">The distance of the face.</param>
+    /// <param name="other">The distance of the other face.</param>
+    /// <param name="isOver">Whether the face lies over the other one where both are at one place. Otherwise the other one lies over it.</param>
+    /// <returns>Whether the ray hits the face first.</returns>
+    public static bool IsHitBefore(float distance, float other, bool isOver)
+        => isOver ? distance <= other + FlatGap : distance < other - FlatGap;
 
     /// <summary>Finds the face that is seen first. A face of a sector that added faces cover is not there.</summary>
     /// <param name="room">The room.</param>
@@ -20,10 +29,12 @@ public static class DrawnFacePicker
     {
         (AddedRoomFace Face, float Distance)? added = room.Added?.Pick(ray, maxDistance, withLoose);
 
-        if (room.RoomPicker.RayIntersectsGeometry(ray, added?.Distance - FlatGap ?? maxDistance, room.Added) is { } plain)
-            return new DrawnFaceHit(plain.Face, null, plain.Distance);
+        RoomPicker.IntersectionInfo? plain = room.RoomPicker.RayIntersectsGeometry(ray, added?.Distance ?? maxDistance, room.Added);
 
-        return added is { } hit ? new DrawnFaceHit(hit.Face.Plain, hit.Face, hit.Distance) : null;
+        if (added is { } hit && (plain is not { } behind || IsHitBefore(hit.Distance, behind.Distance, isOver: true)))
+            return new DrawnFaceHit(hit.Face.Plain, hit.Face, hit.Distance);
+
+        return plain is { } face ? new DrawnFaceHit(face.Face, null, face.Distance) : null;
     }
 }
 
