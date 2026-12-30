@@ -244,8 +244,11 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 				throw CreateException(new ChangeRefusal(ChangeReviewProblem.DocumentChanged, change.DocumentUri));
 		}
 
+		// From here on nothing cancels the edit, which could end between two documents.
+		cancellationToken.ThrowIfCancellationRequested();
+
 		var workspaceEdit = new WorkspaceEdit([.. chosen.Select(static change => new TextDocumentEdit(change.DocumentUri, [.. change.GetAcceptedEdits()]))]);
-		DocumentEditResult result = await documents.ApplyEditAsync(workspaceEdit, localization.Format("~TombIDE.ChangeReview.UndoName", proposer), saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
+		DocumentEditResult result = await documents.ApplyEditAsync(workspaceEdit, localization.Format("~TombIDE.ChangeReview.UndoName", proposer), saveOpenCleanDocuments: false, CancellationToken.None).ConfigureAwait(true);
 
 		if (!result.Succeeded)
 		{
