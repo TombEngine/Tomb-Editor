@@ -5,7 +5,7 @@ using TombLib.LevelData.Analysis.Spatial;
 
 namespace TombLib.LevelData.Analysis.Playability;
 
-/// <summary>A way that Lara has although the check does not follow it: a rope, a pole, a monkey swing, a pushed block, a script that moves her.</summary>
+/// <summary>A way that Lara has although the check does not follow it: a pushed block, a platform that moves, a script that moves her.</summary>
 /// <param name="From">The place where the way starts.</param>
 /// <param name="To">The place where it ends. The way back is another link.</param>
 public sealed record PlayLink(RoomCell From, RoomCell To);

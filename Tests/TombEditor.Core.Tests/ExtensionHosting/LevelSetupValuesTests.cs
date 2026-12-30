@@ -47,6 +47,10 @@ public sealed class LevelSetupValuesTests
     }
 
     [TestMethod]
+    public void ANewMovementHasTheValuesOfTheEngines()
+        => Assert.AreEqual(MovementProfile.Default, LevelSetupValues.GetProfile(new LevelMovement()));
+
+    [TestMethod]
     public void OnlyTheSettingsOfTheEngineAreShown()
     {
         LevelSetup classic = LevelSetupValues.Read(new LevelSettings { GameVersion = TRVersion.Game.TR4 });
@@ -99,7 +103,7 @@ public sealed class LevelSetupValuesTests
             Tr5LaraType = Tr5LaraType.Invisible,
             Tr5WeatherType = Tr5WeatherType.Snow,
             TrxTextureBitDepth = TrxTextureBitDepth.Bit32,
-            MovementProfile = MovementProfile.Default with { StepHeight = 300, GrabGap = 2.5f },
+            MovementProfile = MovementProfile.Default with { StepHeight = 300, GrabGap = 2.5f, RopeGap = 3.5f, PoleGap = 1.5f },
             LaraCanCrawl = engine.Lara.ChoiceOf(!engine.Lara.StartsWithCrawling),
             OnlySquareSurfaces = true
         };
