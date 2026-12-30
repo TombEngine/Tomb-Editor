@@ -83,6 +83,36 @@ public sealed class FlatMarksTests
         });
 
     [TestMethod]
+    public void AnArrowBetweenObjects_IsDrawnFromAbove_AndFollowsThem()
+        => WithViews((stage, map, _) =>
+        {
+            Room room = stage.Room;
+            var from = new MemoInstance { Position = new Vector3(1.5f, 0.0f, 3.5f) * Sector };
+            var to = new MemoInstance { Position = new Vector3(6.5f, 0.0f, 3.5f) * Sector };
+
+            room.AddObject(stage.Workspace.Level, from);
+            room.AddObject(stage.Workspace.Level, to);
+            stage.Marks.ShowLines([new LevelLine(stage.Id) { FromObject = stage.IdOf(from), ToObject = stage.IdOf(to), Color = s_red, Style = new LevelLineStyle { HasArrow = true, Width = 4 } }]);
+
+            Picture picture = Snapshot(map);
+            Point tip = At(6.5f, 3.5f);
+
+            AssertColor(Colors.Red, picture, At(3.0f, 3.5f));
+            Assert.IsTrue(CountRed(picture, tip.X - 10) > CountRed(picture, tip.X - 40), "The head is wider than the line.");
+            Assert.IsTrue(CountRed(picture, tip.X - 40) >= 3);
+
+            to.Position += new Vector3(0.0f, 0.0f, 2.0f * Sector);
+            stage.Workspace.Document.AnnounceObjectChange(to, ObjectChangeType.Change);
+            AssertColor(Colors.Red, Snapshot(map), At(4.0f, 4.5f));
+
+            Point At(float x, float z)
+                => map.ToVisualCoord(new Vector2(room.SectorPos.X + x, room.SectorPos.Y + z));
+
+            int CountRed(Picture shown, double x)
+                => Enumerable.Range((int)tip.Y - 15, 31).Count(y => shown.At(new Point(x, y)) is { R: > 200, G: < 90, B: < 90 });
+        });
+
+    [TestMethod]
     public void TheGrid_ShowsTheMarksOfItsRoom()
         => WithViews((stage, _, grid) =>
         {
@@ -297,6 +327,9 @@ public sealed class FlatMarksTests
         public ILevelMarks Marks { get; } = rig.Provider.GetRequiredService<LevelMarks>().CreateMarks();
 
         public ILevelEdits Edits => rig.Provider.GetForExtension<ILevelEdits>();
+
+        public ObjectId IdOf(ObjectInstance wanted)
+            => rig.Provider.GetRequiredService<LevelIds>().GetId(wanted);
 
         public RoomId IdOf(Room wanted)
             => rig.Provider.GetRequiredService<LevelIds>().GetId(wanted);

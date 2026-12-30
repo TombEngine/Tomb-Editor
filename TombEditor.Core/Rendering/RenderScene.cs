@@ -212,7 +212,7 @@ public readonly struct RenderScene
         ColoringInfo                  = coloringInfo;
         ShowIllegalSlopes             = showIllegalSlopes;
         ShowSeamCracks                = showSeamCracks;
-        MarkLines                     = markLines;
+        MarkLines                     = cameraPreview ? null : markLines;
         MarkRooms                     = markRooms ?? [];
         ShowSlideDirections           = showSlideDirections;
         EnemyReach                    = cameraPreview ? null : enemyReach;

@@ -354,10 +354,12 @@ internal sealed class EditorGeometryRenderer : IDisposable
             if (!marks.TryGetValue(room, out MarkLine[]? lines))
                 continue;
 
-            Vector3 origin = room.WorldPos;
-
             foreach (MarkLine line in lines)
-                Line(v, ref n, origin + line.From, origin + line.To, PackRgba(line.Color));
+            {
+                // The others have a renderer of their own, because they are drawn over the rooms (DrawnLineRenderer).
+                if (line.Style is null && line.TryGetEnds(room, out Vector3 from, out Vector3 to))
+                    Line(v, ref n, from, to, PackRgba(line.Color));
+            }
         }
     }
 

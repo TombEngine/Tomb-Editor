@@ -654,12 +654,22 @@ public enum TombEditor.Extensions.LevelLightQuality : int
     High = 3
 
 [Experimental] public sealed record TombEditor.Extensions.LevelLine
-    public LevelLine(RoomId Room, Vector3 From, Vector3 To)
+    public LevelLine(RoomId Room, Vector3 From = default(Vector3), Vector3 To = default(Vector3))
     public Vector3? Color { get; init; }
     public Vector3 From { get; init; }
+    public ObjectId? FromObject { get; init; }
     public RoomId Room { get; init; }
+    public LevelLineStyle? Style { get; init; }
     public Vector3 To { get; init; }
+    public ObjectId? ToObject { get; init; }
     public LevelMarkViews Views { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.LevelLineStyle
+    public LevelLineStyle()
+    public bool HasArrow { get; init; }
+    public bool HasEdge { get; init; }
+    public bool IsSeenThroughWalls { get; init; }
+    public float Width { get; init; }
 
 [Experimental] [Flags] public enum TombEditor.Extensions.LevelMarkViews : int
     None = 0
