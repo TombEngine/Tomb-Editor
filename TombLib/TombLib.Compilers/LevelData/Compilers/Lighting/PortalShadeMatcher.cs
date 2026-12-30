@@ -58,6 +58,45 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
         return state.Colors.TryGetValue(ColorKeyOf(state, room, vertex, room.IsWater), out color);
     }
 
+    /// <summary>Gets the color that a vertex of an added face has after the matching, which changed the light of the face of its sector.</summary>
+    /// <param name="room">The room.</param>
+    /// <param name="follower">The vertex.</param>
+    /// <param name="color">The color.</param>
+    /// <returns><see langword="true"/> when the matching gave one of the ends a color, so that the vertex has to follow it.</returns>
+    public bool TryGetColor(ShadeMatchRoom<TColor> room, in PortalLightFollower follower, out TColor color)
+    {
+        bool isMatched = false;
+        var light = new FollowerLight();
+
+        for (int i = 0; i < 3; i++)
+        {
+            int end = follower.EndAt(i);
+
+            if (end == PortalLightFollower.NoEnd)
+                continue;
+
+            Vector3 before = _rules.ToLight(room.Colors[end]);
+            Vector3 after = before;
+
+            if (room.OnPortal[end] && TryGetColor(room, end, out TColor matched))
+            {
+                after = _rules.ToLight(matched);
+                isMatched = true;
+            }
+
+            light.Add(before, after, follower.Shares[i]);
+        }
+
+        if (!isMatched)
+        {
+            color = default;
+            return false;
+        }
+
+        color = _rules.FromLight(light.Get(_rules.ToLight(room.Colors[follower.Vertex]), follower.OwnColor, follower.IsOnEdge));
+        return true;
+    }
+
     private static bool IsFlipped(ShadeMatchRoom<TColor> room)
         => room.AlternateKind == AlternateKind.AlternateRoom;
 
@@ -171,6 +210,9 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
 
             room.OnPortal[i] = true;
 
+            if (room.UnmatchedVertices.Contains(i))
+                continue;
+
             for (int j = 0; j < otherRoom.Positions.Length; j++)
             {
                 Vector3 otherPosition = otherRoom.Positions[j];
@@ -179,7 +221,7 @@ internal sealed class PortalShadeMatcher<TColor> where TColor : struct
                                  position.Y == otherPosition.Y &&
                                  room.Z + position.Z == otherRoom.Z + otherPosition.Z;
 
-                if (coincides)
+                if (coincides && !otherRoom.UnmatchedVertices.Contains(j))
                     meetings.Add(new Meeting(room, i, otherRoom, j));
             }
         }

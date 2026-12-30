@@ -50,6 +50,15 @@ internal sealed class RoomVisibility
         return bounds;
     }
 
+    // The added faces can reach out of the room. They do not move its label.
+    private static BoundingBox IncludeAddedFaces(Room room, BoundingBox bounds)
+    {
+        if (room.Added?.Bounds is not { } added)
+            return bounds;
+
+        return new BoundingBox(Vector3.Min(bounds.Minimum, added.Minimum + room.WorldPos), Vector3.Max(bounds.Maximum, added.Maximum + room.WorldPos));
+    }
+
     /// <summary>Returns memo references in room order so edits to text and visibility apply immediately.</summary>
     public ReadOnlySpan<MemoInstance> GetMemos(Room room)
     {
@@ -170,7 +179,7 @@ internal sealed class RoomVisibility
 
             var bounds = GetBounds(room);
 
-            if (!_frustum.Contains(bounds))
+            if (!_frustum.Contains(IncludeAddedFaces(room, bounds)))
                 continue;
 
             _distances[_visible.Count] = Vector3.DistanceSquared(cameraPosition, GetWorldCenter(bounds));

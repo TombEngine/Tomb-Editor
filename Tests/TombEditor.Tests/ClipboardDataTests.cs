@@ -1,15 +1,23 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Numerics;
 using System.Windows;
 using TestSupport;
 using TombEditor.Commands.CopyPaste;
 using TombEditor.Commands.Objects;
+using TombEditor.Composition;
+using TombEditor.Notifications;
+using TombEditor.Selection;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Triggers;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
+using TombLib.WPF;
+using TombLib.WPF.Services;
+using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Tests;
 
@@ -249,6 +257,57 @@ public class ClipboardDataTests
         Assert.IsFalse(target.Room.Sectors[4, 5].GhostBlock.HasOffsets);
     }
 
+    // The level could be saved after such a paste, and what the newer version copied would be gone.
+    [TestMethod]
+    public void SectorsWithSomethingThatOnlyANewerVersionKnows_AreRefused()
+    {
+        using ServiceProvider services = CreateEnglishServices();
+        using var workspace = new Workspace(services, Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+        List<NotificationPostedMessage> messages = [];
+
+        workspace.Room.Sectors[2, 2].Looks.AddFaces(CreateAddedFaces());
+        workspace.Selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(4, 4, 4, 4) });
+
+        byte[] bytes = ClipboardHelper.ToBytes(new SectorsClipboardData(workspace.Room, new RectangleInt2(2, 2, 3, 3)));
+        var known = ClipboardHelper.FromBytes<SectorsClipboardData>(bytes)!;
+
+        // A flag of the added faces that no version has.
+        bytes[bytes.AsSpan().IndexOf("marked.faces"u8) - 5] |= 0x40;
+
+        using (workspace.Hear(message => messages.AddRange(message is NotificationPostedMessage posted ? [posted] : [])))
+            Assert.IsTrue(workspace.Get<SectorClipboard>().Paste(ClipboardHelper.FromBytes<SectorsClipboardData>(bytes)!));
+
+        StringAssert.Contains(messages.Single().Text, "newer version of Tomb Editor");
+        Assert.IsTrue(workspace.Room.Sectors[4, 4].Looks.AddedFaces.IsEmpty);
+        Assert.IsFalse(workspace.Undo.UndoPossible);
+        Assert.IsFalse(workspace.Document.HasUnsavedChanges);
+
+        Assert.IsTrue(workspace.Get<SectorClipboard>().Paste(known));
+        Assert.AreEqual(CreateAddedFaces(), workspace.Room.Sectors[4, 4].Looks.AddedFaces.Single());
+    }
+
+    [TestMethod]
+    public void RoomsWithSomethingThatOnlyANewerVersionKnows_TellThatItIsLost()
+    {
+        byte[] bytes;
+
+        using (Workspace source = Workspace.Create())
+        {
+            source.Room.Sectors[2, 2].Looks.AddFaces(CreateAddedFaces());
+            bytes = ClipboardHelper.ToBytes(source.Get<LevelClipboard>().CopyRooms(Vector2.Zero));
+        }
+
+        using ServiceProvider services = CreateEnglishServices();
+        using var target = new Workspace(services, Level.CreateSimpleLevel(TRVersion.Game.TombEngine));
+
+        Assert.IsNull(target.Get<LevelClipboard>().AddRooms(ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!, new VectorInt2(20, 0)));
+        Assert.AreEqual(CreateAddedFaces(), target.Room.Sectors[2, 2].Looks.AddedFaces.Single());
+
+        bytes[bytes.AsSpan().IndexOf("marked.faces"u8) - 5] |= 0x40;
+
+        StringAssert.Contains(target.Get<LevelClipboard>().AddRooms(ClipboardHelper.FromBytes<RoomClipboardData>(bytes)!, new VectorInt2(40, 0)), "newer version of Tomb Editor");
+    }
+
     [TestMethod]
     [DataRow(TRVersion.Game.TombEngine, 2, 1)]
     [DataRow(TRVersion.Game.TR4, 1, 0)]
@@ -296,6 +355,15 @@ public class ClipboardDataTests
 
     private static T ThroughBytes<T>(T data) where T : class, IClipboardData<T>
         => ClipboardHelper.FromBytes<T>(ClipboardHelper.ToBytes(data)) ?? throw new InvalidOperationException("The bytes hold no data.");
+
+    private static ServiceProvider CreateEnglishServices()
+        => new ServiceCollection().AddSingleton(TestSettings.Create()).AddSingleton<ILocalizationService>(new LocalizationService(AppLocalization.CreateEnglish())).AddTombEditorState().BuildServiceProvider();
+
+    private static AddedFaceGroup CreateAddedFaces() => new("marked.faces", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 1024), new(1024, 0)], [new(0, 1, 2)])
+    {
+        Name = "Stones",
+        Data = new AddedFaceData(1, [7])
+    };
 
     private static ObjectInstance Paste(ObjectClipboardData clipboard, Workspace workspace, Room room)
     {
