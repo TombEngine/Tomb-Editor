@@ -22,12 +22,17 @@ namespace TombLib.LevelData.Compilers.RoomMeshes;
 /// </summary>
 internal sealed class ClassicRoomMesh
 {
+    // The numbers of the vertices, the quads and the triangles of a room have 16 bits in the level files.
+    private const int MaxCount = ushort.MaxValue;
+
     private readonly Room _room;
     private readonly LevelSettings _settings;
     private readonly EngineSpec _fileEngine;
     private readonly ClassicFileFormat _format;
     private readonly TexInfoManager _textures;
     private readonly IProgressReporter _progressReporter;
+    private readonly RoomVertexMerger<tr_room_vertex> _merger;
+    private readonly AddedVertexMerger<tr_room_vertex> _addedMerger;
 
     /// <summary>Initializes a new instance of the <see cref="ClassicRoomMesh"/> class, without vertices and faces.</summary>
     /// <param name="room">The room, with its geometry built and lit.</param>
@@ -41,6 +46,8 @@ internal sealed class ClassicRoomMesh
         _format = ClassicFileFormat.Of(_settings.GameVersion);
         _textures = textures;
         _progressReporter = progressReporter;
+        _merger = new RoomVertexMerger<tr_room_vertex>(room, Vertices, ClassicRoomGeometryRules.Instance);
+        _addedMerger = new AddedVertexMerger<tr_room_vertex>(room, Vertices, ClassicRoomGeometryRules.Instance, _merger);
     }
 
     /// <summary>Gets the vertices.</summary>
@@ -55,17 +62,8 @@ internal sealed class ClassicRoomMesh
     /// <summary>Adds the faces of the sectors.</summary>
     public void AddOwnFaces()
     {
-        var merger = new RoomVertexMerger<tr_room_vertex>(_room, Vertices, ClassicRoomGeometryRules.Instance);
-
         foreach (WrittenRoomFace face in RoomGeometryFaces.Written(_room, _settings.Engine.Textures.MaxFaceSpan, _progressReporter))
-        {
-            ushort[] vertices = Array.ConvertAll(merger.GetOrAdd(face.Face), static vertex => (ushort)vertex);
-
-            if (_format.HasColorInRoomVertices)
-                SetNormal(face.Face, vertices);
-
-            AddFace(vertices, face.FrontTexture, face.BackTexture);
-        }
+            AddOwnFace(face);
     }
 
     /// <summary>Adds the static meshes that the level settings merge into the rooms.</summary>
@@ -95,6 +93,81 @@ internal sealed class ClassicRoomMesh
         }
     }
 
+    /// <summary>
+    /// Adds the faces that extensions added to the sectors. They come last, so when a room has more vertices or faces than the level file can count, only some groups of them are missing, and the faces of the sectors
+    /// that they cover are written instead. The file stays whole, and nothing else of the room is lost.
+    /// </summary>
+    /// <param name="laterVertices">The number of vertices that the room gets afterwards.</param>
+    public void AddAddedFaces(int laterVertices)
+    {
+        IReadOnlyList<WrittenAddedGroup> groups = RoomGeometryFaces.WrittenGroups(_room, _settings.Engine.Textures.MaxFaceSpan, ClassicRoomGeometryRules.Instance, _progressReporter);
+        var covered = new CoveredFaces(groups);
+        int leftOut = 0;
+
+        foreach (WrittenAddedGroup group in groups.Where(static group => group.HasPlaces))
+        {
+            AddedVertex<tr_room_vertex>[][] vertices = [.. group.Faces.Select(face => _addedMerger.CreateVertices(face))];
+
+            if (HasRoomFor(group, vertices, covered.CountLeftAfter(group), laterVertices))
+            {
+                AddAddedGroup(group, vertices);
+                covered.Write(group);
+            }
+            else
+            {
+                leftOut += group.Faces.Count;
+            }
+        }
+
+        foreach (RoomFace face in covered.Left)
+        {
+            if (RoomGeometryFaces.Find(_room, face, _settings.Engine.Textures.MaxFaceSpan, _progressReporter) is { } written)
+                AddOwnFace(written);
+        }
+
+        if (leftOut > 0)
+            _progressReporter.ReportWarn("Room '" + _room.Name + "' has more vertices or faces than the level file can hold. " + leftOut + " of the faces that extensions added to it were left out.");
+    }
+
+    /// <summary>Gets how the vertices of the added faces get their light where rooms meet. The room must have all its vertices.</summary>
+    /// <returns>The light, or <see langword="null"/> when no vertex needs it.</returns>
+    public AddedVertexLight<tr_room_vertex>? CreateAddedLight()
+        => _addedMerger.CreateLight();
+
+    // Each face of a sector that no group covers so far can come afterwards. With a texture on both sides it is two.
+    private bool HasRoomFor(WrittenAddedGroup group, AddedVertex<tr_room_vertex>[][] vertices, int laterFaces, int laterVertices)
+    {
+        int faces = 2 * (group.Faces.Count + laterFaces);
+
+        return Quads.Count + faces <= MaxCount && Triangles.Count + faces <= MaxCount && Vertices.Count + _addedMerger.CountNew(vertices) + (4 * laterFaces) + laterVertices <= MaxCount;
+    }
+
+    private void AddAddedGroup(WrittenAddedGroup group, AddedVertex<tr_room_vertex>[][] vertices)
+    {
+        foreach ((WrittenAddedFace face, AddedVertex<tr_room_vertex>[] corners) in group.Faces.Zip(vertices))
+        {
+            ushort[] indices = Array.ConvertAll(_addedMerger.GetOrAdd(corners), static vertex => (ushort)vertex);
+
+            if (_format.HasColorInRoomVertices)
+            {
+                for (int i = 0; i < indices.Length; i++)
+                    SetNormal(indices[i], face.NormalOf(i));
+            }
+
+            AddFace(indices, face.FrontTexture, face.BackTexture);
+        }
+    }
+
+    private void AddOwnFace(WrittenRoomFace face)
+    {
+        ushort[] vertices = Array.ConvertAll(_merger.GetOrAdd(face.Face), static vertex => (ushort)vertex);
+
+        if (_format.HasColorInRoomVertices)
+            SetNormal(face.Face, vertices);
+
+        AddFace(vertices, face.FrontTexture, face.BackTexture);
+    }
+
     // TR5 keeps a normal per vertex: the normal of the first triangle of the last face that uses the vertex.
     private void SetNormal(in RoomFace face, ushort[] vertices)
     {
@@ -103,11 +176,14 @@ internal sealed class ClassicRoomMesh
         Vector3 normal = Vector3.Normalize(Vector3.Cross(positions[face.FirstVertex + 1] - origin, positions[face.FirstVertex + 2] - origin));
 
         foreach (ushort index in vertices)
-        {
-            tr_room_vertex vertex = Vertices[index];
-            vertex.Normal = normal;
-            Vertices[index] = vertex;
-        }
+            SetNormal(index, normal);
+    }
+
+    private void SetNormal(ushort index, Vector3 normal)
+    {
+        tr_room_vertex vertex = Vertices[index];
+        vertex.Normal = normal;
+        Vertices[index] = vertex;
     }
 
     private void AddMergedStatic(StaticInstance instance, WadMesh mesh, AutoStaticMeshMergeEntry merge)

@@ -18,4 +18,7 @@ internal sealed class TombEngineShadeColorRules : ShadeColorRules<Vector3>
     /// <remarks>The compiler writes a color at half its value (<see cref="TombEngine.LevelCompilerTombEngine.NormalizeColorRange"/>).</remarks>
     public override Vector3 ToLight(Vector3 color)
         => color * 2.0f;
+
+    public override Vector3 FromLight(Vector3 light)
+        => light / 2.0f;
 }

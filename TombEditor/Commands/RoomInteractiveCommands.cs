@@ -89,6 +89,7 @@ internal sealed class RoomInteractiveCommands(
         table.Add("NewRoomFront", "New room front", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.WallPositiveZ));
         table.Add("NewRoomBack", "New room back", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.WallNegativeZ));
         table.Add("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.MergeSelected(args.Window));
+        table.Add("RemoveAddedFaces", "Remove added faces", CommandType.Rooms, static (AddedFaceRemoval removal, CommandArgs _) => removal.RemoveFromSelectedRooms());
         table.Add("ExportRooms", "Export rooms...", CommandType.Rooms, static (RoomFileInteractiveCommands files, CommandArgs args) => files.ExportSelected(args.Window));
         table.Add("ImportRooms", "Import rooms...", CommandType.Rooms, static (RoomFileInteractiveCommands files, CommandArgs args) => files.Import(args.Window));
         table.Add("EditAmbientLight", "Edit ambient light...", CommandType.Rooms, editAmbientLight);
