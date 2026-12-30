@@ -133,6 +133,36 @@ public sealed class EmitterModelTests
         }
     }
 
+    // Black light adds nothing to the picture. The mist of a waterfall stays gray, and dark flies take light away.
+    [TestMethod]
+    [DataRow(EmitterKind.Steam, 0, 0.0f, 1)]
+    [DataRow(EmitterKind.Flame, 0, 0.0f, 1)]
+    [DataRow(EmitterKind.Flame, -2, 0.0f, 1)]
+    [DataRow(EmitterKind.Flame, -2, 0.3f, 0)]
+    [DataRow(EmitterKind.Fireflies, 0, 0.0f, 1)]
+    [DataRow(EmitterKind.Fireflies, -4, 0.0f, 0)]
+    [DataRow(EmitterKind.Waterfall, 2, 0.0f, 0)]
+    public void AnEffectThatIsColoredBlackKeepsTheModel(EmitterKind kind, int ocb, float shade, int models)
+    {
+        using var view = new View(TRVersion.Game.TombEngine, kind, ocb);
+        view.Emitter.Color = new Vector3(shade);
+        Assert.AreEqual(models, view.Draw(0).Models);
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(-4)]
+    public void FliesTooFarAwayToSeeKeepTheModel(int ocb)
+    {
+        using var view = new View(TRVersion.Game.TombEngine, EmitterKind.Fireflies, ocb);
+
+        view.SetDistance(15.0f * Sector);
+        Assert.AreEqual(0, view.Draw(0).Models);
+
+        view.SetDistance(17.0f * Sector);
+        Assert.AreEqual((1, true), (view.Draw(0).Models, view.HasEffect));
+    }
+
     [TestMethod]
     public void ASelectedEmitterWithoutItsModelHasABoxInsteadOfTheTint()
     {

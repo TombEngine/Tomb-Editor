@@ -27,6 +27,9 @@ internal sealed class EmitterRenderer : IDisposable
     // An effect that has less of its light left, far away or in the fog, does not take the place of the model any more. Both are there then, so the object is never gone.
     private const float ModelBrightness = 0.5f;
 
+    // From this distance on, the flies are so small that a picture often has none of them.
+    private const float FliesDistance = 16.0f * Level.SectorSizeUnit;
+
     /// <summary>Pictures that follow each other and are drawn in the same way.</summary>
     /// <param name="Blend">How they change what is behind them.</param>
     /// <param name="Copies">How often they are drawn over each other.</param>
@@ -91,13 +94,14 @@ internal sealed class EmitterRenderer : IDisposable
             return;
 
         SetCamera(scene);
+        EmitterStyle style = scene.Level.Settings.Engine.Objects.Emitters.Style;
         IReadOnlyList<VisibleEmitters.Emitter> emitters = _visible.Find(rooms, scene.Level.Settings.Engine.Objects.Emitters, scene.ViewProjection, scene.Camera.GetPosition(), scene.HideHiddenRooms);
 
         for (int index = 0; index < emitters.Count; index++)
         {
             VisibleEmitters.Emitter emitter = emitters[index];
 
-            if (GetBrightness(emitter, scene) >= ModelBrightness)
+            if (GetBrightness(emitter, scene) >= ModelBrightness && CanBeSeen(emitter, style))
                 hiddenModels.Add(emitter.Moveable);
         }
     }
@@ -188,7 +192,7 @@ internal sealed class EmitterRenderer : IDisposable
             return true;
         }
 
-        EmitterTint? tint = style == EmitterStyle.TombEngine ? EmitterTint.Of(emitter.Moveable, emitter.Look.Effect) : null;
+        EmitterTint? tint = GetTint(emitter, style);
         ReadOnlySpan<EmitterPictures.Picture> pictures = _pictures.Get(emitter.Look, emitter.Fall, RuntimeHelpers.GetHashCode(emitter.Moveable));
         _quads.Reserve(_quadCount + pictures.Length);
 
@@ -205,6 +209,18 @@ internal sealed class EmitterRenderer : IDisposable
         AddBatch(emitter.Look.Effect is EmitterEffect.BlackSmoke or EmitterEffect.DarkFlies ? Blend.Darken : Blend.Add, copies, first);
         return true;
     }
+
+    private static EmitterTint? GetTint(in VisibleEmitters.Emitter emitter, EmitterStyle style)
+        => style == EmitterStyle.TombEngine ? EmitterTint.Of(emitter.Moveable, emitter.Look.Effect) : null;
+
+    // Tells whether an effect that has its light also shows on the screen, which one that is colored black or is very small does not.
+    private static bool CanBeSeen(in VisibleEmitters.Emitter emitter, EmitterStyle style)
+        => emitter.Look.Effect switch
+        {
+            EmitterEffect.Fireflies => emitter.Distance < FliesDistance && !EmitterTint.IsBlack(emitter.Look.Color),
+            EmitterEffect.DarkFlies => emitter.Distance < FliesDistance,
+            _ => GetTint(emitter, style) is not { } tint || !EmitterTint.IsBlack(tint.Color)
+        };
 
     // How much of its light an emitter has in the frame, or 0 when it shows nothing.
     private float GetBrightness(in VisibleEmitters.Emitter emitter, in RenderScene scene)
