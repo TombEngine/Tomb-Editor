@@ -5,7 +5,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 
-namespace TombLib.Utils;
+namespace TombLib.IO;
 
 /// <summary>
 /// Saves the files of the user from synchronous code. The old file stays whole until the new one is written completely, so an exception, a full disk or a crash in the middle of a save
@@ -29,10 +29,12 @@ public static class SafeFileWriter
     /// </remarks>
     public static void Write(string path, Action<Stream> write)
     {
-        ThrowIfReadOnly(path);
+        string target = FileLink.Resolve(path);
+
+        ThrowIfReadOnly(target);
 
         // The writer calls back before its first await and never resumes on the context of the caller, so waiting here blocks no window.
-        s_writer.WriteStreamAsync(path, (stream, _) =>
+        s_writer.WriteStreamAsync(target, (stream, _) =>
         {
             write(stream);
 
@@ -43,7 +45,7 @@ public static class SafeFileWriter
     // The replace takes the name and not the content of the old file, so not every file system refuses it for a read-only file.
     private static void ThrowIfReadOnly(string path)
     {
-        var file = new FileInfo(SymbolicLinkResolver.Resolve(path));
+        var file = new FileInfo(path);
 
         if (file.Exists && file.IsReadOnly)
             throw new UnauthorizedAccessException("Access to the path '" + file.FullName + "' is denied, because the file is read-only.");

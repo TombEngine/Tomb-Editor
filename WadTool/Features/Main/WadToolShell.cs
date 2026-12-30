@@ -7,6 +7,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Workbench.Commands;
@@ -162,11 +163,12 @@ public sealed class WadToolShell : IDisposable
         return choice != MessageBoxOutcome.Yes || SaveWad(wad, ask: false).IsDone;
     }
 
-    /// <summary>Makes a new destination wad of the game version that the user chooses, after the user decided what happens to the unsaved changes of the old one.</summary>
+    /// <summary>Makes a new destination wad, after the user decided what happens to the unsaved changes of the old one.</summary>
+    /// <param name="version">The game version, or <see langword="null"/> to ask the user with the New window.</param>
     /// <returns>How it ended.</returns>
-    public CommandEnd NewWad()
+    public CommandEnd NewWad(TRVersion.Game? version = null)
     {
-        if (!CanDiscardChanges() || _filePrompts.PickNewWadGameVersion() is not { } gameVersion)
+        if (!CanDiscardChanges() || (version ?? _filePrompts.PickNewWadGameVersion()) is not { } gameVersion)
             return CommandEnd.Cancelled;
 
         _files.CreateNew(gameVersion);
@@ -241,6 +243,26 @@ public sealed class WadToolShell : IDisposable
     /// <returns>How it ended.</returns>
     public CommandEnd Save(bool saveAs)
         => SaveWad(_workspace.Destination?.Wad, saveAs);
+
+    /// <summary>Saves the destination wad to a file without asking for one. A save that fails is not shown: the caller tells it.</summary>
+    /// <param name="path">The file, which is replaced when it exists.</param>
+    /// <returns>How it ended.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    public CommandEnd SaveTo(string path)
+        => Write(RequireDestination().Wad, path);
+
+    /// <summary>Closes a wad, so none is open in its role. The user decides first what happens to unsaved changes of the destination.</summary>
+    /// <param name="area">The role.</param>
+    /// <returns>How it ended.</returns>
+    public CommandEnd Close(WadArea area)
+    {
+        if (area is WadArea.Destination && !CanDiscardChanges())
+            return CommandEnd.Cancelled;
+
+        _files.Replace(area, null);
+
+        return CommandEnd.Done;
+    }
 
     /// <summary>Clears the list of the recent wads.</summary>
     public void ClearRecentFiles()
@@ -526,14 +548,13 @@ public sealed class WadToolShell : IDisposable
     {
         var destination = _workspace.Destination?.Wad ?? throw new InvalidOperationException("No destination wad is open.");
 
-        if (DescribeConversionLosses(destination) is { } losses && !_objectPrompts.ConfirmConversionLosses(losses))
+        var losses = WadEngineConversion.FindLosses(destination);
+
+        if (!losses.IsEmpty && !_objectPrompts.ConfirmConversionLosses(AskAboutLosses(destination, losses)))
             return CommandEnd.Cancelled;
 
-        // The converted wad takes the place of the older one, whose changes would be gone with it. A wad of an older format has no file to save to, which is no change of the user.
-        if (WadDocumentState.Of(_workspace.Destination).HasUnsavedChanges && !CanDiscardChanges())
+        if (Convert() is not { } converted)
             return CommandEnd.Cancelled;
-
-        var converted = WadEngineConversion.ToTombEngine(_workspace.Destination.Wad, _referenceWad.Path);
 
         // A wad without a file is read back as the destination when it is saved.
         var saved = SaveWad(converted, ask: true);
@@ -544,15 +565,37 @@ public sealed class WadToolShell : IDisposable
         return saved;
     }
 
-    // The question about what the converted wad does not hold any more, or null when it holds everything.
-    private static string? DescribeConversionLosses(Wad2 wad)
+    /// <summary>
+    /// Converts the destination wad to the newer engine format, saves it to a file and opens it, after the user decided what happens to the unsaved changes of the older one. What the conversion loses is not
+    /// asked, and a save that fails is not shown: the caller tells both.
+    /// </summary>
+    /// <param name="path">The file, which is replaced when it exists, unless it is the one of the older wad.</param>
+    /// <returns>How it ended.</returns>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    public CommandEnd ConvertToTombEngine(string path)
+    {
+        _ = RequireDestination();
+
+        if (Convert() is not { } converted)
+            return CommandEnd.Cancelled;
+
+        // The user can have saved the older wad to this file just now.
+        return WadFileService.IsOwnFile(_workspace.Destination!.Wad, path) ? CommandEnd.NotPossible("The older wad has this file.") : Write(converted, path);
+    }
+
+    // Makes the converted wad, or null when the user keeps the older one. It takes the place of the older one, whose changes would be gone with it. A wad of an older format has no file to save to, which is no
+    // change of the user.
+    private Wad2? Convert()
+        => WadDocumentState.Of(_workspace.Destination!).HasUnsavedChanges && !CanDiscardChanges() ? null : WadEngineConversion.ToTombEngine(_workspace.Destination!.Wad, _referenceWad.Path);
+
+    // The question about what the converted wad does not hold any more.
+    private static string AskAboutLosses(Wad2 wad, WadConversionLosses conversion)
     {
         const int maxNames = 10;
 
-        var plan = WadEngineConversion.Plan(wad);
         var losses = new List<string>();
 
-        void Add(string reason, IEnumerable<IWadObjectId> ids)
+        void Add(string reason, IReadOnlyList<IWadObjectId> ids)
         {
             string[] names = [.. ids.Select(id => id.ToString(wad.GameVersion))];
 
@@ -560,16 +603,16 @@ public sealed class WadToolShell : IDisposable
                 losses.Add(reason + ": " + string.Join(", ", names.Take(maxNames)) + (names.Length > maxNames ? " and " + (names.Length - maxNames) + " more" : string.Empty));
         }
 
-        Add("No slot in Tomb Engine", plan.Where(static item => item.To is null).Select(static item => item.From));
-        Add("Another object takes the same slot", WadEngineConversion.FindOverwritten(plan));
+        Add("No slot in Tomb Engine", conversion.WithoutSlot);
+        Add("Another object takes the same slot", conversion.Overwritten);
 
-        if (wad.AnimatedTextureSets.Count > 0)
-            losses.Add("The animated texture sets (" + wad.AnimatedTextureSets.Count + ")");
+        if (conversion.AnimatedTextures > 0)
+            losses.Add("The animated texture sets (" + conversion.AnimatedTextures + ")");
 
-        if (!string.IsNullOrEmpty(wad.UserNotes))
+        if (conversion.Notes)
             losses.Add("The notes of the wad");
 
-        return losses.Count == 0 ? null : "The converted wad will not hold:\n\n" + string.Join("\n", losses) + "\n\nDo you want to convert it anyway?";
+        return "The converted wad will not hold:\n\n" + string.Join("\n", losses) + "\n\nDo you want to convert it anyway?";
     }
 
     // Saves a wad to its file with the wad2 extension, or to a file that the user chooses, through the file service. Tells the user what failed; the details are in the log.
@@ -588,17 +631,27 @@ public sealed class WadToolShell : IDisposable
             outPath = pickedPath;
         }
 
+        var end = Write(wad, outPath);
+
+        if (end is { IsDone: false, Reason: { } reason } && end != CommandEnd.Cancelled)
+            _filePrompts.ShowSaveError(outPath, reason);
+
+        return end;
+    }
+
+    // Writes a wad to a file, after the question about a file that something else has changed.
+    private CommandEnd Write(Wad2 wad, string path)
+    {
         try
         {
-            if (WadFileService.IsOwnFileChanged(wad, outPath) && !_filePrompts.ConfirmReplaceChangedFile(outPath))
+            if (WadFileService.IsOwnFileChanged(wad, path) && !_filePrompts.ConfirmReplaceChangedFile(path))
                 return CommandEnd.Cancelled;
 
-            _files.Write(wad, outPath);
+            _files.Write(wad, path);
         }
         catch (Exception exc)
         {
-            s_logger.Warn(exc, "Unable to save to '" + outPath + "'");
-            _filePrompts.ShowSaveError(outPath, exc.Message);
+            s_logger.Warn(exc, "Unable to save to '" + path + "'");
 
             return CommandEnd.Failed(exc.Message);
         }
