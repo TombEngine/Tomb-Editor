@@ -1,4 +1,10 @@
 # The first key of a line is the id of the kind, by which a message is ignored; the others are texts of the same kind. A released id never changes and is never given to another kind.
+Added.DidNotEnd
+Added.More
+Added.Name
+Added.NotNow
+Added.RunStopped
+Added.StillRunning
 AddedFaces.Description
 AddedFaces.Faces + AddedFaces.OneFace
 AddedFaces.FarInSector + AddedFaces.FarInSectors

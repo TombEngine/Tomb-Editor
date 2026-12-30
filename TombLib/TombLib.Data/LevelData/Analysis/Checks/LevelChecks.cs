@@ -104,7 +104,20 @@ public static class LevelChecks
     /// <param name="exception">What it threw.</param>
     /// <returns>The warning. Whoever ignores the failure of one check still hears of the others.</returns>
     public static LevelFinding FailureOf(string checkId, Exception exception)
-        => new(checkId, LevelFindingSeverity.Warning, null, null, s_checkFailed.With($"{exception.GetType().Name}: {exception.Message}"), null) { Id = s_checkFailed.Key + "." + checkId };
+        => FailureOf(checkId, $"{exception.GetType().Name}: {exception.Message}");
+
+    /// <summary>Makes the warning that stands for what a check would have found that failed.</summary>
+    /// <param name="checkId">The id of the check.</param>
+    /// <param name="reason">What went wrong.</param>
+    /// <returns>The warning. Whoever ignores the failure of one check still hears of the others.</returns>
+    public static LevelFinding FailureOf(string checkId, FindingText reason)
+        => new(checkId, LevelFindingSeverity.Warning, null, null, s_checkFailed.With(reason), null) { Id = s_checkFailed.Key + "." + checkId };
+
+    /// <summary>Tells whether a finding is the warning that stands for a check that failed (<see cref="FailureOf(string, FindingText)"/>).</summary>
+    /// <param name="finding">The finding.</param>
+    /// <returns><see langword="true"/> for such a warning.</returns>
+    public static bool IsFailure(LevelFinding finding)
+        => finding.Id == s_checkFailed.Key + "." + finding.Check;
 
     /// <summary>Puts the findings of all checks into the order of a list.</summary>
     /// <param name="findings">The findings, in the order of the checks.</param>

@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using TestSupport;
 using TombEditor.Commands;
+using TombEditor.Extensions;
 using TombEditor.Features.LevelProblems;
 using TombEditor.LevelProblems;
 using TombEditor.Rooms;
@@ -13,6 +14,7 @@ using TombEditor.Tests.Surfaces;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using AddedFinding = TombEditor.Extensions.LevelFinding;
 
 namespace TombEditor.Tests.LevelProblems;
 
@@ -50,6 +52,48 @@ public sealed class LevelCheckCommandTests
             Task<CommandOutcome> closed = Start(rig, checks, 4);
             rig.Workspace.Open(Level.CreateSimpleLevel(TRVersion.Game.TR4));
             Assert.AreEqual("The level was closed.", LevelCheckRuns.Await(closed).Reason);
+        });
+
+    [TestMethod]
+    public void ACheckOfAnExtensionRunsWithTheCommand_AndItsProblemIsInThePanel()
+        => StaUiThread.Run(() =>
+        {
+            using SurfaceRig rig = SurfaceRig.Create();
+            using var shown = new ShownContent(rig.Window, 1600, 1000);
+            rig.Provider.GetRequiredService<ExtensionProgram>().AnnounceReady();
+
+            var level = rig.Provider.GetForExtension<IOpenLevel>("Rules");
+            var checks = rig.Provider.GetForExtension<ILevelChecks>("Rules");
+            var heard = new List<LevelCheckNotice>();
+
+            checks.Checked += notice =>
+            {
+                heard.Add(notice);
+
+                return Task.CompletedTask;
+            };
+
+            checks.Add(new LevelCheck("room-names", "Names of rooms", async run =>
+            {
+                LevelContent content = (await level.ReadAsync(run.CancellationToken))!;
+
+                return [.. content.Rooms.Take(1).Select(static room => new AddedFinding("bad-name", MessageKind.Warning, $"The room \"{room.Name}\" has a bad name.") { Place = new FindingPlace(room.Id) })];
+            }));
+
+            LevelCheckOutcome outcome = LevelCheckRuns.Await(checks.RunAsync());
+            Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+            Assert.AreEqual("test.rules", outcome.Result!.Items.Single(static problem => problem.Finding.Code == "bad-name").Extension);
+            UiPump.WaitUntil(() => heard.Count == 1, "the notice");
+            SurfaceRig.Pump();
+
+            LevelProblemsViewModel panel = Panel(rig);
+            LevelProblemRow row = panel.Rows.Single(static row => row.CheckName == "Rules: Names of rooms");
+            Assert.AreEqual(rig.Workspace.Level.ExistingRooms.First().ToString(), row.Room);
+            StringAssert.StartsWith(panel.Checks.Single(static check => check.Id == "test.rules/room-names").Label, "Rules: Names of rooms (1)");
+
+            Rename(rig, "Hall 2");
+            Assert.IsTrue(LevelCheckRuns.Await(checks.ReadResultAsync())!.IsOutdated);
+            Assert.AreEqual(1, heard.Count);
         });
 
     [TestMethod]

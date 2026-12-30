@@ -99,6 +99,9 @@ Tomb Editor - new features:
    They can read the pictures of the textures, and change them in their PNG and BMP files when the user agrees.
    They can read what a trigger can hold in the game of the level, with the texts of the trigger window.
    They can build the level, follow the log of a build and learn how it ended.
+   They can add checks of their own to "Check level", whose problems are in the list with those of the program, and read what all checks found.
+   They can ask which boxes and sectors an enemy gets to, and by which way.
+   They can ask how far Lara jumps, whether she makes a jump, and by which way she gets from one sector to another.
    They can make several changes one undo step, try a change before they make it, and take back their own newest change.
    They can add tools of their own for the 3D view, with a brush or a patch of sectors, and show texts, lines, boxes and colored sectors there,
    on the 2D map and in the 2D grid of a room.
