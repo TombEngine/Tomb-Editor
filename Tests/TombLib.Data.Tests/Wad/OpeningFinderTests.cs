@@ -230,6 +230,27 @@ public sealed class OpeningFinderTests
     }
 
     [TestMethod]
+    [DataRow(1)]
+    [DataRow(5)]
+    public void KeyFramesBehindTheEndOfAnAnimation_AreNotPlayed(int frameRate)
+    {
+        var door = OpeningModel.CreateHinged(Slot);
+        var opening = door.Animations[1];
+        opening.FrameRate = (byte)frameRate;
+        opening.EndFrame = (ushort)(3 * frameRate);
+
+        // Back to the closed door.
+        opening.KeyFrames.Add(opening.KeyFrames[1].Clone());
+        opening.KeyFrames.Add(opening.KeyFrames[0].Clone());
+        opening.NextAnimation = 1;
+        opening.NextFrame = opening.EndFrame;
+        Assert.AreEqual(1, Find(door).Count);
+
+        opening.EndFrame = (ushort)(5 * frameRate);
+        Assert.AreEqual(0, Find(door).Count, "They are played.");
+    }
+
+    [TestMethod]
     public void TheDoubleDoorsOfEachEngine_AreOpenedByTheirFirstAnimation()
     {
         foreach ((TRVersion.Game engine, uint[] slots) in new[] { (TRVersion.Game.TR4, new uint[] { 335 }), (TRVersion.Game.TR5, [326]), (TRVersion.Game.TombEngine, [894, 895, 896, 897]), (TRVersion.Game.TR3, []) })

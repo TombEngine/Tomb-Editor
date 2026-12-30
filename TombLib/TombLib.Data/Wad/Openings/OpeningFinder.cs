@@ -86,10 +86,14 @@ public static class OpeningFinder
             var animation = moveable.Animations[next];
             bool isLast = animation.NextAnimation == next || visited.Contains(animation.NextAnimation);
             bool isPose = isLast && way.Count > 1;
-            int first = Math.Min(nextFrame / Math.Max((int)animation.FrameRate, 1), Math.Max(animation.KeyFrames.Count - 1, 0));
+            int frameRate = Math.Max((int)animation.FrameRate, 1);
+            int first = Math.Min(nextFrame / frameRate, Math.Max(animation.KeyFrames.Count - 1, 0));
+
+            // The game goes on after the end frame, whatever key frames there are behind it.
+            int last = (animation.EndFrame + frameRate - 1) / frameRate;
 
             // What repeats itself at the end is the open model, which can go on swinging.
-            way.AddRange(animation.KeyFrames.Skip(first).Take(isPose ? 1 : int.MaxValue));
+            way.AddRange(animation.KeyFrames.Skip(first).Take(isPose ? 1 : Math.Max(last - first, 0) + 1));
 
             next = animation.NextAnimation;
             nextFrame = animation.NextFrame;
