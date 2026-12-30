@@ -112,13 +112,13 @@ internal sealed class LevelFileDialogs(
         if (askForPath || string.IsNullOrEmpty(path))
             path = LevelFileDialog.BrowseFile(owner, null, path, "Save level", LevelSettings.FileFormatsLevel, null, true);
 
-        return string.IsNullOrEmpty(path) ? CommandEnd.Cancelled : Write(path);
+        return string.IsNullOrEmpty(path) ? CommandEnd.Cancelled : Write(owner, path);
     }
 
     /// <summary>Saves the level to another file, which becomes its file.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
     /// <param name="path">The full path of the file, or <see langword="null"/> to let the user choose it.</param>
-    /// <param name="replaces">Whether to write over a file that exists, or <see langword="null"/> to ask the user.</param>
+    /// <param name="replaces">Whether to write over a file that exists, or <see langword="null"/> to ask the user. The file of the level itself is written over without it, unless something else has changed it.</param>
     /// <returns>How it ended.</returns>
     public CommandEnd SaveAs(IWindowOwner? owner, string? path = null, bool? replaces = null)
     {
@@ -136,11 +136,21 @@ internal sealed class LevelFileDialogs(
 
         bool isOwnFile = string.Equals(path, LevelSettings.LevelFilePath, StringComparison.OrdinalIgnoreCase) && !files.IsFileOfAnotherLevel(path);
 
-        return isOwnFile ? Write(path) : FileReplacement.Ask(owner, path, replaces, "Save level") ?? Write(path);
+        return isOwnFile ? Write(owner, path, replaces) : FileReplacement.Ask(owner, path, replaces, "Save level") ?? Write(owner, path, replaces);
     }
 
-    private CommandEnd Write(string path)
+    // Writes the level, after the question about a file that something else has changed.
+    private CommandEnd Write(IWindowOwner? owner, string path, bool? replaces = null)
     {
+        if (replaces != true && files.IsOwnFileChanged(path))
+        {
+            if (replaces == false)
+                return CommandEnd.NotPossible(string.Format(AppLocalization.Instance["TombEditor.LevelFiles.ChangedFile"], path));
+
+            if (!AskToReplaceChanged(owner, path))
+                return CommandEnd.Cancelled;
+        }
+
         try
         {
             files.WriteTo(path);
@@ -305,6 +315,10 @@ internal sealed class LevelFileDialogs(
     private MessageBoxOutcome AskToReplace(IWindowOwner? owner, string path)
         => UserDialogs.Show(owner, $"The file \"{path}\" exists already, and this level was never saved to it.\nDo you want to replace it? Choose No to save to another file.",
             "Save level", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+
+    private static bool AskToReplaceChanged(IWindowOwner? owner, string path)
+        => UserDialogs.Show(owner, string.Format(AppLocalization.Instance["TombEditor.LevelFiles.MsgChangedFile"], path), AppLocalization.Instance["TombEditor.LevelFiles.ChangedFileCaption"],
+            MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == MessageBoxOutcome.Yes;
 
     private void Install(IWindowOwner? owner, Level level, string path)
     {

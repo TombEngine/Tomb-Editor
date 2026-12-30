@@ -100,6 +100,28 @@ public sealed class LevelFileActionsTests
         });
 
     [TestMethod]
+    public void SaveOverAFileThatSomethingElseChanged()
+        => StaUiThread.Run(() =>
+        {
+            var log = new FileActionLog("Commands/LevelFiles");
+
+            foreach (string answer in new[] { "Yes", "No", "X" })
+                log.Write($"over its file: {answer}", [answer], ChangeWithAnotherProgram, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone);
+
+            log.Write("twice, which asks once", ["Yes"], ChangeWithAnotherProgram, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone && Files(s).Save(UndoTestSupport.Owner, false).IsDone);
+            log.Write("over its file, which is gone", [], static s =>
+            {
+                ChangeWithAnotherProgram(s);
+                File.Delete(s.PathOf("level.prj2"));
+            }, static s => Files(s).Save(UndoTestSupport.Owner, false).IsDone);
+            log.Write("closing the level: Yes, then No", ["Yes", "No"], ChangeWithAnotherProgram, static s => Files(s).AskToSave(UndoTestSupport.Owner, "Exit"));
+            log.Write("a file that an extension names, with nothing said: No", ["No"], ChangeWithAnotherProgram, static s => SaveAs(s, "level.prj2", null));
+            log.Write("a file that an extension names, which is not to be replaced", [], ChangeWithAnotherProgram, static s => SaveAs(s, "level.prj2", false));
+            log.Write("a file that an extension names, which is to be replaced", [], ChangeWithAnotherProgram, static s => SaveAs(s, "level.prj2", true));
+            log.Verify();
+        });
+
+    [TestMethod]
     public void Open()
         => StaUiThread.Run(() =>
         {
@@ -368,6 +390,12 @@ public sealed class LevelFileActionsTests
         GiveFile(s);
         s.Workspace.Level.Rooms[0].Name = "Changed";
         s.Workspace.Document.MarkChanged();
+    }
+
+    private static void ChangeWithAnotherProgram(FileActionScenario s)
+    {
+        Change(s);
+        s.CreateText("level.prj2");
     }
 
     private static void AddMissingWad(Level level)

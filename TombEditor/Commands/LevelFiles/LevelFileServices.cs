@@ -174,6 +174,14 @@ public sealed class LevelFileServices(
         => File.Exists(path) && !FilePaths.AreSameFile(Level.KnownFile?.Path, path);
 
     /// <summary>
+    /// Tells whether something else has written the file of the level since the level was read from it or saved to it last, such as another window or a program that keeps folders in step.
+    /// </summary>
+    /// <param name="path">The full path of the file that a save would write.</param>
+    /// <returns><see langword="true"/> when the file is the one of the level and has changed; <see langword="false"/> for another file (<see cref="IsFileOfAnotherLevel"/>), and for a file that is gone.</returns>
+    public bool IsOwnFileChanged(string path)
+        => FilePaths.AreSameFile(Level.KnownFile?.Path, path) && DiskFileStamp.IsChanged(path, Level.KnownFile);
+
+    /// <summary>
     /// Writes the level to a file. A file other than the file of the level becomes its file and joins the recent files; the level has no unsaved changes afterwards. This is the step of
     /// Save and Save as of the menu after the dialog.
     /// </summary>

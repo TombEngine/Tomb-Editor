@@ -1854,6 +1854,11 @@
         "Other": "other commands",
         "Unavailable": "Not available right now."
     },
+    "LevelFiles": {
+        "ChangedFileCaption": "File has changed",
+        "ChangedFile": "The file \"{0}\" was written by something else since the level was opened from it or saved to it.",
+        "MsgChangedFile": "The file \"{0}\" was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes.\n\nDo you want to save the level anyway? To keep both, choose No and save it to another file with \"Save level as...\"."
+    },
     "LevelProblems": {
         "CheckLevel": "Check level",
         "Running": "Check level",

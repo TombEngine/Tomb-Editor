@@ -48,6 +48,7 @@ is here; changes that only an agent sees are summed up at the end.
 | fix | A Tomb Engine level with a very long Lua name or event set name could not be saved, autosaved or copied | It can |
 | fix | Autosaves of a level named "Palace" deleted the backups of "Lost Palace" | Only its own backups are cleaned up, and at least one stays. After a change of the date format in the options, the older backups stay for good |
 | new | A level could be open in two windows of Tomb Editor ("Allow multiple instances") without a word, and the window that saved last replaced the work of the other | Opening asks first. A second window that opens the last level at its start leaves it out when the first one has it |
+| new | Save replaced what another window or program had written to the level file since the level was opened or saved last, without a word | It asks first: Yes replaces the file, No leaves everything as it is, so that you can use "Save level as...". The same question comes when you save before you close the level. Autosaves never ask |
 | fix | After "Import TRLE level...", Save replaced a `.prj2` file of the same name beside the old level without a question | It asks once: Yes replaces the file, No saves to another one, Cancel leaves everything as it is |
 | fix | Importing rooms did not mark the level as changed, so closing lost them without a question | Closing asks |
 | fix | Exporting a room to a file that cannot be written closed the editor, or reported success without a file (glTF, X3D) | An error message |
