@@ -251,7 +251,7 @@ public partial class FlybyTimelineControl
     /// <param name="timeSeconds">Timeline time to project.</param>
     /// <param name="width">Current control width in pixels.</param>
     /// <returns>The projected x-coordinate in pixels.</returns>
-    private float TimeToPixel(float timeSeconds, float width)
+    internal float TimeToPixel(float timeSeconds, float width)
     {
         float range = _visibleEndSeconds - _visibleStartSeconds;
 

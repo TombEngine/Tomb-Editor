@@ -11,7 +11,7 @@ using TombLib.LevelData.SectorStructs;
 
 namespace TombEditor.Tests.Pathfinding;
 
-/// <summary>The answer for a selected sector is what the marked floor shows there, and the line runs where that floor ends: over pools, over flip rooms, in doorways and at half open floors.</summary>
+/// <summary>The answer for a sector is what the marked floor shows there, and the line runs where that floor ends: over pools, over flip rooms, in doorways and at half open floors.</summary>
 [TestClass]
 public sealed class EnemyReachAnswerTests
 {

@@ -26,7 +26,7 @@ public abstract record ToolShape
 public sealed record SectorPatch(int Width, int Length) : ToolShape;
 
 /// <summary>
-/// A round or square brush that lies on the floor, with its middle under the mouse and on no grid. The tool gets a point for each move over a floor: <see cref="ToolPoint.Position"/> is the middle.
+/// A round or square brush that lies on the floor as it is drawn, with its middle under the mouse and on no grid. The tool gets a point for each move over a floor: <see cref="ToolPoint.Position"/> is the middle.
 /// </summary>
 /// <remarks>
 /// The point names only the sector under the middle. A tool that paints all floors under the brush finds the other sectors by the radius. Some can be walls, which have no floor to paint, and some

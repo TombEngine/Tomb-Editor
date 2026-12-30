@@ -28,8 +28,7 @@ namespace TombEditor.Tests.LevelFiles;
 [DoNotParallelize]
 public sealed class LeavingALevelTests
 {
-    private const int WmSysCommand = 0x0112;
-    private const int ScClose = 0xF060;
+    private const int WmClose = 0x0010;
 
     // What comes while the level is written, or what the extension does when it hears of the save.
     private enum Event
@@ -157,14 +156,14 @@ public sealed class LeavingALevelTests
         }
     });
 
-    // As the taskbar and the Explorer do it.
+    // The Close is what the command of the taskbar (WM_SYSCOMMAND) turns into: the command itself does not arrive on Windows when it comes during a save. The file comes as another copy of the program sends it.
     private static void Interrupt(MainWindow window, Event during, string other)
     {
         nint handle = new WindowInteropHelper(window).Handle;
 
         if (during is Event.Close)
         {
-            _ = PostMessage(handle, WmSysCommand, ScClose, 0);
+            _ = PostMessage(handle, WmClose, 0, 0);
         }
         else if (during is Event.File)
         {

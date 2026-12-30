@@ -210,7 +210,7 @@ public sealed class ViewportToolShapeTests
     public void AShapeThatATool_CannotHave_IsRefused()
     {
         using var rig = new ExtensionHosting.LevelEditRig();
-        ILevelTools tools = rig.Services.GetRequiredService<LevelTools>().For("Test");
+        ILevelTools tools = rig.Services.GetRequiredService<LevelTools>().For("Test", "Test");
         LevelTool tool = Tool("Stamp", static _ => Task.CompletedTask);
 
         foreach (ToolShape shape in new ToolShape[] { new SectorPatch(0, 1), new SectorPatch(1, 1000), new FloorBrush(0.0f), new FloorBrush(float.NaN), new FloorBrush(float.PositiveInfinity) })

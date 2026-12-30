@@ -19,7 +19,16 @@ internal readonly struct BrightRoomLight(LevelSettings settings)
     private const float AddedShare = 64.0f / 255.0f;
 
     private readonly LightRules _rules = settings.Engine.Lights;
+    private readonly float _limitOfShader = GetLimitOfShader(settings.Engine);
     private readonly bool _isGray = settings.Engine.Lights.RoomLightDepth(settings) == LightColorDepth.Gray;
+
+    /// <summary>
+    /// Gives the light where the room shader cuts off the light of a level. An engine whose fog lowers the light cuts it off after the fog, so there the rooms keep all of their light up to the shader.
+    /// </summary>
+    /// <param name="engine">The engine of the level.</param>
+    /// <returns>The brightest light that the engine shows, or 0 when <see cref="SplitForRoom"/> has cut off the light already.</returns>
+    public static float GetLimitOfShader(EngineSpec engine)
+        => engine.Fog.DistanceFormula == DistanceFogFormula.LowersLightByDepth ? engine.Lights.MaxRoomLight : 0.0f;
 
     // Whether the light that a second face adds is plain, without the texture of the face.
     private bool AddsPlainFaces
@@ -59,6 +68,25 @@ internal readonly struct BrightRoomLight(LevelSettings settings)
         // A plain face would fill the holes of the texture. The share of the shader keeps them, and is right where all three corners are above 1.0.
         light += rest * (AddedShare / ShaderShare);
         return null;
+    }
+
+    /// <summary>As <see cref="Split"/>, for a triangle of a room, of which the shader cuts off the light in some engines (<see cref="GetLimitOfShader"/>).</summary>
+    /// <param name="light">The light of the three corners. It gets the light that the vertices of the face have.</param>
+    /// <param name="blendMode">The blend mode of the texture.</param>
+    /// <param name="isSeeThrough">Whether the texture has see-through pixels.</param>
+    /// <returns>What the vertices of the second face have, or <see langword="null"/> when there is none.</returns>
+    public AddedLight? SplitForRoom(ref TriangleLight light, BlendMode blendMode, bool isSeeThrough)
+    {
+        if (_limitOfShader <= 0.0f)
+            return Split(ref light, blendMode, isSeeThrough);
+
+        TriangleLight all = _isGray ? light.ToGray() : light;
+        AddedLight? added = Split(ref light, blendMode, isSeeThrough);
+
+        if (all.IsAboveOne)
+            light = all;
+
+        return added is null ? null : new AddedLight(all.AboveOne(), IsPlain: false);
     }
 
     /// <summary>The light of the three corners of a triangle.</summary>
