@@ -36,7 +36,8 @@ internal sealed partial class WadEditPlan
 
         WadTexture texture = change.File is { } file ? ReadPictureFile(index, file) : Embed(old);
 
-        if (texture.Hash != hash && GetTextures().Any(known => known.Hash == hash && !Fits(known, texture.Image)))
+        // A picture can be on thousands of faces, and each check goes through all faces.
+        if (texture.Hash != hash && GetTextures().Distinct<WadTexture>(ReferenceEqualityComparer.Instance).Any(known => known.Hash == hash && !Fits(known, texture.Image)))
             throw Refuse(index, "PictureSize", change.File!);
 
         _changedPictures.Add(hash, texture.Hash);

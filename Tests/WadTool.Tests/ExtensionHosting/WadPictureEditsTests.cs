@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -92,6 +93,31 @@ public sealed class WadPictureEditsTests
         Assert.AreEqual(WadTextDump.Dump(loaded), WadTextDump.Dump(wad));
         CollectionAssert.AreEquivalent(pictures.Select(static item => item.File).ToArray(), WadObjectReader.Read(loaded.MeshTexturesUnique).Select(static item => item.File).ToArray());
         UndoRedo.AssertExact(scope, before);
+    }
+
+    [TestMethod]
+    public async Task APictureOnThousandsOfFaces_GetsAnotherFileQuickly()
+    {
+        using ToolScope scope = Open();
+        WadMesh mesh = scope.Wads.Destination.Statics.Values.First().Mesh;
+        WadPolygon face = mesh.Polys[0];
+        string file = Path.Combine(_folder, "new.png");
+
+        face.Texture.Texture = WadFixture.GradientTexture(256, 256, seed: 77);
+        (face.Texture.TexCoord0, face.Texture.TexCoord1, face.Texture.TexCoord2, face.Texture.TexCoord3) = (new(0.0f, 0.0f), new(16.0f, 0.0f), new(16.0f, 16.0f), new(0.0f, 16.0f));
+
+        for (int i = 0; i < 4000; i++)
+            mesh.Polys.Add(face);
+
+        WadFixture.GradientTexture(256, 256, seed: 5).Image.SaveToFile(file);
+
+        ExtensionPicture picture = (await ReadAsync(scope)).Single(static picture => picture.Picture.Width == 256).Picture;
+        var time = Stopwatch.StartNew();
+
+        WadEditOutcome outcome = scope.CreateEdits("Painter").Apply("New content", new SetPictureFile(picture, file));
+
+        Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+        Assert.IsTrue(time.Elapsed < TimeSpan.FromSeconds(10), time.Elapsed.ToString());
     }
 
     [TestMethod]
