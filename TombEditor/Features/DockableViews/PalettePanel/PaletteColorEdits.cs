@@ -62,7 +62,7 @@ internal sealed class PaletteColorEdits(
     {
         LightInstance light => light.Color.ToShownColor(),
         StaticInstance staticInstance => staticInstance.Color.ToShownColor(),
-        MoveableInstance moveable when session.Level.Settings.Engine.Objects.HasTintOnEveryMesh => moveable.Color,
+        MoveableInstance moveable when session.Level.Settings.Engine.Objects.HasTintOnEveryMesh => moveable.Color.ToShownColor(),
         _ => paletteColor
     };
 
