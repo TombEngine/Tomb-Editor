@@ -1,15 +1,14 @@
 #nullable enable
 
-using System;
-using TombLib.Utils;
-
 namespace TombLib.LevelData.AddedFaces;
 
-/// <summary>Finds the face that a room shows where a ray goes, one of its sectors or an added one.</summary>
+/// <summary>
+/// Finds the face that a room shows where a ray goes, one of its sectors or an added one. At one place an added face is hit before the one of the sector, and of two added ones the one that was added later.
+/// </summary>
 public static class DrawnFacePicker
 {
-    /// <summary>The most that the distances of two faces at one place differ by rounding. The one that is drawn over the other is hit then.</summary>
-    internal const float FlatGap = 0.5f;
+    /// <summary>The most that the distances of two faces at one place differ by rounding.</summary>
+    internal const float FlatGap = 0.1f;
 
     /// <summary>Finds the face that is seen first. A face of a sector that added faces cover is not there.</summary>
     /// <param name="room">The room.</param>
@@ -20,27 +19,11 @@ public static class DrawnFacePicker
     public static DrawnFaceHit? Pick(Room room, Ray ray, float maxDistance, bool withLoose)
     {
         (AddedRoomFace Face, float Distance)? added = room.Added?.Pick(ray, maxDistance, withLoose);
-        float limit = Math.Min(maxDistance, added?.Distance + FlatGap ?? float.PositiveInfinity);
-        RoomPicker.IntersectionInfo? plain = room.RoomPicker.RayIntersectsGeometry(ray, limit, room.Added);
 
-        if (added is { } top && (plain is not { } other || !IsBefore(room, other, top.Face, top.Distance)))
-            return new DrawnFaceHit(top.Face.Plain, top.Face, top.Distance);
+        if (room.RoomPicker.RayIntersectsGeometry(ray, added?.Distance - FlatGap ?? maxDistance, room.Added) is { } plain)
+            return new DrawnFaceHit(plain.Face, null, plain.Distance);
 
-        return plain is { } hit ? new DrawnFaceHit(hit.Face, null, hit.Distance) : null;
-    }
-
-    // The added faces are drawn after those of the sectors.
-    private static bool IsBefore(Room room, in RoomPicker.IntersectionInfo plain, in AddedRoomFace added, float distance)
-    {
-        if (plain.Distance < distance - FlatGap)
-            return true;
-
-        if (!room.Drawn.TryGet(plain.Face, out RoomFace face))
-            return false;
-
-        TextureArea texture = room.Drawn.TextureOfTriangle(face, plain.FirstVertex);
-
-        return DrawnLayers.Of(texture, texture.GetRect(isTriangle: true)) > room.Added!.LayerOf(added);
+        return added is { } hit ? new DrawnFaceHit(hit.Face.Plain, hit.Face, hit.Distance) : null;
     }
 }
 

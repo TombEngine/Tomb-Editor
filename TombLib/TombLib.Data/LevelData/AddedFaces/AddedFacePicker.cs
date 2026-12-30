@@ -106,19 +106,8 @@ internal sealed class AddedFacePicker(AddedRoomFaces faces)
             }
         }
 
-        // The order of the boxes says nothing about faces at one place, so the order in which they are drawn decides.
-        private bool IsInFront(int number, float distance, in MeshPickHit hit)
-        {
-            if (hit.Face < 0 || float.Abs(distance - hit.Distance) > DrawnFacePicker.FlatGap)
-                return distance < hit.Distance;
-
-            if (number == hit.Face)
-                return false;
-
-            DrawnLayer layer = faces.LayerOf(faces.FaceSpan[number]);
-            DrawnLayer other = faces.LayerOf(faces.FaceSpan[hit.Face]);
-
-            return layer == other ? number > hit.Face : layer > other;
-        }
+        // The order of the boxes says nothing about faces at one place, so there the later one is taken.
+        private static bool IsInFront(int number, float distance, in MeshPickHit hit)
+            => hit.Face >= 0 && float.Abs(distance - hit.Distance) <= DrawnFacePicker.FlatGap ? number > hit.Face : distance < hit.Distance;
     }
 }

@@ -2,6 +2,8 @@ using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
 using TombLib.LevelData.AddedFaces;
+using TombLib.LevelData.SectorEnums;
+using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
 
 namespace TombLib.Data.Tests.LevelData.AddedFaces;
@@ -73,6 +75,48 @@ public sealed class AddedFacePickerTests
         }
 
         Assert.IsTrue(covering > 500 && loose > 200 && backs > 20 && misses > 20, $"{covering} covering, {loose} loose, {backs} backs, {misses} misses");
+    }
+
+    // On a steep slope a set that is lifted by one unit is less than half a unit away from what lies on the floor, and still in front of it.
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(1024)]
+    [DataRow(2048)]
+    [DataRow(4096)]
+    public void ASetThatIsLiftedByOneUnit_IsHitBeforeALaterOneOnTheFloor(int slope)
+    {
+        Room room = _level.Rooms[0];
+        Sector sector = room.Sectors[5, 5];
+        var normal = Vector3.Normalize(new Vector3(-slope, 1024.0f, 0.0f));
+        var random = new Random(slope);
+
+        sector.Floor.SetHeight(SectorEdge.XpZp, slope);
+        sector.Floor.SetHeight(SectorEdge.XpZn, slope);
+
+        foreach (bool isLifted in new[] { true, false })
+        {
+            sector.Looks.AddFaces(CreateSet("Lifted", (short)(isLifted ? 1 : 0)));
+            sector.Looks.AddFaces(CreateSet("Later", 0));
+            room.BuildGeometry();
+
+            for (int i = 0; i < Rays; i++)
+            {
+                float along = random.Next(50, 970) + 0.3f;
+                var place = new Vector3((5 * 1024) + along, along * slope / 1024.0f, (5 * 1024) + random.Next(50, 970) + 0.6f);
+                Vector3 way = normal + (new Vector3(random.NextSingle(), random.NextSingle(), random.NextSingle()) * 0.8f);
+                Vector3 start = place + (Vector3.Normalize(way) * random.Next(300, 20000));
+                DrawnFaceHit? hit = DrawnFacePicker.Pick(room, new Ray(start, Vector3.Normalize(place - start)), float.PositiveInfinity, withLoose: true);
+
+                Assert.AreEqual(isLifted ? "Lifted" : "Later", hit?.Added?.Group.Name, $"{place} from {start}");
+            }
+        }
+
+        static AddedFaceGroup CreateSet(string name, short height)
+        {
+            AddedFaceCorner[] corners = [new(0, 0) { OffsetY = height }, new(0, 1024) { OffsetY = height }, new(1024, 1024) { OffsetY = height }, new(1024, 0) { OffsetY = height }];
+
+            return new AddedFaceGroup("test.flat", new AddedFaceTarget(SectorFace.Floor), [.. corners], [new(0, 1, 2, 3)]) { Name = name };
+        }
     }
 
     // A copy has the corners, the texture and the places of its face, so both have to tell the same of a hit.

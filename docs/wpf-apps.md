@@ -128,8 +128,8 @@ builds them without the extension too. `Room.Added` has them as they are drawn n
   texture of its own does not change when the user textures the sector.
 - **Clicks, the texture tools, the sector grid, collision, footsteps, pathfinding and the seam check** know only the face of the sector.
 - **The tools of extensions and `ILevelView`** find what is drawn. A set that covers a face is the surface there. The other sets, such as plants, are only hit with `ToolTargets.AddedFaces`, so a brush for the ground does not climb onto them. The geometry mode does not draw
-  added faces, so none is hit there. Of faces at one place, the one that is drawn over the others is hit (`DrawnFacePicker`): the renderer draws solid textures, then those with holes, then the blended ones, and in each of them first the faces of the
-  sectors and then the sets in their order. `AddedRoomFaces.Pick` makes its lookup for the first ray after each build of the room, one for the covering sets and one for the others.
+  added faces, so none is hit there. At one place an added face is hit before the one of the sector, and of two added ones the one that was added later (`DrawnFacePicker`). The view can still
+  draw a floor with holes, with blending or with an animation over a set that lies flat on it. `AddedRoomFaces.Pick` makes its lookup for the first ray after each build of the room, one for the covering sets and one for the others.
 - **Bent quads** are two triangles, cut from the first to the third corner, in the view and in every engine.
 - **Limits.** A group has 4096 corners and 4096 faces at most. The files of the classic engines count 65,535 vertices, quads and triangles for a room, and much smaller numbers are already too many for the original games, which the build says. A group that no longer fits, or has a
   corner at a place that the file has no number for, is left out as a whole with a warning, and the faces of the sector that it covers are written instead, so there is no hole. Stay within half a sector around the room: what is farther away can vanish while the

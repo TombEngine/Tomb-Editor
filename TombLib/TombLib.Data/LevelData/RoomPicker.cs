@@ -116,7 +116,6 @@ public sealed class RoomPicker(RoomFaces faces)
                     {
                         Distance = distance,
                         Face = face.Id,
-                        FirstVertex = i,
                         VerticalCoord = hitPosition.Y
                     };
                     hit = true;
@@ -134,9 +133,6 @@ public sealed class RoomPicker(RoomFaces faces)
     {
         /// <summary>The name of the face.</summary>
         public FaceId Face;
-
-        /// <summary>The index of the first vertex of the triangle that was hit.</summary>
-        public int FirstVertex;
 
         /// <summary>The distance from the start of the ray, in room units.</summary>
         public float Distance;

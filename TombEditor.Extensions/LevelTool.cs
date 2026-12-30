@@ -110,7 +110,8 @@ public enum ToolTargets
     Objects = 2,
 
     /// <summary>
-    /// The sets of added faces that cover no face, such as plants and cables. Without it the tool works through them. Of several faces at one place, the one that the view draws over the others is hit.
+    /// The sets of added faces that cover no face, such as plants and cables. Without it the tool works through them. At one place an added face
+    /// is hit before the one of the sector, and of two added ones the one that was added later.
     /// </summary>
     AddedFaces = 4
 }
