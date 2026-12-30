@@ -30,6 +30,24 @@ public interface IOpenLevel
     long Revision { get; }
 
     /// <summary>
+    /// Tells what may have changed since a revision, so that only that needs another look. It takes much less time than <see cref="ReadAsync"/> and can be asked at each notice.
+    /// </summary>
+    /// <param name="revision">The revision that is known, such as the one of the content that was read last (<see cref="LevelContent.Revision"/>).</param>
+    /// <param name="cancellationToken">Cancels a question that waits for the UI thread.</param>
+    /// <returns>The changes up to now, or <see langword="null"/> when the revision is not one of the open level, because another one was opened since: then everything is new.</returns>
+    /// <exception cref="OperationCanceledException">The question was canceled, or the editor has ended.</exception>
+    /// <example>
+    /// A table of objects that follows the level:
+    /// <code>
+    /// LevelChanges? changes = await level.GetChangesSinceAsync(shown.Revision);
+    ///
+    /// if (changes is null || changes.Parts.HasFlag(LevelParts.Objects))
+    ///     Show(await level.ReadAsync(), changes?.Objects);
+    /// </code>
+    /// </example>
+    Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Reads the whole level, except the sectors of its rooms (<see cref="ReadSectorsAsync"/>). It takes a moment in a large level, and the user interface waits for it.
     /// </summary>
     /// <param name="cancellationToken">Cancels a read that waits for the UI thread.</param>

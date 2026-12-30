@@ -1,0 +1,40 @@
+== a room without textures
+  Message Error: There was an error exporting room(s): |Nothing was exported. Check if rooms selected for export are textured and has any geometry.|
+  returns There was an error exporting room(s): 
+Nothing was exported. Check if rooms selected for export are textured and has any geometry.
+
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== a new file
+  Message Info: Room export successful.
+  returns done
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file room.mtl made
+  file room.obj made
+  file texture_0_0.png made
+== a file that is there: No
+  box 'Export rooms' [Yes, No*] The file "<folder>\room.obj" exists already.|Do you want to replace it? -> No
+  returns The user cancelled the command.
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== a file that is there, which is not to be replaced
+  returns The file "<folder>\room.obj" exists already.
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== a file that is there, which is to be replaced
+  Message Info: Room export successful.
+  returns done
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+  file room.mtl made
+  file room.obj changed
+  file texture_0_0.png made
+== a format that is not written
+  returns The editor does not write the format of "<folder>\room.fbx", but obj, mqo, dae, x3d, gltf.
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
+== a path with other characters
+  returns The path "<folder>\室.obj" has characters that the libraries for 3D files cannot handle.
+  level '' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved False undo steps 0
+  recent files []
