@@ -170,7 +170,7 @@ public sealed class RoomEditsTests
 
         Assert.AreEqual(("Lower", place, 7, 8, 5), (room.Name, room.Position, room.Width, room.Length, room.FlipMap));
         Assert.AreEqual(lower, content.Objects.Single(each => each.Id == back).TargetRoom);
-        Assert.AreEqual(new LevelPortal(PortalSide.Ceiling, LevelPortalOpacity.TraversableFaces, LevelPortalEffect.None, (MirrorContents)15), content.Objects.Single(each => each.Id == way).Portal);
+        Assert.AreEqual(new LevelPortal(PortalSide.Ceiling, LevelPortalOpacity.TraversableFaces, LevelPortalEffect.None, (MirrorContents)31), content.Objects.Single(each => each.Id == way).Portal);
         Assert.AreEqual(LevelPortalOpacity.SolidFaces, content.Objects.Single(each => each.Id == back).Portal!.Opacity);
         Assert.AreEqual((upper, place + new Vector3(3584, 2048, 2560)), (content.Objects.Single(each => each.Id == wolf).Room, content.Objects.Single(each => each.Id == wolf).Position));
         Assert.AreEqual(1, content.Objects.Count(each => each.Room == flipped && each.Kind == LevelObjectKind.Portal));

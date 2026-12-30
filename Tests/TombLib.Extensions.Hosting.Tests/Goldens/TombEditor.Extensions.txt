@@ -1062,6 +1062,7 @@ public sealed record TombEditor.Extensions.MergedStatic
     Statics = 2
     Sprites = 4
     Lights = 8
+    Lara = 16
 
 public sealed record TombEditor.Extensions.MissingFace
     public MissingFace(RoomId Room, int X, int Z, LevelFace Face)
