@@ -27,7 +27,7 @@ geometry, the enemy or a bridge changes. After a change of a property, which is 
 it only does when the stamp differs. The search and the shapes are made on the UI thread, in 20 to 35 ms for the 35
 rooms and 0.1 to 0.2 s for the 250 when the enemy gets to nearly every sector. `EnemyReachFloorBuilder` turns the boxes
 into triangles sector by sector, on the floor as it is drawn, because a box can cover sectors of several rooms and boxes
-can overlap. `EnemyReachRenderer` draws them, and `EnemyReachText` says in words what is shown. The view never guesses:
+can overlap. `EnemyReachRenderer` draws them, and `EnemyReachText` says in words what is shown, in the label of the enemy while it is selected. The view never guesses:
 an enemy that is not in `EnemyRules.Movements`, that has no limits there, that stands in no box, or a level that reaches
 the box limit shows a text and no floor. The text also names what the view cannot know: movement that varies, links that
 are missing because of the overlap limit, and ways of flying enemies through flooded rooms.
@@ -41,7 +41,7 @@ classic engines leads into water but not out of it, so it only joins a pool to i
 number, which comes from the order of the rooms. The crocodile and the rat of TR1 change their shape at the shore, but their
 zone on land ends there, and the zone of the rat in water too.
 
-The answer for a selected sector and the line round the floor take the floor that is seen at a sector (`SectorPlace`):
+The line round the floor takes the floor that is seen at a sector (`SectorPlace`):
 behind a doorway, and down through every opening, also one in half of a sector. The box of the upper sector itself can be
 another one. Over a pool the classic engines have a box for the dry room and one for the water, and over a flip room the
 upper room only has the box of the level without flips.
