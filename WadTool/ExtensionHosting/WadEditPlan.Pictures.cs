@@ -18,29 +18,45 @@ namespace WadTool.ExtensionHosting;
 // The files that the pictures of the wad come from. Every face and every frame that shows a picture gets the same new texture, because the file of the wad keeps each picture once.
 internal sealed partial class WadEditPlan
 {
-    private readonly HashSet<Hash> _changedPictures = [];
+    // What each picture of the edit becomes, as the hashes of both. One can become what another one was, so the wad is changed only when all are known.
+    private readonly Dictionary<Hash, Hash> _changedPictures = [];
+
+    // The texture of each new picture. The last change decides when several get the same one.
+    private readonly Dictionary<Hash, WadTexture> _newPictures = [];
 
     private void Change(int index, SetPictureFile change)
     {
         Hash hash = new WadTexture(WadMeshWriter.CreateImage(change.Picture)).Hash;
 
-        if (!_changedPictures.Add(hash))
+        if (_changedPictures.ContainsKey(hash))
             throw Refuse(index, "PictureTwice");
 
         if (_next.MeshTexturesUnique.FirstOrDefault(texture => texture.Hash == hash) is not { } old)
             throw Refuse(index, "NoPicture");
 
         WadTexture texture = change.File is { } file ? ReadPictureFile(index, file) : Embed(old);
-        WadTexture[] replaced = [.. GetTextures().Where(known => known.Hash == hash || known.Hash == texture.Hash).Distinct<WadTexture>(ReferenceEqualityComparer.Instance)];
 
-        // A picture that comes from the file already is no change.
-        if (replaced.All(known => known.Hash == texture.Hash && known.FilePath == texture.FilePath))
-            return;
-
-        if (texture.Hash != hash && replaced.Any(known => known.Hash == hash && !Fits(known, texture.Image)))
+        if (texture.Hash != hash && GetTextures().Any(known => known.Hash == hash && !Fits(known, texture.Image)))
             throw Refuse(index, "PictureSize", change.File!);
 
-        ReplaceTextures([.. replaced], texture);
+        _changedPictures.Add(hash, texture.Hash);
+        _newPictures[texture.Hash] = texture;
+    }
+
+    // A texture that no change names, but that shows a new picture, comes from the file of that one too.
+    private void ReplacePictures()
+    {
+        Dictionary<Texture, WadTexture> replaced = new(ReferenceEqualityComparer.Instance);
+
+        foreach (WadTexture known in GetTextures().Distinct<WadTexture>(ReferenceEqualityComparer.Instance))
+        {
+            // A picture that comes from the file already is no change.
+            if (_newPictures.TryGetValue(_changedPictures.GetValueOrDefault(known.Hash, known.Hash), out WadTexture? texture) && (known.Hash != texture.Hash || known.FilePath != texture.FilePath))
+                replaced.Add(known, texture);
+        }
+
+        if (replaced.Count > 0)
+            ReplaceTextures(replaced);
     }
 
     private static WadTexture Embed(WadTexture texture)
@@ -87,7 +103,7 @@ internal sealed partial class WadEditPlan
         => _next.MeshesUnique.OfType<WadMesh>().SelectMany(static mesh => mesh.Polys).Select(static polygon => polygon.Texture.Texture)
             .Concat(_next.AnimatedTextureSets.SelectMany(static set => set.Frames).Select(static frame => frame.Texture)).OfType<WadTexture>();
 
-    private void ReplaceTextures(HashSet<Texture> old, WadTexture texture)
+    private void ReplaceTextures(Dictionary<Texture, WadTexture> replaced)
     {
         // Objects that share a mesh share the new one too.
         Dictionary<WadMesh, WadMesh> meshes = new(ReferenceEqualityComparer.Instance);
@@ -126,13 +142,16 @@ internal sealed partial class WadEditPlan
         _animatedTexturesAreSet = true;
 
         foreach (AnimatedTextureFrame frame in _next.AnimatedTextureSets.SelectMany(static set => set.Frames).Where(ShowsFrame))
-            frame.Texture = texture;
+            frame.Texture = replaced[frame.Texture];
 
         bool Shows(WadMesh? mesh)
-            => mesh is not null && mesh.Polys.Exists(polygon => old.Contains(polygon.Texture.Texture));
+            => mesh is not null && mesh.Polys.Exists(polygon => Find(polygon.Texture.Texture) is not null);
 
         bool ShowsFrame(AnimatedTextureFrame frame)
-            => frame.Texture is not null && old.Contains(frame.Texture);
+            => Find(frame.Texture) is not null;
+
+        WadTexture? Find(Texture? texture)
+            => texture is null ? null : replaced.GetValueOrDefault(texture);
 
         WadMesh GetEdited(WadMesh mesh)
         {
@@ -146,7 +165,7 @@ internal sealed partial class WadEditPlan
             {
                 WadPolygon polygon = edited.Polys[i];
 
-                if (old.Contains(polygon.Texture.Texture))
+                if (Find(polygon.Texture.Texture) is { } texture)
                 {
                     polygon.Texture.Texture = texture;
                     edited.Polys[i] = polygon;

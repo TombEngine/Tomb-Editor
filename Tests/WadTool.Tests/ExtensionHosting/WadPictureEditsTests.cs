@@ -95,6 +95,51 @@ public sealed class WadPictureEditsTests
     }
 
     [TestMethod]
+    [DataRow("b.png", "a.png", false, DisplayName = "They get the files of each other")]
+    [DataRow("b.png", "a.png", true, DisplayName = "They get the files of each other, the second first")]
+    [DataRow("b.png", "c.png", false, DisplayName = "One gets the file of the other, which gets a new one")]
+    [DataRow("b.png", "c.png", true, DisplayName = "One gets a new file, and the other gets its old one")]
+    public async Task TwoPicturesInOneEdit_GetTheirOwnFiles_InAnyOrder(string newFirst, string newSecond, bool isTurned)
+    {
+        using ToolScope scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+
+        foreach ((string file, int seed) in new[] { ("a.png", 5), ("b.png", 9), ("c.png", 13) })
+            WadFixture.GradientTexture(64, 64, seed).Image.SaveToFile(Path.Combine(_folder, file));
+
+        WadPicture[] pictures = await ReadAsync(scope);
+        ExtensionPicture small = pictures.First(static picture => picture.Picture is { Width: 32, Height: 32 }).Picture;
+        ExtensionPicture large = pictures.First(static picture => picture.Picture is { Width: 64, Height: 64 }).Picture;
+
+        AssertDone(scope.CreateEdits("Painter").Apply("Files", new SetPictureFile(small, Path.Combine(_folder, "a.png")), new SetPictureFile(large, Path.Combine(_folder, "b.png"))));
+
+        (string? File, int Count)[] faces = CountFaces(wad);
+        string before = WadTextDump.Dump(wad);
+        byte[] saved = WadBytes.Save(wad);
+
+        pictures = await ReadAsync(scope);
+
+        WadChange[] changes =
+        [
+            new SetPictureFile(pictures.Single(static picture => Path.GetFileName(picture.File) == "a.png").Picture, Path.Combine(_folder, newFirst)),
+            new SetPictureFile(pictures.Single(static picture => Path.GetFileName(picture.File) == "b.png").Picture, Path.Combine(_folder, newSecond))
+        ];
+
+        AssertDone(scope.CreateEdits("Painter").Apply("Other files", isTurned ? [.. changes.Reverse()] : changes));
+
+        // Each face shows what its picture got, and the other pictures stay.
+        CollectionAssert.AreEquivalent(faces.Select(face => face with { File = face.File switch { "a.png" => newFirst, "b.png" => newSecond, var other => other } }).ToArray(), CountFaces(wad));
+        Assert.AreEqual(pictures.Length, (await ReadAsync(scope)).Length);
+        UndoRedo.AssertExact(scope, before, saved);
+
+        static void AssertDone(WadEditOutcome outcome)
+            => Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
+
+        static (string? File, int Count)[] CountFaces(Wad2 wad)
+            => [.. wad.MeshesUnique.SelectMany(static mesh => mesh.Polys).GroupBy(static polygon => Path.GetFileName((polygon.Texture.Texture as WadTexture)?.FilePath)).Select(static group => (group.Key, group.Count()))];
+    }
+
+    [TestMethod]
     public async Task WhatTheWadCannotShow_IsRefusedAndNothingIsDone()
     {
         using ToolScope scope = Open();

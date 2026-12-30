@@ -303,7 +303,7 @@ public sealed record SetAnimatedTextures(IReadOnlyList<WadAnimatedTexture> Textu
 /// <summary>
 /// Changes the file that a picture of the wad comes from, for all faces and all frames that show it. No file is written: <see cref="IWadModels.ExportPictureAsync"/> does that. An edit can do it once for each picture.
 /// </summary>
-/// <param name="Picture">The picture, as <see cref="IOpenWads.ReadPicturesAsync"/> reads it.</param>
+/// <param name="Picture">The picture, as <see cref="IOpenWads.ReadPicturesAsync"/> reads it before the edit. So pictures can get the files of each other in one edit.</param>
 /// <param name="File">
 /// The full path of the file, or <see langword="null"/> to keep the picture only in the wad. The wad shows what the file has, and loads it each time that it is opened. So the file must be there, and it cannot be smaller than what
 /// the faces show.
