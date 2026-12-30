@@ -15,6 +15,7 @@ using TombEditor.Settings;
 using TombEditor.Undo;
 using TombLib.IO;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
 using TombLib.Wad;
@@ -113,7 +114,7 @@ public sealed class LevelFileServices(
     /// </summary>
     /// <param name="level">The level.</param>
     /// <param name="path">The full path of the file that it was read from.</param>
-    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, a level with a damaged file misses the parts that could not be read, and one with data of extensions that do not run names them. Empty when there are none.</returns>
+    /// <returns>The warnings for the user: a level of a newer version of the editor lost data on load and is read-only, a level with a damaged file misses the parts that could not be read, one with data of extensions that do not run names them, and one with nodes whose functions no node catalog has names those. Empty when there are none.</returns>
     public IReadOnlyList<string> Install(Level level, string path)
     {
         BuildLighting(level);
@@ -130,6 +131,9 @@ public sealed class LevelFileServices(
 
         if (missingExtensions?.Describe(path, level.ExtensionParts.Parts.Select(static part => (part.Id, part.Name))) is { } missing)
             warnings.Add(missing);
+
+        if (MissingNodeFunctions.Find(level.Settings.AllEventSets) is { Count: > 0 } functions)
+            warnings.Add("No node catalog has these functions, which nodes of the level use: " + string.Join(", ", functions) + ".\nThe nodes are kept as they are. An extension that is not installed or not turned on may have the functions.");
 
         return warnings;
     }

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.IO;
+using System.Text;
 using TestSupport;
 using TombEditor.Commands;
 using TombEditor.Documents;
@@ -8,6 +9,7 @@ using TombEditor.Extensions;
 using TombEditor.Modes;
 using TombEditor.Notifications;
 using TombEditor.Selection;
+using TombEditor.Settings;
 using TombEditor.Shell;
 using TombEditor.Tests.Surfaces;
 using TombLib;
@@ -16,8 +18,10 @@ using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
+using TombLib.Rendering;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
+using TombLib.Workbench.Settings;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -132,6 +136,170 @@ public sealed class EditorCommandRunTests
             room.Sectors[2, 2].Floor.XnZn = 300;
             AssertDone(Execute(rig, "RealignFloorToStepHeight", ("step", "256")));
             Assert.AreEqual(0, room.Sectors[2, 2].Floor.XnZn % 256);
+        });
+
+    [TestMethod]
+    [DataRow("RaiseQA1Click", ArrowType.CornerNE, 0, "northEast", 1)]
+    [DataRow("RaiseQA1Click", ArrowType.EdgeW, 0, "west", 1)]
+    [DataRow("LowerQA1Click", ArrowType.EntireFace, 0, "all", 1)]
+    [DataRow("LowerWS1ClickSmooth", ArrowType.EdgeN, 0, "north", 1)]
+    [DataRow("RaiseQA1Click", ArrowType.EntireFace, 2, "all", 2)]
+    [DataRow("LowerRF1Click", ArrowType.EntireFace, 1, "all", 1)]
+    public void ARaiseOfCornersOrOfASplit_IsTheSameAsByHand(string command, ArrowType arrow, int highlighted, string corners, int split)
+        => Run(rig =>
+        {
+            var selection = rig.Workspace.Get<ISelectionService>();
+            var modes = rig.Workspace.Get<IModeService>();
+            Room room = SelectSectors(rig);
+            string before = Describe(room);
+
+            selection.SelectSectors(new SectorSelection { Region = s_sectors, Arrow = arrow });
+            modes.HighlightSplit(highlighted);
+            rig.Provider.GetRequiredService<InteractiveCommandRunner>().Run(CommandHandler.GetCommand(command));
+
+            string byHand = Describe(room);
+
+            Assert.AreNotEqual(before, byHand);
+
+            // Without the values the command does what the user would get.
+            rig.Workspace.Undo.Undo();
+            AssertDone(Execute(rig, command, ("clicks", 1)));
+            Assert.AreEqual(byHand, Describe(room));
+
+            rig.Workspace.Undo.Undo();
+            Assert.AreEqual(before, Describe(room));
+            selection.SelectSectors(new SectorSelection { Region = s_sectors, Arrow = ArrowType.CornerSW });
+            modes.HighlightSplit(0);
+            AssertDone(Execute(rig, command, ("corners", corners), ("split", split)));
+            Assert.AreEqual(byHand, Describe(room));
+
+            rig.Workspace.Undo.Undo();
+            AssertDone(Execute(rig, command, ("corners", corners), ("split", split), ("step", "256"), ("clicks", 2)));
+            rig.Workspace.Undo.Undo();
+            Assert.AreEqual(before, Describe(room));
+        });
+
+    [TestMethod]
+    public void TheStepOfARaise_IsTheOneThatIsGiven()
+        => Run(static rig =>
+        {
+            rig.Provider.GetRequiredService<ISettings>().SetAsync(GeneralSettings.EnableStepHeightControlsForUnsupportedEngines, true).GetAwaiter().GetResult();
+
+            Room room = SelectSectors(rig);
+            int before = room.Sectors[2, 2].Floor.Max;
+
+            AssertDone(Execute(rig, "RaiseQA1Click", ("clicks", 3), ("step", "32")));
+            Assert.AreEqual(before + 96, room.Sectors[2, 2].Floor.Max);
+            Assert.AreEqual(CommandOutcomeKind.InvalidValues, Execute(rig, "RaiseQA1Click", ("corners", "top")).Kind);
+            Assert.AreEqual(CommandOutcomeKind.InvalidValues, Execute(rig, "RaiseQA1Click", ("split", 10)).Kind);
+            Assert.AreEqual(before + 96, room.Sectors[2, 2].Floor.Max);
+        });
+
+    [TestMethod]
+    public void ASurfaceIsFlattened_ToTheHeightThatIsGiven()
+        => Run(static rig =>
+        {
+            Room room = SelectSectors(rig);
+            string before = Describe(room);
+
+            room.Sectors[5, 5].Floor.XnZn = -512;
+            AssertDone(Execute(rig, "FlattenFloor", ("height", 768)));
+            Assert.AreEqual((768, 768), (room.Sectors[2, 2].Floor.Min, room.Sectors[3, 3].Floor.Max));
+            Assert.AreEqual(0, room.Sectors[4, 4].Floor.Max);
+
+            rig.Workspace.Undo.Undo();
+            AssertDone(Execute(rig, "FlattenFloor"));
+            Assert.AreEqual(-512, room.Sectors[2, 2].Floor.Max);
+            rig.Workspace.Undo.Undo();
+
+            // It has no height, so it is the lowest corner of the room again.
+            AssertDone(Wait(Commands(rig).RunAsync("FlattenFloor", new Dictionary<string, object>())));
+            Assert.AreEqual(-512, room.Sectors[2, 2].Floor.Max);
+            rig.Workspace.Undo.Undo();
+            room.Sectors[5, 5].Floor.XnZn = 0;
+            Assert.AreEqual(before, Describe(room));
+        });
+
+    [TestMethod]
+    public void HalvesAreDetached_AtTheCornerThatIsGiven()
+        => Run(static rig =>
+        {
+            var selection = rig.Workspace.Get<ISelectionService>();
+            Room room = SelectSectors(rig);
+
+            selection.SelectSectors(new SectorSelection { Region = s_sectors, Arrow = ArrowType.CornerSE });
+            rig.Provider.GetRequiredService<InteractiveCommandRunner>().Run(CommandHandler.GetCommand("DetachFloorHalves"));
+
+            string byHand = Describe(room);
+
+            rig.Workspace.Undo.Undo();
+            selection.SelectSectors(new SectorSelection { Region = s_sectors });
+            AssertDone(Execute(rig, "DetachFloorHalves", ("corner", "southEast")));
+            Assert.AreEqual(byHand, Describe(room));
+            Assert.AreNotEqual(DiagonalSplit.None, room.Sectors[2, 2].Floor.DiagonalSplit);
+        });
+
+    [TestMethod]
+    public void RoomsAreMerged_WithTheAnswersThatAreGiven()
+        => Run(static rig =>
+        {
+            Level level = rig.Workspace.Level;
+            Room[] rooms = [AddRoom("First", new VectorInt3(10, 0, 10)), AddRoom("Second", new VectorInt3(12, 0, 12))];
+            int count = level.ExistingRooms.Count();
+
+            rig.Workspace.Get<ISelectionService>().SelectRooms(rooms);
+
+            CommandOutcome refused = Execute(rig, "MergeRoomsHorizontally", ("overlap", false));
+
+            Assert.AreEqual(CommandOutcomeKind.Unavailable, refused.Kind);
+            StringAssert.Contains(refused.Reason, rooms[1].Name);
+            Assert.AreEqual((count, false), (level.ExistingRooms.Count(), rig.Workspace.Undo.UndoPossible));
+
+            AssertDone(Execute(rig, "MergeRoomsHorizontally", ("overlap", true)));
+            Assert.AreEqual(count - 1, level.ExistingRooms.Count());
+            rig.Workspace.Undo.Undo();
+            Assert.AreEqual(count, level.ExistingRooms.Count());
+
+            // Tomb Engine has no limit.
+            level.Settings.GameVersion = TRVersion.Game.TR4;
+            rooms[1].Position = new VectorInt3(60, 0, 10);
+            rig.Workspace.Get<ISelectionService>().SelectRooms(rooms);
+            refused = Execute(rig, "MergeRoomsHorizontally", ("overlap", true));
+            Assert.AreEqual(CommandOutcomeKind.Unavailable, refused.Kind);
+            StringAssert.Contains(refused.Reason, "engine allows");
+            AssertDone(Execute(rig, "MergeRoomsHorizontally", ("oversize", true)));
+
+            Room AddRoom(string name, VectorInt3 position)
+            {
+                var room = new Room(level, 6, 6, System.Numerics.Vector3.One, name) { Position = position };
+
+                level.AssignRoomToFree(room);
+                room.BuildGeometry();
+
+                return room;
+            }
+        });
+
+    [TestMethod]
+    public void RoomsAreTurned_WithTheAnswerThatIsGiven()
+        => Run(static rig =>
+        {
+            Room room = SelectSectors(rig);
+            Room other = rig.Workspace.Level.ExistingRooms.Skip(1).First();
+
+            other.Position = room.Position + new VectorInt3(0, room.GetHighestCorner(), 0);
+            room.AddObject(rig.Workspace.Level, new PortalInstance(s_sectors, PortalDirection.Ceiling, other));
+
+            int portals = room.Portals.Count();
+
+            CommandOutcome refused = Execute(rig, "RotateRoomsClockwise", ("removePortals", false));
+
+            Assert.AreEqual(CommandOutcomeKind.Unavailable, refused.Kind);
+            StringAssert.Contains(refused.Reason, "portals");
+            Assert.AreEqual((portals, false), (room.Portals.Count(), rig.Workspace.Undo.UndoPossible));
+
+            AssertDone(Execute(rig, "RotateRoomsClockwise", ("removePortals", true)));
+            Assert.IsFalse(rig.Workspace.Get<ISelectionService>().Rooms.Any(static turned => turned.Portals.Any()));
         });
 
     [TestMethod]
@@ -300,13 +468,36 @@ public sealed class EditorCommandRunTests
         return room;
     }
 
+    private static string Describe(Room room)
+    {
+        var text = new StringBuilder();
+
+        foreach (Sector sector in room.Sectors)
+        {
+            text.Append(sector.Floor.DiagonalSplit).Append(sector.Ceiling.DiagonalSplit);
+
+            foreach (SectorVerticalPart part in sector.GetVerticals())
+            {
+                for (SectorEdge edge = 0; edge < SectorEdge.Count; edge++)
+                    text.Append(' ').Append(sector.GetHeight(part, edge));
+            }
+
+            text.AppendLine();
+        }
+
+        return text.ToString();
+    }
+
     private static IProgramCommands Commands(SurfaceRig rig)
         => rig.Provider.GetRequiredService<IProgramCommands>();
 
     private static CommandOutcome Execute(SurfaceRig rig, string id, params (string Name, object Value)[] values)
     {
-        Task<CommandOutcome> run = Commands(rig).RunAsync(id, values.Length == 0 ? null : values.ToDictionary(static value => value.Name, static value => value.Value));
+        return Wait(Commands(rig).RunAsync(id, values.Length == 0 ? null : values.ToDictionary(static value => value.Name, static value => value.Value)));
+    }
 
+    private static CommandOutcome Wait(Task<CommandOutcome> run)
+    {
         while (!run.IsCompleted)
             SurfaceRig.Pump();
 

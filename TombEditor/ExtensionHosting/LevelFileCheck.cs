@@ -46,7 +46,13 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
                 if (!targets.Take(texture.UniqueID))
                     throw refusals.Create("FileTwice", replaced.FileName);
 
-                texture.AssignFile((LevelTexture)CheckReplacement(replaced, file, next.Textures, next));
+                var replacement = (LevelTexture)CheckReplacement(replaced, file, next.Textures, next);
+
+                // The same edit can give the level another game folder, so that the name leads to another texture than the one that the file was read for.
+                if ((replacement.Convert512PixelsToDoubleRows, replacement.ReplaceMagentaWithTransparency) != (texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency))
+                    throw refusals.Create("FileMoved", replaced.FileName);
+
+                texture.AssignFile(replacement);
                 break;
 
             case ReplaceLevelFile { Kind: LevelFileKind.Wad } replaced:
@@ -118,11 +124,11 @@ internal sealed class LevelFileCheck(LevelWadFiles wads, LevelEditRefusals refus
 
     private IReloadableResource CheckFile(string path, LoadedFile? file, LevelSettings settings)
     {
-        if (file?.Resource is not { } resource)
+        if (LevelFileLoads.GetStoredPath(settings, path) is not { } stored)
             throw refusals.Create("FilePath", path);
 
         // The same edit can give the level another game folder.
-        if (LevelFileLoads.GetStoredPath(settings, path) is not { } stored || !LevelTextures.IsFile(settings, stored, file.FullPath))
+        if (file?.Resource is not { } resource || !LevelTextures.IsFile(settings, stored, file.FullPath))
             throw refusals.Create("FileMoved", path);
 
         return resource.LoadException is { } problem ? throw refusals.Create("FileUnreadable", file.FullPath, problem.Message) : resource;
