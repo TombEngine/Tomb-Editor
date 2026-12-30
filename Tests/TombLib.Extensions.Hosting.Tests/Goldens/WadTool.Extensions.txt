@@ -368,6 +368,7 @@ public sealed record WadTool.Extensions.SetStatic : WadChange
     public bool FitBoxes { get; init; }
     public int? Flags { get; init; }
     public bool KeepBoxes { get; init; }
+    public bool KeepColors { get; init; }
     public IReadOnlyList<StaticLight>? Lights { get; init; }
     public IWadMesh? Mesh { get; init; }
     public MeshPlacement? Placement { get; init; }

@@ -172,8 +172,20 @@ public sealed record SetStatic(WadSlot Slot) : WadChange
     /// <summary>Gets the light that reaches all sides, from 0 to 255.</summary>
     public int? AmbientLight { get; init; }
 
-    /// <summary>Gets the lights of the static editor. They color the corners of a mesh that is lit by its colors, and so does <see cref="AmbientLight"/>.</summary>
+    /// <summary>Gets the lights of the static editor. They color the corners of a mesh that is lit by its colors, and so does <see cref="AmbientLight"/>, unless <see cref="KeepColors"/> is set.</summary>
     public IReadOnlyList<StaticLight>? Lights { get; init; }
+
+    /// <summary>
+    /// Gets whether the corners of the mesh keep their colors while <see cref="AmbientLight"/> or <see cref="Lights"/> change. The static then only remembers the new values. The mesh is
+    /// lit with them when a light is changed the next time, in the static editor or by an edit without this.
+    /// </summary>
+    /// <example>
+    /// The ambient light of a static whose shades were painted by hand:
+    /// <code>
+    /// await edits.ApplyAsync("Set the ambient light", [new SetStatic(slot) { AmbientLight = 80, KeepColors = true }]);
+    /// </code>
+    /// </example>
+    public bool KeepColors { get; init; }
 }
 
 /// <summary>
