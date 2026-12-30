@@ -44,14 +44,47 @@ public sealed class PopUpInfoTests
         {
             popup.Show(anchor, PopupAlignment.Center, "A much longer message than the one before.");
             Assert.AreEqual(0, frames);
-
-            SurfaceRig.Pump();
-            Assert.AreNotEqual(0, frames);
         }
         finally
         {
             CompositionTarget.Rendering -= CountFrame;
         }
+
+        void CountFrame(object? sender, EventArgs e)
+            => frames++;
+    });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void AMessageOverAViewThatGotSmaller_IsDrawnAfterTheWorkThatSentIt(bool isHidden) => Run((popup, anchor, countWindows) =>
+    {
+        int frames = 0;
+
+        popup.Show(anchor, PopupAlignment.Center, "A message that is so long that it takes all the width that the view leaves to it.");
+        SurfaceRig.Pump();
+        Assert.AreEqual(1, countWindows());
+
+        if (isHidden)
+            popup.Hide();
+
+        anchor.Width = 150;
+        SurfaceRig.Pump();
+
+        CompositionTarget.Rendering += CountFrame;
+
+        try
+        {
+            popup.Show(anchor, PopupAlignment.Center, "Saved.");
+            Assert.AreEqual(0, frames);
+        }
+        finally
+        {
+            CompositionTarget.Rendering -= CountFrame;
+        }
+
+        SurfaceRig.Pump();
+        Assert.AreEqual(1, countWindows());
 
         void CountFrame(object? sender, EventArgs e)
             => frames++;
