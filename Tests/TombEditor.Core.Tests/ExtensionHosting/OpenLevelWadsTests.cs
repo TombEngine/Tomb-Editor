@@ -11,6 +11,7 @@ using TombLib.Extensions;
 using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -58,6 +59,39 @@ public sealed class OpenLevelWadsTests
         Assert.AreEqual((0, 1), (wads.Objects[3].MeshCount, wads.Objects[3].SpriteCount));
 
         CollectionAssert.AreEqual(new[] { new LevelSound(5, "WIND"), new LevelSound(12, "RAIN") { IsIncluded = true, SampleCount = 1 } }, wads.Sounds.ToArray());
+    }
+
+    [TestMethod]
+    public async Task AnObjectNamesAllWadsThatHaveIt_AndItsCategory()
+    {
+        using var rig = new Rig();
+        LevelSettings settings = rig.Level.Settings;
+        string[] files = [.. new[] { "First.wad2", "Second.wad2", "Third.wad2" }.Select(static name => Path.Combine(Path.GetTempPath(), name))];
+        uint shatters = Enumerable.Range(0, 500).Select(static id => (uint)id).First(static id => TrCatalog.IsStaticShatterable(TRVersion.Game.TR4, id));
+        Wad2 third = CreateWad();
+        third.Moveables.Add(new WadMoveableId(0), new WadMoveable(new WadMoveableId(0)));
+        third.Statics.Add(new WadStaticId(shatters), new WadStatic(new WadStaticId(shatters)) { Mesh = CreateMesh() });
+
+        settings.Wads.Add(CreateReference(new Wad2 { GameVersion = TRVersion.Game.TR4 }, files[0]));
+        settings.Wads.Add(CreateReference(CreateWad(), files[1]));
+        settings.Wads.Add(CreateReference(third, files[2]));
+
+        LevelWads wads = (await rig.Extension.ReadAsync())!;
+        LevelWadObject wolf = wads.Objects.Single(static item => item.Slot == s_wolf);
+        LevelWadObject breaks = wads.Objects.Single(item => item.Slot == new WadSlot(WadObjectKind.Static, shatters));
+
+        CollectionAssert.AreEqual(files[1..], wolf.Files.ToArray());
+        Assert.AreEqual((files[1], "Internal", false), (wolf.File, wolf.Category, wolf.Shatters));
+        Assert.AreEqual("Lara", wads.Objects.Single(static item => item.Slot == new WadSlot(WadObjectKind.Moveable, 0)).Category);
+        CollectionAssert.AreEqual(files[2..], breaks.Files.ToArray());
+        Assert.AreEqual((TrCatalog.GetStaticCategory(TRVersion.Game.TR4, shatters) ?? string.Empty, true), (breaks.Category, breaks.Shatters));
+        Assert.IsFalse(wads.Objects.Single(static item => item.Slot == s_plant).Shatters);
+        Assert.AreEqual(string.Empty, wads.Objects.Single(static item => item.Slot == s_sparks).Category);
+
+        // In Tomb Engine, the static mesh of the wad says it.
+        settings.GameVersion = TRVersion.Game.TombEngine;
+        settings.Wads[1].Wad.Statics[new WadStaticId(3)].Shatter = true;
+        Assert.IsTrue((await rig.Extension.ReadAsync())!.Objects.Single(static item => item.Slot == s_plant).Shatters);
     }
 
     [TestMethod]

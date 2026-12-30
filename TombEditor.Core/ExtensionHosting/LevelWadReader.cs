@@ -5,9 +5,11 @@ using TombEditor.Extensions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Placeables;
 using TombLib.LevelData.ObjectProperties;
 using TombLib.LuaProperties;
 using TombLib.Wad;
+using TombLib.Wad.Catalog;
 
 namespace TombEditor.ExtensionHosting;
 
@@ -63,6 +65,7 @@ public sealed class LevelWadReader
     {
         MeshCount = 1,
         PolygonCount = wadStatic.Mesh.Polys.Count,
+        Shatters = PlaceableCategories.IsShatterable(settings.GameVersion, wadStatic),
         LuaProperties = ReadProperties(new StaticInstance { WadObjectId = wadStatic.Id }, settings)
     });
 
@@ -72,10 +75,22 @@ public sealed class LevelWadReader
     private static LevelWadObject Create(IWadObject content, LevelSettings settings)
     {
         WadSlot slot = WadSlots.GetSlot(content.Id);
-        ReferencedWad wad = settings.Wads.First(wad => wad.Wad?.TryGet(content.Id) == content);
+        string[] files = [.. settings.Wads.Where(wad => wad.Wad?.TryGet(content.Id) is not null).Select(wad => settings.MakeAbsolute(wad.Path))];
 
-        return new LevelWadObject(slot, WadSlots.GetName(slot, settings.GameVersion), settings.MakeAbsolute(wad.Path));
+        return new LevelWadObject(slot, WadSlots.GetName(slot, settings.GameVersion), files[0]) { Files = files, Category = GetCategory(slot, settings.GameVersion) };
     }
+
+    // A catalog can name a category that the program does not know.
+    private static string GetCategory(WadSlot slot, TRVersion.Game engine) => slot.Kind switch
+    {
+        WadObjectKind.Moveable => (PlaceableCategories.OfMoveable(engine, slot.Number), TrCatalog.GetMoveableCategory(engine, slot.Number)) switch
+        {
+            (PlaceableCategory.Other, { Length: > 0 } named) => named,
+            (PlaceableCategory known, _) => known.ToString()
+        },
+        WadObjectKind.Static => TrCatalog.GetStaticCategory(engine, slot.Number) ?? string.Empty,
+        _ => string.Empty
+    };
 
     private static IReadOnlyList<LuaPropertyInfo> ReadProperties(ItemInstance item, LevelSettings settings)
     {

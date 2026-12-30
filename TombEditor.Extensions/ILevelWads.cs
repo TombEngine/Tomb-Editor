@@ -57,9 +57,21 @@ public sealed record LevelWads
 /// </summary>
 /// <param name="Slot">The slot.</param>
 /// <param name="Name">The name of the slot in the engine of the level, such as <c>LARA</c>. Two slots can have the same name.</param>
-/// <param name="File">The full path of the wad.</param>
+/// <param name="File">The full path of the wad whose object counts, the first one of <see cref="Files"/>.</param>
 public sealed record LevelWadObject(WadSlot Slot, string Name, string File)
 {
+    /// <summary>Gets the full paths of all wads of the level that have the slot, in their order. The level does not use the objects of those after the first one.</summary>
+    public IReadOnlyList<string> Files { get; init; } = [File];
+
+    /// <summary>
+    /// Gets what the object is for, by the catalogs of the engine: for a moveable, for example <c>Enemy</c>, <c>Trap</c>, <c>KeyItem</c>, <c>Door</c> or <c>Other</c>; for a static mesh the category that the catalog gives it, if any.
+    /// It is an empty text for none.
+    /// </summary>
+    public string Category { get; init; } = string.Empty;
+
+    /// <summary>Gets whether a static mesh shatters in the game when it is shot.</summary>
+    public bool Shatters { get; init; }
+
     /// <summary>Gets the number of meshes. A moveable has one for each bone.</summary>
     public int MeshCount { get; init; }
 
