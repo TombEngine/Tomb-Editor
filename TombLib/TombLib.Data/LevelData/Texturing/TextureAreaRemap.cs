@@ -1,14 +1,16 @@
 #nullable enable
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
 namespace TombLib.LevelData.Texturing;
 
 /// <summary>
-/// Moves the texturing that uses one area of a texture to another area, as the Remap texture window of the editor does: every face and every frame of an animated texture set whose four
+/// Moves the texturing that uses one area of a texture to another area, as the Remap texture window of the editor does: every face, every added face and every frame of an animated texture set whose four
 /// corners lie inside the source area gets the destination texture, with its corners moved to the destination and scaled.
 /// </summary>
 /// <remarks>
@@ -85,9 +87,22 @@ public sealed class TextureAreaRemap(Texture source, Rectangle2 sourceArea, Text
                 sector.SetFaceTexture(face, Apply(current));
                 count++;
             }
+
+            count += sector.Looks.ChangeAddedTextures(ApplyToAddedFace);
         }
 
         return count;
+    }
+
+    // An added face without a texture of its own shows what the face of the sector shows.
+    private TextureArea ApplyToAddedFace(TextureArea texture)
+    {
+        if (!Matches(texture))
+            return texture;
+
+        TextureArea moved = Apply(texture);
+
+        return moved.Texture is LevelTexture ? moved : TextureArea.None;
     }
 
     /// <summary>Counts the faces of a room that use the source area, without changing them.</summary>
@@ -104,6 +119,9 @@ public sealed class TextureAreaRemap(Texture source, Rectangle2 sourceArea, Text
                 if (Matches(texture))
                     count++;
             }
+
+            foreach (AddedFaceGroup group in sector.Looks.AddedFaces)
+                count += group.Textures.Count(Matches);
         }
 
         return count;

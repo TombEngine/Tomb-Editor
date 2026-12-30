@@ -418,9 +418,9 @@ public sealed class OpenLevelTests
             var notices = new ExtensionNotices(new SilentMessages());
             _extension = new OpenLevelInfo(Sessions, _services.GetRequiredService<ICurrent<ILevelDocument>>(), new LevelReader(ids), new SectorReader(ids), new DrawnRoomReader(ids),
                 _services.GetRequiredService<ICurrent<ILevelLighting>>(), Messenger, notices);
-            _extension.Opened += _ => Hear("Opened");
-            _extension.Changed += _ => Hear("Changed");
-            _extension.Saved += _ => Hear("Saved");
+            Extension.Opened += _ => Hear("Opened");
+            Extension.Changed += _ => Hear("Changed");
+            Extension.Saved += _ => Hear("Saved");
             _selection = new LevelSelection(Sessions, _services.GetRequiredService<ICurrent<ISelectionService>>(), ids, Messenger, notices);
             _selection.Changed += _ => Hear("Selected");
 
@@ -448,7 +448,8 @@ public sealed class OpenLevelTests
 
         public IModeService Modes => _services.GetRequiredService<IModeService>();
 
-        public IOpenLevel Extension => _extension;
+        // As an extension gets it.
+        public IOpenLevel Extension => _extension.For("test");
 
         public ILevelSelection Selection => _selection;
 

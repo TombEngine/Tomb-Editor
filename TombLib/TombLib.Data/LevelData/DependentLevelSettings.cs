@@ -48,34 +48,38 @@ public static class DependentLevelSettings
                 for (int x = 0; x < room.NumXSectors; ++x)
                 {
                     Sector sector = room.Sectors[x, z];
+
                     foreach (SectorFace face in sector.GetFaceTextures().Keys)
+                        sector.SetFaceTexture(face, Remap(sector.GetFaceTexture(face)));
+
+                    sector.Looks.ChangeAddedTextures(Remap);
+                }
+
+            TextureArea Remap(TextureArea textureArea)
+            {
+                if (textureArea.Texture is not LevelTexture sourceTexture)
+                    return textureArea;
+
+                textureArea.Texture = textureRemap[sourceTexture]; // Remap source texture to destination texture.
+
+                // Copy animated texture sets. A set can bring further textures, which other sets show.
+                while (newTextures.TryDequeue(out LevelTexture? newTexture))
+                {
+                    var setsToCopy = args.SourceLevelSettings.AnimatedTextureSets.Where(set => set.Frames.Any(frame => frame.Texture == newTexture));
+                    foreach (AnimatedTextureSet setToCopy in setsToCopy)
                     {
-                        TextureArea textureArea = sector.GetFaceTexture(face);
-                        var sourceTexture = textureArea.Texture as LevelTexture;
-                        if (sourceTexture != null)
-                        {
-                            textureArea.Texture = textureRemap[sourceTexture]; // Remap source texture to destination texture.
+                        if (!copiedSets.Add(setToCopy))
+                            continue;
 
-                            // Copy animated texture sets. A set can bring further textures, which other sets show.
-                            while (newTextures.TryDequeue(out LevelTexture? newTexture))
-                            {
-                                var setsToCopy = args.SourceLevelSettings.AnimatedTextureSets.Where(set => set.Frames.Any(frame => frame.Texture == newTexture));
-                                foreach (AnimatedTextureSet setToCopy in setsToCopy)
-                                {
-                                    if (!copiedSets.Add(setToCopy))
-                                        continue;
-
-                                    AnimatedTextureSet newSet = setToCopy.Clone();
-                                    foreach (AnimatedTextureFrame frame in newSet.Frames)
-                                        frame.Texture = textureRemap[(LevelTexture)frame.Texture!]; // Remap source textures to destination textures.
-                                    args.DestinationLevelSettings.AnimatedTextureSets.Add(newSet);
-                                }
-                            }
-
-                            sector.SetFaceTexture(face, textureArea);
-                        }
+                        AnimatedTextureSet newSet = setToCopy.Clone();
+                        foreach (AnimatedTextureFrame frame in newSet.Frames)
+                            frame.Texture = textureRemap[(LevelTexture)frame.Texture!]; // Remap source textures to destination textures.
+                        args.DestinationLevelSettings.AnimatedTextureSets.Add(newSet);
                     }
                 }
+
+                return textureArea;
+            }
         }
     }
 }
