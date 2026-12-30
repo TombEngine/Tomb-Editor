@@ -131,7 +131,7 @@ public sealed class RoomMerge
         return overlaps;
     }
 
-    // Everything of a room without a flip room is needed twice, for the kept room and for its flip room, so the first of the two passes copies it.
+    // Everything of a room without a flip room is needed twice, for the kept room and for its flip room, so the first of the two passes leaves copies for the second one.
     private void MergeInto(Level level, Room target, IReadOnlyList<Room> merged, Dictionary<VectorInt2, Room> sectors, bool takeAll,
         Action<SectorBasedObjectInstance, SectorBasedObjectInstance>? replaced)
     {
@@ -194,14 +194,14 @@ public sealed class RoomMerge
     private bool LeadsToMergedRoom(PortalInstance portal)
         => Rooms.Contains(portal.AdjoiningRoom) || Rooms.Contains(portal.AdjoiningRoom.AlternateOpposite);
 
-    // Takes an object out of its room, or copies it when the room is needed again for the flip room.
+    // Takes an object out of its room. A copy takes its place there when the room is needed again for the flip room, so what means the object finds it in the kept room.
     private static T Take<T>(Level level, Room room, T instance, bool takeAll)
         where T : ObjectInstance
     {
-        if (!takeAll && !room.Alternated && instance.CopyToAlternateRooms)
-            return (T)instance.Clone();
-
         room.RemoveObjectAndSingularPortalAndKeepAlive(level, instance);
+
+        if (!takeAll && !room.Alternated && instance.CopyToAlternateRooms)
+            room.AddObjectAndSingularPortal(level, instance.Clone());
 
         return instance;
     }

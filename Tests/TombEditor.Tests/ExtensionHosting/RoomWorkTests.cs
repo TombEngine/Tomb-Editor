@@ -190,6 +190,77 @@ public sealed class RoomWorkTests
         Assert.AreEqual(2, rig.Base.Edits.ReadUndoStepsAsync().Result.Count(static step => step.IsOwn));
     }
 
+    // The flip room needs everything of the next room too, and gets copies.
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void TheObjectsOfARoomWithoutAFlipRoom_AreTheOnesOfTheMergedRoom_AndTheFlipRoomHasCopies(bool byHand)
+    {
+        using var rig = new RoomEditRig();
+        ISelectionService selection = rig.Base.Workspace.Selection;
+        IOwnLevelData own = rig.Base.Services.GetForExtension<IOwnLevelData>();
+        var statue = new StaticInstance { WadObjectId = rig.Base.Tree.WadObjectId, LuaName = "statue" };
+
+        PositionBasedObjectInstance[] objects =
+            [new LightInstance(LightType.Point), statue, new MemoInstance { Text = "Here" }, new BoxVolumeInstance(), new SphereVolumeInstance(), new ImportedGeometryInstance(), new SinkInstance()];
+
+        foreach (PositionBasedObjectInstance instance in objects)
+        {
+            instance.Position = new Vector3(1536, 512, 1536);
+            rig.Next.AddObject(rig.Level, instance);
+        }
+
+        TriggerInstance inHall = new(new RectangleInt2(2, 2, 2, 2)) { TargetType = TriggerTargetType.Object, Target = statue };
+        TriggerInstance inNext = new(new RectangleInt2(2, 2, 2, 2)) { TargetType = TriggerTargetType.Object, Target = statue };
+
+        rig.Hall.AddObject(rig.Level, inHall);
+        rig.Next.AddObject(rig.Level, inNext);
+
+        ObjectId[] ids = [.. objects.Append<ObjectInstance>(inNext).Select(rig.IdOf)];
+        int before = rig.Attic.Objects.Count(), flippedBefore = rig.Flipped.Objects.Count(), inNextRoom = rig.Next.Objects.Count();
+        int onlyOnce = rig.Next.Objects.Count(static instance => !instance.CopyToAlternateRooms);
+
+        rig.Apply(new ChangeOwnData(ExtensionData.FromText(1, "x")) { Objects = [.. ids] });
+        selection.SelectRooms([rig.Next]);
+        selection.SelectObject(objects[0]);
+
+        string start = rig.Show();
+
+        if (byHand)
+            Merge(rig, rig.Next, rig.Attic);
+        else
+            Assert.AreEqual(OutcomeKind.Done, rig.Apply(new MergeRooms([rig.IdOf(rig.Next), rig.IdOf(rig.Attic)]) { AllowOverlap = true, AllowOversized = true }).Kind);
+
+        string merged = rig.Show();
+
+        AssertMerged();
+        rig.Undo.Undo();
+        SectorEditRig.AssertSame(start, rig.Show(), "undone");
+        rig.Undo.Redo();
+        SectorEditRig.AssertSame(merged, rig.Show(), "redone");
+        AssertMerged();
+
+        void AssertMerged()
+        {
+            foreach (PositionBasedObjectInstance instance in objects)
+                Assert.AreSame(rig.Attic, instance.Room, instance.ToString());
+
+            Assert.AreSame(objects[0], selection.Object);
+            Assert.AreEqual("statue", statue.LuaName);
+            Assert.AreSame(statue, inHall.Target);
+            Assert.AreEqual((before + inNextRoom, flippedBefore + inNextRoom - onlyOnce), (rig.Attic.Objects.Count(), rig.Flipped.Objects.Count()));
+
+            ObjectId?[] kept = [.. own.Read()!.Objects];
+            HashSet<ObjectId> inAttic = [.. rig.Attic.AnyObjects.Select(rig.IdOf)];
+
+            Assert.AreEqual(ids.Length, kept.Length);
+            Assert.IsTrue(kept.All(id => inAttic.Contains(id!.Value)), "own data");
+
+            if (!byHand)
+                CollectionAssert.AreEqual(ids, kept.Select(static id => id!.Value).ToArray());
+        }
+    }
+
     // A portal of the hall that several parts of the split room meet keeps its id once.
     [TestMethod]
     public void ACutPortal_KeepsItsId_AndEveryIdIsThereOnce()
