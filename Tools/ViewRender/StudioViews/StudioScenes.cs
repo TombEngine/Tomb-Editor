@@ -38,6 +38,7 @@ public sealed class StudioScenes : IDisposable
     [
         ViewsNamespace + "Features.ChangeReview.ChangeReviewWindow",
         ViewsNamespace + "Features.ChangeReview.ChangeReviewWindow@no-description",
+        ViewsNamespace + "Features.ChangeReview.ChangeReviewWindow@save",
         ViewsNamespace + "Features.FindInFiles.FindInFilesView",
         ViewsNamespace + "Features.FindInFiles.FindInFilesView@open",
         ViewsNamespace + "Features.Output.OutputView",
@@ -140,6 +141,7 @@ public sealed class StudioScenes : IDisposable
         {
             "Features.ChangeReview.ChangeReviewWindow" => CreateReview(describe: true),
             "Features.ChangeReview.ChangeReviewWindow@no-description" => CreateReview(describe: false),
+            "Features.ChangeReview.ChangeReviewWindow@save" => CreateReview(describe: true, offerToSave: true),
             "Features.FindInFiles.FindInFilesView" => CreateFind(open: false),
             "Features.FindInFiles.FindInFilesView@open" => CreateFind(open: true),
             "Features.Output.OutputView" => CreatePane(StudioPaneIds.Output),
@@ -262,7 +264,7 @@ public sealed class StudioScenes : IDisposable
     }
 
     // A proposed change that two far apart edits make into two hunks of one document, with its description or without one.
-    private static DockPanel CreateReview(bool describe)
+    private static DockPanel CreateReview(bool describe, bool offerToSave = false)
     {
         const string before = "line 1\r\nline 2\r\nline 3\r\nline 4\r\nline 5\r\nline 6\r\nline 7\r\nline 8\r\nline 9\r\nline 10\r\n";
         string after = before.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal).Replace("line 9\r\n", "NINE\r\nNINE AND A HALF\r\n", StringComparison.Ordinal);
@@ -275,7 +277,10 @@ public sealed class StudioScenes : IDisposable
         var model = new ChangeReviewModel(
             new ChangeReviewTexts("Review the change of a formatter", "This change was proposed by a formatter. Every changed line is listed below; choose the changes to apply.", "Described by a formatter as:"),
             describe ? "Rename two lines and add one" : string.Empty,
-            [change]);
+            [change])
+        {
+            OffersToSave = offerToSave
+        };
 
         return HostOf(new ChangeReviewWindow(model));
     }
