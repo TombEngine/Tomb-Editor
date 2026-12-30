@@ -658,19 +658,19 @@ public enum TombEditor.Extensions.LevelLightQuality : int
     public Vector3 To { get; init; }
     public LevelMarkViews Views { get; init; }
 
-[Experimental] [Flags] public enum TombEditor.Extensions.LevelMarkViews : int
-    None = 0
-    View3D = 1
-    Map = 2
-    Grid = 4
-    All = 7
-
 public sealed record TombEditor.Extensions.LevelLoadReport
     public LevelLoadReport()
     public bool IsDamaged { get; init; }
     public bool IsFromNewerVersion { get; init; }
     public string? Repairs { get; init; }
     public IReadOnlyList<string> Warnings { get; init; }
+
+[Experimental] [Flags] public enum TombEditor.Extensions.LevelMarkViews : int
+    None = 0
+    View3D = 1
+    Map = 2
+    Grid = 4
+    All = 7
 
 public static class TombEditor.Extensions.LevelMenus
     public static ContextMenuPlace Object { get; }
