@@ -24,8 +24,8 @@
 			</ResourceDictionary.MergedDictionaries>
 
 			<BooleanToVisibilityConverter x:Key="VisibleIfTrue" />
-			<converters:TextToVisibilityConverter x:Key="TextToVisibility" />
-			<converters:BoolToDoubleConverter
+			<darkUI:TextToVisibilityConverter x:Key="TextToVisibility" />
+			<darkUI:BoolToDoubleConverter
 				x:Key="MissingOpacity"
 				FalseValue="1"
 				TrueValue="0.5" />
