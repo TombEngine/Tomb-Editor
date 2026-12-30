@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Nickelony.CodeKit.Editor.Commands;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
 using Nickelony.Toolkit.EditorGroups;
@@ -45,8 +44,8 @@ public class ChangeReviewerTests
 		};
 	}
 
-	private static ChangeReviewRequest Request(string title, string path, string text)
-		=> new(title, [new ProposedDocument(DocumentUri.FromLocalPath(path), text)]);
+	private static ChangeProposal Request(string title, string path, string text)
+		=> new("a formatter", title, [new ProposedText(DocumentUri.FromLocalPath(path), text)]);
 
 	[TestMethod]
 	public void OnlyTheHunksThatTheUserChose_AreApplied_AsOneUnsavedUndoStep() => WpfTestHost.RunAsync(async () =>
@@ -55,7 +54,7 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			string proposed = TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal).Replace("line 9\r\n", "NINE\r\n", StringComparison.Ordinal);
@@ -69,12 +68,14 @@ public class ChangeReviewerTests
 				return Task.FromResult(true);
 			};
 
-			IReadOnlyList<DocumentReviewDecision> decisions = await review.ReviewAsync(Request("Rename two lines", path, proposed), ReaderOf(studio), CancellationToken.None);
+			ChangeChoice choice = await review.ReviewAsync(Request("Rename two lines", path, proposed), ReaderOf(studio), CancellationToken.None);
 
-			DocumentReviewDecision decision = decisions.Single();
+			DocumentChange decision = choice.Documents.Single();
 
 			Assert.AreEqual(1, decision.AcceptedCount);
-			Assert.AreEqual(1, decision.RejectedCount);
+			Assert.AreEqual(2, decision.Hunks.Count);
+			Assert.IsTrue(choice.IsAccepted);
+			Assert.IsFalse(choice.IsSaving);
 
 			EditorTab tab = documents.Layout.FindTab(DocumentUri.FromLocalPath(path))!;
 			ScriptEditorView view = DocumentSession.GetView(tab)!;
@@ -96,17 +97,17 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			string proposed = TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal);
 
 			prompt.Answer = static _ => Task.FromResult(false);
 
-			DocumentReviewDecision rejected = (await review.ReviewAsync(Request("x", path, proposed), ReaderOf(studio), CancellationToken.None)).Single();
+			DocumentChange rejected = (await review.ReviewAsync(Request("x", path, proposed), ReaderOf(studio), CancellationToken.None)).Documents.Single();
 
 			Assert.AreEqual(0, rejected.AcceptedCount);
-			Assert.AreEqual(1, rejected.RejectedCount);
+			Assert.AreEqual(1, rejected.Hunks.Count);
 
 			prompt.Answer = static model =>
 			{
@@ -115,7 +116,7 @@ public class ChangeReviewerTests
 				return Task.FromResult(true);
 			};
 
-			DocumentReviewDecision none = (await review.ReviewAsync(Request("x", path, proposed), ReaderOf(studio), CancellationToken.None)).Single();
+			DocumentChange none = (await review.ReviewAsync(Request("x", path, proposed), ReaderOf(studio), CancellationToken.None)).Documents.Single();
 
 			Assert.AreEqual(0, none.AcceptedCount);
 			Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(path)), "A change that is not applied opens no tab.");
@@ -129,7 +130,7 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 
 			_ = await review.ReviewAsync(Request("x", Path.Combine(studio.ScriptFolder, "Notes.txt"), TenLines), ReaderOf(studio), CancellationToken.None);
 
@@ -144,7 +145,7 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 
 			_ = await review.ReviewAsync(Request("Notes.txt: 1 line(s) changed\r\n- a\r\n+ b\r\n\r\n\r\n\r\nApproved by TombIDE", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
@@ -160,7 +161,7 @@ public class ChangeReviewerTests
 			// The name of the undo step is the text of the studio, not the description.
 			string name = documents.Undo.GetOrCreateHistory(uri).NextUndoDescription ?? string.Empty;
 
-			StringAssert.Contains(name, "Proposed change");
+			StringAssert.Contains(name, "Change by a formatter");
 			Assert.IsFalse(name.Contains("Approved", StringComparison.Ordinal));
 		}
 	});
@@ -172,11 +173,11 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			string notes = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			string missing = Path.Combine(studio.ScriptFolder, "Missing.txt");
 
-			var request = new ChangeReviewRequest("two files", [new ProposedDocument(DocumentUri.FromLocalPath(notes), TenLines + "more\r\n"), new ProposedDocument(DocumentUri.FromLocalPath(missing), "new file\r\n")]);
+			var request = new ChangeProposal("a formatter", "two files", [new ProposedText(DocumentUri.FromLocalPath(notes), TenLines + "more\r\n"), new ProposedText(DocumentUri.FromLocalPath(missing), "new file\r\n")]);
 
 			InvalidOperationException failure = await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => review.ReviewAsync(request, ReaderOf(studio), CancellationToken.None));
 
@@ -194,7 +195,7 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			DocumentUri uri = DocumentUri.FromLocalPath(path);
@@ -227,14 +228,14 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
 			prompt.Answer = _ => gate.Task;
 
-			Task<IReadOnlyList<DocumentReviewDecision>> first = review.ReviewAsync(Request("first", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
-			Task<IReadOnlyList<DocumentReviewDecision>> second = review.ReviewAsync(Request("second", path, TenLines.Replace("line 3\r\n", "THREE\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
+			Task<ChangeChoice> first = review.ReviewAsync(Request("first", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
+			Task<ChangeChoice> second = review.ReviewAsync(Request("second", path, TenLines.Replace("line 3\r\n", "THREE\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
 
 			await WpfTestHost.WaitUntilAsync(() => prompt.Shown.Count == 1, "the first review is shown");
 			await Task.Delay(200);
@@ -259,7 +260,7 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -277,17 +278,17 @@ public class ChangeReviewerTests
 				return read(uri, cancellationToken);
 			};
 
-			Task<IReadOnlyList<DocumentReviewDecision>> first = review.ReviewAsync(Request("first", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)), counting, CancellationToken.None);
+			Task<ChangeChoice> first = review.ReviewAsync(Request("first", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)), counting, CancellationToken.None);
 
 			await WpfTestHost.WaitUntilAsync(() => prompt.Shown.Count == 1, "the first review is shown");
 
-			Task<IReadOnlyList<DocumentReviewDecision>> second = review.ReviewAsync(Request("second", path, TenLines.Replace("line 9\r\n", "NINE\r\n", StringComparison.Ordinal)), counting, CancellationToken.None);
+			Task<ChangeChoice> second = review.ReviewAsync(Request("second", path, TenLines.Replace("line 9\r\n", "NINE\r\n", StringComparison.Ordinal)), counting, CancellationToken.None);
 
 			await WpfTestHost.WaitUntilAsync(() => Volatile.Read(ref reads) == 3, "the second review read the text and waits for the first");
 
 			gate.SetResult(true);
 
-			Assert.AreEqual(1, (await first).Single().AcceptedCount);
+			Assert.AreEqual(1, (await first).Documents.Single().AcceptedCount);
 
 			InvalidOperationException failure = await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => second);
 
@@ -307,7 +308,7 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			string nested = Path.Combine(studio.ScriptFolder, "Levels", "Notes.txt");
 			string elsewhere = Path.Combine(studio.Root, "Elsewhere", "Notes.txt");
 
@@ -319,12 +320,13 @@ public class ChangeReviewerTests
 
 			prompt.Answer = static _ => Task.FromResult(false);
 
-			var request = new ChangeReviewRequest(
+			var request = new ChangeProposal(
+				"a formatter",
 				"three files",
 				[
-					new ProposedDocument(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Notes.txt")), TenLines + "a\r\n"),
-					new ProposedDocument(DocumentUri.FromLocalPath(nested), TenLines + "b\r\n"),
-					new ProposedDocument(DocumentUri.FromLocalPath(elsewhere), TenLines + "c\r\n")
+					new ProposedText(DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Notes.txt")), TenLines + "a\r\n"),
+					new ProposedText(DocumentUri.FromLocalPath(nested), TenLines + "b\r\n"),
+					new ProposedText(DocumentUri.FromLocalPath(elsewhere), TenLines + "c\r\n")
 				]);
 
 			_ = await review.ReviewAsync(request, ReaderOf(studio), CancellationToken.None);
@@ -340,7 +342,7 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 
 			string atTheCap = string.Concat(Enumerable.Repeat("x\r\n", ChangeReviewer.MaxLinesPerDocument - 1));
@@ -371,7 +373,7 @@ public class ChangeReviewerTests
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<ChangeReviewer>();
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 
 			// Every line differs, which is the slowest case of the line differ; it runs into its time budget.
@@ -424,14 +426,102 @@ public class ChangeReviewerTests
 	});
 
 	[TestMethod]
+	public void AChoice_ChangesNothingItself_AndSaysWhetherTheUserWantsToSave() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
+
+		await using (studio)
+		{
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
+			var documents = studio.Services.GetRequiredService<DocumentSession>();
+			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
+			ChangeProposal proposal = Request("Rename a line", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)) with { OffersToSave = true };
+
+			prompt.Answer = static model =>
+			{
+				Assert.IsFalse(model.IsSaving, "The user says so, not the one who proposes.");
+				model.IsSaving = true;
+
+				return Task.FromResult(true);
+			};
+
+			ChangeChoice choice = await review.ChooseAsync(proposal, ReaderOf(studio), CancellationToken.None);
+
+			Assert.IsTrue(choice.IsAccepted);
+			Assert.IsTrue(choice.IsSaving);
+			Assert.AreEqual(1, choice.Documents.Single().AcceptedCount);
+			Assert.AreEqual(TenLines, File.ReadAllText(path));
+			Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(path)));
+
+			// Nobody asked, so nothing is saved.
+			choice = await review.ChooseAsync(proposal with { OffersToSave = false }, ReaderOf(studio), CancellationToken.None);
+			Assert.IsFalse(choice.IsSaving);
+		}
+	});
+
+	[TestMethod]
+	public void AChoice_NamesWhatIsInTheWay_InsteadOfShowingTheChange() => WpfTestHost.RunAsync(async () =>
+	{
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
+
+		await using (studio)
+		{
+			var review = studio.Services.GetRequiredService<IChangeReviewer>();
+			var uri = DocumentUri.FromLocalPath(Path.Combine(studio.ScriptFolder, "Notes.txt"));
+
+			async Task AssertRefusedAsync(ChangeReviewProblem problem, params ProposedText[] texts)
+			{
+				ChangeChoice choice = await review.ChooseAsync(new ChangeProposal("a formatter", "Tidy up", texts), ReaderOf(studio), CancellationToken.None);
+
+				Assert.AreEqual(problem, choice.Refusal?.Problem);
+				Assert.IsFalse(choice.IsAccepted);
+			}
+
+			await AssertRefusedAsync(ChangeReviewProblem.DocumentChanged, new ProposedText(uri, "new") { BaseText = "not the text of the file" });
+			await AssertRefusedAsync(ChangeReviewProblem.DocumentNamedTwice, new ProposedText(uri, "new"), new ProposedText(uri, "other"));
+			await AssertRefusedAsync(ChangeReviewProblem.TooLarge, new ProposedText(uri, new string('\n', ChangeReviewer.MaxLinesPerDocument)));
+
+			Assert.AreEqual(0, prompt.Shown.Count);
+		}
+	});
+
+	[TestMethod]
+	public void TheWindowOffersToSave_OnlyWhenTheProposalDoes() => WpfTestHost.RunAsync(async () =>
+	{
+		await Task.Yield();
+
+		foreach (bool offers in new[] { false, true })
+		{
+			var model = new ChangeReviewModel(new ChangeReviewTexts("Review", "Intro", "Label"), "Fix a line", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Script.txt")), "Script.txt", "a\r\n", "b\r\n", static (line, removed, added) => $"Line {line}")]) { OffersToSave = offers };
+			var window = new ChangeReviewWindow(model);
+
+			try
+			{
+				window.Show();
+				window.UpdateLayout();
+
+				Assert.AreEqual("Review", window.Title);
+				Assert.AreEqual(offers, window.SaveBox.IsVisible);
+
+				window.SaveBox.IsChecked = true;
+				Assert.IsTrue(model.IsSaving);
+			}
+			finally
+			{
+				window.Close();
+			}
+		}
+	});
+
+	[TestMethod]
 	public void TheWindowVirtualizesAHugeChange_SoOnlyTheVisibleRowsAreElements() => WpfTestHost.RunAsync(async () =>
 	{
 		await Task.Yield();
 
 		string oldText = string.Concat(Enumerable.Range(0, 20000).Select(static i => "old " + i + "\r\n"));
 		string newText = string.Concat(Enumerable.Range(0, 20000).Select(static i => "new " + i + "\r\n"));
-		var model = new ChangeReviewModel("Rewrite", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Big.txt")), "Big.txt", oldText, newText, static (line, removed, added) => $"Line {line}")]);
-		var window = new ChangeReviewWindow(model, "Review");
+		var model = new ChangeReviewModel(new ChangeReviewTexts("Review", "Intro", "Label"), "Rewrite", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Big.txt")), "Big.txt", oldText, newText, static (line, removed, added) => $"Line {line}")]);
+		var window = new ChangeReviewWindow(model);
 
 		try
 		{
@@ -467,8 +557,8 @@ public class ChangeReviewerTests
 
 		string oldText = string.Join("\r\n", Enumerable.Range(1, 60).Select(static i => "line " + i)) + "\r\n";
 		string newText = oldText.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal).Replace("line 59\r\n", "FIFTY NINE\r\n", StringComparison.Ordinal);
-		var model = new ChangeReviewModel("Fix two lines", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Script.txt")), "Script.txt", oldText, newText, static (line, removed, added) => $"Line {line}: -{removed} +{added}")]);
-		var window = new ChangeReviewWindow(model, "Review");
+		var model = new ChangeReviewModel(new ChangeReviewTexts("Review", "Intro", "Label"), "Fix two lines", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Script.txt")), "Script.txt", oldText, newText, static (line, removed, added) => $"Line {line}: -{removed} +{added}")]);
+		var window = new ChangeReviewWindow(model);
 
 		try
 		{

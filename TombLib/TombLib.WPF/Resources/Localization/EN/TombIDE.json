@@ -547,21 +547,23 @@
 	},
 	"ChangeReview": {
 		"Accept": "Apply the selected changes",
-		"Caption": "Review the proposed change",
+		"Caption": "Review the change of {0}",
 		"ChangesName": "Proposed changes",
-		"DescriptionLabel": "This change is described as:",
+		"DescriptionLabel": "Described by {0} as:",
 		"DocumentChanged": "{0} changed while the change was under review, so nothing was applied.",
 		"DocumentNotOpened": "{0} could not be opened, so nothing was applied.",
 		"DocumentNamedTwice": "{0} is named twice in one change, by two spellings of one path, so nothing was applied. Name each file once.",
 		"HunkInserted": "Before line {0}: {2} line(s) added",
 		"HunkRemoved": "Line {0}: {1} line(s) removed",
 		"HunkReplaced": "Line {0}: {1} line(s) replaced by {2}",
-		"Intro": "This change was proposed to you. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents, and one undo step takes them back.",
+		"Intro": "This change was proposed by {0}. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents, and one undo step takes them back.",
+		"IntroWithSave": "This change was proposed by {0}. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents unless you choose to save them, and one undo step takes them back.",
 		"Reject": "Reject all",
+		"Save": "Save the changed files, except those with unsaved changes of your own",
 		"SelectAll": "Select all",
 		"SelectNone": "Select none",
 		"TooLarge": "{0} is too large to review: a change is taken up to {1} lines or {2} MB for each document. Propose it in smaller parts.",
-		"UndoName": "Proposed change"
+		"UndoName": "Change by {0}"
 	},
 	"Settings": {
 		"irisScript": {

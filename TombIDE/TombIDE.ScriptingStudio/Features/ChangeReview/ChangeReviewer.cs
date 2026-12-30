@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Nickelony.CodeKit.Editor.Commands;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
@@ -18,18 +17,18 @@ using TombLib.WPF.Services.Abstract;
 namespace TombIDE.ScriptingStudio.Features.ChangeReview;
 
 /// <summary>
-/// The review of a proposed change: the user sees every changed line, chooses the hunks to apply, and the chosen ones
-/// go into the open documents as one undo step and stay unsaved, so the user saves them, or takes them back, as any change of their own.
+/// The review of a proposed change: the user sees every changed line and chooses the hunks to apply. <see cref="ReviewAsync"/> puts the chosen ones into the open documents as one undo step, where they
+/// stay unsaved, so the user saves them, or takes them back, as any change of their own.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Nothing that the user did not see is applied. The change is split into the hunks of a line diff and every hunk is shown with all its lines (<see cref="ChangeReviewModel"/>); the
 /// description of the change is one cleaned line after the facts, and the name of the undo step is the studio's own. After the answer, every document is opened as a tab first (a document
 /// that cannot be opened refuses the whole change), the text of each is read again, and a document that is no longer the text that was reviewed refuses the whole change: a hunk never
-/// lands on text it was not computed for. One change is reviewed at a time; a second proposal waits for the first.
+/// lands on text it was not computed for.
 /// </para>
 /// </remarks>
-internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPrompt prompt, ScriptWorkspace workspace, ILocalizationService localization, ILogger<ChangeReviewer> logger)
+internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPrompt prompt, ScriptWorkspace workspace, ILocalizationService localization, ILogger<ChangeReviewer> logger) : IChangeReviewer
 {
 	/// <summary>The most characters (UTF-16 units) of either text of a document that a review takes; about 2 MB.</summary>
 	public const int MaxCharactersPerDocument = ScriptFileRules.MaxCharacters;
@@ -39,48 +38,21 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 
 	private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
-	/// <summary>
-	/// Shows the change and applies the hunks that the user chose.
-	/// </summary>
-	/// <param name="request">The change.</param>
-	/// <param name="readText">Reads the text of a document as the user sees it now.</param>
-	/// <param name="cancellationToken">A token that cancels the wait for the user.</param>
-	/// <returns>What the user decided for each document.</returns>
-	/// <exception cref="InvalidOperationException">A document could not be opened or changed while the change was under review, a document is too large to review, or the edit failed; nothing was applied.</exception>
-	public async Task<IReadOnlyList<DocumentReviewDecision>> ReviewAsync(ChangeReviewRequest request, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	/// <inheritdoc/>
+	public async Task<ChangeChoice> ChooseAsync(ChangeProposal proposal, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
-		// The library built the proposed text from the text that the document had when it read it, which is the text that is read here, before the wait for another review. A review in front
-		// of this one can change the document, so the text is read again after the wait and a difference refuses the change.
-		List<(ProposedDocument Proposal, string OldText)> proposals = [];
+		(List<ReadProposal> proposals, ChangeRefusal? refusal) = await ReadAsync(proposal, readText, cancellationToken).ConfigureAwait(true);
 
-		foreach (ProposedDocument named in request.Documents)
-		{
-			// The document is the one that the workspace knows by its own spelling, so its tab, its buffer and its edit are found whatever spelling the proposal used. A path that is outside the
-			// script folder, or leads out of it through a link, stays as it was named: the reading of the commands refuses it before it gets here, and the apply refuses it again.
-			ProposedDocument proposal = ScriptFolderPaths.TryGetDocument(workspace.ScriptFolder, named.DocumentUri, out DocumentUri? document, out _) ? named with { DocumentUri = document } : named;
-			// The library groups the edits by the path that the proposal named, so two spellings of one file come as two documents that are one here, and the same edit would land twice.
-			if (proposals.Any(other => documents.IdentityPolicy.Comparer.Equals(other.Proposal.DocumentUri, proposal.DocumentUri)))
-				throw Refuse("~TombIDE.ChangeReview.DocumentNamedTwice", proposal.DocumentUri);
-
-			string oldText = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
-
-			RefuseWhenTooLarge(proposal, oldText);
-			proposals.Add((proposal, oldText));
-		}
+		if (refusal is not null)
+			return Refuse(refusal);
 
 		await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(true);
 
 		try
 		{
-			foreach ((ProposedDocument proposal, string oldText) in proposals)
-			{
-				string now = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
-
-				if (!string.Equals(now, oldText, StringComparison.Ordinal))
-					throw Refuse("~TombIDE.ChangeReview.DocumentChanged", proposal.DocumentUri);
-			}
-
-			return await ReviewCoreAsync(request, proposals, readText, cancellationToken).ConfigureAwait(true);
+			return await FindChangedAsync(proposals, readText, cancellationToken).ConfigureAwait(true) is { } changed
+				? Refuse(changed)
+				: await ShowAsync(proposal, proposals, cancellationToken).ConfigureAwait(true);
 		}
 		finally
 		{
@@ -88,55 +60,98 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 		}
 	}
 
-	private async Task<IReadOnlyList<DocumentReviewDecision>> ReviewCoreAsync(
-		ChangeReviewRequest request,
-		List<(ProposedDocument Proposal, string OldText)> proposals,
-		Func<DocumentUri, CancellationToken, Task<string?>> readText,
-		CancellationToken cancellationToken)
+	/// <inheritdoc/>
+	public async Task<ChangeChoice> ReviewAsync(ChangeProposal proposal, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	{
+		(List<ReadProposal> proposals, ChangeRefusal? refusal) = await ReadAsync(proposal, readText, cancellationToken).ConfigureAwait(true);
+
+		if (refusal is not null)
+			throw CreateException(refusal);
+
+		// The next review begins when this change is in the documents, so it is made for their new texts.
+		await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		try
+		{
+			if (await FindChangedAsync(proposals, readText, cancellationToken).ConfigureAwait(true) is { } changed)
+				throw CreateException(changed);
+
+			ChangeChoice choice = await ShowAsync(proposal, proposals, cancellationToken).ConfigureAwait(true);
+
+			if (choice.IsAccepted)
+				await ApplyAsync(choice.Documents, ShownText.OneLine(proposal.Proposer), readText, cancellationToken).ConfigureAwait(true);
+
+			return choice;
+		}
+		finally
+		{
+			_ = _oneAtATime.Release();
+		}
+	}
+
+	// The texts are read before the wait for another review. A review in front of this one can change a document, so the texts are read again after the wait.
+	private async Task<(List<ReadProposal> Proposals, ChangeRefusal? Refusal)> ReadAsync(ChangeProposal proposal, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	{
+		List<ReadProposal> proposals = [];
+
+		foreach (ProposedText named in proposal.Documents)
+		{
+			// The document is the one that the workspace knows by its own spelling, so its tab, its buffer and its edit are found whatever spelling the proposal used. A path that is outside the
+			// script folder, or leads out of it through a link, stays as it was named: the apply refuses it.
+			DocumentUri uri = ScriptFolderPaths.TryGetDocument(workspace.ScriptFolder, named.DocumentUri, out DocumentUri? document, out _) ? document : named.DocumentUri;
+
+			// Two spellings of one file come as two documents that are one here, and the same edit would land twice.
+			if (proposals.Any(other => documents.IdentityPolicy.Comparer.Equals(other.DocumentUri, uri)))
+				return ([], new ChangeRefusal(ChangeReviewProblem.DocumentNamedTwice, uri));
+
+			string text = await readText(uri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
+
+			if (IsTooLarge(text) || IsTooLarge(named.Text))
+				return ([], new ChangeRefusal(ChangeReviewProblem.TooLarge, uri));
+
+			proposals.Add(new ReadProposal(uri, named.BaseText ?? text, named.Text));
+		}
+
+		return (proposals, null);
+	}
+
+	private static async Task<ChangeRefusal?> FindChangedAsync(List<ReadProposal> proposals, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	{
+		foreach (ReadProposal proposal in proposals)
+		{
+			string now = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
+
+			if (!string.Equals(now, proposal.OldText, StringComparison.Ordinal))
+				return new ChangeRefusal(ChangeReviewProblem.DocumentChanged, proposal.DocumentUri);
+		}
+
+		return null;
+	}
+
+	private async Task<ChangeChoice> ShowAsync(ChangeProposal proposal, List<ReadProposal> proposals, CancellationToken cancellationToken)
 	{
 		// The templates of the hunk headers are read here, so the diffs, which run off the UI thread, touch no service of it.
 		string[] templates = [localization["~TombIDE.ChangeReview.HunkInserted"], localization["~TombIDE.ChangeReview.HunkRemoved"], localization["~TombIDE.ChangeReview.HunkReplaced"]];
 		List<DocumentChange> changes = [];
 
 		// The diff of a large document takes seconds; it runs on the pool so that the window keeps answering in the meantime.
-		foreach ((ProposedDocument proposal, string oldText) in proposals)
+		foreach ((DocumentUri uri, string oldText, string newText) in proposals)
 		{
-			DocumentUri uri = proposal.DocumentUri;
 			string path = ShownText.Visible(DescribePath(uri));
-			string text = proposal.Text;
 
-			changes.Add(await Task.Run(() => DocumentChange.Create(uri, path, oldText, text, (firstLine, removed, added) => DescribeHunk(templates, firstLine, removed, added)), cancellationToken).ConfigureAwait(true));
+			changes.Add(await Task.Run(() => DocumentChange.Create(uri, path, oldText, newText, (firstLine, removed, added) => DescribeHunk(templates, firstLine, removed, added)), cancellationToken).ConfigureAwait(true));
 		}
 
-		var model = new ChangeReviewModel(ShownText.OneLine(request.Title), changes);
+		var texts = ChangeReviewTexts.Create(localization, ShownText.OneLine(proposal.Proposer), proposal.OffersToSave);
+		var model = new ChangeReviewModel(texts, ShownText.OneLine(proposal.Description), changes) { OffersToSave = proposal.OffersToSave };
 
 		// A proposal that changes nothing has nothing to review.
-		if (model.HunkCount == 0)
-			return Decide(changes, applied: false);
+		bool isAccepted = model.HunkCount > 0 && await prompt.ShowAsync(model, cancellationToken).ConfigureAwait(true) && model.AcceptedCount > 0;
 
-		bool apply = await prompt.ShowAsync(model, cancellationToken).ConfigureAwait(true) && model.AcceptedCount > 0;
-
-		if (!apply)
-		{
+		if (!isAccepted)
 			model.SetAll(false);
 
-			return Decide(changes, applied: false);
-		}
-
-		await ApplyAsync(changes, readText, cancellationToken).ConfigureAwait(true);
-
-		return Decide(changes, applied: true);
-	}
-
-	// A proposal over the size that the window can take is refused with the reason, so it can be split.
-	private void RefuseWhenTooLarge(ProposedDocument proposal, string oldText)
-	{
-		if (!IsTooLarge(oldText) && !IsTooLarge(proposal.Text))
-			return;
-
-		logger.LogWarning("A proposed change was refused as too large: {Document}.", proposal.DocumentUri);
-
-		throw new InvalidOperationException(localization.Format("~TombIDE.ChangeReview.TooLarge", DescribePath(proposal.DocumentUri), MaxLinesPerDocument, MaxCharactersPerDocument / 1_000_000));
+		return new ChangeChoice(changes) { IsAccepted = isAccepted, IsSaving = isAccepted && model.OffersToSave && model.IsSaving };
 	}
 
 	private static bool IsTooLarge(string text)
@@ -175,7 +190,7 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 		}
 	}
 
-	private async Task ApplyAsync(List<DocumentChange> changes, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	private async Task ApplyAsync(IReadOnlyList<DocumentChange> changes, string proposer, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
 		List<DocumentChange> chosen = [.. changes.Where(static change => change.AcceptedCount > 0)];
 
@@ -184,7 +199,7 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 
 		try
 		{
-			await OpenAndApplyAsync(chosen, opened, readText, cancellationToken).ConfigureAwait(true);
+			await OpenAndApplyAsync(chosen, proposer, opened, readText, cancellationToken).ConfigureAwait(true);
 		}
 		catch (Exception)
 		{
@@ -194,7 +209,7 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 		}
 	}
 
-	private async Task OpenAndApplyAsync(List<DocumentChange> chosen, List<EditorTab> opened, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	private async Task OpenAndApplyAsync(List<DocumentChange> chosen, string proposer, List<EditorTab> opened, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
 		// Every document is a tab before the edit, so the applier changes the text of a tab and writes no file. A document that cannot be opened refuses the whole change.
 		foreach (DocumentChange change in chosen)
@@ -202,10 +217,10 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 			// The links are looked at again, as the user took time to review: a document that now leads elsewhere is not the one that was reviewed. A path that names no file would open as a
 			// new empty document, which a change of an existing file never means.
 			if (!ScriptFolderPaths.TryGetDocument(workspace.ScriptFolder, change.DocumentUri, out DocumentUri? document, out string? openPath) || !File.Exists(openPath))
-				throw Refuse("~TombIDE.ChangeReview.DocumentNotOpened", change.DocumentUri);
+				throw CreateException(new ChangeRefusal(ChangeReviewProblem.DocumentNotOpened, change.DocumentUri));
 
 			if (!documents.IdentityPolicy.Comparer.Equals(document, change.DocumentUri))
-				throw Refuse("~TombIDE.ChangeReview.DocumentChanged", change.DocumentUri);
+				throw CreateException(new ChangeRefusal(ChangeReviewProblem.DocumentChanged, change.DocumentUri));
 
 			bool wasOpen = documents.Layout.FindTab(change.DocumentUri) is not null;
 			EditorTab? tab = await documents.OpenAsync(openPath, activate: false, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
@@ -214,7 +229,7 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 				opened.Add(tab);
 
 			if (tab is null || documents.Layout.FindTab(change.DocumentUri) is null)
-				throw Refuse("~TombIDE.ChangeReview.DocumentNotOpened", change.DocumentUri);
+				throw CreateException(new ChangeRefusal(ChangeReviewProblem.DocumentNotOpened, change.DocumentUri));
 		}
 
 		// The text that the user reviewed must be the text that the edit goes into.
@@ -223,11 +238,11 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 			string current = await readText(change.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
 
 			if (!string.Equals(current, change.OldText, StringComparison.Ordinal))
-				throw Refuse("~TombIDE.ChangeReview.DocumentChanged", change.DocumentUri);
+				throw CreateException(new ChangeRefusal(ChangeReviewProblem.DocumentChanged, change.DocumentUri));
 		}
 
 		var workspaceEdit = new WorkspaceEdit([.. chosen.Select(static change => new TextDocumentEdit(change.DocumentUri, [.. change.GetAcceptedEdits()]))]);
-		DocumentEditResult result = await documents.ApplyEditAsync(workspaceEdit, localization["~TombIDE.ChangeReview.UndoName"], saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
+		DocumentEditResult result = await documents.ApplyEditAsync(workspaceEdit, localization.Format("~TombIDE.ChangeReview.UndoName", proposer), saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
 
 		if (!result.Succeeded)
 		{
@@ -246,18 +261,34 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 			_ = await documents.Closer.CloseAsync(untouched).ConfigureAwait(true);
 	}
 
-	private InvalidOperationException Refuse(string key, DocumentUri uri)
+	private ChangeChoice Refuse(ChangeRefusal refusal)
 	{
-		logger.LogWarning("A proposed change was refused: {Key} for {Document}.", key, uri);
+		Log(refusal);
 
-		return new InvalidOperationException(localization.Format(key, DescribePath(uri)));
+		return new ChangeChoice([]) { Refusal = refusal };
 	}
+
+	private InvalidOperationException CreateException(ChangeRefusal refusal)
+	{
+		Log(refusal);
+
+		string path = DescribePath(refusal.DocumentUri);
+
+		return new InvalidOperationException(refusal.Problem switch
+		{
+			ChangeReviewProblem.TooLarge => localization.Format("~TombIDE.ChangeReview.TooLarge", path, MaxLinesPerDocument, MaxCharactersPerDocument / 1_000_000),
+			ChangeReviewProblem.DocumentChanged => localization.Format("~TombIDE.ChangeReview.DocumentChanged", path),
+			ChangeReviewProblem.DocumentNamedTwice => localization.Format("~TombIDE.ChangeReview.DocumentNamedTwice", path),
+			_ => localization.Format("~TombIDE.ChangeReview.DocumentNotOpened", path)
+		});
+	}
+
+	private void Log(ChangeRefusal refusal)
+		=> logger.LogWarning("A proposed change was refused: {Problem} for {Document}.", refusal.Problem, refusal.DocumentUri);
 
 	// The templates are inserted, removed and replaced, in that order.
 	private static string DescribeHunk(string[] templates, int firstLine, int removed, int added)
 		=> string.Format(CultureInfo.CurrentCulture, removed == 0 ? templates[0] : added == 0 ? templates[1] : templates[2], firstLine, removed, added);
 
-	// A change that was applied counts its accepted hunks as accepted and the rest as rejected; one that was not counts every hunk as rejected.
-	private static List<DocumentReviewDecision> Decide(List<DocumentChange> changes, bool applied)
-		=> [.. changes.Select(change => new DocumentReviewDecision(change.DocumentUri, AcceptedCount: applied ? change.AcceptedCount : 0, RejectedCount: change.Hunks.Count - (applied ? change.AcceptedCount : 0), PendingCount: 0))];
+	private sealed record ReadProposal(DocumentUri DocumentUri, string OldText, string NewText);
 }

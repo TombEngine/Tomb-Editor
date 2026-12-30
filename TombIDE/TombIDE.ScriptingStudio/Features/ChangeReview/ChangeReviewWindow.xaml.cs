@@ -14,19 +14,23 @@ internal sealed partial class ChangeReviewWindow : Window
 	/// Initializes a new instance of the <see cref="ChangeReviewWindow"/> class.
 	/// </summary>
 	/// <param name="model">The change.</param>
-	/// <param name="title">The title of the window.</param>
-	public ChangeReviewWindow(ChangeReviewModel model, string title)
+	public ChangeReviewWindow(ChangeReviewModel model)
 	{
 		_model = model;
 
 		InitializeComponent();
 
-		Title = title;
 		DataContext = model;
 
 		// A change without a description has no label either.
 		if (string.IsNullOrEmpty(model.Description))
 			DescriptionPanel.Visibility = Visibility.Collapsed;
+
+		if (!model.OffersToSave)
+			SaveBox.Visibility = Visibility.Collapsed;
+
+		if (string.IsNullOrEmpty(model.Description) && !model.OffersToSave)
+			NotesPanel.Visibility = Visibility.Collapsed;
 
 		model.Decided += HandleDecided;
 		Closed += (_, _) => model.Decided -= HandleDecided;

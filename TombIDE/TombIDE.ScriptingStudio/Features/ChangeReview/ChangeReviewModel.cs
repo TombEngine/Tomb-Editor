@@ -25,17 +25,33 @@ namespace TombIDE.ScriptingStudio.Features.ChangeReview;
 /// </remarks>
 internal sealed partial class ChangeReviewModel : ObservableObject
 {
+	/// <summary>Whether the user wants the files saved with the change. It starts as no, because a file is written only when the user says so.</summary>
+	[ObservableProperty]
+	private bool _isSaving;
+
 	/// <summary>
 	/// Initializes a new instance of the <see cref="ChangeReviewModel"/> class.
 	/// </summary>
+	/// <param name="texts">What the window says about the change, which names who proposes it.</param>
 	/// <param name="description">The description of the change, as the studio shows it: one short line.</param>
 	/// <param name="documents">The documents that the change touches.</param>
-	public ChangeReviewModel(string description, IReadOnlyList<DocumentChange> documents)
+	public ChangeReviewModel(ChangeReviewTexts texts, string description, IReadOnlyList<DocumentChange> documents)
 	{
+		Texts = texts;
 		Description = description;
 		Documents = documents;
 		Rows = [.. documents.SelectMany(static document => document.GetRows())];
 	}
+
+	/// <summary>
+	/// Gets what the window says about the change.
+	/// </summary>
+	public ChangeReviewTexts Texts { get; }
+
+	/// <summary>
+	/// Gets a value indicating whether the user can choose to have the files saved with the change.
+	/// </summary>
+	public bool OffersToSave { get; init; }
 
 	/// <summary>
 	/// Gets the description of the change, reduced to one short line (see <see cref="ShownText.OneLine"/>).

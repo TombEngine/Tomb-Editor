@@ -17,7 +17,7 @@ public static class StudioChangeReviewServiceCollectionExtensions
 	public static IServiceCollection AddStudioChangeReview(this IServiceCollection services)
 	{
 		services.AddScoped<IChangeReviewPrompt, WpfChangeReviewPrompt>();
-		services.AddScoped<ChangeReviewer>();
+		services.AddScoped<IChangeReviewer, ChangeReviewer>();
 
 		return services;
 	}

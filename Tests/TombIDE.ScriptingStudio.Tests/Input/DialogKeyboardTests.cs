@@ -149,8 +149,8 @@ public class DialogKeyboardTests
 
 		string oldText = string.Join("\r\n", Enumerable.Range(1, 20).Select(static i => "line " + i)) + "\r\n";
 		string newText = oldText.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal).Replace("line 15\r\n", "FIFTEEN\r\n", StringComparison.Ordinal);
-		var model = new ChangeReviewModel("Fix two lines", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Script.txt")), "Script.txt", oldText, newText, static (line, removed, added) => $"Line {line}: -{removed} +{added}")]);
-		var window = new ChangeReviewWindow(model, "Review");
+		var model = new ChangeReviewModel(new ChangeReviewTexts("Review", "Intro", "Label"), "Fix two lines", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Script.txt")), "Script.txt", oldText, newText, static (line, removed, added) => $"Line {line}: -{removed} +{added}")]);
+		var window = new ChangeReviewWindow(model);
 
 		try
 		{
@@ -161,7 +161,7 @@ public class DialogKeyboardTests
 
 			Button[] buttons = [.. Descendants<Button>(window)];
 
-			// Applying what an agent wrote is never the default of Enter: the button is reached by Tab and pressed on purpose, and Escape rejects.
+			// Applying what somebody else proposes is never the default of Enter: the button is reached by Tab and pressed on purpose, and Escape rejects.
 			Assert.IsFalse(buttons.Any(static button => button.IsDefault));
 			Assert.IsTrue(controls.OfType<Button>().Any(static button => button.Name == "ApplyButton"), "Tab reaches the button that applies the choice.");
 			Assert.IsTrue(buttons.Any(static button => button.IsCancel), "Escape rejects.");

@@ -6,14 +6,13 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using TombIDE.ScriptingStudio.Hosting;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Features.ChangeReview;
 
 /// <summary>
 /// The window that shows a proposed change: a modal window over the main window of TombIDE.
 /// </summary>
-internal sealed class WpfChangeReviewPrompt(IUiDispatcher dispatcher, ProjectScope scope, ILocalizationService localization) : IChangeReviewPrompt
+internal sealed class WpfChangeReviewPrompt(IUiDispatcher dispatcher, ProjectScope scope) : IChangeReviewPrompt
 {
 	/// <inheritdoc/>
 	public async Task<bool> ShowAsync(ChangeReviewModel model, CancellationToken cancellationToken)
@@ -27,7 +26,7 @@ internal sealed class WpfChangeReviewPrompt(IUiDispatcher dispatcher, ProjectSco
 
 	private bool Show(ChangeReviewModel model, CancellationToken cancellationToken)
 	{
-		var window = new ChangeReviewWindow(model, localization["~TombIDE.ChangeReview.Caption"]);
+		var window = new ChangeReviewWindow(model);
 
 		if (scope.OwnerHandle != IntPtr.Zero)
 			window.SetOwner(new NativeWindow(scope.OwnerHandle, NativeWindowKind.Win32));

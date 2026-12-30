@@ -7,6 +7,7 @@
 	xmlns:darkUI="http://schemas.darkui.wpf/xaml"
 	xmlns:spaced="clr-namespace:Nickelony.Toolkit.SpacedPanels.Wpf;assembly=Nickelony.Toolkit.SpacedPanels.Wpf"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
+	Title="{Binding Texts.Caption, Mode=OneWay}"
 	Width="900"
 	Height="680"
 	MinWidth="520"
@@ -44,7 +45,7 @@
 
 	<Grid Margin="12" RowDefinitions="*,Auto,Auto">
 		<spaced:SpacedGrid RowDefinitions="Auto,*" RowSpacing="{StaticResource Metric_MediumThicknessWidth}">
-			<TextBlock Grid.Row="0" TextWrapping="Wrap" Text="{tombLib:Localize ~TombIDE.ChangeReview.Intro}" />
+			<TextBlock Grid.Row="0" TextWrapping="Wrap" Text="{Binding Texts.Intro, Mode=OneWay}" />
 
 			<ItemsControl
 				x:Name="ChangesList"
@@ -71,15 +72,20 @@
 			</ItemsControl>
 		</spaced:SpacedGrid>
 
-		<!-- The description is shown after the facts, as the claim of who proposes the change, on one line. The panel is collapsed when there is no description; its top margin goes with it, so no gap is left. -->
+		<!-- What comes after the facts. The panel is collapsed when it is empty; its top margin goes with it, so no gap is left. -->
 		<spaced:SpacedStackPanel
-			x:Name="DescriptionPanel"
+			x:Name="NotesPanel"
 			Grid.Row="1"
 			Margin="0,8,0,0"
-			Orientation="Horizontal"
-			Spacing="6">
-			<TextBlock FontStyle="Italic" Text="{tombLib:Localize ~TombIDE.ChangeReview.DescriptionLabel}" />
-			<TextBlock TextTrimming="CharacterEllipsis" MaxWidth="600" Text="{Binding Description}" />
+			Spacing="8">
+			<!-- The description, as the claim of who proposes the change, on one line. -->
+			<spaced:SpacedStackPanel x:Name="DescriptionPanel" Orientation="Horizontal" Spacing="6">
+				<TextBlock FontStyle="Italic" Text="{Binding Texts.DescriptionLabel, Mode=OneWay}" />
+				<TextBlock TextTrimming="CharacterEllipsis" MaxWidth="600" Text="{Binding Description}" />
+			</spaced:SpacedStackPanel>
+
+			<!-- Shown only when the one who proposes the change asks for it. -->
+			<CheckBox x:Name="SaveBox" Content="{tombLib:Localize ~TombIDE.ChangeReview.Save}" IsChecked="{Binding IsSaving}" />
 		</spaced:SpacedStackPanel>
 
 		<darkUI:DialogFooter Grid.Row="2">

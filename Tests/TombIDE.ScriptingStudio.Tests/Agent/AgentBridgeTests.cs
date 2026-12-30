@@ -368,6 +368,10 @@ public class AgentBridgeTests
 		Assert.AreEqual(1, kit.Review.Shown.Count);
 		CollectionAssert.AreEqual(new[] { "- File= 0,English.txt", "+ File= 0,German.txt" }, kit.Review.Shown[0].Documents[0].Hunks[0].Lines.Select(static line => line.Marker + line.Text).ToArray(), "The review shows what changes.");
 		Assert.AreEqual("Name the language file", kit.Review.Shown[0].Description);
+		Assert.AreEqual("Review the change of an agent", kit.Review.Shown[0].Texts.Caption);
+		StringAssert.StartsWith(kit.Review.Shown[0].Texts.Intro, "This change was proposed by an agent. ");
+		Assert.AreEqual("Described by an agent as:", kit.Review.Shown[0].Texts.DescriptionLabel);
+		Assert.IsFalse(kit.Review.Shown[0].OffersToSave);
 
 		kit.Review.Answer = static _ => Task.FromResult(true);
 
@@ -379,6 +383,8 @@ public class AgentBridgeTests
 		Assert.IsTrue(documents.IsModified(tab.DocumentUri), "An applied change stays unsaved: the user saves it.");
 		StringAssert.Contains(File.ReadAllText(scriptPath), "English.txt");
 		Assert.IsFalse(File.ReadAllText(scriptPath).Contains("German.txt", StringComparison.Ordinal));
+
+		StringAssert.Contains(documents.Undo.GetOrCreateHistory(tab.DocumentUri).NextUndoDescription, "Change by an agent");
 
 		_ = await documents.Undo.UndoAsync(documents.Undo.GetOrCreateHistory(tab.DocumentUri));
 

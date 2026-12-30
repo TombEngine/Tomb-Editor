@@ -83,7 +83,7 @@ public class ChangeReviewModelTests
 	{
 		string oldText = string.Join("\n", Enumerable.Range(0, 120).Select(static i => "old " + i)) + "\n";
 		string newText = string.Join("\n", Enumerable.Range(0, 150).Select(static i => "new " + i)) + "\n";
-		ChangeReviewModel model = new("x", [Change(oldText, newText)]);
+		ChangeReviewModel model = new(new ChangeReviewTexts("Review", "Intro", "Label"), "x", [Change(oldText, newText)]);
 
 		ChangeHunk hunk = model.Documents[0].Hunks.Single();
 
@@ -168,7 +168,7 @@ public class ChangeReviewModelTests
 	[TestMethod]
 	public void TheRowsOfTheModel_AreOneFlatList_OfHeaderHunkAndLines()
 	{
-		ChangeReviewModel model = new("x", [Change("A\r\nB\r\nC\r\n", "A\r\nb\r\nC\r\nD\r\n")]);
+		ChangeReviewModel model = new(new ChangeReviewTexts("Review", "Intro", "Label"), "x", [Change("A\r\nB\r\nC\r\n", "A\r\nb\r\nC\r\nD\r\n")]);
 
 		Assert.AreEqual(1 + (1 + 2) + (1 + 1), model.Rows.Count);
 		Assert.IsInstanceOfType(model.Rows[0], typeof(DocumentChange));

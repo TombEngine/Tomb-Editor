@@ -272,9 +272,12 @@ public sealed class StudioScenes : IDisposable
             before,
             after,
             static (first, removed, added) => $"Line {first}: {removed} removed, {added} added");
-        var model = new ChangeReviewModel(describe ? "Rename two lines and add one" : string.Empty, [change]);
+        var model = new ChangeReviewModel(
+            new ChangeReviewTexts("Review the change of a formatter", "This change was proposed by a formatter. Every changed line is listed below; choose the changes to apply.", "Described by a formatter as:"),
+            describe ? "Rename two lines and add one" : string.Empty,
+            [change]);
 
-        return HostOf(new ChangeReviewWindow(model, "Review"));
+        return HostOf(new ChangeReviewWindow(model));
     }
 
     // A window that is not shown has no visual tree, so what is drawn is its content in a panel of its size, with its background, its data and its resources (the templates of the rows).

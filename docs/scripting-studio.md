@@ -90,6 +90,8 @@ WadTool and SoundTool use the same catalog, router and palette; they do not use 
 - `Editing`, `Navigation`, `Features`: editor commands and key bindings, indentation, the find widget, back and forward over places, and the panes: Explorer,
   Find in Files, Outline, Output, Problems, References, Results, Command palette and the Script Catalog (the reference browser of commands, plugins and
   mnemonics, with descriptions).
+- `Features/ChangeReview`: the window that shows a proposed change of script files line by line, where the user chooses the places to change. Whoever proposes the change hands in its name, a description and the new texts
+  (`IChangeReviewer`, `ChangeProposal`); `ChooseAsync` gives back the choice, and `ReviewAsync` also makes it, unsaved and as one undo step. A text that is another one than the user saw refuses the whole change.
 - `Building`: the build service and build on save. Only an explicit save by the user builds; an autosave or an automation save never does, bursts
   coalesce into one build, a running build is canceled by the next one, and a builder that cannot build on save (NG Center, external compilers) builds nothing.
 - `Automation`: `ScriptRequestRouter` answers the requests of the host (register a level, rename a level, remove a level, add a plugin entry or string, plugins

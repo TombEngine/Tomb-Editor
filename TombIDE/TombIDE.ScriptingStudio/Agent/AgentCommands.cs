@@ -52,12 +52,15 @@ internal sealed class AgentCommands(
 	DocumentAccess access,
 	ProblemsService problems,
 	BuildService build,
-	ChangeReviewer review,
+	IChangeReviewer review,
 	ScriptWorkspace workspace,
 	IUiDispatcher dispatcher,
 	ILogger<AgentCommands> logger) : IStudioStartupStep, IDisposable
 {
 	internal const int MaxSearchResults = AgentCommandDescriptors.MaxSearchResults;
+
+	// Who proposes a change, as its review names it. The name belongs to this part of the studio, so no other text of the program has it.
+	private const string Proposer = "an agent";
 
 	private readonly Dictionary<ScriptEditorView, EditorContextDocument> _contextDocuments = [];
 
@@ -112,10 +115,19 @@ internal sealed class AgentCommands(
 			GetDocumentVersionAsync = GetDocumentVersionAsync,
 			GetDiagnosticsAsync = GetDiagnosticsAsync,
 			GetWorkspaceDiagnosticsAsync = GetWorkspaceDiagnosticsAsync,
-			ReviewChangeAsync = (request, cancellationToken) => review.ReviewAsync(request, ReadTextAsync, cancellationToken)
+			ReviewChangeAsync = ReviewChangeAsync
 		};
 
 		return AgentCommandDescriptors.Create(context, hooks, documents.IdentityPolicy, Path.GetFullPath(workspace.ScriptFolder), BuildAsync, FindInFilesAsync);
+	}
+
+	// The library groups the proposed texts by the paths that the agent named; the user reviews them and chooses.
+	private async Task<IReadOnlyList<DocumentReviewDecision>> ReviewChangeAsync(ChangeReviewRequest request, CancellationToken cancellationToken)
+	{
+		var proposal = new ChangeProposal(Proposer, request.Title, [.. request.Documents.Select(static document => new ProposedText(document.DocumentUri, document.Text))]);
+		ChangeChoice choice = await review.ReviewAsync(proposal, ReadTextAsync, cancellationToken).ConfigureAwait(true);
+
+		return [.. choice.Documents.Select(static change => new DocumentReviewDecision(change.DocumentUri, change.AcceptedCount, change.Hunks.Count - change.AcceptedCount, PendingCount: 0))];
 	}
 
 	// One document stands for each file, so a split that shows a file twice lists it once; the active view stands for its file when it is one of the two.
