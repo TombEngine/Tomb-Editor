@@ -256,7 +256,12 @@ namespace TombEditor.Controls.Panel3D
                     if (settings.WadTryGetMoveable(moveableInstance.WadObjectId) is not { } moveable)
                         return ModelPick.NoModel;
 
-                    return _wadGeometry.TryPick(moveable, settings, moveableInstance.GameObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter) ? ModelPick.Hit : ModelPick.Miss;
+                    // Where the last frame left out the model of an emitter, a click takes the box that marks it.
+                    bool isHit = _levelRenderer?.HiddenModels is { } hidden && hidden.Contains(moveableInstance)
+                        ? hidden.TryPick(moveableInstance, settings, ray, ref nearest)
+                        : _wadGeometry.TryPick(moveable, settings, moveableInstance.GameObjectMatrix, ray, ref nearest, HideTransparentFaces, BilinearFilter);
+
+                    return isHit ? ModelPick.Hit : ModelPick.Miss;
                 }
 
                 case StaticInstance staticInstance:

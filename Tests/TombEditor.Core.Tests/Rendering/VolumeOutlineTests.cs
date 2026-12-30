@@ -223,7 +223,7 @@ public sealed class VolumeOutlineTests
             var scene = new RenderScene(_level, camera, new System.Drawing.Size(Width, Height), camera.GetViewProjectionMatrix(Width, Height), room, default, default, default,
                 new SectorColoringInfo(ColorScheme.Default), false, false, false, false, false, false, false, false, false, false, false, EditorMode.Geometry, 16.0f,
                 highlighted: HighlightedObjects.Create(selected), selectionTint: new Vector4(0.8f, 0.8f, 0.1f, 1.0f), showVolumes: true, volumeColor: new Vector4(0.2f, 0.2f, 0.6f, 1.0f),
-                selectedVolumeIconSize: iconSize, pointedVolume: pointed);
+                selectedVolumeIconSize: iconSize, pointedObject: pointed);
 
             return [.. MemoryMarshal.Cast<byte, uint>(_surface.Draw(new Vector4(0.0f, 0.0f, 0.0f, 1.0f), commands => _renderer.RenderFrame(commands, scene, [room])))];
         }
