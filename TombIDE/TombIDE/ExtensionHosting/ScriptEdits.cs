@@ -72,7 +72,7 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 		ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);
 
 		// The extension can change its list while the script editor starts.
-		StudioScriptEdit copy = new(edit.Title, [.. edit.Changes.Select(ToStudioChange)]) { Origin = extension.Id };
+		StudioScriptEdit copy = new(edit.Title, [.. edit.Changes.Select(ToStudioChange)]) { Origin = extension.Id, LeavesUnsaved = edit.LeavesUnsaved };
 
 		return dispatcher.RunAsync(
 			() => RunOnUiThreadAsync(edit.Project, async (session, scripts) => ToOutcome(await run(scripts, copy).ConfigureAwait(true), session), cancellationToken),

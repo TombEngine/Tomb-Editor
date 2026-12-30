@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.LanguageFeatures.Editing;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.FileOperations;
 using Nickelony.Toolkit.LocalPaths;
 using Nickelony.Toolkit.Undo;
@@ -14,6 +15,7 @@ using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Features.Explorer;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting.Editing;
+using TombLib.Scripting.Wpf.Editor;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombIDE.ScriptingStudio.Documents;
@@ -75,7 +77,7 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			foreach ((string path, string text) in plan.Texts)
 				noteWrite(path, text);
 
-			StudioScriptEditReport report = await MakeAsync(edit.Title, plan).ConfigureAwait(true);
+			StudioScriptEditReport report = await MakeAsync(edit, plan).ConfigureAwait(true);
 
 			if (report.Problem == StudioScriptEditProblem.None)
 				return (report, [.. plan.Texts.Keys.Union(plan.MovedFiles, StringComparer.OrdinalIgnoreCase)]);
@@ -222,8 +224,9 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			: null;
 	}
 
-	private async Task<StudioScriptEditReport> MakeAsync(string title, ScriptEditPlan plan)
+	private async Task<StudioScriptEditReport> MakeAsync(StudioScriptEdit edit, ScriptEditPlan plan)
 	{
+		string title = edit.Title;
 		List<string> folders = [];
 		string[] filesBefore = [.. plan.MovedFiles.Where(File.Exists)];
 
@@ -239,9 +242,19 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			return new StudioScriptEditReport(StudioScriptEditProblem.Failed) { Detail = exception.Message };
 		}
 
+		List<EditorTab> tabs = [];
+
+		if (edit.LeavesUnsaved && await OpenTabsAsync(plan.FormerScripts.Keys, tabs).ConfigureAwait(true) is { } unopened)
+		{
+			await CloseUntouchedAsync(tabs).ConfigureAwait(true);
+			DeleteFolders(folders);
+
+			return new StudioScriptEditReport(StudioScriptEditProblem.Unreadable) { Path = files.Relative(unopened) };
+		}
+
 		using UndoGroup group = documents.Undo.UndoTracker.BeginGroup(title);
 
-		DocumentEditResult result = await documents.ApplyEditAsync(new WorkspaceEdit(plan.Changes), description: null, saveOpenCleanDocuments: true, CancellationToken.None, keepFailedDocuments: true).ConfigureAwait(true);
+		DocumentEditResult result = await documents.ApplyEditAsync(new WorkspaceEdit(plan.Changes), description: null, saveOpenCleanDocuments: !edit.LeavesUnsaved, CancellationToken.None, keepFailedDocuments: true).ConfigureAwait(true);
 
 		if (result.Succeeded)
 			return new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = true };
@@ -250,12 +263,41 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 
 		bool isTakenBack = await TakeBackAsync(group, title, plan, filesBefore).ConfigureAwait(true);
 
+		await CloseUntouchedAsync(tabs).ConfigureAwait(true);
 		DeleteFolders(folders);
 
 		if (!isTakenBack)
 			return new StudioScriptEditReport(StudioScriptEditProblem.Broken) { Detail = result.Failure };
 
 		return new StudioScriptEditReport(result.IsOutdated ? StudioScriptEditProblem.Changed : StudioScriptEditProblem.Failed) { Detail = result.Failure };
+	}
+
+	// A text that is left unsaved needs a tab, or nobody would see that it is not saved. The path of a file that has none in the end is the answer.
+	private async Task<string?> OpenTabsAsync(IEnumerable<string> paths, List<EditorTab> opened)
+	{
+		foreach (string path in paths)
+		{
+			var uri = DocumentUri.FromLocalPath(path);
+
+			if (documents.Layout.FindTab(uri) is not null)
+				continue;
+
+			if (await documents.OpenAsync(path, activate: false, editorId: TextStudioEditor.Id).ConfigureAwait(true) is { } tab)
+				opened.Add(tab);
+
+			if (documents.Layout.FindTab(uri) is null)
+				return path;
+		}
+
+		return null;
+	}
+
+	private async Task CloseUntouchedAsync(List<EditorTab> opened)
+	{
+		List<EditorTab> untouched = [.. opened.Where(tab => documents.Layout.FindTab(tab.DocumentUri) is not null && !documents.IsModified(tab.DocumentUri))];
+
+		if (untouched.Count > 0)
+			_ = await documents.Closer.CloseAsync(untouched).ConfigureAwait(true);
 	}
 
 	private async Task<bool> TakeBackAsync(UndoGroup group, string title, ScriptEditPlan plan, string[] filesBefore)

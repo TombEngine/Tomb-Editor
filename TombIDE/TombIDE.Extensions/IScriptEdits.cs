@@ -12,7 +12,7 @@ namespace TombIDE.Extensions;
 /// <remarks>
 /// <para>
 /// An edit is made completely or not at all, and the outcome says what was in the way. A file in which the user has typed something keeps that and gets the change unsaved, so the user decides about both. Any
-/// other file is saved with the change, whether a tab shows it or not. Undo takes back the edit in all of its files.
+/// other file is saved with the change, whether a tab shows it or not, unless the edit says otherwise (<see cref="ScriptEdit.LeavesUnsaved"/>). Undo takes back the edit in all of its files.
 /// </para>
 /// <para>
 /// Of the files that TombIDE makes for the engine, those that the engine needs cannot be renamed, and those of its script library cannot be changed.

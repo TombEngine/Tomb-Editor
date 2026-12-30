@@ -145,6 +145,8 @@ public class ScriptExtensionTests
 				});
 
 				Add("Create", async _ => Tell(await edits.ApplyAsync(new ScriptEdit(Project, "Extra", [new CreateScript("Extra.txt", "; extra")]))));
+				Add("Draft", async _ => Tell(await edits.ApplyAsync(new ScriptEdit(Project, "Draft", [new SetText("English.txt", "; draft"), new CreateScript("Fresh.txt", "; fresh")]) { LeavesUnsaved = true }))
+					+ " | " + string.Join(", ", (await scripts.GetFilesAsync(Project))!.Where(file => file.HasUnsavedChanges).Select(file => Path.GetFileName(file.FileName) + " " + file.IsOpen)));
 				Add("Delete", async _ => Tell(await edits.DeleteAsync(Project, "Extra.txt")));
 				Add("DeleteMain", async _ => Tell(await edits.DeleteAsync(Project, "Script.txt")));
 
@@ -429,6 +431,20 @@ public class ScriptExtensionTests
 		{
 			window.Hide();
 		}
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
+	public void AnEditCanLeaveItsTextsUnsaved_SoTheUserDecides() => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = Open(EngineIds.Trle);
+		string folder = session.Session.Project.ScriptDirectory;
+		string before = File.ReadAllText(Path.Combine(folder, "English.txt"));
+
+		Assert.AreEqual("Done | English.txt True", Ask("Draft"));
+		Assert.AreEqual(before, File.ReadAllText(Path.Combine(folder, "English.txt")));
+		Assert.IsTrue(File.Exists(Path.Combine(folder, "Fresh.txt")));
+		_ = Hear("changed English.txt own");
 	});
 
 	[TestMethod]

@@ -279,6 +279,7 @@ public abstract record TombIDE.Extensions.ScriptChange
 public sealed record TombIDE.Extensions.ScriptEdit
     public ScriptEdit(ProjectId Project, string Title, IReadOnlyList<ScriptChange> Changes)
     public IReadOnlyList<ScriptChange> Changes { get; init; }
+    public bool LeavesUnsaved { get; init; }
     public ProjectId Project { get; init; }
     public string Title { get; init; }
 

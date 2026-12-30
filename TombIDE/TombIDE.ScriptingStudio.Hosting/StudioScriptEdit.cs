@@ -12,6 +12,12 @@ public sealed record StudioScriptEdit(string Title, IReadOnlyList<StudioScriptCh
 {
 	/// <summary>Gets who makes the edit, which the notices about its files name (<see cref="StudioScriptEventArgs.Origin"/>).</summary>
 	public object? Origin { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether the changed texts are left unsaved in tabs of their own, so the user decides about them. A tab that is opened for it does not come to the front. New files and new
+	/// names are written all the same.
+	/// </summary>
+	public bool LeavesUnsaved { get; init; }
 }
 
 /// <summary>

@@ -92,7 +92,8 @@ public interface IStudioScripts
 	Task<bool> ShowLineAsync(string path, int line, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Changes, makes and renames script files as one undo step. A file that has unsaved text gets the change unsaved, and any other file is saved.
+	/// Changes, makes and renames script files as one undo step. A file that has unsaved text gets the change unsaved, and any other file is saved, unless
+	/// <see cref="StudioScriptEdit.LeavesUnsaved"/> says otherwise.
 	/// </summary>
 	/// <param name="edit">The changes.</param>
 	/// <param name="cancellationToken">A token that cancels the edit before it is made. One that has begun is made completely.</param>
