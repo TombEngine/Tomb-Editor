@@ -85,6 +85,13 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     }
 
     /// <inheritdoc/>
+    public void LightRooms(IEnumerable<Room> rooms, bool inBestQuality)
+    {
+        if (!_isDisposed)
+            Light([.. rooms.Distinct()], inBestQuality);
+    }
+
+    /// <inheritdoc/>
     public IReadOnlyList<Vector3> GetLight(Room room)
         => room.PendingRelight ? room.RoomLight.GetWaitingColors(room, _settings.Get(ViewportSettings.HighQualityLightPreview)) : room.Drawn.Colors;
 
@@ -124,14 +131,14 @@ public sealed class LevelLightingService : ILevelLighting, IDisposable
     private void RelightPending()
         => Light([.. _session.Level.ExistingRooms.Where(static room => room.PendingRelight)]);
 
-    private void Light(IReadOnlyList<Room> rooms)
+    private void Light(IReadOnlyList<Room> rooms, bool inBestQuality = false)
     {
         if (rooms.Count == 0)
             return;
 
-        bool highQualityPreview = _settings.Get(ViewportSettings.HighQualityLightPreview);
+        bool isHighQuality = inBestQuality || _settings.Get(ViewportSettings.HighQualityLightPreview);
 
-        Parallel.ForEach(rooms, room => room.RebuildLighting(highQualityPreview));
+        Parallel.ForEach(rooms, room => room.RebuildLighting(isHighQuality));
         _messenger.Send(new RoomsRelitMessage(rooms));
     }
 }

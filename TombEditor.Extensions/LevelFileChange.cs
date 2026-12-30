@@ -34,6 +34,18 @@ public sealed record AddLevelFile(LevelFileKind Kind, string Path) : LevelChange
     /// <see langword="null"/> for the first of them. Only a model has any.
     /// </summary>
     public string? Preset { get; init; }
+
+    /// <summary>Gets the factor by which a model gets larger than in its file, above 0, or <see langword="null"/> for the one of <see cref="Preset"/>. Only a model has any.</summary>
+    /// <example>
+    /// Adds a folder of models that were made in meters, where a sector of 1024 units is two meters:
+    /// <code>
+    /// await edits.ApplyAsync(new LevelEdit("Add props", [.. Directory.GetFiles(folder, "*.obj").Select(file =&gt; new AddLevelFile(LevelFileKind.ImportedGeometry, file) { Scale = 512 })]));
+    /// </code>
+    /// </example>
+    public float? Scale { get; init; }
+
+    /// <summary>Gets the name of a model in the level, or <see langword="null"/> for the one of its file. Only a model has any.</summary>
+    public string? Name { get; init; }
 }
 
 /// <summary>

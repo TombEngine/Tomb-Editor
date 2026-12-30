@@ -124,6 +124,8 @@ namespace TombEditor.Controls.Panel3D
 
         private void OnMouseMoved(MouseButtons button, Point location)
         {
+            _isPointerOver = true;
+
             if (_viewport.FlyMode || _viewport.CameraPreview != CameraPreviewType.None)
                 return;
 

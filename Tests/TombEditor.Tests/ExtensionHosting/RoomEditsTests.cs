@@ -6,6 +6,7 @@ using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.Objects;
 using TombEditor.Rooms;
+using TombEditor.Selection;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.Extensions;
@@ -170,7 +171,7 @@ public sealed class RoomEditsTests
 
         Assert.AreEqual(("Lower", place, 7, 8, 5), (room.Name, room.Position, room.Width, room.Length, room.FlipMap));
         Assert.AreEqual(lower, content.Objects.Single(each => each.Id == back).TargetRoom);
-        Assert.AreEqual(new LevelPortal(PortalSide.Ceiling, LevelPortalOpacity.TraversableFaces, LevelPortalEffect.None, (MirrorContents)15), content.Objects.Single(each => each.Id == way).Portal);
+        Assert.AreEqual(new LevelPortal(PortalSide.Ceiling, LevelPortalOpacity.TraversableFaces, LevelPortalEffect.None, (MirrorContents)31), content.Objects.Single(each => each.Id == way).Portal);
         Assert.AreEqual(LevelPortalOpacity.SolidFaces, content.Objects.Single(each => each.Id == back).Portal!.Opacity);
         Assert.AreEqual((upper, place + new Vector3(3584, 2048, 2560)), (content.Objects.Single(each => each.Id == wolf).Room, content.Objects.Single(each => each.Id == wolf).Position));
         Assert.AreEqual(1, content.Objects.Count(each => each.Room == flipped && each.Kind == LevelObjectKind.Portal));
@@ -238,6 +239,48 @@ public sealed class RoomEditsTests
         Assert.AreEqual(new SectorArea(19, 1, 1, 2), content.Objects.Single(each => each.Id == rig.IdOf(rig.Door)).Area);
         rig.Undo.Undo();
         Assert.AreEqual(rig.Door.Room, rig.Hall);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ASelectedObjectThatIsCut_StaysSelected_AndOneThatGoesDoesNot(bool byHand)
+    {
+        using var rig = new RoomEditRig();
+        ISelectionService selection = rig.Base.Workspace.Selection;
+        TriggerInstance lost = rig.Hall.Triggers.Single();
+        PortalInstance opposite = rig.Next.Portals.Single();
+        ObjectId door = rig.IdOf(rig.Door);
+
+        foreach (PortalInstance portal in new[] { rig.Door, opposite })
+        {
+            selection.SelectObjects([portal, lost]);
+            Resize();
+
+            PortalInstance cut = portal.Room is null ? (portal == opposite ? rig.Next : rig.Hall).Portals.Single() : portal;
+
+            Assert.AreNotSame(portal, cut);
+            CollectionAssert.AreEqual(new[] { cut }, selection.Objects.ToArray(), "The trigger is outside of the new size.");
+
+            rig.Undo.Undo();
+            Assert.AreSame(portal, selection.Object);
+
+            rig.Undo.Redo();
+            Assert.AreSame(cut, selection.Object);
+            rig.Undo.Undo();
+        }
+
+        selection.SelectObject(rig.Bear);
+        Resize();
+        Assert.AreSame(rig.Bear, selection.Object);
+
+        void Resize()
+        {
+            if (byHand)
+                rig.Base.Workspace.Get<RoomCropping>().Crop(rig.Hall, new RectangleInt2(0, 4, 19, 19), useFloor: false);
+            else
+                Assert.AreEqual(OutcomeKind.Done, rig.Apply(new ResizeRoom(rig.IdOf(rig.Hall), new SectorArea(0, 4, 20, 16)) { WithPortals = true, WithTriggers = true }).Kind);
+        }
     }
 
     [TestMethod]

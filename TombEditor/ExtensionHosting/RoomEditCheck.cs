@@ -266,7 +266,7 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
     {
         VectorInt3 position = CheckPosition(added.Position);
 
-        CheckSize(added.Width, added.Length, VectorInt2.Zero, added.AllowOversized);
+        refusals.CheckRoomSize(new VectorInt2(added.Width, added.Length), VectorInt2.Zero, session.Level.Settings, added.AllowOversized);
 
         if (added.Height is <= 0 or > MaxCoordinate)
             throw refusals.Create("RoomHeight", MaxCoordinate);
@@ -332,21 +332,11 @@ internal sealed class RoomEditCheck(LevelSession session, LevelEditRefusals refu
             => MathF.Abs(value) <= MaxCoordinate && value % step == 0;
     }
 
-    // An old room can be larger than the engine takes; it need not shrink, but it does not grow either.
-    private void CheckSize(int width, int length, VectorInt2 present, bool allowOversized)
-    {
-        const int highest = RoomResize.MaxOversizedDimensions;
-        int largest = Math.Min(RoomResize.MaxDimensions(session.Level.Settings.Engine.LimitOf(Limit.RoomDimensions), allowOversized), highest);
-
-        if (width < RoomResize.MinDimensions || length < RoomResize.MinDimensions || width > Math.Max(largest, present.X) || length > Math.Max(largest, present.Y))
-            throw largest < highest ? refusals.Create("RoomSizeOfEngine", RoomResize.MinDimensions, largest, highest) : refusals.Create("RoomSize", RoomResize.MinDimensions, largest);
-    }
-
     private RoomResizePlan CheckResize(ResizeRoom resized, Room room)
     {
         SectorArea area = resized.Area;
 
-        CheckSize(area.Width, area.Length, room.SectorSize, resized.AllowOversized);
+        refusals.CheckRoomSize(new VectorInt2(area.Width, area.Length), room.SectorSize, session.Level.Settings, resized.AllowOversized);
 
         if (resized.Fill is not (LevelSectorKind.Floor or LevelSectorKind.Wall))
             throw refusals.Create("FillKind");

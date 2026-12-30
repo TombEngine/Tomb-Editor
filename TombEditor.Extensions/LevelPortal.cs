@@ -8,7 +8,7 @@ namespace TombEditor.Extensions;
 /// <param name="Side">The side of its room.</param>
 /// <param name="Opacity">What fills the opening.</param>
 /// <param name="Effect">The effect.</param>
-/// <param name="Mirrored">What the portal shows besides the room and Lara when it is a mirror.</param>
+/// <param name="Mirrored">What the portal shows besides the room when it is a mirror.</param>
 public sealed record LevelPortal(PortalSide Side, LevelPortalOpacity Opacity, LevelPortalEffect Effect, MirrorContents Mirrored);
 
 /// <summary>
@@ -68,7 +68,7 @@ public enum LevelPortalEffect
 [Flags]
 public enum MirrorContents
 {
-    /// <summary>Nothing besides the room and Lara.</summary>
+    /// <summary>Nothing besides the room.</summary>
     None = 0,
 
     /// <summary>The moveables.</summary>
@@ -81,5 +81,8 @@ public enum MirrorContents
     Sprites = 4,
 
     /// <summary>The lights.</summary>
-    Lights = 8
+    Lights = 8,
+
+    /// <summary>Lara.</summary>
+    Lara = 16
 }
