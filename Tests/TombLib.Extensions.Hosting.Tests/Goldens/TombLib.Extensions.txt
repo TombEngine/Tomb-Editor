@@ -1,10 +1,31 @@
 TombLib.Extensions 1.0.0
 
+public sealed record TombLib.Extensions.AnswerQuestion : Question
+    public AnswerQuestion(string Text, IReadOnlyList<OptionChoice> Answers)
+    public IReadOnlyList<OptionChoice> Answers { get; init; }
+    public bool IsWarning { get; init; }
+    public string? Suggested { get; init; }
+
 public enum TombLib.Extensions.BuildEnd : int
     Done = 0
     Failed = 1
     Cancelled = 2
     Refused = 3
+
+public sealed record TombLib.Extensions.ButtonAnswer
+    public ButtonAnswer(string Text)
+    public bool HasFailed { get; init; }
+    public string Text { get; init; }
+
+public sealed record TombLib.Extensions.ButtonOption : ExtensionOption
+    public ButtonOption(string Name, string Title, Func<ButtonRun, Task<ButtonAnswer>> RunAsync)
+    public Func<ButtonRun, Task<ButtonAnswer>> RunAsync { get; init; }
+
+public sealed class TombLib.Extensions.ButtonRun
+    public ButtonRun()
+    public CancellationToken CancellationToken { get; init; }
+    public T Get<T>(ExtensionOption<T> option)
+    public IReadOnlyDictionary<string, object> Values { get; init; }
 
 public sealed record TombLib.Extensions.CheckListEntry
     public CheckListEntry(string Name, string Title)
@@ -30,6 +51,11 @@ public sealed record TombLib.Extensions.ChoiceOption : ExtensionOption<string>
     public ChoiceOption(string Name, string Title, string Default, IReadOnlyList<OptionChoice> Choices)
     public IReadOnlyList<OptionChoice> Choices { get; init; }
     public ChoiceStyle Style { get; init; }
+
+public sealed record TombLib.Extensions.ChoiceQuestion : Question
+    public ChoiceQuestion(string Text, IReadOnlyList<OptionChoice> Choices)
+    public IReadOnlyList<OptionChoice> Choices { get; init; }
+    public string? Suggested { get; init; }
 
 public enum TombLib.Extensions.ChoiceStyle : int
     List = 0
@@ -145,6 +171,12 @@ public enum TombLib.Extensions.FileOptionKind : int
     FileToSave = 1
     Folder = 2
 
+public sealed record TombLib.Extensions.FileQuestion : Question
+    public FileQuestion(string Text, FileOptionKind Kind = FileToOpen)
+    public FileOptionKind Kind { get; init; }
+    public string Suggested { get; init; }
+    public IReadOnlyList<FileType> Types { get; init; }
+
 public sealed record TombLib.Extensions.FileType
     public FileType(string Title, IReadOnlyList<string> Extensions)
     public IReadOnlyList<string> Extensions { get; init; }
@@ -164,17 +196,31 @@ public interface TombLib.Extensions.IExtensionFiles
     string DataFolder { get; }
     string ProgramFolder { get; }
 
+public interface TombLib.Extensions.IExtensionLog
+    void Error(string text, Exception? exception = null)
+    void Info(string text)
+    void Warning(string text, Exception? exception = null)
+
 public interface TombLib.Extensions.IExtensionMessages
     void Show(string text, MessageKind kind = Information)
 
 public interface TombLib.Extensions.IExtensionOptions
     event Func<OptionsNotice, Task> Changed
     T Get<T>(ExtensionOption<T> option)
+    Task<OptionsOutcome> SetAsync(IReadOnlyList<OptionValue> values)
+    Task<OptionsOutcome> SetAsync<T>(ExtensionOption<T> option, T value)
+
+public interface TombLib.Extensions.IExtensionQuestions
+    Task<QuestionOutcome> AskAsync(Question question, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombLib.Extensions.IExtensionRegistration
     void Add(ExtensionCommand command)
     void Add(ExtensionOption option)
     void Share<T>(T service) where T : class
+
+public interface TombLib.Extensions.IExtensionStatusBar
+    void Hide()
+    void Show(StatusItem item)
 
 public interface TombLib.Extensions.IExtensionTexts
     string Format(string key, params object[] values)
@@ -184,8 +230,13 @@ public interface TombLib.Extensions.IProgram
     CancellationToken CancellationToken { get; }
     event Func<ProgramNotice, Task> Ending
     string Id { get; }
+    bool IsDarkTheme { get; }
+    string Language { get; }
+    Version LibraryVersion { get; }
     string Name { get; }
     event Func<ProgramNotice, Task> Ready
+    event Func<ThemeNotice, Task> ThemeChanged
+    Version Version { get; }
 
 public interface TombLib.Extensions.IProgramCommands
     IReadOnlyList<ProgramCommand> GetAll()
@@ -222,6 +273,10 @@ public enum TombLib.Extensions.MessageKind : int
     Warning = 1
     Error = 2
 
+public sealed record TombLib.Extensions.MessageQuestion : Question
+    public MessageQuestion(string Text, MessageKind Kind = Information)
+    public MessageKind Kind { get; init; }
+
 public sealed record TombLib.Extensions.NumberOption : ExtensionOption<double>
     public NumberOption(string Name, string Title, double Default, double Minimum, double Maximum)
     public int Decimals { get; init; }
@@ -241,9 +296,18 @@ public sealed record TombLib.Extensions.OptionSection
     public bool IsFolded { get; init; }
     public string Title { get; init; }
 
+public sealed class TombLib.Extensions.OptionValue
+    public static OptionValue Create<T>(ExtensionOption<T> option, T value)
+    public ExtensionOption Option { get; }
+    public object Value { get; }
+
 public sealed record TombLib.Extensions.OptionsNotice
     public OptionsNotice(IReadOnlyList<string> Names)
+    public bool IsOwn { get; init; }
     public IReadOnlyList<string> Names { get; init; }
+
+public sealed record TombLib.Extensions.OptionsOutcome : Outcome
+    public OptionsOutcome(OutcomeKind Kind)
 
 public abstract record TombLib.Extensions.Outcome
     protected Outcome(OutcomeKind Kind)
@@ -268,6 +332,13 @@ public sealed record TombLib.Extensions.ProgramNotice
     public ProgramNotice(CancellationToken CancellationToken)
     public CancellationToken CancellationToken { get; init; }
 
+public abstract record TombLib.Extensions.Question
+    public string Text { get; init; }
+
+public sealed record TombLib.Extensions.QuestionOutcome : Outcome
+    public QuestionOutcome(OutcomeKind Kind)
+    public string? Answer { get; init; }
+
 public enum TombLib.Extensions.RefusalKind : int
     NotPossible = 0
     Busy = 1
@@ -276,11 +347,34 @@ public enum TombLib.Extensions.RefusalKind : int
     Declined = 4
     Failed = 5
 
+public sealed record TombLib.Extensions.StatusItem
+    public StatusItem(string Text)
+    public ExtensionCommand? Command { get; init; }
+    public string? Icon { get; init; }
+    public int Order { get; init; }
+    public StatusItemState State { get; init; }
+    public string Text { get; init; }
+    public string? ToolTip { get; init; }
+
+public enum TombLib.Extensions.StatusItemState : int
+    Normal = 0
+    Warning = 1
+    Error = 2
+
 public sealed record TombLib.Extensions.SwitchOption : ExtensionOption<bool>
     public SwitchOption(string Name, string Title, bool Default = false)
 
 public sealed record TombLib.Extensions.TextOption : ExtensionOption<string>
     public TextOption(string Name, string Title, string Default = "")
+
+public sealed record TombLib.Extensions.TextQuestion : Question
+    public TextQuestion(string Text)
+    public bool AllowsEmpty { get; init; }
+    public string Suggested { get; init; }
+
+public sealed record TombLib.Extensions.ThemeNotice
+    public ThemeNotice(bool IsDark)
+    public bool IsDark { get; init; }
 
 public sealed record TombLib.Extensions.UndoStep
     public UndoStep(string Title, bool IsOwn)

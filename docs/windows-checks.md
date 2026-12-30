@@ -710,7 +710,7 @@ Run at a display scale of 125 percent, then once at 100 percent.
   level" again. Hide the bar, edit, show it again: the counts are up to date. Drag an object around quickly in a large
   level: the editor stays smooth and the counts settle on the final state.
 - By hand, autosave: switch it on with a short interval in the options; edit a saved level: a backup
-  `<name><separator><date>.backup.prj2` appears beside the level file and the status bar shows "Autosave OK: <time>";
+  `<name><separator><date>.backup.prj2` appears beside the level file and the status bar shows "Autosaved <time>";
   with cleanup on, only the newest backups of that level are kept; an untitled level backs up to the Autosave folder of
   the Tomb Editor user data; save the level: no backup while it has no unsaved changes; make the folder read-only:
   "Autosave failed!" in the status bar and the failure message in the main window. Switch autosave off: no more
@@ -1879,6 +1879,9 @@ direction turned around, for the light and the bump maps on them.
    - Painting, undo, and a change in the window of the animated textures show at once. Light and the bilinear filter look the same on the moving faces.
    - A large level with many animated faces: moving the camera feels as smooth as with the option off.
    - The button stays pressed after a restart.
+   "Draw trigger links" (View menu, and "Draw effects"; on at first): select a trigger, then the object it starts, with Vulkan, DirectX 11 and OpenGL. The line is thin and easy
+   to see on bright and dark textures and with each color scheme, faint behind walls, and its arrow head is at the object. Drag the object, undo, and delete the trigger: the
+   line follows at once. With the object still selected, select sectors, in the 3D view and in the sector grid, also a whole large room: every trigger on them shows its lines. In Geometry mode select the object, then the same sector again, then the row of the object or of a trigger in its list, also a row that is selected already: each time the lines are those of what was selected last, and the raise keys take the sectors or the object (after a trigger the sectors). Outside the Geometry mode a click in the 3D view on a sector that is selected already selects nothing and leaves the lines; a click on a light selects the light. Undo of a room step (crop, split) brings back the lines as before the step. Clicking on a line selects what is under it. The gizmo stays on top. The preview of a flyby camera shows no lines.
 5. "Gizmo arrows along the object" (toolbar, beside the fly mode): a static turned by 30 degrees moves along its own arrows, in steps, and Undo takes the
    whole drag back. Off again, it moves on the grid as always. A sun and a spot turn the arrows, a point light, a sink and a sound source do not. The size
    of a turned box volume changes along the handle that is dragged. While something is dragged, the text beside the object tells the change, readable

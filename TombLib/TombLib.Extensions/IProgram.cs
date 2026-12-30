@@ -27,6 +27,24 @@ public interface IProgram
     /// <summary>Gets the name of the program that the user sees, such as <c>Tomb Editor</c>.</summary>
     string Name { get; }
 
+    /// <summary>Gets the version of the program, such as 3.0.0, for example for the head of a report.</summary>
+    Version Version { get; }
+
+    /// <summary>
+    /// Gets the version of this library that the program has. The program only starts an extension that fits it, so this is for a message to the author, or for an extension that uses something newer when it
+    /// is there.
+    /// </summary>
+    Version LibraryVersion { get; }
+
+    /// <summary>Gets the tag of the language of the program, such as <c>en</c> or <c>pt-BR</c>. The texts of the extension itself come from <see cref="IExtensionTexts"/>.</summary>
+    string Language { get; }
+
+    /// <summary>Gets a value indicating whether the program shows light text on a dark ground, for pictures and pages that should look like it.</summary>
+    bool IsDarkTheme { get; }
+
+    /// <summary>Raised when the user changes from a light theme to a dark one or back, also while the user only looks at one in the options. <see cref="IsDarkTheme"/> has the new value then.</summary>
+    event Func<ThemeNotice, Task> ThemeChanged;
+
     /// <summary>
     /// Gets the token that is cancelled when the program ends, just before <see cref="Ending"/>. Work in the background hands it on or looks at it. The tokens of the commands that still run are cancelled
     /// at the same moment (<see cref="CommandRun.CancellationToken"/>).
@@ -55,6 +73,12 @@ public interface IProgram
     /// </example>
     event Func<ProgramNotice, Task> Ending;
 }
+
+/// <summary>
+/// Tells that the program is light or dark now.
+/// </summary>
+/// <param name="IsDark">Whether it shows light text on a dark ground.</param>
+public sealed record ThemeNotice(bool IsDark);
 
 /// <summary>
 /// Tells that the program is ready or that it ends.

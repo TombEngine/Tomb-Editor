@@ -43,7 +43,8 @@ internal partial class Panel3D
             // The selection.
             .On<RoomSelectionChangedMessage>(static (view, message) => view.OnRoomSelectionChanged(message.IsOtherRoom))
             .On<ObjectSelectionChangedMessage>(static (view, message) => view.OnObjectSelectionChanged(message.Previous))
-            .On<SectorSelectionChangedMessage>(static (view, _) => view.RedrawLevel())
+            .On<SectorSelectionChangedMessage>(static (view, _) => view.OnTriggerLinksChanged())
+            .On<LastSelectionKindChangedMessage>(static (view, _) => view.OnTriggerLinksChanged())
             .On<SectorHighlightChangedMessage>(static (view, _) => view.RedrawLevel())
 
             // The mode, the settings and the view.
@@ -95,6 +96,7 @@ internal partial class Panel3D
         _brushCursorRoom = null;
         _pointedVolume = null;
         _pressedVolume = null;
+        _triggerLinks.Forget();
 
         if (_currentWpfContextMenu is not null)
             WpfContextMenuHelper.Close(_currentWpfContextMenu);
@@ -217,11 +219,18 @@ internal partial class Panel3D
         RedrawLevel();
     }
 
+    private void OnTriggerLinksChanged()
+    {
+        _triggerLinks.Forget();
+        RedrawLevel();
+    }
+
     private void OnObjectSelectionChanged(ObjectInstance? previous)
     {
         RedrawLevel();
 
         _highlightedObjects = HighlightedObjects.CreateCombined(_selection.Value.Objects);
+        _triggerLinks.Forget();
         _gizmo?.ResetInteraction();
 
         if (!_gizmoEnabled)

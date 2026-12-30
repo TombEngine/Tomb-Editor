@@ -5,9 +5,11 @@ using TestSupport;
 using TombEditor.Commands.Objects;
 using TombEditor.Features.DockableViews.ObjectList;
 using TombEditor.Navigation;
+using TombEditor.Selection;
 using TombEditor.Settings;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.RoomStructureUndo;
+using TombLib;
 using TombLib.LevelData;
 
 namespace TombEditor.Tests.Features.DockableViews.ObjectList;
@@ -97,6 +99,43 @@ public class ObjectListViewTests
                 ShownView.Pump();
 
                 DoubleClickCheck.RowsOnly(list, ((ObjectListViewModel)list.DataContext).EditObjectCommand);
+            }
+        });
+
+    [TestMethod]
+    public void APressOnTheSelectedRowSelectsItsObjectAgain()
+        => Run((scenario, list) =>
+        {
+            ISelectionService selection = scenario.Workspace.Selection;
+            var view = (ObjectListView)((FrameworkElement)list.Parent).Parent;
+
+            using (new ShownView(view, width: 300.0, height: 220.0))
+            {
+                ShownView.Pump();
+
+                ListBoxItem row = ShownView.Find<ListBoxItem>(list).First();
+                ObjectInstance instance = ((ObjectEntry)row.DataContext).Instance;
+
+                ShownView.Click(row);
+                Assert.AreSame(instance, selection.Object);
+
+                selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(1, 1, 2, 2) });
+                Assert.AreEqual(LastSelectionType.Sector, selection.LastKind);
+
+                ShownView.Click(row);
+                Assert.AreSame(instance, selection.Object);
+                Assert.AreEqual(LastSelectionType.SpatialObject, selection.LastKind);
+
+                // One of several rows is selected alone, as before.
+                list.SelectAll();
+                ShownView.Click(row);
+                Assert.AreSame(instance, selection.Object);
+                Assert.AreEqual(1, list.SelectedItems.Count);
+
+                // The list itself is no row.
+                selection.SelectSectors(new SectorSelection { Region = new RectangleInt2(1, 1, 3, 3) });
+                ShownView.Click(list);
+                Assert.AreEqual(LastSelectionType.Sector, selection.LastKind);
             }
         });
 

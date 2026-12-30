@@ -19,7 +19,7 @@ using TombLib.Wad;
 
 namespace TombEditor.Core.Tests.Rendering.Emitters;
 
-/// <summary>Tests the flames and the smoke together with the rest of a frame: the rooms that the camera sees, and what is drawn before them.</summary>
+/// <summary>Tests the particle effects together with the rest of a frame: the rooms that the camera sees, and what is drawn before them.</summary>
 [TestClass]
 public sealed class EmitterSceneTests
 {

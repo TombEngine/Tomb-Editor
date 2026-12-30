@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Windows.Media.Imaging;
-using TombLib.Extensions.Hosting;
 using TombLib.Services;
 using TombLib.Wad;
 using TombLib.Workbench.Commands;
@@ -31,8 +30,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     private readonly WadToolWindowSlot _slot;
     private readonly INotificationService _notifications;
     private readonly WadModelService _models;
-    private readonly ExtensionHost _extensions;
-    private readonly ExtensionProgram _program;
+    private readonly Func<ExtensionsViewModel> _createExtensionsPage;
 
     /// <summary>Initializes a new instance of the <see cref="WadToolDialogs"/> class.</summary>
     /// <param name="workspace">The open wads, whose destination the animated texture editor edits.</param>
@@ -41,8 +39,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <param name="slot">The holder of the main window.</param>
     /// <param name="notifications">The notifications of the main window, which tell the result of an export.</param>
     /// <param name="models">Resizes the models.</param>
-    /// <param name="extensions">The extensions, which Options turns on and off.</param>
-    /// <param name="program">Names the program on the page of the extensions.</param>
+    /// <param name="createExtensionsPage">Makes the page of the extensions for Options.</param>
     public WadToolDialogs(
         IWadWorkspace workspace,
         IMessenger messenger,
@@ -50,11 +47,9 @@ public sealed class WadToolDialogs : IWadToolDialogs
         WadToolWindowSlot slot,
         INotificationService notifications,
         WadModelService models,
-        ExtensionHost extensions,
-        ExtensionProgram program)
+        Func<ExtensionsViewModel> createExtensionsPage)
     {
-        _extensions = extensions;
-        _program = program;
+        _createExtensionsPage = createExtensionsPage;
         _models = models;
         _notifications = notifications;
         _workspace = workspace;
@@ -78,7 +73,7 @@ public sealed class WadToolDialogs : IWadToolDialogs
     /// <inheritdoc />
     public bool ShowOptions()
     {
-        bool isAccepted = DialogHost.Show(new OptionsWindowViewModel(_settings, extensions: new ExtensionsViewModel(_extensions, _program)), _slot.Window?.Window);
+        bool isAccepted = DialogHost.Show(new OptionsWindowViewModel(_settings, extensions: _createExtensionsPage()), _slot.Window?.Window);
         _slot.Window?.ApplyOptions();
 
         return isAccepted;

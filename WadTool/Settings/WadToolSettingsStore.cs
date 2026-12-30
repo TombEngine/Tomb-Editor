@@ -111,6 +111,7 @@ public sealed class WadToolSettingsStore : JsonRecordStore<WadToolSettings>, IWa
             // dropped entries in the file for good. RecentFileList.Open folds and caps before the save, and RecentFileList.NewestFirst shows at most the cap.
             RecentFiles = settings.RecentFiles ?? [],
             ExtensionsTurnedOn = settings.ExtensionsTurnedOn ?? [],
+            ExtensionsHiddenInStatusBar = settings.ExtensionsHiddenInStatusBar ?? [],
             ExtensionOptions = settings.ExtensionOptions ?? s_defaults.ExtensionOptions
         };
 

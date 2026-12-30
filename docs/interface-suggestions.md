@@ -3,15 +3,13 @@
 Changes to the windows of the tools from a review of every window in December 2026. **All of them are in the tools except
 numbers 1, 2, 8, 10 and 37.** The design team has not looked at them yet and can have any of them taken back.
 
-- The same list with a picture before and after: <https://claude.ai/artifact/FnLVEaQn3wKsX4xRRrsF9h> (private until its
-  owner shares it). The numbers are the same.
 - *Fix*: something was cut off, crooked or unreadable. *Looks different*: the same use, another look. *Behaves
   differently*: people who know the window notice it while working.
 - To take a change back, revert its commit: the last table names them. A few commits hold two changes.
 - Not in the tools: **1**, since it moves the OK button from where people click it; **2** and **37**, since the lists have a
   search of their own and typing starts it, so the search buttons beside them are gone; **8**, since the lighting panel of
   Tomb Editor has these numbers at the right too; and **10**, which needs an exception to the rule against fixed colors.
-- The pictures come from Linux; nobody has looked at the changes on Windows yet.
+- Nobody has looked at the changes on Windows yet.
 
 ## A matter of taste
 
