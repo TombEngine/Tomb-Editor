@@ -257,7 +257,7 @@ public sealed class LevelFileActionsTests
             log.Write("unsaved changes: Cancel", ["Cancel"], Change, static s => ImportWith(s, new() { Path = CreateOldLevel(s), Unattended = true }));
             log.Write("files that are gone", [], static _ => { }, static s =>
             {
-                OldLevelFile.Write(s.PathOf("old.prj"), "lost-walls.tga", "lost-objects.wad");
+                OldLevelFile.Write(s.PathOf("old.prj"), "lost-walls.tga", s.PathOf("lost-objects.wad"));
 
                 return ImportWith(s, new() { Path = s.PathOf("old.prj"), Unattended = true }) + ", warnings about "
                     + string.Join(", ", new[] { "lost-walls.tga", "lost-objects.wad", "lost-objects.sfx" }.Where(name => s.Workspace.Level.LoadWarnings!.Count(text => text.Contains(name, StringComparison.OrdinalIgnoreCase)) == 1));

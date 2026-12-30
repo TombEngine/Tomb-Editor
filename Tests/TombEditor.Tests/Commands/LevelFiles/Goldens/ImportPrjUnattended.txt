@@ -22,7 +22,7 @@
   level '<folder>\old.prj2' TR4 to '$(LevelName).tr4' first room 'Old hall' unsaved False undo steps 0
   recent files []
   Wad '$(LevelDirectory)\lost-objects.wad' FileNotFoundException
-  SoundCatalog 'Z:\lost-objects.sfx' Exception
+  SoundCatalog '$(LevelDirectory)\lost-objects.sfx' Exception
   Texture '$(LevelDirectory)\lost-walls.tga' FileNotFoundException
   file old.prj made
 == a file that is no old level
