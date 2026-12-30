@@ -203,8 +203,8 @@ internal readonly struct RoomSectorShape
     public int Min => Math.Min(Math.Min(HeightXnZn, HeightXnZp), Math.Min(HeightXpZn, HeightXpZp));
 
     /// <summary>
-    /// Gets the height that the classic engines have for the whole sector in the level file: the highest corner of a floor, or the lowest corner of a ceiling. On a diagonal step it is a corner of
-    /// the first triangle, because the second one is written as an offset from it.
+    /// Gets the height that the classic engines have for the whole sector in the level file: the highest corner of a floor, or the lowest corner of a ceiling. On a diagonal step the second
+    /// triangle counts as if it met the first one on the diagonal, because the file has the step between them as an offset.
     /// </summary>
     /// <param name="isCeiling">Whether the shape is that of the ceiling.</param>
     public int GetSectorHeight(bool isCeiling)
