@@ -85,6 +85,12 @@ public static class WadModelReader
         return new ExtensionPicture(width, height, pixels);
     }
 
+    /// <summary>Copies a mesh.</summary>
+    /// <param name="mesh">The mesh, which nobody changes meanwhile.</param>
+    /// <returns>The copy.</returns>
+    public static ExtensionMesh ReadMesh(WadMesh mesh)
+        => ReadMesh(mesh, new Pictures(CancellationToken.None));
+
     private static IEnumerable<WadModelPart> ReadBones(WadMoveable moveable, Pictures pictures)
     {
         IReadOnlyList<int?> parents = SkeletonEdits.GetParents([.. moveable.Bones.Select(static bone => bone.OpCode)]);
@@ -113,18 +119,46 @@ public static class WadModelReader
             return new ExtensionMesh([], []);
 
         return new ExtensionMesh(
-            [.. mesh.VertexPositions.Select((position, i) => new MeshCorner(position) { Normal = mesh.HasNormals ? mesh.VertexNormals[i] : null, Color = mesh.HasColors ? mesh.VertexColors[i] : null })],
+            [.. Enumerable.Range(0, mesh.VertexPositions.Count).Select(i => ReadCorner(mesh, i))],
             [.. mesh.Polys.Where(polygon => polygon.HasValidIndices(mesh.VertexPositions.Count)).Select(polygon => ReadFace(polygon, pictures))])
         {
             Name = string.IsNullOrEmpty(mesh.Name) ? null : mesh.Name,
-            IsHidden = mesh.Hidden
+            IsHidden = mesh.Hidden,
+            IsLitByColors = mesh.LightingType is WadMeshLightingType.VertexColors,
+            Sphere = new MeshSphere(mesh.BoundingSphere.Center, mesh.BoundingSphere.Radius)
         };
     }
+
+    private static MeshCorner ReadCorner(WadMesh mesh, int index)
+    {
+        VertexAttributes attributes = mesh.HasAttributes ? mesh.VertexAttributes[index] : default;
+
+        return new MeshCorner(mesh.VertexPositions[index])
+        {
+            Normal = mesh.HasNormals ? ReadNormal(mesh.VertexNormals[index]) : null,
+            Color = mesh.HasColors ? mesh.VertexColors[index] : null,
+            Weights = mesh.HasWeights ? ReadWeights(mesh.VertexWeights[index]) : null,
+            Glow = attributes.Glow,
+            Move = attributes.Move
+        };
+    }
+
+    // The normals of corners of flat or doubled faces can be no numbers in a wad.
+    private static Vector3 ReadNormal(Vector3 normal)
+        => float.IsFinite(normal.X) && float.IsFinite(normal.Y) && float.IsFinite(normal.Z) ? normal : Vector3.Zero;
+
+    private static IReadOnlyList<BoneWeight> ReadWeights(VertexWeight weight)
+        => [.. weight.Index.Zip(weight.Weight, static (bone, strength) => new BoneWeight(bone, strength)).Where(static bone => bone.Strength > 0.0f)];
 
     private static MeshFace ReadFace(WadPolygon polygon, Pictures pictures) => new(polygon.Index0, polygon.Index1, polygon.Index2, polygon.IsTriangle ? null : polygon.Index3)
     {
         Texture = polygon.Texture is { Texture: WadTexture texture } area
-            ? new MeshTexture(pictures.Get(texture), area.TexCoord0, area.TexCoord1, area.TexCoord2, area.TexCoord3) { Blend = area.BlendMode.ToString(), IsDoubleSided = area.DoubleSided }
+            ? new MeshTexture(pictures.Get(texture), area.TexCoord0, area.TexCoord1, area.TexCoord2, area.TexCoord3)
+            {
+                Blend = area.BlendMode.ToString(),
+                IsDoubleSided = area.DoubleSided,
+                Area = new PictureArea(area.ParentArea.Start, area.ParentArea.End)
+            }
             : null,
         Shine = polygon.ShineStrength
     };

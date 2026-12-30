@@ -69,6 +69,12 @@ internal sealed record MeshState(WadMesh Mesh, WadMeshLightingType Lighting, Wad
     public bool Matches(WadMesh mesh)
         => Lighting == mesh.LightingType && PolygonsMatch(mesh);
 
+    /// <summary>Adds the polygons that another state of the same mesh has, when this one has none.</summary>
+    /// <param name="other">The other state. Between the two, no change can have touched the polygons.</param>
+    /// <returns>The state with all that is known of it.</returns>
+    public MeshState WithPolygonsOf(MeshState other)
+        => Polys is null ? this with { Polys = other.Polys } : this;
+
     /// <summary>Puts the state back into the mesh, keeping the list of polygons that the mesh has.</summary>
     public void Apply()
     {
@@ -153,7 +159,7 @@ internal sealed class WadChangeEntry : IUndoEntry
         ];
         _meshes =
         [
-            .. _meshes.Select(state => (state.Before, next._meshes.FirstOrDefault(other => ReferenceEquals(other.Before.Mesh, state.Before.Mesh)).After ?? state.After)),
+            .. _meshes.Select(state => Merge(state, next._meshes.FirstOrDefault(other => ReferenceEquals(other.Before.Mesh, state.Before.Mesh)))),
             .. next._meshes.Where(later => !_meshes.Any(state => ReferenceEquals(state.Before.Mesh, later.Before.Mesh)))
         ];
 
@@ -166,6 +172,10 @@ internal sealed class WadChangeEntry : IUndoEntry
         EstimatedBytes = WadChangeSize.Estimate(_wad, _objects, _meshes, _animatedSets, _extensionParts);
 
         return true;
+
+        // A change of the lighting alone holds no polygons, which then were the same before and after it, so the other change knows them.
+        static (MeshState, MeshState) Merge((MeshState Before, MeshState After) first, (MeshState? Before, MeshState? After) second)
+            => second is ({ } before, { } after) ? (first.Before.WithPolygonsOf(before), after.WithPolygonsOf(first.After)) : first;
     }
 
     /// <inheritdoc />

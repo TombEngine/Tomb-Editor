@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 using TombLib.Extensions;
 
 namespace WadTool.Extensions;
@@ -17,6 +18,13 @@ public abstract record WadChange
 /// </summary>
 /// <param name="Slot">The slot of the object.</param>
 public sealed record DeleteObject(WadSlot Slot) : WadChange;
+
+/// <summary>
+/// Makes the object that a new slot of the main window starts with: a moveable with one bone, a static without corners, or a sprite sequence without sprites. <see cref="SetStatic"/>, <see cref="SetMoveable"/>
+/// and <see cref="SetSprites"/> make one with content.
+/// </summary>
+/// <param name="Slot">The slot, which is empty after the edit.</param>
+public sealed record CreateObject(WadSlot Slot) : WadChange;
 
 /// <summary>
 /// Moves an object to another slot.
@@ -56,17 +64,211 @@ public readonly record struct WadCopy(WadSlot From, WadSlot? To = null);
 public sealed record SetLighting(WadSlot Slot, WadLighting Lighting) : WadChange;
 
 /// <summary>
-/// Gives a static other values, or makes a new one in an empty slot. What is not set stays as it is, such as the lights of the static.
+/// Gives a moveable or a static values for its Lua properties, as the window for them does. The objects of a level that have no value of their own follow them.
+/// </summary>
+/// <param name="Slot">The slot of the object.</param>
+/// <param name="Values">
+/// The values by <see cref="LuaPropertyInfo.Name"/>, as Lua writes them, or <see langword="null"/> for the default. A property that is not named stays as it is. The edit is refused for a property that the object
+/// does not have, and for a value that is not exactly one of its type and its range. A calculation is none.
+/// </param>
+/// <example>
+/// Makes an enemy tougher in all levels that use the wad:
+/// <code>
+/// new SetLuaProperties(slot, new Dictionary&lt;string, string?&gt; { ["hitPoints"] = "120", ["bloodColor"] = "TEN.Color(255,0,0)" })
+/// </code>
+/// </example>
+public sealed record SetLuaProperties(WadSlot Slot, IReadOnlyDictionary<string, string?> Values) : WadChange;
+
+/// <summary>
+/// Resizes a moveable with all of its key frames, or a static, as the window for it does. WadTool remembers the original size, so a later resize can start from there without a loss.
+/// </summary>
+/// <param name="Slot">The slot of the object.</param>
+/// <param name="Factors">The factors along the three axes, each above 0. The object may not leave the range of the files of the games.</param>
+/// <remarks><see cref="WadEditOutcome.Warnings"/> has what the window would tell, such as a skin that is a moveable of its own.</remarks>
+/// <example>
+/// Gives an object its original size back:
+/// <code>
+/// new ResizeObject(slot, Vector3.One) { FromOriginal = true, ResizesMovement = true }
+/// </code>
+/// </example>
+public sealed record ResizeObject(WadSlot Slot, Vector3 Factors) : WadChange
+{
+    /// <summary>
+    /// Gets whether the factors count from the original size (<see cref="WadObject.Scale"/>) and not from the present one. The window always does so. The movement then is the original one too, unless
+    /// <see cref="ResizesMovement"/> is set.
+    /// </summary>
+    public bool FromOriginal { get; init; }
+
+    /// <summary>Gets whether the speeds, the jumps and the moves of the animations get the factors too.</summary>
+    public bool ResizesMovement { get; init; }
+}
+
+/// <summary>
+/// Sets how much of their pictures the meshes of an object bring into a level, as the commands of the main window for it do. A sprite sequence has none, so nothing happens to it.
+/// </summary>
+/// <param name="Slot">The slot of the object.</param>
+/// <param name="Mapping">The mapping.</param>
+public sealed record SetTextureMapping(WadSlot Slot, TextureMapping Mapping) : WadChange;
+
+/// <summary>
+/// How much of a picture the faces of a mesh bring into a level.
+/// </summary>
+public enum TextureMapping
+{
+    /// <summary>Each face brings only what it shows. This fits tiles of a picture that has more than the mesh needs.</summary>
+    Tiles,
+
+    /// <summary>The faces share whole pages of the picture, so nothing shows at the seams of a mesh that is unwrapped on one picture.</summary>
+    Pages
+}
+
+/// <summary>
+/// Packs what the meshes of some objects show of their pictures into few shared ones, as Consolidate textures does. Nothing happens to objects with a texture that is too large for that.
+/// </summary>
+/// <param name="Slots">The slots of the objects, which share the new pictures. Sprite sequences have none to pack.</param>
+/// <remarks>A trial of it (<see cref="IWadEdits.CheckAsync"/>) takes as long as the edit.</remarks>
+public sealed record PackTextures(IReadOnlyList<WadSlot> Slots) : WadChange;
+
+/// <summary>
+/// Gives a static other values, or makes a new one in an empty slot. What is not set stays as it is. <see cref="StaticValues"/> says what the values mean, and <see cref="IOpenWads.ReadStaticAsync"/> reads
+/// them.
 /// </summary>
 /// <param name="Slot">The slot of the static.</param>
+/// <example>
+/// Makes a static twice as large and lets its boxes follow:
+/// <code>
+/// new SetStatic(slot) { Placement = new MeshPlacement { Scale = new Vector3(2) }, FitBoxes = true }
+/// </code>
+/// </example>
 public sealed record SetStatic(WadSlot Slot) : WadChange
 {
-    /// <summary>Gets the new mesh, which <see cref="IWadModels.ReadAsync"/> has read for a wad of the same engine. It can go into several slots. A new static needs one.</summary>
+    /// <summary>Gets the new mesh, which <see cref="IWadModels"/> has read or made for a wad of the same engine. It can go into several slots. A new static needs one.</summary>
     public IWadMesh? Mesh { get; init; }
 
     /// <summary>Gets whether the box to collide with and the box to see the static by stay as they are when it gets a mesh. Without it, both get the size of the mesh. A new static has none to keep.</summary>
     public bool KeepBoxes { get; init; }
+
+    /// <summary>Gets whether both boxes get the size of the mesh when it stays or is only placed otherwise, as Calculate does in the static editor.</summary>
+    public bool FitBoxes { get; init; }
+
+    /// <summary>Gets a scale, a turn and a move that go into the mesh, or <see langword="null"/> for none. The lights stay where they are, and the boxes do so without <see cref="FitBoxes"/>.</summary>
+    public MeshPlacement? Placement { get; init; }
+
+    /// <summary>Gets the box to collide with. The heights can be in either order; WadTool stores them as the games need them.</summary>
+    public WadBox? CollisionBox { get; init; }
+
+    /// <summary>Gets the box to see the static by.</summary>
+    public WadBox? VisibilityBox { get; init; }
+
+    /// <summary>Gets whether the static breaks when it is hit. Only a wad for TombEngine can have one that does.</summary>
+    public bool? Shatters { get; init; }
+
+    /// <summary>Gets the number of the sound of that, or -1 for the one of the game.</summary>
+    public int? ShatterSound { get; init; }
+
+    /// <summary>Gets the flags.</summary>
+    public int? Flags { get; init; }
+
+    /// <summary>Gets the light that reaches all sides, from 0 to 255.</summary>
+    public int? AmbientLight { get; init; }
+
+    /// <summary>Gets the lights of the static editor. They color the corners of a mesh that is lit by its colors, and so does <see cref="AmbientLight"/>.</summary>
+    public IReadOnlyList<StaticLight>? Lights { get; init; }
 }
+
+/// <summary>
+/// Gives a sprite sequence other sprites, or makes a new one in an empty slot.
+/// </summary>
+/// <param name="Slot">The slot of the sprite sequence.</param>
+/// <param name="Sprites">All sprites in their order. To change one of them, read them with <see cref="IOpenWads.ReadSpritesAsync"/> and give the list back with another picture in its place.</param>
+public sealed record SetSprites(WadSlot Slot, IReadOnlyList<SpriteImage> Sprites) : WadChange;
+
+/// <summary>
+/// Gives a moveable another skeleton, other meshes or another skin, or makes a new one in an empty slot. What is not set stays as it is.
+/// </summary>
+/// <param name="Slot">The slot of the moveable.</param>
+/// <example>
+/// Replaces the mesh of the second bone:
+/// <code>
+/// IReadOnlyList&lt;SkeletonBone&gt;? bones = await wads.ReadSkeletonAsync(WadPlace.Destination, slot);
+///
+/// await edits.ApplyAsync(new WadEdit("Replace the head", [new SetMoveable(slot)
+/// {
+///     Bones = [.. bones!.Select((bone, i) =&gt; i == 1 ? bone with { Mesh = mesh } : bone)]
+/// }]));
+/// </code>
+/// </example>
+public sealed record SetMoveable(WadSlot Slot) : WadChange
+{
+    /// <summary>
+    /// Gets all bones after the edit in their order, or <see langword="null"/> to leave them. A bone that is not in the list any more is deleted, with its turns in all key frames, and the corners of a skin that
+    /// it moved go to its parent. <see cref="WadEditOutcome.Warnings"/> tells when the links do not make one tree. A new moveable needs at least one bone.
+    /// </summary>
+    public IReadOnlyList<SkeletonBone>? Bones { get; init; }
+
+    /// <summary>Gets the new mesh that covers all bones, which only the wads of TombEngine have. The weights of its corners say which bones move them, by their places after the edit. Its weights can name only bones that the moveable has after the edit.</summary>
+    public IWadMesh? Skin { get; init; }
+
+    /// <summary>Gets whether that mesh is taken away.</summary>
+    public bool RemoveSkin { get; init; }
+}
+
+/// <summary>
+/// Changes, adds and deletes animations of a moveable, also of one that the same edit makes. The key frames need a turn for each bone that the moveable has after the edit.
+/// </summary>
+/// <param name="Slot">The slot of the moveable.</param>
+/// <example>
+/// Makes all animations end with their last key frame:
+/// <code>
+/// IReadOnlyList&lt;MoveableAnimation&gt;? animations = await wads.ReadAnimationsAsync(WadPlace.Destination, slot);
+///
+/// await edits.ApplyAsync(new WadEdit("Correct the ends", [new SetAnimations(slot)
+/// {
+///     Changed = animations!.Select((animation, i) =&gt; (Number: i, Animation: animation with { EndFrame = null })).ToDictionary(item =&gt; item.Number, item =&gt; item.Animation)
+/// }]));
+/// </code>
+/// </example>
+public sealed record SetAnimations(WadSlot Slot) : WadChange
+{
+    /// <summary>Gets the animations that take the place of others, by the numbers of those.</summary>
+    public IReadOnlyDictionary<int, MoveableAnimation> Changed { get; init; } = new Dictionary<int, MoveableAnimation>();
+
+    /// <summary>Gets the animations that come to the end of the list. The first one gets the number that the list had animations before the edit, unless some are deleted.</summary>
+    public IReadOnlyList<MoveableAnimation> Added { get; init; } = [];
+
+    /// <summary>
+    /// Gets the numbers of the animations to delete. Everything in this change names the animations by the numbers before that. The later ones move up, and the links to them follow, as when the user deletes
+    /// some; a link to one that is gone keeps its number.
+    /// </summary>
+    public IReadOnlyList<int> Deleted { get; init; } = [];
+}
+
+/// <summary>
+/// Works on the animations of a moveable with the tools of the animation editor. An edit cannot set animations of the same moveable too (<see cref="SetAnimations"/>).
+/// </summary>
+/// <param name="Slot">The slot of the moveable.</param>
+/// <param name="Work">What to do, one after the other. Each finds the animations as the ones before it left them.</param>
+/// <example>
+/// Mirrors an animation and lets its boxes follow:
+/// <code>
+/// new EditAnimations(slot, [new MirrorFrames(3), new FitCollisionBoxes(3)])
+/// </code>
+/// </example>
+public sealed record EditAnimations(WadSlot Slot, IReadOnlyList<AnimationWork> Work) : WadChange;
+
+/// <summary>
+/// Changes the animated textures of the wad. The list replaces the present one, so give the ones that stay too, as <see cref="IOpenWads.ReadAnimatedTexturesAsync"/> reads them. Those are not checked again. An edit
+/// can do it once.
+/// </summary>
+/// <param name="Textures">All animated textures that the wad has afterwards.</param>
+/// <example>
+/// Makes all of them twice as fast:
+/// <code>
+/// if (await wads.ReadAnimatedTexturesAsync(WadPlace.Destination) is { } textures)
+///     await edits.ApplyAsync(new WadEdit("Speed up", [new SetAnimatedTextures([.. textures.Select(texture =&gt; texture with { FramesPerSecond = Math.Min(texture.FramesPerSecond * 2, 120) })])]));
+/// </code>
+/// </example>
+public sealed record SetAnimatedTextures(IReadOnlyList<WadAnimatedTexture> Textures) : WadChange;
 
 /// <summary>
 /// Changes what the extension keeps in the file of the wad, which <see cref="IOwnWadData"/> reads. An edit can do it once.

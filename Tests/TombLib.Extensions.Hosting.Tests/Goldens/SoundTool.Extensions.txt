@@ -36,6 +36,15 @@ public sealed record SoundTool.Extensions.DeleteSound : SoundChange
     public DeleteSound(int Id)
     public int Id { get; init; }
 
+public interface SoundTool.Extensions.ICatalogFiles
+    Task<SoundFileOutcome> CreateAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<SoundFileOutcome> OpenAsync(string file, CancellationToken cancellationToken = default(CancellationToken))
+    Task<SoundFileOutcome> SaveAsync(string? file = null, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface SoundTool.Extensions.IMainSfxFiles
+    Task<MainSfxOutcome> BuildAsync(string file, string engine, string sampleFolder, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task<MainSfxOutcome> UnpackAsync(string file, string sampleFolder, long? expectedRevision = null, CancellationToken cancellationToken = default(CancellationToken))
+
 public interface SoundTool.Extensions.IOpenCatalog
     event Func<CatalogNotice, Task> Changed
     string? FileName { get; }
@@ -46,7 +55,9 @@ public interface SoundTool.Extensions.IOpenCatalog
 
 public interface SoundTool.Extensions.ISampleFiles
     Task<SampleSearch?> FindAsync(IEnumerable<string> names, CancellationToken cancellationToken = default(CancellationToken))
+    Task<SoundFileOutcome> LoadReferenceAsync(string file, CancellationToken cancellationToken = default(CancellationToken))
     event Func<ReferenceNotice, Task> ReferenceChanged
+    Task<SoundFileOutcome> UnloadReferenceAsync(CancellationToken cancellationToken = default(CancellationToken))
 
 public interface SoundTool.Extensions.ISoundEdits
     Task<SoundEditOutcome> ApplyAsync(SoundEdit edit, CancellationToken cancellationToken = default(CancellationToken))
@@ -58,6 +69,13 @@ public interface SoundTool.Extensions.ISoundEdits
 public interface SoundTool.Extensions.ISoundSelection
     event Func<SoundSelectionNotice, Task> Changed
     IReadOnlyList<int> Get()
+    void Select(IReadOnlyList<int> sounds)
+
+public sealed record SoundTool.Extensions.MainSfxOutcome : Outcome
+    public MainSfxOutcome(OutcomeKind Kind)
+    public int SampleCount { get; init; }
+    public IReadOnlyList<string> SilentSamples { get; init; }
+    public int SoundCount { get; init; }
 
 public sealed record SoundTool.Extensions.ReferenceNotice
     public ReferenceNotice(string? ReferenceProject)
@@ -90,6 +108,9 @@ public sealed record SoundTool.Extensions.SoundEdit
 
 public sealed record SoundTool.Extensions.SoundEditOutcome : EditOutcome
     public SoundEditOutcome(OutcomeKind Kind, long Revision)
+
+public sealed record SoundTool.Extensions.SoundFileOutcome : Outcome
+    public SoundFileOutcome(OutcomeKind Kind)
 
 public enum SoundTool.Extensions.SoundLoop : int
     None = 0

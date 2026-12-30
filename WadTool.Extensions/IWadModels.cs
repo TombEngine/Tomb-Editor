@@ -7,13 +7,25 @@ using TombLib.Extensions;
 namespace WadTool.Extensions;
 
 /// <summary>
-/// Reads meshes from 3D files and writes the models of the open wads to them. It can be used on any thread, and it works in the background: WadTool stays usable, and nothing asks the user.
+/// Reads meshes and animations from files or makes meshes from data, and writes the models and the animations of the open wads to files. It can be used on any thread, and it works in the background: WadTool stays usable, and nothing
+/// asks the user.
 /// Only WadTool implements it, and a later version can add members.
 /// </summary>
 /// <remarks>
 /// A preset says how the axes, the scale and the textures of a file are read or written. They are those of the import and export windows, and their names are what the user sees there. The path of
 /// a file can have only characters that the 3D libraries can handle, as in the windows.
 /// </remarks>
+/// <example>
+/// Takes the shine from the mesh of a static:
+/// <code>
+/// WadModel? model = await wads.ReadModelAsync(WadPlace.Destination, slot);
+/// ExtensionMesh dull = model!.Parts[0].Mesh with { Faces = [.. model.Parts[0].Mesh.Faces.Select(face =&gt; face with { Shine = 0 })] };
+///
+/// IReadOnlyList&lt;IWadMesh&gt; made = await models.CreateAsync([dull]);
+///
+/// await edits.ApplyAsync(new WadEdit("Take the shine", [new SetStatic(slot) { Mesh = made[0], KeepBoxes = true }]));
+/// </code>
+/// </example>
 public interface IWadModels
 {
     /// <summary>Gets the names of the presets for <see cref="ReadAsync"/>. The first one is the default.</summary>
@@ -21,6 +33,9 @@ public interface IWadModels
 
     /// <summary>Gets the names of the presets for <see cref="ExportAsync"/>. The first one is the default.</summary>
     IReadOnlyList<string> ExportPresets { get; }
+
+    /// <summary>Gets the names of the presets for <see cref="ReadAnimationsAsync"/>.</summary>
+    IReadOnlyList<string> AnimationPresets { get; }
 
     /// <summary>
     /// Reads the meshes of a file as one mesh for the destination wad. The wad does not change: <see cref="SetStatic"/> puts the mesh into it.
@@ -35,6 +50,21 @@ public interface IWadModels
     Task<IWadMesh> ReadAsync(string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Makes meshes for the destination wad from data. The wad does not change, as with <see cref="ReadAsync"/>.
+    /// </summary>
+    /// <param name="meshes">The data, such as meshes of <see cref="IOpenWads.ReadModelAsync"/> with changes, or what the extension has read from files of its own. One call for all of them is faster than one for each.</param>
+    /// <param name="cancellationToken">Cancels the work.</param>
+    /// <returns>The meshes, in the same order.</returns>
+    /// <remarks>
+    /// The rules are those of an import: directions that are missing are worked out, a face without a texture gets one of the wad, what a face shows ends at the edge of its picture, and a corner keeps its
+    /// four strongest bones. A picture that the wad has already is not stored again.
+    /// </remarks>
+    /// <exception cref="ArgumentException">A wad cannot hold one of the meshes, for example because a face has a corner that does not exist. The message says why.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
+    /// <exception cref="InvalidOperationException">No destination wad is open.</exception>
+    Task<IReadOnlyList<IWadMesh>> CreateAsync(IReadOnlyList<ExtensionMesh> meshes, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Writes a moveable or a static to a file, as it is when the method is called. An existing file is replaced.
     /// </summary>
     /// <param name="place">The wad.</param>
@@ -47,6 +77,42 @@ public interface IWadModels
     /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
     /// <exception cref="InvalidOperationException">No wad is open in the place, or the file could not be written.</exception>
     Task<ExportedModel> ExportAsync(WadPlace place, WadSlot slot, string file, ModelFileOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads the animations of a file: the only one of an <c>.anim</c> file of the animation editor or of a <c>.trw</c> file, or all with key frames of a 3D file. No wad changes: <see cref="SetAnimations"/>
+    /// and <see cref="ImportFrames"/> put them into a moveable, which must have as many bones.
+    /// </summary>
+    /// <param name="file">The full path of the file. Its extension names the format.</param>
+    /// <param name="options">How the file is read, or <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Ends the wait for the animations.</param>
+    /// <returns>The animations.</returns>
+    /// <example>
+    /// Gives an animation the movement of a file:
+    /// <code>
+    /// IReadOnlyList&lt;FileAnimation&gt; read = await models.ReadAnimationsAsync(file);
+    ///
+    /// await edits.ApplyAsync(new WadEdit("Import a walk", [new EditAnimations(slot, [new ImportFrames(0, read[0])])]));
+    /// </code>
+    /// </example>
+    /// <exception cref="ArgumentException">No such preset exists, or the format or the path is not one that WadTool can read.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
+    /// <exception cref="InvalidOperationException">The file could not be read, or it has no animation with key frames.</exception>
+    Task<IReadOnlyList<FileAnimation>> ReadAnimationsAsync(string file, AnimationFileOptions? options = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Writes an animation of a moveable with everything that it has to an <c>.anim</c> file, which the animation editor reads too. An existing file is replaced. <see cref="ExportAsync"/> writes the movement to 3D
+    /// files.
+    /// </summary>
+    /// <param name="place">The wad.</param>
+    /// <param name="slot">The slot of the moveable.</param>
+    /// <param name="animation">The number of the animation.</param>
+    /// <param name="file">The full path of the file.</param>
+    /// <param name="cancellationToken">Cancels an export that has not begun to write.</param>
+    /// <returns>The export.</returns>
+    /// <exception cref="ArgumentException">The slot has no such animation, or the file is no <c>.anim</c> file.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled, or WadTool has ended.</exception>
+    /// <exception cref="InvalidOperationException">No wad is open in the place, or the file could not be written.</exception>
+    Task ExportAnimationAsync(WadPlace place, WadSlot slot, int animation, string file, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -56,19 +122,55 @@ public sealed record ModelFileOptions
 {
     /// <summary>Gets the name of the preset (<see cref="IWadModels.ImportPresets"/>, <see cref="IWadModels.ExportPresets"/>), or <see langword="null"/> for the first one.</summary>
     public string? Preset { get; init; }
+
+    /// <summary>Gets the numbers of the animations that <see cref="IWadModels.ExportAsync"/> writes, or <see langword="null"/> for all. Only some formats take them.</summary>
+    public IReadOnlyList<int>? Animations { get; init; }
 }
 
 /// <summary>
-/// A mesh that was read from a file.
+/// How a file with animations is read.
+/// </summary>
+public sealed record AnimationFileOptions
+{
+    /// <summary>
+    /// Gets the name of the preset for a 3D file (<see cref="IWadModels.AnimationPresets"/>), or <see langword="null"/> for the one that fits the format. A file that WadTool has written needs the one for models of
+    /// WadTool with the scale of the export.
+    /// </summary>
+    public string? Preset { get; init; }
+
+    /// <summary>Gets the number that the animation of a <c>.trw</c> file will have. Such a file counts its next animations from there.</summary>
+    public int Number { get; init; }
+}
+
+/// <summary>
+/// An animation that was read from a file.
+/// </summary>
+/// <param name="Animation">The animation.</param>
+public sealed record FileAnimation(MoveableAnimation Animation)
+{
+    /// <summary>
+    /// Gets whether the file has all of an animation. A 3D file has only the name and the movement: the frame rate, the end, the boxes, the state changes and the commands are the ones of a new animation.
+    /// </summary>
+    public bool IsComplete { get; init; }
+}
+
+/// <summary>
+/// A mesh that is ready for the destination wad, read from a file or made from data.
 /// Only WadTool implements it, and a later version can add members.
 /// </summary>
 public interface IWadMesh
 {
-    /// <summary>Gets the name of the mesh in the file.</summary>
+    /// <summary>Gets the name of the mesh.</summary>
     string Name { get; }
 
     /// <summary>Gets the number of triangles and quads.</summary>
     int PolygonCount { get; }
+
+    /// <summary>
+    /// Copies the mesh into data, to look at what a file has or to change it before it goes into the wad (<see cref="IWadModels.CreateAsync"/>). A large mesh takes a moment.
+    /// </summary>
+    /// <returns>The data.</returns>
+    ExtensionMesh Read();
 }
 
 /// <summary>

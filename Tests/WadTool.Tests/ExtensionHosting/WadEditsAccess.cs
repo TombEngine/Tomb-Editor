@@ -23,12 +23,23 @@ internal static class WadEditsAccess
     public static ExtensionNotices CreateNotices(this ToolScope scope)
         => new(new WadToolExtensionMessages(scope.Notifications));
 
+    /// <summary>Makes what runs the work of extensions with files.</summary>
+    /// <param name="scope">The services.</param>
+    /// <returns>What runs it.</returns>
+    public static WadFileRuns CreateFileRuns(this ToolScope scope)
+    {
+        var text = new LocalizationService(AppLocalization.CreateEnglish());
+
+        return new WadFileRuns(new WadActivity(scope.Workspace, text), text);
+    }
+
     /// <summary>Makes the edits of an extension with the name.</summary>
     /// <param name="scope">The services.</param>
     /// <param name="extension">The name of the extension.</param>
     /// <param name="notices">The notices, or <see langword="null"/> for new ones.</param>
+    /// <param name="runs">What knows the run that an edit comes from, or <see langword="null"/> for new ones.</param>
     /// <returns>The edits.</returns>
-    public static WadEdits CreateEdits(this ToolScope scope, string extension, ExtensionNotices? notices = null)
+    public static WadEdits CreateEdits(this ToolScope scope, string extension, ExtensionNotices? notices = null, ExtensionRuns? runs = null)
     {
         notices ??= scope.CreateNotices();
 
@@ -36,7 +47,7 @@ internal static class WadEditsAccess
             scope.Services,
             ExtensionServiceAccess.Describe(extension),
             notices,
-            new ExtensionRuns(),
+            runs ?? new ExtensionRuns(),
             new LocalizationService(AppLocalization.CreateEnglish()),
             ActivatorUtilities.CreateInstance<OpenWads>(scope.Services, notices));
     }
