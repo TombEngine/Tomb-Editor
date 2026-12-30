@@ -424,6 +424,7 @@ public interface TombEditor.Extensions.ILevelTextures
     ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null, ToolTargets targets = Sectors | Objects)
     IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room = null, ToolTargets targets = Sectors | Objects)
     ToolPoint? FindAt(Vector2 point, ToolTargets targets = Sectors | Objects)
+    Task<bool> LightAsync(IReadOnlyCollection<RoomId> rooms, bool inBestQuality = false, CancellationToken cancellationToken = default(CancellationToken))
     bool SetCamera(ViewCamera camera)
     bool ShowObject(ObjectId instance)
     bool ShowRoom(RoomId room)

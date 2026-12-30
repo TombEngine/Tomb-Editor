@@ -209,6 +209,8 @@ public sealed class DrawnRoomReaderTests
 
         public void UpdateRooms(IEnumerable<Room> rooms) => throw new NotSupportedException();
 
+        public void LightRooms(IEnumerable<Room> rooms, bool inBestQuality) => throw new NotSupportedException();
+
         public void FollowPreviewQuality() => throw new NotSupportedException();
     }
 

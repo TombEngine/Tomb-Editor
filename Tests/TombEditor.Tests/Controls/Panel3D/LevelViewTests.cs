@@ -4,6 +4,7 @@ using TestSupport;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.FlybyTimeline.Sequence;
+using TombEditor.Lighting;
 using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
@@ -227,7 +228,8 @@ public sealed class LevelViewTests
     public void WithoutALevel_NothingIsFound() => WithView((view, _) =>
     {
         IServiceProvider services = view.Rig.Provider;
-        var closed = new LevelView(new NoLevel(), services.GetRequiredService<ICurrent<ISelectionService>>(), services.GetRequiredService<ILevelSelection>(), services.GetRequiredService<LevelIds>(), services.GetRequiredService<ICameraRequests>());
+        var closed = new LevelView(new NoLevel(), services.GetRequiredService<ICurrent<ISelectionService>>(), services.GetRequiredService<ILevelSelection>(), services.GetRequiredService<LevelIds>(), services.GetRequiredService<ICameraRequests>(),
+            services.GetRequiredService<ICurrent<ILevelLighting>>(), services.GetRequiredService<IUserActivity>());
         var down = new ViewRay(view.Room.WorldPos + new Vector3(1536.0f, 700.0f, 1536.0f), -Vector3.UnitY);
 
         using IDisposable attached = closed.Attach(view.Panel);
@@ -237,6 +239,35 @@ public sealed class LevelViewTests
         Assert.IsNull(shown.Find(down.Position, down.Direction));
         Assert.IsNull(shown.FindAt(new Vector2(0.5f, 0.5f)));
         Assert.IsNull(shown.Camera);
+        Assert.IsFalse(shown.LightAsync([]).Result);
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void ChosenRooms_AreLit_AndTheLevelIsNotChanged() => WithView((view, shown) =>
+    {
+        Room room = view.Room;
+        Room other = GetOther(view);
+        string before = view.Save();
+
+        room.InvalidateLighting();
+        other.InvalidateLighting();
+
+        Assert.ThrowsException<ArgumentException>(() => shown.LightAsync([view.IdOf(room), new RoomId(-1)]).GetAwaiter().GetResult());
+        Assert.IsTrue(room.PendingRelight);
+
+        view.User.IsWindowOpen = true;
+        Assert.IsFalse(shown.LightAsync([view.IdOf(room)]).Result);
+        Assert.IsTrue(room.PendingRelight);
+        view.User.IsWindowOpen = false;
+
+        Assert.IsTrue(shown.LightAsync([view.IdOf(room)], inBestQuality: true).Result);
+        Assert.AreEqual((false, true), (room.PendingRelight, other.PendingRelight));
+        Assert.AreEqual(before, view.Save());
+        Assert.IsFalse(view.Workspace.Document.HasUnsavedChanges);
+        Assert.IsFalse(view.Workspace.Undo.UndoPossible);
+        Assert.ThrowsException<TaskCanceledException>(() => shown.LightAsync([view.IdOf(other)], cancellationToken: new CancellationToken(true)).GetAwaiter().GetResult());
+        Assert.IsTrue(other.PendingRelight);
     });
 
     // A flip room lies at the place of its room. Without the name of a room, the one that the view shows is searched.

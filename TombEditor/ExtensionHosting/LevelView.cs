@@ -8,6 +8,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using TombEditor.Extensions;
+using TombEditor.Lighting;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Viewport;
@@ -28,9 +29,12 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="selection">Selects what is shown.</param>
 /// <param name="ids">Numbers the rooms and the objects.</param>
 /// <param name="requests">Shows whole rooms.</param>
+/// <param name="lighting">Lights the rooms of the open level.</param>
+/// <param name="user">Tells whether a window is open that has to be closed first.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to work on the thread of the caller.</param>
 internal sealed class LevelView(
-    ILevelSessionHost sessions, ICurrent<ISelectionService> current, ILevelSelection selection, LevelIds ids, ICameraRequests requests, IUiDispatcher? dispatcher = null)
+    ILevelSessionHost sessions, ICurrent<ISelectionService> current, ILevelSelection selection, LevelIds ids, ICameraRequests requests, ICurrent<ILevelLighting> lighting, IUserActivity user,
+    IUiDispatcher? dispatcher = null)
 {
     private const int MinPictureEdge = 16;
     private const int MaxPictureEdge = 4096;
@@ -173,6 +177,24 @@ internal sealed class LevelView(
             cancellationToken);
     }
 
+    /// <inheritdoc cref="ILevelView.LightAsync" />
+    public Task<bool> LightAsync(IReadOnlyCollection<RoomId> rooms, bool inBestQuality = false, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+
+        return dispatcher.RunOnUiThreadAsync(Light, cancellationToken);
+
+        bool Light()
+        {
+            if (sessions.Current is null || user.IsWindowOpen)
+                return false;
+
+            lighting.Value.LightRooms([.. rooms.Select(FindRoom)], inBestQuality);
+
+            return true;
+        }
+    }
+
     private static void Check(ViewCamera camera)
     {
         if (!IsFinite(camera.Target) || !float.IsFinite(camera.RotationY) || !float.IsFinite(camera.Distance) || !(MathF.Abs(camera.RotationX) <= 90.0f))
@@ -270,6 +292,9 @@ internal sealed class LevelView(
 
         public IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room, ToolTargets targets)
             => view.FindAll(rays, room, targets, extension);
+
+        public Task<bool> LightAsync(IReadOnlyCollection<RoomId> rooms, bool inBestQuality, CancellationToken cancellationToken)
+            => view.LightAsync(rooms, inBestQuality, cancellationToken);
 
         public Task<ExtensionPicture?> DrawAsync(ViewPicture picture, CancellationToken cancellationToken)
             => view.DrawAsync(picture, cancellationToken);

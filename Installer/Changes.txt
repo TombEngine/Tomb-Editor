@@ -106,6 +106,7 @@ Tomb Editor - new features:
    on the 2D map and in the 2D grid of a room.
    They can add faces without collision to floors, ceilings and walls, such as rounded ground or rubble, which are lit, textured and built into the level. "Remove added faces" in the Rooms menu removes them.
    They can show a room, a sector or an object in the 3D view, move its camera, and ask what lies at a point of it.
+   They can light chosen rooms, also outside of the lighting mode.
    They can draw pictures of the level in any size, from the present view or from another camera.
    They can take files that are dropped on the 3D view, when the editor itself does not open their kind.
    They can keep objects and sectors in a file and place them again, also in another level.
