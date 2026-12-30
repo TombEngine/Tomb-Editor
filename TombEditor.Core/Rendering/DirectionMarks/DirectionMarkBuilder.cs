@@ -4,13 +4,17 @@ using System.Numerics;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Analysis;
-using TombLib.LevelData.Analysis.Spatial;
 using TombLib.LevelData.Engines;
 using TombLib.Utils;
 using TombLib.Wad;
 using TombLib.Wad.Openings;
 
 namespace TombEditor.Rendering.DirectionMarks;
+
+/// <summary>A place in a room that was asked whether it is in open space.</summary>
+/// <param name="Position">The position in the room.</param>
+/// <param name="IsOpen">The answer.</param>
+internal readonly record struct AskedPlace(Vector3 Position, bool IsOpen);
 
 /// <summary>
 /// Makes the marks of doors, trapdoors and balls: a bar along the hinge of a leaf that turns, an arrow beside a leaf that moves straight, and an arrow on the floor where a ball rolls to. What has no
@@ -31,10 +35,14 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
 
     private readonly LevelSettings _settings = room.Level.Settings;
     private readonly OpeningMoveables _openings = room.Level.Settings.Engine.Objects.OpeningMoveables;
-    private readonly LevelSpace _space = new(room.Level, room.IsAlternate ? new HashSet<int> { room.AlternateGroup } : null);
+    private readonly RoomSpace _space = new(room);
+    private readonly List<AskedPlace> _askedPlaces = [];
 
     /// <summary>Gets the triangles of the marks that were made.</summary>
     public MarkTriangles Triangles { get; } = new();
+
+    /// <summary>Gets the places whose open space decided where the marks are. As long as the answers stay the same, a change of a floor, a ceiling, a wall or a portal moves none of these marks.</summary>
+    public IReadOnlyList<AskedPlace> AskedPlaces => _askedPlaces;
 
     /// <summary>Makes the marks of an object.</summary>
     /// <param name="instance">The object, which is in the room.</param>
@@ -135,13 +143,13 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
         var direction = new Vector2(MathF.Sin(turn), MathF.Cos(turn));
         float bottom = instance.Position.Y + box.Minimum.Y;
 
-        AddOnFloor(instance, direction, box.Maximum.Z + Gap, bottom, isOnFloor: GetFloor(instance.Position) is { } floor && bottom - floor <= NearFloor);
+        AddOnFloor(instance, direction, box.Maximum.Z + Gap, bottom, isOnFloor: _space.GetFloor(instance.Position) is { } floor && bottom - floor <= NearFloor);
     }
 
     // A ball that rolls the way the floor leads it. One that hangs in the air falls first.
     private void AddFloorBall(MoveableInstance instance, BoundingBox box, FloorBalls balls)
     {
-        if (BallStart.Find(_space, room, instance.Position, balls) is not { } direction)
+        if (BallStart.Find(_space.Space, room, instance.Position, balls) is not { } direction)
             return;
 
         float reach = MathF.Max(MathF.Max(box.Maximum.X, box.Maximum.Z), -MathF.Min(box.Minimum.X, box.Minimum.Z));
@@ -154,7 +162,7 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
 
         if (isOnFloor)
         {
-            var path = new FloorPath(_space, room);
+            var path = new FloorPath(_space.Space, room);
             var across = new Vector2(-direction.Y, direction.X) * MarkShape.ArrowReach;
             float end = start + MarkShape.ArrowLength;
 
@@ -177,22 +185,13 @@ internal sealed class DirectionMarkBuilder(WadSceneGeometry geometry, Room room)
         Triangles.AddFlat(MarkShape.CreateArrow(MarkShape.ArrowLength), room.WorldPos + from + (along * start), along, Vector3.Cross(along, Vector3.UnitY));
     }
 
-    // The height of the floor below a point of the room, seen from the room.
-    private float? GetFloor(Vector3 position)
-        => GetCell(position) is var (cell, fraction) && !cell.IsSolidAt(fraction.X, fraction.Y) ? _space.ColumnAt(cell, fraction.X, fraction.Y).Floor - room.WorldPos.Y : null;
-
     private bool IsOpen(MoveableInstance instance, Vector3 point)
     {
-        Vector3 place = Vector3.Transform(point, instance.ObjectMatrix) - room.WorldPos;
-        return GetCell(place) is var (cell, fraction) && _space.Locate(cell, fraction.X, fraction.Y, place.Y + room.WorldPos.Y) is not null;
-    }
+        Vector3 position = Vector3.Transform(point, instance.ObjectMatrix) - room.WorldPos;
+        bool isOpen = _space.IsOpen(position);
+        _askedPlaces.Add(new AskedPlace(position, isOpen));
 
-    private (RoomCell Cell, Vector2 Fraction)? GetCell(Vector3 position)
-    {
-        Vector2 sectors = new Vector2(position.X, position.Z) / Level.SectorSizeUnit;
-        var sector = new VectorInt2((int)MathF.Floor(sectors.X), (int)MathF.Floor(sectors.Y));
-
-        return _space.CellOf(room, sector.X, sector.Y) is { } cell ? (cell, sectors - new Vector2(sector.X, sector.Y)) : null;
+        return isOpen;
     }
 
     private void AddFlat(MarkShape shape, Matrix4x4 transform, Vector3 start, Vector3 along, Vector3 across)

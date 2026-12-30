@@ -952,7 +952,7 @@ public sealed class LevelRenderer : IDisposable
     internal void InvalidateGhostBlocks(Room room)
     {
         _roomGhosts.Remove(room);
-        _directionMarks?.InvalidateFloors();
+        _directionMarks?.InvalidateSpace();
     }
 
     private void DropRoomMeshes()
@@ -1031,7 +1031,7 @@ public sealed class LevelRenderer : IDisposable
     internal void InvalidatePortals(Room room)
     {
         _portalLight?.Invalidate(room);
-        _directionMarks?.InvalidateFloors();
+        _directionMarks?.InvalidateSpace();
     }
 
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)

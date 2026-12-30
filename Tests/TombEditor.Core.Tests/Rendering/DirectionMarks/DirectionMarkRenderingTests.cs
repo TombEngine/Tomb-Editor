@@ -38,6 +38,8 @@ public sealed class DirectionMarkRenderingTests
     private const uint LiftingDoor = 852;
     private const uint SlidingDoor = 853;
 
+    private static readonly RectangleInt2 s_inside = new(1, 1, 7, 7);
+
     private static readonly (string Name, ColorScheme Scheme)[] s_schemes = [("default", ColorScheme.Default), ("gray", ColorScheme.Gray), ("pastel", ColorScheme.Pastel), ("dark", ColorScheme.Dark)];
 
     [TestMethod]
@@ -127,7 +129,7 @@ public sealed class DirectionMarkRenderingTests
     }
 
     [TestMethod]
-    public void AChangeOfAFloorMovesOnlyTheRoomsWithBalls_AndUndoBringsTheArrowBack()
+    public void AChangeOfAFloorMovesTheArrowOfABallButNoHinge_AndUndoBringsTheArrowBack()
     {
         (Level level, RoomBuilder hall) = CreateLevel();
         Room side = level.Rooms[1];
@@ -138,12 +140,12 @@ public sealed class DirectionMarkRenderingTests
         Assert.AreNotEqual(0, Draw(side).Length);
 
         TiltToACorner(hall, 2, 1);
-        renderer.InvalidateFloors();
+        renderer.InvalidateSpace();
         Assert.IsTrue(Draw(hall.Room) is { Length: > 0 } changed && !changed.AsSpan().SequenceEqual(first));
-        Assert.AreEqual(0, Draw(side).Length, "This room has only doors.");
+        Assert.AreEqual(0, Draw(side).Length, "This room has only a door with a hinge.");
 
         TiltToACorner(hall, 1, 1);
-        renderer.InvalidateFloors();
+        renderer.InvalidateSpace();
         Assert.IsTrue(Draw(hall.Room).AsSpan().SequenceEqual(first));
 
         byte[] Draw(Room room)
@@ -151,6 +153,114 @@ public sealed class DirectionMarkRenderingTests
             device.Clear();
             renderer.Render(device, CreateScene(level), [room]);
             return device.Written(Vertices).ToArray();
+        }
+    }
+
+    // The arrow stands in front of a leaf where there is space, and lies on it where there is none.
+    [TestMethod]
+    [DataRow(LiftingDoor, 0)]
+    [DataRow(HingedDoor, 1)]
+    [DataRow(SlidingDoor, 0)]
+    public void AChangeOfTheSpaceMovesTheArrowOfADoor_AndUndoBringsItBack(uint slot, int ocb)
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder room = builder.AddRoom("Room", 9, 9, ceiling: 20 * Click);
+        RoomBuilder above = builder.AddRoom("Above", 9, 9, new VectorInt3(0, 20 * Click, 0), ceiling: 20 * Click);
+        RoomBuilder beside = builder.AddRoom("Beside", 9, 9, new VectorInt3(7, 0, 0), ceiling: 20 * Click);
+        builder.Level.Settings.Wads.Add(CreateWad(CreateDoors()));
+
+        MoveableInstance door = room.Add(CreateMoveable(slot, 4, 4, 0.0f, 0.0f));
+        door.Ocb = (short)ocb;
+
+        using var device = new RecordingDevice();
+        using var renderer = new DirectionMarkRenderer(device, new WadSceneGeometry());
+        byte[] free = Draw();
+
+        AssertMoved(() => room.Ceiling(s_inside, 4 * Click), () => room.Ceiling(s_inside, 20 * Click), slot != SlidingDoor, "ceiling");
+        AssertMoved(() => room.Walls(new RectangleInt2(5, 1, 5, 7)), () => OpenWalls(room, new RectangleInt2(5, 1, 5, 7)), slot == SlidingDoor, "wall");
+        AssertMoved(() => room.Floor(new RectangleInt2(5, 1, 5, 7), 8 * Click), () => room.Floor(new RectangleInt2(5, 1, 5, 7), 0), slot == SlidingDoor, "floor");
+
+        // The place is in another room, behind a portal that comes, is closed, and goes.
+        door.Position = slot == SlidingDoor ? new Vector3(7.5f * Level.SectorSizeUnit, 0.0f, 4.5f * Level.SectorSizeUnit) : new Vector3(4.5f * Level.SectorSizeUnit, 16 * Click, 4.5f * Level.SectorSizeUnit);
+        byte[] closed = Draw();
+        PortalInstance portal = slot == SlidingDoor
+            ? room.Portal(new RectangleInt2(8, 1, 8, 7), PortalDirection.WallPositiveX, beside.Room)
+            : room.Portal(s_inside, PortalDirection.Ceiling, above.Room);
+
+        renderer.InvalidateSpace();
+        byte[] open = Draw();
+        Assert.IsTrue(open.Length > 0 && !open.AsSpan().SequenceEqual(closed), "The portal came.");
+
+        RoomBuilder next = slot == SlidingDoor ? beside : above;
+        next.Walls(slot == SlidingDoor ? new RectangleInt2(1, 1, 1, 7) : s_inside);
+        renderer.InvalidateSpace();
+        Assert.IsTrue(Draw().AsSpan().SequenceEqual(closed), "A wall in the room behind the portal.");
+
+        OpenWalls(next, slot == SlidingDoor ? new RectangleInt2(1, 1, 1, 7) : s_inside);
+        renderer.InvalidateSpace();
+        Assert.IsTrue(Draw().AsSpan().SequenceEqual(open), "The wall is gone.");
+
+        room.Room.RemoveObject(builder.Level, portal);
+        renderer.InvalidateSpace();
+        Assert.IsTrue(Draw().AsSpan().SequenceEqual(closed), "The portal is gone.");
+
+        void AssertMoved(Action change, Action undo, bool isMoved, string message)
+        {
+            change();
+            renderer.InvalidateSpace();
+            byte[] changed = Draw();
+            Assert.AreEqual(isMoved, changed.Length > 0 && !changed.AsSpan().SequenceEqual(free), message);
+
+            undo();
+            renderer.InvalidateSpace();
+            byte[] undone = Draw();
+            Assert.IsTrue(isMoved ? undone.AsSpan().SequenceEqual(free) : undone.Length == 0, "undo of the " + message);
+        }
+
+        byte[] Draw()
+        {
+            device.Clear();
+            renderer.Render(device, CreateScene(builder.Level), [room.Room]);
+            return device.Written(Vertices).ToArray();
+        }
+
+        static void OpenWalls(RoomBuilder walled, RectangleInt2 area)
+        {
+            for (int x = area.X0; x <= area.X1; x++)
+            {
+                for (int z = area.Y0; z <= area.Y1; z++)
+                    walled.Room.Sectors[x, z].Type = SectorType.Floor;
+            }
+        }
+    }
+
+    [TestMethod]
+    public void AnEditThatLeavesTheSpaceOfADoorOpen_MakesNoMarkAgain()
+    {
+        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        RoomBuilder room = builder.AddRoom("Doors", 12, 12, ceiling: 20 * Click);
+        builder.Level.Settings.Wads.Add(CreateWad(CreateDoors()));
+
+        for (int i = 0; i < 1000; i++)
+            room.Add(CreateMoveable(LiftingDoor, 1 + (i % 10), 1 + (i / 100), 0.0f, i % 7));
+
+        using var device = new RecordingDevice();
+        using var renderer = new DirectionMarkRenderer(device, new WadSceneGeometry());
+        Assert.AreNotEqual(0, Draw());
+
+        for (int height = 0; height < 4; height++)
+        {
+            room.Floor(new RectangleInt2(2, 2, 9, 9), -height * Click);
+            renderer.InvalidateSpace();
+            Assert.AreEqual(0, Draw());
+            Assert.IsTrue(device.Drawn.Contains(Vertices));
+        }
+
+        int Draw()
+        {
+            device.Clear();
+            renderer.Render(device, CreateScene(builder.Level), [room.Room]);
+            return device.Written(Vertices).Length;
         }
     }
 

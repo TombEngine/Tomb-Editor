@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -13,7 +14,7 @@ using TombLib.Wad;
 namespace TombEditor.Rendering.DirectionMarks;
 
 /// <summary>
-/// Draws how doors and trapdoors open and where balls roll to. The marks of a room go to the graphics card once and again only after one of its objects or a floor has changed; a frame without a
+/// Draws how doors and trapdoors open and where balls roll to. The marks of a room go to the graphics card once and again only after one of its objects or the space around them has changed; a frame without a
 /// change only compares where the objects are.
 /// </summary>
 internal sealed class DirectionMarkRenderer : IDisposable
@@ -110,11 +111,14 @@ internal sealed class DirectionMarkRenderer : IDisposable
         }
     }
 
-    /// <summary>Makes the marks that lie on a floor again in the next frame. A ball can lie before a room that was changed, so this is not only about the objects of that room.</summary>
-    public void InvalidateFloors()
+    /// <summary>
+    /// Has to be called after a change of a floor, a ceiling, a wall or a portal. An object can stand before the room that was changed, so this is not only about the objects of that room. The next
+    /// frame makes the marks again that lie on a floor. The others are made again only when a place beside their object was open space and is no more, or the other way round.
+    /// </summary>
+    public void InvalidateSpace()
     {
         foreach (RoomMarks marks in _rooms.Values)
-            marks.IsStale |= marks.HasBalls;
+            marks.IsStale |= marks.HasBalls || marks.AskedPlaces.Count > 0;
     }
 
     /// <summary>Lets go of all marks. The next frame makes them again.</summary>
@@ -163,7 +167,7 @@ internal sealed class DirectionMarkRenderer : IDisposable
     {
         _rooms.TryGetValue(room, out RoomMarks? marks);
         int count = 0;
-        bool isCurrent = marks is null or { IsStale: false };
+        bool isCurrent = marks is not { IsStale: true } || IsStillRight(room, marks);
 
         for (int i = 0; i < room.Objects.Count && isCurrent; i++)
         {
@@ -186,6 +190,20 @@ internal sealed class DirectionMarkRenderer : IDisposable
         return marks;
     }
 
+    private static bool IsStillRight(Room room, RoomMarks marks)
+    {
+        if (marks.HasBalls)
+            return false;
+
+        var space = new RoomSpace(room);
+
+        if (marks.AskedPlaces.Any(place => space.IsOpen(place.Position) != place.IsOpen))
+            return false;
+
+        marks.IsStale = false;
+        return true;
+    }
+
     private RoomMarks Create(Room room, OpeningMoveables openings)
     {
         var builder = new DirectionMarkBuilder(_geometry, room);
@@ -201,6 +219,7 @@ internal sealed class DirectionMarkRenderer : IDisposable
             builder.Add(moveable);
         }
 
+        marks.AskedPlaces = builder.AskedPlaces;
         MarkTriangles triangles = builder.Triangles;
         Vector3[] vertices = [.. triangles.Edges, .. triangles.Insides];
 
@@ -223,7 +242,7 @@ internal sealed class DirectionMarkRenderer : IDisposable
         marks.Vertices = default;
     }
 
-    // What the marks of an object depend on, apart from the wads and the floor, which tell when they change.
+    // What the marks of an object depend on, apart from the wads and the space around it, which tell when they change.
     private readonly record struct MarkedObject(MoveableInstance Instance, WadMoveableId Id, Vector3 Position, float RotationY, float RotationX, float Roll, short Ocb)
     {
         public static MarkedObject Of(MoveableInstance moveable)
@@ -241,6 +260,8 @@ internal sealed class DirectionMarkRenderer : IDisposable
         public int InsideCount { get; set; }
 
         public bool HasBalls { get; set; }
+
+        public IReadOnlyList<AskedPlace> AskedPlaces { get; set; } = [];
 
         public bool IsStale { get; set; }
     }
