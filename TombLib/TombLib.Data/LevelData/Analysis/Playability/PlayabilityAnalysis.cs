@@ -95,7 +95,7 @@ public sealed class PlayabilityAnalysis
         _profile = MovementProfile.Of(level.Settings);
         _maxPlaces = maxPlaces;
         _assumptions = assumptions;
-        _flips = new FlipGroups(level);
+        _flips = new FlipGroups(level, assumptions.FlipMapsOn);
         _cancellation = cancellation;
     }
 

@@ -22,8 +22,12 @@ internal sealed class FlipGroups
 
     /// <summary>Initializes a new instance of the <see cref="FlipGroups"/> class.</summary>
     /// <param name="level">The level.</param>
-    public FlipGroups(Level level)
+    /// <param name="on">The flip maps that are on at the start, as after a trigger with all code bits, or <see langword="null"/> for none.</param>
+    public FlipGroups(Level level, IReadOnlySet<int>? on = null)
     {
+        foreach (int map in on ?? new HashSet<int>())
+            _bits[map] = PlayDoor.AllCodeBits;
+
         _flipOnNeedsCodeBits = level.Settings.Engine.Triggers.FlipOnNeedsCodeBits;
         _flipsAllRooms = level.Settings.Engine.Rooms.FlipsAllRooms(level.Settings);
         _changing = [.. level.ExistingRooms.Where(static room => room.AlternateBaseRoom is null && room.AlternateRoom is { } flipped && Differ(room, flipped)).Select(static room => (int)room.AlternateGroup)];
