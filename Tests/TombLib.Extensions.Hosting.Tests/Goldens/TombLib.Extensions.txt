@@ -130,6 +130,11 @@ public sealed record TombLib.Extensions.EngineSlot
     public string Name { get; init; }
     public WadSlot Slot { get; init; }
 
+public sealed record TombLib.Extensions.EngineState
+    public EngineState(int Number, string Name)
+    public string Name { get; init; }
+    public int Number { get; init; }
+
 public sealed record TombLib.Extensions.ExtensionCommand
     public ExtensionCommand(string Name, string Title, Func<CommandRun, Task> RunAsync)
     public IReadOnlyList<ContextMenuPlace> ContextMenus { get; init; }
@@ -216,6 +221,7 @@ public interface TombLib.Extensions.ICommandStates
 public interface TombLib.Extensions.IEngineCatalog
     IReadOnlyList<EngineInfo> Engines { get; }
     IReadOnlyList<EngineSlot> GetSlots(string engine)
+    IReadOnlyList<EngineState> GetStates(string engine, WadSlot slot)
 
 public interface TombLib.Extensions.IExtension
     void Register(IExtensionRegistration registration)
@@ -272,9 +278,15 @@ public interface TombLib.Extensions.IProgramCommands
 
 public sealed record TombLib.Extensions.LuaPropertyInfo
     public LuaPropertyInfo(string Name, string Title, string Type, string Default)
+    public string Category { get; init; }
     public IReadOnlyList<string> Choices { get; init; }
     public string Default { get; init; }
+    public string Description { get; init; }
+    public bool HasAlpha { get; init; }
+    public double? Maximum { get; init; }
+    public double? Minimum { get; init; }
     public string Name { get; init; }
+    public bool ReplacesOcb { get; init; }
     public string Title { get; init; }
     public string Type { get; init; }
 

@@ -294,6 +294,7 @@ public class LevelFileCommandTests
 
             CollectionAssert.AreEqual(new[] { "sample.notes", "sample.nameless" }, again.ExtensionParts.Parts.Select(static part => part.Id).ToArray());
             Assert.AreEqual(0, services.Install(again, cellar).Count, "The user knows it.");
+            StringAssert.Contains(again.LoadWarnings!.Single(), "Room Notes, sample.nameless", "An extension can still read it.");
             Assert.AreEqual(1, services.Install(again, Path.Combine(_folder, "Attic.prj2")).Count);
         });
     }
@@ -374,6 +375,28 @@ public class LevelFileCommandTests
             files.WriteTo(existing);
 
             Assert.IsFalse(files.IsFileOfAnotherLevel(existing));
+        });
+    }
+
+    [TestMethod]
+    public void ALevelThatGotTheNameOfAnotherFile_AsksBeforeItReplacesThatFile()
+    {
+        string own = Path.Combine(_folder, "Own.prj2");
+        string other = Path.Combine(_folder, "Other.prj2");
+
+        File.WriteAllText(other, "the work of the user");
+
+        StaUiThread.Run(() =>
+        {
+            using var workspace = Workspace.Create();
+            LevelFileServices files = FilesOf(workspace, new RecordedRecentLevelFiles());
+
+            files.WriteTo(own);
+
+            Assert.IsFalse(files.IsFileOfAnotherLevel(own));
+            Assert.IsFalse(files.IsFileOfAnotherLevel(Path.Combine(_folder, ".", "Own.prj2")), "The same file, written in another way.");
+            Assert.IsFalse(files.IsFileOfAnotherLevel(Path.Combine(_folder, "New.prj2")), "There is nothing to lose.");
+            Assert.IsTrue(files.IsFileOfAnotherLevel(other), "As after another file was chosen in the level settings.");
         });
     }
 

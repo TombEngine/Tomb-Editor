@@ -100,7 +100,7 @@ public sealed partial class AnimationEditorFiles
             animation = extension switch
             {
                 ".anim" => AnimationFilePrompts.ImportXml(_context.Notifications, path),
-                ".trw" => WadAnimationFiles.ReadTrw(path, Editor.CurrentAnim.Index),
+                ".trw" => WadAnimationFiles.ReadTrw(path, Editor.CurrentAnim.Index).Animation,
                 _ => AnimationFilePrompts.ImportFromModel(_context.Configuration, _context.Notifications, _context.Owner, Editor.Moveable.Bones.Count, path)
             };
         }

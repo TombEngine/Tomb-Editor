@@ -10,7 +10,7 @@ using TombLib.Rendering.Graphics.Rhi;
 
 namespace TombEditor.Rendering.Emitters;
 
-/// <summary>Draws the flames and the smoke of the emitters of a level as its game shows them. The objects themselves are drawn elsewhere, and only they can be picked.</summary>
+/// <summary>Draws the flames, the smoke, the waterfalls and the flies of the emitters of a level as its game shows them. The objects themselves are drawn elsewhere, and only they can be picked.</summary>
 internal sealed class EmitterRenderer : IDisposable
 {
     private enum Blend
@@ -23,6 +23,12 @@ internal sealed class EmitterRenderer : IDisposable
     // From this distance on, a fire has no smoke, whose particles are never brighter than this.
     private const float SimpleDistance = 16.0f * Level.SectorSizeUnit;
     private const float SmokeBrightness = 33.0f / 255.0f;
+
+    // An effect that has less of its light left, far away or in the fog, does not take the place of the model any more. Both are there then, so the object is never gone.
+    private const float ModelBrightness = 0.5f;
+
+    // From this distance on, the flies are so small that a picture often has none of them.
+    private const float FliesDistance = 16.0f * Level.SectorSizeUnit;
 
     /// <summary>Pictures that follow each other and are drawn in the same way.</summary>
     /// <param name="Blend">How they change what is behind them.</param>
@@ -66,38 +72,65 @@ internal sealed class EmitterRenderer : IDisposable
     public void ForgetSprites()
         => _sprites = null;
 
+    /// <summary>Forgets how far the drops of the waterfalls fall, because a room, a portal or an object changed.</summary>
+    public void ForgetFalls()
+        => _visible.ForgetFalls();
+
     /// <summary>Puts the sprites of a level into its atlas, unless they are there. The atlas can get another texture.</summary>
     /// <param name="settings">The settings of the level.</param>
     /// <param name="atlas">The atlas of the level.</param>
     public void Prepare(LevelSettings settings, TextureAtlas atlas)
         => _sprites ??= new EmitterSprites(settings, atlas);
 
-    /// <summary>Draws the emitters of a frame, whose sprites are in the atlas (<see cref="Prepare"/>).</summary>
-    /// <param name="commands">The commands of the frame.</param>
+    /// <summary>Finds the emitters of a frame, before its objects are drawn. The sprites are in the atlas (<see cref="Prepare"/>).</summary>
     /// <param name="scene">The scene.</param>
     /// <param name="rooms">The rooms that the view shows. An emitter outside of the view can blow into it.</param>
-    /// <param name="atlas">The atlas of the level.</param>
-    /// <returns>The time (<see cref="RenderScene.AnimationTime"/>) of the next picture, or <see langword="null"/> when nothing moves. An emitter that shows nothing for a while still has a next picture.</returns>
-    public TimeSpan? Draw(ICommandList commands, in RenderScene scene, ReadOnlySpan<Room> rooms, TextureAtlas atlas)
+    /// <param name="hiddenModels">Gets the emitters whose effect takes the place of the model, which no game draws. An effect that pauses counts as shown, or the model would blink.</param>
+    public void Find(in RenderScene scene, ReadOnlySpan<Room> rooms, HiddenModels hiddenModels)
     {
-        if (_sprites is null or { IsEmpty: true } || scene.ViewportSize.Width <= 0 || scene.ViewportSize.Height <= 0)
-            return null;
+        _visible.Clear();
+
+        if (!scene.ShowParticleEffects || _sprites is null or { IsEmpty: true } || scene.ViewportSize.Width <= 0 || scene.ViewportSize.Height <= 0)
+            return;
 
         SetCamera(scene);
-        EmitterRules rules = scene.Level.Settings.Engine.Objects.Emitters;
-        IReadOnlyList<VisibleEmitters.Emitter> emitters = _visible.Find(rooms, rules, scene.ViewProjection, scene.Camera.GetPosition(), scene.HideHiddenRooms);
+        EmitterStyle style = scene.Level.Settings.Engine.Objects.Emitters.Style;
+        IReadOnlyList<VisibleEmitters.Emitter> emitters = _visible.Find(rooms, scene.Level.Settings.Engine.Objects.Emitters, scene.ViewProjection, scene.Camera.GetPosition(), scene.HideHiddenRooms);
+
+        for (int index = 0; index < emitters.Count; index++)
+        {
+            VisibleEmitters.Emitter emitter = emitters[index];
+
+            if (GetBrightness(emitter, scene) >= ModelBrightness && CanBeSeen(emitter, style))
+                hiddenModels.Add(emitter.Moveable);
+        }
+    }
+
+    /// <summary>Draws the emitters of the frame (<see cref="Find"/>).</summary>
+    /// <param name="commands">The commands of the frame.</param>
+    /// <param name="scene">The scene.</param>
+    /// <param name="atlas">The atlas of the level.</param>
+    /// <returns>The time (<see cref="RenderScene.AnimationTime"/>) of the next picture, or <see langword="null"/> when nothing moves. An emitter that shows nothing for a while still has a next picture.</returns>
+    public TimeSpan? Draw(ICommandList commands, in RenderScene scene, TextureAtlas atlas)
+    {
+        IReadOnlyList<VisibleEmitters.Emitter> emitters = _visible.Emitters;
+
+        if (emitters.Count == 0)
+            return null;
+
+        EmitterStyle style = scene.Level.Settings.Engine.Objects.Emitters.Style;
         int? tick = scene.AnimationTime is { } time ? EmitterParticles.GetTick(time) : null;
 
         _batches.Clear();
-        _pictures.Start(_sprites, rules.Style, tick, _viewProjection);
+        _pictures.Start(_sprites!, style, tick, GetShareOfWater(emitters), _viewProjection);
         _quadCount = 0;
 
         bool isActive = false;
 
         for (int index = emitters.Count - 1; index >= 0; index--)
-            isActive |= TryAdd(emitters[index], rules.Style, tick, scene);
+            isActive |= TryAdd(emitters[index], style, tick, scene);
 
-        // Between two frames, nothing here may hold the level.
+        // Between two frames, only the falls of the waterfalls hold the level, until they are forgotten (ForgetFalls).
         _visible.Clear();
 
         if (_quadCount > 0)
@@ -118,6 +151,20 @@ internal sealed class EmitterRenderer : IDisposable
         _device.Destroy(_darken);
     }
 
+    // Many waterfalls get thinner, so that together they have no more particles than the game.
+    private static float GetShareOfWater(IReadOnlyList<VisibleEmitters.Emitter> emitters)
+    {
+        float count = 0.0f;
+
+        for (int index = 0; index < emitters.Count; index++)
+        {
+            if (emitters[index] is { Fall: { } fall })
+                count += WaterfallParticles.GetCount(fall.Waterfall.Width, fall.Deepest);
+        }
+
+        return MathF.Min(WaterfallParticles.MaxParticles / MathF.Max(count, 1.0f), 1.0f);
+    }
+
     private void SetCamera(in RenderScene scene)
     {
         Matrix4x4 matrix = scene.ViewProjection;
@@ -130,12 +177,12 @@ internal sealed class EmitterRenderer : IDisposable
     // Adds what an emitter shows now, and tells whether it can show something at any time.
     private bool TryAdd(in VisibleEmitters.Emitter emitter, EmitterStyle style, int? tick, in RenderScene scene)
     {
-        Vector4 center = Vector4.Transform(new Vector4(emitter.Center, 1.0f), _viewProjection);
-        float brightness = emitter.Brightness * GetClearness(scene, emitter.Center, center.W);
+        float brightness = GetBrightness(emitter, scene);
 
-        if (brightness <= 0.0f || !_sprites!.CanShow(emitter.Look))
+        if (brightness <= 0.0f)
             return false;
 
+        Vector4 center = Vector4.Transform(new Vector4(emitter.Center, 1.0f), _viewProjection);
         int first = _quadCount;
 
         if (emitter.Look.Effect == EmitterEffect.FlameSprite)
@@ -145,8 +192,8 @@ internal sealed class EmitterRenderer : IDisposable
             return true;
         }
 
-        EmitterTint? tint = style == EmitterStyle.TombEngine ? EmitterTint.Of(emitter.Moveable, emitter.Look.Effect) : null;
-        ReadOnlySpan<EmitterPictures.Picture> pictures = _pictures.Get(emitter.Look, RuntimeHelpers.GetHashCode(emitter.Moveable));
+        EmitterTint? tint = GetTint(emitter, style);
+        ReadOnlySpan<EmitterPictures.Picture> pictures = _pictures.Get(emitter.Look, emitter.Fall, RuntimeHelpers.GetHashCode(emitter.Moveable));
         _quads.Reserve(_quadCount + pictures.Length);
 
         bool isSimple = emitter.Distance >= SimpleDistance;
@@ -159,19 +206,50 @@ internal sealed class EmitterRenderer : IDisposable
 
         // The games of the fourth generation draw their fires twice.
         int copies = emitter.Look.Effect == EmitterEffect.Fire && style is EmitterStyle.Tr4 or EmitterStyle.Tr5 ? 2 : 1;
-        AddBatch(emitter.Look.Effect == EmitterEffect.BlackSmoke ? Blend.Darken : Blend.Add, copies, first);
+        AddBatch(emitter.Look.Effect is EmitterEffect.BlackSmoke or EmitterEffect.DarkFlies ? Blend.Darken : Blend.Add, copies, first);
         return true;
     }
 
-    // How much of an emitter the distance fog leaves. The fog behind a flame has its color already, so nothing is added.
-    private static float GetClearness(in RenderScene scene, Vector3 center, float depth)
-    {
-        if (scene.Fog is not { } fog)
-            return 1.0f;
+    private static EmitterTint? GetTint(in VisibleEmitters.Emitter emitter, EmitterStyle style)
+        => style == EmitterStyle.TombEngine ? EmitterTint.Of(emitter.Moveable, emitter.Look.Effect) : null;
 
+    // Tells whether an effect that has its light also shows on the screen, which one that is colored black or is very small does not.
+    private static bool CanBeSeen(in VisibleEmitters.Emitter emitter, EmitterStyle style)
+    {
+        switch (emitter.Look.Effect)
+        {
+            case EmitterEffect.Fireflies:
+                return emitter.Distance < FliesDistance && !EmitterTint.IsBlack(emitter.Look.Color);
+
+            case EmitterEffect.DarkFlies:
+                return emitter.Distance < FliesDistance;
+
+            case EmitterEffect.Waterfall:
+                return !EmitterTint.IsBlack(emitter.Look.Color);
+        }
+
+        if (GetTint(emitter, style) is not { } tint)
+            return true;
+
+        // From this distance on, a fire has no smoke, which would show whatever the color is. A jet has such a fire in its pauses.
+        bool isFireWithoutSmoke = emitter.Look.Effect is EmitterEffect.Fire or EmitterEffect.FlameJet && emitter.Distance >= SimpleDistance;
+
+        return !(isFireWithoutSmoke ? EmitterTint.IsDark(tint.Color) : EmitterTint.IsBlack(tint.Color));
+    }
+
+    // How much of its light an emitter has in the frame, or 0 when it shows nothing.
+    private float GetBrightness(in VisibleEmitters.Emitter emitter, in RenderScene scene)
+    {
+        if (!_sprites!.CanShow(emitter.Look))
+            return 0.0f;
+
+        if (scene.Fog is not { } fog)
+            return emitter.Brightness;
+
+        // The fog behind a flame has its color already, so nothing is added.
         Vector3 light = Vector3.One;
-        fog.ShadeSprite(ref light, center, scene.Camera.GetPosition(), depth);
-        return light.X;
+        fog.ShadeSprite(ref light, emitter.Center, scene.Camera.GetPosition(), Vector4.Transform(new Vector4(emitter.Center, 1.0f), _viewProjection).W);
+        return emitter.Brightness * light.X;
     }
 
     private void AddPicture(in EmitterPictures.Picture picture, Vector4 center, float size, float brightness, in EmitterTint? tint)

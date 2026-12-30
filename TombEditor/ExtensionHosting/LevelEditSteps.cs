@@ -29,6 +29,8 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="sectors">Makes the changes of sectors.</param>
 /// <param name="triggers">Changes and adds triggers.</param>
 /// <param name="ghostBlocks">Changes and adds ghost blocks.</param>
+/// <param name="pieces">Places the pieces of levels.</param>
+/// <param name="roomWork">Turns, merges and splits rooms.</param>
 internal sealed class LevelEditSteps(
     LevelSession session,
     ILevelDocument document,
@@ -41,7 +43,8 @@ internal sealed class LevelEditSteps(
     SectorChangeSteps sectors,
     TriggerEditSteps triggers,
     GhostBlockEditSteps ghostBlocks,
-    PiecePlacement pieces)
+    PiecePlacement pieces,
+    RoomWork roomWork)
 {
     /// <summary>Makes the changes as one undo step, or none of them when one fails.</summary>
     /// <param name="title">The name of the step.</param>
@@ -59,7 +62,16 @@ internal sealed class LevelEditSteps(
             }
 
             HashSet<Room> unlit = [];
-            List<ObjectInstance> before = plan.Structure.LosesObjects || plan.Deletions.Count > 0 || plan.Triggers.Deletions.Count > 0 ? [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects)] : [];
+            List<ObjectInstance> before = plan.RoomWork is not null || plan.Structure.LosesObjects || plan.Deletions.Count > 0 || plan.Triggers.Deletions.Count > 0 ? [.. session.Level.ExistingRooms.SelectMany(static room => room.AnyObjects)] : [];
+
+            if (plan.RoomWork is { } work)
+            {
+                foreach ((int index, Room room) in roomWork.Run(work).Index())
+                    plan.AddedRooms.Add(index, room);
+
+                FindDeleted(before, plan);
+                return;
+            }
 
             // First, because its references follow what takes the place of a room or an object from here on.
             Change(plan.ExtensionParts);

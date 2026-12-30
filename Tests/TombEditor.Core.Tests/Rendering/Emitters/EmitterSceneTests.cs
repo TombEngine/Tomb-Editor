@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using TestSupport;
 using TombEditor.Pathfinding;
 using TombEditor.Rendering;
@@ -18,7 +19,7 @@ using TombLib.Wad;
 
 namespace TombEditor.Core.Tests.Rendering.Emitters;
 
-/// <summary>Tests the flames and the smoke together with the rest of a frame: the rooms that the camera sees, and what is drawn before them.</summary>
+/// <summary>Tests the particle effects together with the rest of a frame: the rooms that the camera sees, and what is drawn before them.</summary>
 [TestClass]
 public sealed class EmitterSceneTests
 {
@@ -110,6 +111,34 @@ public sealed class EmitterSceneTests
         }
     }
 
+    [TestMethod]
+    public void TheRendererLetsGoOfAClosedLevelWithAWaterfall()
+    {
+        var device = new RecordingDevice();
+        using var renderer = new LevelRenderer(device, new WadSceneGeometry());
+        WeakReference closed = DrawWaterfall(device, renderer);
+
+        renderer.InvalidateAllRooms();
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+
+        Assert.IsFalse(closed.IsAlive);
+    }
+
+    // No local of the test may hold the level, so this is a call of its own.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static WeakReference DrawWaterfall(RecordingDevice device, LevelRenderer renderer)
+    {
+        var made = new EmitterLevel(TRVersion.Game.TombEngine);
+        Room room = made.AddRoom(6, 6);
+        made.Add(room, EmitterKind.Waterfall, room.GetLocalCenter(), 4);
+        renderer.RenderFrame(device, CreateScene(made.Level, CreateCamera(room.WorldPos + room.GetLocalCenter(), 0.0f, 3000.0f), room, 600), [room]);
+
+        Assert.IsTrue(device.Drawn.Any(static name => name.StartsWith("Emitter", StringComparison.Ordinal)));
+        return new WeakReference(made.Level);
+    }
+
     // The camera looks from above at a slant, so that the whole flame is before the floor.
     private static (Level Level, Room Room, Camera Camera) CreateFlameOverFloor(TRVersion.Game game)
     {
@@ -128,8 +157,8 @@ public sealed class EmitterSceneTests
 
     private static RenderScene CreateScene(Level level, Camera camera, Room selected, int tick, bool showsFlames = true, EnemyReachPicture? reach = null)
         => new(level, camera, new Size(Size, Size), camera.GetViewProjectionMatrix(Size, Size), selected, SectorRegion.Empty, default, default,
-            new SectorColoringInfo(ColorScheme.Default), false, false, false, false, true, false, false, false, false, false, false, EditorMode.FaceEdit, 0.0f,
-            animationTime: EmitterParticles.GetStart(tick), showFlamesAndSmoke: showsFlames, enemyReach: reach);
+            new SectorColoringInfo(ColorScheme.Default), false, false, false, false, showsFlames, false, false, false, false, false, false, EditorMode.FaceEdit, 0.0f,
+            animationTime: EmitterParticles.GetStart(tick), showParticleEffects: showsFlames, enemyReach: reach);
 
     // The enemy gets to all sectors of the room but those beside the walls.
     private static EnemyReachPicture CreateReach(Room room)

@@ -49,7 +49,7 @@ public sealed class WadModelsTests
         ExportedModel exported = await models.ExportAsync(WadPlace.Destination, s_static, file);
         IWadMesh mesh = await models.ReadAsync(file);
 
-        Assert.AreEqual(new ExportedModel(0), exported);
+        Assert.AreEqual((0, null, 0), (exported.AnimationCount, exported.Note, exported.Remarks.Count));
         Assert.AreEqual(old.Mesh.Polys.Count, mesh.PolygonCount);
         Assert.AreEqual(before, WadTextDump.Dump(wad), "Neither of the two changes the wad.");
 
@@ -108,6 +108,37 @@ public sealed class WadModelsTests
     }
 
     [TestMethod]
+    public async Task OneMeshIsWritten_AsTheStaticThatHasIt()
+    {
+        using var scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        IWadModels models = CreateModels(scope);
+        ExtensionMesh data = (await WadModelReader.ReadAsync(wad.Statics[new WadStaticId(5)], "Static", CancellationToken.None))!.Parts[0].Mesh;
+        IWadMesh mesh = (await models.CreateAsync([data]))[0];
+        string bySlot = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "Slot")).FullName, "Mesh.obj");
+        string byMesh = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "Mesh")).FullName, "Mesh.obj");
+        string before = WadTextDump.Dump(wad);
+
+        ExportedModel slot = await models.ExportAsync(WadPlace.Destination, s_static, bySlot);
+
+        // Nothing of a wad is needed.
+        scope.Wads.Destination = null;
+
+        ExportedModel exported = await models.ExportAsync(mesh, byMesh);
+
+        Assert.AreEqual(slot.AnimationCount, exported.AnimationCount);
+        CollectionAssert.AreEqual(ReadFolder(bySlot), ReadFolder(byMesh));
+        Assert.AreEqual(before, WadTextDump.Dump(wad));
+
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ExportAsync(new OtherMesh(), byMesh));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ExportAsync(mesh, Path.Combine(_folder, "Mesh.txt")));
+        await Assert.ThrowsExceptionAsync<ArgumentException>(() => models.ExportAsync(mesh, byMesh, new ModelFileOptions { Preset = "No such preset" }));
+
+        string[] ReadFolder(string file)
+            => [.. Directory.GetFiles(Path.GetDirectoryName(file)!).Order().Select(static path => Path.GetFileName(path) + " " + Convert.ToHexString(File.ReadAllBytes(path)))];
+    }
+
+    [TestMethod]
     public async Task AMoveableIsWrittenWithItsAnimations_WhenTheFormatTakesThem()
     {
         using var scope = Open();
@@ -117,6 +148,69 @@ public sealed class WadModelsTests
 
         Assert.IsTrue(exported.AnimationCount > 0);
         Assert.IsTrue(new FileInfo(file).Length > 0);
+    }
+
+    [TestMethod]
+    [DataRow(true, ".gltf")]
+    [DataRow(true, ".fbx")]
+    [DataRow(true, ".dae")]
+    [DataRow(true, ".obj")]
+    [DataRow(true, ".mqo")]
+    [DataRow(true, ".x3d")]
+    [DataRow(false, ".obj")]
+    [DataRow(false, ".mqo")]
+    [DataRow(false, ".dae")]
+    [DataRow(false, ".x3d")]
+    [DataRow(false, ".gltf")]
+    public async Task AnExportNamesEveryFileThatItWrote(bool isMoveable, string extension)
+    {
+        using var scope = Open();
+        string file = Path.Combine(_folder, "My model" + extension);
+
+        ExportedModel exported = await CreateModels(scope).ExportAsync(WadPlace.Destination, isMoveable ? s_moveable : s_static, file);
+
+        Assert.AreEqual(file, exported.Files[0]);
+        Assert.IsTrue(exported.Files[^1].EndsWith(".png", StringComparison.Ordinal), "The pictures come last.");
+        CollectionAssert.AreEquivalent(Directory.GetFiles(_folder), exported.Files.ToArray());
+        Assert.AreEqual(isMoveable, exported.Remarks.Count > 0);
+    }
+
+    [TestMethod]
+    public async Task ThePresetsTellWhatTheyDo()
+    {
+        using var scope = Open();
+        IWadModels models = CreateModels(scope);
+
+        scope.Configuration.GeometryIO_LastUsedGeometryImportPresetName = models.ImportPresets[2];
+        scope.Configuration.GeometryIO_LastUsedGeometryExportPresetName = "One of the user";
+
+        ModelPresets presets = await models.ReadPresetsAsync();
+
+        CollectionAssert.AreEqual(models.ImportPresets.ToArray(), presets.Import.Select(static preset => preset.Name).ToArray());
+        CollectionAssert.AreEqual(models.ExportPresets.ToArray(), presets.Export.Select(static preset => preset.Name).ToArray());
+        CollectionAssert.AreEqual(models.AnimationPresets.ToArray(), presets.Animations.Select(static preset => preset.Name).ToArray());
+        Assert.AreEqual(models.ImportPresets[2], presets.Import.Single(static preset => preset.IsLastUsed).Name);
+        Assert.IsFalse(presets.Export.Any(static preset => preset.IsLastUsed));
+
+        // A file has the positions that the preset says, and they come back.
+        WadMesh mesh = scope.Wads.Destination.Statics[new WadStaticId(5)].Mesh;
+        float height = mesh.VertexPositions.Max(static position => position.Y) - mesh.VertexPositions.Min(static position => position.Y);
+
+        foreach (ModelPreset preset in presets.Export)
+        {
+            string file = Path.Combine(_folder, "Static.obj");
+
+            await models.ExportAsync(WadPlace.Destination, s_static, file, new ModelFileOptions { Preset = preset.Name });
+
+            float[] heights =
+            [
+                .. File.ReadLines(file).Where(static line => line.StartsWith("v ", StringComparison.Ordinal))
+                    .Select(static line => float.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[2], System.Globalization.CultureInfo.InvariantCulture))
+            ];
+
+            Assert.IsFalse(preset.SwapsXY || preset.SwapsYZ);
+            Assert.AreEqual(height, (heights.Max() - heights.Min()) * preset.Scale, 0.1f, preset.Name);
+        }
     }
 
     [TestMethod]
@@ -140,6 +234,25 @@ public sealed class WadModelsTests
     }
 
     [TestMethod]
+    [DataRow(".obj")]
+    [DataRow(".mqo")]
+    [DataRow(".gltf")]
+    public async Task AMeshWhoseFileCannotBeWritten_FailsWithTheReason(string extension)
+    {
+        using var scope = Open();
+        IWadModels models = CreateModels(scope);
+        string source = Path.Combine(_folder, "Source.obj");
+        string file = Path.Combine(_folder, "None", "Mesh" + extension);
+
+        await models.ExportAsync(WadPlace.Destination, s_static, source);
+
+        IWadMesh mesh = await models.ReadAsync(source);
+
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => models.ExportAsync(mesh, file));
+        await Assert.ThrowsExceptionAsync<InvalidOperationException>(() => models.ExportAsync(WadPlace.Destination, s_static, file));
+    }
+
+    [TestMethod]
     public async Task AMeshThatWasReadForAnotherEngine_IsRefused()
     {
         using var scope = Open();
@@ -156,6 +269,16 @@ public sealed class WadModelsTests
 
         Assert.AreEqual((RefusalKind.NotPossible, "The mesh was read for a wad of another engine. Read it again."), (outcome.Refusal, outcome.Reason));
         Assert.AreEqual(0, scope.Wads.Destination.Statics.Count);
+    }
+
+    private sealed class OtherMesh : IWadMesh
+    {
+        public string Name => "Other";
+
+        public int PolygonCount => 0;
+
+        public ExtensionMesh Read()
+            => throw new NotSupportedException();
     }
 
     private static ToolScope Open()

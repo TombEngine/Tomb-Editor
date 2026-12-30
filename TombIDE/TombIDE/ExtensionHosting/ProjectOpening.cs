@@ -1,11 +1,17 @@
 using Nickelony.Toolkit.Localization;
+using NLog;
+using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Interop;
+using TombIDE.Core.LevelManager;
 using TombIDE.Extensions;
 using TombIDE.Presentation.Shell;
 using TombLib.Extensions;
+using TombLib.Workbench.LevelFiles;
 
 namespace TombIDE.ExtensionHosting;
 
@@ -16,8 +22,13 @@ namespace TombIDE.ExtensionHosting;
 /// <param name="text">The texts.</param>
 internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 {
+	private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
+
 	// The user is asked about one project once, whoever wants to close it.
 	private readonly HashSet<ProjectId> _closing = [];
+
+	/// <summary>Gets what lists the level files of a folder, with or without the folders below it.</summary>
+	internal Func<string, bool, CancellationToken, IEnumerable<string>> ListLevelFiles { get; init; } = Prj2Files.EnumerateAll;
 
 	/// <summary>
 	/// Opens a project, or brings it to the front when it is open.
@@ -97,6 +108,150 @@ internal sealed class ProjectOpening(ShellViewModel shell, Localizer text)
 	/// <returns>The outcome.</returns>
 	public static ProjectOutcome Refuse(RefusalKind kind, string reason, ProjectSessionViewModel? session = null)
 		=> new(OutcomeKind.Refused) { Refusal = kind, Reason = reason, Project = session is null ? null : ProjectCopies.Copy(session.Session) };
+
+	/// <summary>
+	/// Finds an open project and waits until TombIDE has made its missing files.
+	/// </summary>
+	/// <param name="id">The project.</param>
+	/// <param name="cancellationToken">Cancels the wait.</param>
+	/// <returns>The project, or <see langword="null"/> when it is not open any more.</returns>
+	public async Task<ProjectSessionViewModel?> FindStartedAsync(ProjectId id, CancellationToken cancellationToken)
+	{
+		if (shell.Find(id) is not { } session)
+			return null;
+
+		await session.WhenStartedAsync(cancellationToken).ConfigureAwait(true);
+
+		cancellationToken.ThrowIfCancellationRequested();
+
+		return shell.Sessions.Contains(session) ? session : null;
+	}
+
+	/// <summary>
+	/// Finds an open project for a change, and waits until TombIDE has made its missing files.
+	/// </summary>
+	/// <param name="id">The project.</param>
+	/// <param name="cancellationToken">Cancels the wait.</param>
+	/// <returns>The project, or why it cannot be changed.</returns>
+	public async Task<(ProjectSessionViewModel? Session, ProjectRefusal? Refusal)> FindForChangeAsync(ProjectId id, CancellationToken cancellationToken)
+	{
+		return await FindStartedAsync(id, cancellationToken).ConfigureAwait(true) is { } session
+			? (session, FindChangeRefusal(session))
+			: (null, new ProjectRefusal(RefusalKind.NothingOpen, text["TombIDE.Shell.Extensions.NotOpen"]));
+	}
+
+	/// <summary>
+	/// Tells what keeps a project from being changed. It is asked again after everything that the user can have used to do something else.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <returns>The reason, or <see langword="null"/> when there is none.</returns>
+	public ProjectRefusal? FindChangeRefusal(ProjectSessionViewModel session)
+	{
+		if (!shell.Sessions.Contains(session))
+			return new ProjectRefusal(RefusalKind.NothingOpen, text["TombIDE.Shell.Extensions.NotOpen"]);
+
+		return (GetWindowReason() ?? GetWorkReason(session)) is { } reason ? new ProjectRefusal(RefusalKind.Busy, reason) : null;
+	}
+
+	/// <summary>
+	/// Brings a project to the front, so that the user sees what a question is about.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <returns>What is in the way, or <see langword="null"/> when the project is in front.</returns>
+	public ProjectRefusal? BringToFront(ProjectSessionViewModel session)
+	{
+		if (shell.ActiveSession == session)
+			return null;
+
+		// Another project in front would hide the page that works.
+		if (shell.ActiveSession is null && !shell.StartPage.CanLeave)
+			return new ProjectRefusal(RefusalKind.Busy, text["TombIDE.Shell.Extensions.PageWorks"]);
+
+		shell.SwitchTo(session);
+
+		return null;
+	}
+
+	/// <summary>
+	/// Tells whether the project file can be written, before anything else of a change is done.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <returns>The reason, or <see langword="null"/> when it can.</returns>
+	public ProjectRefusal? FindWriteRefusal(ProjectSessionViewModel session)
+	{
+		string file = session.ProjectFile;
+
+		try
+		{
+			if (File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly))
+				return new ProjectRefusal(RefusalKind.NotPossible, text.Format("TombIDE.Shell.Extensions.ProjectFileReadOnly", file));
+
+			using var stream = new FileStream(file, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+
+			return null;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			return new ProjectRefusal(RefusalKind.Failed, text.Format("TombIDE.Shell.Extensions.ProjectFileFailed", file, exception.Message));
+		}
+	}
+
+	/// <summary>
+	/// Tells whether Tomb Editor has a level of some folders open. It would go on with a level whose folder is gone, and its next save would make the old folder again.
+	/// </summary>
+	/// <param name="folders">The folders of levels, whose own files are looked at. They come first, because an open level is most likely there.</param>
+	/// <param name="tree">A folder that is looked at with all the folders below it, or <see langword="null"/>. Links in it are not followed.</param>
+	/// <param name="cancellationToken">Cancels the search.</param>
+	/// <returns>The reason to wait, or to leave the folders alone because one of them cannot be read; <see langword="null"/> when there is none.</returns>
+	public Task<ProjectRefusal?> FindEditorRefusalAsync(IReadOnlyList<string> folders, string? tree, CancellationToken cancellationToken)
+	{
+		// The folders can be on a slow drive.
+		return Task.Run(Find, cancellationToken);
+
+		ProjectRefusal? Find()
+		{
+			foreach (string folder in folders)
+			{
+				if (FindIn(folder, includeSubfolders: false) is { } refusal)
+					return refusal;
+			}
+
+			return tree is null ? null : FindIn(tree, includeSubfolders: true);
+		}
+
+		ProjectRefusal? FindIn(string folder, bool includeSubfolders)
+		{
+			if (!Directory.Exists(folder))
+				return null;
+
+			try
+			{
+				string? open = ListLevelFiles(folder, includeSubfolders, cancellationToken).FirstOrDefault(IsOpenInEditor);
+
+				return open is null ? null : new ProjectRefusal(RefusalKind.Busy, text.Format("TombIDE.Shell.Extensions.OpenInEditor", Path.GetFileName(open)));
+			}
+			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+			{
+				s_logger.Warn(exception, "It is unknown whether Tomb Editor has a level of {0} open.", folder);
+
+				return new ProjectRefusal(RefusalKind.Failed, text.Format("TombIDE.Shell.Extensions.FolderUnreadable", folder, exception.Message));
+			}
+		}
+	}
+
+	private static bool IsOpenInEditor(string file)
+	{
+		try
+		{
+			return OpenLevelFiles.IsOpen(file);
+		}
+		catch (IOException exception)
+		{
+			s_logger.Warn(exception, "It is unknown whether Tomb Editor has {0} open.", file);
+
+			return false;
+		}
+	}
 
 	/// <summary>
 	/// Tells what a project is in the middle of.

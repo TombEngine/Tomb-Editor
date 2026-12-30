@@ -18,6 +18,11 @@ namespace WadTool.Extensions;
 /// HashSet&lt;WadSlot&gt; known = [.. wad?.Objects.Select(item =&gt; item.Slot) ?? []];
 /// WadSlot[] missing = [.. level?.Objects.Select(item =&gt; item.Slot).Where(slot =&gt; !known.Contains(slot)) ?? []];
 /// </code>
+/// The sounds that stay silent in the level, and the catalogs that are not where the project looks for them:
+/// <code>
+/// string[] silent = [.. level?.MissingSounds.Select(sound =&gt; $"{sound.Number} {sound.Name}") ?? []];
+/// ReferenceCatalog[] broken = [.. level?.Catalogs.Where(catalog =&gt; catalog.Problem is not null) ?? []];
+/// </code>
 /// </example>
 public interface IReferenceLevel
 {
@@ -72,6 +77,12 @@ public sealed record ReferenceLevel
 
     /// <summary>Gets the sounds of the catalogs of the level, by their numbers.</summary>
     public required IReadOnlyList<ReferenceSound> Sounds { get; init; }
+
+    /// <summary>Gets the sounds that the level has chosen and none of its catalogs holds, by their numbers, with the names of the engine. They stay silent in the game.</summary>
+    public IReadOnlyList<ReferenceSound> MissingSounds { get; init; } = [];
+
+    /// <summary>Gets the sound catalogs of the level, in the order of the project. The first one that holds a sound gives it to the level.</summary>
+    public IReadOnlyList<ReferenceCatalog> Catalogs { get; init; } = [];
 }
 
 /// <summary>
@@ -93,4 +104,20 @@ public sealed record ReferenceSound(int Number, string Name)
 
     /// <summary>Gets the number of its samples. The game plays one of them.</summary>
     public int SampleCount { get; init; }
+
+    /// <summary>Gets the full path of the catalog that the level takes it from (<see cref="ReferenceCatalog.File"/>), or <see langword="null"/> when none holds it.</summary>
+    public string? Catalog { get; init; }
+}
+
+/// <summary>
+/// A sound catalog of the reference level.
+/// </summary>
+/// <param name="File">The full path, or an empty text for a catalog without one.</param>
+public sealed record ReferenceCatalog(string File)
+{
+    /// <summary>Gets why the catalog could not be read, or <see langword="null"/> when it was.</summary>
+    public string? Problem { get; init; }
+
+    /// <summary>Gets the number of sounds in it.</summary>
+    public int SoundCount { get; init; }
 }

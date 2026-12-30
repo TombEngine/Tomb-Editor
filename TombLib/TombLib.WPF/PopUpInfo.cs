@@ -34,6 +34,7 @@ public class PopUpInfo : IDisposable
     private System.Drawing.Point _parentPosition;
 
     private ToastWindow? _window;
+    private DispatcherOperation? _showing;
 
     public PopUpInfo()
     {
@@ -56,19 +57,12 @@ public class PopUpInfo : IDisposable
         popup.Show(parent, PopupAlignment.BottomRight, message, title, type);
     }
 
-    /// <summary>Shows a toast relative to a WPF anchor.</summary>
+    /// <summary>Shows a toast relative to a WPF anchor, after the work that the UI thread does now.</summary>
     public void Show(FrameworkElement parent, PopupAlignment alignment, string message, string title = "",
         PopupType type = PopupType.Info, int timeout = 0, int padding = 10)
     {
-        _wpfParent = parent;
-        var owner = Window.GetWindow(parent);
-        var handle = owner is null ? IntPtr.Zero : new WindowInteropHelper(owner).Handle;
-        ShowCore(handle, parent.ActualWidth, parent.ActualHeight, alignment, message, title, type, timeout, padding);
-    }
+        CancelShowing();
 
-    private void ShowCore(IntPtr owner, double width, double height, PopupAlignment alignment, string message, string title,
-        PopupType type, int timeout, int padding)
-    {
         // No message means kill current pop-up
         if (message == "")
         {
@@ -76,6 +70,20 @@ public class PopUpInfo : IDisposable
             return;
         }
 
+        // A message can come while WPF changes another window, such as from a panel that fails as it is hidden. Opening or resizing the transparent window in the middle of that ends the program.
+        _showing = parent.Dispatcher.BeginInvoke(() =>
+        {
+            _showing = null;
+            _wpfParent = parent;
+            var owner = Window.GetWindow(parent);
+            var handle = owner is null ? IntPtr.Zero : new WindowInteropHelper(owner).Handle;
+            ShowCore(handle, parent.ActualWidth, parent.ActualHeight, alignment, message, title, type, timeout, padding);
+        });
+    }
+
+    private void ShowCore(IntPtr owner, double width, double height, PopupAlignment alignment, string message, string title,
+        PopupType type, int timeout, int padding)
+    {
         _alignment = alignment;
         _padding = padding;
 
@@ -129,8 +137,15 @@ public class PopUpInfo : IDisposable
         }
     }
 
+    private void CancelShowing()
+    {
+        _showing?.Abort();
+        _showing = null;
+    }
+
     public void Hide()
     {
+        CancelShowing();
         _animTimer.Stop();
         if (_window is { IsLoaded: true })
             _window.Hide();
@@ -138,6 +153,7 @@ public class PopUpInfo : IDisposable
 
     public void Dispose()
     {
+        CancelShowing();
         _animTimer.Stop();
         _animTimer.Tick -= UpdateTimer;
         _window?.Close();

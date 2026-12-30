@@ -8,7 +8,7 @@ using TombLib.LevelData.Engines;
 
 namespace TombEditor.Rendering.Emitters;
 
-/// <summary>Finds the flame and smoke emitters that a frame shows: those in the view, and only the nearest ones of many.</summary>
+/// <summary>Finds the emitters that a frame shows: those in the view, and only the nearest ones of many.</summary>
 internal sealed class VisibleEmitters
 {
     /// <summary>The number of emitters that a frame shows at most.</summary>
@@ -22,6 +22,7 @@ internal sealed class VisibleEmitters
     private const float Reach = 1.75f * Level.SectorSizeUnit;
     private const float JetReach = 4.0f * Level.SectorSizeUnit;
     private const float StrongSteamReach = 7.0f * Level.SectorSizeUnit;
+    private const float FlyReach = 2.5f * Level.SectorSizeUnit;
 
     /// <summary>An emitter of the frame.</summary>
     /// <param name="Moveable">The object.</param>
@@ -29,13 +30,19 @@ internal sealed class VisibleEmitters
     /// <param name="Center">The place of the effect in the level.</param>
     /// <param name="Distance">The distance from the camera.</param>
     /// <param name="Brightness">The brightness, which is less than 1 far away.</param>
-    internal readonly record struct Emitter(MoveableInstance Moveable, EmitterLook Look, Vector3 Center, float Distance, float Brightness);
+    /// <param name="Fall">How far the drops fall, when it is a waterfall.</param>
+    internal readonly record struct Emitter(MoveableInstance Moveable, EmitterLook Look, Vector3 Center, float Distance, float Brightness, WaterfallFall? Fall);
 
     private readonly record struct Candidate(MoveableInstance Moveable, Vector3 Position, float Distance);
 
     private readonly Frustum _frustum = new();
     private readonly List<Candidate> _candidates = [];
     private readonly List<Emitter> _emitters = [];
+    private readonly WaterfallFalls _falls = new();
+
+    /// <summary>Gets the emitters of the frame, the nearest one first.</summary>
+    public IReadOnlyList<Emitter> Emitters
+        => _emitters;
 
     /// <summary>Finds the emitters of a frame.</summary>
     /// <param name="rooms">The rooms that the view shows. An emitter outside of the view can blow into it.</param>
@@ -48,9 +55,12 @@ internal sealed class VisibleEmitters
     {
         Clear();
         _frustum.Update(viewProjection);
+        bool isFlipped = false;
 
         foreach (Room room in rooms)
         {
+            isFlipped |= room.IsAlternate;
+
             if (!hideHiddenRooms || !room.Properties.Hidden)
                 AddCandidates(room, rules, eye);
         }
@@ -65,8 +75,14 @@ internal sealed class VisibleEmitters
             if (EmitterLook.Of(candidate.Moveable) is not { } look)
                 continue;
 
+            Vector3 center = candidate.Position + look.Offset;
+            WaterfallFall? fall = look.Waterfall is { } waterfall ? _falls.Get(candidate.Moveable, waterfall, center, isFlipped) : null;
+
+            if (fall is not null && (fall.Deepest < 0.0f || !_frustum.Contains(fall.Bounds)))
+                continue;
+
             float brightness = Math.Min((EndDistance - candidate.Distance) / (EndDistance - FadeDistance), 1.0f);
-            _emitters.Add(new Emitter(candidate.Moveable, look, candidate.Position + look.Offset, candidate.Distance, brightness));
+            _emitters.Add(new Emitter(candidate.Moveable, look, center, candidate.Distance, brightness, fall));
         }
 
         return _emitters;
@@ -79,6 +95,10 @@ internal sealed class VisibleEmitters
         _emitters.Clear();
     }
 
+    /// <summary>Forgets how far the drops of the waterfalls fall (<see cref="WaterfallFalls"/>).</summary>
+    public void ForgetFalls()
+        => _falls.Forget();
+
     /// <summary>Gets how far from the position of its object an emitter can show something.</summary>
     /// <param name="style">The family of the game.</param>
     /// <param name="kind">The emitter.</param>
@@ -87,6 +107,10 @@ internal sealed class VisibleEmitters
         => kind switch
         {
             EmitterKind.SideFlame => JetReach,
+
+            // A waterfall is looked at again when its floor is known.
+            EmitterKind.Waterfall => (Math.Max((int)ocb, 1) * Level.SectorSizeUnit / 8.0f) + WaterfallFalls.MaxDepth + Reach,
+            EmitterKind.Fireflies => FlyReach,
 
             // A negative OCB of the first emitter makes a jet.
             EmitterKind.Flame when ocb < 0 => JetReach,

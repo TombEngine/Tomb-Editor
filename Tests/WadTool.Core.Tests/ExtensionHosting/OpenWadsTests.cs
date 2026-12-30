@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
+using System.Numerics;
 using TestSupport;
 using TombLib;
 using TombLib.Extensions;
@@ -59,6 +60,51 @@ public sealed class OpenWadsTests
         Assert.ThrowsException<ArgumentException>(() => wads.IsOpen(new WadPlace("shelf")));
         Assert.AreEqual(after.Revision, wads.GetRevision(WadPlace.Destination));
         Assert.IsTrue(after.Revision > before.Revision, "Who read the wad before the change can tell.");
+    }
+
+    [TestMethod]
+    public async Task AnObjectTellsHowItAndItsMovementWereResized()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        using OpenWads wads = Create(services, dispatcher: null);
+        Wad2 wad = CreateWad();
+        services.GetRequiredService<IWadWorkspace>().Open(WadArea.Destination, wad);
+
+        Assert.AreEqual((Vector3.One, Vector3.One), await ReadAsync());
+
+        wad.Moveables.Values[0].ScaleNote = new WadScaleNote { Factors = new Vector3(2), MovementFactors = new Vector3(1, 1, 3) };
+
+        Assert.AreEqual((new Vector3(2), new Vector3(1, 1, 3)), await ReadAsync());
+
+        async Task<(Vector3 Scale, Vector3 Movement)> ReadAsync()
+        {
+            WadObject moveable = (await wads.ReadAsync(WadPlace.Destination))!.Objects.First(static wadObject => wadObject.Slot == new WadSlot(WadObjectKind.Moveable, 0));
+
+            return (moveable.Scale, moveable.MovementScale);
+        }
+    }
+
+    [TestMethod]
+    public async Task WhatALoadLostIsTold()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        using OpenWads wads = Create(services, dispatcher: null);
+        Wad2 wad = CreateWad();
+        services.GetRequiredService<IWadWorkspace>().Open(WadArea.Destination, wad);
+
+        Assert.AreEqual(0, (await wads.ReadAsync(WadPlace.Destination))!.LoadProblems.Count);
+
+        wad.HasUnknownData = true;
+        wad.HasDamagedData = true;
+        wad.LoadNotes.Add(new WadLoadNote(WadLoadNoteKind.CommandsLeftOut, "Commands") { Id = new WadStaticId(5), Animation = 3 });
+        wad.LoadNotes.Add(new WadLoadNote(WadLoadNoteKind.MissingPicture, "Picture") { File = "Wall.png" });
+
+        OpenWad read = (await wads.ReadAsync(WadPlace.Destination))!;
+
+        Assert.IsTrue(read.HasLostData);
+        CollectionAssert.AreEqual(new[] { "NewerVersion", "Damaged", "CommandsLeftOut", "MissingPicture" }, read.LoadProblems.Select(static problem => problem.Kind).ToArray());
+        Assert.AreEqual(new WadLoadProblem("CommandsLeftOut", "Commands") { Slot = new WadSlot(WadObjectKind.Static, 5), Animation = 3 }, read.LoadProblems[2]);
+        Assert.AreEqual(new WadLoadProblem("MissingPicture", "Picture") { File = "Wall.png" }, read.LoadProblems[3]);
     }
 
     [TestMethod]

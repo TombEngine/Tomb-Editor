@@ -19,7 +19,7 @@ public interface IProgramCommands
     IReadOnlyList<ProgramCommand> GetAll();
 
     /// <summary>
-    /// Runs a command as if the user had chosen it: it acts on what is selected, what it changes is in the undo list under its own title, and it can open windows and wait for the
+    /// Runs a command as if the user had chosen it: it acts on what is selected, what it changes is in the undo list as the library of the program says for a command that an extension runs, usually under its own title, and it can open windows and wait for the
     /// user. Some commands ask nothing when they get values (<see cref="ProgramCommand.Values"/>). What a command itself tells the user is shown as always, and nothing more: the outcome tells
     /// the extension whether the command did its work, the user cancelled it, or why it did not do it.
     /// </summary>

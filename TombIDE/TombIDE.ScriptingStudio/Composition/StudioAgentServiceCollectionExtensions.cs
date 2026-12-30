@@ -23,7 +23,7 @@ public static class StudioAgentServiceCollectionExtensions
 	/// <param name="services">The service collection.</param>
 	/// <returns>The service collection.</returns>
 	/// <remarks>
-	/// Needs the commands, documents, building, search and settings slices. The host never starts by itself and its rule allows nothing until the controller reads the settings. A call
+	/// Needs the commands, documents, building, search, change review and settings slices. The host never starts by itself and its rule allows nothing until the controller reads the settings. A call
 	/// is refused once the file on the disk says off, so a switch turned off in another tool takes effect at once.
 	/// </remarks>
 	public static IServiceCollection AddStudioAgentBridge(this IServiceCollection services)
@@ -50,8 +50,6 @@ public static class StudioAgentServiceCollectionExtensions
 				};
 			});
 
-		services.AddScoped<IAgentChangePrompt, WpfAgentChangePrompt>();
-		services.AddScoped<AgentChangeReview>();
 		services.AddScoped<AgentCommands>();
 		services.AddScoped<IStudioStartupStep>(static provider => provider.GetRequiredService<AgentCommands>());
 		services.AddScoped<AgentDocumentWriter>();

@@ -157,7 +157,8 @@ public sealed class LevelRenderer : IDisposable
         public RectangleInt2 HighlightArea;
         public ArrowTable Arrows;
         public uint SelectionMasked;
-        public Vector3 Padding;
+        public float MaxRoomLight;
+        public Vector2 Padding;
         public SceneFogBlock Fog;
     }
 
@@ -240,6 +241,7 @@ public sealed class LevelRenderer : IDisposable
         _safeMode = safeMode;
         _getSectorTexture = _sectorTextures.Get;
         _bindFogFaces = BindFogFaces;
+        HiddenModels = new HiddenModels(geometry);
         InitRoomPipeline(geometry);
     }
 
@@ -314,15 +316,19 @@ public sealed class LevelRenderer : IDisposable
     /// </summary>
     public TimeSpan? NextAnimationChange { get; private set; }
 
+    /// <summary>Gets the emitters whose model the last frame left out for their effect.</summary>
+    internal HiddenModels HiddenModels { get; }
+
     /// <summary>Draws a frame of the level.</summary>
     /// <param name="cl">The commands of the frame.</param>
     /// <param name="scene">The scene.</param>
     /// <param name="visibleRooms">The rooms that the camera sees, the farthest one first.</param>
-    /// <param name="shownRooms">The rooms that the settings of the view show, whether the camera sees them or not. Without them, flames and smoke of the visible rooms alone are drawn.</param>
+    /// <param name="shownRooms">The rooms that the settings of the view show, whether the camera sees them or not. Without them, the particle effects of the visible rooms alone are drawn.</param>
     public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms, ReadOnlySpan<Room> shownRooms = default)
     {
         NextAnimationChange = null;
         _sprites?.ClearDisplayedSprites();
+        HiddenModels.StartFrame();
         var labels = scene.Labels;
 
         if (_text is not null && labels is { Count: > 0 })
@@ -355,7 +361,8 @@ public sealed class LevelRenderer : IDisposable
                 LightColorDepth.Gray => 2,
                 LightColorDepth.Bits15 => 1,
                 _ => 0
-            }
+            },
+            MaxRoomLight = scene.LightingMode ? BrightRoomLight.GetLimitOfShader(scene.Level.Settings.Engine) : 0.0f
         };
         // Flyby depth-of-field overlay params (left zero - DofColorStrength.w
         // == 0 - when no DOF flyby is selected, so the shader skips it).
@@ -380,7 +387,7 @@ public sealed class LevelRenderer : IDisposable
             PrepareAnimations(scene, visibleRooms);
 
             // The atlas must have all its pictures before the first face is drawn with it.
-            if (scene.ShowFlamesAndSmoke)
+            if (scene.ShowParticleEffects)
                 _emitters?.Prepare(scene.Level.Settings, _atlas!);
 
             // The texture views draw the arrows on the faces without a texture too.
@@ -465,8 +472,10 @@ public sealed class LevelRenderer : IDisposable
             foreach (var (mesh, firstInstance) in _drawnRooms)
                 DrawRoom(cl, mesh, mesh.SolidEnd, mesh.CutoutEnd, firstInstance);
 
+            _emitters?.Find(scene, shownRooms.IsEmpty ? visibleRooms : shownRooms, HiddenModels);
+
             // Objects must establish depth and color before room faces blend over them.
-            _objects?.Render(cl, visibleRooms, scene, _atlas, FinishesObjectLight, scene.Fog is null ? null : _bindFogFaces);
+            _objects?.Render(cl, visibleRooms, scene, _atlas, FinishesObjectLight, scene.Fog is null ? null : _bindFogFaces, HiddenModels);
 
             if (_drawnRooms.Exists(room => room.Mesh.VertexCount > room.Mesh.CutoutEnd))
                 cl.SetPipeline(_roomTransparentPipeline);
@@ -478,8 +487,8 @@ public sealed class LevelRenderer : IDisposable
             _enemyReach?.Render(cl, scene, visibleRooms);
 
             // The solid faces hide what is behind them, and the see-through faces in front of a flame get brighter as if it were nearer.
-            if (scene.ShowFlamesAndSmoke && _emitters is not null)
-                SetNextAnimationChange(_emitters.Draw(cl, scene, shownRooms.IsEmpty ? visibleRooms : shownRooms, _atlas!));
+            if (_emitters is not null)
+                SetNextAnimationChange(_emitters.Draw(cl, scene, _atlas!));
 
             // Service objects (lights / cameras / sinks / sounds / memos / placeholders).
             // Billboards are alpha-blended + depth-tested so they read on top of
@@ -506,7 +515,7 @@ public sealed class LevelRenderer : IDisposable
             // flyby paths, height line. Depth-tested so it sits naturally in the
             // scene, and drawn before the service icons so that translucent
             // volumes do not tint the icons inside or behind them.
-            _editorGeo?.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts);
+            _editorGeo?.Render(cl, visibleRooms, scene.Level, scene.ViewProjection, scene, ghosts, HiddenModels);
 
             if (_services is not null && (scene.ShowServiceObjects || scene.ShowVolumeMarkers || (scene.ShowGhostMarkers && !ghosts.IsEmpty)))
                 selectedIcons = _services.Render(cl, visibleRooms, scene.Level, scene.ViewProjection,
@@ -945,7 +954,14 @@ public sealed class LevelRenderer : IDisposable
         return cached;
     }
 
-    internal void InvalidateGhostBlocks(Room room) => _roomGhosts.Remove(room);
+    internal void InvalidateGhostBlocks(Room room)
+    {
+        _roomGhosts.Remove(room);
+        InvalidateWaterfalls();
+    }
+
+    /// <summary>Looks for the floor under the waterfall emitters again after a moveable changed, which can be a bridge. A change of a room or a portal does so by itself.</summary>
+    internal void InvalidateWaterfalls() => _emitters?.ForgetFalls();
 
     private void DropRoomMeshes()
     {
@@ -1020,7 +1036,11 @@ public sealed class LevelRenderer : IDisposable
     }
 
     /// <summary>Refreshes the light at the portals of a room after one of them changed. The faces of the room stay as they are.</summary>
-    internal void InvalidatePortals(Room room) => _portalLight?.Invalidate(room);
+    internal void InvalidatePortals(Room room)
+    {
+        _portalLight?.Invalidate(room);
+        InvalidateWaterfalls();
+    }
 
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
@@ -1036,6 +1056,7 @@ public sealed class LevelRenderer : IDisposable
     public void InvalidateAllRooms()
     {
         _sprites?.ClearDisplayedSprites();
+        HiddenModels.Clear();
         DropRoomMeshes();
         _animations = null;
         _portalLight = null;
@@ -1046,6 +1067,7 @@ public sealed class LevelRenderer : IDisposable
         _selectionMaskRoom = null;
         _objects?.InvalidateAll();
         _enemyReach?.Forget();
+        InvalidateWaterfalls();
     }
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)
@@ -1163,7 +1185,7 @@ public sealed class LevelRenderer : IDisposable
 
         // One frame with holes counts for all of them.
         bool isSeeThrough = pictures?.Pass == FacePass.Cutout || atlas.HasTransparency(texture);
-        return brightLight.Split(ref own, texture.BlendMode, isSeeThrough);
+        return brightLight.SplitForRoom(ref own, texture.BlendMode, isSeeThrough);
     }
 
     // A part of a texture without an area, such as the one of an upright side of added faces, can lie on the edge of the whole texture. One with an area that only touches it lies outside.

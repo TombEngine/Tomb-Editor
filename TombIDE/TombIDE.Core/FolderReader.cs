@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Enumeration;
+using System.Threading;
 
 namespace TombIDE.Core;
 
@@ -25,6 +26,8 @@ internal static class FolderReader
 
 	// Used to find out whether the folder itself can be listed: IgnoreInaccessible would hide that, because it also ignores the folder that the listing starts in.
 	private static readonly EnumerationOptions s_probe = new() { AttributesToSkip = 0, IgnoreInaccessible = false, MatchType = MatchType.Win32 };
+
+	private static readonly EnumerationOptions s_strictTree = new() { AttributesToSkip = 0, IgnoreInaccessible = false, MatchType = MatchType.Win32, RecurseSubdirectories = true };
 
 	/// <summary>
 	/// Lists the files of a folder.
@@ -59,6 +62,33 @@ internal static class FolderReader
 		_ = TryList(folder, () => EnumerateOwnFiles(folder, pattern, includeSubfolders ? s_ownTree : s_ownFolder), out string[] files);
 
 		return files;
+	}
+
+	/// <summary>
+	/// Lists the files of a folder and of the folders below one after another, for a search that must not miss a folder: one that cannot be read throws. A link to a folder is not followed below
+	/// the first folder, so the search ends.
+	/// </summary>
+	/// <param name="folder">The folder, which can be a link itself.</param>
+	/// <param name="pattern">The pattern of the file names.</param>
+	/// <param name="includeSubfolders">Whether the folders below are listed too.</param>
+	/// <param name="cancellationToken">A token that cancels the listing.</param>
+	/// <returns>The full paths of the files.</returns>
+	/// <exception cref="IOException">A folder cannot be read.</exception>
+	/// <exception cref="UnauthorizedAccessException">The user may not read a folder.</exception>
+	public static IEnumerable<string> EnumerateFiles(string folder, string pattern, bool includeSubfolders, CancellationToken cancellationToken)
+	{
+		string expression = FileSystemName.TranslateWin32Expression(pattern);
+
+		return new FileSystemEnumerable<string>(folder, static (ref FileSystemEntry entry) => entry.ToFullPath(), includeSubfolders ? s_strictTree : s_probe)
+		{
+			ShouldIncludePredicate = (ref FileSystemEntry entry) => !entry.IsDirectory && FileSystemName.MatchesWin32Expression(expression, entry.FileName),
+			ShouldRecursePredicate = (ref FileSystemEntry entry) =>
+			{
+				cancellationToken.ThrowIfCancellationRequested();
+
+				return !FileSystemLinkProbe.IsLink(ref entry);
+			}
+		};
 	}
 
 	private static FileSystemEnumerable<string> EnumerateOwnFiles(string folder, string pattern, EnumerationOptions options)

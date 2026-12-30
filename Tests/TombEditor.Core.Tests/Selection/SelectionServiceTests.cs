@@ -267,6 +267,29 @@ public sealed class SelectionServiceTests
     }
 
     [TestMethod]
+    public void WhatTakesThePlaceOfASelectedObject_IsSelected_BesideTheOthers()
+    {
+        using var rig = new Rig();
+        SinkInstance sink = rig.AddSink();
+        GhostBlockInstance[] ghosts = [rig.AddGhostBlock(2), rig.AddGhostBlock(3), rig.AddGhostBlock(4)];
+
+        rig.Selection.SelectObjects([sink, ghosts[0]]);
+        rig.Selection.SelectSectors(s_area);
+        rig.Selection.Replace(ghosts[1], ghosts[2]);
+        rig.Selection.Replace(ghosts[0], ghosts[1]);
+
+        CollectionAssert.AreEqual(new ObjectInstance[] { sink, ghosts[1] }, rig.Selection.Objects.ToArray());
+        Assert.AreEqual(LastSelectionType.Sector, rig.Selection.LastKind, "Nothing was picked.");
+
+        List<ObjectSelectionChangedMessage> changes = rig.Record<ObjectSelectionChangedMessage>();
+
+        rig.Selection.SelectObject(ghosts[1]);
+        rig.Selection.Replace(ghosts[1], ghosts[2]);
+
+        CollectionAssert.AreEqual(new[] { new ObjectSelectionChangedMessage(sink, ghosts[1]), new(ghosts[1], ghosts[2]) }, changes);
+    }
+
+    [TestMethod]
     public void TheLastMemberOfAGroupKeepsTheObjectsBesideIt()
     {
         using var rig = new Rig();

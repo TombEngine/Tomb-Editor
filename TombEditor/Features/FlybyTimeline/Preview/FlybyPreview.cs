@@ -234,6 +234,18 @@ public sealed class FlybyPreview : IDisposable
     }
 
     /// <summary>
+    /// Gets the vertical field of view of the current preview frame.
+    /// </summary>
+    /// <param name="defaultFov">The fallback field of view, in radians, used when the frame FOV is not valid.</param>
+    /// <returns>The field of view, in radians.</returns>
+    public float GetFieldOfView(float defaultFov)
+    {
+        float fov = (StaticFrame ?? LastFrame).Fov;
+
+        return FlybyFieldOfView.ClampPreviewRadians(fov > FlybyFieldOfView.MinPreviewRadians ? fov : defaultFov);
+    }
+
+    /// <summary>
     /// Builds a view-projection matrix with roll support for the current preview frame.
     /// </summary>
     /// <param name="width">The viewport width in pixels.</param>
@@ -256,8 +268,7 @@ public sealed class FlybyPreview : IDisposable
         }
 
         var target = frame.Position + (Level.SectorSizeUnit * look);
-        float fov = FlybyFieldOfView.ClampPreviewRadians(
-            frame.Fov > FlybyFieldOfView.MinPreviewRadians ? frame.Fov : defaultFov);
+        float fov = GetFieldOfView(defaultFov);
 
         var view = MathC.Matrix4x4CreateLookAtLH(frame.Position, target, up);
         float aspectRatio = height != 0.0f ? width / height : 1.0f;

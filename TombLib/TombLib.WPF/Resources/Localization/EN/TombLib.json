@@ -379,6 +379,10 @@
         "StartCrashed": "The extension \"{0}\" was not started, because {1} ended while it started the last time. You can try it again on the page of the extensions in the options.",
         "IsBlocked": "{0} ended while this extension started the last time, so it is not started any more. Ask its author for a new version, or try it again.",
         "TryAgain": "Try again",
+        "ContentFailed": "{0} could not show this.",
+        "PanelDescription": "Shows or hides the panel \"{0}\" of {1}.",
+        "NoPanels": "The program shows no panels now.",
+        "Panels": "Extensions",
         "Needs": "This extension needs {0} {1}. {2}",
         "CanUse": "This extension can also work with {0} {1}. {2}",
         "GiverMissing": "{0} is not installed for {1}.",
@@ -392,6 +396,19 @@
         "NeedEachOther": "These extensions need each other, so none of them can start: {0}",
         "NeededBy": "These extensions need {0} and do not start without it: {1}",
         "DataWithoutExtension": "This file holds data of extensions that are not running: {0}.\nThe data is kept when you save, but the extensions do not see what you change."
+    },
+    "ShippedComponents": {
+        "Heading": "Components of {0}",
+        "Table": "Components and licenses",
+        "Component": "Component",
+        "License": "License",
+        "Copyright": "Copyright",
+        "NotStated": "Not stated",
+        "ReadLicense": "Read license",
+        "OpenWebsite": "Open website",
+        "Folder": "The folder \"Licenses\" beside the program has the list and the texts for the whole suite.",
+        "Text": "Text of the license",
+        "Unreadable": "The files in the folder \"Licenses\" beside the program could not be read."
     },
     "CheckList": {
         "SelectAll": "Select all",

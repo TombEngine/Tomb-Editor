@@ -172,8 +172,20 @@ public sealed record SetStatic(WadSlot Slot) : WadChange
     /// <summary>Gets the light that reaches all sides, from 0 to 255.</summary>
     public int? AmbientLight { get; init; }
 
-    /// <summary>Gets the lights of the static editor. They color the corners of a mesh that is lit by its colors, and so does <see cref="AmbientLight"/>.</summary>
+    /// <summary>Gets the lights of the static editor. They color the corners of a mesh that is lit by its colors, and so does <see cref="AmbientLight"/>, unless <see cref="KeepColors"/> is set.</summary>
     public IReadOnlyList<StaticLight>? Lights { get; init; }
+
+    /// <summary>
+    /// Gets whether the corners of the mesh keep their colors while <see cref="AmbientLight"/> or <see cref="Lights"/> change. The static then only remembers the new values. The mesh is
+    /// lit with them when a light is changed the next time, in the static editor or by an edit without this.
+    /// </summary>
+    /// <example>
+    /// The ambient light of a static whose shades were painted by hand:
+    /// <code>
+    /// await edits.ApplyAsync("Set the ambient light", [new SetStatic(slot) { AmbientLight = 80, KeepColors = true }]);
+    /// </code>
+    /// </example>
+    public bool KeepColors { get; init; }
 }
 
 /// <summary>
@@ -254,7 +266,25 @@ public sealed record SetAnimations(WadSlot Slot) : WadChange
 /// new EditAnimations(slot, [new MirrorFrames(3), new FitCollisionBoxes(3)])
 /// </code>
 /// </example>
-public sealed record EditAnimations(WadSlot Slot, IReadOnlyList<AnimationWork> Work) : WadChange;
+public sealed record EditAnimations(WadSlot Slot, IReadOnlyList<AnimationWork> Work) : WadChange
+{
+    /// <summary>
+    /// Gets whether everything that names a game frame goes where its pose goes when <see cref="InsertFrames"/>, <see cref="DeleteFrames"/>, <see cref="InterpolateFrames"/>, <see cref="SlowDownAnimation"/> or
+    /// <see cref="ReverseFrames"/> move the poses: the commands, the frames of the state changes, and the links of all animations of the moveable to the animation. Without it only the commands move,
+    /// as in the editor, and only when an animation is slowed down or turned around. The other work moves everything already, or moves no pose.
+    /// </summary>
+    /// <remarks>
+    /// The frames of a state change whose poses were all deleted become the one frame that took their place, and a warning says so. When frames are turned around, only the frames of a state change that are
+    /// turned as a whole move, and no link does: an animation that starts another one starts it at the same time as before.
+    /// </remarks>
+    /// <example>
+    /// Cuts the still key frames at the start of a recording, with the sounds, the state changes and the links following:
+    /// <code>
+    /// new EditAnimations(slot, [new DeleteFrames(3, new KeyFrameRange(0, 11))]) { MovesFrameLinks = true }
+    /// </code>
+    /// </example>
+    public bool MovesFrameLinks { get; init; }
+}
 
 /// <summary>
 /// Changes the animated textures of the wad. The list replaces the present one, so give the ones that stay too, as <see cref="IOpenWads.ReadAnimatedTexturesAsync"/> reads them. Those are not checked again. An edit
@@ -269,6 +299,25 @@ public sealed record EditAnimations(WadSlot Slot, IReadOnlyList<AnimationWork> W
 /// </code>
 /// </example>
 public sealed record SetAnimatedTextures(IReadOnlyList<WadAnimatedTexture> Textures) : WadChange;
+
+/// <summary>
+/// Changes the file that a picture of the wad comes from, for all faces and all frames that show it. No file is written: <see cref="IWadModels.ExportPictureAsync"/> does that. An edit can do it once for each picture.
+/// </summary>
+/// <param name="Picture">The picture, as <see cref="IOpenWads.ReadPicturesAsync"/> reads it before the edit. So pictures can get the files of each other in one edit.</param>
+/// <param name="File">
+/// The full path of the file, or <see langword="null"/> to keep the picture only in the wad. The wad shows what the file has, and loads it each time that it is opened. So the file must be there, and it cannot be smaller than what
+/// the faces show.
+/// </param>
+/// <example>
+/// Finds the pictures again after their folder was moved:
+/// <code>
+/// IReadOnlyList&lt;WadPicture&gt; pictures = await wads.ReadPicturesAsync(WadPlace.Destination) ?? [];
+/// IEnumerable&lt;WadPicture&gt; missing = pictures.Where(item =&gt; item.File is not null &amp;&amp; !File.Exists(item.File));
+///
+/// await edits.ApplyAsync(new WadEdit("Find the pictures", [.. missing.Select(item =&gt; new SetPictureFile(item.Picture, Path.Combine(newFolder, Path.GetFileName(item.File!))))]));
+/// </code>
+/// </example>
+public sealed record SetPictureFile(ExtensionPicture Picture, string? File) : WadChange;
 
 /// <summary>
 /// Changes what the extension keeps in the file of the wad, which <see cref="IOwnWadData"/> reads. An edit can do it once.

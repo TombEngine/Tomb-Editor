@@ -11,6 +11,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
 using TestSupport;
 using TombLib;
 using TombLib.Graphics;
@@ -187,11 +188,21 @@ internal sealed class AnimationEditorTrace : IDisposable
 
     private PopUpInfo? Popup => Field(Field(_editor, "_context")!, "_popup") as PopUpInfo;
 
-    // The popup is a window of its own, with the title over the message.
+    // The popup is a window of its own, with the title over the message. It opens after the action.
     private string? PopupText
-        => Popup is { } popup && Field(popup, "_window") is Window { IsVisible: true } window
-            ? string.Join(": ", LogicalTree.Descendants(window).OfType<TextBlock>().Select(static block => block.Text))
-            : null;
+    {
+        get
+        {
+            if (Popup is not { } popup)
+                return null;
+
+            (Field(popup, "_showing") as DispatcherOperation)?.Wait();
+
+            return Field(popup, "_window") is Window { IsVisible: true } window
+                ? string.Join(": ", LogicalTree.Descendants(window).OfType<TextBlock>().Select(static block => block.Text))
+                : null;
+        }
+    }
 
     private static string B(params bool[] values)
         => string.Concat(values.Select(static value => value ? '1' : '0'));

@@ -61,10 +61,13 @@ public sealed record TriggerRules
     public IReadOnlyList<TriggerTargetType> IgnoredTargetTypes { get; init; } = [];
 
     /// <summary>
-    /// Gets a value indicating whether the engine always goes to the next level of its script, whatever number a trigger that finishes the level has. The editor offers no other number then. TR3
+    /// Gets a value indicating whether the engine always goes to the next level, whatever number a trigger that finishes the level has. The editor offers no other number then. TR3
     /// ignores the number too, but there the editor still offers any.
     /// </summary>
     public required bool FinishesToNextLevelOnly { get; init; }
+
+    /// <summary>Gets a value indicating whether the program has the file names of the levels and their order in itself. Otherwise they are in a script.</summary>
+    public bool HasFixedLevelOrder { get; init; }
 
     /// <summary>
     /// Gets the highest flip map that a trigger can name, or <see langword="null"/> for any number. The editor offers no higher one; a trigger that has one keeps it, and the compiler writes it with a
@@ -72,8 +75,37 @@ public sealed record TriggerRules
     /// </summary>
     public required int? MaxFlipMap { get; init; }
 
+    /// <summary>
+    /// Gets a value indicating whether the target types <see cref="TriggerTargetType.FlipOn"/> and <see cref="TriggerTargetType.FlipOff"/> do nothing before the flip map has all five code bits. TR5 does not
+    /// look at the bits there (<c>TestTriggers</c>).
+    /// </summary>
+    public required bool FlipOnNeedsCodeBits { get; init; }
+
     /// <summary>Gets which flip effects a trigger can name.</summary>
     public required FlipEffectSet FlipEffects { get; init; }
+
+    /// <summary>Gets the flip effects that turn a flip map, beside the target types that do.</summary>
+    public IReadOnlyList<int> FlippingEffects { get; init; } = [];
+
+    /// <summary>Gets the slots of the objects that turn a flip map by themselves, where the name of their slot in Tomb Engine does not tell it.</summary>
+    public IReadOnlyList<uint> FlippingSlots { get; init; } = [];
+
+    /// <summary>Gets the slots of the objects that carry or throw Lara to a higher place, where the name of their slot in Tomb Engine does not tell it.</summary>
+    public IReadOnlyList<uint> CarryingSlots { get; init; } = [];
+
+    /// <summary>
+    /// Gets the flip effects that the game can run from a trigger and that end by themselves, or <see langword="null"/> where none is known to do harm. The compiler writes a trigger with another one, with a warning
+    /// (<see cref="TombLib.LevelData.Triggers.TriggerMisreads"/>).
+    /// </summary>
+    public IReadOnlyList<ushort>? HarmlessFlipEffects { get; init; }
+
+    /// <summary>
+    /// Gets a value indicating whether a flip effect starts only when the triggers of its sector have flipped the rooms (<see cref="TombLib.LevelData.Triggers.LoneFlipEffect"/>).
+    /// </summary>
+    public bool NeedsFlipForEffects { get; init; }
+
+    /// <summary>Gets a value indicating whether the game is known not to read the timer of a trigger with a flip effect.</summary>
+    public bool IgnoresTimerOfEffects { get; init; }
 
     /// <summary>Gets a value indicating whether the flip effect 2 plays the sound of a flood, so that a level with such a trigger needs the sound.</summary>
     public required bool HasFloodSound { get; init; }

@@ -209,7 +209,7 @@ internal sealed class ScriptEditPlanner(DocumentSession documents, ScriptFileRul
 		bool isSaved = !documents.IsModified(snapshot.DocumentUri);
 
 		// Another program can have the file in use, which is better known before the first file is changed.
-		if (isSaved && ScriptFileRules.FindWriteFailure(path) is { } failure)
+		if (isSaved && !edit.LeavesUnsaved && ScriptFileRules.FindWriteFailure(path) is { } failure)
 			return Report(StudioScriptEditProblem.Failed, changes[0], path) with { Detail = failure };
 
 		if (CheckText(newText, text, snapshot.FileFormat.Encoding, changes[0], path) is { } refusal)
@@ -262,7 +262,12 @@ internal sealed class ScriptEditPlanner(DocumentSession documents, ScriptFileRul
 	private StudioScriptEditReport Report(StudioScriptEditProblem problem, int index, string path)
 		=> new(problem) { Change = index, Path = files.Relative(path) };
 
-	private static StudioScriptEditProblem ToProblem(ScriptFileProblem problem) => problem switch
+	/// <summary>
+	/// Names a problem of a file for the host.
+	/// </summary>
+	/// <param name="problem">The problem.</param>
+	/// <returns>What the report says.</returns>
+	public static StudioScriptEditProblem ToProblem(ScriptFileProblem problem) => problem switch
 	{
 		ScriptFileProblem.Missing => StudioScriptEditProblem.Missing,
 		ScriptFileProblem.Taken => StudioScriptEditProblem.Taken,

@@ -1,3 +1,6 @@
+using Nickelony.Toolkit.LocalPaths;
+using System.Diagnostics.CodeAnalysis;
+
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
@@ -39,8 +42,29 @@ internal static class ScriptFolderPaths
 	/// <param name="path">The path, which need not exist.</param>
 	/// <param name="openPath">The path to open when the method returns <see langword="true"/>; otherwise <see langword="null"/>.</param>
 	/// <returns><see langword="true"/> when the path leads to the folder or below it.</returns>
-	public static bool TryResolve(string scriptFolder, string path, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? openPath)
+	public static bool TryResolve(string scriptFolder, string path, [NotNullWhen(true)] out string? openPath)
 		=> Resolve(scriptFolder, path, out openPath) == ScriptPathOutcome.Inside;
+
+	/// <summary>
+	/// Gives the document as the workspace knows it, so a tab, a buffer, a version and a diagnostic are found whatever spelling the caller used (a junction, a mapped drive or a short name).
+	/// </summary>
+	/// <param name="scriptFolder">The script folder, as the workspace spells it.</param>
+	/// <param name="uri">The document, in any spelling.</param>
+	/// <param name="document">The URI of the file that the path finally leads to, written below the folder; <see langword="null"/> when the method returns <see langword="false"/>.</param>
+	/// <param name="openPath">The path to open; <see langword="null"/> when the method returns <see langword="false"/>.</param>
+	/// <returns><see langword="true"/> when the document is in the script folder.</returns>
+	public static bool TryGetDocument(string scriptFolder, DocumentUri uri, [NotNullWhen(true)] out DocumentUri? document, [NotNullWhen(true)] out string? openPath)
+	{
+		document = null;
+		openPath = null;
+
+		if (uri.LocalPath is not { } path || !TryResolve(scriptFolder, path, out openPath))
+			return false;
+
+		document = DocumentUri.FromLocalPath(openPath);
+
+		return true;
+	}
 
 	/// <summary>
 	/// Gives the spelling that the session knows a path by: the workspace spelling for a file below the script folder, and the full path as it is for any other.

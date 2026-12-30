@@ -268,7 +268,7 @@
                         Visibility="{Binding IsFailed, Converter={StaticResource BoolToVisConverter}}" />
                     <TextBlock
                         AutomationProperties.LiveSetting="Polite"
-                        Text="{Binding Answer.Text}"
+                        tomb:LiveText.Text="{Binding Answer.Text}"
                         TextWrapping="Wrap">
                         <TextBlock.Style>
                             <Style BasedOn="{StaticResource {x:Type TextBlock}}" TargetType="{x:Type TextBlock}">

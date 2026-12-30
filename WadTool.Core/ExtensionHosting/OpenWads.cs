@@ -161,6 +161,16 @@ public sealed class OpenWads : IOpenWads, IDisposable
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<WadPicture>?> ReadPicturesAsync(WadPlace place, CancellationToken cancellationToken = default)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        return await _dispatcher.RunOnUiThreadAsync(() => _workspace.Get(area)?.Wad.MeshTexturesUnique.ToArray(), cancellationToken).ConfigureAwait(false) is { } textures
+            ? await Task.Run(() => WadObjectReader.Read(textures), cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<WadLuaProperty>?> ReadLuaPropertiesAsync(WadPlace place, WadSlot slot, CancellationToken cancellationToken = default)
     {
         WadArea area = WadPlaces.GetArea(place);
@@ -213,6 +223,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
             Revision = revision,
             HasUnsavedChanges = document.HasUnsavedChanges,
             HasLostData = wad.HasUnknownData || wad.HasDamagedData,
+            LoadProblems = WadObjectReader.ReadLoadProblems(wad),
             Objects =
             [
                 .. wad.Moveables.Values.Select(moveable => new WadObject
@@ -223,6 +234,7 @@ public sealed class OpenWads : IOpenWads, IDisposable
                     PolygonCount = moveable.Bones.Sum(static bone => bone.Mesh?.Polys.Count ?? 0),
                     Lighting = GetLighting(moveable.Bones.Select(static bone => bone.Mesh).OfType<WadMesh>()),
                     Scale = moveable.ScaleNote?.Factors ?? Vector3.One,
+                    MovementScale = moveable.ScaleNote?.MovementFactors ?? Vector3.One,
                     AnimationCount = moveable.Animations.Count
                 }),
                 .. wad.Statics.Values.Select(wadStatic => new WadObject

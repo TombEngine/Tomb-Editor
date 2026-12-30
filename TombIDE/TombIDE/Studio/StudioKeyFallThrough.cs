@@ -11,6 +11,7 @@ namespace TombIDE.Studio;
 /// Gives the keys that a Scripting Studio lets through to the shell. The shell reads the keys of its window in the preview phase, before any control, and while the focus is in
 /// a studio it takes none there (<see cref="StudioFocus"/>), so the studio has every key first. A key that the studio and its editor leave unhandled bubbles back up to the window, where this
 /// gives it to the shell's commands that work from everywhere: F4 launches the game unless the studio walks the results of a search with it, and Ctrl+Alt+P opens the project switcher.
+/// A key that belongs to the panel of an extension stays there (<see cref="StudioFocus.IsKeyOfPanel"/>).
 /// </summary>
 public static class StudioKeyFallThrough
 {
@@ -25,7 +26,7 @@ public static class StudioKeyFallThrough
 	{
 		void HandleKeyDown(object sender, KeyEventArgs e)
 		{
-			if (e.Handled || !focus.IsInStudio)
+			if (e.Handled || !focus.IsInStudio || focus.IsKeyOfPanel(e))
 				return;
 
 			if (focus.AfterStudio(() => keys.Dispatcher.HandleKeyDown(e, context: null)) != KeyStrokeDispatchOutcome.NotHandled)

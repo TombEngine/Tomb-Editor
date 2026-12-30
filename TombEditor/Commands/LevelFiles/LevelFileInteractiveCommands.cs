@@ -10,7 +10,7 @@ namespace TombEditor.Commands.LevelFiles;
 /// The entries of the type <see cref="CommandType.File"/> in the command table. The Level files group claims them (<see cref="LevelFilesCommandContributor"/>), but for those that build or check the level, which the Level build
 /// group claims (<see cref="LevelBuild.LevelBuildCommandContributor"/>).
 /// </summary>
-/// <remarks>The commands ask the user in the middle of their work, so their bodies are in <see cref="LevelFileDialogs"/>, <see cref="LevelBuildDialogs"/> and <see cref="LevelCheckDialog"/>. After the dialogs they run the same steps as the cores of the groups.</remarks>
+/// <remarks>Most of the commands ask the user in the middle of their work, so their bodies are in <see cref="LevelFileDialogs"/> and <see cref="LevelBuildDialogs"/>. After the dialogs they run the same steps as the cores of the groups. The check goes on in the background (<see cref="LevelCheckCommand"/>).</remarks>
 internal static class LevelFileInteractiveCommands
 {
     /// <summary>
@@ -19,7 +19,7 @@ internal static class LevelFileInteractiveCommands
     /// <param name="table">The command table.</param>
     public static void AddTo(InteractiveCommandTable table)
     {
-        table.Add("NewLevel", "New level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.CreateNew(args.Window));
+        table.Add("NewLevel", "New level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.CreateNew(args.Window, args.Values.Engine));
         table.Add("OpenLevel", "Open existing level...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Open(args.Window, args.Values.Path));
         table.Add("SaveLevel", "Save level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Save(args.Window, false));
         table.Add("SaveLevelAs", "Save level as...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.SaveAs(args.Window, args.Values.Path, args.Values.Replace));
@@ -28,6 +28,6 @@ internal static class LevelFileInteractiveCommands
         table.Add("BuildLevel", "Build level", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.Build(false, args.Window));
         table.Add("BuildAndPlay", "Build level and play", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(false, args.Window));
         table.Add("BuildAndPlayPreview", "Build level and play in preview mode", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(true, args.Window));
-        table.Add("CheckLevel", "Check level", CommandType.File, static (LevelCheckDialog checks, CommandArgs args) => checks.Check(args.Window));
+        table.Add("CheckLevel", "Check level", CommandType.File, static (LevelCheckCommand checks, CommandArgs _) => checks.Run());
     }
 }

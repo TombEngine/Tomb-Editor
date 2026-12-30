@@ -73,7 +73,7 @@ public sealed class WadMeshPicker
                     return;
             }
 
-            hit.Consider(index, distance);
+            hit.Consider(index, distance, Vector3.Cross(b - a, c - a));
         }
     }
 
@@ -101,7 +101,14 @@ public sealed class WadMeshPicker
     /// <summary>Tests a normalized world ray and keeps the nearest distance in world units.</summary>
     public bool TryPick(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest,
         bool hideTransparentFaces = false, bool bilinearFilter = false, float textureInset = 0.5f, bool cullBackfaces = false)
+        => TryPick(mesh, transform, ray, ref nearest, out _, hideTransparentFaces, bilinearFilter, textureInset, cullBackfaces);
+
+    /// <summary>Tests a normalized world ray as the other method does, and tells which way the triangle faces.</summary>
+    public bool TryPick(WadMesh mesh, Matrix4x4 transform, Ray ray, ref float nearest, out Vector3 normal,
+        bool hideTransparentFaces = false, bool bilinearFilter = false, float textureInset = 0.5f, bool cullBackfaces = false)
     {
+        normal = default;
+
         if (mesh.Polys.Count == 0 || !ray.TryToLocal(transform, out var local, out float scale))
             return false;
 
@@ -118,6 +125,7 @@ public sealed class WadMeshPicker
             return false;
 
         nearest = hit.Distance / scale;
+        normal = hit.GetNormal(transform, ray);
         return true;
     }
 

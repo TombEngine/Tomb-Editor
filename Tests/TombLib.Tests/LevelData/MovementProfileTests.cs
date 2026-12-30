@@ -25,6 +25,8 @@ public class MovementProfileTests
     [DataRow("step", "step height")]
     [DataRow("far", "grab gap")]
     [DataRow("nan", "landing gap")]
+    [DataRow("rope", "rope gap")]
+    [DataRow("pole", "pole gap")]
     public void AProfileWhoseValuesDoNotFit_IsReportedByTheValueThatClashes(string clash, string named)
     {
         MovementProfile profile = clash switch
@@ -36,6 +38,8 @@ public class MovementProfileTests
             "negative" => MovementProfile.Default with { SafeDropHeight = -1 },
             "step" => MovementProfile.Default with { StepHeight = 0 },
             "far" => MovementProfile.Default with { GrabGap = MovementProfile.MaxGap + 1.0f },
+            "rope" => MovementProfile.Default with { RopeGap = -1.0f },
+            "pole" => MovementProfile.Default with { PoleGap = MovementProfile.MaxGap + 1.0f },
             _ => MovementProfile.Default with { LandingGap = float.NaN }
         };
 

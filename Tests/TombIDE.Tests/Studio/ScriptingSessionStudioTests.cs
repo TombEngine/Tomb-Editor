@@ -550,6 +550,8 @@ public class ScriptingSessionStudioTests
 
 		public IStudioProblems Problems => throw new NotSupportedException("The recording host has no problems.");
 
+		public IStudioPanes Panes => throw new NotSupportedException("The recording host has no panes.");
+
 		public IStudioScripts Scripts => throw new NotSupportedException("The recording host has no scripts.");
 
 		public Task<bool> StartAndWaitAsync(CancellationToken cancellationToken = default)

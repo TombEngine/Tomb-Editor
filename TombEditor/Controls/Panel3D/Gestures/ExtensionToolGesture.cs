@@ -41,7 +41,8 @@ internal class ExtensionToolGesture(
 
         stroke.Add(next);
 
-        return shape is not null;
+        // The shape of a tool that keeps the press stays where it is.
+        return shape is not null && !tool.Tool.KeepsPress;
     }
 
     /// <inheritdoc/>

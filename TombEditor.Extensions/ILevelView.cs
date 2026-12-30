@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
@@ -28,6 +29,15 @@ public interface ILevelView
     /// Gets the camera as it is now, also in a flight or a preview, or <see langword="null"/> when no level is open. While the view glides to a place that was shown, it is somewhere on the way.
     /// </summary>
     ViewCamera? Camera { get; }
+
+    /// <summary>Gets what the view shows now, its size and where the mouse is in it, or <see langword="null"/> when no level is open.</summary>
+    /// <example>
+    /// What lies under the mouse:
+    /// <code>
+    /// ToolPoint? place = view.State?.Pointer is { } pointer ? view.FindAt(pointer) : null;
+    /// </code>
+    /// </example>
+    ViewState? State { get; }
 
     /// <summary>
     /// Moves the camera at once, for example back to where it was, and selects its room when that is another one than the first selected.
@@ -64,8 +74,9 @@ public interface ILevelView
 
     /// <summary>Tells what the user sees at a point of the view.</summary>
     /// <param name="point">The point: 0, 0 is the upper left corner of the view and 1, 1 the lower right one.</param>
+    /// <param name="targets">What to look for. Something else can hide it.</param>
     /// <returns>What lies there, or <see langword="null"/> for nothing, outside of the view, and while no level is open or the view has no size.</returns>
-    ToolPoint? FindAt(Vector2 point);
+    ToolPoint? FindAt(Vector2 point, ToolTargets targets = ToolTargets.Sectors | ToolTargets.Objects);
 
     /// <summary>
     /// Tells what a ray hits first, for example the floor below an object. What the settings of the view hide is not hit, and a surface is hit only from the side that it is seen from.
@@ -73,9 +84,41 @@ public interface ILevelView
     /// <param name="origin">Where the ray starts in the level, in units.</param>
     /// <param name="direction">Where it goes, in any length but 0.</param>
     /// <param name="room">The only room to look in, which need not be shown, or <see langword="null"/> for those that the view shows, also behind the camera.</param>
+    /// <param name="targets">What to look for. Something else can hide it.</param>
     /// <returns>What it hits, or <see langword="null"/> for nothing, and while no level is open.</returns>
     /// <exception cref="ArgumentException">The ray has no direction, a number is not finite, or the level does not have the room.</exception>
-    ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null);
+    ToolPoint? Find(Vector3 origin, Vector3 direction, RoomId? room = null, ToolTargets targets = ToolTargets.Sectors | ToolTargets.Objects);
+
+    /// <summary>
+    /// Tells what each of many rays hits first, as <see cref="Find"/> does for one. All of them see the same level, and it is much faster than one after the other. The view stands still meanwhile, so a
+    /// tool asks for some thousands at once at most.
+    /// </summary>
+    /// <param name="rays">The rays.</param>
+    /// <param name="room">The only room to look in, or <see langword="null"/> for those that the view shows.</param>
+    /// <param name="targets">What to look for. Something else can hide it.</param>
+    /// <returns>What each ray hits, in the order of the rays, with <see langword="null"/> for one that hits nothing, and for all while no level is open.</returns>
+    /// <exception cref="ArgumentException">A ray has no direction, a number is not finite, or the level does not have the room.</exception>
+    IReadOnlyList<ToolPoint?> FindAll(IReadOnlyList<ViewRay> rays, RoomId? room = null, ToolTargets targets = ToolTargets.Sectors | ToolTargets.Objects);
+
+    /// <summary>
+    /// Lights rooms now, in every mode. Outside of the lighting mode the editor lights a changed room only when the user switches to it. The light is no change of the level: nothing of it is undone, and the compiler makes its own.
+    /// The editor waits meanwhile, which can take some seconds for many rooms in the best quality.
+    /// </summary>
+    /// <param name="rooms">The rooms. A flip room is a room of its own.</param>
+    /// <param name="inBestQuality">
+    /// <see langword="true"/> for the best quality, <see langword="false"/> for the one of the settings of the view. The next change that lights a room uses the settings again.
+    /// </param>
+    /// <param name="cancellationToken">Cancels the work while it waits for the UI thread.</param>
+    /// <returns><see langword="false"/> while no level is open, and while a window is open that the user has to close first, such as the one of a build.</returns>
+    /// <exception cref="ArgumentException">The level does not have a room. Then none is lit.</exception>
+    /// <exception cref="OperationCanceledException">The work was canceled, or the editor has ended.</exception>
+    /// <example>
+    /// Lights the selected rooms:
+    /// <code>
+    /// await view.LightAsync(selection.Current.Rooms);
+    /// </code>
+    /// </example>
+    Task<bool> LightAsync(IReadOnlyCollection<RoomId> rooms, bool inBestQuality = false, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Draws a picture of the level on the UI thread, from any place and in any size. The view of the user stays as it is. Each picture is made from nothing, so one of a large level takes a moment.
@@ -83,7 +126,7 @@ public interface ILevelView
     /// <param name="picture">What to draw.</param>
     /// <param name="cancellationToken">Cancels a picture that waits for the UI thread.</param>
     /// <returns>The picture, without anything see-through, or <see langword="null"/> while no level is open or the view cannot draw.</returns>
-    /// <exception cref="ArgumentException">The picture is too small or too large, a number of the camera is wrong as in <see cref="SetCamera"/>, the mode is the map, or the level does not have a room.</exception>
+    /// <exception cref="ArgumentException">The picture is too small or too large, a number of the camera is wrong as in <see cref="SetCamera"/>, the field of view, the portal depth or the contents cannot be, the mode is the map, or the level does not have a room.</exception>
     /// <exception cref="OperationCanceledException">The picture was canceled, or the editor has ended.</exception>
     /// <example>
     /// A small picture of one room from above, with its light:

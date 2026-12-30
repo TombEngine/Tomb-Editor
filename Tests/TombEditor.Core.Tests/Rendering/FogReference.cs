@@ -27,13 +27,14 @@ internal static class FogReference
     {
         Vector3 color = version switch
         {
-            TRVersion.Game.TR2 => surface.Texel * LowerLight(surface.Light, depth, distance),
+            TRVersion.Game.TR1 => surface.Texel * LowerLight(surface.Light, depth, distance, brightest: 1.5f),
+            TRVersion.Game.TR2 => surface.Texel * LowerLight(surface.Light, depth, distance, brightest: 1.0f),
             TRVersion.Game.TR5 => AddTr5Bulbs(surface, point, eye, bulbs),
             TRVersion.Game.TombEngine => AddTombEngineBulbs(surface, point, eye, bulbs),
             _ => GetPlainColor(version, surface)
         };
 
-        if (version == TRVersion.Game.TR2 || distance is not { } fog)
+        if (version is TRVersion.Game.TR1 or TRVersion.Game.TR2 || distance is not { } fog)
             return version.Native() == TRVersion.Game.TR4 ? HideInTr4Bulbs(color, surface, point, eye, bulbs) : Vector3.Clamp(color, Vector3.Zero, Vector3.One);
 
         bool byDistance = version == TRVersion.Game.TombEngine || version.IsTRX();
@@ -52,15 +53,15 @@ internal static class FogReference
             ? (surface.Texel * MathF.Min(surface.Light, 1.0f)) + new Vector3(MathF.Max(surface.Light - 1.0f, 0.0f) * 64.0f / 255.0f)
             : surface.Texel * surface.Light;
 
-    // The shade of TR2 is 0 for the light 2.0 and 8192 for black, and each unit of fog adds one to it.
-    private static float LowerLight(float light, float depth, DistanceFog? distance)
+    // The shade of TR1 and TR2 is 0 for the light 2.0 and 8192 for black, and each unit of fog adds one to it. Only then comes the brightest light that the game shows: in TR1 the end of its light table.
+    private static float LowerLight(float light, float depth, DistanceFog? distance, float brightest)
     {
-        if (distance is not { } fog)
-            return light;
-
         float shade = (2.0f - light) * 4096.0f;
-        shade += MathF.Max(depth - (fog.Start * Level.SectorSizeUnit), 0.0f);
-        return MathF.Max(2.0f - (shade / 4096.0f), 0.0f);
+
+        if (distance is { } fog)
+            shade += MathF.Max(depth - (fog.Start * Level.SectorSizeUnit), 0.0f);
+
+        return Math.Clamp(2.0f - (shade / 4096.0f), 0.0f, brightest);
     }
 
     private static Vector3 HideInTr4Bulbs(Vector3 color, Surface surface, Vector3 point, Vector3 eye, IReadOnlyList<FogBulb> bulbs)

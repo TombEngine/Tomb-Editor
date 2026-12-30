@@ -112,17 +112,17 @@ public readonly struct RenderScene
     public readonly float CrosshairScale;
     // The size in pixels of the icon of a selected volume, which is drawn below the gizmo; 0 leaves it as large as the others and above the gizmo.
     public readonly float SelectedVolumeIconSize;
-    // The volume under the pointer, whose outline lights up.
-    public readonly VolumeInstance? PointedVolume;
-    // How many pixels the lines of that outline are thick.
+    // What a click would select and the pointer shows before it: a volume, whose outline lights up, or an emitter whose model is left out, which gets a box.
+    public readonly PositionBasedObjectInstance? PointedObject;
+    // How many pixels the lines of the outline of a volume are thick.
     public readonly float PointedVolumeLineWidth;
 
     /// <summary>The number of pixels of the screen for one pixel at 100% scaling.</summary>
     public readonly float DisplayScale;
     // The time that the animations have been running; null shows every face as it is painted, and the flames stand still.
     public readonly TimeSpan? AnimationTime;
-    // Whether the emitters among the moveables show their flames and their smoke.
-    public readonly bool ShowFlamesAndSmoke;
+    // Whether the emitters among the moveables show their flames, smoke, water and flies.
+    public readonly bool ShowParticleEffects;
     // The fog of the game over the textures; null shows none.
     public readonly SceneFog? Fog;
     // The lines of extensions by their room; null while there are none.
@@ -188,12 +188,12 @@ public readonly struct RenderScene
         bool showRoomLightsOnObjects = false,
         SceneFog? fog = null,
         float selectedVolumeIconSize = 0.0f,
-        VolumeInstance? pointedVolume = null,
+        PositionBasedObjectInstance? pointedObject = null,
         float pointedVolumeLineWidth = 2.0f,
         float displayScale = 1.0f,
         IReadOnlyDictionary<Room, MarkLine[]>? markLines = null,
         IReadOnlyList<Room>? markRooms = null,
-        bool showFlamesAndSmoke = false,
+        bool showParticleEffects = false,
         EnemyReachPicture? enemyReach = null)
     {
         Level                         = level;
@@ -248,10 +248,10 @@ public readonly struct RenderScene
         ScaleFigure                   = scaleFigure;
         CrosshairScale                = crosshairScale;
         AnimationTime                 = animationTime;
-        ShowFlamesAndSmoke            = showFlamesAndSmoke && showMoveables;
+        ShowParticleEffects           = showParticleEffects && showMoveables;
         Fog                           = fog;
         SelectedVolumeIconSize        = selectedVolumeIconSize;
-        PointedVolume                 = pointedVolume;
+        PointedObject                 = pointedObject;
         PointedVolumeLineWidth        = pointedVolumeLineWidth;
         DisplayScale                  = displayScale;
         ShowRealTintForObjects = showRealTintForObjects;
@@ -290,13 +290,19 @@ public readonly struct RenderScene
         Lighting,
     }
 
-    public RoomDrawKind DrawKind => Mode switch
+    public RoomDrawKind DrawKind => GetDrawKind(Mode, ShowBrushTextures);
+
+    /// <summary>Tells how the faces of the rooms are drawn in a mode.</summary>
+    /// <param name="mode">The mode.</param>
+    /// <param name="showBrushTextures">Whether the object mode shows textures.</param>
+    /// <returns>How they are drawn.</returns>
+    public static RoomDrawKind GetDrawKind(EditorMode mode, bool showBrushTextures) => mode switch
     {
         // FaceEdit + ObjectPlacement render textures full-bright with no
         // grid; they only differ in cursor / brush behaviour, not in the
         // room mesh build.
         EditorMode.FaceEdit        => RoomDrawKind.Texturing,
-        EditorMode.ObjectPlacement => ShowBrushTextures ? RoomDrawKind.Texturing : RoomDrawKind.Geometry,
+        EditorMode.ObjectPlacement => showBrushTextures ? RoomDrawKind.Texturing : RoomDrawKind.Geometry,
         EditorMode.Lighting        => RoomDrawKind.Lighting,
         _                          => RoomDrawKind.Geometry,
     };

@@ -93,7 +93,7 @@ internal partial class Panel3D
         _gesture = null;
         _brushCursorPosition = null;
         _brushCursorRoom = null;
-        _pointedVolume = null;
+        _pointedObject = null;
         _pressedVolume = null;
 
         if (_currentWpfContextMenu is not null)
@@ -182,6 +182,10 @@ internal partial class Panel3D
 
             case GhostBlockInstance:
                 _levelRenderer?.InvalidateGhostBlocks(message.Room);
+                break;
+
+            case MoveableInstance:
+                _levelRenderer?.InvalidateWaterfalls();
                 break;
 
             case LightInstance light:

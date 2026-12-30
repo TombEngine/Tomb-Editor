@@ -20,10 +20,11 @@ namespace TombLib.Extensions.Hosting;
 /// <param name="notices">Calls the extensions.</param>
 /// <param name="questions">Asks the questions of the extensions.</param>
 /// <param name="logs">Has the logs of the extensions.</param>
+/// <param name="runs">Knows which extension runs a command.</param>
 /// <param name="dispatcher">The dispatcher of the UI thread, or <see langword="null"/> to call them on the thread of the caller.</param>
 public sealed class ExtensionServicesFactory(
     ExtensionEnvironment environment, IProgram program, IProgramCommands commands, ICommandStates states, IExtensionMessages messages, IExtensionSettings settings,
-    IEnumerable<ExtensionService> programServices, ExtensionNotices notices, ExtensionQuestions questions, ExtensionLogs logs, IUiDispatcher? dispatcher = null)
+    IEnumerable<ExtensionService> programServices, ExtensionNotices notices, ExtensionQuestions questions, ExtensionLogs logs, ExtensionRuns runs, IUiDispatcher? dispatcher = null)
 {
     /// <summary>
     /// Makes the services of one extension.
@@ -38,11 +39,11 @@ public sealed class ExtensionServicesFactory(
         var services = new Dictionary<Type, object>
         {
             [typeof(IProgram)] = program,
-            [typeof(IProgramCommands)] = commands,
+            [typeof(IProgramCommands)] = new OwnProgramCommands(commands, runs, manifest.Id),
             [typeof(ICommandStates)] = states,
             [typeof(IExtensionLog)] = logs.For(manifest.Id),
             [typeof(IExtensionMessages)] = new ExtensionMessages(messages, manifest.Name),
-            [typeof(IExtensionQuestions)] = questions.For(manifest.Name),
+            [typeof(IExtensionQuestions)] = questions.For(manifest),
             [typeof(IExtensionOptions)] = new ExtensionOptions(runSettings ?? settings, manifest.Id, notices, dispatcher),
             [typeof(IExtensionTexts)] = new ExtensionTexts(folder, environment.GetLanguage),
             [typeof(IExtensionFiles)] = new ExtensionFiles(folder, Path.Combine(environment.DataFolder, manifest.Id))

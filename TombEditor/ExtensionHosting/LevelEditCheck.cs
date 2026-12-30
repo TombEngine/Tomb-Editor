@@ -31,6 +31,8 @@ namespace TombEditor.ExtensionHosting;
 /// <param name="sectors">Checks the changes of sectors.</param>
 /// <param name="addedFaces">Checks the changes of added faces.</param>
 /// <param name="triggers">Checks the changes of triggers.</param>
+/// <param name="pieces">Checks the pieces of levels.</param>
+/// <param name="roomWork">Checks what turns, merges and splits rooms.</param>
 /// <param name="refusals">Says why a change is refused.</param>
 internal sealed class LevelEditCheck(
     LevelSession session,
@@ -47,6 +49,7 @@ internal sealed class LevelEditCheck(
     AddedFaceCheck addedFaces,
     TriggerEditCheck triggers,
     PiecePlacement pieces,
+    RoomWork roomWork,
     LevelEditRefusals refusals)
 {
     /// <summary>Checks an edit. The level does not change.</summary>
@@ -65,6 +68,13 @@ internal sealed class LevelEditCheck(
         if (pieces.Check(edit, targets) is { } piece)
         {
             plan.Piece = piece;
+
+            return plan;
+        }
+
+        if (roomWork.Check(edit, targets) is { } work)
+        {
+            plan.RoomWork = work;
 
             return plan;
         }

@@ -2,6 +2,7 @@ using ICSharpCode.AvalonEdit.Document;
 using Microsoft.Extensions.Logging;
 using Nickelony.CodeKit.Documents.Views.Coordination;
 using Nickelony.CodeKit.Text;
+using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using System;
 using System.Collections.Generic;
@@ -28,6 +29,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	private readonly DocumentSession _documents;
 	private readonly ScriptFileRules _files;
 	private readonly ScriptEditing _editing;
+	private readonly ScriptReviewing _reviewing;
 	private readonly LanguageBindingRegistry _languages;
 	private readonly ScriptWorkspace _workspace;
 	private readonly INavigationService _navigation;
@@ -40,6 +42,9 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	// The files that an edit of the host is renaming.
 	private readonly Dictionary<string, object?> _renamed = new(StringComparer.OrdinalIgnoreCase);
 
+	// The files that the host deletes or has deleted, until there is a new one under the name.
+	private readonly HashSet<string> _deleted = new(StringComparer.OrdinalIgnoreCase);
+
 	// The files of the edit that is being made.
 	private HashSet<string>? _writing;
 
@@ -51,6 +56,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	/// <param name="documents">The documents of the project.</param>
 	/// <param name="files">Says which files are script files, and reads them.</param>
 	/// <param name="editing">Makes the edits.</param>
+	/// <param name="reviewing">Shows the edits to the user.</param>
 	/// <param name="languages">The languages of the files.</param>
 	/// <param name="workspace">The script folder.</param>
 	/// <param name="navigation">Shows a place in a file.</param>
@@ -60,6 +66,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 		DocumentSession documents,
 		ScriptFileRules files,
 		ScriptEditing editing,
+		ScriptReviewing reviewing,
 		LanguageBindingRegistry languages,
 		ScriptWorkspace workspace,
 		INavigationService navigation,
@@ -69,6 +76,7 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 		_documents = documents;
 		_files = files;
 		_editing = editing;
+		_reviewing = reviewing;
 		_languages = languages;
 		_workspace = workspace;
 		_navigation = navigation;
@@ -146,6 +154,72 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	}
 
 	/// <inheritdoc/>
+	public async Task<bool> ShowLineAsync(string path, int line, CancellationToken cancellationToken = default)
+	{
+		if (_files.FindScript(path) is not { } filePath || !File.Exists(filePath))
+			return false;
+
+		EditorTab? tab = await _documents.OpenAsync(filePath, cancellationToken: cancellationToken).ConfigureAwait(true);
+
+		if (DocumentSession.GetView(tab) is { } view)
+			view.ShowLine(line + 1);
+		else if (DocumentSession.EditorOf(tab) is { } editor)
+			_ = editor.Reveal(line, 0, activate: false);
+
+		return tab is not null;
+	}
+
+	/// <inheritdoc/>
+	public Task<StudioScriptEditReport> CheckEditAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default)
+		=> _editing.CheckAsync(edit, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<StudioScriptEditReport> CheckReviewAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default)
+		=> _reviewing.CheckAsync(edit, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<StudioScriptReview> AskToReviewAsync(StudioScriptEdit edit, string proposer, bool offersToSave, Func<bool>? mayShow = null, Func<StudioScriptReview, Task>? makeEdit = null, CancellationToken cancellationToken = default)
+		=> _reviewing.AskAsync(edit, proposer, offersToSave, mayShow, makeEdit, cancellationToken);
+
+	/// <inheritdoc/>
+	public StudioScriptEditReport CheckDelete(string path)
+		=> _editing.CheckDelete(path);
+
+	/// <inheritdoc/>
+	public Task<StudioScriptEditReport> AskToDeleteAsync(string path, CancellationToken cancellationToken = default)
+		=> _editing.AskToDeleteAsync(path, cancellationToken);
+
+	/// <inheritdoc/>
+	public async Task<StudioScriptEditReport> DeleteAsync(string path, object? origin, CancellationToken cancellationToken = default)
+	{
+		string filePath = _files.FindScript(path) ?? path;
+		bool isDeleted = false;
+
+		// The watcher can report the delete before the answer is here.
+		_ = _deleted.Add(filePath);
+
+		try
+		{
+			StudioScriptEditReport report = await _editing.DeleteAsync(path, cancellationToken).ConfigureAwait(true);
+
+			isDeleted = report.IsChanged;
+
+			if (isDeleted)
+			{
+				Changed?.Invoke(this, new StudioScriptEventArgs(filePath, origin));
+				_projectScope.IndicateExternalChange();
+			}
+
+			return report;
+		}
+		finally
+		{
+			if (!isDeleted)
+				_ = _deleted.Remove(filePath);
+		}
+	}
+
+	/// <inheritdoc/>
 	public async Task<StudioScriptEditReport> EditAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default)
 	{
 		string[] renamed = [.. edit.Changes.OfType<StudioRenameScript>().SelectMany(static rename => new[] { rename.Path, rename.NewPath }).Select(_files.FindScript).OfType<string>()];
@@ -198,6 +272,12 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 	{
 		foreach (string path in paths.Distinct(StringComparer.OrdinalIgnoreCase).Where(path => IsScriptFile(path) && !IsShown(path)))
 		{
+			// DeleteAsync tells of its delete itself.
+			if (_deleted.Contains(path) && !File.Exists(path))
+				continue;
+
+			_ = _deleted.Remove(path);
+
 			if (_written.TryGetValue(path, out (long Revision, object Origin) written))
 				_ = TellUnlessWrittenAsync(path, written.Revision);
 			else

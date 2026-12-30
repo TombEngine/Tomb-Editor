@@ -115,9 +115,13 @@ $topFilePatterns = @(
 )
 
 # The data folders, copied whole (after the exclusions below).
-$dataFolders = @('Assets', 'Catalogs', 'Configs', 'Extensions', 'Rendering', 'Resources', 'TIDE', 'runtimes')
+$dataFolders = @('Assets', 'Catalogs', 'Configs', 'Extensions', 'Licenses', 'Rendering', 'Resources', 'TIDE', 'runtimes')
 
-# What never ships, wherever it is.
+# The list of the components of other authors and the texts of their licenses: every file of the source ships, whatever its name.
+$licensesFolder = 'Licenses'
+$licensesSource = 'TombLib\TombLib.WPF\Licenses'
+
+# What never ships, wherever it is but in the folder of the licenses.
 $excludedFilePatterns = @('*.pdb', '*.prj2', '*.prj', '*Log.txt', '*.log', '*.vshost.*', '*.tmp')
 
 # Of the runtime folders, only those of the package: the native files of win-x64 and the managed Windows assemblies of win.
@@ -153,6 +157,7 @@ $required = [ordered]@{
     'Extensions\TombEditor.TriggerLinks\TombEditor.TriggerLinks.dll' = 'the extension for the links of triggers'
     'Extensions\TombEditor.TriggerLinks\Icons\links.png'          = 'the icon of its command'
     'Extensions\TombEditor.TriggerLinks\Texts\en.json'            = 'its texts'
+    'Licenses\components.json'       = 'the components of other authors, for the About window of every tool (TombLib.WPF Dialogs\Licenses); Assert-StageComplete checks the texts beside it'
     'Assets\Wads'                    = 'the wads of a new Tomb Engine project (IdeResources.AssetsDirectory)'
     # The scripting providers. The language configuration and the TextMate grammar of each language: IScriptLanguage assets, ScriptResourceArea.Configs (GameFlowLanguage.cs, IrisScriptLanguage.cs,
     # LuaLanguage.cs, TrxLanguage.cs).
@@ -268,6 +273,14 @@ function Assert-StageComplete([string]$stageDir)
         if (-not (Test-Path (Join-Path $stageDir $path))) { throw "The staging folder lacks $path ($($required[$path]))." }
     }
 
+    foreach ($file in Get-ChildItem (Join-Path $repo $licensesSource) -File)
+    {
+        $staged = Join-Path $stageDir "$licensesFolder\$($file.Name)"
+
+        if (-not (Test-Path $staged)) { throw "The staging folder lacks $licensesFolder\$($file.Name), which lies in $licensesSource." }
+        if ((Get-Item $staged).Length -ne $file.Length) { throw "$licensesFolder\$($file.Name) in the staging folder is not the file in $licensesSource." }
+    }
+
     # The OCX helper carries the four OCX files as resources of its dll, so a helper that lost them is smaller than they are together.
     $ocxBytes = (Get-ChildItem (Join-Path $repo 'TombIDE\TombIDE.REGSVR\COM') -Filter '*.ocx' | Measure-Object Length -Sum).Sum
     $helperBytes = (Get-Item (Join-Path $stageDir 'TombIDE Library Registration.dll')).Length
@@ -326,7 +339,7 @@ foreach ($folder in Get-ChildItem $publishDir -Directory)
     {
         foreach ($file in Get-ChildItem $folder.FullName -Recurse -File)
         {
-            if (Test-Excluded $file.Name) { continue }
+            if ($folder.Name -ne $licensesFolder -and (Test-Excluded $file.Name)) { continue }
 
             $relative = $file.FullName.Substring($publishDir.Length + 1)
 

@@ -25,8 +25,7 @@ public sealed class EngineCatalog : IEngineCatalog
     /// <inheritdoc />
     public IReadOnlyList<EngineSlot> GetSlots(string engine)
     {
-        if (!_specs.Value.TryGetValue(engine, out EngineSpec? spec))
-            throw new ArgumentException($"There is no engine \"{engine}\".", nameof(engine));
+        EngineSpec spec = GetSpec(engine);
 
         return
         [
@@ -36,6 +35,16 @@ public sealed class EngineCatalog : IEngineCatalog
         ];
     }
 
+    /// <inheritdoc />
+    public IReadOnlyList<EngineState> GetStates(string engine, WadSlot slot)
+    {
+        EngineSpec spec = GetSpec(engine);
+
+        return slot.Kind is WadObjectKind.Moveable
+            ? [.. TrCatalog.GetStateNames(spec.Version, slot.Number).Select(static state => new EngineState((int)state.Key, state.Value))]
+            : [];
+    }
+
     /// <summary>
     /// Gets the name of an engine for extensions.
     /// </summary>
@@ -43,6 +52,9 @@ public sealed class EngineCatalog : IEngineCatalog
     /// <returns>The name, which extensions compare with, so it does not change.</returns>
     public static string GetName(TRVersion.Game version)
         => version.ToString();
+
+    private EngineSpec GetSpec(string engine)
+        => _specs.Value.GetValueOrDefault(engine) ?? throw new ArgumentException($"There is no engine \"{engine}\".", nameof(engine));
 
     private static IEnumerable<EngineSpec> LoadSpecs()
     {

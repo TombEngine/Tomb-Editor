@@ -2,6 +2,7 @@
 
 using NLog;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -47,14 +48,14 @@ internal static class WadMeshFiles
     /// <param name="mesh">The mesh.</param>
     /// <param name="fullPath">The file, whose extension chooses the exporter.</param>
     /// <param name="settings">The settings.</param>
-    /// <returns><see langword="false"/> when the mesh is broken and the exporter could not write it.</returns>
+    /// <returns>The files that were written, the one with the mesh first, or <see langword="null"/> when the mesh is broken and the exporter could not write it.</returns>
     /// <exception cref="NotSupportedException">No exporter writes files of the extension.</exception>
-    public static bool Write(WadMesh mesh, string fullPath, IOGeometrySettings settings)
+    public static IReadOnlyList<string>? Write(WadMesh mesh, string fullPath, IOGeometrySettings settings)
     {
         var exporter = BaseGeometryExporter.CreateForFile(fullPath, settings, static _ => string.Empty);
         var model = WadMesh.PrepareForExport(fullPath, settings, mesh);
 
-        return model is not null && exporter.ExportToFile(model, fullPath);
+        return model is not null && exporter.ExportToFile(model, fullPath) ? ExportedFiles.List(fullPath, model.Materials.Select(static material => material.Path).Distinct()) : null;
     }
 
     /// <summary>
@@ -76,7 +77,7 @@ internal static class WadMeshFiles
         {
             try
             {
-                if (!Write(mesh, fileName, settings))
+                if (Write(mesh, fileName, settings) is null)
                     context.Post(_ => notifications.Notify("Selected mesh is broken and can't be exported.\nPlease replace this mesh with another.", PopupType.None), null);
             }
             catch (Exception ex)

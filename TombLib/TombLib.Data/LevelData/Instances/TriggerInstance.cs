@@ -244,8 +244,11 @@ namespace TombLib.LevelData
         /// condition trigger requires the same.
         /// </summary>
         public static bool LeadsSector(TriggerType type)
-            => type is TriggerType.ConditionNg or TriggerType.Switch or TriggerType.Key or TriggerType.Pickup or
-                       TriggerType.Heavy or TriggerType.HeavyAntitrigger or TriggerType.HeavySwitch;
+            => type is TriggerType.ConditionNg or TriggerType.Switch or TriggerType.Key or TriggerType.Pickup || IsHeavy(type);
+
+        /// <summary>Tells whether an object such as an enemy or a pushed block sets off a trigger of this type, wherever Lara is.</summary>
+        public static bool IsHeavy(TriggerType type)
+            => type is TriggerType.Heavy or TriggerType.HeavyAntitrigger or TriggerType.HeavySwitch;
 
         public static void SortTriggerList(ref List<TriggerInstance> triggers)
         {

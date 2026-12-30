@@ -1,4 +1,10 @@
 # The first key of a line is the id of the kind, by which a message is ignored; the others are texts of the same kind. A released id never changes and is never given to another kind.
+Added.DidNotEnd
+Added.More
+Added.Name
+Added.NotNow
+Added.RunStopped
+Added.StillRunning
 AddedFaces.Description
 AddedFaces.Faces + AddedFaces.OneFace
 AddedFaces.FarInSector + AddedFaces.FarInSectors
@@ -90,6 +96,7 @@ Places.SouthWall
 Places.SouthWest
 Places.UpperPart
 Places.WestWall
+Playability.Action
 Playability.AddFinish
 Playability.AddKeyTrigger
 Playability.AntiTrigger
@@ -112,9 +119,11 @@ Playability.DoubtHoles
 Playability.DoubtItem
 Playability.DoubtItems
 Playability.EventSet
+Playability.FarTrigger
 Playability.FindOut
 Playability.FinishDoubt
 Playability.FinishNotReached
+Playability.FlipEffect
 Playability.HeavyAntiTrigger
 Playability.HeavySwitchTrigger
 Playability.HoleItemMissing
@@ -122,6 +131,9 @@ Playability.HoleItemNotReached
 Playability.HoleNoTrigger + Playability.HoleNoTriggerOrScript
 Playability.HoleNotJudged
 Playability.HoleTriggerNotReached
+Playability.HoleWithOtherItem
+Playability.HurtingFall
+Playability.ImportedGeometry
 Playability.InRoom
 Playability.ItemCannotBeReached
 Playability.ItemHidden
@@ -129,10 +141,13 @@ Playability.ItemInWall
 Playability.ItemNotReached
 Playability.ItemsCannotBeReached
 Playability.ItsItem
+Playability.LeftOut + Playability.SeveralLeftOut
 Playability.LevelScript
 Playability.Limits
 Playability.LoadDevice
 Playability.LoadWad
+Playability.ManyFlipMaps
+Playability.ManyPlaces
 Playability.Missing
 Playability.MoveDoorItem
 Playability.MoveDoorTrigger
@@ -149,11 +164,14 @@ Playability.NoStart
 Playability.OpenDoor
 Playability.OpenRoom
 Playability.OpenWay
+Playability.OpenWayToPickup
 Playability.OtherTrigger
+Playability.PickupNotReached + Playability.PickupsNotReached
 Playability.Place
 Playability.PlaceItem
 Playability.PlaceLara
 Playability.PlaceMore
+Playability.PlacesLookedAt
 Playability.PlainTrigger
 Playability.RoomNotJoined
 Playability.RoomNotReached
@@ -169,6 +187,7 @@ Playability.TriggerAt
 Playability.TriggerAtSectors
 Playability.TriggerOf
 Playability.TriggerWithTarget
+Playability.TryIt
 Playability.Wall
 PoolEdges.Description
 PoolEdges.FloorSquare + PoolEdges.CeilingSquare
@@ -224,16 +243,24 @@ Sounds.Unknown + Sounds.UnknownOne
 Sounds.WithoutSamples + Sounds.WithoutSamplesOne
 Statics.Description
 Statics.GiveBox
+Statics.LeaveOutUnplaced
+Statics.MoveToSlot
 Statics.Name
 Statics.NoCollision
+Statics.SlotTooHigh
 Statics.SplitIt
 Statics.TooFar
+Statics.UnplacedSlotsTooHigh
 ThinSteps.Description
 ThinSteps.Found
 ThinSteps.MakeLevel
 ThinSteps.Name
+Triggers.AddFlipMap
 Triggers.CodeBitsValue
 Triggers.Description
+Triggers.EffectNeedsFlip
+Triggers.EffectWithoutEnd
+Triggers.EffectWithoutWeapon
 Triggers.ExtraMisread
 Triggers.ExtraMisreadAndCut
 Triggers.ExtraRange
@@ -242,6 +269,8 @@ Triggers.FlipMapTooHigh
 Triggers.GiveOcb
 Triggers.GiveToSetup
 Triggers.GoldRose
+Triggers.HarmfulEffect
+Triggers.HarmlessEffects
 Triggers.Hole
 Triggers.IgnoredSecret
 Triggers.IgnoredValues
@@ -257,12 +286,14 @@ Triggers.LeftOut
 Triggers.MakeTarget
 Triggers.Name
 Triggers.NameEventSet
+Triggers.NextFileOnly
 Triggers.NextLevelOnly
 Triggers.NoEventSet
 Triggers.NoOneShotValue
 Triggers.NoValue
 Triggers.OneShotValue
 Triggers.OrderInScript
+Triggers.OrderOfFiles
 Triggers.OtherType
 Triggers.PickupIgnored + Triggers.PickupNotNoticed
 Triggers.ReplaceIt

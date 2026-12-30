@@ -11,7 +11,7 @@ namespace SoundTool.ExtensionHosting;
 /// <summary>
 /// Keeps what the user chose about the extensions in the settings of SoundTool.
 /// </summary>
-public sealed class SoundToolExtensionSettings : IExtensionSettings
+public sealed class SoundToolExtensionSettings : IExtensionSettings, IExtensionWindowSettings
 {
     private readonly ISoundToolSettingsStore _settings;
 
@@ -45,6 +45,9 @@ public sealed class SoundToolExtensionSettings : IExtensionSettings
     public IReadOnlyDictionary<string, string> Options => _settings.Current.ExtensionOptions;
 
     /// <inheritdoc />
+    public IReadOnlyDictionary<string, string> Windows => _settings.Current.ExtensionWindows;
+
+    /// <inheritdoc />
     public Task SetHiddenStatusItemsAsync(IReadOnlyList<string> ids)
     {
         _settings.Update(current => current with { ExtensionsHiddenInStatusBar = ids });
@@ -68,4 +71,8 @@ public sealed class SoundToolExtensionSettings : IExtensionSettings
 
         return Task.CompletedTask;
     }
+
+    /// <inheritdoc />
+    public void SetWindow(string key, string value)
+        => _settings.Update(current => current with { ExtensionWindows = new Dictionary<string, string>(current.ExtensionWindows) { [key] = value } });
 }

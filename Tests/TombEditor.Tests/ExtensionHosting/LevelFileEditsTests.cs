@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
+using System.Numerics;
 using TestSupport;
 using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
@@ -145,6 +146,37 @@ public sealed class LevelFileEditsTests
         });
 
     [TestMethod]
+    public void AModelTakesAScaleAndAName_AndIsReadWithItsSize()
+        => StaUiThread.Run(() =>
+        {
+            CreateModel("stone.obj");
+            CreateModel("stone2.obj");
+
+            using LevelEditRig edited = CreateRig();
+            using LevelEditRig worked = CreateRig();
+
+            Assert.AreEqual(OutcomeKind.Done, Apply(edited, Add(LevelFileKind.ImportedGeometry, "stone.obj") with { Scale = 512.0f, Name = "Rock" }).Kind);
+
+            var info = new ImportedGeometryInfo(Stored("stone.obj"), IOSettingsPresets.GeometryImportSettingsPresets[0].Settings) { Scale = 512.0f, Name = "Rock" };
+            var model = new ImportedGeometry();
+
+            worked.Level.Settings.ImportedGeometryUpdate(model, info);
+            worked.Workspace.Get<ImportedGeometryFiles>().AddLoaded(model).Dispose();
+            Assert.AreEqual(worked.Save(), edited.Save());
+
+            Assert.AreEqual(OutcomeKind.Done, Apply(edited, Add(LevelFileKind.ImportedGeometry, "stone2.obj") with { Scale = 1024.0f }).Kind);
+
+            LevelFile[] files = [.. edited.Extension.Read()!.Files.Where(static file => file.Kind == LevelFileKind.ImportedGeometry)];
+
+            Assert.AreEqual(("Rock", 512.0f, model.LoadedModel!.TotalTriangles), (files[0].Name, files[0].Scale, files[0].TriangleCount));
+            Assert.AreEqual(("stone2", 1024.0f, files[0].TriangleCount), (files[1].Name, files[1].Scale, files[1].TriangleCount));
+            Assert.IsTrue(files[0].TriangleCount > 0);
+            Assert.AreNotEqual(Vector3.Zero, files[0].Size);
+            Assert.AreEqual(files[0].Size * 2.0f, files[1].Size);
+            Assert.IsTrue(edited.Extension.Read()!.Files.Where(static file => file.Kind != LevelFileKind.ImportedGeometry).All(static file => (file.Name, file.Scale, file.TriangleCount, file.Size) == default));
+        });
+
+    [TestMethod]
     public void AModelComesWithItsFirstObject_AsOneStep()
         => StaUiThread.Run(() =>
         {
@@ -177,6 +209,7 @@ public sealed class LevelFileEditsTests
         => StaUiThread.Run(() =>
         {
             CreateModel("stone.obj");
+            CreateModel("other.obj");
             File.WriteAllText(PathOf("broken.obj"), "no model");
 
             using LevelEditRig rig = CreateRig();
@@ -192,7 +225,12 @@ public sealed class LevelFileEditsTests
                 (Add(LevelFileKind.ImportedGeometry, "broken.obj"), "could not be read"),
                 (Add(LevelFileKind.ImportedGeometry, "gone.obj"), "could not be read"),
                 (Add(LevelFileKind.ImportedGeometry, "stone.obj") with { Preset = "Another" }, "Normal scale to TR scale"),
-                (Add(LevelFileKind.Texture, "b.png") with { Preset = "Normal scale to TR scale" }, "Only a model")
+                (Add(LevelFileKind.Texture, "b.png") with { Preset = "Normal scale to TR scale" }, "Only a model"),
+                (Add(LevelFileKind.Texture, "b.png") with { Scale = 2.0f }, "Only a model has a scale and a name."),
+                (Add(LevelFileKind.Wad, "b.wad2") with { Name = "Rock" }, "Only a model has a scale and a name."),
+                (Add(LevelFileKind.ImportedGeometry, "other.obj") with { Scale = 0.0f }, "The scale of a model is a number above 0."),
+                (Add(LevelFileKind.ImportedGeometry, "other.obj") with { Scale = float.NaN }, "The scale of a model is a number above 0."),
+                (Add(LevelFileKind.ImportedGeometry, "other.obj") with { Name = " " }, "A model needs a name.")
             })
             {
                 LevelEditOutcome outcome = Apply(rig, change);

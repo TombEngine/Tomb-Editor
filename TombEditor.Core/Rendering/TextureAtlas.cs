@@ -60,7 +60,7 @@ public sealed class TextureAtlas : IDisposable
     private readonly Dictionary<TexRegion, bool> _transparency = [];
     // The regions of the animations that the view plays, which no room is painted with.
     private readonly HashSet<TexRegion> _animationRegions = [];
-    // The sprites of the flames and the smoke, in the engines whose rooms have no sprites.
+    // The sprites of the particle effects, in the engines whose rooms have no sprites.
     private readonly HashSet<TexRegion> _effectRegions = [];
     private readonly Dictionary<SectorTexture, (int Layer, VectorInt2 Origin, VectorInt2 Size)> _sectorOverlays = new();
     private readonly (int Layer, VectorInt2 Origin) _whitePixel;

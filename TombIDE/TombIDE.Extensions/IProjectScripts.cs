@@ -70,6 +70,17 @@ public interface IProjectScripts
 	/// <returns>The outcome. It is refused while a window is open that has to be closed first, or while a page works that the user cannot leave.</returns>
 	/// <remarks>Use it for what the user asked to see, because it takes the user away from the present place.</remarks>
 	Task<ProjectOutcome> ShowAsync(ProjectId project, string fileName, TextRange? range = null, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Shows a line of a script file as <see cref="ShowAsync"/> does, but leaves the caret and the selection of the file where they are, so the user goes on typing at the former place.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="fileName">The file.</param>
+	/// <param name="line">The line, from 1 on. One behind the end of the text becomes the last one.</param>
+	/// <param name="cancellationToken">Cancels the wait for the script editor.</param>
+	/// <returns>The outcome.</returns>
+	/// <remarks>A line that is folded away is unfolded. A file that is shown as a table of strings has no caret, so its row is selected.</remarks>
+	Task<ProjectOutcome> ShowLineAsync(ProjectId project, string fileName, int line, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

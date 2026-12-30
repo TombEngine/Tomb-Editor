@@ -281,9 +281,9 @@
   RoomGeometryChanged Room 1 (Flipped)
   RoomPropertiesChanged Room 1 (Flipped)
   RoomSectorPropertiesChanged Room 1 (Flipped)
-  RoomGeometryChanged Room 5 Split from Room 1 (Flipped))
-  RoomPropertiesChanged Room 5 Split from Room 1 (Flipped))
-  RoomSectorPropertiesChanged Room 5 Split from Room 1 (Flipped))
+  RoomGeometryChanged Room 5 (split from Room 1 (Flipped))
+  RoomPropertiesChanged Room 5 (split from Room 1 (Flipped))
+  RoomSectorPropertiesChanged Room 5 (split from Room 1 (Flipped))
   RoomListChanged
   UndoStackChanged
   returns Room 5 (split from Room 1)
@@ -306,9 +306,9 @@
       Portal WallNegativeX <0, 1> to <0, 18> to 'Room 0' None None
       Portal WallPositiveX <19, 1> to <19, 18> to 'Room 2' None None
       Trigger <8, 8> to <11, 10> Trigger Camera CameraInstance 
-  #5 made 'Room 5 (split from Room 1)' at <25, 0, 4> size <7, 9> heights 0..3072 sectors b20948f4 flip 'Room 5 Split from Room 1 (Flipped))' base '' group 1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 564
+  #5 made 'Room 5 (split from Room 1)' at <25, 0, 4> size <7, 9> heights 0..3072 sectors b20948f4 flip 'Room 5 (split from Room 1 (Flipped))' base '' group 1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 564
       Trigger <1, 4> to <4, 6> Trigger Camera CameraInstance 
-  #6 made 'Room 5 Split from Room 1 (Flipped))' at <25, 0, 4> size <7, 9> heights 0..3072 sectors b20948f4 flip '' base 'Room 5 (split from Room 1)' group 1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 564
+  #6 made 'Room 5 (split from Room 1 (Flipped))' at <25, 0, 4> size <7, 9> heights 0..3072 sectors b20948f4 flip '' base 'Room 5 (split from Room 1)' group 1 locked False Normal:0 ambient <0, 0, 0> relight False vertices 564
       Trigger <1, 4> to <4, 6> Trigger Camera CameraInstance 
 == split of a corner refused
   refused Error: Selected area is not suitable for splitting.

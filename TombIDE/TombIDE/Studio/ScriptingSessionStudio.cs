@@ -152,6 +152,8 @@ public sealed class ScriptingSessionStudio : ISessionStudio, IStudioAccess
 
 	IStudioProblems IStudioAccess.Problems => _host.Problems;
 
+	IStudioPanes IStudioAccess.Panes => _host.Panes;
+
 	Task<bool> IStudioAccess.StartAndWaitAsync(CancellationToken cancellationToken)
 		=> _isStopped ? Task.FromResult(false) : _host.StartAndWaitAsync(cancellationToken);
 

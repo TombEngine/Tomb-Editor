@@ -1883,7 +1883,7 @@ direction turned around, for the light and the bump maps on them.
    no menu and no toolbar names trigger links. Turn it on and start the editor again: "Draw trigger links" is in the Extensions menu with its icon and checked. Select a trigger, then the object it starts, with Vulkan, DirectX 11 and OpenGL. The arrow is thin and easy
    to see on bright and dark textures and with each color scheme, faint behind walls, its head is at the object, the sectors of the trigger have a border, and nothing covers the gizmo. Drag the object in a large level: the arrow follows, and dragging is as smooth as without the extension. Undo, and delete the trigger: the
    arrow goes at once. With the object still selected, select sectors, in the 3D view and in the sector grid, also a whole large room: every trigger on them shows its arrows. In Geometry mode select the object, then the same sector again, then the row of the object or of a trigger in its list, also a row that is selected already: each time the arrows are those of what was selected last, and the raise keys take the sectors or the object (after a trigger the sectors). With "Show in all modes" outside the Geometry mode a click in the 3D view on a sector that is selected already selects nothing and leaves the arrows; a click on a light selects the light. While the color of an object is picked in Lighting mode, its arrows are gone like its frame. After "Crop room" on an uneven floor the border of the trigger lies on the floor of its sectors, also on a sector that the room got new. Undo of a room step (crop, split) brings back the arrows as before the step. Clicking on an arrow selects what is under it. The preview of a flyby camera shows no arrows.
-   Its options work at once with OK or Apply: in all modes, only for selected triggers, only in the current room, no arrow head. The color field is gray while the trigger color of the color scheme is used. Change that color in the scheme: the arrows change too. Turn the switch off: the field begins with the color that was there, and another one counts at once. The switch on and off again keeps it. After "Defaults" and OK the field has the trigger color of the scheme again.
+   Its options work at once with OK or Apply: in all modes, only for selected triggers, only in the current room, no arrow head. The color field is gray while the trigger color of the color scheme is used. Change that color in the scheme: the arrows change too. Turn the switch off: the field begins with the color that was there, and another one counts at once. The switch on and off again keeps it, as long as the scheme stays the same. After "Defaults" and OK the field has the trigger color of the scheme again.
 5. "Gizmo arrows along the object" (toolbar, beside the fly mode): a static turned by 30 degrees moves along its own arrows, in steps, and Undo takes the
    whole drag back. Off again, it moves on the grid as always. A sun and a spot turn the arrows, a point light, a sink and a sound source do not. The size
    of a turned box volume changes along the handle that is dragged. While something is dragged, the text beside the object tells the change, readable
@@ -1919,11 +1919,13 @@ direction turned around, for the light and the bump maps on them.
 12. The toolbar: "Draw effects" and "Draw objects" open under their buttons, stay open while several entries are ticked, and close with a second click on the button, with Escape and with a click beside them.
     Their entries and the View menu always show the same. With the settings of version 2.0.2, and with those of an earlier build of 3.0, the toolbar has the new default
     buttons at the first start; what is changed with "Customize..." in its context menu is there after a restart.
-13. "Show flames and smoke" (View menu, and "Draw effects" in the toolbar; on at first) beside the game, with Vulkan, DirectX 11 and OpenGL, in a level of each engine that is there, with "Animate textures and effects" on and off:
+13. "Show particle effects" (View menu, and "Draw effects" in the toolbar; on at first) beside the game, with Vulkan, DirectX 11 and OpenGL, in a level of each engine that is there, with "Animate textures and effects" on and off:
     - The flames have about the place, the size, the color and the speed of the game: `FLAME_EMITTER`, 2 and 3, and the smoke emitters. TR4, TRNG, TR5 and Tomb Engine with several OCBs: the jet points the same way as in
       the game, also from a turned emitter, and bursts come and stop.
     - Black smoke darkens what is behind it, without a visible square around it, with a wad whose sprites were imported from PNG files too.
-    - A click on the null mesh selects the emitter, a click on the flame alone what is behind it. A hidden object, a hidden room and "Draw moveables" off show no flame.
+    - The null mesh is gone while its effect shows, and back with the switch off and more than 35 sectors away. A faint white box comes where the pointer is over its place, a click anywhere on that
+      box selects the emitter, and then the box has the color of the selection. A click on the flame beside the box takes what is behind it. No box stays behind when the pointer leaves the view, a menu opens or a drag begins.
+    - A hidden object, a hidden room and "Draw moveables" off show no flame.
     - A new OCB, undo, a move and another wad show at once. Without sprites in the wads only the null mesh is there.
     - Off, the Task Manager shows no load of the editor. On and moving, it shows none while the camera looks away from every flame, or while another program is in front.
     - A level with many torches: moving the camera feels as smooth as with the switch off.
@@ -1934,6 +1936,12 @@ direction turned around, for the light and the bump maps on them.
       The creeping flame of that OCB stays where it starts. Steam of TR5 with a negative OCB whose bit 3 is set shows nothing: in the game it is a jet of its own kind to the side.
       In TR4 and TR5, the size of a `FLAME_EMITTER_2` with an OCB of 3 or more (not 123) comes from a number that overflows, mostly too small to be seen, and the view shows the size of OCB 0. A jet keeps the length of its bursts, the pause between two bursts of
       steam is half a second shorter, the wind of outside rooms does not move the smoke, and in TR4 the small fire between two bursts of a jet is there after the first burst too. The smoke of TR3 is not as flat at the start as in the game.
+    - Tomb Engine, `WATERFALL_EMITTER` with OCB 4 (one sector wide), 42 and 0 (a thread), also turned, over a floor, over water in a room below, over a bridge and over a slope: the drops end in mist at the same height as in the
+      game. A bridge that belongs to the room below but stands over the opening stops them too. Without a floor within 18 sectors, over quicksand, under water and beyond a doorway of its room, there is only mist where the drops start, as in the game. Move the bridge, the floor or the emitter, change the
+      room below to water and show the flip rooms: the waterfall follows at once.
+    - Tomb Engine, `FIREFLY_EMITTER` with OCB 0, 1, 8 and -8: tiny flies, which blink, in a swarm that is about as wide as in the game. They fly on other ways than in the game, where these are random.
+    - These differ from the game on purpose: values that a script sets for the waterfall do not count, closed doors, trapdoors, crumbling floors, platforms and blocks do not stop the drops, and drops that start under the floor are not there. The flies have no tails, do not flee from Lara, take no light of the room, and
+      each emitter has all of its 20 flies, while the game has 92 in the whole level.
 
 ## Slide directions as in the engines
 
@@ -1949,3 +1957,14 @@ Heights of the floor corners in clicks, in the order XnZp, XpZp, XpZn, XnZn.
 | TombEngine | the same step | only the sloped half, toward the higher Z |
 | TR2 | 0, 5, 0, 0 | none; from TR3 on, the half at XpZp has one toward the lower X |
 | TR4, TR1X | 0, 2, 0, 0, diagonal step with the corner XnZn, whose half at XpZp is at 6 on the diagonal | none; with 1 and 5 there is one toward the higher X |
+
+## A level file that something else has changed
+
+Tomb Editor with "Allow multiple instances" on, and a level that is saved.
+
+1. Open the level, copy an older version of its file over it in Explorer, change something in the level and press Ctrl+S. A question names the file and says that something else wrote it, and No is the default button. No and X
+   leave the file and the unsaved changes as they are, "Save level as..." then saves to another file, and Yes replaces the file. The next Ctrl+S asks nothing.
+2. The same with "Yes" to the question about unsaved changes when the editor is closed: No to the second question keeps the editor open.
+3. Open the level in two windows, change and save it in both. The second save asks. Then save in the first one again: it asks too.
+4. Wait for an autosave while the file has changed: nothing asks, and the backup is there.
+5. Work for a while on a level in a folder that OneDrive or another program keeps in step, and save now and then. When nobody else changes the file, nothing asks.

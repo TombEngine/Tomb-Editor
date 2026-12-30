@@ -6,11 +6,15 @@ using TombIDE.Core.Hosting;
 using TombIDE.ExtensionHosting;
 using TombIDE.Extensions;
 using TombIDE.Presentation.Game;
+using TombIDE.Presentation.LevelManager;
+using TombIDE.Presentation.Publish;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Commands;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
+using TombLib.Extensions.Wpf;
 using TombLib.Utils;
 using TombLib.Workbench.Commands;
 using TombLib.Workbench.Wpf.Commands;
@@ -44,13 +48,21 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		{
 			SuppliedFolder = SuiteUserData.SuppliedExtensionsFolder,
 			ProgramLibrary = typeof(IOpenProjects).Assembly,
+			MoreLibraries = [typeof(ExtensionWindow).Assembly],
 			LogFile = Logging.LogFileName,
 			OffersCommand = id => provider.GetRequiredService<ShellViewModel>().Commands.Find(id) is not null
 		});
 		services.AddSingleton<ProjectOpening>();
+		services.AddSingleton<ProjectRenameSteps>();
+		services.AddSingleton<ProjectRenaming>();
 		services.AddSingleton<GameSteps>();
 		services.AddSingleton<IOpenProjects, OpenProjects>();
 		services.AddSingleton<IProjectGame, ProjectGame>();
+		services.AddSingleton<LevelSteps>();
+		services.AddSingleton<IProjectLevels, ProjectLevels>();
+		services.AddSingleton<PublishSteps>();
+		services.AddSingleton<IProjectPublishing, ProjectPublishing>();
+		services.AddSingleton<IProjectPlugins, ProjectPluginLists>();
 		services.AddSingleton<OpenStudios>();
 		services.AddSingleton<IProjectScripts, ProjectScripts>();
 		services.AddSingleton<IProjectBuilds, ProjectBuilds>();
@@ -58,6 +70,9 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<MissingProjectExtensions>();
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IOpenProjects>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectGame>()));
+		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectLevels>()));
+		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectPublishing>()));
+		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectPlugins>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectScripts>()));
 		services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<IProjectBuilds>()));
 		services.AddSingleton(static provider => ExtensionService.CreateForEach<IScriptEdits>(extension => ActivatorUtilities.CreateInstance<ScriptEdits>(provider, extension)));
@@ -66,6 +81,7 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<IExtensionMessages, TombIdeExtensionMessages>();
 		services.AddSingleton<TombIdeExtensionSettings>();
 		services.AddSingleton<IExtensionSettings>(static provider => provider.GetRequiredService<TombIdeExtensionSettings>());
+		services.AddSingleton<IExtensionWindowSettings>(static provider => provider.GetRequiredService<TombIdeExtensionSettings>());
 		services.AddSingleton<IProgramActivity, ShellActivity>();
 
 		services.AddExtensionHosting();
@@ -74,6 +90,9 @@ public static class TombIdeExtensionsServiceCollectionExtensions
 		services.AddSingleton<ShortcutTexts>();
 		services.AddExtensionSurfaces();
 		services.AddExtensionsMenu();
+		services.AddExtensionWindows();
+		services.AddExtensionPanels();
+		services.AddSingleton<StudioPanels>();
 		services.AddSingleton<IExtensionsEditor, ExtensionsEditor>();
 
 		// The shell tells about its own commands itself, so only the failures of the others are shown.

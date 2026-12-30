@@ -282,7 +282,7 @@ public sealed class ViewportVolumeTests
             _ = stage.AddBox(4, 4);
             stage.Move(At(stage.Panel, stage.Room, 8, 8));
 
-            var find = typeof(LevelPanel).GetMethod("FindPointedVolume", Fields)!.CreateDelegate<Func<VolumeInstance?>>(stage.Panel);
+            var find = typeof(LevelPanel).GetMethod("FindPointedObject", Fields)!.CreateDelegate<Func<PositionBasedObjectInstance?>>(stage.Panel);
 
             for (int i = 0; i < 100; i++)
                 _ = find();
@@ -452,7 +452,7 @@ public sealed class ViewportVolumeTests
             => (RenderScene)typeof(LevelPanel).GetMethod("CreateScene", Fields)!.Invoke(Panel, [Array.Empty<TextLabel>(), null, null])!;
 
         /// <summary>Gets the volume that is lit in the next frame.</summary>
-        public VolumeInstance? Pointed => Scene.PointedVolume;
+        public VolumeInstance? Pointed => Scene.PointedObject as VolumeInstance;
 
         public BoxVolumeInstance AddBox(int x, int z, float yaw = 0.0f, float height = 1500.0f)
         {

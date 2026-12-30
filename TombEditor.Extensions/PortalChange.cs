@@ -14,7 +14,14 @@ public abstract record PortalChange : LevelChange
     /// <summary>Gets the effect. An engine without mirrors takes no mirror.</summary>
     public LevelPortalEffect? Effect { get; init; }
 
-    /// <summary>Gets what a mirror shows besides the room and Lara, in an engine with mirrors.</summary>
+    /// <summary>Gets all that a mirror shows besides the room, in an engine with mirrors. A new portal shows everything.</summary>
+    /// <example>
+    /// Lets every mirror of the level show Lara:
+    /// <code>
+    /// LevelChange[] changes = [.. level.Objects.Where(item =&gt; item.Portal is { Effect: LevelPortalEffect.Mirror } portal &amp;&amp; !portal.Mirrored.HasFlag(MirrorContents.Lara))
+    ///     .Select(item =&gt; new ChangePortal(item.Id) { Mirrored = item.Portal!.Mirrored | MirrorContents.Lara })];
+    /// </code>
+    /// </example>
     public MirrorContents? Mirrored { get; init; }
 }
 

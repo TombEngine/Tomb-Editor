@@ -30,6 +30,12 @@ public static class ExtensionSettings
         "Options of extensions", "What the user chose in the options of the extensions.",
         static value => NoNullEntry([.. value.Values]));
 
+    /// <summary>Gets where the windows of the extensions were, and which of their panels the editor has had, as texts by the key of each. The places of the panels are in the layouts.</summary>
+    public static SettingDescriptor<IReadOnlyDictionary<string, string>> Windows { get; } = State<IReadOnlyDictionary<string, string>>(
+        "state.extensions.windows", UiStateSettings.PageId + "/Extensions", new Dictionary<string, string>(),
+        "Windows of extensions", "Where the windows of the extensions were.",
+        static value => NoNullEntry([.. value.Values]));
+
     /// <summary>Gets every setting of the extensions.</summary>
-    public static IReadOnlyList<SettingDescriptor> All { get; } = [TurnedOn, HiddenStatusItems, Options];
+    public static IReadOnlyList<SettingDescriptor> All { get; } = [TurnedOn, HiddenStatusItems, Options, Windows];
 }

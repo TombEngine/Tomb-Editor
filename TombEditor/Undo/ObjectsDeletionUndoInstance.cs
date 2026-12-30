@@ -43,6 +43,9 @@ public sealed class ObjectsDeletionUndoInstance : EditorUndoRedoInstance
     /// </summary>
     public int ObjectCount => _record.ObjectCount;
 
+    internal override IEnumerable<Room> FindRooms()
+        => _record.Rooms;
+
     /// <summary>
     /// Records the objects (the children of a group instead of the group) and triggers among the given instances, which must still be
     /// part of their rooms. Returns <see langword="null"/> if there is none.

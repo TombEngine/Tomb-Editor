@@ -66,6 +66,9 @@ public sealed record SoundToolSettings
 
     /// <summary>Gets the options of the extensions that differ from their defaults, as texts under the id of the extension and the name of the option.</summary>
     public IReadOnlyDictionary<string, string> ExtensionOptions { get; init; } = FrozenDictionary<string, string>.Empty;
+
+    /// <summary>Gets where the panels and windows of the extensions were and which panels were open, as texts by the key of each.</summary>
+    public IReadOnlyDictionary<string, string> ExtensionWindows { get; init; } = FrozenDictionary<string, string>.Empty;
 }
 
 /// <summary>

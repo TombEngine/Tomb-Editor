@@ -10,7 +10,7 @@ namespace TombEditor.Extensions;
 /// A copy of objects or sectors, as the clipboard of the editor has it. It can be kept in a file and placed again later (<see cref="AddPiece"/>), also in another level. <see cref="ILevelPieces"/> makes it.
 /// </summary>
 /// <remarks>
-/// A piece has the full paths of the textures and models that it uses, the one of the level that it was copied from and, with a model, the one of the game folder, so whoever gets the file can read them.
+/// A piece has the full paths of the textures and models that it uses. A piece of objects also has the one of the level that it was copied from and, with a model, the one of the game folder. Whoever gets the file can read them.
 /// </remarks>
 public sealed class LevelPiece
 {
@@ -143,7 +143,7 @@ public sealed record PieceNeeds
     /// <summary>Gets the slots of the wads. An object whose slot is missing is placed all the same, and the editor shows it as missing.</summary>
     public IReadOnlyList<WadSlot> Slots { get; init; } = [];
 
-    /// <summary>Gets the full paths of the texture files. A face whose texture the level does not have keeps the one that it had before, so add the file first (<see cref="AddLevelFile"/>).</summary>
+    /// <summary>Gets the full paths of the texture files. A face whose texture the level does not have keeps the one that it had before, so add the file first (<see cref="AddLevelFile"/>). An added face shows what the face of the sector shows then, also when the file is added later.</summary>
     public IReadOnlyList<string> Textures { get; init; } = [];
 
     /// <summary>Gets the full paths of the models. The piece adds a model to the level by itself, and only its file has to be there.</summary>

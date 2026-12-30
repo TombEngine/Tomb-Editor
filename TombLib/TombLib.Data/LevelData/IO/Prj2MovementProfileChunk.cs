@@ -9,7 +9,7 @@ namespace TombLib.LevelData.IO;
 /// </summary>
 /// <remarks>
 /// The chunk is written only when the profile differs from <see cref="MovementProfile.Default"/>, so the file of a level that keeps the defaults has the same
-/// bytes as before the setting existed. Each value is a child chunk of its own: a value that a file does not have keeps its default, and a reader skips a value
+/// bytes as before the setting existed. The gaps of the rope and the pole came later and are written only when they differ from their default, for the same reason. Each value is a child chunk of its own: a value that a file does not have keeps its default, and a reader skips a value
 /// that it does not know.
 /// </remarks>
 internal static class Prj2MovementProfileChunk
@@ -35,6 +35,13 @@ internal static class Prj2MovementProfileChunk
             chunkIO.WriteChunkFloat(Prj2Chunks.MovementGrabGap, profile.GrabGap);
             chunkIO.WriteChunkInt(Prj2Chunks.MovementJumpLandingRise, profile.JumpLandingRise);
             chunkIO.WriteChunkInt(Prj2Chunks.MovementJumpGrabRise, profile.JumpGrabRise);
+
+            if (profile.RopeGap != MovementProfile.Default.RopeGap)
+                chunkIO.WriteChunkFloat(Prj2Chunks.MovementRopeGap, profile.RopeGap);
+
+            if (profile.PoleGap != MovementProfile.Default.PoleGap)
+                chunkIO.WriteChunkFloat(Prj2Chunks.MovementPoleGap, profile.PoleGap);
+
             chunkIO.WriteChunkEnd();
         }
     }
@@ -70,6 +77,10 @@ internal static class Prj2MovementProfileChunk
                 profile = profile with { JumpLandingRise = chunkIO.ReadChunkInt(size) };
             else if (id == Prj2Chunks.MovementJumpGrabRise)
                 profile = profile with { JumpGrabRise = chunkIO.ReadChunkInt(size) };
+            else if (id == Prj2Chunks.MovementRopeGap)
+                profile = profile with { RopeGap = chunkIO.ReadChunkFloat(size) };
+            else if (id == Prj2Chunks.MovementPoleGap)
+                profile = profile with { PoleGap = chunkIO.ReadChunkFloat(size) };
             else
                 return false;
 

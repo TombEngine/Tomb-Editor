@@ -118,7 +118,7 @@ internal static class WadAnimationFiles
     /// <param name="fileName">The file.</param>
     /// <param name="sourceAnimIndex">The index that the animation will have in its moveable, which the next animations of the file are relative to.</param>
     /// <returns>The animation; state changes that could not be read are logged and left out.</returns>
-    public static WadAnimation ReadTrw(string fileName, int sourceAnimIndex)
+    public static TrwAnimation ReadTrw(string fileName, int sourceAnimIndex)
     {
         using var stream = File.OpenRead(fileName);
         var read = TrwAnimationReader.Read(stream, sourceAnimIndex);
@@ -126,6 +126,6 @@ internal static class WadAnimationFiles
         if (read.StateChangesDropped)
             s_logger.Warn(".trw file has incorrect state changes data block");
 
-        return read.Animation;
+        return read;
     }
 }

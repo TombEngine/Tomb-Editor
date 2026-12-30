@@ -203,7 +203,7 @@ level difference (- fixture, + after the command):
 + room[0] obj[8] FlybyCameraInstance DofDistance=0.000 DofMode=None DofRange=0.000 DofStrength=0.000 Flags=0 Fov=80.000 LuaName=null Number=1 Position=(2048.000,1536.000,1536.000) Roll=0.000 RotationX=0.000 RotationY=180.000 ScriptId=null Sequence=1 Speed=1.000 Timer=0
 + room[0] obj[9] MemoInstance AlwaysDisplay=true Position=(8192.000,256.000,8192.000) Text='Remember the key'
 + room[0] obj[10] ImportedGeometryInstance Color=(0.900,0.900,1.000) Hidden=false LightingModel=VertexColors Model=importedGeometry#0 Position=(4608.000,0.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=0.000 Scale=2.000 SharpEdges=true UseAlphaTestInsteadOfAlphaBlend=false
-+ room[1] name='Annex' position=(-1,0,0) size=8x8 alternate=none alternateGroup=-1
++ room[1] name='Annex' position=(-2,0,0) size=8x8 alternate=none alternateGroup=-1
 - room[1] geometry vertices=558 triangles=186 positions=(n=558 fnv=c72ca60aa9b6c225) uvs=(n=558 fnv=dd5f576d01957189) textures=(n=186 fnv=a24ed8062fc4471f)
 - room[1] portal[WallNegativeX@(0,2)-(0,4)] PortalInstance AdjoiningRoom=room#0 Area=(0,2)-(0,4) Direction=WallNegativeX Effect=None Opacity=None Properties=PortalProperties{ReflectLara=true ReflectLights=true ReflectMoveables=true ReflectSprites=true ReflectStatics=true}
 - room[1] trigger[(3,3)-(3,3)] TriggerInstance Area=(3,3)-(3,3) CodeBits=31 Extra=null OneShot=false Plugin=ushort(0) Target=room#0.obj#0 TargetType=Object Timer=ushort(0) TriggerType=Heavy

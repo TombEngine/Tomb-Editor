@@ -131,15 +131,17 @@ Light has no `name`). The loader and the catalog are `ThemeFileLoader` and `Them
 
 | Folder | Content | License |
 | --- | --- | --- |
-| `TombIDE/` | The old TombIDE color schemes converted to this format (see below) | Same as this repository |
-| `VSCode/` | VS Code's default themes; `dark_vs.json` and `light_vs.json` are only include bases, not listed themes | MIT, Microsoft (`VSCode/LICENSE.txt`) |
-| `OneDarkPro/` | One Dark Pro | MIT, Binaryify (`OneDarkPro/LICENSE.txt`) |
-| `TokyoNight/` | Tokyo Night and Tokyo Night Light | MIT, Enkia (`TokyoNight/LICENSE.txt`) |
-| `Ayu/` | Ayu Light | MIT, Ike Kurghinyan (`Ayu/LICENSE.txt`) |
+| `TombIDE/` | The old TombIDE color schemes converted to this format (see below) | See the entries of these files in `ExternalResources.md` |
+| `VSCode/` | VS Code's default themes; `dark_vs.json` and `light_vs.json` are only include bases, not listed themes | MIT, Microsoft (`theme-VSCode.txt`) |
+| `OneDarkPro/` | One Dark Pro | MIT, Binaryify (`theme-OneDarkPro.txt`) |
+| `TokyoNight/` | Tokyo Night and Tokyo Night Light | MIT, Enkia (`theme-TokyoNight.txt`) |
+| `Ayu/` | Ayu Light | MIT, Ike Kurghinyan (`theme-Ayu.txt`) |
+
+The license texts are in `TombLib/TombLib.WPF/Licenses`.
 
 Upstream files are byte-identical copies of the pinned commits listed in `ExternalResources.md`; do not edit
-them. One local change is recorded: `TokyoNight/tokyo-night-light-color-theme.json` has `"type": "light"` (upstream says `"dark"` over a light background, which the editor chrome reads as a dark theme; the file is otherwise identical to the pinned commit, and `uiTheme` in `themes.json` already says `vs`). To update one, download it again from a newer commit, keep its license file next to it and update the
-commit in `ExternalResources.md`. Before adding a theme, read its license file: only themes whose license allows
+them. One local change is recorded: `TokyoNight/tokyo-night-light-color-theme.json` has `"type": "light"` (upstream says `"dark"` over a light background, which the editor chrome reads as a dark theme; the file is otherwise identical to the pinned commit, and `uiTheme` in `themes.json` already says `vs`). To update one, download it again from a newer commit, compare its license with the text in `TombLib/TombLib.WPF/Licenses`, and
+update the commit in `components.json` there (`ExternalResources.md` is written from it and says how). A new theme gets an entry and its text there too. Before adding a theme, read its license file: only themes whose license allows
 redistribution outside VS Code may be added. Themes that VS Code ships from Colorsublime (Monokai, Monokai
 Dimmed, Abyss, Kimbie Dark, Quiet Light, Red) are deliberately not bundled because their upstream licenses
 could not be verified. Theme labels avoid other companies' product names (the converted "Visual Studio 2015"

@@ -94,7 +94,7 @@ can a room have a reverb, asked of the room                         | no        
 can a room have a reverb, asked of the engine                       | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
 how many reverbs are offered                                        | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5         | 5
 how many reverbs are offered, with the extra reverbs on             | 5         | 5         | 5         | 47        | 5         | 5         | 5         | 5         | 47        | 47        | 5
-highest flip group offered                                          | 0         | 0         | 0         | 9         | 14        | 14        | 14        | 14        | 14        | 14        | 254
+highest flip group offered                                          | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
 highest flip group offered, with the TRX flip groups on             | 0         | 0         | 0         | 9         | 14        | 9         | 9         | 9         | 14        | 14        | 254
 is the ambient light only gray                                      | yes       | yes       | no        | no        | no        | yes       | yes       | no        | no        | no        | no
 ambient light that is kept of an orange one                         | a         | a         | b         | b         | b         | a         | a         | b         | b         | b         | b
@@ -126,6 +126,8 @@ smallest step of a height, in units                                       | 256 
 is a floor at half a click reported                                       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no
 does Lara slide in quicksand                                              | yes       | yes       | yes       | yes       | yes       | no        | no        | no        | yes       | yes       | no
 does the engine let Lara crawl                                            | no        | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes
+does a flip map turn all rooms                                            | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | no        | no        | no
+are there ropes and poles to jump off                                     | no        | no        | no        | yes       | yes       | no        | no        | no        | yes       | yes       | yes
 can Lara crawl                                                            | no        | no        | yes       | yes       | yes       | no        | no        | yes       | yes       | yes       | yes
 lowest passage that Lara gets through, in units                           | 762       | 762       | 400       | 400       | 400       | 762       | 762       | 400       | 400       | 400       | 400
 
@@ -190,20 +192,20 @@ the target of a trigger with the target type Camera                      | a    
     a = CamerasInLevel
 the target of a trigger with the target type Sink                        | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = SinksInLevel
-the target of a trigger with the target type FlipMap                     | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
+the target of a trigger with the target type FlipMap                     | a         | a         | a         | a         | b         | a         | a         | a         | b         | b         | b
     a = LinearModel
     b = AnyNumber
-the target of a trigger with the target type FlipOn                      | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
+the target of a trigger with the target type FlipOn                      | a         | a         | a         | a         | b         | a         | a         | a         | b         | b         | b
     a = LinearModel
     b = AnyNumber
-the target of a trigger with the target type FlipOff                     | a         | a         | a         | a         | b         | b         | b         | b         | b         | b         | b
+the target of a trigger with the target type FlipOff                     | a         | a         | a         | a         | b         | a         | a         | a         | b         | b         | b
     a = LinearModel
     b = AnyNumber
 the target of a trigger with the target type Target                      | a         | a         | a         | a         | a         | a         | a         | a         | a         | a         | a
     a = MoveablesInLevel
-the target of a trigger with the target type FinishLevel                 | a         | a         | a         | a         | b         | a         | a         | a         | a         | a         | a
-    a = AnyNumber
-    b = a list of 1
+the target of a trigger with the target type FinishLevel                 | a         | b         | b         | b         | a         | b         | b         | b         | b         | b         | b
+    a = a list of 1
+    b = AnyNumber
 the target of a trigger with the target type PlayAudio                   | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber | AnyNumber
 the target of a trigger with the target type FlipEffect                  | a         | a         | a         | b         | a         | a         | a         | a         | c         | c         | a
     a = AnyNumber
@@ -255,6 +257,16 @@ how many numbers of a condition have a target to pick from               | 97   
 can a trigger belong to a plugin                                         | no        | no        | no        | no        | no        | no        | no        | no        | yes       | yes       | no
 the timer of a flip effect trigger that has no flip effect yet           | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty     | Empty
 
+== Triggers: what turns a flip map or carries Lara == | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
+do FlipOn and FlipOff wait for all code bits          | yes       | yes       | yes       | yes       | no        | yes       | yes       | yes       | yes       | yes       | yes
+flip effects that turn a flip map                     | a         | b         | b         | c         | c         | a         | b         | b         | d         | d         | c
+    a = 13 16
+    b = 13
+    c = empty
+    d = 124 125 126 333 334
+slots of objects that turn a flip map by themselves   | 46 162    | 71        | 73        | empty     | 274       | 46 162    | 71        | 73        | empty     | empty     | empty
+slots of objects that carry or throw Lara             | 52        | empty     | 115       | empty     | empty     | 52        | empty     | 115       | empty     | empty     | empty
+
 == Triggers: what is left out of the level ==                      | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 is it reported as left out: a trigger of the type Trigger          | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 is it reported as left out: a trigger of the type Pad              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
@@ -293,7 +305,7 @@ the timer of a second trigger with the target Object is reported as ignored     
 the timer of a second trigger with the target FlipMap is reported as ignored                | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 the timer of a second trigger with the target FinishLevel is reported as ignored            | no        | no        | no        | yes       | no        | no        | no        | no        | yes       | yes       | yes
 the timer of a second trigger with the target PlayAudio is reported as ignored              | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
-the timer of a second trigger with the target FlipEffect is reported as ignored             | yes       | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
+the timer of a second trigger with the target FlipEffect is reported as ignored             | no        | yes       | yes       | yes       | yes       | yes       | yes       | yes       | no        | no        | yes
 the timer of a second trigger with the target Secret is reported as ignored                 | no        | no        | no        | no        | no        | no        | no        | no        | no        | no        | no
 the timer of a second trigger with the target ActionNg is reported as ignored               | none      | none      | none      | none      | none      | none      | none      | none      | no        | no        | none
 the timer of a second trigger with the target TimerfieldNg is reported as ignored           | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | none
@@ -335,6 +347,8 @@ look of fire and smoke                               | a         | a         | b
     e = TombEngine
 sprites of a fire                                    | 178       | 252       | 296       | 463       | 458       | 178       | 252       | 296       | 463       | 463       | 1360
 sprites of a jet and of smoke                        | 178       | 252       | 296       | 463       | 458       | 178       | 252       | 296       | 463       | 463       | 1354
+sprites of the waterfall emitter                     | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 1378
+sprites of the firefly emitter                       | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 1379
 emitters: Flame                                      | 179       | 253       | 330       | 143       | 121       | 179       | 253       | 330       | 143       | 143       | 359
 emitters: TorchFlame                                 | none      | none      | 331       | 144       | 122       | none      | none      | 331       | 144       | 144       | 360
 emitters: FlameGrid                                  | none      | none      | 332       | 145       | 123       | none      | none      | 332       | 145       | 145       | 361
@@ -342,6 +356,8 @@ emitters: SideFlame                                  | none      | none      | 3
 emitters: WhiteSmoke                                 | none      | none      | 334       | 380       | 363       | none      | none      | 334       | 380       | 380       | 1020
 emitters: BlackSmoke                                 | none      | none      | 335       | 381       | 364       | none      | none      | 335       | 381       | 381       | 1021
 emitters: Steam                                      | none      | none      | 336       | 382       | 365       | none      | none      | 336       | 382       | 382       | 1022
+emitters: Waterfall                                  | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 1088
+emitters: Fireflies                                  | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 1089
 
 == Objects: names ==                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 can it have a Lua name: moveable                              | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes

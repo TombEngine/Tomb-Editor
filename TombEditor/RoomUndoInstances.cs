@@ -1,5 +1,7 @@
 #nullable enable
 
+using System.Collections.Generic;
+using System.Linq;
 using TombEditor.Documents;
 using TombLib.LevelData;
 
@@ -34,6 +36,8 @@ public class AlternateGroupUndoInstance : EditorUndoRedoInstance
 
         RedoInstance = () => new AlternateGroupUndoInstance(Parent, Room, _alternateOpposite);
     }
+
+    internal override IEnumerable<Room> FindRooms() => base.FindRooms().Append(_alternateOpposite);
 }
 
 /// <summary>

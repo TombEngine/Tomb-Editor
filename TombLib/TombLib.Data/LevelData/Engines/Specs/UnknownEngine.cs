@@ -25,6 +25,7 @@ internal static class UnknownEngine
             HasLightEffect = true,
             IgnoresLightEffect = false,
             MaxFlipGroup = static _ => 14,
+            FlipsAllRooms = static _ => false,
             MaxFlipGroupInRoomPanel = 14,
             HasSkyAndOutside = true
         },
@@ -46,17 +47,34 @@ internal static class UnknownEngine
             ObjectColorDepth = LightColorDepth.Bits15
         },
 
+        Fog = Tr1.Spec.Fog with { DistanceFormula = DistanceFogFormula.FadesByDepth },
+
         Textures = Tr1.Spec.Textures with
         {
             HasDoubleSidedFaces = true,
             HasFaceForEachSide = false
         },
 
+        // What is known of the original program only.
+        Objects = Tr1.Spec.Objects with
+        {
+            MaxStaticSlot = null,
+            NeedsLightForSpritePickups = false
+        },
+
         Triggers = Tr1.Spec.Triggers with
         {
             Types = TriggerRules.ClassicTypes,
             MisreadTypes = [],
-            MaxFlipMap = null
+            MaxFlipMap = null,
+            FlippingEffects = [],
+            FlippingSlots = [],
+            CarryingSlots = [],
+            HarmlessFlipEffects = null,
+            NeedsFlipForEffects = false,
+            IgnoresTimerOfEffects = false,
+            FinishesToNextLevelOnly = false,
+            HasFixedLevelOrder = false
         },
 
         Files = Tr1.Spec.Files with

@@ -91,6 +91,11 @@ public sealed record LanguageFeatures
 	public IWorkspaceDiagnosticsSource? WorkspaceDiagnostics { get; init; }
 
 	/// <summary>
+	/// Gets the check of the whole script on request, for a language that <see cref="DiagnosticsSource"/> or a build checks as a whole.
+	/// </summary>
+	public IProjectCheck? ProjectCheck { get; init; }
+
+	/// <summary>
 	/// Gets the source that publishes semantic tokens.
 	/// </summary>
 	public ISemanticTokensSource? SemanticTokens { get; init; }

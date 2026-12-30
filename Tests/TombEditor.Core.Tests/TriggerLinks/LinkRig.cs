@@ -243,6 +243,12 @@ internal sealed class LinkRig : IDisposable
 
         public long Revision => level.Revision;
 
+        public Task<LevelFileState?> ReadFileStateAsync(CancellationToken cancellationToken = default)
+            => level.ReadFileStateAsync(cancellationToken);
+
+        public Task<bool> IsOpenElsewhereAsync(string path, CancellationToken cancellationToken = default)
+            => level.IsOpenElsewhereAsync(path, cancellationToken);
+
         public Task<LevelChanges?> GetChangesSinceAsync(long revision, CancellationToken cancellationToken = default)
         {
             All++;

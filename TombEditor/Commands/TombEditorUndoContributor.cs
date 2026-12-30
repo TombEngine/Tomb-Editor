@@ -9,6 +9,7 @@ using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
+using TombEditor.ExtensionHosting;
 using TombEditor.Sessions;
 using TombLib.Extensions.Hosting;
 using TombLib.Workbench.Commands;
@@ -24,7 +25,7 @@ namespace TombEditor.Commands;
 /// <b>One step for each run.</b> The host calls <see cref="CreateCommands"/> with itself, which is where the group source is added: a run of any command except undo and redo opens a run of the
 /// bridge (<see cref="LegacyUndoBridge.BeginRun"/>), so all the pushes that the command makes, a dialog that it opens included, are one step named by the title of the command. The two undo
 /// commands open none, and neither do the commands of the extensions: one of them can go on for long while the user works and undoes, so its edits find their step themselves
-/// (<see cref="LegacyUndoBridge.RunWhole"/>).
+/// (<see cref="LegacyUndoBridge.RunWhole"/>). The step of a command that an extension runs belongs to the extension, and joins those of the command or the group of edits that it is run in.
 /// </para>
 /// <para>
 /// <b>Ids.</b> The commands are <c>edit.undo</c> and <c>edit.redo</c>, the ids of the Toolkit. The interactive commands <c>Undo</c> and <c>Redo</c> keep their ids, because the keys, the keyboard dialog, the
@@ -59,6 +60,7 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     private readonly InteractiveCommandRunner _runner;
     private readonly InteractiveCommandStates _states;
     private readonly LegacyUndoTexts _texts;
+    private readonly ExtensionRuns? _runs;
 
     private CommandHost? _host;
     private LegacyUndoBridge? _listening;
@@ -75,18 +77,21 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
     /// The words of the histories of the program, which take the language of the user here, so a history speaks it from its first step; or <see langword="null"/> for words of
     /// the commands alone.
     /// </param>
+    /// <param name="runs">Knows which extension runs a command, whose step it is then, or <see langword="null"/> when none does.</param>
     public TombEditorUndoContributor(
         ILevelSessionHost sessions,
         ICurrent<EditorUndoManager> history,
         InteractiveCommandRunner runner,
         InteractiveCommandStates states,
         ILocalizationService? text = null,
-        LegacyUndoTexts? texts = null)
+        LegacyUndoTexts? texts = null,
+        ExtensionRuns? runs = null)
     {
         _sessions = sessions;
         _history = history;
         _runner = runner;
         _states = states;
+        _runs = runs;
         _texts = texts ?? new();
 
         // A key that the language file lacks gives no words, so the English words of the bridge stand in (the indexer of the service answers the last segment of the key).
@@ -173,7 +178,21 @@ public sealed class TombEditorUndoContributor : ICommandContributor, ICommandGro
 
         string title = string.IsNullOrWhiteSpace(descriptor.Title) ? descriptor.Id : descriptor.Title;
 
-        return bridge.BeginRun(title);
+        return bridge.BeginRun(title, FindWork());
+    }
+
+    // A command that an extension runs is a part of the command or the group that it is run in, as the edits there are. A stroke of a tool has a step that can be given up as a whole, which no command can.
+    private UndoWork? FindWork()
+    {
+        if (_runs?.CommandCaller is not { } extension)
+            return null;
+
+        ExtensionRun? run = _runs.Current;
+        string author = run?.ExtensionId ?? extension;
+
+        return run is { Owner: not RunningStroke } && _sessions.Current is { } session && run.CanChange(session)
+            ? new UndoWork(author) { Owner = run, Title = run.Title }
+            : new UndoWork(author);
     }
 
     private async Task<UndoCommandResult> RunAsync(bool isUndo, CancellationToken cancellationToken)

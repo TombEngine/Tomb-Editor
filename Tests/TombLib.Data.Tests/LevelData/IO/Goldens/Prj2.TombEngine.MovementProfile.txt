@@ -1,6 +1,6 @@
-file length=27361 fnv=3ca05312ec645c79
-chunks magic=PRJ2 compressed=no length=27353
-TeSettings size=7959
+file length=27399 fnv=21e76d22c955bc1c
+chunks magic=PRJ2 compressed=no length=27391
+TeSettings size=7997
   TeFontTextureFilePath size=0 data=cbf29ce484222325
   TeSkyTextureFilePath size=0 data=cbf29ce484222325
   TeTr5ExtraSpritesFilePath size=0 data=cbf29ce484222325
@@ -133,7 +133,7 @@ TeSettings size=7959
       TeEvent size=1017 data=57adf1caca77444f
   TeMergeStatics size=1 data=af63bd4c8601b7df
   TePalette size=1922 data=3171efa60cddc97d
-  TeMovementProfile size=202
+  TeMovementProfile size=240
     TeStepHeight size=2 data=0abf0607b715cb47
     TeClimbHeight size=2 data=09e57c07b65cf009
     TeCrawlHeight size=2 data=09e58507b65cff54
@@ -145,6 +145,8 @@ TeSettings size=7959
     TeGrabGap size=8 data=cd22ac48b7c4180a
     TeJumpLandingRise size=2 data=09e58707b65d02ba
     TeJumpGrabRise size=2 data=09e58307b65cfbee
+    TeRopeGap size=8 data=a89ef03227f72719
+    TePoleGap size=8 data=aaa3e93229aeb9dc
 TeRooms size=19354
   TeRoom size=6273 head=2 08547e07b5084555
     TeI size=1 data=af63bd4c8601b7df
@@ -636,7 +638,7 @@ TeRooms size=19354
     TeHidden size=1 data=af63bd4c8601b7df
     TeObjects size=68
       TeStaTn3 size=56 data=d5f7fbb0a6375808
-end at=27353
+end at=27391
 
 load: the level dump changes (- saved level, + loaded level)
   - settings FontTextureFilePath=null
@@ -676,7 +678,7 @@ load: the level dump changes (- saved level, + loaded level)
   + room[3] obj[2] BoxVolumeInstance DetectInAdjacentRooms=true Enabled=true EventSet=volumeEventSet#0 LuaName='' Position=(3584.000,512.000,7680.000) Roll=0.000 RotationX=0.000 RotationY=45.000 ScriptId=null Size=(2048.000,1024.000,1024.000)
   - room[4] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName=null LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) RotationY=270.000 Scale=1.000 ScriptId=null WadObjectId=static#7
   + room[4] obj[0] StaticInstance Color=(1.000,1.000,1.000) LuaName='' LuaProperties={} Ocb=0 Position=(3072.000,0.000,3072.000) RotationY=270.000 Scale=1.000 ScriptId=null WadObjectId=static#7
-save of the loaded level: length=27361 fnv=080d6aea739a7baf, the chunk tree changes
+save of the loaded level: length=27399 fnv=9391264bbd69892e, the chunk tree changes
   -   TeRemapAnimTextures size=1 data=af63bc4c8601b62c
   +   TeRemapAnimTextures size=1 data=af63bd4c8601b7df
   -       TeLig5 size=61 data=2daa1e1acfb00fc8

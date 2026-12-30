@@ -37,7 +37,7 @@ public enum PlayRole
 /// <summary>Tells what a moveable is for when the level is played through, from the catalogs (<see cref="PlaceableCategories"/> and <see cref="QuestItem"/>).</summary>
 /// <remarks>
 /// A door is an object of the door family that the engines close into the sector in front of it (<c>Door_Initialise</c> in TRX <c>game/objects/general/door.c</c>,
-/// <c>InitializeDoor</c> in TombEngine <c>Objects/Generic/Doors/generic_doors.cpp</c>). Trapdoors lie in the floor or the ceiling and close no doorway, so they are none here. Push, pull,
+/// <c>InitializeDoor</c> in TombEngine <c>Objects/Generic/Doors/generic_doors.cpp</c>). Trapdoors lie in the floor or the ceiling and close no doorway, so they are none here; the playability check follows them as floors. Push, pull,
 /// kick, double and underwater doors close their doorway too, but Lara opens them herself (<c>M_PushPullKickCollision</c>, <c>M_DoubleDoorsCollision</c> and <c>M_UWDoorCollision</c> in
 /// TRX <c>game/objects/general/door_interactive.c</c>).
 /// </remarks>

@@ -12,11 +12,18 @@ namespace TombEditor.Tests.Features.LevelProblems;
 /// <summary>A list of level problems whose findings the test gives. It has two checks, "many" and "few".</summary>
 internal sealed class StubProblems(Workspace workspace, IReadOnlyList<LevelFinding>? findings) : ILevelProblemList, ICurrent<ILevelProblemList>
 {
-    public IReadOnlyList<ILevelCheck> Checks { get; } = [new StubCheck("many"), new StubCheck("few")];
+    public IReadOnlyList<LevelCheckEntry> Checks { get; } = [Entry("many"), Entry("few")];
 
     public IReadOnlyList<LevelFinding>? Findings { get; set; } = findings;
 
     public bool IsOutdated { get; set; }
+
+    public LevelCheckState? Running { get; set; }
+
+    public LevelCheckEnd? LastEnd { get; set; }
+
+    /// <summary>Gets how often a stop was asked for.</summary>
+    public int Stops { get; private set; }
 
     public ILevelProblemList Value => this;
 
@@ -37,8 +44,11 @@ internal sealed class StubProblems(Workspace workspace, IReadOnlyList<LevelFindi
             Places = [.. sectors.Select(static sector => new LevelFindingPlace(new VectorInt2(sector.X, sector.Z), "part of " + sector.X))]
         };
 
-    public void Check(Action<ILevelCheck>? starting = null, CancellationToken cancellation = default)
-    { }
+    public Task<LevelCheckEnd> CheckAsync(CancellationToken cancellationToken = default)
+        => Task.FromResult(LevelCheckEnd.Done);
+
+    public void Stop()
+        => Stops++;
 
     // The level keeps what is ignored, so the list of the editor has it as well.
     public IgnoredFinding? FindIgnored(LevelFinding finding)
@@ -50,15 +60,6 @@ internal sealed class StubProblems(Workspace workspace, IReadOnlyList<LevelFindi
     public void Announce()
         => workspace.Get<IMessenger>().Send(new LevelProblemsChangedMessage());
 
-    private sealed class StubCheck(string id) : ILevelCheck
-    {
-        public string Id => id;
-
-        public FindingText Name => "Name of " + id;
-
-        public FindingText Description => "Looks for " + id;
-
-        public IEnumerable<LevelFinding> Run(Level level)
-            => [];
-    }
+    private static LevelCheckEntry Entry(string id)
+        => new(id, "Name of " + id, "Looks for " + id);
 }

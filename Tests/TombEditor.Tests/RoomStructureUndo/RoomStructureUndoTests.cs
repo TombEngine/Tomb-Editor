@@ -18,6 +18,25 @@ namespace TombEditor.Tests.RoomStructureUndo;
 public class RoomStructureUndoTests
 {
     [TestMethod]
+    [DataRow(1024)]
+    [DataRow(-256)]
+    public void ARoomMovedUpOrDownBesideRoomsThatStay_MovesBack(int height)
+    {
+        using var scenario = new RoomStructureScenario();
+
+        VectorInt3 place = scenario.Room1.Position;
+
+        scenario.Workspace.Get<RoomServices>().Move([scenario.Room1], new VectorInt3(0, height, 0));
+        Assert.AreEqual(place + new VectorInt3(0, height, 0), scenario.Room1.Position);
+
+        scenario.Workspace.Undo.Undo();
+        Assert.AreEqual(place, scenario.Room1.Position);
+
+        scenario.Workspace.Undo.Redo();
+        Assert.AreEqual(place + new VectorInt3(0, height, 0), scenario.Room1.Position);
+    }
+
+    [TestMethod]
     public void DeleteRoomsUndoRestoresTheRoomsObjectsPortalsTriggersAndScriptIds()
     {
         using var scenario = new RoomStructureScenario();

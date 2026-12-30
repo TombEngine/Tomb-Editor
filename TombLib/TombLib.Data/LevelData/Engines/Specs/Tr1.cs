@@ -36,6 +36,7 @@ internal static class Tr1
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 0,
+            FlipsAllRooms = static _ => true,
             MaxFlipGroupInRoomPanel = 0,
             HasSkyAndOutside = false,
             HasLensFlareSwitch = false,
@@ -67,7 +68,8 @@ internal static class Tr1
         Lara = new()
         {
             CanCrawl = false,
-            StartsWithCrawling = false
+            StartsWithCrawling = false,
+            HasRopesAndPoles = false
         },
 
         Lights = new()
@@ -79,7 +81,7 @@ internal static class Tr1
             HasColor = false,
             RoomLightDepth = static _ => LightColorDepth.Gray,
             BrightRoomLight = BrightLight.BrightensTexture,
-            // The default contrast of TRX. The source of the old game is not known.
+            // As bright as the light table of the level file gets, which the compiler writes.
             MaxRoomLight = 1.5f,
             ObjectColorDepth = LightColorDepth.Gray,
             HasFogBulbColor = false
@@ -90,8 +92,7 @@ internal static class Tr1
             BulbFormula = FogBulbFormula.None,
             MaxVisibleBulbs = 0,
             BulbReach = null,
-            // The numbers of TRX for the classic picture. The source of the old game is not known.
-            DistanceFormula = DistanceFogFormula.FadesByDepth,
+            DistanceFormula = DistanceFogFormula.LowersLightByDepth,
             DefaultDistance = new(Vector3.Zero, FogRules.ClassicStart, FogRules.ClassicEnd),
             HasBulbsOrDistanceColor = false,
             Script = FogScript.None
@@ -161,6 +162,7 @@ internal static class Tr1
             SlotsWithHolsterForHead = [2],
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr1,
+            MaxStaticSlot = 49,
             Emitters = EmitterSlots.OfTr1,
             HasStaticOcb = false,
             HasStaticScale = false,
@@ -171,6 +173,7 @@ internal static class Tr1
             HasNoReflectionFlag = false,
             HasItemGroups = false,
             HasSpritePickups = true,
+            NeedsLightForSpritePickups = true,
             HasRoomSprites = true,
             RoomSpriteTint = RoomSpriteTint.Brightness,
             HasVolumes = false,
@@ -214,7 +217,18 @@ internal static class Tr1
             MisreadTypes = [TriggerType.Antitrigger],
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            // The flip map and the flicker of the lights. The lightning emitter turns one while it flashes and the shack on a wire rope when it falls, and a trigger moves the sliding pillar.
+            FlippingEffects = [13, 16],
+            FlippingSlots = [46, 162],
+            CarryingSlots = [52],
+
+            // The table of the game ends at 16. 0 to 3 and 14 need an object, which a trigger does not give. 12 and 13 never end: in every frame, 12 empties the hands of Lara and 13 flips the rooms.
+            // 16 ends after about 4 seconds, in which it flips the rooms five times, so they are then as they were before the trigger.
+            HarmlessFlipEffects = [4, 5, 6, 7, 8, 9, 10, 11, 15, 16],
+            NeedsFlipForEffects = true,
+            IgnoresTimerOfEffects = true,
             HasFloodSound = false,
             HasPlugins = false,
             HasExtraValue = false,
@@ -223,7 +237,8 @@ internal static class Tr1
             HasSignedTimer = false,
             HasFinishTimer = false,
             NeedsOcbForPickup = false,
-            FinishesToNextLevelOnly = false,
+            FinishesToNextLevelOnly = true,
+            HasFixedLevelOrder = true,
             HasOneShotEffects = false,
             HasOneShotAudio = true
         },

@@ -3,6 +3,7 @@ using TestSupport;
 using TombEditor.Documents;
 using TombEditor.Features.DockableViews.ContentBrowser;
 using TombEditor.Features.DockableViews.PalettePanel;
+using TombEditor.LevelProblems;
 using TombEditor.Tests.Infrastructure;
 using TombLib.LevelData;
 using TombLib.Utils;
@@ -40,6 +41,23 @@ public sealed class LevelSettingsChoicesTests
 
         AssertMarks(workspace, true, () => workspace.Get<LevelSettingsChoices>().SetPalette(colors));
         Assert.AreEqual(new ColorC(1, 2, 3), workspace.Level.Settings.Palette[0]);
+    }
+
+    [TestMethod]
+    public void ThePaletteAndTheFavorites_LeaveWhatTheChecksFoundAsItIs()
+    {
+        using var workspace = Workspace.Create();
+        var problems = workspace.Get<ILevelProblemList>();
+        ColorC[] colors = [new ColorC(1, 2, 3), .. workspace.Level.Settings.Palette.Skip(1)];
+
+        workspace.CheckLevel();
+        AssertMarks(workspace, true, () => workspace.Get<LevelSettingsChoices>().SetFavorite("item", true));
+        AssertMarks(workspace, true, () => workspace.Get<LevelSettingsChoices>().SetPalette([.. colors]));
+        AssertMarks(workspace, true, workspace.Undo.Undo);
+        Assert.IsFalse(problems.IsOutdated);
+
+        workspace.Get<LevelSettingsChoices>().SetDefaultTexture(new TextureArea { Texture = new LevelTexture() });
+        Assert.IsTrue(problems.IsOutdated);
     }
 
     [TestMethod]

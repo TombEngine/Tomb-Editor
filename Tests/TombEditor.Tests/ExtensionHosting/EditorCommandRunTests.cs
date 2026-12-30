@@ -319,6 +319,28 @@ public sealed class EditorCommandRunTests
         });
 
     [TestMethod]
+    public void ANewLevelHasTheEngineThatTheExtensionNames_AndNothingToUndo()
+        => Run(static rig =>
+        {
+            rig.Workspace.Document.MarkSaved();
+
+            foreach ((string name, TRVersion.Game engine) in new[] { ("TR2", TRVersion.Game.TR2), ("TombEngine", TRVersion.Game.TombEngine) })
+            {
+                Level before = rig.Workspace.Level;
+
+                AssertDone(Execute(rig, "NewLevel", ("engine", name)));
+                Assert.AreNotSame(before, rig.Workspace.Level);
+                Assert.AreEqual((engine, 1), (rig.Workspace.Level.Settings.GameVersion, rig.Workspace.Level.ExistingRooms.Count));
+                Assert.AreEqual((false, false), (rig.Workspace.Undo.UndoPossible, rig.Workspace.Document.HasUnsavedChanges));
+            }
+
+            // Without a value it is the one of the user, as in the menu.
+            AssertDone(Execute(rig, "NewLevel"));
+            Assert.AreEqual(rig.Workspace.Settings.Get(GeneralSettings.DefaultGameVersion), rig.Workspace.Level.Settings.GameVersion);
+            Assert.AreEqual(CommandOutcomeKind.InvalidValues, Execute(rig, "NewLevel", ("engine", "TR9")).Kind);
+        });
+
+    [TestMethod]
     public void FilesAreSavedAndExported_WhereTheExtensionSays()
         => Run(static rig =>
         {
