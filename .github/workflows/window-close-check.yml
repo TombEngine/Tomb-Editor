@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        filter: ["FullyQualifiedName~LeavingALevelTests", "FullyQualifiedName~ExtensionDockTests", "FullyQualifiedName!~EngineAnswers"]
+        filter: ["FullyQualifiedName~SideEditorHosted", "FullyQualifiedName~SideExtensionHosted", "FullyQualifiedName~SideEditorVisible", "FullyQualifiedName~SideExtensionVisible"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4

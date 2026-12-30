@@ -551,7 +551,49 @@ public sealed class ExtensionDockTests
     private static extern nint SetFocus(nint window);
 
     // The window of the editor with the extension, and with the arrangement that it has when it opens.
-    private static void Use(ExtensionFolder folder, bool isOn, Action<SurfaceRig, ExtensionDock> work, [System.Runtime.CompilerServices.CallerMemberName] string test = "")
+    [TestMethod]
+    public void SideEditorHosted() => TrySide(false, -10000);
+
+    [TestMethod]
+    public void SideExtensionHosted() => TrySide(true, -10000);
+
+    [TestMethod]
+    public void SideEditorVisible() => TrySide(false, 0);
+
+    [TestMethod]
+    public void SideExtensionVisible() => TrySide(true, 0);
+
+    private static void TrySide(bool isExtension, double left) => StaUiThread.Run(() =>
+    {
+        using var folder = new ExtensionFolder();
+
+        Use(folder, isOn: true, (rig, dock) =>
+        {
+            LayoutAnchorable Panel() => isExtension ? Find(rig)! : Panels(rig).Single(static panel => panel.ContentId == "texturePanel");
+
+            if (isExtension)
+                dock.Show(FindNotes(rig));
+
+            SurfaceRig.Pump();
+
+            for (int i = 0; i < 10; i++)
+            {
+                Panel().ToggleAutoHide();
+                SurfaceRig.Pump();
+                Panel().ToggleAutoHide();
+                SurfaceRig.Pump();
+                Panel().IsSelected = true;
+
+                for (int wait = 0; wait < 10; wait++)
+                {
+                    SurfaceRig.Pump();
+                    Thread.Sleep(20);
+                }
+            }
+        }, left);
+    });
+
+    private static void Use(ExtensionFolder folder, bool isOn, Action<SurfaceRig, ExtensionDock> work, double left = -10000, [System.Runtime.CompilerServices.CallerMemberName] string test = "")
     {
         SurfaceRig.Step("begin " + test);
         const string Name = "Panels";
@@ -580,7 +622,7 @@ public sealed class ExtensionDockTests
 
         typeof(MainWindow).GetField("_defaultDockState", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(rig.Window, Save(rig));
 
-        using var shown = new ShownContent(rig.Window, 1600, 1000);
+        using var shown = new ShownContent(rig.Window, 1600, 1000, left);
 
         work(rig, rig.Provider.GetRequiredService<ExtensionDock>());
         SurfaceRig.Step("end " + test);

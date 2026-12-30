@@ -21,7 +21,7 @@ internal sealed class ShownContent : IDisposable
     /// <param name="source">The window, which has not been shown.</param>
     /// <param name="width">The width of the content.</param>
     /// <param name="height">The height of the content.</param>
-    public ShownContent(Window source, double width, double height)
+    public ShownContent(Window source, double width, double height, double left = -10000)
     {
         _source = source;
 
@@ -41,8 +41,8 @@ internal sealed class ShownContent : IDisposable
             Width = width,
             Height = height,
             WindowStartupLocation = WindowStartupLocation.Manual,
-            Left = -10000,
-            Top = -10000,
+            Left = left,
+            Top = left,
             ShowInTaskbar = false,
             ShowActivated = false
         };
