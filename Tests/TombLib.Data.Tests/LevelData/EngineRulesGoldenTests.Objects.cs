@@ -30,6 +30,10 @@ public partial class EngineRulesGoldenTests
         table.Ask("rotation about X that a moveable keeps of 30 degrees", static game => Placed(game, new MoveableInstance { RotationX = 30.0f }).RotationX);
         table.Ask("roll that a moveable keeps of 30 degrees", static game => Placed(game, new MoveableInstance { Roll = 30.0f }).Roll);
         table.Ask("slot of the teeth spikes that the OCB turns", static game => EngineSpec.Of(game).Objects.TeethSpikesSlot);
+        table.Ask("look of fire and smoke", static game => EngineSpec.Of(game).Objects.Emitters.Style);
+        table.Ask("sprites of a fire", static game => EngineSpec.Of(game).Objects.Emitters.FireSprites);
+        table.Ask("sprites of a jet and of smoke", static game => EngineSpec.Of(game).Objects.Emitters.SparkSprites);
+        table.AskEach("emitters: {0}", Enum.GetValues<EmitterKind>(), static (game, kind) => EngineSpec.Of(game).Objects.Emitters.Slots.Where(slot => slot.Value == kind).Select(static slot => (uint?)slot.Key).SingleOrDefault());
 
         table.Section("Objects: names");
         table.AskEach("can it have a Lua name: {0}", s_named.Keys, static (game, kind) => Placed(game, s_named[kind]()).SupportsLuaName());
