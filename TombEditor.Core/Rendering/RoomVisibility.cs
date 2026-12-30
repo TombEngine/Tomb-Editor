@@ -27,6 +27,9 @@ internal sealed class RoomVisibility
     /// <summary>Rooms in draw order for the displayed camera, valid until the next cull or clear.</summary>
     public ReadOnlySpan<Room> VisibleRooms => CollectionsMarshal.AsSpan(_visible);
 
+    /// <summary>The rooms of the last <see cref="Collect"/>, also those outside of the view.</summary>
+    public ReadOnlySpan<Room> CollectedRooms => CollectionsMarshal.AsSpan(_candidates);
+
     /// <summary>Returns the room label anchor using the same cached sector heights as culling.</summary>
     public Vector3 GetWorldCenter(Room room) => GetWorldCenter(GetBounds(room));
 
