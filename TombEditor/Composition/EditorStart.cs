@@ -1,9 +1,11 @@
 #nullable enable
 
+using System;
 using System.Threading;
 using TombEditor.Documents;
 using TombEditor.Events;
 using TombEditor.FileWatching;
+using TombEditor.LevelFiles;
 using TombEditor.Rooms;
 using TombEditor.Sessions;
 using TombEditor.Settings;
@@ -19,13 +21,15 @@ namespace TombEditor.Composition;
 /// <param name="opener">Opens the first level.</param>
 /// <param name="newRooms">Lays the wall grid in the room of a new level.</param>
 /// <param name="files">The watcher of the files of the open level.</param>
+/// <param name="openFile">Tells which level file is open.</param>
 internal sealed class EditorStart(
     ViewMessages messages,
     ISettings settings,
     ISettingsAnnouncer settingsAnnouncer,
     ILevelOpener opener,
     ICurrent<NewRooms> newRooms,
-    ICurrent<LevelFileWatcher> files)
+    ICurrent<LevelFileWatcher> files,
+    OpenLevelFile openFile)
 {
     /// <summary>Applies the settings and opens a first level, so a view finds a level from its start on. Call it on the UI thread.</summary>
     /// <param name="thread">The UI thread.</param>
@@ -45,6 +49,11 @@ internal sealed class EditorStart(
     /// <param name="settingsFiles">The watcher of the settings files.</param>
     public void Follow(SettingsFileWatcher settingsFiles)
         => settingsFiles.Attach(settingsAnnouncer);
+
+    /// <summary>Shows the file of the open level now, and again after each change of it.</summary>
+    /// <param name="show">Takes the full path of the file, which is <see langword="null"/> or empty for a level that was never saved.</param>
+    public void ShowOpenFile(Action<string?> show)
+        => openFile.Follow(show);
 
     /// <summary>Stops the watcher of the files of the open level, which reloads a file that changes.</summary>
     public void Stop()

@@ -164,7 +164,7 @@ public static class Program
                 }
                 else
                 {
-                    RunEditor(application, provider, settings, args, startFile, log, messages, lostKeys);
+                    RunEditor(application, provider, start, settings, args, startFile, log, messages, lostKeys);
                     FlushSettings(settingsHost);
                 }
             }
@@ -349,7 +349,7 @@ public static class Program
         }
     }
 
-    private static void RunEditor(Application application, IServiceProvider services, ISettings settings, string[] args, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
+    private static void RunEditor(Application application, IServiceProvider services, EditorStart start, ISettings settings, string[] args, string? startFile, Logging log, IMessageService messages, IReadOnlyCollection<LostHotkey> lostKeys)
     {
         try
         {
@@ -360,7 +360,7 @@ public static class Program
             using var openLevel = new OpenLevelMark();
 
             // The other windows see which level file this one has open.
-            services.GetRequiredService<OpenLevelFile>().Follow(openLevel.Set);
+            start.ShowOpenFile(openLevel.Set);
 
             // An update that another tool runs asks Tomb Editor to save and close. The slot stays taken until the process ends.
             _ = SuiteCloseSlot.AcquireForWindow(SuiteApp.TombEditor, mainWindow, mainWindow.ConfirmCloseForUpdate, mainWindow.CloseForUpdate);
