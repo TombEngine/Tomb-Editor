@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using System;
-using System.Linq;
 using TombEditor.Documents;
 using TombEditor.LevelProblems;
 using TombEditor.Lighting;
@@ -191,7 +190,8 @@ public static class TombEditorCoreServiceCollectionExtensions
     }
 
     /// <summary>
-    /// Registers the picture of where the enemies of a level can get to (<see cref="IEnemyReachService"/>, one per level session): it follows the selection and the changes of the level of its session.
+    /// Registers the picture of where the enemies of a level can get to (<see cref="IEnemyReachService"/>) and the boxes that it is made from (<see cref="PathfindingBoxes"/>), one of each per level session. The picture follows
+    /// the selection and the changes of the level of its session.
     /// </summary>
     /// <param name="services">
     /// The service collection, with the messenger and the level session services of <see cref="AddTombEditorMessenger"/> and <see cref="AddLevelSessionServices"/>, the state of the 3D view and the
@@ -200,6 +200,7 @@ public static class TombEditorCoreServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorEnemyReach(this IServiceCollection services)
     {
+        services.TryAddScoped<PathfindingBoxes>();
         services.TryAddScoped<IEnemyReachService, EnemyReachService>();
 
         return services.AddStartedWithLevelSession<IEnemyReachService>();
@@ -207,11 +208,8 @@ public static class TombEditorCoreServiceCollectionExtensions
 
     /// <summary>
     /// Registers the list of the problems of a level (<see cref="ILevelProblemList"/>) and the way to their places (<see cref="LevelProblemNavigation"/>), one of each per level session, so a new level starts
-    /// unchecked. The list runs every registered <see cref="ILevelCheck"/>; this registers the ones of the editor.
+    /// unchecked. The list runs the checks of every registered <see cref="ILevelCheckSource"/>; this registers the one of the program, with every registered <see cref="ILevelCheck"/>, all of <see cref="LevelChecks.All"/> among them.
     /// </summary>
-    /// <remarks>
-    /// The check of the way through the level (<see cref="PlayabilityCheck"/>) is not among them: it does not know every way in which Lara can move, so it can call a level that can be finished impossible.
-    /// </remarks>
     /// <param name="services">
     /// The service collection, with the messenger, the level session services and the documents of <see cref="AddTombEditorMessenger"/>, <see cref="AddLevelSessionServices"/> and
     /// <see cref="AddTombEditorDocuments"/>, and the way to the rooms (<see cref="AddTombEditorRoomNavigation"/>).
@@ -219,9 +217,10 @@ public static class TombEditorCoreServiceCollectionExtensions
     /// <returns>The service collection.</returns>
     public static IServiceCollection AddTombEditorLevelProblems(this IServiceCollection services)
     {
-        foreach (ILevelCheck check in LevelChecks.All.Where(static check => check is not PlayabilityCheck))
+        foreach (ILevelCheck check in LevelChecks.All)
             services.TryAddEnumerable(ServiceDescriptor.Singleton(typeof(ILevelCheck), check));
 
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ILevelCheckSource, ProgramCheckSource>());
         services.TryAddScoped<ILevelProblemList, LevelProblemList>();
         services.TryAddScoped<LevelProblemNavigation>();
 

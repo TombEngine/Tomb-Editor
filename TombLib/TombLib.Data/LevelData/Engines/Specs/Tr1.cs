@@ -36,6 +36,7 @@ internal static class Tr1
             ReverbCount = static _ => StringEnums.ReverberationTypes.Count,
             PlaysPipeAsLarge = false,
             MaxFlipGroup = static _ => 0,
+            FlipsAllRooms = static _ => true,
             MaxFlipGroupInRoomPanel = 0,
             HasSkyAndOutside = false,
             HasLensFlareSwitch = false,
@@ -67,7 +68,8 @@ internal static class Tr1
         Lara = new()
         {
             CanCrawl = false,
-            StartsWithCrawling = false
+            StartsWithCrawling = false,
+            HasRopesAndPoles = false
         },
 
         Lights = new()
@@ -215,7 +217,12 @@ internal static class Tr1
             MisreadTypes = [TriggerType.Antitrigger],
             TargetTypes = TriggerRules.ClassicTargetTypes,
             MaxFlipMap = 9,
+            FlipOnNeedsCodeBits = true,
             FlipEffects = FlipEffectSet.AnyNumber,
+            // The flip map and the flicker of the lights. The lightning emitter turns one while it flashes and the shack on a wire rope when it falls, and a trigger moves the sliding pillar.
+            FlippingEffects = [13, 16],
+            FlippingSlots = [46, 162],
+            CarryingSlots = [52],
 
             // The table of the game ends at 16. 0 to 3 and 14 need an object, which a trigger does not give. 12 and 13 never end: in every frame, 12 empties the hands of Lara and 13 flips the rooms.
             // 16 ends after about 4 seconds, in which it flips the rooms five times, so they are then as they were before the trigger.

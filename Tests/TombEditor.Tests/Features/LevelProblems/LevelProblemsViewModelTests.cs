@@ -36,7 +36,7 @@ public class LevelProblemsViewModelTests
         Assert.AreEqual(0, panel.Rows.Count);
         StringAssert.Contains(panel.EmptyText, "not checked");
 
-        workspace.Get<ILevelProblemList>().Check();
+        workspace.CheckLevel();
 
         LevelProblemRow lara = panel.Rows.Single(static row => row.Finding?.Check == LaraCheck.CheckId);
         Assert.IsTrue(lara.Message.Length > 0 && lara.CheckName.Length > 0 && lara.SeverityName.Length > 0);
@@ -59,21 +59,21 @@ public class LevelProblemsViewModelTests
     public void AChangeOfTheLevelMarksTheListAndKeepsItsRowsAndTheSelection() => WithWorkspace(static workspace =>
     {
         var panel = workspace.MakePanel<LevelProblemsViewModel>();
-        workspace.Get<ILevelProblemList>().Check();
+        workspace.CheckLevel();
         IReadOnlyList<LevelProblemRow> rows = panel.Rows;
         panel.SelectedRow = rows[0];
 
-        Assert.IsFalse(panel.IsOutdated);
+        Assert.AreEqual(string.Empty, panel.AgeNote);
 
         workspace.Document.AnnounceRoomGeometryChange(workspace.Room);
 
-        Assert.IsTrue(panel.IsOutdated);
+        StringAssert.Contains(panel.AgeNote, "changed after this check");
         Assert.AreSame(rows, panel.Rows);
         Assert.AreSame(rows[0], panel.SelectedRow);
 
-        workspace.Get<ILevelProblemList>().Check();
+        workspace.CheckLevel();
 
-        Assert.IsFalse(panel.IsOutdated);
+        Assert.AreEqual(string.Empty, panel.AgeNote);
         panel.Cleanup();
     });
 
@@ -231,6 +231,46 @@ public class LevelProblemsViewModelTests
     });
 
     [TestMethod]
+    public void APlaceInAnotherRoomNamesTheRoom_AndIsSelectedWithAllItsSectors() => WithWorkspace(static workspace =>
+    {
+        Room first = workspace.Room;
+        var other = new Room(workspace.Level, 8, 8, first.Properties.AmbientLight, "Cellar");
+        workspace.Level.AssignRoomToFree(other);
+
+        LevelFindingPlace[] places =
+        [
+            new(new VectorInt2(2, 3), "here") { Room = first, Area = new RectangleInt2(2, 3, 3, 4) },
+            new(new VectorInt2(1, 2), "there") { Room = other, Area = new RectangleInt2(1, 2, 4, 2) },
+            new(null, "everywhere") { Room = other }
+        ];
+
+        var list = new StubProblems(workspace, [Finding("few", LevelFindingSeverity.Error) with { Room = first, Sector = places[0].Sector, Area = places[0].Area, Places = places, OtherRooms = [other] }]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+
+        CollectionAssert.AreEqual(new[] { string.Empty, other.ToString(), other.ToString() }, panel.Rows.Skip(1).Select(static row => row.Room).ToArray());
+        CollectionAssert.AreEqual(new[] { "2, 3", "1, 2", string.Empty }, panel.Rows.Skip(1).Select(static row => row.Sector).ToArray());
+
+        GoTo(0, first, new RectangleInt2(2, 3, 3, 4));
+        GoTo(2, other, new RectangleInt2(1, 2, 4, 2));
+        GoTo(1, first, new RectangleInt2(2, 3, 3, 4));
+        GoTo(3, other, null);
+        panel.Cleanup();
+
+        void GoTo(int row, Room room, RectangleInt2? area)
+        {
+            panel.SelectedRow = panel.Rows[row];
+            panel.GoToCommand.Execute(null);
+
+            Assert.AreSame(room, workspace.Room);
+
+            if (area is { } sectors)
+                Assert.AreEqual((sectors.Start, sectors.End), (workspace.Selection.Sectors.Start, workspace.Selection.Sectors.End));
+        }
+    });
+
+    [TestMethod]
     public void TheArrowKeysMoveThroughTheRowsAsInATree() => WithWorkspace(static workspace =>
     {
         var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), Finding("few", LevelFindingSeverity.Warning)]);
@@ -309,18 +349,18 @@ public class LevelProblemsViewModelTests
             workspace.Room.AddObject(workspace.Level, new MoveableInstance { WadObjectId = new WadMoveableId(id), Position = new(1536, 0, 1536) });
 
         var panel = workspace.MakePanel<LevelProblemsViewModel>();
-        workspace.Get<ILevelProblemList>().Check();
+        workspace.CheckLevel();
 
         panel.ToggleExpansionCommand.Execute(Kinds()[0]);
         AssertExpanded(true, false);
 
-        workspace.Get<ILevelProblemList>().Check();
+        workspace.CheckLevel();
         AssertExpanded(true, false);
 
         // The first object of the kind is only its example.
         workspace.Room.RemoveObject(workspace.Level, workspace.Room.Objects.OfType<MoveableInstance>().First(static moveable => moveable.WadObjectId.TypeId == 100));
         workspace.Room.AddObject(workspace.Level, new MoveableInstance { WadObjectId = new WadMoveableId(100), Position = new(2560, 0, 1536) });
-        workspace.Get<ILevelProblemList>().Check();
+        workspace.CheckLevel();
         AssertExpanded(true, false);
 
         panel.ToggleExpansionCommand.Execute(Kinds()[1]);
@@ -334,6 +374,56 @@ public class LevelProblemsViewModelTests
 
         void AssertExpanded(params bool[] expected)
             => CollectionAssert.AreEqual(expected, Kinds().Select(static row => row.IsExpanded).ToArray());
+    });
+
+    [TestMethod]
+    public void OfTwoProblemsThatACheckOfAnExtensionFindsInARoom_OnlyTheExpandedOneStaysSo() => WithWorkspace(static workspace =>
+    {
+        // The same words at two places, and other words at the first one.
+        LevelFinding first = AtPlaces("test.first/doors", workspace.Room, (2, 3), (4, 4)) with { Id = "test.first/doors/no-key" };
+        LevelFinding second = AtPlaces("test.first/doors", workspace.Room, (5, 3), (6, 4)) with { Id = "test.first/doors/no-key" };
+        var list = new StubProblems(workspace, [first, second, first with { Message = "Something else is wrong." }]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+        AssertExpanded(true, false, false);
+
+        // A filter makes the rows anew, and so does another check, which finds the same again.
+        panel.ShowInformation = false;
+        AssertExpanded(true, false, false);
+
+        list.Findings = [.. list.Findings!.Select(static finding => finding with { })];
+        list.Announce();
+        AssertExpanded(true, false, false);
+        panel.Cleanup();
+
+        void AssertExpanded(params bool[] expected)
+            => CollectionAssert.AreEqual(expected, panel.Rows.Where(static row => !row.IsPlace).Select(static row => row.IsExpanded).ToArray());
+    });
+
+    [TestMethod]
+    [DataRow("few")]
+    [DataRow("test.first/doors")]
+    public void AProblemStaysExpanded_WhenItsFirstPlaceIsCorrectedAndItsWordsChange(string check) => WithWorkspace(workspace =>
+    {
+        LevelFinding finding = AtPlaces(check, workspace.Room, (2, 3), (4, 4), (5, 5)) with { Id = check + "/no-key" };
+        LevelFinding corrected = AtPlaces(check, workspace.Room, (4, 4), (5, 5)) with { Id = check + "/no-key", Message = "2 doors have no key." };
+        var list = new StubProblems(workspace, [finding]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+
+        list.Findings = [corrected];
+        list.Announce();
+        Assert.IsTrue(panel.Rows[0].IsExpanded);
+        Assert.AreEqual(3, panel.Rows.Count, "The problem and its two places.");
+
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+        list.Findings = [finding];
+        list.Announce();
+        Assert.IsFalse(panel.Rows[0].IsExpanded, "What the user collapsed stays so.");
+        panel.Cleanup();
     });
 
     [TestMethod]
@@ -489,6 +579,70 @@ public class LevelProblemsViewModelTests
             panel.SelectedRow = panel.Rows[0];
             panel.Select([.. panel.Rows]);
         }
+    });
+
+    [TestMethod]
+    public void WhileTheChecksRun_ThePanelTellsWhichOneIsWorking_HowFarItIs_AndForHowLong() => WithWorkspace(static workspace =>
+    {
+        var list = new StubProblems(workspace, [Finding("few", LevelFindingSeverity.Error)]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+
+        Assert.IsFalse(panel.IsChecking);
+
+        list.Running = new LevelCheckState(list.Checks[1], 2, 2, null, TimeSpan.FromSeconds(7.9));
+        list.Announce();
+
+        Assert.IsTrue(panel.IsChecking);
+        Assert.AreEqual("Checking 2 of 2: Name of few - 0:07", panel.StatusText);
+        Assert.AreEqual(1, panel.Rows.Count, "The old list stays.");
+        Assert.AreEqual(string.Empty, panel.AgeNote);
+
+        // Nothing is announced for these, so the view asks.
+        list.Running = list.Running with { Progress = "34,000 places looked at", Elapsed = TimeSpan.FromSeconds(102) };
+        panel.UpdateStatus();
+        Assert.AreEqual("Checking 2 of 2: Name of few - 34,000 places looked at - 1:42", panel.StatusText);
+
+        list.Running = list.Running with { Elapsed = new TimeSpan(1, 2, 3) };
+        panel.UpdateStatus();
+        StringAssert.EndsWith(panel.StatusText, " - 1:02:03");
+
+        panel.StopCheckCommand.Execute(null);
+        Assert.AreEqual(1, list.Stops);
+
+        list.Running = null;
+        list.LastEnd = LevelCheckEnd.Done;
+        list.Announce();
+        Assert.IsFalse(panel.IsChecking);
+        Assert.AreEqual(string.Empty, panel.AgeNote);
+        panel.Cleanup();
+    });
+
+    [TestMethod]
+    public void AStoppedCheckTellsWhy_AndThatTheListIsAnOldOne() => WithWorkspace(static workspace =>
+    {
+        var list = new StubProblems(workspace, null);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+
+        list.LastEnd = LevelCheckEnd.Changed;
+        list.Announce();
+
+        Assert.AreEqual("The check was stopped because the level changed.", panel.AgeNote);
+        StringAssert.Contains(panel.EmptyText, "not checked");
+
+        list.Findings = [Finding("few", LevelFindingSeverity.Error)];
+        list.IsOutdated = true;
+        list.Announce();
+        Assert.AreEqual("The check was stopped because the level changed. The list is from an earlier check.", panel.AgeNote);
+
+        list.LastEnd = LevelCheckEnd.Stopped;
+        list.Announce();
+        Assert.AreEqual("You stopped the check. The list is from an earlier check.", panel.AgeNote);
+
+        list.LastEnd = LevelCheckEnd.Done;
+        list.IsOutdated = false;
+        list.Announce();
+        Assert.AreEqual(string.Empty, panel.AgeNote);
+        panel.Cleanup();
     });
 
     [TestMethod]

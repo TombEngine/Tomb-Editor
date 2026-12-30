@@ -1,5 +1,6 @@
 using NLog;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -52,19 +53,16 @@ namespace TombLib.LuaProperties
         private static readonly Logger logger = LogManager.GetCurrentClassLogger();
 
         /// <summary>
-        /// Cached property definitions keyed by object type.
+        /// Cached property definitions keyed by object type. The checks of a level ask for them in the background.
         /// </summary>
-        private static readonly Dictionary<TRVersion.Game, Dictionary<LuaPropertyObjectKey, List<LuaPropertyDefinition>>> _catalogs = new();
+        private static readonly ConcurrentDictionary<TRVersion.Game, Dictionary<LuaPropertyObjectKey, List<LuaPropertyDefinition>>> _catalogs = new();
 
         /// <summary>
         /// Gets all property definitions, loading from disk on first access.
         /// </summary>
         public static Dictionary<LuaPropertyObjectKey, List<LuaPropertyDefinition>> GetCatalog(TRVersion.Game version)
         {
-            if (!_catalogs.ContainsKey(version))
-                ReloadCatalog(version);
-
-            return _catalogs[version];
+            return _catalogs.GetOrAdd(version, LoadCatalog);
         }
 
         /// <summary>
@@ -90,7 +88,12 @@ namespace TombLib.LuaProperties
         /// </summary>
         public static void ReloadCatalog(TRVersion.Game version)
         {
-            _catalogs[version] = _folders.TryGetValue(version, out string folder)
+            _catalogs[version] = LoadCatalog(version);
+        }
+
+        private static Dictionary<LuaPropertyObjectKey, List<LuaPropertyDefinition>> LoadCatalog(TRVersion.Game version)
+        {
+            return _folders.TryGetValue(version, out string folder)
                 ? LoadCatalog(Path.Combine(DefaultPaths.CatalogsDirectory, folder), version)
                 : new Dictionary<LuaPropertyObjectKey, List<LuaPropertyDefinition>>();
         }

@@ -165,7 +165,7 @@ public sealed class AddedFacesCheck : ILevelCheck
             return null;
 
         IReadOnlyList<LevelFindingPlace> places = LevelFindingPlace.OfSectors(found.Select(static face => (face.Sector, PlaceTexts.Face(face.Face))));
-        VectorInt2 first = places.Count == 0 ? found[0].Sector : places[0].Sector;
+        VectorInt2 first = places is [{ Sector: { } sector }, ..] ? sector : found[0].Sector;
 
         return new LevelFinding(CheckId, LevelFindingSeverity.Warning, room, first, places.Count == 0 ? inSector.With(first.X, first.Y) : inSectors.With(places.Count), suggestion)
         {
