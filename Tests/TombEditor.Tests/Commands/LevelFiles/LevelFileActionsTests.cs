@@ -262,7 +262,7 @@ public sealed class LevelFileActionsTests
                 return ImportWith(s, new() { Path = s.PathOf("old.prj"), Unattended = true }) + ", warnings about "
                     + string.Join(", ", new[] { "lost-walls.tga", "lost-objects.wad", "lost-objects.sfx" }.Where(name => s.Workspace.Level.LoadWarnings!.Count(text => text.Contains(name, StringComparison.OrdinalIgnoreCase)) == 1));
             });
-            log.Write("a file that is no old level", [], Change, static s => ImportWith(s, new() { Path = s.CreateText("text.prj"), Unattended = true }));
+            log.Write("a file that is no old level", ["No"], Change, static s => ImportWith(s, new() { Path = s.CreateText("text.prj"), Unattended = true }));
             log.Verify();
         });
 

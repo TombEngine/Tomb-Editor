@@ -1,0 +1,34 @@
+== unsaved changes: Cancel
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Cancel
+  returns The user cancelled the command.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+  file old.prj made
+== files that are gone
+  operation 'Import PRJ'
+  UndoStackChanged
+  LevelChanged
+  SelectedRoomChanged Old hall
+  HasUnsavedChangesChanged
+  RoomListChanged
+  ResetCamera
+  LoadedWadsChanged
+  LoadedSoundsCatalogsChanged
+  LoadedTexturesChanged
+  LoadedImportedGeometriesChanged
+  LevelFileNameChanged
+  HasUnsavedChangesChanged
+  returns done, warnings about lost-walls.tga, lost-objects.wad, lost-objects.sfx
+  level '<folder>\old.prj2' TR4 to '$(LevelName).tr4' first room 'Old hall' unsaved False undo steps 0
+  recent files []
+  Wad '$(LevelDirectory)\lost-objects.wad' FileNotFoundException
+  SoundCatalog 'Z:\lost-objects.sfx' Exception
+  Texture '$(LevelDirectory)\lost-walls.tga' FileNotFoundException
+  file old.prj made
+== a file that is no old level
+  box 'Open level' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> No
+  operation 'Import PRJ'
+  returns Unable to read beyond the end of the stream.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+  file text.prj made

@@ -1,10 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
 using TestSupport;
+using TombEditor.AutoSave;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Extensions;
 using TombEditor.Tests.Infrastructure;
-using TombEditor.Tests.Undo;
+using TombEditor.Tests.Surfaces;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.IO;
@@ -166,6 +167,52 @@ public sealed class LevelCopyTests
 
             cancelled.Cancel();
             Assert.IsTrue(Backups(rig).WriteCopyAsync(copy, cancellationToken: cancelled.Token).IsCanceled);
+        });
+
+    [TestMethod]
+    public void ABackupThatIsWrittenMeanwhile_HasThePathsOfTheLevel()
+        => Run(rig =>
+        {
+            SaveLevel(rig);
+
+            string copy = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "Copies")).FullName, "copy.prj2");
+            var options = new AutoSaveOptions(false, " ", "yyyy-MM-dd HH-mm-ss", false, 1);
+            var time = new DateTime(2026, 5, 4, 3, 2, 1, DateTimeKind.Local);
+            using var stop = new CancellationTokenSource();
+            Task<List<string>> backups = Task.Run(() =>
+            {
+                List<string> files = [];
+
+                while (!stop.IsCancellationRequested)
+                    files.Add(AutoSaveBackups.Write(rig.Level, _folder, options, time.AddSeconds(files.Count)));
+
+                return files;
+            });
+
+            for (int i = 0; i < 40; i++)
+                Assert.AreEqual(OutcomeKind.Done, Write(rig, copy, replaces: true).Kind);
+
+            stop.Cancel();
+
+            foreach (string backup in backups.GetAwaiter().GetResult())
+                Assert.AreEqual((_folder, TexturePath), (Path.GetDirectoryName(backup), Read(backup).Settings.Textures[0].Path));
+        });
+
+    [TestMethod]
+    public void TwoExtensionsWriteCopiesFromTheBackground()
+        => StaUiThread.Run(() =>
+        {
+            using SurfaceRig rig = SurfaceRig.Create();
+            string[] copies = [Path.Combine(_folder, "a.prj2"), Path.Combine(_folder, "b.prj2")];
+            Task<LevelCopyOutcome>[] writes =
+                [.. copies.Select(copy => Task.Run(() => rig.Provider.GetForExtension<ILevelBackups>(Path.GetFileNameWithoutExtension(copy)).WriteCopyAsync(copy)))];
+
+            while (!writes.All(static write => write.IsCompleted))
+                SurfaceRig.Pump();
+
+            Assert.IsTrue(writes.All(static write => write.Result.Kind is OutcomeKind.Done), string.Join(", ", writes.Select(static write => write.Result.Reason)));
+            CollectionAssert.AreEqual(File.ReadAllBytes(copies[0]), File.ReadAllBytes(copies[1]));
+            Assert.IsFalse(rig.Workspace.Document.HasUnsavedChanges);
         });
 
     private static void Run(Action<LevelEditRig> body)

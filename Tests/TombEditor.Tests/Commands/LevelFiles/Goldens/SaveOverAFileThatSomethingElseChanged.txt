@@ -1,0 +1,51 @@
+== over its file: Yes
+  box 'File has changed' [Yes, No*] The file "<folder>\level.prj2" was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes.||Do you want to save the level anyway? To keep both, choose No and save it to another file with "Save level as...". -> Yes
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files []
+  file level.prj2 changed
+== over its file: No
+  box 'File has changed' [Yes, No*] The file "<folder>\level.prj2" was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes.||Do you want to save the level anyway? To keep both, choose No and save it to another file with "Save level as...". -> No
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== over its file: X
+  box 'File has changed' [Yes, No*] The file "<folder>\level.prj2" was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes.||Do you want to save the level anyway? To keep both, choose No and save it to another file with "Save level as...". -> X
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== twice, which asks once
+  box 'File has changed' [Yes, No*] The file "<folder>\level.prj2" was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes.||Do you want to save the level anyway? To keep both, choose No and save it to another file with "Save level as...". -> Yes
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files []
+  file level.prj2 changed
+== over its file, which is gone
+  HasUnsavedChangesChanged
+  returns True
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files []
+  file level.prj2 made
+== closing the level: Yes, then No
+  box 'Exit' [Yes, No*, Cancel] Your unsaved changes will be lost. Do you want to save? -> Yes
+  box 'File has changed' [Yes, No*] The file "<folder>\level.prj2" was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes.||Do you want to save the level anyway? To keep both, choose No and save it to another file with "Save level as...". -> No
+  returns False
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== a file that an extension names, with nothing said: No
+  box 'File has changed' [Yes, No*] The file "<folder>\level.prj2" was written by something else since the level was opened from it or saved to it, so saving the level would replace those changes.||Do you want to save the level anyway? To keep both, choose No and save it to another file with "Save level as...". -> No
+  returns The user cancelled the command.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== a file that an extension names, which is not to be replaced
+  returns The file "<folder>\level.prj2" was written by something else since the level was opened from it or saved to it.
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved True undo steps 0
+  recent files []
+== a file that an extension names, which is to be replaced
+  HasUnsavedChangesChanged
+  returns done
+  level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Changed' unsaved False undo steps 0
+  recent files []
+  file level.prj2 changed
