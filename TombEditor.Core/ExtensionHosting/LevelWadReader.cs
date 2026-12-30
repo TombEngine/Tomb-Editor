@@ -102,7 +102,7 @@ public sealed class LevelWadReader
         return
         [
             .. ItemLuaProperties.Definitions(item, settings).Select(definition =>
-                new LuaPropertyInfo(definition.InternalName, definition.DisplayName, definition.Type.ToString(), ItemLuaProperties.DefaultOf(definition, defaults)) { Choices = [.. definition.EnumValues] })
+                LuaPropertyInfos.Create(definition, ItemLuaProperties.DefaultOf(definition, defaults)))
         ];
     }
 }
