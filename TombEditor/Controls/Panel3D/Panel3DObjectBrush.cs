@@ -48,7 +48,9 @@ namespace TombEditor.Controls.Panel3D
             if (picking == null || !picking.BelongsToFloor)
                 return null;
 
-            return (GetWorldPositionFromRay(ray, picking.Distance), picking.Room);
+            Vector3 position = GetWorldPositionFromRay(ray, picking.Distance);
+
+            return (picking.IsFloorHorizontalPlane ? position : BrushFloor.GoOntoStep(picking.Room, position, ray.Direction), picking.Room);
         }
 
         #endregion

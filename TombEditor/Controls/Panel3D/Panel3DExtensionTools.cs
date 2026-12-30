@@ -207,6 +207,8 @@ internal partial class Panel3D
 
         if (!sector.Face.IsFloor())
         {
+            position = BrushFloor.GoOntoStep(room, position, ray.Direction);
+
             Vector2 place = new(position.X - room.WorldPos.X, position.Z - room.WorldPos.Z);
 
             if (BrushFloor.GetHeight(room, place) is not { } height)
@@ -229,12 +231,9 @@ internal partial class Panel3D
         if (room.Added is not { Bounds: { } bounds } added)
             return null;
 
-        // The side of a step lies on the edge of the sector, where the faces of the next one can be hit as well.
-        Vector2 start = new Vector2(sector.X, sector.Y) * Level.SectorSizeUnit;
-        Vector2 inside = Vector2.Clamp(place, start + Vector2.One, start + new Vector2(Level.SectorSizeUnit - 1.0f));
         float top = bounds.Maximum.Y + 1.0f;
 
-        return added.Pick(new Ray(new Vector3(inside.X, top, inside.Y), -Vector3.UnitY), float.PositiveInfinity, withLoose: false) is { } hit
+        return added.Pick(new Ray(new Vector3(place.X, top, place.Y), -Vector3.UnitY), float.PositiveInfinity, withLoose: false) is { } hit
             && hit.Face.Sector == sector && hit.Face.Group.Target.Face.IsFloor() ? top - hit.Distance : null;
     }
 

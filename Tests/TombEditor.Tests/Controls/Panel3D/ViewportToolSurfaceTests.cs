@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Nickelony.Toolkit.Commands;
 using System.Numerics;
+using System.Reflection;
 using TestSupport;
 using TombEditor.Controls.Panel3D.Gestures;
 using TombEditor.ExtensionHosting;
@@ -14,6 +15,7 @@ using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorStructs;
 using TombLib.Utils;
+using TombLib.WPF.Controls.Rendering;
 using static TombEditor.Tests.Controls.Panel3D.ExtensionToolStage;
 using static TombEditor.Tests.Controls.Panel3D.ViewportStage;
 
@@ -202,11 +204,18 @@ public sealed class ViewportToolSurfaceTests
 
     [TestMethod]
     [Timeout(Patience)]
-    [DataRow(false, 512.0f)]
-    [DataRow(true, 712.0f)]
-    public void ABrushOnTheSideOfAStep_LiesOnTheFloorAboveAsItIsDrawn(bool isCovered, float height)
+    [DataRow(false, -1, 0)]
+    [DataRow(false, 1, 0)]
+    [DataRow(false, 0, -1)]
+    [DataRow(false, 0, 1)]
+    [DataRow(true, -1, 0)]
+    [DataRow(true, 1, 0)]
+    [DataRow(true, 0, -1)]
+    [DataRow(true, 0, 1)]
+    public void ABrushOnTheSideOfAStep_LiesOnTheFloorAboveAsItIsDrawn(bool isCovered, int x, int z)
     {
         List<ToolPoint> points = [];
+        float height = isCovered ? 712.0f : 512.0f;
 
         WithTools([Tool("Brush", stroke => AddAsync(stroke, points)) with { Shape = new FloorBrush(500.0f) }], view =>
         {
@@ -224,15 +233,18 @@ public sealed class ViewportToolSurfaceTests
             view.Choose("Brush");
 
             // Up to the side of the step from below, where neither the floor above nor a set is in the way.
-            Vector3 side = room.WorldPos + new Vector3(6.0f * 1024.0f, 256.0f, 3.5f * 1024.0f);
+            Vector3 side = room.WorldPos + new Vector3((6.5f + (x * 0.5f)) * 1024.0f, 256.0f, (3.5f + (z * 0.5f)) * 1024.0f);
 
-            view.Panel.Camera = new ArcBallCamera(side, 0.0f, -MathF.PI / 2.0f, -1.57f, 1.57f, 3000.0f, 1.0f, 1000000.0f, MathC.DegToRad(50.0f));
+            view.Panel.Camera = new ArcBallCamera(side, 0.0f, MathF.Atan2(x, z), -1.57f, 1.57f, 2000.0f, 1.0f, 1000000.0f, MathC.DegToRad(50.0f));
             view.Panel.UpdateDisplayedCamera();
 
             nint middle = ((nint)(view.Panel.ClientSize.Height / 2) << 16) | (nint)(view.Panel.ClientSize.Width / 2);
 
             Send(view.Panel, MouseMove, 0, middle);
             Assert.AreEqual(room.WorldPos.Y + height, view.Overlay!.Value.Center.Y, 0.1f);
+
+            // The brush of the editor goes up in the same way, to the floor itself.
+            Assert.AreEqual((6, 3), PickEditorBrush());
             Send(view.Panel, LeftDown, 1, middle);
             Send(view.Panel, LeftUp, 0, middle);
             view.WaitForWork();
@@ -242,6 +254,14 @@ public sealed class ViewportToolSurfaceTests
             Assert.AreEqual((6, 3, LevelFace.Floor), (point.SectorX, point.SectorZ, point.Face));
             Assert.AreEqual(height, point.PositionInRoom.Y, 0.1f);
             Assert.AreEqual((null, null, null, null), (point.Added, point.Place, point.Normal, point.Texture));
+
+            (int, int) PickEditorBrush()
+            {
+                MethodInfo pick = view.Panel.GetType().GetMethod("PickBrushFloorPosition", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                (Vector3 place, Room _) = ((Vector3, Room))pick.Invoke(view.Panel, [new System.Drawing.Point((int)(middle & 0xFFFF), (int)(middle >> 16))])!;
+
+                return ((int)((place.X - room.WorldPos.X) / 1024.0f), (int)((place.Z - room.WorldPos.Z) / 1024.0f));
+            }
         });
     }
 
@@ -356,6 +376,26 @@ public sealed class ViewportToolSurfaceTests
             Assert.AreEqual(1.0f, Vector3.Dot(Vector3.Normalize(way), points[0].Ray.Direction), 0.0001f, "The ray of the press goes through the place.");
         });
     }
+
+    // The place of the press can be another one than that of the last move, for example after the view was zoomed.
+    [TestMethod]
+    [Timeout(Patience)]
+    public void APress_DrawsTheBrushOfAToolThatKeepsIt()
+        => WithTools([Tool("Pull", static stroke => AddAsync(stroke, [])) with { KeepsPress = true, Shape = new FloorBrush(500.0f) }], view =>
+        {
+            FieldInfo pending = typeof(RenderingPanel).GetField("_renderPending", BindingFlags.Instance | BindingFlags.NonPublic)!;
+
+            view.Choose("Pull");
+            view.Move(2, 2, buttons: 0);
+            pending.SetValue(view.Panel, false);
+            view.Press(3, 3);
+            Assert.AreEqual(true, pending.GetValue(view.Panel));
+            pending.SetValue(view.Panel, false);
+            view.Move(4, 4);
+            Assert.AreEqual(false, pending.GetValue(view.Panel), "The brush stays, so nothing is drawn.");
+            view.Release(4, 4);
+            view.WaitForWork();
+        });
 
     [TestMethod]
     [Timeout(Patience)]
@@ -524,7 +564,7 @@ public sealed class ViewportToolSurfaceTests
     private static (float Distance, AddedFaceGroup? Group)? FindNearest(Room room, Ray ray, bool withLoose)
     {
         // An added face that lies flat on a face of a sector is in front of it.
-        const float flat = 0.5f;
+        const float flat = 0.1f;
 
         var local = new Ray(ray.Position - room.WorldPos, ray.Direction);
         RoomFaces drawn = room.Drawn;
