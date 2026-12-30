@@ -233,7 +233,7 @@ T7 event triggers | TR3 | no | types 0-9 only | MATCHES | t3:global/types.h:399-
 T7 event triggers | TR1X | no | not usable in TR1-3 levels | MATCHES | x:rooms/enum.h:84-100 | -
 T7 event triggers | TR2X | no | not usable in TR1-3 levels | MATCHES | x:rooms/enum.h:84-100 | -
 T7 event triggers | TR3X | no | not usable in TR1-3 levels | MATCHES | x:rooms/enum.h:84-100 | -
-T8 flip effects any number | TR1 | any number, a warning for one that the game cannot run | table of 17 (0 to 16), the number is not checked; only 4 to 13, 15 and 16 can do without an object | MATCHES | t1:effects.c:48-49,523-541; editor Tr1.cs | was DIFFERS; the editor was corrected. 0 to 3 and 14 use the object that a trigger does not give; 13 flips the rooms in every frame; 17 and more jump to other data
+T8 flip effects any number | TR1 | any number, a warning for one that the game cannot run | table of 17 (0 to 16), the number is not checked; only 4 to 13, 15 and 16 can do without an object, and of those 12 and 13 never end | MATCHES | t1:effects.c:48-49,385-503,523-541; editor Tr1.cs | was DIFFERS; the editor was corrected. 0 to 3 and 14 use the object that a trigger does not give; 12 empties the hands of Lara in every frame, so she cannot draw a weapon; 13 flips the rooms in every frame; 16 ends after 126 frames and has flipped the rooms five times by then, so they are as before the trigger; 17 and more jump to other data
 T8 flip effects any number | TR2 | any number | - | CANNOT CHECK | - | tr2main has no body for this function (TR2_progress.txt:220-224), only TRX hints
 T8 flip effects any number | TR3 | any number | 10 bits kept, run by number | MATCHES | t3:game/control.cpp:1337-1339,1364-1368 | -
 T8 flip effects any number | TR1X | any number | by catalog | MATCHES | x:items/actions/common.c:56 | the TR1X changelog (340) says that in TR1 a flip effect without a flip map did nothing
@@ -651,7 +651,7 @@ case | which side is right in the engine
 2a additive in TR1, TR2 | the compiler (1). TR1 and TR2 have no additive faces (t1:3dglobal.c:57-67; t2:global/types.h:793). The tool must not offer it.
 3, D18 quicksand | the panel. TR2 has no reader for 0x80; the compiler should write it for TR3 only (TRX gets it by injection). In TR1 and TR2 the stray bit does no harm that was seen.
 4, D17 camera bits | the user side. TR2 and TR3 ignore locked, sniper and glide out, so stray bits do nothing there. In TRX a kept sniper camera (0x3) becomes a locked one. The move timer of TR3 only softens the look target; that of TR3X moves the camera (same file, other engine).
-5, D1 flip groups | the compiler. TR1, TR2, TR3 have one flip state for all rooms; TRX has 0-9 with the option and one without. 0-14 is right in none of my engines.
+5, D1 flip groups | the compiler. TR1, TR2, TR3 have one flip state for all rooms; TRX has 0-9 with the option and one without. 0-14 is right in none of my engines. The editor was corrected: 0 in TR1, TR2 and TR3, 0-9 in TRX.
 6 rooms past 255 | Trx.cs. The portal is there; the warnings of FloorData.cs:313, 330 and GetRearrangedRooms are false for TRX. But in TR3X the box number written with it is wrong (section 5, 1).
 7 reverb | neither for old numbers: TR3 plays none, TRX clamps every number above 3 to Large.
 8 page size | 256 for all my engines.
@@ -672,7 +672,8 @@ D21 depth of object light | TR3 and TR3X: lights have 8 bit color, the room ambi
 
 ## 5. DIFFERS, by what a builder would notice
 
-Each was read a second time with the aim to disprove it.
+Each was read a second time with the aim to disprove it. A point that says "Corrected" is done in the editor, and its text tells how it was before; the rows of TR2, TR3 and TRX above may still tell that too.
+The other points were not looked at again.
 
 1. TR3X: enemies on a sector with a portal to a room past 254 get a wrong box.
    Input: TR3X level with more than 255 rooms, a floor or ceiling portal to one of the last, an enemy walking over that sector.
@@ -682,7 +683,7 @@ Each was read a second time with the aim to disprove it.
 2. TR1, TR2, TR3: a room with more than 1500 vertices overruns a buffer of the game (crash or broken picture).
    Input: imported geometry with 2000 vertices in one room. The editor allows 65536 and says nothing.
    Second look: neither calc_roomvert has a check; TRX lists the crash as fixed. Stands (TR1: t1:3d_gen.c:558-572).
-   Correction: RoomVertexCount 1500 in the Limits.xml of TR1, TR2, TR3; 32767 in new entries of TR1X, TR2X, TR3X.
+   Correction: RoomVertexCount 1500 in the Limits.xml of TR1, TR2, TR3; 32767 in new entries of TR1X, TR2X, TR3X. Corrected (in the engine specs).
 3. TR3, TR3X: room sprites are drawn by the engine, the editor leaves them out.
    Input: a sprite placed in a TR3 room: it is not in the level. Rooms.cs:739 says "unsupported since TR3".
    Second look: S_InsertRoom calls ins_room_sprite with the count of the file, and the loader keeps the whole mesh data. Stands; whether the tint format fits TR3 needs a run.
@@ -696,11 +697,11 @@ Each was read a second time with the aim to disprove it.
 6. TR1X, TR2X, TR3X: flyby bit 15 is "Unused" in the editor and stops the sequence in TRX.
    Input: set flag 15 on the last camera of a sequence: it never plays. Correction: name it "One shot (TRX: never plays)" for TRX, or do not write it.
 7. All: a flip map trigger with a number above 9 writes outside a table.
-   Input: flip map trigger with target 10. Correction: target range 0-9 for FlipMap, FlipOn, FlipOff in these versions. Done for TR1 to TR4 and TRX.
+   Input: flip map trigger with target 10. Correction: target range 0-9 for FlipMap, FlipOn, FlipOff in these versions. Corrected, for TR4 too.
 8. TR1, TR2, TR3, TRX without the option: flip groups 1-14 are offered and all rooms flip together.
-   Input: groups 1 and 2 in TR3, flip group 1: both change. Correction: MaxGroup 0 there.
+   Input: groups 1 and 2 in TR3, flip group 1: both change. Correction: MaxGroup 0 there. Corrected; TRX without the option offers 0 to 9.
 9. TR1: the Antitrigger type is offered, the original game does not know it (t1:objects.h:267-278).
-   Input: antitrigger on a door in TR1. Correction: offer it from TR2 on and in TR1X.
+   Input: antitrigger on a door in TR1. Correction: offer it from TR2 on and in TR1X. Corrected; one that a level has already is written as before, with a warning.
 10. TR3: reverb is read and never used on the PC. TRX: "Pipe" sounds as "Large".
    Input: any reverb in TR3; preset 4 in TR3X. Correction: say so for TR3; 4 presets for TRX.
 11. TR2, TR2X: the timer of a play audio trigger delays the track; the editor counts it as unread.
