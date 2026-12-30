@@ -11,7 +11,6 @@ using TombEditor.Sessions;
 using TombLib.LevelData;
 using TombLib.Wad.Catalog;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Transform;
@@ -75,14 +74,14 @@ internal partial class TransformWindowViewModel : DialogViewModel
         ILevelDocument document,
         ILevelLighting lighting,
         IModeService modes,
-        ILocalizationService? localizationService = null)
+        ILocalizationService localizationService)
     {
         _instance = instance;
         _history = history;
         _document = document;
         _lighting = lighting;
         _modes = modes;
-        ILocalizationService text = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        ILocalizationService text = localizationService.WithKeysFor(this);
 
         _undoStep = history.CreateObjectTransformed(instance);
         _backupPosition = instance.Position;

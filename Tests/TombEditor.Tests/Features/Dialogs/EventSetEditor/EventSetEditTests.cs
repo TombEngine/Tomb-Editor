@@ -28,7 +28,7 @@ public sealed class EventSetEditTests
         ["activator"] = static window => window.ActivatorNpc = !window.ActivatorNpc,
         ["event off"] = static window => window.CurrentEventEnabled = false,
         ["script mode"] = static window => window.IsLevelScriptMode = true,
-        ["function"] = static window => window.LevelScript.SelectedFunction = "Start",
+        ["function"] = static window => window.LevelScript.ShownFunctions.SelectedItem = "Start",
         ["function argument"] = static window => window.LevelScript.Argument = "1",
         ["call count"] = static window => window.LevelScript.CallCounter = 2,
         ["call count of the nodes"] = static window => window.NodeEditor!.CallCounter = 2,

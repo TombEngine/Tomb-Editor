@@ -14,9 +14,9 @@ using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Workbench.Settings;
 using TombLib.WPF;
+using TombLib.WPF.Dialogs;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
-using TombLib.WPF.ViewModels;
 using LevelSettingsData = TombLib.LevelData.LevelSettings;
 
 namespace TombEditor.Features.Dialogs.LevelSettings;
@@ -50,15 +50,14 @@ public sealed class ImportedGeometryListEditor(
                 continue;
             }
 
-            var ioViewModel = new GeometryIOSettingsWindowViewModel(IOSettingsPresets.GeometryImportSettingsPresets);
-            ioViewModel.SelectPreset(appSettings.Get(UiStateSettings.GeometryImportPreset));
+            string lastPreset = appSettings.Get(UiStateSettings.GeometryImportPreset);
 
-            if (!await dialogService.ShowDialogAsync(ownerViewModel, ioViewModel))
+            if (await GeometrySettingsPrompt.AskAsync(IOSettingsPresets.GeometryImportSettingsPresets, new(), lastPreset, dialogService, ownerViewModel) is not { } chosen)
                 continue;
 
-            _ = appSettings.SetAsync(UiStateSettings.GeometryImportPreset, ioViewModel.SelectedPreset?.Name ?? string.Empty);
+            _ = appSettings.SetAsync(UiStateSettings.GeometryImportPreset, chosen.Preset ?? string.Empty);
 
-            var info = new ImportedGeometryInfo(settings.MakeRelative(path, VariableType.LevelDirectory), ioViewModel.GetCurrentSettings());
+            var info = new ImportedGeometryInfo(settings.MakeRelative(path, VariableType.LevelDirectory), chosen.Settings);
             importInfos.Add(new KeyValuePair<ImportedGeometry, ImportedGeometryInfo>(new ImportedGeometry(), info));
         }
 

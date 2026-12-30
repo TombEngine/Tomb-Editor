@@ -16,7 +16,6 @@ using TombLib.LevelData;
 using TombLib.LevelData.Texturing;
 using TombLib.Utils;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.BumpMaps;
@@ -71,18 +70,18 @@ internal partial class BumpMapsWindowViewModel : DialogViewModel
         ILevelDocument document,
         EditorUndoManager undo,
         TextureMapSource mapSource,
-        IDialogService? dialogService = null,
-        IMessageService? messageService = null,
-        ILocalizationService? localizationService = null,
+        IDialogService dialogService,
+        IMessageService messageService,
+        ILocalizationService localizationService,
         LevelTexture? texture = null)
     {
         _session = session;
         _document = document;
         _undoStep = new TextureTileMapsUndoStep(undo);
         MapSource = mapSource;
-        _dialogService = ServiceLocator.ResolveService(dialogService);
-        _messageService = ServiceLocator.ResolveService(messageService);
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _dialogService = dialogService;
+        _messageService = messageService;
+        _localizationService = localizationService.WithKeysFor(this);
 
         Levels = Enum.GetValues<BumpMappingLevel>().ToList();
 

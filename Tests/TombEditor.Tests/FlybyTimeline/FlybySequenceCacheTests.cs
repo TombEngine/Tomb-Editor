@@ -45,7 +45,7 @@ public class FlybySequenceCacheTests
 			new Vector3(0.0f, 0.0f, 2048.0f),
 			new Vector3(0.0f, 0.0f, 3072.0f));
 
-		cameras[1].Flags = FlybyConstants.FlagCameraCut;
+		cameras[1].Flags = FlybyPath.FlagCameraCut;
 		cameras[1].Timer = 3;
 
 		var cache = FlybySequenceCache.Build(cameras, useSmoothPause: false);
@@ -67,7 +67,7 @@ public class FlybySequenceCacheTests
 			new Vector3(0.0f, 0.0f, 2048.0f),
 			new Vector3(0.0f, 0.0f, 3072.0f));
 
-		cameras[1].Flags = FlybyConstants.FlagCameraCut;
+		cameras[1].Flags = FlybyPath.FlagCameraCut;
 		cameras[1].Timer = 3;
 
 		var cache = FlybySequenceCache.Build(cameras, useSmoothPause: false);
@@ -90,7 +90,7 @@ public class FlybySequenceCacheTests
 			new Vector3(0.0f, 0.0f, 3072.0f),
 			new Vector3(0.0f, 0.0f, 4096.0f));
 
-		cameras[1].Flags = FlybyConstants.FlagCameraCut;
+		cameras[1].Flags = FlybyPath.FlagCameraCut;
 		cameras[1].Timer = 3;
 
 		var cache = FlybySequenceCache.Build(cameras, useSmoothPause: false);

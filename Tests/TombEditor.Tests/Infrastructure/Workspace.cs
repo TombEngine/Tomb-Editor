@@ -28,7 +28,7 @@ public sealed class Workspace : IDisposable
     /// <param name="thread">The UI thread, or <see langword="null"/> for the thread of each caller.</param>
     public Workspace(ISettings settings, Level level, SynchronizationContext? thread = null)
     {
-        _services = _ownServices = new ServiceCollection().AddSingleton(settings).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        _services = _ownServices = new ServiceCollection().AddSingleton(settings).AddLocatedDialogServices().AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         Start(level, thread);
     }

@@ -36,7 +36,7 @@ public sealed class InteractiveCommandSessionTests
         using ServiceProvider provider = new ServiceCollection()
             .AddSingleton(TestSettings.Create())
             .AddSingleton<ILocalizationService>(new LocalizationService())
-            .AddTombEditorState()
+            .AddLocatedDialogServices().AddTombEditorState()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var workspace = new Workspace(provider, Level.CreateSimpleLevel());
         var sessions = workspace.Get<ILevelSessionHost>();
