@@ -38,6 +38,8 @@ public sealed class RoomTransforms(
         // The state is recorded before the question, because the portals that go after it change the rooms outside too, and the undo has to bring those portals back.
         using var undo = new RoomStructureUndoInstance(history, rooms);
 
+        Room[] cutOff = [.. NeighborPortals.FindOutside(rooms.ToHashSet()).SelectMany(static portal => portal.AdjoiningRoom.Versions).Distinct()];
+
         if (!NeighborPortals.RemoveOutside(session.Level, rooms, confirmOutsidePortalRemoval))
         {
             undo.Discard();
@@ -46,13 +48,14 @@ public sealed class RoomTransforms(
 
         IReadOnlyList<Room> newRooms = session.Level.TransformRooms(rooms, transformation);
 
-        foreach (Room room in newRooms)
+        // The rooms outside have walls where their portals were.
+        foreach (Room room in newRooms.Concat(cutOff))
             roomRebuild.Rebuild(room);
 
         navigation.SelectRoomsAndResetCamera(newRooms);
         document.AnnounceRoomListChange();
 
-        foreach (Room room in newRooms)
+        foreach (Room room in newRooms.Concat(cutOff))
         {
             document.AnnounceRoomGeometryChange(room);
             document.AnnounceRoomSectorPropertiesChange(room);
