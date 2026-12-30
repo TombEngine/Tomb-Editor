@@ -1499,20 +1499,16 @@ public sealed class LevelViewportTests
             Workspace workspace = rig.Workspace;
             var room = workspace.Room;
             var failure = new InvalidOperationException();
-            bool suspended = false;
-            bool resumed = false;
+            var window = new RecordingShellWindow();
 
             void OnMessage(object change)
             {
-                if (change is RenderingSuspendedMessage)
-                    suspended = true;
-                else if (change is RoomGeometryChangedMessage)
+                if (change is RoomGeometryChangedMessage)
                     throw failure;
-                else if (change is RenderingResumedMessage)
-                    resumed = suspended;
             }
 
             using IDisposable listener = workspace.Hear(OnMessage);
+            using IDisposable attachment = workspace.Get<ShellCommands>().Attach(window);
 
             var error = Assert.ThrowsException<InvalidOperationException>(() =>
             {
@@ -1523,7 +1519,7 @@ public sealed class LevelViewportTests
             });
 
             Assert.AreSame(failure, error);
-            Assert.IsTrue(resumed);
+            CollectionAssert.AreEqual(new[] { "suspend", "resume" }, window.Requests);
         });
     }
 

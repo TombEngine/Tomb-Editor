@@ -2,7 +2,6 @@ using Nickelony.Toolkit.Localization;
 using NLog;
 using System;
 using System.IO;
-using System.Threading.Tasks;
 using TombIDE.Core.Settings;
 using TombIDE.Presentation.Shell;
 using TombIDE.ScriptingStudio.Settings;
@@ -27,25 +26,22 @@ public sealed class StartupPreferences(IIdeSettingsStore settings, IShellStatus 
 	/// </remarks>
 	public bool OpenLastProjectAtStartup
 	{
-		get => Load().OpenLastProjectAtStartup;
+		get => settings.Read().OpenLastProjectAtStartup;
 		set => Save(current => current with { OpenLastProjectAtStartup = value });
 	}
 
 	/// <inheritdoc/>
 	public bool CheckForUpdatesAutomatically
 	{
-		get => Load().CheckForUpdatesAutomatically;
+		get => settings.Read().CheckForUpdatesAutomatically;
 		set => Save(current => current with { CheckForUpdatesAutomatically = value });
 	}
-
-	private IdeSettings Load()
-		=> Task.Run(() => settings.LoadAsync()).GetAwaiter().GetResult();
 
 	private void Save(Func<IdeSettings, IdeSettings> change)
 	{
 		try
 		{
-			_ = Task.Run(() => settings.UpdateAsync(change)).GetAwaiter().GetResult();
+			_ = settings.Update(change);
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

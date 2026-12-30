@@ -24,7 +24,7 @@ public sealed class LevelAutoSaveTests
         {
             DirectoryInfo folder = Directory.CreateTempSubdirectory("LevelAutoSaveTests");
             ISettings settings = TestSettings.Create();
-            using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddTombEditorState().AddTombEditorAutoSave()
+            using ServiceProvider services = new ServiceCollection().AddSingleton(settings).AddLocatedDialogServices().AddTombEditorState().AddTombEditorAutoSave()
                 .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             var announced = new TaskCompletionSource<(AutoSaveCompletedMessage Message, int Thread)>(TaskCreationOptions.RunContinuationsAsynchronously);
 

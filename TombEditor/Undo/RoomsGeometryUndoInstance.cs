@@ -9,7 +9,7 @@ using TombLib.LevelData;
 namespace TombEditor;
 
 /// <summary>
-/// Brings back the sectors of several rooms that were changed by turns. All sectors are back before the first room is built, and each room is built once.
+/// Brings back the sectors of several rooms that were changed by turns, or of one (<see cref="GeometryUndoInstance"/>). All sectors are back before the first room is built, and each room is built once.
 /// </summary>
 /// <remarks>
 /// A build gives the faces that have no texture the default one of the level. A room that is built beside another one that is still as it became can show a wall that was never there, and would keep that
@@ -27,7 +27,7 @@ internal sealed class RoomsGeometryUndoInstance : EditorUndoRedoInstance
     {
         Copies = copies;
         Valid = () => Copies.All(static copy => copy.Valid());
-        UndoAction = TakeBack;
+        UndoAction = () => TakeBack(Parent, Copies);
         RedoInstance = () => new RoomsGeometryUndoInstance(Parent, [.. Copies.Select(static copy => (GeometryUndoInstance)copy.RedoInstance())]);
     }
 
@@ -37,32 +37,35 @@ internal sealed class RoomsGeometryUndoInstance : EditorUndoRedoInstance
     internal override bool HasChanged()
         => Copies.Any(static copy => copy.HasChanged());
 
-    private void TakeBack()
+    /// <summary>Brings back the sectors of rooms and builds the rooms and their neighbors once, while the 3D view does not draw.</summary>
+    /// <param name="parent">The undo history of the level.</param>
+    /// <param name="copies">The copies of the rooms, one of each.</param>
+    internal static void TakeBack(EditorUndoManager parent, IReadOnlyList<GeometryUndoInstance> copies)
     {
-        Parent.SuspendRendering();
+        parent.SuspendRendering();
 
         try
         {
-            foreach (GeometryUndoInstance copy in Copies)
+            foreach (GeometryUndoInstance copy in copies)
                 copy.TakeBack();
 
-            Room[] rooms = [.. Copies.Select(static copy => copy.Room).OfType<Room>()];
+            Room[] rooms = [.. copies.Select(static copy => copy.Room).OfType<Room>()];
             Room[] others = [.. rooms.SelectMany(static room => room.Portals).Select(static portal => portal.AdjoiningRoom).Distinct().Except(rooms)];
 
-            Parallel.ForEach(rooms.Concat(others), Parent.RebuildRoom);
+            Parallel.ForEach(rooms.Concat(others), parent.RebuildRoom);
 
             foreach (Room room in rooms)
             {
-                Parent.Document.AnnounceRoomGeometryChange(room);
-                Parent.Document.AnnounceRoomSectorPropertiesChange(room);
+                parent.Document.AnnounceRoomGeometryChange(room);
+                parent.Document.AnnounceRoomSectorPropertiesChange(room);
             }
 
             foreach (Room room in others)
-                Parent.Document.AnnounceRoomGeometryChange(room);
+                parent.Document.AnnounceRoomGeometryChange(room);
         }
         finally
         {
-            Parent.ResumeRendering();
+            parent.ResumeRendering();
         }
     }
 }

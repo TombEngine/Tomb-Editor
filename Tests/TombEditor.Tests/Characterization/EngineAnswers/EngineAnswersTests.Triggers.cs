@@ -13,7 +13,7 @@ public partial class EngineAnswersTests
         table.Section("Triggers");
 
         TriggerWindowViewModel Window(TRVersion.Game engine)
-            => new(bench.Open(engine).Handles.SwitchTrigger, bench.Level);
+            => bench.Open(engine).Workspace.MakeWindow<TriggerWindowViewModel>(bench.Handles.SwitchTrigger, bench.Level);
 
         table.Ask("trigger window: the title", engine => Window(engine).Title);
         table.Ask("trigger window: the plugin and the script export of TRNG are shown", engine => Same(Window(engine).HasPlugins, Window(engine).HasScriptText));
@@ -37,7 +37,7 @@ public partial class EngineAnswersTests
         table.Ask("trigger window gives a target without a script id one", engine =>
         {
             CameraInstance camera = bench.Open(engine).Place(new CameraInstance());
-            var window = new TriggerWindowViewModel(new TriggerInstance(s_oneSector), bench.Level);
+            var window = bench.Workspace.MakeWindow<TriggerWindowViewModel>(new TriggerInstance(s_oneSector), bench.Level);
 
             window.SetCurrentParameters(TriggerType.Trigger, TriggerTargetType.Camera, null, camera, null, null);
             window.AllocateNewScriptIds();

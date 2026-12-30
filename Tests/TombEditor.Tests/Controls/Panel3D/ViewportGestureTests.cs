@@ -17,6 +17,7 @@ using TombEditor.Documents;
 using TombEditor.Navigation;
 using TombEditor.Selection;
 using TombEditor.Settings;
+using TombEditor.Shell;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.KeyBindings;
 using TombEditor.Tests.Surfaces;
@@ -135,6 +136,7 @@ public sealed class ViewportGestureTests
         private readonly SurfaceRig _rig;
         private readonly LevelPanel _panel;
         private readonly IDisposable _window;
+        private readonly IDisposable _requests;
         private readonly PostedKeys _keys = new();
         private readonly FieldInfo _renderPending = typeof(RenderingPanel).GetField("_renderPending", BindingFlags.Instance | BindingFlags.NonPublic)!;
         private readonly FieldInfo _gesture = typeof(LevelPanel).GetField("_gesture", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -155,6 +157,7 @@ public sealed class ViewportGestureTests
 
             _rig = SurfaceRig.Create(configure: services => services.AddSingleton<IMessenger>(_messenger));
             _handles = _rig.Handles;
+            _requests = Workspace.Get<ShellCommands>().Attach(new RequestWindow(HearRequest, _rig.Window));
             _panel = ViewportRig.CreatePanel(_rig, (instance, _) => _log.Add("the window of " + instance.GetType().Name + " opens"));
             _window = ViewportRig.Show(_panel);
             _panel.ResetCamera(forceNewCamera: true);
@@ -844,14 +847,29 @@ public sealed class ViewportGestureTests
             {
                 // What the statistics bar counts comes later, from the queue of the UI thread.
                 // The notice of a change of the level says nothing about a gesture that the other messages do not.
-                if (!script._inStep || typeof(TMessage) == typeof(LevelChangedMessage) || typeof(TMessage).Name.StartsWith("LevelStatistics", StringComparison.Ordinal))
-                    return;
-
-                if (script._unordered is null)
-                    script._log.Add(typeof(TMessage).Name);
-                else
-                    script._unordered.Add(typeof(TMessage).Name);
+                if (typeof(TMessage) != typeof(LevelChangedMessage) && !typeof(TMessage).Name.StartsWith("LevelStatistics", StringComparison.Ordinal))
+                    script.Write(typeof(TMessage).Name);
             });
+
+        // The recorded file has names of its own for the two requests of a rebuild.
+        private void HearRequest(string request)
+            => Write(request switch
+            {
+                "SuspendRenderingEvent" => "RenderingSuspendedMessage",
+                "ResumeRenderingEvent" => "RenderingResumedMessage",
+                _ => request
+            });
+
+        private void Write(string name)
+        {
+            if (!_inStep)
+                return;
+
+            if (_unordered is null)
+                _log.Add(name);
+            else
+                _unordered.Add(name);
+        }
 
         private void TakeFrame()
         {
@@ -1092,6 +1110,7 @@ public sealed class ViewportGestureTests
         public void Dispose()
         {
             _keys.Dispose();
+            _requests.Dispose();
             _window.Dispose();
             _panel.Dispose();
             _rig.Dispose();

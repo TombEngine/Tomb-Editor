@@ -7,8 +7,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using TombLib.LevelData;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
-using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.ChooseRoom;
 
@@ -27,13 +25,11 @@ public partial class ChooseRoomWindowViewModel : DialogViewModel
     public ChooseRoomWindowViewModel(
         string prompt,
         IEnumerable<Room> rooms,
-        Action<Room>? roomSelectionChanged = null,
-        ILocalizationService? localizationService = null)
+        Action<Room>? roomSelectionChanged = null)
     {
         Prompt = prompt;
         Rooms = new ObservableCollection<Room>(rooms);
         _roomSelectionChanged = roomSelectionChanged;
-        _ = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
     }
 
     partial void OnSelectedRoomChanged(Room? value)

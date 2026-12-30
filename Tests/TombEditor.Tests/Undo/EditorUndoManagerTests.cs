@@ -6,11 +6,13 @@ using TombEditor.Composition;
 using TombEditor.Documents;
 using TombEditor.Lighting;
 using TombEditor.Modes;
+using TombEditor.Rooms;
 using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Shell;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Undo;
+using TombLib;
 using TombLib.LevelData;
 using TombLib.Workbench.Settings;
 
@@ -143,6 +145,52 @@ public sealed class EditorUndoManagerTests
         CollectionAssert.AreEqual(new[] { "suspend", "room", "resume" }, window.Requests);
     }
 
+    [TestMethod]
+    public void TheUndoAndTheRedoOfARoom_BringBackItsSectorsAndBuildItWithTheRoomsBehindItsPortals()
+    {
+        using var rig = new Rig();
+        Level level = Level.CreateSimpleLevel();
+        Room room = level.Rooms[0];
+        int door = room.NumXSectors - 1;
+        Room neighbor = level.Rooms[1] = new Room(level, 6, 6, Vector3.One, "Neighbor") { Position = room.Position + new VectorInt3(door - 1, 0, 0) };
+
+        room.AddObject(level, new PortalInstance(new RectangleInt2(door, 2, door, 3), PortalDirection.WallPositiveX, neighbor));
+        rig.Open(level);
+
+        RoomRebuild rebuild = rig.Service<RoomRebuild>();
+
+        rebuild.RebuildArea(room, room.LocalArea);
+
+        Vector3[][] before = Shapes();
+
+        rig.Undo.PushGeometryChanged(room);
+        room.Sectors[door - 1, 2].Floor.SetHeight(2 * Level.FullClickHeight);
+        rebuild.RebuildArea(room, room.LocalArea);
+
+        Vector3[][] after = Shapes();
+        List<RoomGeometryChangedMessage> announced = rig.Record<RoomGeometryChangedMessage>();
+
+        AssertChanged(before[0], after[0]);
+        AssertChanged(before[1], after[1]);
+
+        rig.Undo.Undo();
+
+        CollectionAssert.AreEqual(before[0], Shapes()[0]);
+        CollectionAssert.AreEqual(before[1], Shapes()[1]);
+        CollectionAssert.AreEqual(new[] { room, neighbor }, announced.Select(static message => message.Room).ToArray());
+
+        rig.Undo.Redo();
+
+        CollectionAssert.AreEqual(after[0], Shapes()[0]);
+        CollectionAssert.AreEqual(after[1], Shapes()[1]);
+
+        Vector3[][] Shapes()
+            => [[.. room.Plain.Positions], [.. neighbor.Plain.Positions]];
+
+        static void AssertChanged(Vector3[] first, Vector3[] second)
+            => Assert.IsFalse(first.SequenceEqual(second), "The step must change both rooms, or the test shows nothing.");
+    }
+
     // The history over the services of a session, without an editor.
     private sealed class Rig : IDisposable
     {
@@ -152,7 +200,7 @@ public sealed class EditorUndoManagerTests
         {
             ISettings settings = TestSettings.Quiet();
 
-            _services = new ServiceCollection().AddSingleton(settings).AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+            _services = new ServiceCollection().AddSingleton(settings).AddLocatedDialogServices().AddTombEditorState().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
             Open(Level.CreateSimpleLevel());
         }
 

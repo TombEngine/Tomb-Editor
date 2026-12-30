@@ -18,8 +18,6 @@ public sealed class SoundToolSettingsStore : JsonRecordStore<SoundToolSettings>,
 {
     private static readonly Logger s_logger = LogManager.GetCurrentClassLogger();
 
-    private static readonly HashSet<string> s_logLevels = new(["Trace", "Debug", "Info", "Warn", "Error", "Fatal", "Off"], StringComparer.OrdinalIgnoreCase);
-
     private readonly StartupLog _log;
 
     /// <summary>
@@ -86,7 +84,7 @@ public sealed class SoundToolSettingsStore : JsonRecordStore<SoundToolSettings>,
             LastCatalogPath = settings.LastCatalogPath ?? string.Empty,
             LastMainSfxSamplePath = settings.LastMainSfxSamplePath ?? string.Empty,
             LastMainSfxPath = settings.LastMainSfxPath ?? string.Empty,
-            LogMinLevel = s_logLevels.TryGetValue(settings.LogMinLevel ?? string.Empty, out string? level) ? level : "Debug",
+            LogMinLevel = LogLevelNames.Find(settings.LogMinLevel) ?? "Debug",
             LogArchiveCount = Math.Max(0, settings.LogArchiveCount),
 
             // The list stays as it is: the merge writes the raw list and removes only what the document of the session held, so folding or capping it here would leave the

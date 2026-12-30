@@ -9,7 +9,6 @@ using System.Reflection;
 using System.Threading.Tasks;
 using NLog;
 using TombEditor.Documents;
-using TombEditor.Settings;
 using TombLib.LevelData;
 using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
@@ -373,7 +372,7 @@ public sealed class LevelSettingsSnapshot
 
         try
         {
-            Parallel.ForEach(restoredRooms, room => room.Rebuild(undo.ShouldRelight, undo.Settings.Get(ViewportSettings.HighQualityLightPreview)));
+            Parallel.ForEach(restoredRooms, undo.RebuildRoom);
 
             foreach (var room in restoredRooms)
                 undo.Document.AnnounceRoomTextureChange(room);

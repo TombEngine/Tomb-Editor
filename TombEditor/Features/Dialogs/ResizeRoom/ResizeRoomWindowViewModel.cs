@@ -10,7 +10,6 @@ using TombLib.LevelData.RoomEditing;
 using TombLib.Wad.Catalog;
 using TombLib.Workbench.Settings;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.ResizeRoom;
@@ -78,12 +77,12 @@ internal partial class ResizeRoomWindowViewModel : DialogViewModel
         LevelSession session,
         ISettings settings,
         ISectorColoring coloring,
-        ILocalizationService? localizationService = null)
+        ILocalizationService localizationService)
     {
         Room = roomToResize;
         Settings = settings;
         Coloring = coloring;
-        _localizationService = ServiceLocator.ResolveService(localizationService).WithKeysFor(this);
+        _localizationService = localizationService.WithKeysFor(this);
 
         RecommendedDimensions = session.Level.Settings.Engine.LimitOf(Limit.RoomDimensions);
         VisibleDimensions = $"{RecommendedDimensions - 2}x{RecommendedDimensions - 2}";

@@ -7,7 +7,6 @@ using System.Linq;
 using TombLib.LevelData;
 using TombLib.LevelData.Engines;
 using TombLib.WPF.Dialogs;
-using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 
 namespace TombEditor.Features.Dialogs.Camera;
@@ -27,10 +26,10 @@ public partial class CameraWindowViewModel : DialogViewModel
 
     public bool IsGlideOutEnabled { get; }
 
-    public CameraWindowViewModel(CameraInstance instance, ILocalizationService? localizationService = null)
+    public CameraWindowViewModel(CameraInstance instance, ILocalizationService localizationService)
     {
         _instance = instance;
-        _localizationService = ServiceLocator.ResolveService(localizationService)
+        _localizationService = localizationService
             .WithKeysFor(this);
 
         CameraRules rules = instance.Room.Level.Settings.Engine.Cameras;
