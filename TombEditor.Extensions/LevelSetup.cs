@@ -185,7 +185,13 @@ public sealed record LevelMovement
     public int JumpLandingRise { get; init; } = 256;
 
     /// <summary>Gets how much higher the edge can be that Lara grabs after a jump.</summary>
-    public int JumpGrabRise { get; init; } = 512;
+    public int JumpGrabRise { get; init; } = 1024;
+
+    /// <summary>Gets how far from a rope an edge can be that Lara reaches when she swings on the rope and jumps off.</summary>
+    public float RopeGap { get; init; } = 4;
+
+    /// <summary>Gets how far from a pole an edge can be that Lara reaches when she jumps off the pole.</summary>
+    public float PoleGap { get; init; } = 2;
 
     /// <summary>Gets whether Lara crawls, or <see langword="null"/> for what is usual in the engine.</summary>
     public bool? CanCrawl { get; init; }

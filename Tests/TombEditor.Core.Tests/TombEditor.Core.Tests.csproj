@@ -5,6 +5,8 @@
     <PlatformTarget>AnyCPU</PlatformTarget>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../Shared/HeldChecks.cs" Link="Shared/HeldChecks.cs" />
+    <Compile Include="../Shared/PlayableLevel.cs" Link="Shared/PlayableLevel.cs" />
     <Compile Include="../Shared/RenderingTestDevice.cs" Link="Shared/RenderingTestDevice.cs" />
     <ProjectReference Include="../../TombEditor.Core/TombEditor.Core.csproj" />
     <ProjectReference Include="../../TombLib/TombLib.Rendering.Graphics.Vulkan/TombLib.Rendering.Graphics.Vulkan.csproj" />

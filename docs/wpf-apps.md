@@ -291,9 +291,13 @@ floats over the 3D view (WinForms could also dock it, which nobody used by defau
 in WinForms; hiding and showing a panel from the Window menu restores a usable size.
 
 The panel of the level problems is a tab beside the content browser and the palette. "Check level" runs the registered level checks
-(`ILevelCheck`) once, in a progress window that also keeps the user from changing the level meanwhile, since the checks read it on
-another thread. The list stays until the next check or another level (`ILevelProblemList`, one per level session); after a change
-of the level it says that it is older. While all checks are shown, each lists only its first rows, because the seams can be hundreds.
+(`ILevelCheckSource`; those of the program are `ILevelCheck`) once, on another thread, while the user goes on. A line under the buttons
+says which check runs, how far it is and for how long, with a Stop button. The checks read the open level itself. That does no harm to
+the level, but a check that reads while an edit is made can find nonsense or throw. So a change of the level stops the run, and after
+each check the list looks on the UI thread whether the level changed before it believes anything (`LevelProblemList`). A run that was
+stopped shows nothing of what it found: the old list stays, with a note that says why and that it is older. The list stays until the
+next check or another level (`ILevelProblemList`, one per level session); after a change of the level it says that it is older. While
+all checks are shown, each lists only its first rows, because the seams can be hundreds.
 A problem at several places of its room (`LevelFinding.Places`) is one row that expands to a row for each place; the numbers count the
 problems. The panel orders the rows itself, since the grid would tear the places from their problem.
 A check that fails is a warning in the list and takes nothing from the others.

@@ -8,7 +8,7 @@ namespace TombLib.Tests.LevelData.Analysis.Spatial;
 
 /// <summary>
 /// A running jump follows the builders' rules of thumb: Lara lands across two empty sectors, grabs the edge across three, and falls short across four;
-/// the far side may be a little higher, and the sectors in between must be open.
+/// the higher the far side is, the shorter the gap must be, and the sectors in between must be open.
 /// </summary>
 [TestClass]
 public class JumpReachTests
@@ -29,14 +29,75 @@ public class JumpReachTests
 
         Assert.AreEqual(expected, jump.Outcome);
         Assert.AreEqual(gap, jump.Gap, 1e-4f);
-        Assert.AreEqual(margin, jump.GapMargin, 1e-4f);
+        Assert.AreEqual(margin, jump.GapMargin, 0.2f, "A floor as high as the take-off may be a little farther away than one that is a click higher.");
         Assert.AreEqual(0.0f, jump.Rise);
+    }
+
+    [TestMethod]
+    [DataRow(3, 1, JumpOutcome.NeedsGrab, JumpObstacle.None)]
+    [DataRow(3, 2, JumpOutcome.CannotReach, JumpObstacle.TooFar)]
+    [DataRow(2, 1, JumpOutcome.Lands, JumpObstacle.None)]
+    [DataRow(2, 4, JumpOutcome.NeedsGrab, JumpObstacle.None)]
+    [DataRow(2, 5, JumpOutcome.CannotReach, JumpObstacle.TooHigh)]
+    [DataRow(4, -4, JumpOutcome.CannotReach, JumpObstacle.TooFar)]
+    [DataRow(4, -10, JumpOutcome.Lands, JumpObstacle.None)]
+    [DataRow(3, -4, JumpOutcome.Lands, JumpObstacle.None)]
+    public void TheGapAndTheHeightOfTheFarSideCountTogether(int gap, int clicks, JumpOutcome expected, JumpObstacle obstacle)
+    {
+        (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
+            .Floor(new RectangleInt2(TakeOffX + 1, Row, 10, Row), clicks * 256)
+            .Floor(new RectangleInt2(TakeOffX + 1, Row, TakeOffX + gap, Row), -8192));
+
+        JumpResult jump = Judge(rules, corridor, gap);
+
+        Assert.AreEqual(expected, jump.Outcome);
+        Assert.AreEqual(obstacle, jump.Obstacle);
+    }
+
+    [TestMethod]
+    public void TheGapOfThePageIsTheOneToAnEdgeOneClickHigher_AndMovesAllTheOthers()
+    {
+        var limits = new JumpLimits(MovementProfile.Default);
+        var shorter = new JumpLimits(MovementProfile.Default with { GrabGap = 2.5f, LandingGap = 1.0f });
+
+        Assert.AreEqual(3.0f, limits.Grab(256)!.Value, 1e-4f);
+        Assert.AreEqual(2.0f, limits.Landing(256)!.Value, 1e-4f);
+        Assert.IsNull(limits.Landing(257), "The rise that she lands on is a value of its own.");
+        Assert.IsNull(limits.Grab(-1024), "She falls too fast to grab it.");
+
+        foreach (int rise in new[] { 1024, 512, 0, -1024, -2560 })
+            Assert.AreEqual(limits.Reach(rise)!.Value - 0.5f, shorter.Reach(rise)!.Value, 1e-4f);
+
+        Assert.AreEqual(limits.Landing(0)!.Value - 1.0f, shorter.Landing(0)!.Value, 1e-4f);
+        Assert.IsTrue(limits.Longest > 4.0f && limits.Longest < 5.0f);
+    }
+
+    [TestMethod]
+    [DataRow(1, 2, true)]
+    [DataRow(2, 1, true)]
+    [DataRow(1, 1, false)]
+    public void AJumpAcrossACornerPassesOnEitherSideOfIt(int wallX, int wallZ, bool expected)
+    {
+        // Two towers that touch at a corner, with a wall on one side of the corner or on both.
+        var builder = new LevelBuilder(TRVersion.Game.TR4);
+        RoomBuilder hall = builder.AddRoom("Hall", 4, 4).Floor(new RectangleInt2(1, 1, 2, 2), -4096).Floor(new RectangleInt2(1, 1, 1, 1), 0).Floor(new RectangleInt2(2, 2, 2, 2), 0);
+
+        if (wallX == wallZ)
+            hall.Walls(new RectangleInt2(1, 2, 1, 2)).Walls(new RectangleInt2(2, 1, 2, 1));
+        else
+            hall.Walls(new RectangleInt2(wallX, wallZ, wallX, wallZ));
+
+        var rules = new MovementRules(new LevelSpace(builder.Build()), MovementProfile.Default);
+        JumpResult jump = JumpReach.Judge(rules, new RoomCell(hall.Room, 1, 1), new VectorInt2(2, 2));
+
+        Assert.AreEqual(expected ? JumpOutcome.Lands : JumpOutcome.CannotReach, jump.Outcome);
     }
 
     [TestMethod]
     [DataRow(256, JumpOutcome.Lands, JumpObstacle.None)]
     [DataRow(512, JumpOutcome.NeedsGrab, JumpObstacle.None)]
-    [DataRow(768, JumpOutcome.CannotReach, JumpObstacle.TooHigh)]
+    [DataRow(1024, JumpOutcome.NeedsGrab, JumpObstacle.None)]
+    [DataRow(1280, JumpOutcome.CannotReach, JumpObstacle.TooHigh)]
     public void AHigherFarSideIsLandedOnOrGrabbed_UpToTheRiseOfTheRule(int rise, JumpOutcome expected, JumpObstacle obstacle)
     {
         (MovementRules rules, Room corridor) = SpatialLevels.Corridor(room => room
@@ -86,9 +147,9 @@ public class JumpReachTests
     }
 
     [TestMethod]
-    [DataRow(-3, JumpOutcome.NeedsGrab, false)]
-    [DataRow(-4, JumpOutcome.NeedsGrab, false)]
-    [DataRow(-12, JumpOutcome.NeedsGrab, true)]
+    [DataRow(-3, JumpOutcome.Lands, false)]
+    [DataRow(-4, JumpOutcome.Lands, false)]
+    [DataRow(-12, JumpOutcome.Lands, true)]
     [DataRow(1, JumpOutcome.CannotReach, false)]
     public void ALowerTargetIsReachedUnderACeilingThatCutsOnlyTheFlightToTheEdgeShort(int riseClicks, JumpOutcome expected, bool hurts)
     {
@@ -172,7 +233,7 @@ public class JumpReachTests
 
         // From the middle of one sector to the middle of the other is the square root of 10 sectors; a third of it is inside the two end sectors.
         Assert.AreEqual(MathF.Sqrt(10.0f) * 2.0f / 3.0f, jump.Gap, 1e-4f);
-        Assert.AreEqual(JumpOutcome.NeedsGrab, jump.Outcome);
+        Assert.AreEqual(JumpOutcome.Lands, jump.Outcome);
     }
 
     [TestMethod]
@@ -183,6 +244,9 @@ public class JumpReachTests
             JumpReach.Path(new VectorInt2(3, 1)).ToArray());
 
         CollectionAssert.AreEqual(new[] { Direction.NegativeZ, Direction.NegativeZ }, JumpReach.Path(new VectorInt2(0, -2)).ToArray());
+
+        CollectionAssert.AreEqual(new[] { Direction.PositiveX, Direction.PositiveZ }, JumpReach.Path(new VectorInt2(1, 1)).ToArray());
+        CollectionAssert.AreEqual(new[] { Direction.PositiveZ, Direction.PositiveX }, JumpReach.Path(new VectorInt2(1, 1), zFirst: true).ToArray());
     }
 
     private static JumpResult Judge(MovementRules rules, Room corridor, int gap)
