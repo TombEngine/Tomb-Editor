@@ -28,15 +28,13 @@ namespace TombIDE.ScriptingStudio.Features.ChangeReview;
 /// lands on text it was not computed for.
 /// </para>
 /// </remarks>
-internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPrompt prompt, ScriptWorkspace workspace, ILocalizationService localization, ILogger<ChangeReviewer> logger) : IChangeReviewer
+internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPrompt prompt, ChangeReviewTurn turn, ScriptWorkspace workspace, ILocalizationService localization, ILogger<ChangeReviewer> logger) : IChangeReviewer
 {
 	/// <summary>The most characters (UTF-16 units) of either text of a document that a review takes; about 2 MB.</summary>
 	public const int MaxCharactersPerDocument = ScriptFileRules.MaxCharacters;
 
 	/// <summary>The most lines of either text of a document that a review takes.</summary>
 	public const int MaxLinesPerDocument = 50_000;
-
-	private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
 	/// <inheritdoc/>
 	public async Task<ChangeChoice> ChooseAsync(ChangeProposal proposal, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
@@ -46,18 +44,9 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 		if (refusal is not null)
 			return Refuse(refusal);
 
-		await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(true);
+		ChangeChoice choice = await ShowAsync(proposal, proposals, readText, cancellationToken).ConfigureAwait(true);
 
-		try
-		{
-			return await FindChangedAsync(proposals, readText, cancellationToken).ConfigureAwait(true) is { } changed
-				? Refuse(changed)
-				: await ShowAsync(proposal, proposals, cancellationToken).ConfigureAwait(true);
-		}
-		finally
-		{
-			_ = _oneAtATime.Release();
-		}
+		return choice.Refusal is { } hidden ? Refuse(hidden) : choice;
 	}
 
 	/// <inheritdoc/>
@@ -69,24 +58,17 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 			throw CreateException(refusal);
 
 		// The next review begins when this change is in the documents, so it is made for their new texts.
-		await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(true);
+		using IDisposable held = await turn.TakeAsync(cancellationToken).ConfigureAwait(true);
 
-		try
-		{
-			if (await FindChangedAsync(proposals, readText, cancellationToken).ConfigureAwait(true) is { } changed)
-				throw CreateException(changed);
+		ChangeChoice choice = await ShowAsync(proposal, proposals, readText, cancellationToken).ConfigureAwait(true);
 
-			ChangeChoice choice = await ShowAsync(proposal, proposals, cancellationToken).ConfigureAwait(true);
+		if (choice.Refusal is { } hidden)
+			throw CreateException(hidden);
 
-			if (choice.IsAccepted)
-				await ApplyAsync(choice.Documents, ShownText.OneLine(proposal.Proposer), readText, cancellationToken).ConfigureAwait(true);
+		if (choice.IsAccepted)
+			await ApplyAsync(choice.Documents, ShownText.OneLine(proposal.Proposer), readText, cancellationToken).ConfigureAwait(true);
 
-			return choice;
-		}
-		finally
-		{
-			_ = _oneAtATime.Release();
-		}
+		return choice;
 	}
 
 	// The texts are read before the wait for another review. A review in front of this one can change a document, so the texts are read again after the wait.
@@ -128,8 +110,11 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 		return null;
 	}
 
-	private async Task<ChangeChoice> ShowAsync(ChangeProposal proposal, List<ReadProposal> proposals, CancellationToken cancellationToken)
+	private async Task<ChangeChoice> ShowAsync(ChangeProposal proposal, List<ReadProposal> proposals, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
+		if (await FindChangedAsync(proposals, readText, cancellationToken).ConfigureAwait(true) is { } changedBefore)
+			return new ChangeChoice([]) { Refusal = changedBefore };
+
 		// The templates of the hunk headers are read here, so the diffs, which run off the UI thread, touch no service of it.
 		string[] templates = [localization["~TombIDE.ChangeReview.HunkInserted"], localization["~TombIDE.ChangeReview.HunkRemoved"], localization["~TombIDE.ChangeReview.HunkReplaced"]];
 		List<DocumentChange> changes = [];
@@ -145,10 +130,21 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 		var texts = ChangeReviewTexts.Create(localization, ShownText.OneLine(proposal.Proposer), proposal.OffersToSave);
 		var model = new ChangeReviewModel(texts, ShownText.OneLine(proposal.Description), changes) { OffersToSave = proposal.OffersToSave };
 
+		// A proposal that changes nothing has nothing to review.
+		if (model.HunkCount == 0)
+			return new ChangeChoice(changes);
+
+		// The user can have typed during the comparison, and is not asked about a text that is not there any more.
+		if (await FindChangedAsync(proposals, readText, cancellationToken).ConfigureAwait(true) is { } changedMeanwhile)
+			return new ChangeChoice([]) { Refusal = changedMeanwhile };
+
 		cancellationToken.ThrowIfCancellationRequested();
 
-		// A proposal that changes nothing has nothing to review.
-		bool isAccepted = model.HunkCount > 0 && await prompt.ShowAsync(model, cancellationToken).ConfigureAwait(true) && model.AcceptedCount > 0;
+		// Nothing is waited for between these questions and the window, so the answers are still right when it opens.
+		if (prompt.IsBlocked || proposal.MayShow?.Invoke() == false)
+			return new ChangeChoice([]) { Refusal = new ChangeRefusal(ChangeReviewProblem.NotShown) };
+
+		bool isAccepted = await prompt.ShowAsync(model, cancellationToken).ConfigureAwait(true) && model.AcceptedCount > 0;
 
 		if (!isAccepted)
 			model.SetAll(false);
@@ -279,19 +275,20 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 	{
 		Log(refusal);
 
-		string path = DescribePath(refusal.DocumentUri);
+		string path = refusal.DocumentUri is { } uri ? DescribePath(uri) : string.Empty;
 
 		return new InvalidOperationException(refusal.Problem switch
 		{
 			ChangeReviewProblem.TooLarge => localization.Format("~TombIDE.ChangeReview.TooLarge", path, MaxLinesPerDocument, MaxCharactersPerDocument / 1_000_000),
 			ChangeReviewProblem.DocumentChanged => localization.Format("~TombIDE.ChangeReview.DocumentChanged", path),
 			ChangeReviewProblem.DocumentNamedTwice => localization.Format("~TombIDE.ChangeReview.DocumentNamedTwice", path),
+			ChangeReviewProblem.NotShown => localization["~TombIDE.ChangeReview.WindowOpen"],
 			_ => localization.Format("~TombIDE.ChangeReview.DocumentNotOpened", path)
 		});
 	}
 
 	private void Log(ChangeRefusal refusal)
-		=> logger.LogWarning("A proposed change was refused: {Problem} for {Document}.", refusal.Problem, refusal.DocumentUri);
+		=> logger.LogWarning("A proposed change was refused: {Problem} for {Document}.", refusal.Problem, refusal.DocumentUri?.ToString() ?? "all documents");
 
 	// The templates are inserted, removed and replaced, in that order.
 	private static string DescribeHunk(string[] templates, int firstLine, int removed, int added)

@@ -53,6 +53,8 @@ public interface IScriptEdits
 	/// </returns>
 	/// <remarks>
 	/// The chosen parts stay unsaved, unless the review offers to save and the user agrees. While the window is open, every other edit is refused with <see cref="RefusalKind.Busy"/>.
+	/// One review has its turn at a time, whichever project it is about. Another one that was asked for before the window opened waits until the chosen parts are made, and is about the texts as they are then.
+	/// A review never opens over another window: when one is open at that moment, it is refused with <see cref="RefusalKind.Busy"/>.
 	/// </remarks>
 	[Experimental(ExperimentalTypes.Projects)]
 	Task<ScriptReviewOutcome> ReviewAsync(ScriptReview review, CancellationToken cancellationToken = default);

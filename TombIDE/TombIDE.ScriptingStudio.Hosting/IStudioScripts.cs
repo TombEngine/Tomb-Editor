@@ -118,14 +118,17 @@ public interface IStudioScripts
 
 	/// <summary>
 	/// Shows the user what an edit changes in the texts, line by line, and lets the user choose the parts that are to be made. It changes nothing itself.
+	/// One review is shown at a time in the whole program, and never over another window; the edit is about the texts as they are when its turn comes.
 	/// </summary>
 	/// <param name="edit">The changes, which are changes of texts only. The title describes them to the user.</param>
 	/// <param name="proposer">Who proposes the edit, in the language of the user.</param>
 	/// <param name="offersToSave">Whether the user can choose to have the files saved with it.</param>
-	/// <param name="cancellationToken">A token that closes the window.</param>
+	/// <param name="mayShow">Is asked at the moment in which the window would open; <see langword="false"/> ends it with <see cref="StudioScriptEditProblem.NotShown"/>.</param>
+	/// <param name="makeEdit">Makes the edit that the user chose, with <see cref="EditAsync"/>. The next review waits for it, so what the user agreed to is not in its way. It must not ask for a review itself.</param>
+	/// <param name="cancellationToken">A token that ends the wait for the window, or closes it. It does not take back that the user agreed.</param>
 	/// <returns>What the user chose; the problem is <see cref="StudioScriptEditProblem.Declined"/> when that is nothing.</returns>
-	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
-	Task<StudioScriptReview> AskToReviewAsync(StudioScriptEdit edit, string proposer, bool offersToSave, CancellationToken cancellationToken = default);
+	/// <exception cref="OperationCanceledException">The token was canceled before the user agreed.</exception>
+	Task<StudioScriptReview> AskToReviewAsync(StudioScriptEdit edit, string proposer, bool offersToSave, Func<bool>? mayShow = null, Func<StudioScriptReview, Task>? makeEdit = null, CancellationToken cancellationToken = default);
 
 	/// <summary>
 	/// Tells whether a script file can be deleted at the moment.

@@ -5,6 +5,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Interop;
 using TombIDE.ScriptingStudio.Hosting;
 
 namespace TombIDE.ScriptingStudio.Features.ChangeReview;
@@ -14,6 +15,9 @@ namespace TombIDE.ScriptingStudio.Features.ChangeReview;
 /// </summary>
 internal sealed class WpfChangeReviewPrompt(IUiDispatcher dispatcher, ProjectScope scope) : IChangeReviewPrompt
 {
+	/// <inheritdoc/>
+	public bool IsBlocked => ComponentDispatcher.IsThreadModal;
+
 	/// <inheritdoc/>
 	public async Task<bool> ShowAsync(ChangeReviewModel model, CancellationToken cancellationToken)
 	{

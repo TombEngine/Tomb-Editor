@@ -13,6 +13,9 @@ internal sealed class ScriptedChangeReviewPrompt : IChangeReviewPrompt
 	/// <summary>Gets or sets the answer: it may change the hunks of the model, and returns whether the user applies. By default the user applies every hunk.</summary>
 	public Func<ChangeReviewModel, Task<bool>> Answer { get; set; } = static _ => Task.FromResult(true);
 
+	/// <summary>Gets or sets a value indicating whether another window is open.</summary>
+	public bool IsBlocked { get; set; }
+
 	/// <inheritdoc/>
 	public Task<bool> ShowAsync(ChangeReviewModel model, CancellationToken cancellationToken)
 	{

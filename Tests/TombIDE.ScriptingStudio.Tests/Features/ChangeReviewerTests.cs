@@ -270,7 +270,7 @@ public class ChangeReviewerTests
 			// Both proposals were built from the original text (the library reads the document before the hook waits); the user applies the first while the second waits.
 			prompt.Answer = _ => gate.Task;
 
-			// The reads of the text are counted: the first review reads twice (before and after the wait for the lock), the second once before it waits.
+			// The reads of the text are counted: the first review reads three times (before and after the wait for the turn, and before the window), the second once before it waits.
 			int reads = 0;
 			Func<DocumentUri, CancellationToken, Task<string?>> read = ReaderOf(studio);
 			Func<DocumentUri, CancellationToken, Task<string?>> counting = (uri, cancellationToken) =>
@@ -286,7 +286,7 @@ public class ChangeReviewerTests
 
 			Task<ChangeChoice> second = review.ReviewAsync(Request("second", path, TenLines.Replace("line 9\r\n", "NINE\r\n", StringComparison.Ordinal)), counting, CancellationToken.None);
 
-			await WpfTestHost.WaitUntilAsync(() => Volatile.Read(ref reads) == 3, "the second review read the text and waits for the first");
+			await WpfTestHost.WaitUntilAsync(() => Volatile.Read(ref reads) == 4, "the second review read the text and waits for the first");
 
 			gate.SetResult(true);
 
@@ -613,9 +613,15 @@ public class ChangeReviewerTests
 		using var cancellation = new CancellationTokenSource();
 
 		// The dialog runs this as soon as it is there.
-		_ = WpfTestHost.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => cancellation.Cancel());
+		_ = WpfTestHost.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () =>
+		{
+			Assert.IsTrue(prompt.IsBlocked, "No other one can open now.");
+			cancellation.Cancel();
+		});
 
+		Assert.IsFalse(prompt.IsBlocked);
 		Assert.IsFalse(await prompt.ShowAsync(model, cancellation.Token));
+		Assert.IsFalse(prompt.IsBlocked);
 
 		_ = await Assert.ThrowsExceptionAsync<OperationCanceledException>(() => prompt.ShowAsync(model, cancellation.Token));
 	});

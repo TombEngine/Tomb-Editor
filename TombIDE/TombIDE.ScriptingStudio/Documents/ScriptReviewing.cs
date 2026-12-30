@@ -11,12 +11,13 @@ using TombIDE.ScriptingStudio.Hosting;
 namespace TombIDE.ScriptingStudio.Documents;
 
 /// <summary>
-/// Shows an edit of script files to the user, who chooses the parts of it, and makes the edit that is left. <see cref="ScriptEditing"/> makes that one as any other.
+/// Shows an edit of script files to the user, who chooses the parts of it. <see cref="ScriptEditing"/> makes the edit that is left as any other, before the next review has its turn.
 /// </summary>
 /// <param name="editing">Checks the edits.</param>
 /// <param name="reviewer">Shows the changes.</param>
+/// <param name="turns">The turn of the reviews.</param>
 /// <param name="files">Reads the texts.</param>
-internal sealed class ScriptReviewing(ScriptEditing editing, IChangeReviewer reviewer, ScriptFileRules files) : IStudioStopStep
+internal sealed class ScriptReviewing(ScriptEditing editing, IChangeReviewer reviewer, ChangeReviewTurn turns, ScriptFileRules files) : IStudioStopStep
 {
 	private readonly CancellationTokenSource _stopping = new();
 
@@ -38,15 +39,53 @@ internal sealed class ScriptReviewing(ScriptEditing editing, IChangeReviewer rev
 	}
 
 	/// <summary>
-	/// Shows an edit to the user.
+	/// Shows an edit to the user, when no other review is shown any more. The edit is about the texts as they are then.
 	/// </summary>
 	/// <param name="edit">The edit, whose title describes it.</param>
 	/// <param name="proposer">Who proposes the edit, in the language of the user.</param>
 	/// <param name="offersToSave">Whether the user can choose to have the files saved.</param>
-	/// <param name="cancellationToken">A token that closes the window.</param>
+	/// <param name="mayShow">Is asked at the moment in which the window would open.</param>
+	/// <param name="makeEdit">Makes the edit that the user chose. The next review waits for it.</param>
+	/// <param name="cancellationToken">A token that ends the wait for the window, or closes it. It does not take back that the user agreed.</param>
 	/// <returns>What the user chose.</returns>
-	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
-	public async Task<StudioScriptReview> AskAsync(StudioScriptEdit edit, string proposer, bool offersToSave, CancellationToken cancellationToken)
+	/// <exception cref="OperationCanceledException">The token was canceled before the user agreed.</exception>
+	public async Task<StudioScriptReview> AskAsync(StudioScriptEdit edit, string proposer, bool offersToSave, Func<bool>? mayShow, Func<StudioScriptReview, Task>? makeEdit, CancellationToken cancellationToken)
+	{
+		using CancellationTokenSource closing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
+		IDisposable? turn = null;
+
+		try
+		{
+			StudioScriptReview review;
+
+			try
+			{
+				turn = await turns.TakeAsync(closing.Token).ConfigureAwait(true);
+				review = await AskInTurnAsync(edit, new ChangeProposal(proposer, edit.Title, []) { OffersToSave = offersToSave, MayShow = mayShow }, closing.Token).ConfigureAwait(true);
+			}
+			catch (OperationCanceledException) when (_stopping.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+			{
+				return new StudioScriptReview(new StudioScriptEditReport(StudioScriptEditProblem.Closed));
+			}
+
+			if (review.Edit is null)
+				cancellationToken.ThrowIfCancellationRequested();
+
+			if (_stopping.IsCancellationRequested)
+				return new StudioScriptReview(new StudioScriptEditReport(StudioScriptEditProblem.Closed));
+
+			if (review.Edit is not null && makeEdit is not null)
+				await makeEdit(review).ConfigureAwait(true);
+
+			return review;
+		}
+		finally
+		{
+			turn?.Dispose();
+		}
+	}
+
+	private async Task<StudioScriptReview> AskInTurnAsync(StudioScriptEdit edit, ChangeProposal proposal, CancellationToken cancellationToken)
 	{
 		ScriptEditPlan plan = await PlanAsync(edit, cancellationToken).ConfigureAwait(true);
 
@@ -58,25 +97,14 @@ internal sealed class ScriptReviewing(ScriptEditing editing, IChangeReviewer rev
 
 		// A text that the user changes before the window is there is another one than the plan was made for.
 		ProposedText[] texts = [.. plan.FormerScripts.Select(script => new ProposedText(DocumentUri.FromLocalPath(script.Key), plan.Texts[script.Key]) { BaseText = script.Value.Text })];
-		using CancellationTokenSource closing = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
-		ChangeChoice choice;
-
-		try
-		{
-			choice = await reviewer.ChooseAsync(new ChangeProposal(proposer, edit.Title, texts) { OffersToSave = offersToSave }, ReadTextAsync, closing.Token).ConfigureAwait(true);
-		}
-		catch (OperationCanceledException) when (_stopping.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
-		{
-			return new StudioScriptReview(new StudioScriptEditReport(StudioScriptEditProblem.Closed));
-		}
-
-		cancellationToken.ThrowIfCancellationRequested();
-
-		if (_stopping.IsCancellationRequested)
-			return new StudioScriptReview(new StudioScriptEditReport(StudioScriptEditProblem.Closed));
+		ChangeChoice choice = await reviewer.ChooseAsync(proposal with { Documents = texts }, ReadTextAsync, cancellationToken).ConfigureAwait(true);
 
 		if (choice.Refusal is { } refused)
-			return new StudioScriptReview(Report(refused.Problem == ChangeReviewProblem.TooLarge ? StudioScriptEditProblem.TooLong : StudioScriptEditProblem.Changed, edit, refused.DocumentUri.LocalPath!));
+		{
+			return new StudioScriptReview(refused.DocumentUri?.LocalPath is { } path
+				? Report(refused.Problem == ChangeReviewProblem.TooLarge ? StudioScriptEditProblem.TooLong : StudioScriptEditProblem.Changed, edit, path)
+				: new StudioScriptEditReport(StudioScriptEditProblem.NotShown));
+		}
 
 		if (!choice.IsAccepted)
 			return new StudioScriptReview(new StudioScriptEditReport(StudioScriptEditProblem.Declined));
@@ -131,5 +159,10 @@ internal sealed class ScriptReviewing(ScriptEditing editing, IChangeReviewer rev
 	}
 
 	private async Task<string?> ReadTextAsync(DocumentUri uri, CancellationToken cancellationToken)
-		=> uri.LocalPath is { } path ? (await files.ReadAsync(path, cancellationToken).ConfigureAwait(true)).File?.Text : null;
+	{
+		// An edit that began before the window opens would change the text under it.
+		await editing.WaitAsync(cancellationToken).ConfigureAwait(true);
+
+		return uri.LocalPath is { } path ? (await files.ReadAsync(path, cancellationToken).ConfigureAwait(true)).File?.Text : null;
+	}
 }

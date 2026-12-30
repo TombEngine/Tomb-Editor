@@ -178,8 +178,8 @@ internal sealed class StudioScripts : IStudioScripts, IProjectFilesListener, IDi
 		=> _reviewing.CheckAsync(edit, cancellationToken);
 
 	/// <inheritdoc/>
-	public Task<StudioScriptReview> AskToReviewAsync(StudioScriptEdit edit, string proposer, bool offersToSave, CancellationToken cancellationToken = default)
-		=> _reviewing.AskAsync(edit, proposer, offersToSave, cancellationToken);
+	public Task<StudioScriptReview> AskToReviewAsync(StudioScriptEdit edit, string proposer, bool offersToSave, Func<bool>? mayShow = null, Func<StudioScriptReview, Task>? makeEdit = null, CancellationToken cancellationToken = default)
+		=> _reviewing.AskAsync(edit, proposer, offersToSave, mayShow, makeEdit, cancellationToken);
 
 	/// <inheritdoc/>
 	public StudioScriptEditReport CheckDelete(string path)

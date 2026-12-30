@@ -1,4 +1,5 @@
 using Nickelony.Toolkit.LocalPaths;
+using System;
 using System.Collections.Generic;
 
 namespace TombIDE.ScriptingStudio.Features.ChangeReview;
@@ -13,6 +14,11 @@ internal sealed record ChangeProposal(string Proposer, string Description, IRead
 {
 	/// <summary>Gets a value indicating whether the window lets the user choose to have the files saved.</summary>
 	public bool OffersToSave { get; init; }
+
+	/// <summary>
+	/// Gets what is asked on the UI thread at the moment in which the window would open, and not before. <see langword="false"/> refuses the change (<see cref="ChangeReviewProblem.NotShown"/>).
+	/// </summary>
+	public Func<bool>? MayShow { get; init; }
 }
 
 /// <summary>

@@ -133,13 +133,16 @@ public enum StudioScriptEditProblem
 	Declined,
 
 	/// <summary>The change is none of a text, so it cannot be shown line by line.</summary>
-	NotReviewable
+	NotReviewable,
+
+	/// <summary>The window for the question could not open, because another window was open or the host did not let it.</summary>
+	NotShown
 }
 
 /// <summary>
 /// What the user chose of an edit.
 /// </summary>
-/// <param name="Report">What was in the way, or that there is nothing to change; the edit is not made yet.</param>
+/// <param name="Report">What was in the way, or that there is nothing to change. It says nothing of how the edit was made.</param>
 public sealed record StudioScriptReview(StudioScriptEditReport Report)
 {
 	/// <summary>

@@ -260,33 +260,13 @@ public class ScriptExtensionTests
 
 		_ide = new Ide(
 			_folder,
-			services => ConfigureStudio(services.AddSingleton<IBuildService>(_builder), studio => studio.AddSingleton<IRecycleBin>(new DeletingBin()).AddSingleton<IMessageBoxService>(_questions).AddSingleton<IChangeReviewPrompt>(_reviews)),
+			services => Ide.ConfigureStudio(services.AddSingleton<IBuildService>(_builder), studio => studio.AddSingleton<IRecycleBin>(new DeletingBin()).AddSingleton<IMessageBoxService>(_questions).AddSingleton<IChangeReviewPrompt>(_reviews)),
 			id);
 		_ = _ide.Start();
 		_ide.Get<ExtensionProgram>().AnnounceReady();
 		Assert.AreEqual(1, _ide.Get<ExtensionHost>().Running.Count, _ide.Get<ExtensionHost>().Failures.FirstOrDefault()?.Reason);
 
 		return WpfTestHost.Await(_ide.Get<ShellViewModel>().OpenProjectAsync(project.TrprojPath)).Session ?? throw new AssertFailedException("The project did not open.");
-	}
-
-	// The script editor has services of its own, and the program gives it none of those that a test replaces.
-	private static void ConfigureStudio(IServiceCollection services, Action<IServiceCollection> configure)
-	{
-		Func<IServiceProvider, object> create = services.Last(static service => service.ServiceType == typeof(StudioContainers)).ImplementationFactory!;
-
-		services.AddSingleton(provider =>
-		{
-			var original = (StudioContainers)create(provider);
-			var program = (Action<IServiceCollection>)typeof(StudioContainers).GetField("_configure", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(original)!;
-
-			WpfTestHost.Await(original.DisposeAsync().AsTask());
-
-			return new StudioContainers(studio =>
-			{
-				program(studio);
-				configure(studio);
-			});
-		});
 	}
 
 	private static IEnumerable<string> GetScripts(FixtureProject project)
@@ -592,6 +572,8 @@ public class ScriptExtensionTests
 		public List<ChangeReviewModel> Shown { get; } = [];
 
 		public Func<ChangeReviewModel, bool> Answer { get; set; } = static _ => true;
+
+		public bool IsBlocked => false;
 
 		public Task<bool> ShowAsync(ChangeReviewModel model, CancellationToken cancellationToken)
 		{

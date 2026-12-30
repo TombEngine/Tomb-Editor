@@ -92,29 +92,46 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 			if (report.Problem != StudioScriptEditProblem.None || !report.IsChanged)
 				return ToOutcome(report, session);
 
-			if (opening.BringToFront(session) is { } hidden)
-				return Refuse(hidden.Kind, hidden.Reason);
+			ProjectRefusal? hidden = null;
+			ScriptEditOutcome? made = null;
+			StudioScriptReview choice = await scripts.AskToReviewAsync(copy, text.Format("TombIDE.Shell.Extensions.ProblemSource", extension.Name), review.OffersToSave, MayShow, MakeAsync, cancellationToken).ConfigureAwait(true);
 
-			StudioScriptReview choice = await scripts.AskToReviewAsync(copy, text.Format("TombIDE.Shell.Extensions.ProblemSource", extension.Name), review.OffersToSave, cancellationToken).ConfigureAwait(true);
+			if (made is not null)
+				return made;
 
-			if (choice.Report.Problem == StudioScriptEditProblem.Declined)
-				return Refuse(RefusalKind.Declined, text["TombIDE.Shell.Extensions.Edit.NotChosen"]);
+			return choice.Report.Problem switch
+			{
+				StudioScriptEditProblem.Declined => Refuse(RefusalKind.Declined, text["TombIDE.Shell.Extensions.Edit.NotChosen"]),
+				StudioScriptEditProblem.NotShown => Refuse(hidden?.Kind ?? RefusalKind.Busy, hidden?.Reason ?? text["TombIDE.Shell.Extensions.WindowOpen"]),
+				_ => ToOutcome(choice.Report, session)
+			};
 
-			if (choice.Edit is not { } chosen)
-				return ToOutcome(choice.Report, session);
+			// Another review, or the comparison of the texts, can have taken a while. The user sees the project that the window is about.
+			bool MayShow()
+			{
+				hidden = GetBusyReason(session) is { } reason ? new ProjectRefusal(RefusalKind.Busy, reason) : opening.BringToFront(session);
 
-			// Something else can have begun before the answer.
-			if (GetBusyReason(session) is { } reason)
-				return Refuse(RefusalKind.Busy, reason);
+				return hidden is null;
+			}
 
-			// The user has agreed, so a late cancel does not take that back. An index would be one of the chosen edit, which the extension does not know.
-			ScriptEditOutcome outcome = ToOutcome(await scripts.EditAsync(chosen, CancellationToken.None).ConfigureAwait(true), session) with { RefusedChange = null };
+			// The user has agreed, so neither a late cancel nor another window takes that back, but a project that closes or is worked on does.
+			async Task MakeAsync(StudioScriptReview chosen)
+			{
+				if (opening.GetOperationReason(session) is { } reason)
+				{
+					made = Refuse(RefusalKind.Busy, reason);
+					return;
+				}
 
-			// Each file is looked at by itself. A folder that cannot be read says nothing about an edit that is made.
-			if (outcome.Kind == OutcomeKind.Done)
-				files = [.. choice.Files.Select(file => new ReviewedScript(file.Path, file.Accepted, file.LeftOut) { IsSaved = scripts.Find(file.Path) is { HasUnsavedChanges: false } })];
+				// An index would be one of the chosen edit, which the extension does not know.
+				ScriptEditOutcome outcome = ToOutcome(await scripts.EditAsync(chosen.Edit!, CancellationToken.None).ConfigureAwait(true), session) with { RefusedChange = null };
 
-			return outcome;
+				// Each file is looked at by itself. A folder that cannot be read says nothing about an edit that is made.
+				if (outcome.Kind == OutcomeKind.Done)
+					files = [.. chosen.Files.Select(file => new ReviewedScript(file.Path, file.Accepted, file.LeftOut) { IsSaved = scripts.Find(file.Path) is { HasUnsavedChanges: false } })];
+
+				made = outcome;
+			}
 		}
 	}
 

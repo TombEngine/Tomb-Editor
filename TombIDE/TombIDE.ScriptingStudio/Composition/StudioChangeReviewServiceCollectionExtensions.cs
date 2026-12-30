@@ -14,11 +14,12 @@ public static class StudioChangeReviewServiceCollectionExtensions
 	/// </summary>
 	/// <param name="services">The service collection.</param>
 	/// <returns>The service collection.</returns>
-	/// <remarks>Needs the documents and the workspace slices.</remarks>
+	/// <remarks>Needs the documents and the workspace slices. The turn is one for all projects: <see cref="StudioContainers"/> gives it to every container.</remarks>
 	public static IServiceCollection AddStudioChangeReview(this IServiceCollection services)
 	{
+		services.AddSingleton<ChangeReviewTurn>();
 		services.TryAddScoped<IChangeReviewPrompt, WpfChangeReviewPrompt>();
-		services.AddScoped<IChangeReviewer, ChangeReviewer>();
+		services.TryAddScoped<IChangeReviewer, ChangeReviewer>();
 
 		return services;
 	}

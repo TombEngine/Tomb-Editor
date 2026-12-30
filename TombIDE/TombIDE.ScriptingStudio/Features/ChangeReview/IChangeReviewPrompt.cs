@@ -9,6 +9,11 @@ namespace TombIDE.ScriptingStudio.Features.ChangeReview;
 internal interface IChangeReviewPrompt
 {
 	/// <summary>
+	/// Gets a value indicating whether another window has to be closed before this one can be shown. Read it on the UI thread.
+	/// </summary>
+	bool IsBlocked { get; }
+
+	/// <summary>
 	/// Shows the change and waits for the decision of the user.
 	/// </summary>
 	/// <param name="model">The change; the prompt sets <see cref="ChangeHunk.IsAccepted"/> of each hunk to the choice of the user.</param>
