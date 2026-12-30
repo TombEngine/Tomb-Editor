@@ -1,5 +1,5 @@
-command: ShowFlamesAndSmoke
-friendly name: Show flames and smoke
+command: ShowParticleEffects
+friendly name: Show particle effects
 type: View
 case: (primary)
 selection: room: fixture=TombEngine mode=Geometry rooms=[0] sectors=none object=none texture=Normal

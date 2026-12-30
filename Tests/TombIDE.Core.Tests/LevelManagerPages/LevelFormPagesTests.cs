@@ -516,6 +516,33 @@ public class LevelFormPagesTests
 		Assert.IsTrue(File.Exists(Path.Combine(folder, "Glass Observatory.prj2")));
 	}
 
+	[TestMethod]
+	[DataRow(true, true)]
+	[DataRow(true, false)]
+	[DataRow(false, true)]
+	[DataRow(false, false)]
+	public async Task AnImportThatEndsEarlyNamesTheFilesOfTheUserThatItChanged(bool isInPlace, bool isCanceled)
+	{
+		(ProjectSessionViewModel session, _, ImportLevelPageViewModel opened, _) = await OpenImportAsync();
+		var importer = new EndingImporter(isCanceled ? new OperationCanceledException() : new IOException("Disk full."));
+		var page = new ImportLevelPageViewModel(session, _parts.LevelServices with { Importer = importer }, opened.SourceFile) { KeepInPlace = isInPlace };
+		string before = page.SummaryText;
+		string changed = "TombIDE.Shell.Extensions.Levels.LeftChanged(" + opened.SourceFile + ")";
+
+		await page.ImportCommand.ExecuteAsync(null);
+
+		Assert.IsFalse(page.IsBusy);
+		Assert.AreEqual(!isCanceled, page.SummaryIsError);
+
+		if (isInPlace)
+			StringAssert.EndsWith(page.SummaryText, changed);
+		else
+			Assert.IsFalse(page.SummaryText.Contains(changed, StringComparison.Ordinal), "The copies are removed.");
+
+		if (isCanceled && !isInPlace)
+			Assert.AreEqual(before, page.SummaryText);
+	}
+
 	// An importer that reports two of five files and then waits for the cancel.
 	private sealed class BlockingImporter : ILevelImporter
 	{

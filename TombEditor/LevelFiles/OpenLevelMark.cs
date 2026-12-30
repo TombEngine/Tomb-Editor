@@ -3,9 +3,8 @@
 using NLog;
 using System;
 using System.IO;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading;
+using TombLib.Workbench.LevelFiles;
 
 namespace TombEditor.LevelFiles;
 
@@ -14,8 +13,8 @@ namespace TombEditor.LevelFiles;
 /// wins.
 /// </summary>
 /// <remarks>
-/// The mark is a named object of the Windows session, which the system removes when the window ends, also after a crash, so no stale mark is left behind as with a file. Its name comes from the full path: a file that is
-/// opened through another path (a mapped drive and its network name) is not recognized. The mark locks nothing.
+/// The mark is a named object of the Windows session, which the system removes when the window ends, also after a crash, so no stale mark is left behind as with a file. Other programs of the suite find it with
+/// <see cref="OpenLevelFiles"/>.
 /// </remarks>
 internal sealed class OpenLevelMark : IDisposable
 {
@@ -35,16 +34,7 @@ internal sealed class OpenLevelMark : IDisposable
 
         try
         {
-            if (!Mutex.TryOpenExisting(GetName(path), out Mutex? mark))
-                return false;
-
-            mark.Dispose();
-            return true;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            // The mark of a window with other rights, such as one that runs as administrator.
-            return true;
+            return OpenLevelFiles.IsOpen(path);
         }
         catch (IOException exception)
         {
@@ -69,7 +59,7 @@ internal sealed class OpenLevelMark : IDisposable
 
         try
         {
-            _mark = new Mutex(false, GetName(path));
+            _mark = new Mutex(false, OpenLevelFiles.GetMarkName(path));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or WaitHandleCannotBeOpenedException)
         {
@@ -86,15 +76,4 @@ internal sealed class OpenLevelMark : IDisposable
     private static bool IsSameFile(string first, string? second)
         => second is not null && string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
             OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-
-    // The name of a system object holds no backslash and has a limited length, so the path itself is no name.
-    private static string GetName(string path)
-    {
-        string fullPath = Path.GetFullPath(path);
-
-        if (OperatingSystem.IsWindows())
-            fullPath = fullPath.ToUpperInvariant();
-
-        return @"Local\TombEditor.OpenLevel." + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(fullPath)));
-    }
 }

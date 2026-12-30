@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using TombIDE.Core.Build;
+using TombIDE.Core.LevelManager;
+using TombIDE.Core.Projects;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.Presentation.LevelManager;
 using TombIDE.Presentation.Shell;
@@ -60,6 +62,143 @@ public class LevelBuildTests
 		Assert.AreEqual("TombIDE.Shell.LevelManager.Build.Summary.SucceededOne(TombIDE.Shell.LevelManager.Build.Strip.Level(Moss Garden)|1)", _parts.StatusBar.Message);
 		Assert.AreEqual(1, page.Build.Problems.Count, "The warning of the level is a problem.");
 		Assert.IsTrue(page.Build.Problems[0].IsWarning);
+	}
+
+	[TestMethod]
+	public async Task OfTwoLevelsInOneFolderEachIsBuiltFromItsOwnFileAndMarksItsOwnRow()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel page) = await OpenAsync();
+		string folder = Row(page, "Moss Garden").Level.Directory;
+
+		File.Copy(Path.Combine(folder, "Moss Garden.prj2"), Path.Combine(folder, "Pepper.prj2"));
+		_ = await session.Session.UpdateDocumentAsync(static document => document with
+		{
+			Levels = [document.Levels[0] with { StartupFile = "Moss Garden.prj2" }, .. document.Levels.Skip(1), new LevelEntry("Pepper", document.Levels[0].Folder, "Pepper.prj2")]
+		});
+		await page.List.ReloadAsync();
+
+		_ = await page.Build.BuildLevelAsync(Row(page, "Pepper"));
+
+		Assert.AreEqual(Path.Combine(folder, "Pepper.prj2"), _parts.Builder.Requests[^1].Prj2Files.Single());
+		Assert.AreEqual(LevelBuildState.Succeeded, Row(page, "Pepper").BuildState);
+		Assert.AreEqual(LevelBuildState.None, Row(page, "Moss Garden").BuildState);
+
+		_parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+		Task<BuildResult> both = page.Build.BuildLevelsAsync([folder]);
+
+		Assert.AreEqual((LevelBuildState.Running, LevelBuildState.Queued), (Row(page, "Moss Garden").BuildState, Row(page, "Pepper").BuildState));
+		_parts.Builder.Gate.SetResult();
+		_ = await both;
+
+		CollectionAssert.AreEqual(new[] { Path.Combine(folder, "Moss Garden.prj2"), Path.Combine(folder, "Pepper.prj2") }, _parts.Builder.Requests[^1].Prj2Files.ToArray());
+		Assert.AreEqual((LevelBuildState.Succeeded, LevelBuildState.Succeeded), (Row(page, "Moss Garden").BuildState, Row(page, "Pepper").BuildState));
+	}
+
+	[TestMethod]
+	[DataRow(false)]
+	[DataRow(true)]
+	public async Task ALevelThatTheListHasNotReadYetIsBuiltToo(bool isInAnotherFolder)
+	{
+		var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		GatedScanner? scanner = null;
+		using var parts = new ShellParts(self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = scanner = new GatedScanner(self.LevelServices.Scanner) })]);
+		ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+		var page = (LevelManagerPageViewModel)session.CurrentPage!;
+
+		await page.Loaded;
+
+		LevelRowViewModel salt = Row(page, "Salt Cellar");
+
+		scanner!.Gate = gate.Task;
+
+		// The list reads a big new level while the project gets the new name.
+		Task refresh = page.List.RefreshCommand.ExecuteAsync(null);
+		LevelRenameResult renamed = await parts.LevelServices.Renamer.RenameAsync(() => session.Session.Project, salt.Level, new LevelRenameRequest("Pepper", isInAnotherFolder, RenameScriptEntries: false));
+		Task follow = page.List.ReloadFromAsync(renamed.Project, renamed.Level);
+
+		Assert.AreEqual("Salt Cellar", salt.Name);
+		Assert.AreEqual(BuildOutcome.Succeeded, (await page.Build.BuildAllAsync()).Outcome);
+
+		BuildRequest request = parts.Builder.Requests.Single();
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Pepper", "Harbor Vault" }, request.Levels.Select(static level => level.Name).ToArray());
+		Assert.AreEqual(3, request.Prj2Files.Count);
+		Assert.AreEqual(isInAnotherFolder ? LevelBuildState.None : LevelBuildState.Succeeded, salt.BuildState);
+
+		// The row of the old name builds the level that it has become.
+		if (!isInAnotherFolder)
+		{
+			Assert.AreEqual(BuildOutcome.Succeeded, (await page.Build.BuildLevelAsync(salt)).Outcome);
+			Assert.AreEqual("Pepper", parts.Builder.Requests[^1].Levels.Single().Name);
+		}
+
+		gate.SetResult();
+		await refresh;
+		await follow;
+
+		CollectionAssert.AreEqual(new[] { "Moss Garden", "Pepper", "Harbor Vault" }, page.List.Items.Select(static row => row.Name).ToArray());
+		Assert.AreEqual(LevelBuildState.Succeeded, Row(page, "Pepper").BuildState);
+	}
+
+	[TestMethod]
+	[DataRow(true)]
+	[DataRow(false)]
+	public async Task ALevelThatIsBuiltBeforeTheListHasReadItIsMarkedOnceItIsThere(bool isFirstRead)
+	{
+		var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		GatedScanner? scanner = null;
+		using var parts = new ShellParts(self => [new LevelManagerPageFactory(self.LevelServices with { Scanner = scanner = new GatedScanner(self.LevelServices.Scanner) { Gate = isFirstRead ? gate.Task : Task.CompletedTask } })]);
+		ProjectSessionViewModel session = await parts.OpenAsync("Verdant Temple", EngineIds.Ten);
+		var page = (LevelManagerPageViewModel)session.CurrentPage!;
+		Task read = page.Loaded;
+
+		// A level that joins the project while Refresh List reads.
+		if (!isFirstRead)
+		{
+			await page.Loaded;
+
+			scanner!.Gate = gate.Task;
+			read = page.List.RefreshCommand.ExecuteAsync(null);
+			_ = Directory.CreateDirectory(Path.Combine(session.Session.Project.LevelsDirectory, "Fern"));
+			File.Copy(Path.Combine(Row(page, "Moss Garden").Level.Directory, "Moss Garden.prj2"), Path.Combine(session.Session.Project.LevelsDirectory, "Fern", "Fern.prj2"));
+			_ = await session.Session.UpdateDocumentAsync(static document => document with { Levels = [new LevelEntry("Fern", "Levels/Fern", null), .. document.Levels] });
+		}
+
+		parts.Builder.Gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+		await page.RebuildAllLevelsCommand.ExecuteAsync(null);
+		gate.SetResult();
+		await read;
+		await page.List.ReloadAsync();
+
+		Assert.AreEqual(isFirstRead ? 3 : 4, page.List.AllRows.Count);
+		Assert.IsTrue(page.List.AllRows.All(static row => row.IsBuilding));
+
+		page.List.SelectedRow = page.List.AllRows[0];
+
+		Assert.AreEqual((false, false, false), (page.List.DeleteCommand.CanExecute(null), page.List.RenameCommand.CanExecute(null), page.List.RebuildCommand.CanExecute(null)));
+
+		parts.Builder.Gate.SetResult();
+		_ = await page.Build.WhenIdleAsync();
+
+		Assert.IsTrue(page.List.AllRows.All(static row => row.BuildState == LevelBuildState.Succeeded));
+		Assert.IsTrue(page.List.DeleteCommand.CanExecute(null));
+	}
+
+	// Starts the scan when the gate opens.
+	private sealed class GatedScanner(ILevelFolderScanner inner) : ILevelFolderScanner
+	{
+		public Task Gate { get; set; } = Task.CompletedTask;
+
+		public Task<LevelScanResult> ScanAsync(Project project, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
+			=> ScanAsync(() => project, updateGameSettings, progress, cancellationToken);
+
+		public async Task<LevelScanResult> ScanAsync(Func<Project> currentProject, bool updateGameSettings = true, IProgress<LevelScanProgress>? progress = null, CancellationToken cancellationToken = default)
+		{
+			await Gate;
+
+			return await inner.ScanAsync(currentProject, updateGameSettings, progress, cancellationToken);
+		}
 	}
 
 	[TestMethod]

@@ -168,6 +168,69 @@ public class LevelCommandsTests
 		Assert.IsTrue(Read<LevelScriptResult>(await RunAsync(AgentCommandIds.RemoveLevelScript, new RemoveLevelScriptArguments("Moss Garden"))).ScriptEntryDefined, "A removal that was made is not answered as a failure, whatever the status says.");
 	}
 
+	[TestMethod]
+	public async Task OneScriptEntryIsChangedAtATime()
+	{
+		ProjectSessionViewModel session = await _parts.OpenAsync("Verdant Temple");
+		Func<Task<CommandRunResult>> add = () => RunAsync(AgentCommandIds.AddLevelScript, new AddLevelScriptArguments("Salt Cellar"));
+		Func<Task<CommandRunResult>> remove = () => RunAsync(AgentCommandIds.RemoveLevelScript, new RemoveLevelScriptArguments("Salt Cellar"));
+
+		_scripts.Status = new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false);
+
+		foreach ((Func<Task<CommandRunResult>> change, string call) in new[] { (add, "register Salt Cellar"), (remove, "remove Salt Cellar") })
+		{
+			var gate = new TaskCompletionSource();
+
+			_scripts.ReadGate = gate.Task;
+			_scripts.Calls.Clear();
+
+			Task<CommandRunResult> first = change();
+
+			Assert.IsTrue(session.HasOperation);
+
+			Task<CommandRunResult> second = change();
+
+			gate.SetResult();
+
+			Assert.AreEqual(CommandRunOutcome.Completed, (await first).Outcome);
+			Assert.AreEqual(CommandRunOutcome.Unavailable, (await second).Outcome);
+			Assert.AreEqual(1, _scripts.Calls.Count(made => made == call));
+			Assert.IsFalse(session.HasOperation);
+
+			// The scripts have the level now, and give it back when it is removed.
+			_scripts.Status = new LevelScriptStatus(ScriptEntryDefined: true, StringDefined: true);
+			_scripts.RemovalStatus = new LevelScriptStatus(ScriptEntryDefined: false, StringDefined: false);
+		}
+	}
+
+	[TestMethod]
+	[DataRow("canceled")]
+	[DataRow("write")]
+	[DataRow("level")]
+	public async Task AnImportThatEndsEarlyNamesTheFilesOfTheUserThatItChanged(string ending)
+	{
+		_ = await _parts.OpenAsync("Verdant Temple");
+
+		string source = Path.Combine(_parts.Workspace.Root, "Elsewhere", "Tower.prj2");
+		var importer = new EndingImporter(ending switch
+		{
+			"canceled" => new OperationCanceledException(),
+			"write" => new IOException("Disk full."),
+			_ => new LevelOperationException(LevelProblem.NameInUse, "Tower", "The name is taken.")
+		});
+
+		using var host = new CommandHost();
+
+		_ = host.Register(new LevelCommands(_parts.Shell, DescribeOnlyService.For<ILevelCreator>(), importer, _parts.LevelServices.Levels, _parts.LevelServices.Renamer, _parts.Text));
+
+		CommandRunResult kept = await host.RunAsync(CommandRunRequest.Create(AgentCommandIds.ImportLevel, new ImportLevelArguments(source, Mode: LevelImportMode.KeepInPlace, UpdateGameSettings: true)));
+		CommandRunResult copied = await host.RunAsync(CommandRunRequest.Create(AgentCommandIds.ImportLevel, new ImportLevelArguments(source, Mode: LevelImportMode.CopySpecifiedFile)));
+
+		Assert.AreEqual(CommandRunOutcome.Unavailable, kept.Outcome);
+		StringAssert.EndsWith(kept.Message, "TombIDE.Shell.Extensions.Levels.LeftChanged(" + source + ")");
+		Assert.IsFalse(copied.Message?.Contains("LeftChanged", StringComparison.Ordinal) ?? false, "The copies are removed.");
+	}
+
 	private Task<CommandRunResult> RunAsync<TArguments>(string id, TArguments arguments)
 		=> _host.RunAsync(CommandRunRequest.Create(id, arguments));
 

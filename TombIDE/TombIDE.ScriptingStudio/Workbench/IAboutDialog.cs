@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Media.Imaging;
+using TombLib.Updates;
 using TombLib.WPF;
 using TombLib.WPF.Features.About;
 
@@ -28,7 +29,7 @@ public sealed class AboutDialog : IAboutDialog
 	/// <inheritdoc/>
 	public void Show()
 	{
-		var window = new AboutWindow(new BitmapImage(new Uri(BannerUri)));
+		var window = new AboutWindow(new BitmapImage(new Uri(BannerUri)), SuiteApp.TombIDE);
 
 		if (!DialogOwner.Attach(window))
 			window.WindowStartupLocation = WindowStartupLocation.CenterScreen;

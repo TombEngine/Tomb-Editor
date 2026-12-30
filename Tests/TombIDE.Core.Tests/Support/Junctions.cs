@@ -5,7 +5,7 @@ namespace TombIDE.Core.Tests.Support;
 
 /// <summary>
 /// Makes directory junctions for the tests of the code that must not follow links. A junction needs no privilege, where a symbolic link needs one; a machine that cannot make one makes the test
-/// inconclusive.
+/// inconclusive. A system without junctions gets symbolic links.
 /// </summary>
 internal static class Junctions
 {
@@ -17,6 +17,13 @@ internal static class Junctions
 	/// <returns><see langword="true"/> when the junction was made.</returns>
 	public static bool TryCreate(string link, string target)
 	{
+		if (!OperatingSystem.IsWindows())
+		{
+			_ = Directory.CreateSymbolicLink(link, target);
+
+			return Directory.Exists(link);
+		}
+
 		using var process = Process.Start(new ProcessStartInfo("cmd.exe", "/c mklink /J \"" + link + "\" \"" + target + "\"")
 		{
 			UseShellExecute = false,

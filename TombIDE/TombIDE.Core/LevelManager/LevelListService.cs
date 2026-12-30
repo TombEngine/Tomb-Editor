@@ -91,6 +91,15 @@ public sealed class LevelListService : ILevelList
 		if (deleteFiles && project.IsExternal(Path.GetFullPath(level.Directory)))
 			throw new LevelOperationException(LevelProblem.ExternalFolder, level.Directory, "The folder of an external level is never deleted; the level can only be removed from the list.");
 
+		switch (deleteFiles ? LevelRemovalPlan.For(project, level) : null)
+		{
+			case { Folder: LevelFolderFate.Shared, OtherLevel: { } other }:
+				throw new LevelOperationException(LevelProblem.FolderShared, other, "The level " + other + " is in the folder " + level.Directory + " too, so the folder is not deleted.");
+
+			case { Folder: LevelFolderFate.Link }:
+				throw new LevelOperationException(LevelProblem.FolderIsLink, level.Directory, "The folder " + level.Directory + " is a link or is in one, so it is not deleted.");
+		}
+
 		bool recycled = false;
 
 		if (deleteFiles && Directory.Exists(level.Directory))
@@ -112,7 +121,10 @@ public sealed class LevelListService : ILevelList
 			currentProject,
 			current =>
 			{
-				int position = RequireIndex(current, project, level);
+				// A level that got another name while its folder went away has lost its files too.
+				int position = recycled && LevelRecords.IndexOfFolder(current, project.Root, Path.GetFullPath(level.Directory), level.Name) < 0
+					? RequireIndex(current, project, level, name: null)
+					: RequireIndex(current, project, level, level.Name);
 
 				return current with { Levels = [.. current.Levels.Where((_, other) => other != position)] };
 			},
@@ -156,8 +168,11 @@ public sealed class LevelListService : ILevelList
 	}
 
 	private static int RequireIndex(ProjectDocument document, Project project, ProjectLevel level)
+		=> RequireIndex(document, project, level, level.Name);
+
+	private static int RequireIndex(ProjectDocument document, Project project, ProjectLevel level, string? name)
 	{
-		int index = LevelRecords.IndexOfFolder(document, project.Root, Path.GetFullPath(level.Directory));
+		int index = LevelRecords.IndexOfFolder(document, project.Root, Path.GetFullPath(level.Directory), name);
 
 		return index >= 0 ? index : throw new LevelOperationException(LevelProblem.NotListed, level.Directory, "The project does not list the level in " + level.Directory + ".");
 	}

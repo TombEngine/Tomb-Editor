@@ -1,16 +1,21 @@
 using Nickelony.Toolkit.AsyncCoordination.Threading;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using Nickelony.Toolkit.SingleInstance;
+using TombIDE.Core.Engines;
+using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Projects;
+using TombIDE.Core.Recents;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.ExtensionHosting;
 using TombIDE.Extensions;
+using TombIDE.Presentation.Rename;
 using TombIDE.Presentation.Shell;
 using TombIDE.Tests.Infrastructure;
 using TombIDE.Views;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using TombLib.Updates;
+using TombLib.Workbench.LevelFiles;
 using ProjectLevel = TombIDE.Extensions.ProjectLevel;
 
 namespace TombIDE.Tests.Hosting;
@@ -36,7 +41,12 @@ public class OpenProjectsTests
 		=> _parts.Dispose();
 
 	private OpenProjects CreateProjects(IUiDispatcher? dispatcher = null)
-		=> new(_parts.Shell, new ProjectOpening(_parts.Shell, _parts.Text), new ExtensionNotices(_messages, dispatcher), dispatcher);
+	{
+		var opening = new ProjectOpening(_parts.Shell, _parts.Text);
+		var renaming = new ProjectRenaming(_parts.Shell, opening, new ProjectRenameSteps(new ProjectRenamer(), _parts.Recents), _parts.Probe, _parts.Text);
+
+		return new OpenProjects(_parts.Shell, opening, renaming, _parts.EngineStatus, _parts.Recents, new RecentProjectSummaryReader(EngineCatalog.BuiltIn), new ExtensionNotices(_messages, dispatcher), dispatcher);
+	}
 
 	private OpenProjects Listen(OpenProjects projects)
 	{
@@ -451,6 +461,200 @@ public class OpenProjectsTests
 		Assert.AreEqual("First 3 Done 0", names);
 		Assert.AreEqual(Environment.CurrentManagedThreadId, thread);
 	});
+
+	private static void Check(string reason, RefusalKind kind, Task<ProjectOutcome> refused)
+	{
+		ProjectOutcome outcome = WpfTestHost.Await(refused);
+
+		Assert.AreEqual((OutcomeKind.Refused, kind), (outcome.Kind, outcome.Refusal), outcome.Reason);
+		StringAssert.Contains(outcome.Reason, reason);
+	}
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void ARenamedProjectKeepsItsId_AndItsFolderUnlessItIsAskedFor() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = Listen(CreateProjects());
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		ProjectId id = projects.Front!.Id;
+		string folder = session.Root;
+
+		_ = TakeHeard();
+
+		ProjectOutcome renamed = WpfTestHost.Await(projects.RenameAsync(id, new ProjectRename("First 1.1")));
+
+		Assert.AreEqual((OutcomeKind.Done, id, "First 1.1", folder, 0), (renamed.Kind, renamed.Project!.Id, renamed.Project.Name, renamed.Project.Folder, renamed.Warnings.Count), renamed.Reason);
+		Assert.IsTrue(File.Exists(renamed.Project.FileName));
+		StringAssert.Contains(TakeHeard(), "changed First 1.1");
+		Assert.AreEqual(OutcomeKind.Unchanged, WpfTestHost.Await(projects.RenameAsync(id, new ProjectRename("First 1.1"))).Kind);
+
+		ProjectOutcome moved = WpfTestHost.Await(projects.RenameAsync(id, new ProjectRename("First 1.1") { RenamesFolder = true }));
+
+		Assert.AreEqual((OutcomeKind.Done, "First 1.1", id), (moved.Kind, Path.GetFileName(moved.Project!.Folder), moved.Project.Id), moved.Reason);
+		Assert.IsFalse(Directory.Exists(folder));
+		Assert.IsFalse(session.HasOperation);
+		CollectionAssert.Contains(WpfTestHost.Await(projects.GetRecentAsync()).Select(static project => project.FileName).ToArray(), moved.Project.FileName);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void ARenameThatIsNotPossibleChangesNothing_AndAsksNothing() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		ProjectId id = projects.Front!.Id;
+		GameProject before = projects.Front;
+		var folder = new ProjectRename("Second") { RenamesFolder = true };
+		string taken = Path.Combine(Path.GetDirectoryName(session.Root)!, "Second");
+
+		_parts.Studios.Studios["First"].HasUnsavedWork = true;
+		Check("ErrorEmpty", RefusalKind.NotPossible, projects.RenameAsync(id, new ProjectRename(" ")));
+		Check("ErrorReserved", RefusalKind.NotPossible, projects.RenameAsync(id, new ProjectRename("Engine")));
+
+		File.WriteAllText(Path.Combine(session.Root, "Other.trproj"), string.Empty);
+		Check("ErrorFileExists", RefusalKind.NotPossible, projects.RenameAsync(id, new ProjectRename("Other")));
+
+		_ = Directory.CreateDirectory(taken);
+		Check("ErrorFolderExists", RefusalKind.NotPossible, projects.RenameAsync(id, folder));
+		Directory.Delete(taken);
+
+		_parts.Probe.Running.Add("PLAY.exe");
+		Check("GameRuns", RefusalKind.Busy, projects.RenameAsync(id, folder));
+		_parts.Probe.Running.Clear();
+
+		IReadOnlyList<ProjectLevel> levels = WpfTestHost.Await(projects.GetLevelsAsync(id))!;
+		string unlisted = Path.Combine(session.Root, "Drafts", "Draft.prj2");
+
+		_ = Directory.CreateDirectory(Path.GetDirectoryName(unlisted)!);
+		File.Copy(levels[0].FileName!, unlisted);
+		Assert.IsTrue(levels[2].IsOutside);
+
+		foreach (string open in new[] { levels[0].FileName!, levels[2].FileName!, unlisted })
+		{
+			using (new Mutex(false, OpenLevelFiles.GetMarkName(open)))
+				Check("OpenInEditor", RefusalKind.Busy, projects.RenameAsync(id, folder));
+		}
+
+		using (session.BeginOperation("Publish"))
+			Check("Busy.Message", RefusalKind.Busy, projects.RenameAsync(id, new ProjectRename("Second")));
+
+		File.SetAttributes(session.ProjectFile, FileAttributes.ReadOnly);
+		Check("ProjectFileReadOnly", RefusalKind.NotPossible, projects.RenameAsync(id, new ProjectRename("Second")));
+		File.SetAttributes(session.ProjectFile, FileAttributes.Normal);
+
+		Assert.AreEqual(before, projects.Front);
+		Assert.AreEqual(0, _parts.Studios.Studios["First"].CloseRequests);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void TheUserIsAskedBeforeTheFolderOfUnsavedTextMoves() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		ProjectId id = projects.Front!.Id;
+		FakeStudio studio = _parts.Studios.Studios["First"];
+		var rename = new ProjectRename("Second") { RenamesFolder = true };
+
+		_ = WpfTestHost.Await(_parts.OpenAsync("Other"));
+		studio.HasUnsavedWork = true;
+		studio.AgreesToClose = false;
+
+		Check("NotRenamed", RefusalKind.Declined, projects.RenameAsync(id, rename));
+		Assert.AreEqual((1, "First"), (studio.CloseRequests, session.Name));
+		Assert.AreSame(session, _parts.Shell.ActiveSession);
+
+		studio.AgreesToClose = true;
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.RenameAsync(id, rename)).Kind);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void WhatStartsWhileTheUserIsAskedKeepsTheFolder() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		ProjectId id = projects.Front!.Id;
+		FakeStudio studio = _parts.Studios.Studios["First"];
+		var rename = new ProjectRename("Second") { RenamesFolder = true };
+		string level = WpfTestHost.Await(projects.GetLevelsAsync(id))![0].FileName!;
+		string folder = session.Root;
+		Mutex? editor = null;
+
+		studio.HasUnsavedWork = true;
+		studio.WhenAsked = () => _parts.Probe.Running.Add("PLAY.exe");
+		Check("GameRuns", RefusalKind.Busy, projects.RenameAsync(id, rename));
+		_parts.Probe.Running.Clear();
+
+		studio.WhenAsked = () => editor = new Mutex(false, OpenLevelFiles.GetMarkName(level));
+
+		try
+		{
+			Check("OpenInEditor", RefusalKind.Busy, projects.RenameAsync(id, rename));
+		}
+		finally
+		{
+			editor?.Dispose();
+		}
+
+		Assert.AreEqual((2, 0, folder, "First"), (studio.CloseRequests, studio.Stops, session.Root, session.Name));
+		Assert.IsFalse(session.HasOperation);
+
+		studio.WhenAsked = null;
+		Assert.AreEqual(OutcomeKind.Done, WpfTestHost.Await(projects.RenameAsync(id, rename)).Kind);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void AFolderThatCannotGoBackIsTold() => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		var opening = new ProjectOpening(_parts.Shell, _parts.Text);
+		var renaming = new ProjectRenaming(_parts.Shell, opening, new ProjectRenameSteps(new BreakingRenamer(), _parts.Recents), _parts.Probe, _parts.Text);
+
+		Check("FolderMoved", RefusalKind.Failed, renaming.RenameAsync(new ProjectId(session.Session.Id), new ProjectRename("Second") { RenamesFolder = true }, CancellationToken.None));
+		Assert.IsFalse(session.HasOperation);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	public void TheEngineAndTheListOfTheStartPageAreRead() => WpfTestHost.Run(() =>
+	{
+		OpenProjects projects = CreateProjects();
+		ProjectSessionViewModel session = WpfTestHost.Await(_parts.OpenAsync("First"));
+		ProjectId id = projects.Front!.Id;
+
+		_parts.EngineUpdates.Status = static project => new EngineUpdateStatus(project.Engine, new Version(1, 2), new Version(1, 3), EngineUpdateState.Available, BlockReason: null, Package: null, []);
+		WpfTestHost.Await(_parts.EngineStatus.For(session).RefreshAsync());
+
+		ProjectEngineStatus status = WpfTestHost.Await(projects.GetEngineStatusAsync(id))!;
+
+		Assert.AreEqual((EngineUpdate.Available, session.EngineName, "1.2", "1.3"), (status.Update, status.EngineName, status.Installed, status.Latest));
+
+		string gone = _parts.CreateProject("Gone");
+
+		_ = WpfTestHost.Await(_parts.Recents.AddAsync(gone));
+		File.Delete(gone);
+
+		IReadOnlyList<TombIDE.Extensions.RecentProject> recent = WpfTestHost.Await(projects.GetRecentAsync());
+
+		Assert.AreEqual($"First False, {Path.GetFileNameWithoutExtension(gone)} True", string.Join(", ", recent.Select(static project => project.Name + " " + project.IsMissing).Order()));
+		Assert.IsTrue(recent.Single(static project => !project.IsMissing) is { EngineId: not null, LastOpened: not null });
+
+		_ = WpfTestHost.Await(_parts.Shell.CloseSessionAsync(session));
+		Assert.IsNull(WpfTestHost.Await(projects.GetEngineStatusAsync(id)));
+		Check("NotOpen", RefusalKind.NothingOpen, projects.RenameAsync(id, new ProjectRename("Second")));
+	});
+
+	private sealed class BreakingRenamer : IProjectRenamer
+	{
+		public Task<ProjectRenameResult> RenameAsync(Project project, string newName, bool renameFolder, CancellationToken cancellationToken = default)
+		{
+			Directory.Move(project.Root, project.Root + " Second");
+
+			throw new ProjectChangeException(ProjectChangeProblem.WriteFailed, project.FilePath, "No luck.");
+		}
+	}
 
 	internal sealed class RecordedMessages : IExtensionMessages
 	{

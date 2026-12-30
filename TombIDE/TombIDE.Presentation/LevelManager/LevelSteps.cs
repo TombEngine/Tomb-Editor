@@ -45,7 +45,7 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 
 		s_logger.Info("Created the level {0} in {1}.", result.Level.Name, session.Name);
 
-		await ShowAsync(session, result.Project, result.Level.Directory).ConfigureAwait(true);
+		await ShowAsync(session, result.Project, result.Level).ConfigureAwait(true);
 
 		return (result, await RegisterAsync(session, result.Level, result.Registration).ConfigureAwait(true));
 	}
@@ -64,9 +64,24 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 
 		s_logger.Info("Imported the level {0} into {1}.", result.Level.Name, session.Name);
 
-		await ShowAsync(session, result.Project, result.Level.Directory).ConfigureAwait(true);
+		await ShowAsync(session, result.Project, result.Level).ConfigureAwait(true);
 
 		return (result, await RegisterAsync(session, result.Level, result.Registration).ConfigureAwait(true));
+	}
+
+	/// <summary>
+	/// Reads what the Rename Level dialog offers for a new name. A studio that cannot say what the scripts hold leaves the level to be renamed without its entries.
+	/// </summary>
+	/// <param name="session">The project.</param>
+	/// <param name="level">The level, as the project lists it.</param>
+	/// <param name="newName">The new name.</param>
+	/// <param name="cancellationToken">A token that cancels the question to the studio.</param>
+	/// <returns>What can be renamed with the name, and what the scripts hold about the level.</returns>
+	public static async Task<(LevelRenameChoices Choices, LevelScriptStatus Scripts)> ReadRenameChoicesAsync(ProjectSessionViewModel session, ProjectLevel level, string newName, CancellationToken cancellationToken = default)
+	{
+		LevelScriptStatus scripts = await LevelScriptStatusReader.ReadOrNothingAsync(session.ScriptRequests, level.Name, cancellationToken).ConfigureAwait(true);
+
+		return (LevelRenamePlanner.ForText(session.Session.Project, level, scripts, newName), scripts);
 	}
 
 	/// <summary>
@@ -86,7 +101,7 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 
 		s_logger.Info("Renamed the level {0} of {1} to {2}.", result.OldName, session.Name, result.NewName);
 
-		await ShowAsync(session, result.Project, result.Level.Directory).ConfigureAwait(true);
+		await ShowAsync(session, result.Project, result.Level).ConfigureAwait(true);
 
 		if (!result.ScriptRenameNeeded)
 			return (result, ScriptStepResult.NotNeeded);
@@ -111,7 +126,7 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 	{
 		Project moved = await levels.MoveAsync(() => session.Session.Project, level, index, cancellationToken).ConfigureAwait(true);
 
-		await ShowAsync(session, moved, level.Directory).ConfigureAwait(true);
+		await ShowAsync(session, moved, level).ConfigureAwait(true);
 
 		return moved;
 	}
@@ -130,7 +145,7 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 
 		s_logger.Info("Chose the file {0} for the level {1} of {2}.", fileName ?? "(written last)", level.Name, session.Name);
 
-		await ShowAsync(session, change.Project, level.Directory).ConfigureAwait(true);
+		await ShowAsync(session, change.Project, level).ConfigureAwait(true);
 
 		return change;
 	}
@@ -140,7 +155,7 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 	/// </summary>
 	/// <param name="session">The project.</param>
 	/// <param name="level">The level, as the project lists it.</param>
-	/// <param name="recycleFolder">Whether the folder of the level goes to the recycle bin.</param>
+	/// <param name="recycleFolder">Whether the folder of the level goes to the recycle bin (<see cref="LevelRemovalPlan"/>).</param>
 	/// <param name="cancellationToken">A token that cancels the change.</param>
 	/// <returns>What was removed.</returns>
 	public async Task<LevelRemovalResult> RemoveAsync(ProjectSessionViewModel session, ProjectLevel level, bool recycleFolder, CancellationToken cancellationToken = default)
@@ -155,7 +170,7 @@ public sealed class LevelSteps(ILevelCreator creator, ILevelImporter importer, I
 	}
 
 	// The Level Manager lists the change before the step ends, so what follows (a build of the level) finds its row.
-	private static async Task ShowAsync(ProjectSessionViewModel session, Project project, string? select)
+	private static async Task ShowAsync(ProjectSessionViewModel session, Project project, ProjectLevel? select)
 	{
 		if (session.GetPage(ShellPageIds.Levels) is not LevelManagerPageViewModel page)
 			return;

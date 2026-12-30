@@ -158,6 +158,9 @@ internal sealed class RecordingPrompts : IShellPrompts
 
 	public List<string> Information { get; } = [];
 
+	/// <summary>Gets or sets what happens while a question is there, before it is answered.</summary>
+	public Action? WhenAsked { get; set; }
+
 	public Task ShowErrorAsync(string title, string message)
 	{
 		Errors.Add(message);
@@ -187,6 +190,7 @@ internal sealed class RecordingPrompts : IShellPrompts
 	public Task<bool> ConfirmAsync(string title, string message, string confirmText, string cancelText)
 	{
 		Confirmations.Add(message);
+		WhenAsked?.Invoke();
 
 		return Task.FromResult(ConfirmAnswer);
 	}
@@ -660,6 +664,9 @@ internal sealed class SwitchablePluginService(IPluginService inner) : IPluginSer
 {
 	public IPluginService Inner { get; set; } = inner;
 
+	/// <summary>What a list of a project that can be renamed fails with.</summary>
+	public Exception? ListFailure { get; set; }
+
 	/// <summary>How many times the plugins of a project were listed.</summary>
 	public int ListCalls { get; private set; }
 
@@ -674,7 +681,7 @@ internal sealed class SwitchablePluginService(IPluginService inner) : IPluginSer
 	{
 		ListCalls++;
 
-		return Inner.ListAsync(currentProject, cancellationToken);
+		return ListFailure is { } failure ? Task.FromException<IReadOnlyList<PluginInfo>>(failure) : Inner.ListAsync(currentProject, cancellationToken);
 	}
 
 	public Task<PluginMigrationResult> InitializeAsync(Project project, CancellationToken cancellationToken = default)
@@ -776,11 +783,19 @@ internal sealed class RecordingScriptRequests : ISessionScriptRequests
 	/// <summary>What a registration fails with, or <see langword="null"/> when it works.</summary>
 	public Exception? RegisterFailure { get; set; }
 
-	public Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
+	/// <summary>Gets or sets what reading takes the time of, after the status was looked up, or <see langword="null"/> when it is done at once.</summary>
+	public Task? ReadGate { get; set; }
+
+	public async Task<LevelScriptStatus> GetLevelStatusAsync(string levelName, CancellationToken cancellationToken = default)
 	{
+		LevelScriptStatus status = Status;
+
 		Calls.Add("status " + levelName);
 
-		return Task.FromResult(Status);
+		if (ReadGate is { } gate)
+			await gate;
+
+		return status;
 	}
 
 	public Task RegisterLevelAsync(ScriptRegistration registration, CancellationToken cancellationToken = default)
@@ -1282,4 +1297,20 @@ internal sealed class FakeAppUpdater : IAppUpdater
 
 	public void ApplyOnExit()
 		=> Applied++;
+}
+
+/// <summary>
+/// An importer that changes the file of the user and then ends with an exception.
+/// </summary>
+internal sealed class EndingImporter(Exception ending) : ILevelImporter
+{
+	public Task<LevelImportResult> ImportAsync(Project project, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default)
+		=> ImportAsync(() => project, request, progress, cancellationToken);
+
+	public Task<LevelImportResult> ImportAsync(Func<Project> currentProject, ImportLevelRequest request, IProgress<LevelImportProgress>? progress = null, CancellationToken cancellationToken = default)
+	{
+		progress?.Report(new LevelImportProgress(1, 1, request.SourcePrj2File) { WasUpdated = true });
+
+		return Task.FromException<LevelImportResult>(ending);
+	}
 }

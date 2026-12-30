@@ -275,7 +275,7 @@ public abstract class LevelFormViewModelBase : OperationPageViewModelBase
 	protected async Task ShowInListAsync(ProjectLevel level)
 	{
 		if (Session.GetPage(ShellPageIds.Levels) is LevelManagerPageViewModel page)
-			await page.List.ReloadAsync(select: level.Directory);
+			await page.List.ReloadAsync(select: level);
 
 		// The level is made: the operation is over, and a page whose operation runs cannot be left.
 		EndOperation();
