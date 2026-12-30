@@ -377,6 +377,32 @@ public class LevelProblemsViewModelTests
     });
 
     [TestMethod]
+    public void OfTwoProblemsThatACheckOfAnExtensionFindsInARoom_OnlyTheExpandedOneStaysSo() => WithWorkspace(static workspace =>
+    {
+        // The same words at two places, and other words at the first one.
+        LevelFinding first = AtPlaces("test.first/doors", workspace.Room, (2, 3), (4, 4)) with { Id = "test.first/doors/no-key" };
+        LevelFinding second = AtPlaces("test.first/doors", workspace.Room, (5, 3), (6, 4)) with { Id = "test.first/doors/no-key" };
+        var list = new StubProblems(workspace, [first, second, first with { Message = "Something else is wrong." }]);
+        var panel = workspace.MakePanel<LevelProblemsViewModel>(list);
+        list.Announce();
+
+        panel.ToggleExpansionCommand.Execute(panel.Rows[0]);
+        AssertExpanded(true, false, false);
+
+        // A filter makes the rows anew, and so does another check, which finds the same again.
+        panel.ShowInformation = false;
+        AssertExpanded(true, false, false);
+
+        list.Findings = [.. list.Findings!.Select(static finding => finding with { })];
+        list.Announce();
+        AssertExpanded(true, false, false);
+        panel.Cleanup();
+
+        void AssertExpanded(params bool[] expected)
+            => CollectionAssert.AreEqual(expected, panel.Rows.Where(static row => !row.IsPlace).Select(static row => row.IsExpanded).ToArray());
+    });
+
+    [TestMethod]
     public void AnOrderOfTheProblemsKeepsThePlacesBelowThem_AndStaysForTheNextRows() => WithWorkspace(static workspace =>
     {
         var list = new StubProblems(workspace, [AtPlaces("few", workspace.Room, (2, 3), (4, 1)), AtPlaces("many", workspace.Room, (3, 1), (1, 2))]);

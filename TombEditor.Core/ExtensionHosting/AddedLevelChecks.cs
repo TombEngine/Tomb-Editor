@@ -19,6 +19,9 @@ public sealed class AddedLevelChecks
     private const int MaxNameLength = 64;
     private const int MaxTitleLength = 80;
 
+    // No check of the program has it in its id.
+    private const char IdSeparator = '/';
+
     private readonly List<AddedLevelCheck> _checks = [];
 
     /// <summary>
@@ -37,7 +40,7 @@ public sealed class AddedLevelChecks
             throw new ArgumentException($"The name of a check has up to {MaxNameLength} lower case letters, digits, dots and hyphens, and this one is \"{check.Name}\".", nameof(check));
 
         // The level keeps the id in what the user ignores, and the case of the id of an extension does not count.
-        string id = $"{extension.Id.ToLowerInvariant()}/{check.Name}";
+        string id = extension.Id.ToLowerInvariant() + IdSeparator + check.Name;
         var entry = new LevelCheckEntry(id, AddedCheckTexts.Name(extension.Name, SingleLineText.Fit(check.Title, MaxTitleLength)), check.Description is { } description ? (FindingText)description : null) { Extension = extension.Id };
 
         lock (_checks)
@@ -58,6 +61,14 @@ public sealed class AddedLevelChecks
         lock (_checks)
             return [.. _checks.Where(static check => ExtensionNotices.Counts(check.Check.FindAsync)).OrderBy(static check => check.Entry.Extension, StringComparer.OrdinalIgnoreCase)];
     }
+
+    /// <summary>
+    /// Tells whether a check is one of an extension.
+    /// </summary>
+    /// <param name="checkId">The id of the check, such as <see cref="LevelCheckEntry.Id"/>.</param>
+    /// <returns><see langword="true"/> for one of an extension.</returns>
+    public static bool IsAdded(string checkId)
+        => checkId.Contains(IdSeparator);
 
     /// <summary>
     /// Tells whether a text can be the name of a check or the code of a problem.

@@ -10,6 +10,7 @@ using System.Linq;
 using System.Windows.Input;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.ExtensionHosting;
 using TombEditor.Features.DockableViews;
 using TombEditor.LevelProblems;
 using TombEditor.Notifications;
@@ -564,7 +565,11 @@ internal sealed partial class LevelProblemsViewModel : ObservableObject
     private readonly record struct ExpansionKey(string Check, string? Text, Room? Room, object? Subject)
     {
         public static ExpansionKey Of(LevelFinding finding)
-            => new(finding.Check, finding.Id, finding.Room, SubjectOf(finding.Object));
+            => new(finding.Check, finding.Id, finding.Room, AddedLevelChecks.IsAdded(finding.Check) ? DescribeAdded(finding) : SubjectOf(finding.Object));
+
+        // A check of an extension can find several problems of one kind in a room, which only their words and their places tell apart.
+        private static object DescribeAdded(LevelFinding finding)
+            => (finding.Message.ToString(), finding.Object ?? (object?)finding.Sector);
 
         // A room can have the same problem with several kinds of objects and with several portals. An object itself is no key: it is only the first one of its kind, which can be deleted.
         private static object? SubjectOf(ObjectInstance? instance) => instance switch
