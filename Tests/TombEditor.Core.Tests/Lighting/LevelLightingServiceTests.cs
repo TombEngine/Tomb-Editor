@@ -7,6 +7,8 @@ using TombEditor.Modes;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
+using TombLib.LevelData.SectorEnums;
 
 namespace TombEditor.Tests.Lighting;
 
@@ -178,6 +180,31 @@ public sealed class LevelLightingServiceTests
             Assert.AreSame(read, rig.Lighting.GetLight(room), "Nothing changed since.");
             Assert.IsTrue(room.PendingRelight);
         }
+    }
+
+    [TestMethod]
+    public void TheAddedFacesOfAWaitingRoom_HaveTheLightThatItGetsLater()
+    {
+        using var rig = new Rig();
+        Room room = rig.Level.Rooms[0];
+
+        Assert.AreEqual(0, rig.Lighting.GetAddedLight(room).Count);
+
+        room.Sectors[4, 4].Looks.AddFaces(new AddedFaceGroup("test.test", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 1024), new(1024, 1024), new(500, 400) { OffsetY = 300 }], [new(0, 1, 3), new(1, 2, 3)]));
+        room.Rebuild(relight: false);
+        room.AddObject(rig.Level, new LightInstance(LightType.Point) { Position = new Vector3(5 * 1024, 1024, 5 * 1024), Intensity = 1, InnerRange = 1, OuterRange = 5 });
+
+        Vector3[] held = [.. room.Added!.Colors];
+        IReadOnlyList<Vector3> read = rig.Lighting.GetAddedLight(room);
+
+        CollectionAssert.AreEqual(held, room.Added.Colors.ToArray(), "The room stays as it is.");
+        CollectionAssert.AreNotEqual(held, read.ToArray());
+        Assert.AreSame(read, rig.Lighting.GetAddedLight(room), "Nothing changed since.");
+        Assert.IsTrue(room.PendingRelight);
+
+        rig.Modes.SwitchMode(EditorMode.Lighting);
+        CollectionAssert.AreEqual(room.Added.Colors.ToArray(), read.ToArray());
+        Assert.AreSame(room.Added.Colors, rig.Lighting.GetAddedLight(room));
     }
 
     [TestMethod]

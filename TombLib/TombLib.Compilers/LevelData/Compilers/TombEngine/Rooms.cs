@@ -1,6 +1,7 @@
 ﻿#nullable enable
 
 using System;
+using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -28,6 +29,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
         private readonly List<Room> _roomUnmapping = new List<Room>();
         private TombEngineRoomTextures _roomTextures;
         private readonly TombEngineRoomNormals _roomNormals = new TombEngineRoomNormals();
+
+        // How the vertices of the added faces of a room get their light at the portals, for the rooms that have some.
+        private readonly Dictionary<TombEngineRoom, AddedVertexLight<TombEngineVertex>> _addedLights = [];
 
 		private void BuildRooms(CancellationToken cancelToken)
         {
@@ -100,23 +104,36 @@ namespace TombLib.LevelData.Compilers.TombEngine
 
                     vertices[i] = vertex;
                 }
+
+                foreach (PortalLightFollower follower in _addedLights.GetValueOrDefault(rooms[r])?.Followers ?? [])
+                {
+                    if (matcher.TryGetColor(shadeRoom, follower, out Vector3 color))
+                        vertices[follower.Vertex].Color = color;
+                }
             });
         }
 
-        private ShadeMatchRoom<Vector3> ShadeMatchRoomOf(TombEngineRoom room) => new()
+        private ShadeMatchRoom<Vector3> ShadeMatchRoomOf(TombEngineRoom room)
         {
-            InterpolationMode = room.OriginalRoom.Properties.LightInterpolationMode,
-            IsWater = (room.Flags & 1) == 1,
-            AlternateKind = room.AlternateKind,
-            AlternateGroup = room.AlternateGroup,
-            AlternateRoom = room.AlternateRoom,
-            X = room.Info.X,
-            Z = room.Info.Z,
-            Portals = [.. room.Portals.Select(portal => new ShadeMatchPortal(portal.AdjoiningRoom, portal.Vertices,
-                _portalRemapping.TryGetValue(portal, out PortalInstance? instance) ? instance.Opacity : null))],
-            Positions = [.. room.Vertices.Select(vertex => vertex.Position)],
-            Colors = [.. room.Vertices.Select(vertex => vertex.Color)]
-        };
+            AddedVertexLight<TombEngineVertex>? addedLight = _addedLights.GetValueOrDefault(room);
+            IReadOnlyList<TombEngineVertex> vertices = addedLight is null ? room.Vertices : [.. room.Vertices, .. addedLight.MissingEnds];
+
+            return new ShadeMatchRoom<Vector3>
+            {
+                InterpolationMode = room.OriginalRoom.Properties.LightInterpolationMode,
+                IsWater = (room.Flags & 1) == 1,
+                AlternateKind = room.AlternateKind,
+                AlternateGroup = room.AlternateGroup,
+                AlternateRoom = room.AlternateRoom,
+                X = room.Info.X,
+                Z = room.Info.Z,
+                Portals = [.. room.Portals.Select(portal => new ShadeMatchPortal(portal.AdjoiningRoom, portal.Vertices,
+                    _portalRemapping.TryGetValue(portal, out PortalInstance? instance) ? instance.Opacity : null))],
+                Positions = [.. vertices.Select(vertex => vertex.Position)],
+                Colors = [.. vertices.Select(vertex => vertex.Color)],
+                UnmatchedVertices = addedLight?.UnmatchedVertices ?? FrozenSet<int>.Empty
+            };
+        }
 
         internal static Vector3 NormalizeColorRange(Vector3 color)
         {
@@ -147,6 +164,9 @@ namespace TombLib.LevelData.Compilers.TombEngine
             ConvertStatics(room, newRoom);
             ConvertLights(room, newRoom);
             AddVertexForLights(room, newRoom);
+
+            if (mesh.CreateAddedLight() is { } addedLight)
+                _addedLights.Add(newRoom, addedLight);
 
             return newRoom;
         }
@@ -235,6 +255,7 @@ namespace TombLib.LevelData.Compilers.TombEngine
                 mesh.AddMergedStatics();
 
             mesh.AddImportedGeometry();
+            mesh.AddAddedFaces();
             return mesh;
         }
 
