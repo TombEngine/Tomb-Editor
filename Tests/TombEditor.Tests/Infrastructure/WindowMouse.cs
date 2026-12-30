@@ -21,6 +21,10 @@ internal static class WindowMouse
     private const int LeftButton = 1;
     private const int RightButton = 2;
 
+    // The button that a press holds until its release, or 0. The state of the buttons is of the calling thread only.
+    [ThreadStatic]
+    private static int s_heldButton;
+
     private static readonly Assembly s_core = typeof(InputManager).Assembly;
     private static readonly Type s_actions = FindType("System.Windows.Input.RawMouseActions");
 
@@ -93,7 +97,8 @@ internal static class WindowMouse
     public static void Press(Visual element, Point point, bool right = false)
     {
         MovePointer(element, point);
-        SetButton(right ? RightButton : LeftButton, isDown: true);
+        s_heldButton = right ? RightButton : LeftButton;
+        SetButton(s_heldButton, isDown: true);
         Report(element, point, right ? "Activate, AbsoluteMove, Button2Press" : "Activate, AbsoluteMove, Button1Press");
     }
 
@@ -103,6 +108,11 @@ internal static class WindowMouse
     public static void Move(Visual element, Point point)
     {
         MovePointer(element, point);
+
+        // A real mouse message that the thread took since the last report can have set the button back to what it really is: up.
+        if (s_heldButton != 0)
+            SetButton(s_heldButton, isDown: true);
+
         Report(element, point, "Activate, AbsoluteMove");
     }
 
@@ -112,6 +122,7 @@ internal static class WindowMouse
     /// <param name="right"><see langword="true"/> for the right button instead of the left one.</param>
     public static void Release(Visual element, Point point, bool right = false)
     {
+        s_heldButton = 0;
         SetButton(right ? RightButton : LeftButton, isDown: false);
         Report(element, point, right ? "Button2Release" : "Button1Release");
     }

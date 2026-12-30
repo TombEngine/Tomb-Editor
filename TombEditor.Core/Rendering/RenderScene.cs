@@ -10,6 +10,7 @@ using TombLib.Rendering.Graphics.Text;
 using TombLib.Wad;
 using TombEditor;
 using TombEditor.Pathfinding;
+using TombEditor.Triggers;
 
 namespace TombEditor.Rendering;
 
@@ -125,6 +126,8 @@ public readonly struct RenderScene
     public readonly bool ShowFlamesAndSmoke;
     // The fog of the game over the textures; null shows none.
     public readonly SceneFog? Fog;
+    // The links between the triggers and the objects of the selection; null shows none.
+    public readonly IReadOnlyList<TriggerLink>? TriggerLinks;
 
     public RenderScene(
         Level             level,
@@ -183,6 +186,7 @@ public readonly struct RenderScene
         TimeSpan? animationTime = null,
         bool showRoomLightsOnObjects = false,
         SceneFog? fog = null,
+        IReadOnlyList<TriggerLink>? triggerLinks = null,
         float selectedVolumeIconSize = 0.0f,
         VolumeInstance? pointedVolume = null,
         float pointedVolumeLineWidth = 2.0f,
@@ -242,6 +246,7 @@ public readonly struct RenderScene
         AnimationTime                 = animationTime;
         ShowFlamesAndSmoke            = showFlamesAndSmoke && showMoveables;
         Fog                           = fog;
+        TriggerLinks                  = cameraPreview || hideObjectSelection ? null : triggerLinks;
         SelectedVolumeIconSize        = selectedVolumeIconSize;
         PointedVolume                 = pointedVolume;
         PointedVolumeLineWidth        = pointedVolumeLineWidth;
