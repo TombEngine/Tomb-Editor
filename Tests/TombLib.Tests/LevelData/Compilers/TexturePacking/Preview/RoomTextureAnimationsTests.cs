@@ -1,6 +1,7 @@
 using System.Numerics;
 using TestSupport;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.Compilers.TexturePacking.Preview;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.SectorEnums.Extensions;
@@ -92,7 +93,7 @@ public sealed class RoomTextureAnimationsTests
                             Vector2 actual = animation.Frames[frame].GetTexCoord(face.Corners[i]);
 
                             Assert.IsTrue(Vector2.Distance(expected, actual) < 0.01f,
-                                $"Turn {turn}, mirrored {mirrored}, {face.Face.Id}, vertex {i}, frame {frame}: {expected} is expected, not {actual}.");
+                                $"Turn {turn}, mirrored {mirrored}, vertex {face.FirstVertex + i}, frame {frame}: {expected} is expected, not {actual}.");
                         }
                     }
                 }
@@ -134,6 +135,52 @@ public sealed class RoomTextureAnimationsTests
                 Assert.IsTrue(Vector2.Distance(still + new Vector2(2 * FrameSize, 0.0f), last) < 0.01f, $"{last} is not two frames behind {still}.");
             }
         }
+    }
+
+    // The parts of a face that added faces divide are the same as those of a frame on faces of sectors.
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR4)]
+    [DataRow(TRVersion.Game.TombEngine)]
+    public void AddedFacesShowTheirPartOfTheOtherFrames(TRVersion.Game version)
+    {
+        Level level = CreateLevel(version, AnimatedTextureAnimationType.Frames);
+        Room room = level.Rooms[0];
+        AddedFaceCorner[] corners = [new(0, 0), new(1024, 0), new(1024, 1024), new(0, 1024), new(512, 256)];
+
+        foreach (VectorInt2 sector in new VectorInt2[] { new(1, 1), new(3, 1) })
+            room.Sectors[sector.X, sector.Y].SetFaceTexture(SectorFace.Floor, GetFrame(level, 0));
+
+        // A pyramid of four triangles, and the whole face once more.
+        room.Sectors[3, 1].Looks.AddFaces(new AddedFaceGroup("test.faces", new AddedFaceTarget(SectorFace.Floor), [.. corners], [new(4, 1, 0), new(4, 2, 1), new(4, 3, 2), new(4, 0, 3)]) { CoversFace = true });
+        room.Sectors[1, 1].Looks.AddFaces(new AddedFaceGroup("test.faces", new AddedFaceTarget(SectorFace.Floor), [.. corners], [new(3, 2, 1, 0)]));
+        room.BuildGeometry();
+
+        IReadOnlyList<AnimatedRoomFace> faces = new RoomTextureAnimations(level.Settings).Find(room);
+        int plainVertices = room.Drawn.Positions.Count;
+
+        Assert.AreEqual(1, faces.Count(face => face.FirstVertex < plainVertices), "The covered face is not there.");
+        Assert.AreEqual(5, faces.Count(face => face.FirstVertex >= plainVertices));
+
+        AddedRoomTriangle[] triangles = [.. room.Added!.GetTriangles()];
+
+        foreach (AnimatedRoomFace face in faces.Where(face => face.FirstVertex >= plainVertices))
+        {
+            AddedRoomTriangle triangle = triangles.Single(triangle => triangle.FirstVertex == face.FirstVertex);
+            TextureArea shown = room.Added.TextureOf(triangle.Face);
+            int[] vertices = face.Corners.Count == 3 ? [0, 1, 2] : [0, 1, 2, 0, 2, 3];
+
+            for (int i = 0; i < vertices.Length; i++)
+            {
+                Vector2 last = face.Animation.Frames[2].GetTexCoord(face.Corners[i]);
+                Assert.IsTrue(Vector2.Distance(shown.GetTexCoord(vertices[i]) + new Vector2(2 * FrameSize, 0.0f), last) < 0.01f, $"{last} is not two frames behind {shown.GetTexCoord(vertices[i])}.");
+            }
+        }
+
+        // An engine moves whole tiles only.
+        level.Settings.AnimatedTextureSets[0].AnimationType = AnimatedTextureAnimationType.UVRotate;
+        level.Settings.AnimatedTextureSets[0].UvRotate = 16;
+
+        Assert.AreEqual(0, new RoomTextureAnimations(level.Settings).Find(room).Count(face => triangles.Any(triangle => triangle.FirstVertex == face.FirstVertex && triangle.Face.CornerCount == 3)));
     }
 
     [TestMethod]

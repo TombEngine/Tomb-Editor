@@ -106,9 +106,9 @@ public sealed class LevelTextures(LevelSettings settings)
     /// <summary>
     /// Gets the blend mode of a name.
     /// </summary>
-    /// <param name="name">The name.</param>
+    /// <param name="name">The name, alone and as it is written. Numbers and lists of names, which an enumeration reads too, are none.</param>
     /// <param name="blend">The blend mode.</param>
     /// <returns><see langword="false"/> when there is none with this name.</returns>
     public static bool TryGetBlend(string name, out BlendMode blend)
-        => Enum.TryParse(name, out blend) && Enum.IsDefined(blend);
+        => Enum.TryParse(name, out blend) && Enum.GetName(blend) == name;
 }

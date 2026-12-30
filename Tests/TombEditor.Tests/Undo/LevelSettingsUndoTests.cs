@@ -8,6 +8,7 @@ using TombEditor.Notifications;
 using TombEditor.Tests.Infrastructure;
 using TombLib;
 using TombLib.LevelData;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.SectorEnums;
 using TombLib.Utils;
 
@@ -181,6 +182,32 @@ public class LevelSettingsUndoTests
 
         Assert.AreEqual(before, Describe(workspace.Level, room));
         Assert.AreSame(texture, room.Sectors[2, 2].GetFaceTexture(SectorFace.Floor).Texture);
+    }
+
+    // Added faces that were changed after the step stay as they are.
+    [TestMethod]
+    public void RemovedTextureComesBackWithItsAddedFaces()
+    {
+        using var workspace = Workspace.Create();
+        var texture = AddTexture(workspace);
+        var looks = workspace.Room.Sectors[2, 2].Looks;
+        var changed = workspace.Room.Sectors[3, 2].Looks;
+        var area = new TextureArea { Texture = texture, TexCoord1 = new Vector2(16.0f, 0.0f), TexCoord2 = new Vector2(16.0f, 16.0f) };
+        var group = new AddedFaceGroup("test", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 1024), new(1024, 1024)], [new(0, 1, 2)], [area]);
+        var other = new AddedFaceGroup("test", new AddedFaceTarget(SectorFace.Floor), [new(0, 0), new(0, 512), new(512, 512)], [new(0, 1, 2)]);
+
+        looks.AddFaces(group);
+        changed.AddFaces(group);
+
+        RemoveTexture(workspace, texture);
+
+        Assert.IsTrue(looks.AddedFaces.Single().Textures.IsEmpty);
+
+        changed.AddFaces(other);
+        workspace.Undo.Undo();
+
+        Assert.AreSame(group, looks.AddedFaces.Single());
+        Assert.AreSame(other, changed.AddedFaces.Single());
     }
 
     [TestMethod]

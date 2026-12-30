@@ -16,6 +16,7 @@ public class RoomStructureSnapshotTests
     {
         AssertFields(typeof(Room),
         [
+            "Room.Added: Skipped",
             "Room.AlternateBaseRoom: Reference",
             "Room.AlternateGroup: Value",
             "Room.AlternateRoom: Reference",
@@ -82,6 +83,7 @@ public class RoomStructureSnapshotTests
 
         AssertFields(typeof(SectorLooks),
         [
+            "SectorLooks._addedFaces: Value",
             "SectorLooks._faceTextures: Dictionary"
         ]);
 

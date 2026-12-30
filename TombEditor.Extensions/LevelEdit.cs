@@ -8,7 +8,7 @@ namespace TombEditor.Extensions;
 /// </summary>
 /// <param name="Title">The text of the step in the undo list. The step of a command has the title of the command, and that of a stroke the title of the tool.</param>
 /// <param name="Changes">
-/// The changes. They take effect together, whatever their order, so two objects can swap their names. An edit can name each object only once, and so each sector, each room to change its properties
+/// The changes. They take effect together, whatever their order, so two objects can swap their names. An edit can name each object only once, and so each sector (<see cref="ChangeSector"/>), the added faces of each face (<see cref="ChangeAddedFaces"/>), each room to change its properties
 /// (<see cref="ChangeRoom"/>), and each room to move, resize or delete it.
 /// </param>
 /// <remarks>
@@ -51,7 +51,7 @@ public sealed record LevelEditOutcome(OutcomeKind Kind, long Revision) : EditOut
     /// </summary>
     public IReadOnlyList<ObjectId> AlsoDeleted { get; init; } = [];
 
-    /// <summary>Gets the faces that should get a texture and that their sectors do not show after the edit. Their textures were left out, and all else was done.</summary>
+    /// <summary>Gets the faces that should get a texture or added faces (<see cref="ChangeAddedFaces"/>) and that their sectors do not show after the edit. These were left out, and all else was done.</summary>
     public IReadOnlyList<MissingFace> MissingFaces { get; init; } = [];
 }
 

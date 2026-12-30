@@ -67,6 +67,8 @@ public sealed class SectorEditsTests
             ("half and whole", Texture(new FaceTexture(LevelFace.FloorHalf(SectorCorner.NorthEast), tile), new FaceTexture(LevelFace.Floor, tile)), "A face is named twice."),
             ("file", Texture(new FaceTexture(LevelFace.Floor, tile with { File = "Grass.png" })), "The level has no loaded texture 'Grass.png'."),
             ("blend mode", Texture(new FaceTexture(LevelFace.Floor, tile with { Blend = "Loud" })), "The engine of the level has no blend mode 'Loud'."),
+            ("two blend modes", Texture(new FaceTexture(LevelFace.Floor, tile with { Blend = "Normal, Additive" })), "The engine of the level has no blend mode 'Normal, Additive'."),
+            ("number of a blend mode", Texture(new FaceTexture(LevelFace.Floor, tile with { Blend = "0" })), "The engine of the level has no blend mode '0'."),
             ("blend mode of another engine", Texture(new FaceTexture(LevelFace.Floor, tile with { Blend = "Screen" })), "The engine of the level has no blend mode 'Screen'."),
             ("corner outside", Texture(new FaceTexture(LevelFace.Floor, tile with { Corner1 = new Vector2(257, 0) })), "A corner of the texture is outside of the picture, which is 256 by 512 pixels large."),
             ("corner that is no number", Texture(new FaceTexture(LevelFace.Floor, tile with { Corner1 = new Vector2(float.NaN, 0) })), "A corner of the texture is outside of the picture, which is 256 by 512 pixels large."),

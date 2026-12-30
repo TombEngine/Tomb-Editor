@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using TombLib.LevelData.AddedFaces;
 using TombLib.LevelData.Compilers.Geometry;
 
 namespace TombLib.LevelData.Compilers.Lighting;
@@ -20,6 +21,7 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
     private readonly Level _level;
     private readonly PortalLightRules<TVertex, TColor> _rules;
     private readonly Func<Room, IReadOnlyList<Vector3>> _colorsOf;
+    private readonly Func<Room, IReadOnlyList<Vector3>> _addedColorsOf;
     private readonly bool _isMatched;
 
     private readonly Dictionary<Room, RoomCorners> _corners = new(ReferenceEqualityComparer.Instance);
@@ -28,11 +30,13 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
     // The place of each room in the level file, or null when the rooms can have other places now.
     private Dictionary<Room, int>? _places;
 
-    public CompilerPortalLight(Level level, PortalLightRules<TVertex, TColor> rules, Func<Room, IReadOnlyList<Vector3>> colorsOf) : base(level.Settings)
+    public CompilerPortalLight(Level level, PortalLightRules<TVertex, TColor> rules, Func<Room, IReadOnlyList<Vector3>> colorsOf, Func<Room, IReadOnlyList<Vector3>> addedColorsOf)
+        : base(level.Settings)
     {
         _level = level;
         _rules = rules;
         _colorsOf = colorsOf;
+        _addedColorsOf = addedColorsOf;
         _isMatched = !level.Settings.FastMode;
     }
 
@@ -52,6 +56,75 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
 
         foreach ((int vertex, Vector3 light) in matched)
             result[vertex] = light;
+
+        return result;
+    }
+
+    public override IReadOnlyList<Vector3> GetAddedColors(Room room)
+    {
+        AddedRoomFaces? added = room.Added;
+
+        if (added is null)
+            return [];
+
+        IReadOnlyList<Vector3> colors = _addedColorsOf(room);
+
+        if (!_isMatched)
+            return colors;
+
+        MatchedColor[] matched = GetMatched(room).Colors;
+
+        if (matched.Length == 0)
+            return colors;
+
+        return GetAddedColors(room, added, colors, matched.ToDictionary(static color => color.Vertex, static color => color.Light));
+    }
+
+    private Vector3[] GetAddedColors(Room room, AddedRoomFaces added, IReadOnlyList<Vector3> colors, Dictionary<int, Vector3> matched)
+    {
+        Vector3[] result = [.. colors];
+        IReadOnlyList<Vector3> plainColors = _colorsOf(room);
+
+        // Corners inside of their faces that are one vertex in the level file have one light: that of the last face that gives it another one. On an edge, each place has a vertex of its own.
+        var vertices = new Dictionary<TVertex, int>(_rules.Geometry.Comparer);
+        var lights = new Dictionary<(int Vertex, Vector3 OwnColor), Vector3>();
+        var known = new HashSet<(int Vertex, Vector3 OwnColor, Vector3 Light)>();
+        var inside = new List<(int Corner, int Vertex)>();
+
+        foreach (AddedRoomFace face in added.Faces)
+        {
+            if (!face.Group.IsLitByRoom)
+                continue;
+
+            for (int number = face.FirstCorner; number < face.FirstCorner + face.CornerCount; number++)
+            {
+                AddedRoomCorner corner = added.Corners[number];
+                TVertex compiled = _rules.Geometry.CreateVertex(room, corner.Position, colors[number], 0);
+                Vector3? light = GetFollowerLight(room, corner, compiled, plainColors, matched);
+
+                if (corner.IsOnBorder)
+                {
+                    result[number] = light ?? result[number];
+                    continue;
+                }
+
+                ref int vertex = ref CollectionsMarshal.GetValueRefOrAddDefault(vertices, compiled, out bool isKnown);
+
+                if (!isKnown)
+                    vertex = vertices.Count;
+
+                inside.Add((number, vertex));
+
+                if (light is { } changed && known.Add((vertex, corner.OwnColor, changed)))
+                    lights[(vertex, corner.OwnColor)] = changed;
+            }
+        }
+
+        foreach ((int number, int vertex) in inside)
+        {
+            if (lights.TryGetValue((vertex, added.Corners[number].OwnColor), out Vector3 light))
+                result[number] = light;
+        }
 
         return result;
     }
@@ -82,6 +155,39 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
 
     public override void InvalidateLight(Room room)
         => SetState(room, MatchState.OldLight);
+
+    // The rule of PortalShadeMatcher for the corners of added faces. A corner whose face has no matched vertex keeps its light.
+    private Vector3? GetFollowerLight(Room room, in AddedRoomCorner corner, TVertex compiled, IReadOnlyList<Vector3> plainColors, Dictionary<int, Vector3> matched)
+    {
+        bool isMatched = false;
+        var light = new FollowerLight();
+        RoomFaces faces = room.Drawn;
+
+        for (int i = 0; i < 3; i++)
+        {
+            if (corner.Place.Weights[i] <= 0.0f)
+                continue;
+
+            int vertex = corner.Place.FirstVertex + i;
+            Vector3 before = LightOf(_rules.Geometry.CreateVertex(room, faces.Positions[vertex], plainColors[vertex], 0));
+
+            if (matched.TryGetValue(vertex, out Vector3 after))
+                isMatched = true;
+            else
+                after = before;
+
+            light.Add(before, after, corner.Place.Weights[i]);
+        }
+
+        if (!isMatched)
+            return null;
+
+        // As the file can hold it.
+        return _rules.Colors.ToLight(_rules.Colors.FromLight(light.Get(LightOf(compiled), corner.OwnColor, corner.IsOnBorder)));
+    }
+
+    private Vector3 LightOf(TVertex vertex)
+        => _rules.Colors.ToLight(_rules.ColorOf(vertex));
 
     private void SetState(Room room, MatchState state)
     {
@@ -193,6 +299,12 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
                 Add(faces.Corner(face.Face, number), number);
         }
 
+        if (room.Added is { } added)
+        {
+            foreach (int vertex in FindVerticesOfAdded(room, added))
+                Add(vertex, 0);
+        }
+
         var corners = new RoomCorners(faces, faces.Version, room.WorldPos, all, byPlace);
         _corners[room] = corners;
         return corners;
@@ -203,6 +315,43 @@ internal sealed class CompilerPortalLight<TVertex, TColor> : PortalLight where T
             (there ??= []).Add(all.Count);
             all.Add(new RoomCorner(vertex, corner));
         }
+    }
+
+    // The vertices of the faces of the sectors that the compiler gives to the matcher for the added faces, in its order (AddedVertexMerger): first the corners that added faces have at the same
+    // place, also where the face itself is not written, and behind all others the ends of the covered faces that no face has.
+    private IEnumerable<int> FindVerticesOfAdded(Room room, AddedRoomFaces added)
+    {
+        var known = new HashSet<int>();
+        var plain = new List<int>();
+        var ends = new List<int>();
+
+        foreach (WrittenAddedFace face in RoomGeometryFaces.WrittenAdded(room, _level.Settings.Engine.Textures.MaxFaceSpan, _rules.Geometry))
+        {
+            if (!face.Face.Group.IsLitByRoom)
+                continue;
+
+            for (int number = 0; number < face.CornerCount; number++)
+            {
+                AddedRoomCorner corner = face.CornerOf(number);
+
+                if (corner.IsPlain)
+                {
+                    plain.Add(corner.Place.NearestVertex);
+                    continue;
+                }
+
+                if (!added.Covers(corner.Place.Face.Id) || room.Drawn.TextureOf(corner.Place.Face).TextureIsInvisible)
+                    continue;
+
+                for (int i = 0; i < 3; i++)
+                {
+                    if (known.Add(corner.Place.FirstVertex + i))
+                        ends.Add(corner.Place.FirstVertex + i);
+                }
+            }
+        }
+
+        return plain.Concat(ends);
     }
 
     // The place in the level where the compiler writes a vertex of the faces of a room. The matcher joins the vertices of two rooms that have the same one.
