@@ -21,8 +21,8 @@ internal sealed class ScriptReviewing(ScriptEditing editing, IChangeReviewer rev
 	private readonly CancellationTokenSource _stopping = new();
 
 	/// <inheritdoc/>
-	/// <remarks>The window goes before anything that it is about.</remarks>
-	public StudioStage Stage => StudioStage.Drafts;
+	/// <remarks>The window goes first, before anything that it is about.</remarks>
+	public StudioStage Stage => StudioStage.Load;
 
 	/// <summary>
 	/// Tells whether an edit can be shown, and changes nothing.
