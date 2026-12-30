@@ -152,6 +152,28 @@ public sealed class TextureChangeTests
     }
 
     [TestMethod]
+    public async Task ASettingThatTheUserChangesWhileTheFileIsReadAgain_Stays()
+    {
+        using var rig = new LevelEditRig();
+        LevelTexture texture = AddTexture(rig);
+        TextureChange change = await CreateChangeAsync(rig.Services.GetForExtension<ILevelTextures>(), texture);
+        var thread = new WaitingDispatcher();
+        var textures = ActivatorUtilities.CreateInstance<LevelTexturePixels>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
+        Task<TextureOutcome> changing = textures.ChangeAsync(change);
+
+        // The texture is found, the user is asked, and the file is read again.
+        for (int i = 0; i < 3; i++)
+            await thread.RunNextAsync();
+
+        Assert.AreEqual(1, rig.Messages.Questions.Count);
+        texture.SetReplaceMagentaWithTransparency(rig.Level.Settings, false);
+
+        Assert.AreEqual(OutcomeKind.Done, (await thread.RunUntilDoneAsync(changing)).Kind);
+        Assert.AreEqual((byte)255, texture.Image.GetPixel(63, 0).A, "Magenta is not transparent any more.");
+        Assert.AreEqual((byte)128, texture.Image.GetPixel(8, 8).R);
+    }
+
+    [TestMethod]
     public async Task APartIsRead_AsTheLevelShowsIt()
     {
         using var rig = new LevelEditRig();

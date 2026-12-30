@@ -112,6 +112,8 @@ internal partial class Panel3D
             highlighted: _highlightedObjects,
             selectionTint: view.Colors.ColorSelection,
             labels: labels,
+            markLines: _marks.Lines,
+            markRooms: _visibility.ShownRooms,
             objectQuality: (ObjectTextureQuality)view.ObjectQuality,
             labelFont: RenderingDpi.GetOverlayFont(this, view.FontName, view.FontSize, view.FontIsBold),
             showGhostBlocks: ShowGhostBlocks,
@@ -142,7 +144,7 @@ internal partial class Panel3D
             pointedVolume: _pointedVolume,
             pointedVolumeLineWidth: PointedVolumeLineWidth * RenderingDpi.GetScale(this),
             displayScale: RenderingDpi.GetScale(this),
-            showFlamesAndSmoke: ShowFlamesAndSmoke,
+            showParticleEffects: ShowParticleEffects,
             enemyReach: _enemyReach.Value.Current,
             showDirectionMarks: ShowDirectionMarks);
     }

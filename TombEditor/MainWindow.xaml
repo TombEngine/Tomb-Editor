@@ -110,7 +110,7 @@
                 <MenuItem editor:EditorMenu.Command="ShowRoomLightsOnObjects" />
                 <MenuItem editor:EditorMenu.Command="ShowFogBulbs" />
                 <MenuItem editor:EditorMenu.Command="ShowDistanceFog" />
-                <MenuItem editor:EditorMenu.Command="ShowFlamesAndSmoke" />
+                <MenuItem editor:EditorMenu.Command="ShowParticleEffects" />
             </MenuItem>
 
             <MenuItem Header="Rooms">

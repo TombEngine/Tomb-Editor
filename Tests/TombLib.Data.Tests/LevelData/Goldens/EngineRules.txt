@@ -378,6 +378,8 @@ look of fire and smoke                               | a         | a         | b
     e = TombEngine
 sprites of a fire                                    | 178       | 252       | 296       | 463       | 458       | 178       | 252       | 296       | 463       | 463       | 1360
 sprites of a jet and of smoke                        | 178       | 252       | 296       | 463       | 458       | 178       | 252       | 296       | 463       | 463       | 1354
+sprites of the waterfall emitter                     | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 1378
+sprites of the firefly emitter                       | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 1379
 emitters: Flame                                      | 179       | 253       | 330       | 143       | 121       | 179       | 253       | 330       | 143       | 143       | 359
 emitters: TorchFlame                                 | none      | none      | 331       | 144       | 122       | none      | none      | 331       | 144       | 144       | 360
 emitters: FlameGrid                                  | none      | none      | 332       | 145       | 123       | none      | none      | 332       | 145       | 145       | 361
@@ -385,6 +387,8 @@ emitters: SideFlame                                  | none      | none      | 3
 emitters: WhiteSmoke                                 | none      | none      | 334       | 380       | 363       | none      | none      | 334       | 380       | 380       | 1020
 emitters: BlackSmoke                                 | none      | none      | 335       | 381       | 364       | none      | none      | 335       | 381       | 381       | 1021
 emitters: Steam                                      | none      | none      | 336       | 382       | 365       | none      | none      | 336       | 382       | 382       | 1022
+emitters: Waterfall                                  | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 1088
+emitters: Fireflies                                  | none      | none      | none      | none      | none      | none      | none      | none      | none      | none      | 1089
 
 == Objects: names ==                                          | TR1       | TR2       | TR3       | TR4       | TR5       | TR1X      | TR2X      | TR3X      | TRNG      | TRNGCE    | TEN
 can it have a Lua name: moveable                              | no        | no        | no        | no        | no        | yes       | yes       | yes       | no        | no        | yes

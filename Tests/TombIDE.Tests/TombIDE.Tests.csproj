@@ -36,6 +36,8 @@
     <Compile Include="..\Shared\AgentStatusChecks.cs" Link="Shared\AgentStatusChecks.cs" />
     <Compile Include="..\Shared\SyntheticKeyEvents.cs" Link="Shared\SyntheticKeyEvents.cs" />
     <Compile Include="..\Shared\RepositoryLocator.cs" Link="Shared\RepositoryLocator.cs" />
+    <Compile Include="..\Shared\Characterization\Golden.cs" Link="Shared\Characterization\Golden.cs" />
+    <Compile Include="..\Shared\ShippedPackages.cs" Link="Shared\ShippedPackages.cs" />
     <!-- Extensions that a test compiles from its source. -->
     <Compile Include="..\Shared\ExtensionFolder.cs" Link="Shared\ExtensionFolder.cs" />
   </ItemGroup>

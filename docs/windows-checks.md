@@ -1917,7 +1917,7 @@ direction turned around, for the light and the bump maps on them.
 12. The toolbar: "Draw effects" and "Draw objects" open under their buttons, stay open while several entries are ticked, and close with a second click on the button, with Escape and with a click beside them.
     Their entries and the View menu always show the same. With the settings of version 2.0.2, and with those of an earlier build of 3.0, the toolbar has the new default
     buttons at the first start; what is changed with "Customize..." in its context menu is there after a restart.
-13. "Show flames and smoke" (View menu, and "Draw effects" in the toolbar; on at first) beside the game, with Vulkan, DirectX 11 and OpenGL, in a level of each engine that is there, with "Animate textures and effects" on and off:
+13. "Show particle effects" (View menu, and "Draw effects" in the toolbar; on at first) beside the game, with Vulkan, DirectX 11 and OpenGL, in a level of each engine that is there, with "Animate textures and effects" on and off:
     - The flames have about the place, the size, the color and the speed of the game: `FLAME_EMITTER`, 2 and 3, and the smoke emitters. TR4, TRNG, TR5 and Tomb Engine with several OCBs: the jet points the same way as in
       the game, also from a turned emitter, and bursts come and stop.
     - Black smoke darkens what is behind it, without a visible square around it, with a wad whose sprites were imported from PNG files too.
@@ -1932,6 +1932,12 @@ direction turned around, for the light and the bump maps on them.
       The creeping flame of that OCB stays where it starts. Steam of TR5 with a negative OCB whose bit 3 is set shows nothing: in the game it is a jet of its own kind to the side.
       In TR4 and TR5, the size of a `FLAME_EMITTER_2` with an OCB of 3 or more (not 123) comes from a number that overflows, mostly too small to be seen, and the view shows the size of OCB 0. A jet keeps the length of its bursts, the pause between two bursts of
       steam is half a second shorter, the wind of outside rooms does not move the smoke, and in TR4 the small fire between two bursts of a jet is there after the first burst too. The smoke of TR3 is not as flat at the start as in the game.
+    - Tomb Engine, `WATERFALL_EMITTER` with OCB 4 (one sector wide), 42 and 0 (a thread), also turned, over a floor, over water in a room below, over a bridge and over a slope: the drops end in mist at the same height as in the
+      game. A bridge that belongs to the room below but stands over the opening stops them too. Without a floor within 18 sectors, over quicksand, under water and beyond a doorway of its room, there is only mist where the drops start, as in the game. Move the bridge, the floor or the emitter, change the
+      room below to water and show the flip rooms: the waterfall follows at once.
+    - Tomb Engine, `FIREFLY_EMITTER` with OCB 0, 1, 8 and -8: tiny flies, which blink, in a swarm that is about as wide as in the game. They fly on other ways than in the game, where these are random.
+    - These differ from the game on purpose: values that a script sets for the waterfall do not count, closed doors, trapdoors, crumbling floors, platforms and blocks do not stop the drops, and drops that start under the floor are not there. The flies have no tails, do not flee from Lara, take no light of the room, and
+      each emitter has all of its 20 flies, while the game has 92 in the whole level.
 
 ## Slide directions as in the engines
 

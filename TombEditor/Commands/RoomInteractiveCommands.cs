@@ -74,10 +74,10 @@ internal sealed class RoomInteractiveCommands(
         table.Add("DeleteRooms", "Delete rooms", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.DeleteSelected(args.Window));
         table.Add("DuplicateRoom", "Duplicate rooms", CommandType.Rooms, static (rooms, _) => rooms.Duplicate());
         table.Add("SelectConnectedRooms", "Select connected rooms", CommandType.Rooms, static (rooms, _) => rooms.SelectConnected());
-        table.Add("RotateRoomsClockwise", "Rotate rooms clockwise", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.Transform(new RectTransformation { QuadrantRotation = -1 }, args.Window));
-        table.Add("RotateRoomsCounterClockwise", "Rotate rooms counterclockwise", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.Transform(new RectTransformation { QuadrantRotation = 1 }, args.Window));
-        table.Add("MirrorRoomsX", "Mirror rooms on X axis", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.Transform(new RectTransformation { MirrorX = true }, args.Window));
-        table.Add("MirrorRoomsZ", "Mirror rooms on Z axis", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.Transform(new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, args.Window));
+        table.Add("RotateRoomsClockwise", "Rotate rooms clockwise", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.Transform(new RectTransformation { QuadrantRotation = -1 }, args.Window, args.Values.RemovePortals));
+        table.Add("RotateRoomsCounterClockwise", "Rotate rooms counterclockwise", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.Transform(new RectTransformation { QuadrantRotation = 1 }, args.Window, args.Values.RemovePortals));
+        table.Add("MirrorRoomsX", "Mirror rooms on X axis", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.Transform(new RectTransformation { MirrorX = true }, args.Window, args.Values.RemovePortals));
+        table.Add("MirrorRoomsZ", "Mirror rooms on Z axis", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.Transform(new RectTransformation { MirrorX = true, QuadrantRotation = 2 }, args.Window, args.Values.RemovePortals));
         table.Add("LockRoom", "Lock room position", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.Locked));
         table.Add("HideRoom", "Hide room", CommandType.Rooms, static (rooms, _) => rooms.SetFlag(RoomFlag.Hidden));
         table.Add("SplitRoom", "Split room", CommandType.Rooms, static (rooms, args) => rooms.Split(args.Window));
@@ -88,7 +88,7 @@ internal sealed class RoomInteractiveCommands(
         table.Add("NewRoomRight", "New room right", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.WallPositiveX));
         table.Add("NewRoomFront", "New room front", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.WallPositiveZ));
         table.Add("NewRoomBack", "New room back", CommandType.Rooms, static (rooms, _) => rooms.CreateAdjoining(PortalDirection.WallNegativeZ));
-        table.Add("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.MergeSelected(args.Window));
+        table.Add("MergeRoomsHorizontally", "Merge rooms horizontally", CommandType.Rooms, static (RoomStructureCommands structure, CommandArgs args) => structure.MergeSelected(args.Window, args.Values));
         table.Add("RemoveAddedFaces", "Remove added faces", CommandType.Rooms, static (AddedFaceRemoval removal, CommandArgs _) => removal.RemoveFromSelectedRooms());
         table.Add("ExportRooms", "Export rooms...", CommandType.Rooms, static (RoomFileInteractiveCommands files, CommandArgs args) => files.ExportSelected(args.Window));
         table.Add("ImportRooms", "Import rooms...", CommandType.Rooms, static (RoomFileInteractiveCommands files, CommandArgs args) => files.Import(args.Window));

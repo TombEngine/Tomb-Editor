@@ -287,7 +287,6 @@ SharpRandomFloorUp: Ctrl+Alt+E[69]
 ShowCommandPalette: Ctrl+Shift+P[80]
 ShowContentBrowser: -
 ShowDistanceFog: -
-ShowFlamesAndSmoke: -
 ShowFlybyTimeline: -
 ShowFogBulbs: -
 ShowImportedGeometryBrowser: -
@@ -297,6 +296,7 @@ ShowLevelProblems: -
 ShowLighting: -
 ShowObjectList: -
 ShowPalette: -
+ShowParticleEffects: -
 ShowRealTintForObjects: -
 ShowRoomLightsOnObjects: -
 ShowRoomOptions: -

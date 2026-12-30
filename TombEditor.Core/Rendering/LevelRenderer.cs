@@ -321,7 +321,7 @@ public sealed class LevelRenderer : IDisposable
     /// <param name="cl">The commands of the frame.</param>
     /// <param name="scene">The scene.</param>
     /// <param name="visibleRooms">The rooms that the camera sees, the farthest one first.</param>
-    /// <param name="shownRooms">The rooms that the settings of the view show, whether the camera sees them or not. Without them, flames and smoke of the visible rooms alone are drawn.</param>
+    /// <param name="shownRooms">The rooms that the settings of the view show, whether the camera sees them or not. Without them, the particle effects of the visible rooms alone are drawn.</param>
     public void RenderFrame(ICommandList cl, in RenderScene scene, ReadOnlySpan<Room> visibleRooms, ReadOnlySpan<Room> shownRooms = default)
     {
         NextAnimationChange = null;
@@ -383,7 +383,7 @@ public sealed class LevelRenderer : IDisposable
             PrepareAnimations(scene, visibleRooms);
 
             // The atlas must have all its pictures before the first face is drawn with it.
-            if (scene.ShowFlamesAndSmoke)
+            if (scene.ShowParticleEffects)
                 _emitters?.Prepare(scene.Level.Settings, _atlas!);
 
             // The texture views draw the arrows on the faces without a texture too.
@@ -482,7 +482,7 @@ public sealed class LevelRenderer : IDisposable
             _directionMarks?.Render(cl, scene, visibleRooms);
 
             // The solid faces hide what is behind them, and the see-through faces in front of a flame get brighter as if it were nearer.
-            if (scene.ShowFlamesAndSmoke && _emitters is not null)
+            if (scene.ShowParticleEffects && _emitters is not null)
                 SetNextAnimationChange(_emitters.Draw(cl, scene, shownRooms.IsEmpty ? visibleRooms : shownRooms, _atlas!));
 
             // Service objects (lights / cameras / sinks / sounds / memos / placeholders).
@@ -953,7 +953,11 @@ public sealed class LevelRenderer : IDisposable
     {
         _roomGhosts.Remove(room);
         _directionMarks?.InvalidateSpace();
+        InvalidateWaterfalls();
     }
+
+    /// <summary>Looks for the floor under the waterfall emitters again after a moveable changed, which can be a bridge. A change of a room or a portal does so by itself.</summary>
+    private void InvalidateWaterfalls() => _emitters?.ForgetFalls();
 
     private void DropRoomMeshes()
     {
@@ -1032,11 +1036,15 @@ public sealed class LevelRenderer : IDisposable
     {
         _portalLight?.Invalidate(room);
         _directionMarks?.InvalidateSpace();
+        InvalidateWaterfalls();
     }
 
     /// <summary>Refreshes what depends on where the moveables are, after one of them came, went or changed.</summary>
     internal void InvalidateMoveable(MoveableInstance moveable)
-        => _directionMarks?.InvalidateMoveable(moveable);
+    {
+        _directionMarks?.InvalidateMoveable(moveable);
+        InvalidateWaterfalls();
+    }
 
     private void InvalidateRoomMesh(Room room, RenderScene.RoomDrawKind kind)
     {
@@ -1063,6 +1071,7 @@ public sealed class LevelRenderer : IDisposable
         _objects?.InvalidateAll();
         _enemyReach?.Forget();
         _directionMarks?.Forget();
+        InvalidateWaterfalls();
     }
 
     private RoomMesh BuildRoomMesh(Room room, SectorTextureGetDelegate sectorTextureGet, RenderScene.RoomDrawKind kind)

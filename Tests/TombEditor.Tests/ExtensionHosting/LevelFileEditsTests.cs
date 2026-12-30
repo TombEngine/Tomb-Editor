@@ -7,6 +7,7 @@ using TombEditor.Extensions;
 using TombEditor.Features.Dialogs.LevelSettings;
 using TombEditor.LevelResources;
 using TombEditor.Notifications;
+using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
 using TombLib.Extensions;
@@ -30,6 +31,8 @@ public sealed class LevelFileEditsTests
     public void CreateFiles()
     {
         _folder = Directory.CreateTempSubdirectory("levelfiles").FullName;
+
+        Directory.CreateDirectory(PathOf("Other"));
 
         foreach (string name in new[] { "a", "b", "c" })
         {
@@ -238,7 +241,7 @@ public sealed class LevelFileEditsTests
 
         thread.Run();
         Assert.IsFalse(adding.IsCompleted, "The picture is read elsewhere, and the edit comes back to the UI thread.");
-        await RunUntilDoneAsync(adding);
+        await thread.RunUntilDoneAsync(adding);
         Assert.AreEqual((OutcomeKind.Done, 2), ((await adding).Kind, rig.Level.Settings.Textures.Count));
 
         // The user works on while the next one is read, and the edit is for the level that it saw.
@@ -246,7 +249,7 @@ public sealed class LevelFileEditsTests
 
         thread.Run();
         rig.Workspace.Document.MarkChanged();
-        await RunUntilDoneAsync(late);
+        await thread.RunUntilDoneAsync(late);
         Assert.AreEqual(RefusalKind.Changed, (await late).Refusal);
 
         using var cancelled = new CancellationTokenSource();
@@ -254,20 +257,76 @@ public sealed class LevelFileEditsTests
 
         thread.Run();
         cancelled.Cancel();
-        await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => RunUntilDoneAsync(given));
+        await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => thread.RunUntilDoneAsync(given));
         Assert.AreEqual(2, rig.Level.Settings.Textures.Count);
-
-        async Task RunUntilDoneAsync(Task task)
-        {
-            while (!task.IsCompleted)
-            {
-                thread.Run();
-                await Task.Delay(5);
-            }
-
-            await task;
-        }
     }
+
+    [TestMethod]
+    [DataRow(LevelFileKind.Texture, "b.png", false, DisplayName = "Texture, saved elsewhere")]
+    [DataRow(LevelFileKind.Texture, "b.png", true, DisplayName = "Texture, saved for the first time")]
+    [DataRow(LevelFileKind.Wad, "b.wad2", false, DisplayName = "Wad, saved elsewhere")]
+    [DataRow(LevelFileKind.SoundCatalog, "b.xml", false, DisplayName = "Sound catalog, saved elsewhere")]
+    public async Task ALevelThatIsSavedWhileTheFileIsRead_FindsTheFile(LevelFileKind kind, string name, bool isFirstSave)
+    {
+        using LevelEditRig rig = CreateRig();
+        LevelSettings settings = rig.Level.Settings;
+        var thread = new WaitingDispatcher();
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
+
+        if (isFirstSave)
+            settings.LevelFilePath = null;
+
+        Task<LevelEditOutcome> adding = edits.ApplyAsync(new LevelEdit("Add", [Add(kind, name)]));
+
+        // What a save does with the settings.
+        await thread.RunNextAsync();
+        LevelFileMove.Apply(settings, Path.Combine(isFirstSave ? _folder : PathOf("Other"), "level.prj2"));
+
+        Assert.AreEqual(OutcomeKind.Done, (await thread.RunUntilDoneAsync(adding)).Kind);
+
+        // The level has other settings since the edit.
+        settings = rig.Level.Settings;
+
+        string[] paths = [.. settings.Textures.Select(static file => file.Path).Concat(settings.Wads.Select(static file => file.Path)).Concat(settings.SoundCatalogs.Select(static file => file.Path)).Where(path => !string.IsNullOrEmpty(path) && path.EndsWith(name, StringComparison.Ordinal))];
+
+        Assert.AreEqual(PathOf(name), settings.MakeAbsolute(paths.Single()));
+        StringAssert.StartsWith(paths.Single(), LevelSettings.VariableBegin, "The path is stored as in the level that was saved.");
+    }
+
+    [TestMethod]
+    public async Task AnotherLevelThatOpensWhileTheFileIsRead_GetsNothing()
+    {
+        using LevelEditRig rig = CreateRig();
+        var thread = new WaitingDispatcher();
+        var edits = ActivatorUtilities.CreateInstance<LevelEdits>(rig.Services, ExtensionServiceAccess.Describe("Test"), thread);
+        Task<LevelEditOutcome> adding = edits.ApplyAsync(new LevelEdit("Add", [Add(LevelFileKind.Texture, "b.png")]));
+        Level other = Level.CreateSimpleLevel(TRVersion.Game.TombEngine);
+
+        await thread.RunNextAsync();
+        rig.Services.GetRequiredService<ILevelSessionHost>().Open(other);
+
+        Assert.AreEqual((OutcomeKind.Refused, RefusalKind.NothingOpen), ((await thread.RunUntilDoneAsync(adding)).Kind, (await adding).Refusal));
+        Assert.AreEqual(0, other.Settings.Textures.Count);
+    }
+
+    [TestMethod]
+    public void AWadThatIsAddedAgain_BringsItsCatalogOnce()
+        => StaUiThread.Run(() =>
+        {
+            using var scope = new DialogServiceScope();
+            using LevelEditRig rig = CreateRig();
+            LevelSettings settings = rig.Level.Settings;
+            ReferencedSoundCatalog known = settings.SoundCatalogs[0];
+
+            settings.SoundCatalogs.Add(new ReferencedSoundCatalog(settings, Stored("b.xml")));
+
+            // The path of a file that the user picks can be written in another way.
+            _ = rig.Workspace.Get<LevelWadFiles>().Add(UndoTestSupport.Owner, [PathOf("A.WAD2"), Stored("c.wad2")]);
+
+            Assert.AreEqual(3, settings.SoundCatalogs.Count, string.Join(", ", settings.SoundCatalogs.Select(static catalog => catalog.Path)));
+            StringAssert.EndsWith(settings.SoundCatalogs[0].Path, "c.xml");
+            Assert.AreSame(known, settings.SoundCatalogs[1]);
+        });
 
     private static void WaitFor(Task task)
     {

@@ -32,7 +32,8 @@ public interface IProgramCommands
     /// </remarks>
     /// <param name="id">The id of the command (<see cref="ProgramCommand.Id"/>). The case does not count in the id of a command of an extension.</param>
     /// <param name="values">
-    /// The values for a command that takes some, by their names (<see cref="ProgramCommand.Values"/>); one that is not named has its default. A file or a folder is named with its full path. With <see langword="null"/> the command runs as
+    /// The values for a command that takes some, by their names (<see cref="ProgramCommand.Values"/>); one that is not named has its default. Some can be left out with
+    /// another meaning than their default, such as the height of <c>FlattenFloor</c>, which their description says. So name only what you want to set, and do not pass on the defaults. A file or a folder is named with its full path. With <see langword="null"/> the command runs as
     /// if the user had started it, and asks for what it needs.
     /// </param>
     /// <param name="cancellationToken">Ends the run early, if the command can. A file that is being written is written to the end.</param>

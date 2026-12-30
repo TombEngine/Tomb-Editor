@@ -307,7 +307,6 @@ SharpRandomFloorUp | Geometry | Sharp random floor up | Ctrl+Alt+E[69]
 ShowCommandPalette | General | Command palette... | Ctrl+Shift+P[80]
 ShowContentBrowser | Windows | Show content browser | -
 ShowDistanceFog | View | Show distance fog | -
-ShowFlamesAndSmoke | View | Show flames and smoke | -
 ShowFlybyTimeline | Windows | Flyby timeline | -
 ShowFogBulbs | View | Show fog bulbs | -
 ShowImportedGeometryBrowser | Windows | Show imported geometry browser | -
@@ -317,6 +316,7 @@ ShowLevelProblems | Windows | Show level problems | -
 ShowLighting | Windows | Show lighting | -
 ShowObjectList | Windows | Show object list | -
 ShowPalette | Windows | Show palette | -
+ShowParticleEffects | View | Show particle effects | -
 ShowRealTintForObjects | View | Show real tint for objects | -
 ShowRoomLightsOnObjects | View | Show room lights on objects | -
 ShowRoomOptions | Windows | Show room options | -
@@ -426,7 +426,7 @@ View > Draw direction marks [DrawDirectionMarks]
 View > Show room lights on objects [ShowRoomLightsOnObjects]
 View > Show fog bulbs [ShowFogBulbs]
 View > Show distance fog [ShowDistanceFog]
-View > Show flames and smoke [ShowFlamesAndSmoke]
+View > Show particle effects [ShowParticleEffects]
 Rooms > New room > New room up [NewRoomUp]
 Rooms > New room > New room down [NewRoomDown]
 Rooms > New room > New room left [NewRoomLeft]
@@ -578,7 +578,7 @@ DrawStaticTint | ShowRealTintForObjects | Toggle | flag viewport.showRealTintFor
 DrawRoomLightsOnObjects | ShowRoomLightsOnObjects | Toggle | flag viewport.showRoomLightsOnObjects
 DrawFogBulbs | ShowFogBulbs | Toggle | flag viewport.showFogBulbs
 DrawDistanceFog | ShowDistanceFog | Toggle | flag viewport.showDistanceFog
-DrawFlamesAndSmoke | ShowFlamesAndSmoke | Toggle | flag viewport.showFlamesAndSmoke
+DrawParticleEffects | ShowParticleEffects | Toggle | flag viewport.showParticleEffects
 DrawIllegalSlopes | DrawIllegalSlopes | Toggle | flag viewport.showIllegalSlopes
 DrawSeamCracks | DrawSeamCracks | Toggle | flag viewport.showSeamCracks
 DrawSlideDirections | DrawSlideDirections | Toggle | flag viewport.showSlideDirections
@@ -589,7 +589,7 @@ DrawDirectionMarks | DrawDirectionMarks | Toggle | flag viewport.showDirectionMa
 DrawFlyModeCrosshair | DrawFlyModeCrosshair | Toggle | flag viewport.showFlyModeCrosshair
 DisableGeometryPicking | DisableGeometryPicking | Toggle | flag viewport.disablePickingForImportedGeometry
 DisableHiddenRoomPicking | DisableHiddenRoomPicking | Toggle | flag viewport.disablePickingForHiddenRooms
-DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawTriggerLinks DrawDirectionMarks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowFlamesAndSmoke
+DrawEffects | - | Menu | menu AnimateTexturesAndEffects DrawTriggerLinks DrawDirectionMarks DrawExtraBlendingModes HideTransparentFaces BilinearFilter | ShowRealTintForObjects ShowRoomLightsOnObjects | ShowFogBulbs ShowDistanceFog ShowParticleEffects
 DrawObjects | - | Menu | menu DrawMoveables DrawStatics DrawImportedGeometry DrawGhostBlocks DrawVolumes DrawBoundingBoxes DrawOtherObjects DrawLightRadius
 FlipMap | ToggleFlipMap | Toggle | -
 Copy | Copy | Button | -

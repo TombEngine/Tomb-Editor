@@ -1,8 +1,10 @@
 #nullable enable
 
+using System;
 using System.Threading;
 using TombEditor.Documents;
 using TombEditor.Events;
+using TombEditor.ExtensionHosting;
 using TombEditor.FileWatching;
 using TombEditor.Rooms;
 using TombEditor.Sessions;
@@ -19,13 +21,15 @@ namespace TombEditor.Composition;
 /// <param name="opener">Opens the first level.</param>
 /// <param name="newRooms">Lays the wall grid in the room of a new level.</param>
 /// <param name="files">The watcher of the files of the open level.</param>
+/// <param name="nodeCatalogs">Gives what adds the node catalogs of the extensions. It needs the host of the extensions, which is made only then.</param>
 internal sealed class EditorStart(
     ViewMessages messages,
     ISettings settings,
     ISettingsAnnouncer settingsAnnouncer,
     ILevelOpener opener,
     ICurrent<NewRooms> newRooms,
-    ICurrent<LevelFileWatcher> files)
+    ICurrent<LevelFileWatcher> files,
+    Func<ExtensionNodeCatalogs> nodeCatalogs)
 {
     /// <summary>Applies the settings and opens a first level, so a view finds a level from its start on. Call it on the UI thread.</summary>
     /// <param name="thread">The UI thread.</param>
@@ -45,6 +49,16 @@ internal sealed class EditorStart(
     /// <param name="settingsFiles">The watcher of the settings files.</param>
     public void Follow(SettingsFileWatcher settingsFiles)
         => settingsFiles.Attach(settingsAnnouncer);
+
+    /// <summary>Adds the node catalogs of the extensions, once those that run have started.</summary>
+    /// <param name="extensionsRun">Whether the extensions run. A batch build runs none, and the game still needs the node scripts of those that are turned on.</param>
+    public void AddNodeCatalogs(bool extensionsRun)
+    {
+        if (extensionsRun)
+            nodeCatalogs().AddRunning();
+        else
+            nodeCatalogs().AddTurnedOn();
+    }
 
     /// <summary>Stops the watcher of the files of the open level, which reloads a file that changes.</summary>
     public void Stop()

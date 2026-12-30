@@ -61,8 +61,18 @@ internal sealed class TextureEditCheck(LevelSession session, LevelEditRefusals r
         if (!targets.Take(texture.UniqueID))
             throw refusals.Create("FileTwice", change.FileName);
 
-        if (file?.Resource is LevelTexture loaded)
+        bool splitsWidePages = change.Settings.SplitsWidePages ?? texture.Convert512PixelsToDoubleRows;
+        bool isMagentaTransparent = change.Settings.IsMagentaTransparent ?? texture.ReplaceMagentaWithTransparency;
+
+        if ((splitsWidePages, isMagentaTransparent) != (texture.Convert512PixelsToDoubleRows, texture.ReplaceMagentaWithTransparency))
         {
+            // The same edit can give the level another game folder.
+            if (file?.Resource is not LevelTexture loaded || !LevelTextures.IsFile(next, texture.Path, file.FullPath)
+                || (loaded.Convert512PixelsToDoubleRows, loaded.ReplaceMagentaWithTransparency) != (splitsWidePages, isMagentaTransparent))
+            {
+                throw refusals.Create("FileMoved", change.FileName);
+            }
+
             if (loaded.LoadException is { } problem)
                 throw refusals.Create("FileUnreadable", change.FileName, problem.Message);
 
@@ -129,8 +139,11 @@ internal sealed class TextureEditCheck(LevelSession session, LevelEditRefusals r
         if (!next.Engine.Textures.HasBumpMaps)
             throw refusals.Create("NoSetup", nameof(TextureSettings.BumpFile));
 
-        if (LevelFileLoads.GetStoredPath(next, path) is not { } stored || picture is null)
+        if (LevelFileLoads.GetStoredPath(next, path) is not { } stored)
             throw refusals.Create("FilePath", path);
+
+        if (picture is null || !LevelTextures.IsFile(next, stored, picture.FullPath))
+            throw refusals.Create("FileMoved", path);
 
         if (picture.Problem is { } problem)
             throw refusals.Create("FileUnreadable", path, problem);

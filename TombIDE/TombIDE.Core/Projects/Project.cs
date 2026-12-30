@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using TombIDE.Core.Engines;
+using TombIDE.Core.LevelManager;
 
 namespace TombIDE.Core.Projects;
 
@@ -216,6 +217,14 @@ public sealed class Project
 
 		return levels;
 	}
+
+	/// <summary>
+	/// Finds a level in the list of the project. Two levels can be in one folder, so a level is known by its folder and its name together.
+	/// </summary>
+	/// <param name="level">The level, as this project or an older state of it lists it.</param>
+	/// <returns>The position in <see cref="ListLevels"/>, or <c>-1</c>.</returns>
+	public int IndexOf(ProjectLevel level)
+		=> LevelRecords.IndexOfFolder(Document, Root, level.Directory, level.Name);
 
 	/// <summary>
 	/// Tells whether the folder of a level is outside of the levels folder of the project: such a level is an external level. The levels folder itself is outside too, because a

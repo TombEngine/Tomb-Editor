@@ -9,7 +9,7 @@ using TombLib.Wad;
 
 namespace TombEditor.Rendering.Emitters;
 
-/// <summary>The sprites of the wads of a level that its flames and its smoke consist of, with their places in the atlas.</summary>
+/// <summary>The sprites of the wads of a level that the effects of its emitters consist of, with their places in the atlas.</summary>
 internal sealed class EmitterSprites
 {
     /// <summary>A sprite in the atlas.</summary>
@@ -22,6 +22,8 @@ internal sealed class EmitterSprites
     private readonly EmitterStyle _style;
     private readonly Frame[] _fire;
     private readonly Frame[] _sparks;
+    private readonly Frame[] _waterfall;
+    private readonly Frame[] _flies;
 
     /// <summary>Finds the sprites of a level and puts them into the atlas.</summary>
     /// <param name="settings">The settings of the level.</param>
@@ -32,11 +34,13 @@ internal sealed class EmitterSprites
         _style = rules.Style;
         _fire = FindFrames(settings, atlas, rules.FireSprites);
         _sparks = rules.SparkSprites == rules.FireSprites ? _fire : FindFrames(settings, atlas, rules.SparkSprites);
+        _waterfall = rules.WaterfallSprites is { } waterfall ? FindFrames(settings, atlas, waterfall) : [];
+        _flies = rules.FireflySprites is { } flies ? FindFrames(settings, atlas, flies) : [];
     }
 
     /// <summary>Gets a value indicating whether the wads have none of the sprites.</summary>
     public bool IsEmpty
-        => _fire.Length == 0 && _sparks.Length == 0;
+        => _fire.Length == 0 && _sparks.Length == 0 && _waterfall.Length == 0 && _flies.Length == 0;
 
     /// <summary>Tells whether an emitter can show something at any time with the sprites that are there.</summary>
     /// <param name="look">What the emitter shows.</param>
@@ -46,7 +50,9 @@ internal sealed class EmitterSprites
             EmitterEffect.FlameSprite or EmitterEffect.Fire or EmitterEffect.TorchFire => _fire.Length > 0,
 
             // A small plain fire burns in the pauses of the jet.
-            EmitterEffect.FlameJet when look.Jet is { IsSteady: false } => !IsEmpty,
+            EmitterEffect.FlameJet when look.Jet is { IsSteady: false } => _fire.Length > 0 || _sparks.Length > 0,
+            EmitterEffect.Waterfall => _waterfall.Length > 0,
+            EmitterEffect.Fireflies or EmitterEffect.DarkFlies => _flies.Length > 0,
             _ => _sparks.Length > 0
         };
 
@@ -57,10 +63,17 @@ internal sealed class EmitterSprites
         => TryGet(_fire, _fire.Length == 0 ? 0 : tick % _fire.Length, out frame);
 
     /// <summary>Gets the picture of a particle.</summary>
+    /// <param name="effect">What its emitter shows.</param>
     /// <param name="particle">The particle.</param>
     /// <param name="frame">The picture.</param>
-    public bool TryGet(in Particle particle, out Frame frame)
+    public bool TryGet(EmitterEffect effect, in Particle particle, out Frame frame)
     {
+        if (effect == EmitterEffect.Waterfall)
+            return TryGet(_waterfall, particle.Picture, out frame);
+
+        if (effect is EmitterEffect.Fireflies or EmitterEffect.DarkFlies)
+            return TryGet(_flies, particle.Picture, out frame);
+
         Frame[] frames = particle.IsOfFire ? _fire : _sparks;
 
         // Tomb Engine plays the pictures of its fire once, and the others take a smaller cloud the darker a particle is.

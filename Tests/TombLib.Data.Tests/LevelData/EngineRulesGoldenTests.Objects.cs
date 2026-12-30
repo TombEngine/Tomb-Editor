@@ -39,6 +39,8 @@ public partial class EngineRulesGoldenTests
         table.Ask("look of fire and smoke", static game => EngineSpec.Of(game).Objects.Emitters.Style);
         table.Ask("sprites of a fire", static game => EngineSpec.Of(game).Objects.Emitters.FireSprites);
         table.Ask("sprites of a jet and of smoke", static game => EngineSpec.Of(game).Objects.Emitters.SparkSprites);
+        table.Ask("sprites of the waterfall emitter", static game => EngineSpec.Of(game).Objects.Emitters.WaterfallSprites);
+        table.Ask("sprites of the firefly emitter", static game => EngineSpec.Of(game).Objects.Emitters.FireflySprites);
         table.AskEach("emitters: {0}", Enum.GetValues<EmitterKind>(), static (game, kind) => EngineSpec.Of(game).Objects.Emitters.Slots.Where(slot => slot.Value == kind).Select(static slot => (uint?)slot.Key).SingleOrDefault());
 
         table.Section("Objects: names");

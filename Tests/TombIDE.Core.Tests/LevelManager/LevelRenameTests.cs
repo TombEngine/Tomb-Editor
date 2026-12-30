@@ -167,6 +167,37 @@ public class LevelRenameTests
 	}
 
 	[TestMethod]
+	public async Task TheFolderOfAnotherLevelIsNotTaken_AlsoWhenItIsMissing()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+		LevelRenameResult pepper = await _renamer.RenameAsync(project, Find(project, "Salt Cellar"), new LevelRenameRequest("Pepper", RenameFolder: false, RenameScriptEntries: false));
+
+		Directory.Delete(fixture.Absolute("Levels/Salt Cellar"), recursive: true);
+
+		LevelOperationException exception = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _renamer.RenameAsync(pepper.Project, Find(pepper.Project, "Moss Garden"), new LevelRenameRequest("Salt Cellar", RenameFolder: true, RenameScriptEntries: false)));
+
+		Assert.AreEqual(LevelProblem.AlreadyListed, exception.Problem);
+		Assert.IsTrue(Directory.Exists(fixture.Absolute("Levels/Moss Garden")));
+		Assert.IsFalse(Directory.Exists(fixture.Absolute("Levels/Salt Cellar")));
+	}
+
+	[TestMethod]
+	public async Task AFolderThatAnotherLevelIsInTooKeepsItsName()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+		ProjectDocument document = project.Document with { Levels = [.. project.Document.Levels, new LevelEntry("Pepper", "Levels/Moss Garden/Inside", null)] };
+
+		_ = Directory.CreateDirectory(fixture.Absolute("Levels/Moss Garden/Inside"));
+		await new ProjectFileWriter().WriteAsync(project.FilePath, document);
+		project = project.WithDocument(document);
+
+		LevelOperationException exception = await Assert.ThrowsExceptionAsync<LevelOperationException>(() => _renamer.RenameAsync(project, Find(project, "Moss Garden"), new LevelRenameRequest("Mossy Court", RenameFolder: true, RenameScriptEntries: false)));
+
+		Assert.AreEqual((LevelProblem.FolderShared, "Pepper"), (exception.Problem, exception.Detail));
+		Assert.IsTrue(Directory.Exists(fixture.Absolute("Levels/Moss Garden/Inside")));
+	}
+
+	[TestMethod]
 	public async Task ALevelCannotTakeTheNameOfAnotherLevelOfTheProject()
 	{
 		(_, Project project) = CreateProject();
