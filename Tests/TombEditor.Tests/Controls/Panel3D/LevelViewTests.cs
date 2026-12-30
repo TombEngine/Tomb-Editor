@@ -239,7 +239,40 @@ public sealed class LevelViewTests
         Assert.IsNull(shown.Find(down.Position, down.Direction));
         Assert.IsNull(shown.FindAt(new Vector2(0.5f, 0.5f)));
         Assert.IsNull(shown.Camera);
+        Assert.IsNull(shown.State);
         Assert.IsFalse(shown.LightAsync([]).Result);
+    });
+
+    [TestMethod]
+    [Timeout(Patience)]
+    public void TheState_HasTheMouseTheAngleTheSizeAndTheContents() => WithView((view, shown) =>
+    {
+        ViewState state = shown.State!;
+
+        Assert.AreEqual((view.Panel.ClientSize.Width, view.Panel.ClientSize.Height, ViewCameraKind.Orbit), (state.Width, state.Height, state.CameraKind));
+        Assert.AreEqual(float.RadiansToDegrees(view.Panel.Camera.FieldOfView), state.FieldOfView, 0.01f);
+
+        view.Panel.CollectVisibleRooms();
+        view.Move(3, 2, buttons: 0);
+
+        ToolPoint place = shown.FindAt(shown.State!.Pointer!.Value, ToolTargets.Sectors)!;
+
+        Assert.AreEqual((view.IdOf(view.Room), 3, 2), (place.Room, place.SectorX, place.SectorZ));
+
+        // A press alone does not take the pointer away, unlike the outline of a volume.
+        view.Press(3, 2);
+        view.Release(3, 2);
+        Assert.IsNotNull(shown.State!.Pointer);
+
+        view.Panel.ShowMoveables = view.Panel.ShowHorizon = view.Panel.ShowRoomNames = false;
+        ViewContents some = shown.State!.Contents;
+        view.Panel.ShowMoveables = view.Panel.ShowHorizon = view.Panel.ShowRoomNames = true;
+        Assert.AreEqual(ViewContents.None, some & (ViewContents.Moveables | ViewContents.Sky | ViewContents.RoomNames));
+        Assert.AreEqual(some | ViewContents.Moveables | ViewContents.Sky | ViewContents.RoomNames, shown.State!.Contents);
+
+        view.Rig.Provider.GetRequiredService<IViewportService>().SetFlyMode(true);
+        Assert.AreEqual((ViewCameraKind.Flight, null), (shown.State!.CameraKind, shown.State.Pointer));
+        view.Rig.Provider.GetRequiredService<IViewportService>().SetFlyMode(false);
     });
 
     [TestMethod]

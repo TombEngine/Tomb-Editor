@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Windows;
+using TombEditor.Extensions;
 using TombEditor.Rendering;
 using TombEditor.Selection;
 using TombEditor.Triggers;
@@ -69,6 +70,8 @@ internal partial class Panel3D
     private Matrix4x4 GetViewProjection(Size size)
         => ShowsFlight ? _flybyPreview!.BuildViewProjection(size.Width, size.Height, Camera.FieldOfView) : Camera.GetViewProjectionMatrix(size.Width, size.Height);
 
+    private float ShownFieldOfView => ShowsFlight ? _flybyPreview!.GetFieldOfView(Camera.FieldOfView) : Camera.FieldOfView;
+
     // A volume in a level whose game has none is always there to be selected and deleted, because the command that shows volumes is off for such a level.
     private bool DrawsVolumes => ShowVolumes || !_document.Value.Level.Settings.Engine.Objects.HasVolumes;
 
@@ -86,7 +89,18 @@ internal partial class Panel3D
         return BuildScene(frame, labels, heightLine, animationTime);
     }
 
-    // The scene of a camera as the settings of the view show it. A picture has no labels, and nothing that follows the pointer.
+    // What the settings of the view show.
+    private ViewContents ShownContents
+        => (ShowMoveables ? ViewContents.Moveables : 0)
+            | (ShowStatics ? ViewContents.Statics : 0)
+            | (ShowImportedGeometry ? ViewContents.ImportedGeometry : 0)
+            | (ShowGhostBlocks ? ViewContents.GhostBlocks : 0)
+            | (DrawsVolumes ? ViewContents.Volumes : 0)
+            | (ShowOtherObjects ? ViewContents.OtherObjects : 0)
+            | (ShowHorizon ? ViewContents.Sky : 0)
+            | (ShowRoomNames ? ViewContents.RoomNames : 0);
+
+    // The scene of a camera as the settings of the view show it. A picture has no labels but the names of rooms, and nothing that follows the pointer.
     private RenderScene BuildScene(in SceneFrame frame, IReadOnlyList<TextLabel>? labels, (Vector3 From, Vector3 To)? heightLine, TimeSpan? animationTime)
     {
         var view = View;
@@ -94,6 +108,7 @@ internal partial class Panel3D
         EditorMode mode = frame.Mode;
         bool isLive = !frame.IsPicture;
         bool hasHelpers = frame.HasHelpers;
+        ViewContents contents = frame.Contents ?? ShownContents;
         SectorSelection sectors = hasHelpers ? selection.Sectors : SectorSelection.None;
         SectorSelection highlighted = isLive ? selection.HighlightedSectors : SectorSelection.None;
 
@@ -113,15 +128,15 @@ internal partial class Panel3D
             showSlideDirections: hasHelpers && ShowSlideDirections,
             probeAttributesThroughPortals: view.ProbeAttributesThroughPortals,
             hideHiddenRooms: DisablePickingForHiddenRooms,
-            showMoveables: ShowMoveables,
-            showStatics: ShowStatics,
-            showImportedGeometry: ShowImportedGeometry,
-            showOtherObjects: ShowOtherObjects,
+            showMoveables: contents.HasFlag(ViewContents.Moveables),
+            showStatics: contents.HasFlag(ViewContents.Statics),
+            showImportedGeometry: contents.HasFlag(ViewContents.ImportedGeometry),
+            showOtherObjects: contents.HasFlag(ViewContents.OtherObjects),
             cameraPreview: !hasHelpers || (isLive && _viewport.CameraPreview != CameraPreviewType.None),
             showLightMeshes: hasHelpers && ShowLightMeshes,
             useServiceSprites: view.UseSpritesForServiceObjects,
             showLightingWhiteTextureOnly: ShowLightingWhiteTextureOnly,
-            showHorizon: ShowHorizon,
+            showHorizon: contents.HasFlag(ViewContents.Sky),
             mode: mode,
             gridLineWidth: hasHelpers ? view.LineWidth : NoGridLines,
             gizmoState: isLive && _gizmo is not null && CanUseGizmo() ? _gizmo.GetPublicState() : null,
@@ -132,8 +147,8 @@ internal partial class Panel3D
             markRooms: frame.ShownRooms ?? _visibility.ShownRooms,
             objectQuality: (ObjectTextureQuality)view.ObjectQuality,
             labelFont: RenderingDpi.GetOverlayFont(this, view.FontName, view.FontSize, view.FontIsBold),
-            showGhostBlocks: ShowGhostBlocks,
-            showVolumes: hasHelpers && DrawsVolumes,
+            showGhostBlocks: contents.HasFlag(ViewContents.GhostBlocks),
+            showVolumes: contents.HasFlag(ViewContents.Volumes),
             showBoundingBoxes: hasHelpers && ShowBoundingBoxes,
             showRoomBounds: hasHelpers && !_flyModeTimer.IsEnabled && view.AlwaysShowCurrentRoomBounds,
             objectHeightLine: heightLine,
@@ -172,6 +187,9 @@ internal partial class Panel3D
         public bool HasHelpers { get; init; } = true;
 
         public IReadOnlyList<Room>? ShownRooms { get; init; }
+
+        /// <summary>Gets the contents, or <see langword="null"/> for those that the settings of the view show.</summary>
+        public ViewContents? Contents { get; init; }
 
         /// <summary>Gets whether the rooms of the flipped state are seen, whose fog bulbs count then.</summary>
         public bool IsFlipped { get; init; }

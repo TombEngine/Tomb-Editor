@@ -38,12 +38,17 @@ internal sealed class LevelView(
 {
     private const int MinPictureEdge = 16;
     private const int MaxPictureEdge = 4096;
+    private const ViewContents AllContents = ViewContents.Moveables | ViewContents.Statics | ViewContents.ImportedGeometry | ViewContents.GhostBlocks
+        | ViewContents.Volumes | ViewContents.OtherObjects | ViewContents.Sky | ViewContents.RoomNames;
 
     private readonly RequestTarget<IShownView> _view = new();
 
     /// <inheritdoc cref="ILevelView.Camera" />
     public ViewCamera? Camera
         => Read(view => view.Camera is { } camera ? Describe(camera) with { Room = current.Value.Room is { } room ? ids.GetId(room) : null } : null);
+
+    /// <inheritdoc cref="ILevelView.State" />
+    public ViewState? State => Read(static view => view.Camera is null ? null : view.State);
 
     /// <summary>Makes a 3D view the one that the extensions use.</summary>
     /// <param name="view">The view.</param>
@@ -160,6 +165,15 @@ internal sealed class LevelView(
         if (picture.Camera is { } given)
             Check(given);
 
+        if (picture.FieldOfView is not (null or (>= 1.0f and <= 179.0f)))
+            throw new ArgumentException("The field of view is from 1 to 179 degrees.", nameof(picture));
+
+        if (picture.PortalDepth < 0)
+            throw new ArgumentException("The portal depth is 0 or more.", nameof(picture));
+
+        if ((picture.Contents & ~AllContents) is not (null or ViewContents.None))
+            throw new ArgumentException($"There are no contents '{picture.Contents}'.", nameof(picture));
+
         EditorMode? mode = picture.Mode switch
         {
             null => null,
@@ -171,10 +185,16 @@ internal sealed class LevelView(
         };
 
         return dispatcher.RunOnUiThreadAsync(
-            () => sessions.Current is not null && _view.Current is { } view
-                ? view.Draw(new PictureOrder(new Size(picture.Width, picture.Height), picture.Camera is { } camera ? (camera.Target, GetRotation(camera), camera.Distance) : null, picture.Rooms?.Distinct().Select(FindRoom).ToArray(), mode, picture.WithHelpers))
-                : null,
+            () => sessions.Current is not null && _view.Current is { } view ? view.Draw(CreateOrder()) : null,
             cancellationToken);
+
+        PictureOrder CreateOrder() => new(
+            new Size(picture.Width, picture.Height), picture.Camera is { } camera ? (camera.Target, GetRotation(camera), camera.Distance) : null, picture.Rooms?.Distinct().Select(FindRoom).ToArray(), mode, picture.WithHelpers)
+        {
+            FieldOfView = picture.FieldOfView is { } angle ? float.DegreesToRadians(angle) : null,
+            PortalDepth = picture.PortalDepth,
+            Contents = picture.Contents
+        };
     }
 
     /// <inheritdoc cref="ILevelView.LightAsync" />
@@ -271,6 +291,8 @@ internal sealed class LevelView(
     private sealed class OwnView(LevelView view, string extension) : ILevelView
     {
         public ViewCamera? Camera => view.Camera;
+
+        public ViewState? State => view.State;
 
         public bool SetCamera(ViewCamera camera)
             => view.SetCamera(camera);

@@ -30,6 +30,15 @@ public interface ILevelView
     /// </summary>
     ViewCamera? Camera { get; }
 
+    /// <summary>Gets what the view shows now, its size and where the mouse is in it, or <see langword="null"/> when no level is open.</summary>
+    /// <example>
+    /// What lies under the mouse:
+    /// <code>
+    /// ToolPoint? place = view.State?.Pointer is { } pointer ? view.FindAt(pointer) : null;
+    /// </code>
+    /// </example>
+    ViewState? State { get; }
+
     /// <summary>
     /// Moves the camera at once, for example back to where it was, and selects its room when that is another one than the first selected.
     /// </summary>
@@ -117,7 +126,7 @@ public interface ILevelView
     /// <param name="picture">What to draw.</param>
     /// <param name="cancellationToken">Cancels a picture that waits for the UI thread.</param>
     /// <returns>The picture, without anything see-through, or <see langword="null"/> while no level is open or the view cannot draw.</returns>
-    /// <exception cref="ArgumentException">The picture is too small or too large, a number of the camera is wrong as in <see cref="SetCamera"/>, the mode is the map, or the level does not have a room.</exception>
+    /// <exception cref="ArgumentException">The picture is too small or too large, a number of the camera is wrong as in <see cref="SetCamera"/>, the field of view, the portal depth or the contents cannot be, the mode is the map, or the level does not have a room.</exception>
     /// <exception cref="OperationCanceledException">The picture was canceled, or the editor has ended.</exception>
     /// <example>
     /// A small picture of one room from above, with its light:

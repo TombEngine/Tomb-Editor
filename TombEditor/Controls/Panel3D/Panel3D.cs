@@ -215,6 +215,7 @@ namespace TombEditor.Controls.Panel3D
 
         // Mouse interaction state
         private Point _lastMousePosition;
+        private bool _isPointerOver;
         private Point _startMousePosition;
         private bool _objectPlaced = false;
         private bool _noSelectionConfirm;
@@ -464,6 +465,7 @@ namespace TombEditor.Controls.Panel3D
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
+            _isPointerOver = false;
             ClearGizmoHover(_gizmo);
 
             if (MovePointer(null))

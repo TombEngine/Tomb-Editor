@@ -431,6 +431,7 @@ public interface TombEditor.Extensions.ILevelTextures
     bool ShowObject(ObjectId instance)
     bool ShowRoom(RoomId room)
     bool ShowSectors(RoomId room, SectorArea sectors)
+    ViewState? State { get; }
 
 public interface TombEditor.Extensions.ILevelWads
     Task<IReadOnlyList<LevelSample>?> FindSamplesAsync(IReadOnlyCollection<int>? sounds = null, CancellationToken cancellationToken = default(CancellationToken))
@@ -1460,11 +1461,30 @@ public sealed record TombEditor.Extensions.TurnRooms : LevelChange
     public float RotationY { get; init; }
     public Vector3 Target { get; init; }
 
+[Experimental] public enum TombEditor.Extensions.ViewCameraKind : int
+    Orbit = 0
+    Flight = 1
+    Preview = 2
+
+[Experimental] [Flags] public enum TombEditor.Extensions.ViewContents : int
+    None = 0
+    Moveables = 1
+    Statics = 2
+    ImportedGeometry = 4
+    GhostBlocks = 8
+    Volumes = 16
+    OtherObjects = 32
+    Sky = 64
+    RoomNames = 128
+
 [Experimental] public sealed record TombEditor.Extensions.ViewPicture
     public ViewPicture(int Width, int Height)
     public ViewCamera? Camera { get; init; }
+    public ViewContents? Contents { get; init; }
+    public float? FieldOfView { get; init; }
     public int Height { get; init; }
     public LevelModeKind? Mode { get; init; }
+    public int? PortalDepth { get; init; }
     public IReadOnlyCollection<RoomId>? Rooms { get; init; }
     public int Width { get; init; }
     public bool WithHelpers { get; init; }
@@ -1474,6 +1494,15 @@ public sealed record TombEditor.Extensions.TurnRooms : LevelChange
     public ViewRay(Vector3 Position, Vector3 Direction)
     public Vector3 Direction { get; init; }
     public Vector3 Position { get; init; }
+
+[Experimental] public sealed record TombEditor.Extensions.ViewState
+    public ViewState(int Width, int Height)
+    public ViewCameraKind CameraKind { get; init; }
+    public ViewContents Contents { get; init; }
+    public float FieldOfView { get; init; }
+    public int Height { get; init; }
+    public Vector2? Pointer { get; init; }
+    public int Width { get; init; }
 
 public sealed record TombEditor.Extensions.VolumeSettings : ObjectSettings
     public VolumeSettings()
