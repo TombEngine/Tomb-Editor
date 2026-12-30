@@ -13,6 +13,7 @@ using TombEditor.Settings;
 using TombLib;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.SectorEnums;
 using TombLib.LevelData.Texturing;
