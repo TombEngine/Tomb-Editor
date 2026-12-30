@@ -164,7 +164,7 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 
 	private ScriptEditOutcome ToOutcome(StudioScriptEditReport report, ProjectSessionViewModel session) => report.Problem switch
 	{
-		StudioScriptEditProblem.None => new ScriptEditOutcome(report.IsChanged ? OutcomeKind.Done : OutcomeKind.Unchanged),
+		StudioScriptEditProblem.None => new ScriptEditOutcome(report.IsChanged ? OutcomeKind.Done : OutcomeKind.Unchanged) { IsRecycled = report.IsRecycled },
 		StudioScriptEditProblem.Closed => Refuse(RefusalKind.NothingOpen, text.Format("TombIDE.Shell.Extensions.NoScriptEditor", session.Name)),
 		_ => Refuse(ToRefusal(report.Problem), Describe(report)) with { RefusedChange = report.Change }
 	};

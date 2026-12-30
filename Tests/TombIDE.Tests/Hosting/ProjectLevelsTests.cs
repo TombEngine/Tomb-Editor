@@ -220,6 +220,7 @@ public class ProjectLevelsTests
 		Assert.AreEqual(OutcomeKind.Done, deleted.Kind, deleted.Reason);
 		StringAssert.Contains(_parts.Prompts.Confirmations.Single(), "Delete.List");
 		Assert.IsTrue(Directory.Exists(folder));
+		Assert.IsFalse(deleted.IsRecycled);
 		Assert.AreEqual(0, _parts.Recycler.Recycled.Count);
 		Assert.AreEqual("Moss Garden, Salt Cellar", Names(session));
 	});
@@ -318,7 +319,7 @@ public class ProjectLevelsTests
 
 		LevelOutcome deleted = WpfTestHost.Await(levels.DeleteAsync(id, folder + Path.DirectorySeparatorChar));
 
-		Assert.AreEqual((OutcomeKind.Done, "Moss Garden", false), (deleted.Kind, deleted.Level!.Name, deleted.Level.IsMissing));
+		Assert.AreEqual((OutcomeKind.Done, "Moss Garden", false, true), (deleted.Kind, deleted.Level!.Name, deleted.Level.IsMissing, deleted.IsRecycled));
 		CollectionAssert.AreEqual(new[] { folder }, _parts.Recycler.Recycled);
 		Assert.AreEqual(2, _parts.Prompts.Confirmations.Count(static question => question.Contains("Delete.Folder", StringComparison.Ordinal)));
 		Assert.AreEqual("Salt Cellar, Harbor Vault", Names(session));
@@ -332,11 +333,18 @@ public class ProjectLevelsTests
 		string folder = FolderOf(session, "Moss Garden");
 
 		_parts.Recycler.Fail = true;
-		Check("FolderLocked", RefusalKind.Failed, CreateLevels().DeleteAsync(id, folder));
+
+		Task<LevelOutcome> locked = CreateLevels().DeleteAsync(id, folder);
+
+		Check("FolderLocked", RefusalKind.Failed, locked);
+		Assert.IsFalse(locked.Result.IsRecycled);
 		Assert.IsTrue(Directory.Exists(folder));
 		StringAssert.StartsWith(Names(session), "Moss Garden");
 
-		Check("LeftRecycled", RefusalKind.Failed, CreateLevels(new LevelListService(new BreakingRecycler(session.ProjectFile), _parts.Documents)).DeleteAsync(id, folder));
+		Task<LevelOutcome> half = CreateLevels(new LevelListService(new BreakingRecycler(session.ProjectFile), _parts.Documents)).DeleteAsync(id, folder);
+
+		Check("LeftRecycled", RefusalKind.Failed, half);
+		Assert.IsTrue(half.Result.IsRecycled, "The folder is gone although the level is still in the list.");
 		StringAssert.StartsWith(Names(session), "Moss Garden");
 
 		string other = FolderOf(session, "Salt Cellar");

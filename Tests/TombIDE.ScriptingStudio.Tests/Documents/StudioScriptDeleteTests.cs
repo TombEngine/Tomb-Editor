@@ -65,7 +65,7 @@ public class StudioScriptDeleteTests
 		StringAssert.Contains(_messages.Questions[0].Message, "Extra.txt");
 		Assert.IsTrue(File.Exists(path), "The question deletes nothing.");
 
-		Assert.IsTrue((await scripts.DeleteAsync("Extra.txt", origin)) is { Problem: StudioScriptEditProblem.None, IsChanged: true });
+		Assert.IsTrue((await scripts.DeleteAsync("Extra.txt", origin)) is { Problem: StudioScriptEditProblem.None, IsChanged: true, IsRecycled: true });
 		CollectionAssert.AreEqual(new[] { path }, _bin.Moved);
 		Assert.IsFalse(File.Exists(path));
 		Assert.IsNull(documents.Layout.FindTab(DocumentUri.FromLocalPath(path)));
@@ -147,6 +147,7 @@ public class StudioScriptDeleteTests
 
 		Assert.AreEqual(2, _messages.Questions.Count);
 		Assert.AreNotEqual(_messages.Questions[0].Message, _messages.Questions[1].Message);
+		Assert.IsTrue(await scripts.DeleteAsync("Extra.txt", null) is { IsChanged: true, IsRecycled: false }, "The file is gone for good.");
 	});
 
 	// Wine has no recycle bin.

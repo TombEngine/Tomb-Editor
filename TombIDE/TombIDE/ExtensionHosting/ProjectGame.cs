@@ -97,10 +97,10 @@ internal sealed class ProjectGame(ShellViewModel shell, ProjectOpening opening, 
 		GameStopResult result = await game.StopStartedAsync(session, cancellationToken).ConfigureAwait(true);
 
 		if (result.Failed.Count > 0)
-			return ProjectOpening.Refuse(RefusalKind.Failed, text.Format("TombIDE.Shell.Extensions.StopFailed", string.Join(", ", result.Failed)), session);
+			return ProjectOpening.Refuse(RefusalKind.Failed, text.Format("TombIDE.Shell.Extensions.StopFailed", string.Join(", ", result.Failed)), session) with { StoppedPrograms = result.Stopped };
 
 		if (result.Stopped.Count > 0)
-			return Answer(session, OutcomeKind.Done);
+			return Answer(session, OutcomeKind.Done) with { StoppedPrograms = result.Stopped };
 
 		return await IsRunningAsync(session.Session.Project, cancellationToken).ConfigureAwait(true)
 			? ProjectOpening.Refuse(RefusalKind.NotPossible, text.Format("TombIDE.Shell.Extensions.NotStartedHere", session.Name), session)

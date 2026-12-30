@@ -144,7 +144,7 @@ internal sealed class ProjectBuilds : IProjectBuilds
 
 		return result.Outcome == BuildOutcome.NothingToBuild
 			? RefuseLevels(RefusalKind.NotPossible, _text.Format("TombIDE.Shell.Extensions.NoLevels", session.Name))
-			: Copy(session.Session.Project.ListLevels(), result);
+			: Copy(session.Session.Project.ListLevels(), folders is null ? all : [.. all.Where(folder => folders.Contains(folder, StringComparer.OrdinalIgnoreCase))], result);
 	}
 
 	private LevelBuildOutcome? FindLevelRefusal(ProjectSessionViewModel session)
@@ -182,7 +182,7 @@ internal sealed class ProjectBuilds : IProjectBuilds
 	private void Tell(LevelsBuiltMessage message)
 	{
 		var project = new ProjectId(message.Session.Id);
-		LevelBuildOutcome outcome = Copy(message.Request.Levels, message.Result);
+		LevelBuildOutcome outcome = Copy(message.Request.Levels, [.. message.Request.Levels.Select(static level => level.Directory)], message.Result);
 
 		TellLater(() => _notices.Raise(LevelBuildEnded, new LevelBuildNotice(project, outcome)));
 	}
@@ -241,7 +241,7 @@ internal sealed class ProjectBuilds : IProjectBuilds
 		});
 	}
 
-	private LevelBuildOutcome Copy(IReadOnlyList<ProjectLevel> levels, BuildResult result)
+	private LevelBuildOutcome Copy(IReadOnlyList<ProjectLevel> levels, IReadOnlyList<string> asked, BuildResult result)
 	{
 		ProjectLevelBuild[] built = [.. result.Levels.Where(static level => level.Status is LevelBuildStatus.Succeeded or LevelBuildStatus.Failed).Select(level => new ProjectLevelBuild(FindFolder(levels, level.Prj2Path), level.Status == LevelBuildStatus.Succeeded ? BuildEnd.Done : BuildEnd.Failed)
 		{
@@ -250,14 +250,30 @@ internal sealed class ProjectBuilds : IProjectBuilds
 			Warnings = level.Warnings
 		})];
 
-		return result.Outcome switch
+		LevelBuildOutcome outcome = result.Outcome switch
 		{
-			BuildOutcome.Succeeded => new LevelBuildOutcome(BuildEnd.Done) { Levels = built },
-			BuildOutcome.LevelsFailed => new LevelBuildOutcome(BuildEnd.Failed) { Reason = _text["TombIDE.Shell.LevelManager.Build.NotBuilt"], Levels = built },
-			BuildOutcome.Canceled => new LevelBuildOutcome(BuildEnd.Cancelled) { Levels = built },
-			_ => new LevelBuildOutcome(BuildEnd.Failed) { Reason = result.Message is { Length: > 0 } message ? message : _text["TombIDE.Shell.Extensions.BuildNotRun"], Levels = built }
+			BuildOutcome.Succeeded => new LevelBuildOutcome(BuildEnd.Done),
+			BuildOutcome.LevelsFailed => new LevelBuildOutcome(BuildEnd.Failed) { Reason = _text["TombIDE.Shell.LevelManager.Build.NotBuilt"] },
+			BuildOutcome.Canceled => new LevelBuildOutcome(BuildEnd.Cancelled),
+			_ => new LevelBuildOutcome(BuildEnd.Failed) { Reason = result.Message is { Length: > 0 } message ? message : _text["TombIDE.Shell.Extensions.BuildNotRun"] }
+		};
+
+		return outcome with
+		{
+			Levels = built,
+			Skipped = [.. asked.Except(built.Select(static level => level.Folder), StringComparer.OrdinalIgnoreCase)],
+			Failure = ToFailure(result.Outcome)
 		};
 	}
+
+	private static LevelBuildFailure? ToFailure(BuildOutcome outcome) => outcome switch
+	{
+		BuildOutcome.Succeeded or BuildOutcome.Canceled or BuildOutcome.NothingToBuild => null,
+		BuildOutcome.LevelsFailed => LevelBuildFailure.LevelNotBuilt,
+		BuildOutcome.EditorUnavailable or BuildOutcome.StartupFailed => LevelBuildFailure.NotStarted,
+		BuildOutcome.Crashed => LevelBuildFailure.Crashed,
+		_ => LevelBuildFailure.Error
+	};
 
 	private static string FindFolder(IReadOnlyList<ProjectLevel> levels, string file)
 		=> levels.FirstOrDefault(level => string.Equals(level.Directory, Path.GetDirectoryName(file), StringComparison.OrdinalIgnoreCase))?.Directory ?? Path.GetDirectoryName(file) ?? file;

@@ -333,15 +333,20 @@ internal sealed class ProjectLevels(ProjectOpening opening, LevelSteps steps, IS
 
 		Extensions.ProjectLevel before = await Task.Run(() => ProjectCopies.Copy(level), CancellationToken.None).ConfigureAwait(true);
 
-		return await TryAsync(
-			() => recycles && !Directory.Exists(level.Directory) ? text.Format(Texts + "LeftRecycled", level.Directory) : null,
+		LevelOutcome outcome = await TryAsync(
+			() => IsGone() ? text.Format(Texts + "LeftRecycled", level.Directory) : null,
 			async () =>
 			{
-				_ = await steps.RemoveAsync(session, level, recycles, cancellationToken).ConfigureAwait(true);
+				LevelRemovalResult removed = await steps.RemoveAsync(session, level, recycles, cancellationToken).ConfigureAwait(true);
 
-				return new LevelOutcome(OutcomeKind.Done) { Level = before, Warnings = DescribeKeptFolder(level, plan) };
+				return new LevelOutcome(OutcomeKind.Done) { Level = before, Warnings = DescribeKeptFolder(level, plan), IsRecycled = removed.FolderRecycled };
 			},
 			level).ConfigureAwait(true);
+
+		return outcome.Kind == OutcomeKind.Refused ? outcome with { IsRecycled = IsGone() } : outcome;
+
+		bool IsGone()
+			=> recycles && !Directory.Exists(level.Directory);
 	}
 
 	private IReadOnlyList<string> DescribeKeptFolder(ProjectLevel level, LevelRemovalPlan plan)

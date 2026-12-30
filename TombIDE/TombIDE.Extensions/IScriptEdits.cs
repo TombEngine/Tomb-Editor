@@ -82,4 +82,9 @@ public sealed record ScriptEditOutcome(OutcomeKind Kind) : Outcome(Kind)
 {
 	/// <summary>Gets the index of the change that is not possible, or <see langword="null"/> when the refusal is about none of them.</summary>
 	public int? RefusedChange { get; init; }
+
+	/// <summary>
+	/// Gets a value indicating whether <see cref="IScriptEdits.DeleteAsync"/> moved the file to the recycle bin, where the user can bring it back. A deleted file that is not there is gone for good.
+	/// </summary>
+	public bool IsRecycled { get; init; }
 }

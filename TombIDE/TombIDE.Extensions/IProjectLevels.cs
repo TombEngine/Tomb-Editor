@@ -121,6 +121,12 @@ public sealed record LevelOutcome(OutcomeKind Kind) : Outcome(Kind)
 
 	/// <summary>Gets what the user should know although the change was made, in the language of the user, such as that the scripts could not follow.</summary>
 	public IReadOnlyList<string> Warnings { get; init; } = [];
+
+	/// <summary>
+	/// Gets a value indicating whether <see cref="IProjectLevels.DeleteAsync"/> moved the folder of the level to the recycle bin, where the user can bring it back. Otherwise the folder is where it was, if there
+	/// was one. It can be <see langword="true"/> for a refused delete too, when the level could not leave the list afterwards.
+	/// </summary>
+	public bool IsRecycled { get; init; }
 }
 
 /// <summary>

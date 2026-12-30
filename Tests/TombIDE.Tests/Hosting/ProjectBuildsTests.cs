@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using Nickelony.Toolkit.AsyncCoordination.Wpf;
 using TombIDE.Core.Build;
+using TombIDE.Core.LevelManager;
 using TombIDE.Core.Tests.Shell;
 using TombIDE.ExtensionHosting;
 using TombIDE.Extensions;
@@ -10,6 +11,7 @@ using TombIDE.Tests.Infrastructure;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
 using EngineIds = TombIDE.Fixtures.EngineIds;
+using ProjectLevel = TombIDE.Core.Projects.ProjectLevel;
 
 namespace TombIDE.Tests.Hosting;
 
@@ -99,6 +101,49 @@ public class ProjectBuildsTests
 		Assert.AreEqual(BuildEnd.Cancelled, WpfTestHost.Await(builds.BuildLevelsAsync(project, cancellationToken: cancellation.Token)).End);
 		Assert.AreEqual(BuildEnd.Cancelled, WpfTestHost.Await(builds.BuildScriptAsync(project, cancellation.Token)).End);
 		Assert.AreEqual(1, _parts.Builder.Requests.Count);
+	});
+
+	[TestMethod]
+	[Timeout(120000)]
+	[DataRow(BuildOutcome.EditorUnavailable, LevelBuildFailure.NotStarted)]
+	[DataRow(BuildOutcome.StartupFailed, LevelBuildFailure.NotStarted)]
+	[DataRow(BuildOutcome.Crashed, LevelBuildFailure.Crashed)]
+	[DataRow(BuildOutcome.InvalidArguments, LevelBuildFailure.Error)]
+	[DataRow(BuildOutcome.UnexpectedError, LevelBuildFailure.Error)]
+	[DataRow(BuildOutcome.LevelsFailed, LevelBuildFailure.LevelNotBuilt)]
+	[DataRow(BuildOutcome.Canceled, null)]
+	[DataRow(BuildOutcome.Succeeded, null)]
+	public void ABuildTellsWhatMadeItFail_AndWhichLevelsItDidNotComeTo(BuildOutcome result, LevelBuildFailure? expected) => WpfTestHost.Run(() =>
+	{
+		ProjectBuilds builds = CreateBuilds();
+		ProjectSessionViewModel session = Open();
+		ProjectLevel[] all = [.. session.Session.Project.ListLevels()];
+
+		foreach (string file in Directory.EnumerateFiles(all[1].Directory, "*.prj2"))
+			File.Delete(file);
+
+		ProjectLevel[] levels = [.. BuildRequest.ForProject(session.Session.Project)!.Levels];
+		List<LevelBuildOutcome> told = [];
+
+		Assert.AreEqual((3, 2), (all.Length, levels.Length), "One level has no file.");
+
+		builds.LevelBuildEnded += notice =>
+		{
+			told.Add(notice.Outcome);
+
+			return Task.CompletedTask;
+		};
+
+		_parts.Builder.Result = new BuildResult(result, 0, [new LevelBuildResult(1, LevelFiles.ResolveMain(levels[0])!, LevelBuildStatus.Succeeded, null, null, null, [])], null);
+
+		LevelBuildOutcome outcome = WpfTestHost.Await(builds.BuildLevelsAsync(new ProjectId(session.Session.Id)));
+
+		Assert.AreEqual((expected, levels[0].Directory), (outcome.Failure, outcome.Levels.Single().Folder));
+		CollectionAssert.AreEqual(all.Select(static level => level.Directory).Where(folder => folder != levels[0].Directory).ToArray(), outcome.Skipped.ToArray());
+
+		WpfTestHost.WaitUntil(() => told.Count > 0, "the notice");
+		Assert.AreEqual(expected, told.Single().Failure);
+		CollectionAssert.AreEqual(levels.Skip(1).Select(static level => level.Directory).ToArray(), told[0].Skipped.ToArray(), "A level without a file is no part of the build.");
 	});
 
 	[TestMethod]

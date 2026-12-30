@@ -157,10 +157,12 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 			if (FindDeleteProblem(path, out string filePath) is { } problem)
 				return problem;
 
+			// The drive cannot be asked about a file that is gone.
+			bool isRecycled = explorer.CanRecycle(filePath);
 			FileOperationResult result = await explorer.RecycleAsync(filePath, cancellationToken).ConfigureAwait(true);
 
 			if (result.Outcome == FileOperationOutcome.Completed)
-				return new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = true };
+				return new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = true, IsRecycled = isRecycled };
 
 			logger.LogWarning("The script file {Path} was not deleted: {Outcome} {Failure}", filePath, result.Outcome, result.Message);
 			cancellationToken.ThrowIfCancellationRequested();

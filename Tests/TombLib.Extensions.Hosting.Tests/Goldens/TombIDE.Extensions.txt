@@ -107,6 +107,12 @@ public interface TombIDE.Extensions.IScriptProblems
     Task<ScriptProblems?> ReadAsync(ProjectId project, TimeSpan limit, CancellationToken cancellationToken = default(CancellationToken))
     bool Set(ProjectId project, IReadOnlyList<ScriptProblem> problems)
 
+[Experimental] public enum TombIDE.Extensions.LevelBuildFailure : int
+    LevelNotBuilt = 0
+    NotStarted = 1
+    Crashed = 2
+    Error = 3
+
 public sealed record TombIDE.Extensions.LevelBuildNotice
     public LevelBuildNotice(ProjectId Project, LevelBuildOutcome Outcome)
     public LevelBuildOutcome Outcome { get; init; }
@@ -114,7 +120,9 @@ public sealed record TombIDE.Extensions.LevelBuildNotice
 
 public sealed record TombIDE.Extensions.LevelBuildOutcome : ProjectBuildOutcome
     public LevelBuildOutcome(BuildEnd End)
+    [Experimental] public LevelBuildFailure? Failure { get; init; }
     public IReadOnlyList<ProjectLevelBuild> Levels { get; init; }
+    public IReadOnlyList<string> Skipped { get; init; }
 
 public sealed record TombIDE.Extensions.LevelImport
     public LevelImport(string FileName)
@@ -128,6 +136,7 @@ public sealed record TombIDE.Extensions.LevelImport
 
 public sealed record TombIDE.Extensions.LevelOutcome : Outcome
     public LevelOutcome(OutcomeKind Kind)
+    public bool IsRecycled { get; init; }
     public ProjectLevel? Level { get; init; }
     public IReadOnlyList<string> Warnings { get; init; }
 
@@ -204,6 +213,7 @@ public sealed record TombIDE.Extensions.ProjectNotice
 public sealed record TombIDE.Extensions.ProjectOutcome : Outcome
     public ProjectOutcome(OutcomeKind Kind)
     public GameProject? Project { get; init; }
+    public IReadOnlyList<string> StoppedPrograms { get; init; }
     public IReadOnlyList<string> Warnings { get; init; }
 
 public sealed record TombIDE.Extensions.ProjectPlugin
@@ -308,6 +318,7 @@ public sealed record TombIDE.Extensions.ScriptEdit
 
 public sealed record TombIDE.Extensions.ScriptEditOutcome : Outcome
     public ScriptEditOutcome(OutcomeKind Kind)
+    public bool IsRecycled { get; init; }
     public int? RefusedChange { get; init; }
 
 public sealed record TombIDE.Extensions.ScriptEditorNotice

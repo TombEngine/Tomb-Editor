@@ -169,7 +169,12 @@ public class ScriptExtensionTests
 					return $"{outcome.Kind} {outcome.Refusal} {outcome.RefusedChange} {outcome.Reason}";
 				});
 
-				Add("Delete", async _ => Tell(await edits.DeleteAsync(Project, "Extra.txt")));
+				Add("Delete", async _ =>
+				{
+					ScriptEditOutcome deleted = await edits.DeleteAsync(Project, "Extra.txt");
+
+					return Tell(deleted) + (deleted.IsRecycled ? " recycled" : "");
+				});
 				Add("DeleteMain", async _ => Tell(await edits.DeleteAsync(Project, "Script.txt")));
 
 				Add("Wait", async _ =>
@@ -368,7 +373,7 @@ public class ScriptExtensionTests
 
 		Assert.AreEqual(1, _questions.Asked.Count);
 		_ = Ask("Heard");
-		Assert.AreEqual("Done", Ask("Delete"));
+		Assert.AreEqual("Done recycled", Ask("Delete"));
 		Assert.IsFalse(File.Exists(extra));
 		_ = Hear("changed Extra.txt own");
 		StringAssert.StartsWith(Ask("Delete"), "Refused NotPossible ");
