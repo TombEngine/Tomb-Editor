@@ -19,7 +19,7 @@ public interface ILevelBackups
 
     /// <summary>
     /// Writes a copy of the open level as it is now, with the changes that were not saved, to another file. Nothing else changes: the level keeps its file, its unsaved changes and its undo list, and the copy does not join the recent
-    /// files. It is no automatic backup, so <see cref="Written"/> does not tell of it and the editor does not delete it.
+    /// files. It is no automatic backup, so <see cref="Written"/> does not tell of it, and the editor does not delete it unless it lies beside the level under a name like theirs.
     /// </summary>
     /// <param name="path">
     /// The full path of the copy, which ends with <c>.prj2</c>. Its folder must exist. The file of the level itself is always refused.
