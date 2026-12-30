@@ -15,6 +15,7 @@ using TombEditor.Features.Dialogs.Operation;
 using TombEditor.Notifications;
 using TombEditor.Sessions;
 using TombEditor.Settings;
+using TombLib.Extensions.GameData;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Services;
@@ -69,15 +70,16 @@ internal sealed class LevelFileDialogs(
         };
     }
 
-    /// <summary>Replaces the level with a new level of the default game version of the settings.</summary>
+    /// <summary>Replaces the level with a new level.</summary>
     /// <param name="owner">The window that owns the dialogs.</param>
+    /// <param name="engine">The name of the engine (<see cref="EngineCatalog.GetName"/>), or <see langword="null"/> for the default game version of the settings.</param>
     /// <returns>How it ended.</returns>
-    public CommandEnd CreateNew(IWindowOwner? owner)
+    public CommandEnd CreateNew(IWindowOwner? owner, string? engine = null)
     {
         if (!AskToSave(owner, "New level"))
             return CommandEnd.Cancelled;
 
-        files.CreateLevel(settings.Get(GeneralSettings.DefaultGameVersion));
+        files.CreateLevel(engine is null ? settings.Get(GeneralSettings.DefaultGameVersion) : Enum.Parse<TRVersion.Game>(engine));
 
         return CommandEnd.Done;
     }

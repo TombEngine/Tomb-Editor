@@ -235,6 +235,18 @@ public sealed class LevelFileActionsTests
         });
 
     [TestMethod]
+    public void NewLevelForAnEngine()
+        => StaUiThread.Run(() =>
+        {
+            var log = new FileActionLog("Commands/LevelFiles");
+
+            foreach (string answer in new[] { "Cancel", "No", "Yes" })
+                log.Write($"unsaved changes: {answer}", [answer], Change, static s => Files(s).CreateNew(UndoTestSupport.Owner, "TR3").IsDone);
+
+            log.Verify();
+        });
+
+    [TestMethod]
     public void ImportPrjUnattended()
         => StaUiThread.Run(() =>
         {

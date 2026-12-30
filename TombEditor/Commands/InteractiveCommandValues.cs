@@ -26,9 +26,10 @@ namespace TombEditor.Commands;
 /// <param name="HalfPixelCorrection">Whether the textures of an old level get the half pixel correction.</param>
 /// <param name="Preset">The name of the export settings.</param>
 /// <param name="Unattended">Whether no window of the work waits for the user: one that shows the progress closes also after a failure, and what the user would be asked becomes a warning.</param>
+/// <param name="Engine">The name of the engine of a new level.</param>
 public sealed record InteractiveCommandValues(int? Clicks = null, string? Step = null, string? Path = null, string? Tags = null, bool AllTags = false, string? Corners = null, int? Split = null,
     string? Corner = null, int? Height = null, bool? Overlap = null, bool? Oversize = null, bool? RemovePortals = null, bool? Replace = null, string? Sounds = null, bool? RespectMousepatch = null,
-    bool? HalfPixelCorrection = null, string? Preset = null, bool Unattended = false)
+    bool? HalfPixelCorrection = null, string? Preset = null, bool Unattended = false, string? Engine = null)
 {
     /// <summary>Gets no values: the command runs as the menu runs it.</summary>
     public static InteractiveCommandValues None { get; } = new();
@@ -57,7 +58,7 @@ public sealed record InteractiveCommandValues(int? Clicks = null, string? Step =
     /// <param name="commandId">The id of the command.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     public static bool AreTakenBy(string commandId)
-        => commandId is "OpenLevel" or "SaveLevelAs" or "ImportPrj" or "ExportRooms" or "ImportRooms" or "SelectRoomsByTags"
+        => commandId is "NewLevel" or "OpenLevel" or "SaveLevelAs" or "ImportPrj" or "ExportRooms" or "ImportRooms" or "SelectRoomsByTags"
             or "DetachFloorHalves" or "DetachCeilingHalves" or "FlattenFloor" or "FlattenCeiling" or "MergeRoomsHorizontally"
             || TakesClicks(commandId) || TakesStep(commandId) || TurnsRooms(commandId);
 }

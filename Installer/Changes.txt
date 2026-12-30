@@ -91,6 +91,7 @@ Tomb Editor - new features:
    They can select sectors, and one half of a split floor or ceiling alone.
    They can read and change the settings of the level, such as its paths, its engine and how it is built.
    They can open, save, import and export levels, rooms and models by the path of the file. Unsaved work is never dropped without the question.
+   They can make a new level for an engine that they name.
    They can import an old level without a window that waits for the user, and read what the editor found damaged, repaired or left out when it opened or imported the level.
    They can write a copy of the open level as it is, with its unsaved changes, to another file.
    They can tell whether another program has changed the file of the open level, and whether another window has a level open.

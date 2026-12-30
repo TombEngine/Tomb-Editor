@@ -10,9 +10,11 @@ using TombEditor.Selection;
 using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.Extensions;
+using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.GeometryIO;
 using TombLib.LevelData;
+using TombLib.LevelData.Engines;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
 using TombLib.Workbench.Settings;
@@ -51,6 +53,7 @@ internal sealed class CommandValues(
 
     private IReadOnlyList<ExtensionOption> GetOptions(string id) => id switch
     {
+        "NewLevel" => [GetEngine()],
         "OpenLevel" => [new FileOption("path", Text("Path"))],
         "SaveLevelAs" => [new FileOption("path", Text("Path"), FileOptionKind.FileToSave), GetReplace()],
         "ImportPrj" =>
@@ -71,6 +74,15 @@ internal sealed class CommandValues(
         _ when InteractiveCommandValues.TakesStep(id) => [GetStepHeight()],
         _ => [new NumberOption("clicks", Text("Clicks"), Default: 1, Minimum: 1, Maximum: MostClicks), GetStepHeight(), GetCorners("corners", SectorCornerNames.All), GetSplit(id)]
     };
+
+    // The user sets the engine of a new level in the options of the editor.
+    private ChoiceOption GetEngine()
+    {
+        OptionChoice[] choices = [.. EngineSpec.All.Select(static engine => new OptionChoice(EngineCatalog.GetName(engine.Version), engine.Name))];
+        string usual = EngineCatalog.GetName(settings.Get(GeneralSettings.DefaultGameVersion));
+
+        return new ChoiceOption("engine", Text("Engine"), choices.Any(choice => choice.Value == usual) ? usual : choices[0].Value, choices);
+    }
 
     private SwitchOption GetReplace()
         => new("replace", Text("Replace")) { Description = Text("ReplaceDescription") };
