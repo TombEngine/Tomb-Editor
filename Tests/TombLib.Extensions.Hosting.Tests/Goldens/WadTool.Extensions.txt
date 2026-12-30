@@ -304,10 +304,18 @@ public sealed record WadTool.Extensions.PackTextures : WadChange
     public PackTextures(IReadOnlyList<WadSlot> Slots)
     public IReadOnlyList<WadSlot> Slots { get; init; }
 
+public sealed record WadTool.Extensions.ReferenceCatalog
+    public ReferenceCatalog(string File)
+    public string File { get; init; }
+    public string? Problem { get; init; }
+    public int SoundCount { get; init; }
+
 public sealed record WadTool.Extensions.ReferenceLevel
     public ReferenceLevel()
+    public IReadOnlyList<ReferenceCatalog> Catalogs { get; init; }
     public required string Engine { get; init; }
     public required string FileName { get; init; }
+    public IReadOnlyList<ReferenceSound> MissingSounds { get; init; }
     public required IReadOnlyList<ReferenceObject> Objects { get; init; }
     public required IReadOnlyList<ReferenceSound> Sounds { get; init; }
 
@@ -321,6 +329,7 @@ public sealed record WadTool.Extensions.ReferenceObject
 
 public sealed record WadTool.Extensions.ReferenceSound
     public ReferenceSound(int Number, string Name)
+    public string? Catalog { get; init; }
     public bool IsIncluded { get; init; }
     public string Name { get; init; }
     public int Number { get; init; }

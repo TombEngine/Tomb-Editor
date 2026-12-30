@@ -11,6 +11,7 @@ using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
+using TombLib.LevelData.Analysis.Sounds;
 using TombLib.Wad;
 using TombLib.Workbench.Threading;
 using WadTool.Extensions;
@@ -79,24 +80,40 @@ public sealed class ReferenceLevelReader : IReferenceLevel, IDisposable
 
     private static ReferenceLevel Read(Level level)
     {
-        HashSet<int> chosen = [.. level.Settings.SelectedSounds];
+        LevelSettings settings = level.Settings;
+        IReadOnlyList<LevelSound> sounds = LevelSounds.Of(settings);
 
         return new ReferenceLevel
         {
-            FileName = level.Settings.LevelFilePath,
-            Engine = EngineCatalog.GetName(level.Settings.GameVersion.Native()),
+            FileName = settings.LevelFilePath,
+            Engine = EngineCatalog.GetName(settings.GameVersion.Native()),
             Objects =
             [
                 .. level.ExistingRooms.SelectMany(static room => room.Objects).Select(GetSlot).OfType<WadSlot>().CountBy(static slot => slot)
                     .Select(static slot => new ReferenceObject(slot.Key, slot.Value)).OrderBy(static used => used.Slot.Kind).ThenBy(static used => used.Slot.Number)
             ],
-            Sounds =
+            Sounds = [.. sounds.Where(static sound => sound.Info is not null).Select(sound => Read(sound, settings))],
+            MissingSounds = [.. sounds.Where(static sound => sound.Info is null).Select(sound => Read(sound, settings))],
+            Catalogs =
             [
-                .. level.Settings.GlobalSoundMap.Select(sound => new ReferenceSound(sound.Id, sound.Name ?? string.Empty) { IsIncluded = chosen.Contains(sound.Id), SampleCount = sound.Samples.Count })
-                    .OrderBy(static sound => sound.Number)
+                .. settings.SoundCatalogs.Select(catalog => new ReferenceCatalog(GetFile(catalog, settings))
+                {
+                    Problem = catalog.LoadException?.Message,
+                    SoundCount = catalog.LoadException is null ? catalog.Sounds?.SoundInfos.Count ?? 0 : 0
+                })
             ]
         };
     }
+
+    private static ReferenceSound Read(LevelSound sound, LevelSettings settings) => new(sound.Id, sound.Name)
+    {
+        IsIncluded = sound.Selected,
+        SampleCount = sound.Info?.Samples.Count ?? 0,
+        Catalog = sound.Catalog is { } catalog ? GetFile(settings.SoundCatalogs[catalog], settings) : null
+    };
+
+    private static string GetFile(ReferencedSoundCatalog catalog, LevelSettings settings)
+        => string.IsNullOrEmpty(catalog.Path) ? string.Empty : settings.MakeAbsolute(catalog.Path);
 
     private static WadSlot? GetSlot(PositionBasedObjectInstance instance) => instance switch
     {
