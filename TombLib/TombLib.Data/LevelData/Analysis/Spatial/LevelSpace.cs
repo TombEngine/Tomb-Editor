@@ -32,8 +32,11 @@ public sealed class LevelSpace
     private readonly IReadOnlySet<int> _flipMapsOn;
     private readonly Dictionary<VectorInt2, List<RoomCell>> _decks = [];
 
+    // The movement rules ask for the same ones again and again.
+    private readonly Dictionary<RoomCell, IReadOnlyList<RoomCell>> _stacks = [];
+
     /// <summary>Initializes a new instance of the <see cref="LevelSpace"/> class.</summary>
-    /// <param name="level">The level, which the space reads as it is when a question is asked.</param>
+    /// <param name="level">The level, which the space reads as it is when a question is asked, except for what <see cref="Stack"/> has answered before.</param>
     /// <param name="flipMapsOn">The flip groups whose flip map is on, or <see langword="null"/> for none.</param>
     public LevelSpace(Level level, IReadOnlySet<int>? flipMapsOn = null)
     {
@@ -84,6 +87,12 @@ public sealed class LevelSpace
         if (_decks.Count == 0 || !_decks.TryGetValue(place.WorldSector, out List<RoomCell>? decks))
             return [];
 
+        return DecksOver(place, decks);
+    }
+
+    // A method of its own, because the lambda makes an object as soon as its method is entered.
+    private IReadOnlyList<RoomCell> DecksOver(RoomCell place, List<RoomCell> decks)
+    {
         float floor = place.FloorAt(0.5f, 0.5f);
         IReadOnlyList<RoomCell> stack = Stack(place);
 
@@ -286,8 +295,14 @@ public sealed class LevelSpace
     /// <returns>The column.</returns>
     public ColumnSpan ColumnAt(RoomCell cell, float u, float v)
     {
-        RoomCell floor = Follow(cell, current => Below(current, u, v));
-        RoomCell ceiling = Follow(cell, current => Above(current, u, v));
+        RoomCell floor = cell;
+        RoomCell ceiling = cell;
+
+        for (int step = 0; step < MaxVerticalSteps && Below(floor, u, v) is { } below; step++)
+            floor = below;
+
+        for (int step = 0; step < MaxVerticalSteps && Above(ceiling, u, v) is { } above; step++)
+            ceiling = above;
 
         return new ColumnSpan(floor, floor.FloorAt(u, v), ceiling, ceiling.CeilingAt(u, v));
     }
@@ -327,16 +342,30 @@ public sealed class LevelSpace
     /// <param name="cell">The sector.</param>
     /// <returns>The place.</returns>
     public RoomCell Settle(RoomCell cell)
-        => cell.Deck is not null ? cell : Follow(cell, current => current.IsWater ? null : BelowWhole(current));
+    {
+        RoomCell settled = cell;
+
+        if (cell.Deck is not null)
+            return settled;
+
+        for (int step = 0; step < MaxVerticalSteps && !settled.IsWater && BelowWhole(settled) is { } below; step++)
+            settled = below;
+
+        return settled;
+    }
 
     /// <summary>
     /// Gets the sectors of the open space above a place, through ceiling portals that are open over the whole sector, up to the first ceiling or the
     /// first water: for a place on a floor the air above it, for a place in water the water sector and the air above its surface.
+    /// The space keeps the answer, so a change of the level after it asks for another space.
     /// </summary>
     /// <param name="place">The place.</param>
     /// <returns>The sectors, the place first.</returns>
     public IReadOnlyList<RoomCell> Stack(RoomCell place)
     {
+        if (_stacks.TryGetValue(place, out IReadOnlyList<RoomCell>? known))
+            return known;
+
         var stack = new List<RoomCell> { place };
         RoomCell top = place;
 
@@ -346,6 +375,7 @@ public sealed class LevelSpace
             top = above;
         }
 
+        _stacks[place] = stack;
         return stack;
     }
 
@@ -407,16 +437,6 @@ public sealed class LevelSpace
             return 0.0f;
 
         return Math.Max(Math.Max(cell.FloorAt(u, v) - y, y - cell.CeilingAt(u, v)), 0.0f);
-    }
-
-    private static RoomCell Follow(RoomCell cell, Func<RoomCell, RoomCell?> next)
-    {
-        RoomCell current = cell;
-
-        for (int step = 0; step < MaxVerticalSteps && next(current) is { } found; step++)
-            current = found;
-
-        return current;
     }
 
     private static bool IsOpen(RoomConnectionInfo connection, float u, float v) => connection.TraversableType switch
