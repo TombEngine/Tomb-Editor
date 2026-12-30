@@ -118,6 +118,46 @@ public sealed class WalkthroughFlipMapTests
     }
 
     [TestMethod]
+    [DataRow(TRVersion.Game.TR1, false, true)]
+    [DataRow(TRVersion.Game.TR2, false, true)]
+    [DataRow(TRVersion.Game.TR3, false, true)]
+    [DataRow(TRVersion.Game.TR2X, false, true)]
+    [DataRow(TRVersion.Game.TR2X, true, false)]
+    [DataRow(TRVersion.Game.TR4, false, false)]
+    public void WhereAFlipMapTurnsAllRooms_AnyNumberOfARoomStandsForAll(TRVersion.Game game, bool useGroups, bool turnsAll)
+    {
+        using var rig = new WaysRig();
+        TwoRooms level = TwoRooms.Create(game);
+        level.Level.Settings.TrxUseAlternateGroups = useGroups;
+        RoomBuilder west = level.Builder.AddFlipRoom(level.West.Room, 1), east = level.Builder.AddFlipRoom(level.East.Room, 2);
+        west.Walls(new RectangleInt2(5, 1, 5, 3));
+        east.Walls(new RectangleInt2(4, 1, 4, 3));
+        AddFlip(west, 3, 3, TriggerTargetType.FlipOff, 1);
+
+        Walkthrough found = Walk(rig, level, new WalkthroughOptions { FlipMapsOn = [1] });
+
+        RoomId atStart = rig.Ids.GetId(turnsAll ? east.Room : level.East.Room);
+        CollectionAssert.AreEquivalent(new[] { rig.Ids.GetId(west.Room), atStart }, found.Rooms.Select(static room => room.Id).ToArray());
+        Assert.AreEqual(1, found.Rooms.Single(room => room.Id == atStart).Step, "The trigger turned the wall away.");
+    }
+
+    [TestMethod]
+    [DataRow(TRVersion.Game.TR2)]
+    [DataRow(TRVersion.Game.TR4)]
+    public void ANumberThatNoRoomHasHasNoEffect(TRVersion.Game game)
+    {
+        using var rig = new WaysRig();
+        TwoRooms level = TwoRooms.Create(game);
+        level.Builder.AddFlipRoom(level.West.Room, 1);
+        level.West.Walls(new RectangleInt2(5, 1, 5, 3));
+
+        // It needs the code bits that no trigger sets.
+        AddFlip(level.West, 3, 3, TriggerTargetType.FlipOn, 5);
+
+        Assert.IsNull(Walk(rig, level, new WalkthroughOptions { FlipMapsOn = [5] }).Rooms.Single(room => room.Id == rig.Ids.GetId(level.East.Room)).Step);
+    }
+
+    [TestMethod]
     [DataRow("off", true)]
     [DataRow("on", true)]
     [DataRow("all walls", true)]

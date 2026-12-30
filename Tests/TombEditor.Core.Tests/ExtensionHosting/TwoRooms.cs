@@ -16,9 +16,9 @@ internal sealed class TwoRooms(LevelBuilder builder, RoomBuilder west, RoomBuild
 
     public RoomBuilder East => east;
 
-    public static TwoRooms Create()
+    public static TwoRooms Create(TRVersion.Game game = TRVersion.Game.TombEngine)
     {
-        var builder = new LevelBuilder(TRVersion.Game.TombEngine);
+        var builder = new LevelBuilder(game);
         RoomBuilder west = builder.AddRoom("West", 8, 5);
         RoomBuilder east = builder.AddRoom("East", 8, 5, new VectorInt3(6, 0, 0));
         west.Portal(new RectangleInt2(7, 2, 7, 2), PortalDirection.WallPositiveX, east.Room);

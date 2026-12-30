@@ -56,7 +56,7 @@ internal sealed class WalkthroughReader(LevelIds ids)
         if (LaraStart.Of(level) is null)
             return new WalkthroughAnswer(null, "NoStart");
 
-        var space = new LevelSpace(level, options.FlipMapsOn.ToHashSet());
+        var space = new LevelSpace(level, FindFlipMaps(level, options.FlipMapsOn));
         (PlayabilityAssumptions? assumptions, string? problem) = ReadOptions(space, options);
 
         if (assumptions is null)
@@ -65,6 +65,17 @@ internal sealed class WalkthroughReader(LevelIds ids)
         PlayabilityVerdict verdict = new PlayabilityCheck().Judge(level, assumptions, cancellation: cancellationToken);
 
         return verdict.Report.Start is { } start ? new WalkthroughAnswer(Read(verdict, space, start), null) : new WalkthroughAnswer(null, "NoStart");
+    }
+
+    // The flip maps of the rooms that are named. Where the game turns all rooms at once, one stands for all.
+    private static HashSet<int> FindFlipMaps(Level level, IReadOnlyList<int> named)
+    {
+        HashSet<int> flipMaps = [.. level.ExistingRooms.Where(static room => room.AlternateBaseRoom is not null).Select(static room => (int)room.AlternateGroup)];
+
+        if (!level.Settings.Engine.Rooms.FlipsAllRooms(level.Settings) || !flipMaps.Overlaps(named))
+            flipMaps.IntersectWith(named);
+
+        return flipMaps;
     }
 
     private (PlayabilityAssumptions? Assumptions, string? Problem) ReadOptions(LevelSpace space, WalkthroughOptions options)

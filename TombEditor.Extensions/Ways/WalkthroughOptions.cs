@@ -15,7 +15,10 @@ public sealed record WalkthroughOptions
     /// <summary>Gets ways that Lara has beside those that are found, such as over a block that she pushes or with a script that moves her.</summary>
     public IReadOnlyList<WalkthroughLink> Links { get; init; } = [];
 
-    /// <summary>Gets the flip maps that are on at the start, by the numbers of <see cref="LevelRoom.FlipMap"/>. A number that no room has has no effect. They are on as after a trigger with all code bits, so a trigger can turn them off.</summary>
+    /// <summary>
+    /// Gets the flip maps that are on at the start, by the numbers of <see cref="LevelRoom.FlipMap"/>. A number that no room has has no effect. They are on as after a trigger with all code bits, so a trigger with the same
+    /// number can turn them off. TR1, TR2 and TR3 turn all rooms at once, and so does TRX when its level does not turn them by their numbers: the number of any room stands for those of all rooms there.
+    /// </summary>
     public IReadOnlyList<int> FlipMapsOn { get; init; } = [];
 }
 
