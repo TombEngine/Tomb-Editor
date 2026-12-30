@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using TestSupport;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
+using TombLib.LevelData;
 using TombLib.Utils;
 using TombLib.Wad;
 using WadTool.ExtensionHosting;
@@ -96,28 +97,79 @@ public sealed class WadPictureEditsTests
     }
 
     [TestMethod]
-    public async Task APictureOnThousandsOfFaces_GetsAnotherFileQuickly()
+    [DataRow(1, 4000, DisplayName = "One picture on thousands of faces")]
+    [DataRow(300, 65, DisplayName = "Hundreds of pictures")]
+    public async Task ManyFacesOrPictures_GetOtherFilesQuickly(int pictureCount, int faceCount)
     {
         using ToolScope scope = Open();
         WadMesh mesh = scope.Wads.Destination.Statics.Values.First().Mesh;
         WadPolygon face = mesh.Polys[0];
-        string file = Path.Combine(_folder, "new.png");
 
-        face.Texture.Texture = WadFixture.GradientTexture(256, 256, seed: 77);
         (face.Texture.TexCoord0, face.Texture.TexCoord1, face.Texture.TexCoord2, face.Texture.TexCoord3) = (new(0.0f, 0.0f), new(16.0f, 0.0f), new(16.0f, 16.0f), new(0.0f, 16.0f));
 
-        for (int i = 0; i < 4000; i++)
-            mesh.Polys.Add(face);
+        for (int i = 0; i < pictureCount; i++)
+        {
+            face.Texture.Texture = CreatePicture(i);
+            mesh.Polys.AddRange(Enumerable.Repeat(face, faceCount));
+            CreatePicture(1000 + i).Image.SaveToFile(GetFile(i));
+        }
 
-        WadFixture.GradientTexture(256, 256, seed: 5).Image.SaveToFile(file);
-
-        ExtensionPicture picture = (await ReadAsync(scope)).Single(static picture => picture.Picture.Width == 256).Picture;
+        SetPictureFile[] changes = [.. (await ReadAsync(scope)).Where(static picture => picture.Picture.Width == 48).Select((picture, i) => new SetPictureFile(picture.Picture, GetFile(i)))];
         var time = Stopwatch.StartNew();
 
-        WadEditOutcome outcome = scope.CreateEdits("Painter").Apply("New content", new SetPictureFile(picture, file));
+        WadEditOutcome outcome = scope.CreateEdits("Painter").Apply("New content", changes);
 
+        Assert.AreEqual(pictureCount, changes.Length);
         Assert.AreEqual(OutcomeKind.Done, outcome.Kind, outcome.Reason);
-        Assert.IsTrue(time.Elapsed < TimeSpan.FromSeconds(10), time.Elapsed.ToString());
+        Assert.IsTrue(time.Elapsed < TimeSpan.FromSeconds(5), time.Elapsed.ToString());
+
+        string GetFile(int number)
+            => Path.Combine(_folder, number + ".png");
+
+        static WadTexture CreatePicture(int number)
+        {
+            ImageC image = ImageC.CreateNew(48, 48);
+
+            image.SetPixel(20, 20, new ColorC((byte)number, (byte)(number / 256), 9, 255));
+
+            return new WadTexture(image);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(true, 0)]
+    [DataRow(true, 2)]
+    [DataRow(false, 0)]
+    public async Task AFileThatIsTooSmallForOneOfSeveralCopiesOfAPicture_IsRefused(bool isOnAFace, int large)
+    {
+        using ToolScope scope = Open();
+        Wad2 wad = scope.Wads.Destination;
+        WadMesh mesh = wad.Statics.Values.First().Mesh;
+        string file = Path.Combine(_folder, "small.png");
+
+        WadFixture.GradientTexture(64, 64, seed: 5).Image.SaveToFile(file);
+
+        // Equal pictures that are not the same object, as after several imports.
+        for (int i = 0; i < 3; i++)
+        {
+            WadPolygon face = mesh.Polys[0];
+            float end = isOnAFace && i == large ? 100.0f : 16.0f;
+
+            face.Texture.Texture = WadFixture.GradientTexture(256, 256, seed: 77);
+            (face.Texture.TexCoord0, face.Texture.TexCoord1, face.Texture.TexCoord2, face.Texture.TexCoord3) = (new(0.0f, 0.0f), new(end, 0.0f), new(end, end), new(0.0f, end));
+            mesh.Polys.Add(face);
+        }
+
+        if (!isOnAFace)
+        {
+            var frame = new AnimatedTextureFrame { Texture = WadFixture.GradientTexture(256, 256, seed: 77), TexCoord1 = new(100.0f, 0.0f), TexCoord2 = new(100.0f, 100.0f), TexCoord3 = new(0.0f, 100.0f) };
+
+            wad.AnimatedTextureSets.Add(new AnimatedTextureSet { Frames = [frame] });
+        }
+
+        ExtensionPicture picture = (await ReadAsync(scope)).Single(static picture => picture.Picture.Width == 256).Picture;
+
+        Assert.AreEqual(OutcomeKind.Refused, scope.CreateEdits("Painter").Apply("Small", new SetPictureFile(picture, file)).Kind);
     }
 
     [TestMethod]

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.LevelData;
@@ -24,6 +25,9 @@ internal sealed partial class WadEditPlan
     // The texture of each new picture. The last change decides when several get the same one.
     private readonly Dictionary<Hash, WadTexture> _newPictures = [];
 
+    // Each picture before the changes, with the far corner of what the faces and frames show of it. It is found once, because that goes through all faces of the wad.
+    private Dictionary<Hash, (WadTexture Texture, Vector2 End)>? _oldPictures;
+
     private void Change(int index, SetPictureFile change)
     {
         Hash hash = new WadTexture(WadMeshWriter.CreateImage(change.Picture)).Hash;
@@ -31,13 +35,14 @@ internal sealed partial class WadEditPlan
         if (_changedPictures.ContainsKey(hash))
             throw Refuse(index, "PictureTwice");
 
-        if (_next.MeshTexturesUnique.FirstOrDefault(texture => texture.Hash == hash) is not { } old)
+        _oldPictures ??= FindOldPictures();
+
+        if (!_oldPictures.TryGetValue(hash, out (WadTexture Texture, Vector2 End) old))
             throw Refuse(index, "NoPicture");
 
-        WadTexture texture = change.File is { } file ? ReadPictureFile(index, file) : Embed(old);
+        WadTexture texture = change.File is { } file ? ReadPictureFile(index, file) : Embed(old.Texture);
 
-        // A picture can be on thousands of faces, and each check goes through all faces.
-        if (texture.Hash != hash && GetTextures().Distinct<WadTexture>(ReferenceEqualityComparer.Instance).Any(known => known.Hash == hash && !Fits(known, texture.Image)))
+        if (texture.Hash != hash && (old.End.X > texture.Image.Width || old.End.Y > texture.Image.Height))
             throw Refuse(index, "PictureSize", change.File!);
 
         _changedPictures.Add(hash, texture.Hash);
@@ -95,10 +100,27 @@ internal sealed partial class WadEditPlan
         return new WadTexture(image) { AbsolutePath = image.FileName };
     }
 
-    private bool Fits(WadTexture texture, ImageC image)
-        => MeshTextures.CheckReplacement(_next, texture, image.Width, image.Height) != TextureReplacementCheck.TooSmall
-            && _next.AnimatedTextureSets.SelectMany(static set => set.Frames).Where(frame => ReferenceEquals(frame.Texture, texture))
-                .All(frame => frame.Area is var area && area.End.X <= image.Width && area.End.Y <= image.Height);
+    private Dictionary<Hash, (WadTexture Texture, Vector2 End)> FindOldPictures()
+    {
+        Dictionary<Hash, (WadTexture Texture, Vector2 End)> pictures = [];
+
+        foreach (WadTexture texture in _next.MeshTexturesUnique)
+            pictures.TryAdd(texture.Hash, (texture, Vector2.Zero));
+
+        foreach (WadPolygon polygon in _next.MeshesUnique.OfType<WadMesh>().SelectMany(static mesh => mesh.Polys))
+            Reach(polygon.Texture.Texture, polygon.Texture.GetCanonicalTexture(polygon.IsTriangle).TexCoords);
+
+        foreach (AnimatedTextureFrame frame in _next.AnimatedTextureSets.SelectMany(static set => set.Frames))
+            Reach(frame.Texture, [frame.TexCoord0, frame.TexCoord1, frame.TexCoord2, frame.TexCoord3]);
+
+        return pictures;
+
+        void Reach(Texture? texture, Vector2[] corners)
+        {
+            if (texture is WadTexture known && pictures.TryGetValue(known.Hash, out (WadTexture Texture, Vector2 End) picture))
+                pictures[known.Hash] = (picture.Texture, corners.Aggregate(picture.End, Vector2.Max));
+        }
+    }
 
     private IEnumerable<WadTexture> GetTextures()
         => _next.MeshesUnique.OfType<WadMesh>().SelectMany(static mesh => mesh.Polys).Select(static polygon => polygon.Texture.Texture)
