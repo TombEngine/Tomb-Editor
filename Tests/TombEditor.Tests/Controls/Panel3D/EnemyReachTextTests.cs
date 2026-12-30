@@ -1,10 +1,8 @@
 using System.Globalization;
 using System.Numerics;
-using Moq;
 using TestSupport;
 using TombEditor.Controls.Panel3D;
 using TombEditor.Pathfinding;
-using TombEditor.Selection;
 using TombLib;
 using TombLib.LevelData;
 using TombLib.LevelData.Compilers.Pathfinding.Preview;
@@ -16,7 +14,7 @@ using TombLib.WPF.Services;
 
 namespace TombEditor.Tests.Controls.Panel3D;
 
-/// <summary>What the 3D view says about the floor that an enemy can get to.</summary>
+/// <summary>What the label of a selected enemy says about the floor that it can get to.</summary>
 [TestClass]
 public sealed class EnemyReachTextTests
 {
@@ -34,18 +32,12 @@ public sealed class EnemyReachTextTests
     public void EveryPictureWithoutFloorSaysWhy()
     {
         (_, MoveableInstance enemy) = CreateLevel();
-        ISelectionService selection = Select(enemy);
-
-        Assert.IsNull(_text.Describe(EnemyReachPicture.Off, selection));
-        Assert.AreEqual("Enemy reach: select an enemy to see the floor that it can get to.", _text.Describe(new EnemyReachPicture { State = EnemyReachState.NoEnemy }, selection));
-
         HashSet<string> texts = [];
 
         foreach (EnemyReachState state in Enum.GetValues<EnemyReachState>().Except([EnemyReachState.Off, EnemyReachState.NoEnemy, EnemyReachState.Shown]))
         {
-            string text = _text.Describe(new EnemyReachPicture { State = state, Enemy = enemy, GameVersion = TRVersion.Game.TR4 }, selection)!;
+            string text = _text.Describe(new EnemyReachPicture { State = state, Enemy = enemy, GameVersion = TRVersion.Game.TR4 }, enemy)!;
 
-            StringAssert.StartsWith(text, NameOf(enemy) + ": ", state.ToString());
             Assert.IsFalse(text.Contains('\n') || text.Contains('{'), text);
             Assert.IsTrue(texts.Add(text), state + " has a text of its own.");
         }
@@ -60,16 +52,16 @@ public sealed class EnemyReachTextTests
         // The part before the wall has 2 by 8 sectors, the gap one, and the part behind it 5 by 8.
         CollectionAssert.AreEqual(new[]
         {
-            NameOf(enemy) + ": can get to the marked floor (sectors: 57, rooms: 1).",
+            "Can get to the marked floor (sectors: 57, rooms: 1).",
             "Steps up 1 and down 1 (in clicks).",
             "Striped: sectors with the Box flag, blocked until a door or another object opens them."
-        }, Lines(picture, Select(enemy)));
+        }, Lines(picture));
 
         // The gray floor says it, and the lines stay where they are with each edit.
-        CollectionAssert.AreEqual(Lines(picture, Select(enemy)), Lines(picture with { IsOutdated = true }, Select(enemy)));
-        StringAssert.EndsWith(Lines(picture with { IsFlipped = true }, Select(enemy))[0], ", with the flip maps on.");
-        StringAssert.Contains(Lines(picture with { GameVersion = TRVersion.Game.TR2 }, Select(enemy))[2], "open until a door");
-        StringAssert.Contains(Lines(picture with { MissesLinks = true }, Select(enemy))[3], "some ways are missing");
+        CollectionAssert.AreEqual(Lines(picture), Lines(picture with { IsOutdated = true }));
+        StringAssert.EndsWith(Lines(picture with { IsFlipped = true })[0], ", with the flip maps on.");
+        StringAssert.Contains(Lines(picture with { GameVersion = TRVersion.Game.TR2 })[2], "open until a door");
+        StringAssert.Contains(Lines(picture with { MissesLinks = true })[3], "some ways are missing");
     }
 
     [TestMethod]
@@ -97,7 +89,7 @@ public sealed class EnemyReachTextTests
         Assert.AreEqual("Steps up 1 and down 1 on land (in clicks).", Movement(s_walker with { Habitat = EnemyHabitat.LandAndWater })[0]);
 
         string[] Movement(EnemyLimits limits, bool varies = false)
-            => Lines(CreatePicture(level, enemy, new EnemyMovement(limits) { Varies = varies }, s_walker), Select(enemy))[1..];
+            => Lines(CreatePicture(level, enemy, new EnemyMovement(limits) { Varies = varies }, s_walker))[1..];
     }
 
     // A shark in a hall beside a pool, over it, and on the solid half of a sector at its edge; and a soldier on that half, whose box is as low as the pool, so its steps do not take it away.
@@ -122,12 +114,12 @@ public sealed class EnemyReachTextTests
         enemy.Position = new Vector3(place, 0.0f, place) * Level.SectorSizeUnit;
         hall.Room.AddObject(level, enemy);
 
-        string[] lines = Lines(CreatePicture(level, enemy, EngineSpec.OfOrUnknown(TRVersion.Game.TR4).Enemies.Movements[slot]), Select(enemy));
+        string[] lines = Lines(CreatePicture(level, enemy, EngineSpec.OfOrUnknown(TRVersion.Game.TR4).Enemies.Movements[slot]));
 
         if (expected is not null)
             Assert.AreEqual(expected, lines[1]);
         else
-            Assert.AreEqual(NameOf(enemy) + ": gets nowhere from here. Its sector is open to the room below, and the pathfinding takes it for the floor down there.", lines.Single());
+            Assert.AreEqual("Gets nowhere from here. Its sector is open to the room below, and the pathfinding takes it for the floor down there.", lines.Single());
     }
 
     // The zones of TR4 only join the pool to the land when the land has the lower room number, and the text says what the marked floor shows.
@@ -151,7 +143,7 @@ public sealed class EnemyReachTextTests
         (isOnLand ? hall : pool).Room.AddObject(level, crocodile);
 
         EnemyReachPicture picture = CreatePicture(level, crocodile, EngineSpec.OfOrUnknown(TRVersion.Game.TR4).Enemies.Movements[51]);
-        Assert.AreEqual(expected, Lines(picture, Select(crocodile))[1]);
+        Assert.AreEqual(expected, Lines(picture)[1]);
     }
 
     // The level has the floor of one enemy, and of one that avoids the Box flag; the text only takes the way of moving from each other one.
@@ -161,79 +153,45 @@ public sealed class EnemyReachTextTests
         (Level level, MoveableInstance enemy) = CreateLevel();
         EnemyReachPicture picture = CreatePicture(level, enemy, new EnemyMovement(s_walker));
         EnemyReachPicture withoutBoxSectors = CreatePicture(level, enemy, new EnemyMovement(s_walker with { AvoidsBoxFlag = true }));
-        MoveableInstance goal = Moveable(0, 6, 2);
-
-        enemy.Room.AddObject(level, goal);
 
         foreach (EnemyMovement movement in TRVersion.AllVersions.SelectMany(static version => EngineSpec.OfOrUnknown(version).Enemies.Movements.Values))
         {
             if (movement.Limits is not { } limits)
                 continue;
 
-            string[] lines = Lines((limits.AvoidsBoxFlag ? withoutBoxSectors : picture) with { Movement = movement }, Select(goal));
+            string[] lines = Lines((limits.AvoidsBoxFlag ? withoutBoxSectors : picture) with { Movement = movement });
 
-            Assert.IsTrue(lines.Length <= (movement.Varies ? 5 : 4), string.Join('\n', lines));
-            Assert.IsTrue(lines[2..].All(static line => line.Length <= 90), string.Join('\n', lines));
+            Assert.IsTrue(lines.Length <= (movement.Varies ? 4 : 3), string.Join('\n', lines));
+            Assert.IsTrue(lines[1..].All(static line => line.Length <= 90), string.Join('\n', lines));
 
             if (limits.Habitat is EnemyHabitat.Land or EnemyHabitat.LandAndWater)
             {
                 EnemySteps steps = EnemySteps.Of(limits);
 
-                StringAssert.Contains(lines[2].ToLowerInvariant(), $"steps up {steps.Up / Click} and down {steps.Down / Click} ");
-                Assert.IsFalse(lines[2].Contains("in water"), "The marked floor has none.");
+                StringAssert.Contains(lines[1].ToLowerInvariant(), $"steps up {steps.Up / Click} and down {steps.Down / Click} ");
+                Assert.IsFalse(lines[1].Contains("in water"), "The marked floor has none.");
             }
         }
     }
 
     [TestMethod]
-    public void WhatIsSelectedSaysWhetherTheEnemyGetsThere()
+    public void OnlyTheSelectedEnemyIsDescribed()
     {
         (Level level, MoveableInstance enemy) = CreateLevel();
         EnemyReachPicture picture = CreatePicture(level, enemy, new EnemyMovement(s_walker));
-        Room room = enemy.Room;
+        MoveableInstance other = Moveable(95, 6, 2);
 
-        Assert.AreEqual("Selected sector: it can get there.", Answer(2, 2, 2, 2));
-        Assert.AreEqual("Selected sector: it can get there only over a sector with the Box flag.", Answer(6, 2, 6, 2));
-        Assert.AreEqual("Selected sector: it cannot get there.", Answer(3, 2, 3, 2));
-        Assert.AreEqual("Selected sector: no enemy can go there.", Answer(0, 2, 0, 2));
-        Assert.AreEqual("Selected sectors: it can get to 2 of 4.", Answer(2, 2, 3, 3));
-        Assert.AreEqual("Selected sectors: it can get to 3 of 3, to 2 of them only over a sector with the Box flag.", Answer(2, 4, 4, 4));
+        enemy.Room.AddObject(level, other);
 
-        MoveableInstance goal = Moveable(0, 6, 2);
-        room.AddObject(level, goal);
-        Assert.AreEqual(goal.ToShortString() + ": it can get there only over a sector with the Box flag.", Lines(picture, Select(goal))[1]);
-
-        // The sector selection stays below a selected object, and what was selected last counts.
-        Assert.AreEqual(3, Lines(picture, Select(enemy, new RectangleInt2(2, 2, 2, 2))).Length);
-
-        string Answer(int x0, int z0, int x1, int z1)
-        {
-            var selection = new Mock<ISelectionService>();
-
-            selection.Setup(static service => service.Room).Returns(room);
-            selection.Setup(static service => service.LastKind).Returns(LastSelectionType.Sector);
-            selection.Setup(static service => service.Object).Returns(enemy);
-            selection.Setup(static service => service.Sectors).Returns(new SectorSelection { Start = new VectorInt2(x0, z0), End = new VectorInt2(x1, z1) });
-            return Lines(picture, selection.Object)[1];
-        }
+        Assert.IsNotNull(_text.Describe(picture, enemy));
+        Assert.IsNull(_text.Describe(picture, other));
+        Assert.IsNull(_text.Describe(picture, null));
+        Assert.IsNull(_text.Describe(EnemyReachPicture.Off, enemy), "The switch is off.");
+        Assert.IsNull(_text.Describe(new EnemyReachPicture { State = EnemyReachState.NoEnemy }, null), "Nothing asks for an enemy.");
     }
 
-    private string[] Lines(EnemyReachPicture picture, ISelectionService selection)
-        => _text.Describe(picture, selection)!.Split('\n');
-
-    private static string NameOf(MoveableInstance enemy)
-        => enemy.ItemType.MoveableId.ShortName(TRVersion.Game.TR4);
-
-    private static ISelectionService Select(ObjectInstance instance, RectangleInt2? sectors = null)
-    {
-        var selection = new Mock<ISelectionService>();
-
-        selection.Setup(static service => service.Room).Returns(instance.Room);
-        selection.Setup(static service => service.LastKind).Returns(LastSelectionType.SpatialObject);
-        selection.Setup(static service => service.Object).Returns(instance);
-        selection.Setup(static service => service.Sectors).Returns(sectors is { } area ? new SectorSelection { Start = area.Start, End = area.End } : SectorSelection.None);
-        return selection.Object;
-    }
+    private string[] Lines(EnemyReachPicture picture)
+        => _text.Describe(picture, picture.Enemy)!.Split('\n');
 
     private static MoveableInstance Moveable(uint slot, int x, int z)
         => new() { WadObjectId = new WadMoveableId(slot), Position = new Vector3((x + 0.5f) * Level.SectorSizeUnit, 0.0f, (z + 0.5f) * Level.SectorSizeUnit) };
