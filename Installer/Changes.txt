@@ -364,6 +364,7 @@ WadTool:
  * Fixed the skeleton editor losing all edits after OK on the "unbalanced mesh tree" warning.
  * Fixed skinned meshes following the wrong bones after a bone was added, moved or deleted in the skeleton editor.
  * Fixed "Automatic fit" for skin meshes with more than 256 vertices.
+ * Fixed the export of a mesh to a 3D file failing, or writing its pictures into another folder, when the name of the mesh has characters such as "|" or "\".
  * Fixed missing and wrong names of animations and states of Lara in TEN, the husky in TR5 and the diver in TR3.
  * Fixed scrolling grid of the animation editor moving too far in some animations.
  * Fixed crash when all animations were deleted during chained playback and the playback was stopped.

@@ -97,7 +97,7 @@ public interface IWadModels
     /// <summary>
     /// Writes one mesh to a file, such as a part of a moveable. An existing file is replaced, and no wad has to be open.
     /// </summary>
-    /// <param name="mesh">The mesh, of <see cref="ReadAsync"/> or <see cref="CreateAsync"/>. Its pictures get its name, so give each mesh for one folder a name of its own.</param>
+    /// <param name="mesh">The mesh, of <see cref="ReadAsync"/> or <see cref="CreateAsync"/>. Its pictures get its name, with an underscore for each character that a file name cannot have, so give each mesh for one folder a name of its own.</param>
     /// <param name="file">The full path of the file. Its extension names the format.</param>
     /// <param name="options">How the file is written, or <see langword="null"/> for the defaults. A mesh has no animations.</param>
     /// <param name="cancellationToken">Cancels an export that has not begun to write. One that has begun ends, so no half file is left.</param>
