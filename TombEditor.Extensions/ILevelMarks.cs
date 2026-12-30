@@ -14,6 +14,7 @@ namespace TombEditor.Extensions;
 /// Each extension has marks of its own. They stay until the extension changes them or another level opens. Those of a room that is deleted, turned or mirrored vanish with it: the turned room is
 /// a new one with an id of its own, so show its marks again when the level changes (<see cref="IOpenLevel.Changed"/>). All members can be called from any thread and wait for nothing: a call from another thread than
 /// the one of the user interface is seen a moment later. Of several calls that come quickly one after the other, only the last one may be seen.
+/// While the 3D view shows what a camera of the level sees, it leaves out the lines and the boxes. The texts stay, as the names of the rooms do, and so do the colors of the sectors.
 /// </remarks>
 /// <example>
 /// Shows how far the first two selected objects are apart, in the 3D view and on the 2D map:
