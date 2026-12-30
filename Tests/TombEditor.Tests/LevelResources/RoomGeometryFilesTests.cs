@@ -15,7 +15,7 @@ using TombLib.Workbench.Commands;
 namespace TombEditor.Tests.LevelResources;
 
 /// <summary>
-/// The export of rooms to a geometry file and their import (<see cref="RoomGeometryFiles"/>): a file that cannot be written is told to the user, and an import leaves unsaved changes.
+/// The export of rooms to a geometry file and their import (<see cref="RoomGeometryFiles"/>): a file that cannot be written is told to the user, and an import leaves unsaved changes only when it did its work.
 /// </summary>
 [TestClass]
 public sealed class RoomGeometryFilesTests
@@ -99,9 +99,7 @@ public sealed class RoomGeometryFilesTests
         {
             string path = Path.Combine(folder.FullName, "room.obj");
 
-            ImageC.CreateNew(4, 4).SaveToFile(Path.Combine(folder.FullName, "texture.png"));
-            File.WriteAllText(Path.Combine(folder.FullName, "room.mtl"), "newmtl tile\nmap_Kd texture.png\n");
-            File.WriteAllText(path, "mtllib room.mtl\no TeRoom_0\nv 0 0 0\nv 1 0 0\nv 0 0 1\nvt 0 0\nusemtl tile\nf 1/1 2/1 3/1\n");
+            WriteModel(folder.FullName, "TeRoom_0");
             scenario.Workspace.Document.MarkSaved();
             Assert.IsTrue(scenario.Workspace.Get<RoomGeometryFiles>().Import(path).IsDone);
         }
@@ -113,24 +111,40 @@ public sealed class RoomGeometryFilesTests
         Assert.IsTrue(scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Any());
         Assert.IsTrue(scenario.Workspace.Document.HasUnsavedChanges);
 
-        AssertOneStep(scenario, instances: 1);
+        AssertOneStep(scenario);
     }
 
     [TestMethod]
-    public void AnImportOfRoomsThatFails_LeavesUnsavedChangesWithItsGeometry()
+    [DataRow(null, DisplayName = "No file")]
+    [DataRow("Stone", DisplayName = "A mesh that names no room")]
+    [DataRow("TeRoom_7", DisplayName = "A room that the level does not have")]
+    [DataRow("Room_0_TeRoom_7", DisplayName = "Two rooms, and the level does not have the second one")]
+    public void AnImportOfRoomsThatFails_LeavesTheLevelAsItWas(string? mesh)
     {
         using var scenario = new RoomStructureScenario();
+        DirectoryInfo folder = Directory.CreateTempSubdirectory("RoomGeometryFilesTests");
 
-        scenario.Workspace.Document.MarkSaved();
+        try
+        {
+            string path = Path.Combine(folder.FullName, "room.obj");
 
-        CommandEnd end = scenario.Workspace.Get<RoomGeometryFiles>().Import(Path.Combine(Path.GetTempPath(), "RoomGeometryFilesTests", "missing.obj"));
+            if (mesh is not null)
+                WriteModel(folder.FullName, mesh);
 
-        Assert.AreEqual("Unable to import rooms from geometry.", Assert.ThrowsException<CommandUnavailableException>(end.EndRun).Message);
+            scenario.Workspace.Document.MarkSaved();
 
-        Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
-        Assert.IsTrue(scenario.Workspace.Document.HasUnsavedChanges);
+            CommandEnd end = scenario.Workspace.Get<RoomGeometryFiles>().Import(path);
 
-        AssertOneStep(scenario, instances: 0);
+            Assert.AreEqual("Unable to import rooms from geometry.", Assert.ThrowsException<CommandUnavailableException>(end.EndRun).Message);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+
+        Assert.AreEqual(0, scenario.Level.Settings.ImportedGeometries.Count);
+        Assert.IsFalse(scenario.Workspace.Document.HasUnsavedChanges);
+        Assert.IsFalse(scenario.Workspace.Undo.UndoPossible);
     }
 
     [TestMethod]
@@ -171,7 +185,14 @@ public sealed class RoomGeometryFilesTests
         }
     }
 
-    private static void AssertOneStep(RoomStructureScenario scenario, int instances)
+    private static void WriteModel(string folder, string mesh)
+    {
+        ImageC.CreateNew(4, 4).SaveToFile(Path.Combine(folder, "texture.png"));
+        File.WriteAllText(Path.Combine(folder, "room.mtl"), "newmtl tile\nmap_Kd texture.png\n");
+        File.WriteAllText(Path.Combine(folder, "room.obj"), $"mtllib room.mtl\no {mesh}\nv 0 0 0\nv 1 0 0\nv 0 0 1\nvt 0 0\nusemtl tile\nf 1/1 2/1 3/1\n");
+    }
+
+    private static void AssertOneStep(RoomStructureScenario scenario)
     {
         scenario.Workspace.Undo.Undo();
 
@@ -182,7 +203,7 @@ public sealed class RoomGeometryFilesTests
         scenario.Workspace.Undo.Redo();
 
         Assert.AreEqual(1, scenario.Level.Settings.ImportedGeometries.Count);
-        Assert.AreEqual(instances, scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Count(instance => instance.Model == scenario.Level.Settings.ImportedGeometries[0]));
+        Assert.AreEqual(1, scenario.Room0.Objects.OfType<ImportedGeometryInstance>().Count(instance => instance.Model == scenario.Level.Settings.ImportedGeometries[0]));
     }
 
     private static void Export(RoomStructureScenario scenario, string path)

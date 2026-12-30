@@ -31,7 +31,7 @@ namespace TombEditor.Controls.Panel3D
 
             if (flybyPreviewActive || Camera is null || forceNewCamera || !_settings.Get(ViewportSettings.AnimateCameraOnReset))
             {
-                var newCamera = new ArcBallCamera(target, rotX, rotY, -(float)Math.PI / 2, (float)Math.PI / 2, dist, 100, 1000000, _settings.Get(ViewportSettings.FieldOfView) * (float)(Math.PI / 180));
+                var newCamera = new ArcBallCamera(target, rotX, rotY, -(float)Math.PI / 2, (float)Math.PI / 2, dist, MinCameraDistance, MaxCameraDistance, _settings.Get(ViewportSettings.FieldOfView) * (float)(Math.PI / 180));
 
                 if (flybyPreviewActive)
                     _flybyPreview!.SavedCamera = newCamera;

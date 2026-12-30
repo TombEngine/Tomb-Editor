@@ -175,9 +175,9 @@ public class PluginSetupAtStartTests
 				threads.Add(Environment.CurrentManagedThreadId);
 		};
 
-		RunOnPumpThread(id =>
+		PumpThread.Run(_ =>
 		{
-			callerThread = id;
+			callerThread = Environment.CurrentManagedThreadId;
 
 			return CreatePreparation().PrepareAsync(session.Session);
 		});
@@ -206,53 +206,6 @@ public class PluginSetupAtStartTests
 		await cancellation.CancelAsync();
 
 		_ = await Assert.ThrowsExceptionAsync<TaskCanceledException>(() => new PluginSetup(_parts.Plugins, _parts.StatusBar, _parts.Text).RunAtStartAsync(session.Session.Project, session.Name, cancellation.Token));
-	}
-
-	// Runs the body on a thread of its own that has a synchronization context, as the UI thread has: what the body awaits continues on that thread.
-	private static void RunOnPumpThread(Func<int, Task> body)
-	{
-		Exception? failure = null;
-		var thread = new Thread(() =>
-		{
-			var context = new PumpContext();
-
-			SynchronizationContext.SetSynchronizationContext(context);
-
-			try
-			{
-				Task task = body(Environment.CurrentManagedThreadId);
-
-				context.RunUntil(task);
-				task.GetAwaiter().GetResult();
-			}
-			catch (Exception exception)
-			{
-				failure = exception;
-			}
-		});
-
-		thread.Start();
-		thread.Join();
-
-		if (failure is not null)
-			throw new AssertFailedException("The body failed: " + failure.Message, failure);
-	}
-
-	private sealed class PumpContext : SynchronizationContext
-	{
-		private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = [];
-
-		public override void Post(SendOrPostCallback d, object? state)
-			=> _queue.Add((d, state));
-
-		public void RunUntil(Task task)
-		{
-			while (!task.IsCompleted)
-			{
-				if (_queue.TryTake(out (SendOrPostCallback Callback, object? State) item, 20))
-					item.Callback(item.State);
-			}
-		}
 	}
 
 	private sealed class ThrowingPlugins(IPluginService inner, Exception failure) : IPluginService

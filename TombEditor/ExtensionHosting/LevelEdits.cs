@@ -164,7 +164,7 @@ internal sealed class LevelEdits(
 
             return new LevelEditOutcome(OutcomeKind.Done, level.Revision)
             {
-                Added = [.. plan.Added.Values.Select(ids.GetId)],
+                Added = [.. plan.Added.Values.Concat(plan.Piece?.Added ?? []).Select(ids.GetId)],
                 AddedRooms = [.. plan.AddedRooms.Values.Select(ids.GetId)],
                 Copied = plan.Copied,
                 AlsoDeleted = plan.AlsoDeleted,

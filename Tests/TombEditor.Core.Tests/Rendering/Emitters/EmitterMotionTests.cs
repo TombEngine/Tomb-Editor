@@ -146,7 +146,11 @@ public sealed class EmitterMotionTests
 
                     List<Particle> particles = [];
 
-                    for (int tick = 0; tick < 1500; tick++)
+                    // A waterfall has particles of every age at every time, and here it falls as deep as the game looks.
+                    if (look.Waterfall is not null)
+                        WaterfallParticles.AddTo(particles, look, [WaterfallFalls.MaxDepth], 1.0f, 500, 1234);
+
+                    for (int tick = 0; tick < 1500 && look.Waterfall is null; tick++)
                         EmitterParticles.AddTo(particles, level.Rules.Style, look, tick, 1234);
 
                     float reach = particles.Max(particle => (look.Offset + particle.Position).Length() + (particle.Width / 2.0f));
@@ -225,7 +229,7 @@ public sealed class EmitterMotionTests
         {
             var scene = new RenderScene(Made.Level, Camera, new System.Drawing.Size(64, 64), Camera.GetViewProjectionMatrix(64.0f, 64.0f), Room, SectorRegion.Empty, default, default,
                 new SectorColoringInfo(new ColorScheme()), false, false, false, false, true, true, true, true, true, false, true, EditorMode.FaceEdit, 10.0f,
-                animationTime: tick is { } time ? GetStart(time) : null, showFlamesAndSmoke: shows);
+                animationTime: tick is { } time ? GetStart(time) : null, showParticleEffects: shows);
 
             _renderer.RenderFrame(Device, scene, [Room]);
             return _renderer.NextAnimationChange;

@@ -942,7 +942,7 @@ Chooses the .prj2 file that a level opens and builds, as the file choice of the 
 
 **Delete Level**. Action, off by default: Auto asks the user first, unless the user allowed it in Customize what Auto allows.
 
-Deletes a level as Delete Level of the Level Manager does: it leaves the list of the project, and the folder of a level inside the levels folder goes to the recycle bin, where the user can restore it. The files of an external level, or of a level whose folder is gone, are never touched. The script entries stay: remove them with levels.removeScript, before or after.
+Deletes a level as Delete Level of the Level Manager does: it leaves the list of the project, and the folder of a level inside the levels folder goes to the recycle bin, where the user can restore it. The files of an external level are never touched, and nor are those of a level whose folder is a link, is in one, or has another level of the list in it: such a level only leaves the list. If its folder is in the levels folder, it comes back when the user refreshes the list or opens the project again. The script entries stay: remove them with levels.removeScript, before or after.
 
 **Arguments**
 
@@ -957,7 +957,7 @@ Deletes a level as Delete Level of the Level Manager does: it leaves the list of
 |---|---|---|
 | `level` | string | The name of the level that left the list. |
 | `folder` | string | The full path of the folder of the level. |
-| `folderRecycled` | boolean | Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level or a missing folder, whose files are never touched. |
+| `folderRecycled` | boolean | Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level, for a missing folder, and for a folder that is a link, is in one, or has another level of the list in it: the files stay then, and the level only left the list. |
 | `fingerprint` | string | The fingerprint of the project file after the change. |
 
 ## Plugins

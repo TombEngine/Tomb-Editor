@@ -11,6 +11,7 @@ using TombEditor.Sessions;
 using TombEditor.Settings;
 using TombLib.Extensions;
 using TombLib.Extensions.Hosting;
+using TombLib.GeometryIO;
 using TombLib.LevelData;
 using TombLib.WPF.Services;
 using TombLib.WPF.Services.Abstract;
@@ -46,11 +47,21 @@ internal sealed class CommandValues(
     /// <returns>The values, by command.</returns>
     public IEnumerable<ProgramCommandValues> GetAll()
         => CommandHandler.Commands.Select(static command => command.Name).Where(InteractiveCommandValues.AreTakenBy)
-            .Select(id => new ProgramCommandValues(id, () => GetOptions(id)) { Optional = ["height"] });
+            .Select(id => new ProgramCommandValues(id, () => GetOptions(id)) { Optional = ["height", "replace", "sounds"] });
 
     private IReadOnlyList<ExtensionOption> GetOptions(string id) => id switch
     {
         "OpenLevel" => [new FileOption("path", Text("Path"))],
+        "SaveLevelAs" => [new FileOption("path", Text("Path"), FileOptionKind.FileToSave), GetReplace()],
+        "ImportPrj" =>
+        [
+            new FileOption("path", Text("Path")),
+            new FileOption("sounds", Text("Sounds")) { Description = Text("SoundsDescription") },
+            new SwitchOption("respectMousepatch", Text("RespectMousepatch"), settings.Get(GeneralSettings.RespectFlybyPatchOnPrjImport)),
+            new SwitchOption("halfPixelCorrection", Text("HalfPixelCorrection"), settings.Get(GeneralSettings.UseHalfPixelCorrectionOnPrjImport))
+        ],
+        "ExportRooms" => [new FileOption("path", Text("ModelPath"), FileOptionKind.FileToSave), GetReplace(), GetExportPreset()],
+        "ImportRooms" => [new FileOption("path", Text("ModelPath"))],
         "SelectRoomsByTags" => [new TextOption("tags", Text("Tags")), new SwitchOption("allTags", Text("AllTags"))],
         "FlattenFloor" or "FlattenCeiling" => [new NumberOption("height", Text("Height"), Default: 0, Minimum: -MostHeight, Maximum: MostHeight) { Description = Text(id) }],
         "DetachFloorHalves" or "DetachCeilingHalves" => [GetCorners("corner", SectorCornerNames.SingleCorners)],
@@ -59,6 +70,18 @@ internal sealed class CommandValues(
         _ when InteractiveCommandValues.TakesStep(id) => [GetStepHeight()],
         _ => [new NumberOption("clicks", Text("Clicks"), Default: 1, Minimum: 1, Maximum: MostClicks), GetStepHeight(), GetCorners("corners", SectorCornerNames.All), GetSplit(id)]
     };
+
+    private SwitchOption GetReplace()
+        => new("replace", Text("Replace")) { Description = Text("ReplaceDescription") };
+
+    // The settings that the user used last, unless these are settings of their own.
+    private ChoiceOption GetExportPreset()
+    {
+        string[] names = [.. IOSettingsPresets.GeometryExportSettingsPresets.Select(static preset => preset.Name)];
+        string last = settings.Get(UiStateSettings.GeometryExportPreset);
+
+        return new ChoiceOption("preset", Text("Preset"), names.Contains(last) ? last : names[0], [.. names.Select(static name => new OptionChoice(name, name))]);
+    }
 
     // The arrow of the user decides when the extension does not. An arrow of an edge is no single corner.
     private ChoiceOption GetCorners(string name, IReadOnlyList<string> choices)

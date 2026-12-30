@@ -108,7 +108,7 @@ internal static class EnemyStart
     // The height of the highest bridge that carries the enemy: one with its surface at the enemy or under it. The bridge can be an object of any of the rooms. TombEngine looks from the middle of the body, which
     // is over the high edge of a ramp that is not steep, so there the height of the object counts. A swimmer does not stand on the ramp, and the other engines look from so near the feet that it is the surface.
     private static int? BridgeUnder(List<SectorPlace> column, EnemyLimits limits, int height, int x, int z)
-        => column.Max(place => BridgesAt(place).Select(bridge => GetHeights(place.Room, bridge, limits, x, z)).Where(heights => heights.Surface <= height).Max(heights => (int?)heights.Counted));
+        => column.Max(place => Bridges.At(place.Room, place.Sector).Select(bridge => GetHeights(place.Room, bridge, limits, x, z)).Where(heights => heights.Surface <= height).Max(heights => (int?)heights.Counted));
 
     private static (int Surface, int Counted) GetHeights(Room room, MoveableInstance bridge, EnemyLimits limits, int x, int z)
     {
@@ -118,11 +118,6 @@ internal static class EnemyStart
 
         return (surface, settings.Engine.Objects.HasBridgesOfAnyAngle && !Swims(limits) ? top : surface);
     }
-
-    // The objects of a room stay where they are when its flip room is shown.
-    private static IEnumerable<MoveableInstance> BridgesAt(SectorPlace place)
-        => place.Room.Objects.Concat(place.Room.AlternateBaseRoom?.Objects ?? []).OfType<MoveableInstance>()
-            .Where(moveable => moveable.SectorPosition == place.Sector && Bridges.IsBridge(place.Room.Level.Settings.GameVersion, moveable));
 
     // The level file has whole units.
     private static int HeightOf(Room room, Vector3 position)

@@ -52,13 +52,13 @@ public sealed class ProgramCommands(
         if (runs?.Current is { IsReadOnly: true } run && !ExtensionCommands.IsExtensionCommand(id))
             return CreateOutcome(CommandOutcomeKind.Unavailable, $"The commands of the program cannot be run here: {run.Title}.");
 
-        if (values is not null && host.Catalog.TryGetDescriptor(id, out _))
+        if (ExtensionCommands.IsExtensionCommand(id))
         {
-            if (ExtensionCommands.IsExtensionCommand(id))
-            {
-                arguments = JsonSerializer.SerializeToElement(new { values = values.ToDictionary(static pair => pair.Key, static pair => ExtensionOptionValues.ToText(pair.Value)) });
-            }
-            else if (_values.TryGetValue(id, out ProgramCommandValues? taken))
+            arguments = JsonSerializer.SerializeToElement(new { values = values?.ToDictionary(static pair => pair.Key, static pair => ExtensionOptionValues.ToText(pair.Value)), isFromExtension = true });
+        }
+        else if (values is not null && host.Catalog.TryGetDescriptor(id, out _))
+        {
+            if (_values.TryGetValue(id, out ProgramCommandValues? taken))
             {
                 arguments = taken.CreateArguments(values, out string? refusal);
 
@@ -105,9 +105,13 @@ public sealed class ProgramCommands(
     private static CommandOutcome CreateOutcome(CommandOutcomeKind kind, string? reason)
         => new(kind) { Reason = string.IsNullOrEmpty(reason) ? null : reason };
 
-    // The command of an extension changes the open file through services that ask by themselves, and through this one.
+    // The command of an extension changes the open file through services that ask by themselves, and through this one. The runner asks only a command without arguments whether it is available.
     private static IDisposable? AskWhetherBusy(CommandDescriptor command, IProgramActivity? activity)
-        => !ExtensionCommands.IsExtensionCommand(command.Id) && (activity?.GetBusyReason() ?? activity?.GetUnavailableReason(command.Id)) is { } reason ? throw new ProgramBusyException(reason) : null;
+    {
+        string? reason = ExtensionCommands.IsExtensionCommand(command.Id) ? command.GetUnavailableReason() : activity?.GetBusyReason() ?? activity?.GetUnavailableReason(command.Id);
+
+        return reason is null ? null : throw new ProgramBusyException(reason);
+    }
 
     private bool IsOffered(string id)
         => offersCommand is null || ExtensionCommands.IsExtensionCommand(id) || offersCommand(id);

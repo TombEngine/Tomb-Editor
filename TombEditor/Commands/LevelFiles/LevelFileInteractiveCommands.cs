@@ -22,8 +22,8 @@ internal static class LevelFileInteractiveCommands
         table.Add("NewLevel", "New level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.CreateNew(args.Window));
         table.Add("OpenLevel", "Open existing level...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Open(args.Window, args.Values.Path));
         table.Add("SaveLevel", "Save level", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Save(args.Window, false));
-        table.Add("SaveLevelAs", "Save level as...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Save(args.Window, true));
-        table.Add("ImportPrj", "Import TRLE level...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Import(args.Window));
+        table.Add("SaveLevelAs", "Save level as...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.SaveAs(args.Window, args.Values.Path, args.Values.Replace));
+        table.Add("ImportPrj", "Import TRLE level...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.Import(args.Window, args.Values));
         table.Add("ConvertLevelToTombEngine", "Convert level to TombEngine...", CommandType.File, static (LevelFileDialogs files, CommandArgs args) => files.ConvertToTombEngine(args.Window));
         table.Add("BuildLevel", "Build level", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.Build(false, args.Window));
         table.Add("BuildAndPlay", "Build level and play", CommandType.File, static (LevelBuildDialogs building, CommandArgs args) => building.BuildAndPlay(false, args.Window));

@@ -102,6 +102,7 @@
         "TombLib/TombLib.WPF/Controls/Rendering/RenderingPanel.Errors.cs",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
+        "TombLib/TombLib.WPF/Dialogs/Licenses/LicenseTextWindow.xaml",
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
         "TombLib/TombLib.WPF/Features/AnimatedTextures/AnimatedTexturesWindow.xaml",
         "TombLib/TombLib.WPF/Features/ColorPicker/ColorPickerWindow.xaml",
@@ -735,6 +736,8 @@
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
         "TombLib/TombLib.WPF/CustomControls/TriggerParameterView.xaml",
         "TombLib/TombLib.WPF/CustomControls/WadTreeView.xaml",
+        "TombLib/TombLib.WPF/Dialogs/Licenses/LicenseTextWindow.xaml",
+        "TombLib/TombLib.WPF/Dialogs/Licenses/ShippedComponentsView.xaml",
         "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml",
         "TombLib/TombLib.WPF/PopUpInfo.cs",
         "TombLib/TombLib.WPF/Theming/DialogsThemeBridge.xaml",
@@ -812,6 +815,7 @@
         "TombIDE/TombIDE/Views/UpdateEngineView.xaml",
         "TombLib/TombLib.Extensions.Wpf/ProgramResources.cs",
         "TombLib/TombLib.WPF/CustomControls/AnimationTrackBar.cs",
+        "TombLib/TombLib.WPF/Dialogs/Licenses/ShippedComponentsView.xaml",
         "TombLib/TombLib.WPF/Theming/ToolkitColorPickerStyle.xaml",
         "TombLib/TombLib.WPF/Views/InputBoxWindow.xaml",
         "TombLib/TombLib.Workbench.Wpf.Hosting/Extensions/ExtensionsView.xaml",
@@ -954,8 +958,7 @@
       },
       "consumers": [
         "DarkUI/DarkUI.WPF/Styles/Button.xaml",
-        "TombIDE/TombIDE/Views/NewProjectView.xaml",
-        "TombLib/TombLib.WPF/Features/About/AboutWindow.xaml"
+        "TombIDE/TombIDE/Views/NewProjectView.xaml"
       ],
       "notes": "ButtonLink text. Its built-in values are Color_Highlight's (ButtonLink reads Brush_FocusHighlight), which differ from the bridge's link color (Color_Text_Info)."
     },

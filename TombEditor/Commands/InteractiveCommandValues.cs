@@ -10,7 +10,7 @@ namespace TombEditor.Commands;
 /// </summary>
 /// <param name="Clicks">How many steps of the step height a raise or a lowering goes.</param>
 /// <param name="Step">The step height of a command that brings heights to it or moves them by it.</param>
-/// <param name="Path">The level to open.</param>
+/// <param name="Path">The full path of the file to open, to import or to write.</param>
 /// <param name="Tags">The tags of the rooms to select, with spaces between them.</param>
 /// <param name="AllTags">Whether a room needs all of the tags.</param>
 /// <param name="Corners">The corners of each sector that a raise or a lowering moves (<see cref="SectorCornerNames"/>).</param>
@@ -20,8 +20,14 @@ namespace TombEditor.Commands;
 /// <param name="Overlap">Whether to merge rooms that overlap.</param>
 /// <param name="Oversize">Whether to merge rooms to one that is bigger than the engine allows.</param>
 /// <param name="RemovePortals">Whether to turn or mirror rooms without their portals to other rooms.</param>
+/// <param name="Replace">Whether to write over a file that exists.</param>
+/// <param name="Sounds">The full path of the sound catalog for an old level.</param>
+/// <param name="RespectMousepatch">Whether the flyby cameras of an old level are read as with the mouse patch of the old editor.</param>
+/// <param name="HalfPixelCorrection">Whether the textures of an old level get the half pixel correction.</param>
+/// <param name="Preset">The name of the export settings.</param>
 public sealed record InteractiveCommandValues(int? Clicks = null, string? Step = null, string? Path = null, string? Tags = null, bool AllTags = false, string? Corners = null, int? Split = null,
-    string? Corner = null, int? Height = null, bool? Overlap = null, bool? Oversize = null, bool? RemovePortals = null)
+    string? Corner = null, int? Height = null, bool? Overlap = null, bool? Oversize = null, bool? RemovePortals = null, bool? Replace = null, string? Sounds = null, bool? RespectMousepatch = null,
+    bool? HalfPixelCorrection = null, string? Preset = null)
 {
     /// <summary>Gets no values: the command runs as the menu runs it.</summary>
     public static InteractiveCommandValues None { get; } = new();
@@ -50,6 +56,7 @@ public sealed record InteractiveCommandValues(int? Clicks = null, string? Step =
     /// <param name="commandId">The id of the command.</param>
     /// <returns><see langword="true"/> when it does.</returns>
     public static bool AreTakenBy(string commandId)
-        => commandId is "OpenLevel" or "SelectRoomsByTags" or "DetachFloorHalves" or "DetachCeilingHalves" or "FlattenFloor" or "FlattenCeiling" or "MergeRoomsHorizontally"
+        => commandId is "OpenLevel" or "SaveLevelAs" or "ImportPrj" or "ExportRooms" or "ImportRooms" or "SelectRoomsByTags"
+            or "DetachFloorHalves" or "DetachCeilingHalves" or "FlattenFloor" or "FlattenCeiling" or "MergeRoomsHorizontally"
             || TakesClicks(commandId) || TakesStep(commandId) || TurnsRooms(commandId);
 }

@@ -59,18 +59,19 @@ internal sealed class ScriptProblemLists
 	/// Reads the list of a project.
 	/// </summary>
 	/// <param name="project">The project.</param>
+	/// <param name="limit">The longest wait for the languages, or <see langword="null"/> for the usual one.</param>
 	/// <param name="cancellationToken">Cancels the wait for the languages.</param>
 	/// <returns>The problems, or <see langword="null"/> when the project is not open.</returns>
-	public Task<ScriptProblems?> ReadAsync(ProjectId project, CancellationToken cancellationToken)
+	public Task<ScriptProblems?> ReadAsync(ProjectId project, TimeSpan? limit, CancellationToken cancellationToken)
 		=> _dispatcher.RunAsync(
 			async () =>
 			{
 				if (_shell.Find(project) is not { } session || await _studios.StartAsync(session, cancellationToken).ConfigureAwait(true) is not { } studio)
 					return null;
 
-				StudioProblemList list = await studio.Problems.ReadAsync(cancellationToken).ConfigureAwait(true);
+				StudioProblemList list = await studio.Problems.ReadAsync(limit, cancellationToken).ConfigureAwait(true);
 
-				return new ScriptProblems([.. list.Problems.Select(ScriptCopies.Copy)], list.IsComplete);
+				return new ScriptProblems([.. list.Problems.Select(ScriptCopies.Copy)], list.IsComplete) { Unchecked = list.Unchecked };
 			},
 			cancellationToken);
 
@@ -161,7 +162,15 @@ internal sealed class ExtensionScriptProblems(ExtensionManifest extension, Scrip
 
 	/// <inheritdoc/>
 	public Task<ScriptProblems?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default)
-		=> lists.ReadAsync(project, cancellationToken);
+		=> lists.ReadAsync(project, limit: null, cancellationToken);
+
+	/// <inheritdoc/>
+	public Task<ScriptProblems?> ReadAsync(ProjectId project, TimeSpan limit, CancellationToken cancellationToken = default)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(limit, TimeSpan.Zero);
+
+		return lists.ReadAsync(project, limit, cancellationToken);
+	}
 
 	/// <inheritdoc/>
 	public bool Set(ProjectId project, IReadOnlyList<ScriptProblem> problems)

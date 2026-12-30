@@ -63,6 +63,9 @@ internal sealed class LevelEditPlan
     /// <summary>Gets or sets the settings that the level gets, or <see langword="null"/> when they stay. They are a copy that no other change of the edit sees.</summary>
     public LevelSettings? Settings { get; set; }
 
+    /// <summary>Gets or sets the piece of a level to place, or <see langword="null"/>. An edit with one has no other change.</summary>
+    public PiecePlan? Piece { get; set; }
+
     /// <summary>Gets what the user is told once the changes were made.</summary>
     public List<EditNotice> Notices { get; } = [];
 
