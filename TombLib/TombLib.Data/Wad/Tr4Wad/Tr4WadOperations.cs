@@ -278,7 +278,7 @@ namespace TombLib.Wad.Tr4Wad
                     newId = new WadMoveableId(guessedId.Value);
                     if (wad.Moveables.ContainsKey(newId))
                     {
-                        Note(wad, WadLoadNoteKind.ObjectLeftOut, newId, message + "Can't restore real ID by name, name table is inconsistent. Ignoring moveable.");
+                        Note(wad, WadLoadNoteKind.ObjectLeftOut, new WadMoveableId(oldMoveable.ObjectID), message + "Can't restore real ID by name, name table is inconsistent. Ignoring moveable.");
                         return null;
                     }
                     else
@@ -587,7 +587,7 @@ namespace TombLib.Wad.Tr4Wad
                     newId = new WadStaticId(guessedId.Value);
                     if (wad.Statics.ContainsKey(newId))
                     {
-                        Note(wad, WadLoadNoteKind.ObjectLeftOut, newId, message + "Can't restore real ID by name, name table is inconsistent. Ignoring static.");
+                        Note(wad, WadLoadNoteKind.ObjectLeftOut, new WadStaticId(oldStaticMesh.ObjectId), message + "Can't restore real ID by name, name table is inconsistent. Ignoring static.");
                         return null;
                     }
                     else

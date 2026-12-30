@@ -23,18 +23,18 @@ public sealed class WadLoadNotesTests
         string moveable = TrCatalog.GetMoveableName(TRVersion.Game.TR4, moveableSlot);
         string wadStatic = TrCatalog.GetStaticName(TRVersion.Game.TR4, staticSlot);
 
-        // The second moveable gets the slot of its name, the third one has the same name, and the last one an unknown one.
+        // The second moveable gets the slot of its name, the third one has the same name, and the last one an unknown one. The statics are the same without the last one.
         old.Moveables.AddRange([new() { ObjectID = 0, NumPointers = 1 }, new() { ObjectID = 0, NumPointers = 1 }, new() { ObjectID = 0, NumPointers = 1 }, new() { ObjectID = 0, NumPointers = 1 }]);
-        old.Statics.AddRange([new() { ObjectId = 0 }, new() { ObjectId = 0 }]);
-        old.LegacyNames.AddRange(["LARA", moveable, moveable, "NOTHING", "PLANT0", wadStatic]);
+        old.Statics.AddRange([new() { ObjectId = 0 }, new() { ObjectId = 0 }, new() { ObjectId = 0 }]);
+        old.LegacyNames.AddRange(["LARA", moveable, moveable, "NOTHING", "PLANT0", wadStatic, wadStatic]);
 
         Wad2 wad = Tr4WadOperations.ConvertTr4Wad(old, null);
 
         CollectionAssert.AreEqual(
             new (WadLoadNoteKind, IWadObjectId?)[]
             {
-                (WadLoadNoteKind.ObjectRenumbered, new WadMoveableId(moveableSlot)), (WadLoadNoteKind.ObjectLeftOut, new WadMoveableId(moveableSlot)), (WadLoadNoteKind.ObjectLeftOut, new WadMoveableId(0)),
-                (WadLoadNoteKind.ObjectRenumbered, new WadStaticId(staticSlot))
+                (WadLoadNoteKind.ObjectRenumbered, new WadMoveableId(moveableSlot)), (WadLoadNoteKind.ObjectLeftOut, new WadMoveableId(0)), (WadLoadNoteKind.ObjectLeftOut, new WadMoveableId(0)),
+                (WadLoadNoteKind.ObjectRenumbered, new WadStaticId(staticSlot)), (WadLoadNoteKind.ObjectLeftOut, new WadStaticId(0))
             },
             wad.LoadNotes.Select(static note => (note.Kind, note.Id)).ToArray());
 
