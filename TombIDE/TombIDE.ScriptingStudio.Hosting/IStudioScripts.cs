@@ -109,6 +109,25 @@ public interface IStudioScripts
 	Task<StudioScriptEditReport> CheckEditAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Tells whether <see cref="AskToReviewAsync"/> can show an edit at the moment, and changes nothing.
+	/// </summary>
+	/// <param name="edit">The changes.</param>
+	/// <param name="cancellationToken">A token that cancels the check.</param>
+	/// <returns>The report; <see cref="StudioScriptEditReport.IsChanged"/> says whether there is something to show.</returns>
+	Task<StudioScriptEditReport> CheckReviewAsync(StudioScriptEdit edit, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Shows the user what an edit changes in the texts, line by line, and lets the user choose the parts that are to be made. It changes nothing itself.
+	/// </summary>
+	/// <param name="edit">The changes, which are changes of texts only. The title describes them to the user.</param>
+	/// <param name="proposer">Who proposes the edit, in the language of the user.</param>
+	/// <param name="offersToSave">Whether the user can choose to have the files saved with it.</param>
+	/// <param name="cancellationToken">A token that closes the window.</param>
+	/// <returns>What the user chose; the problem is <see cref="StudioScriptEditProblem.Declined"/> when that is nothing.</returns>
+	/// <exception cref="OperationCanceledException">The token was canceled.</exception>
+	Task<StudioScriptReview> AskToReviewAsync(StudioScriptEdit edit, string proposer, bool offersToSave, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Tells whether a script file can be deleted at the moment.
 	/// </summary>
 	/// <param name="path">The path of the file.</param>

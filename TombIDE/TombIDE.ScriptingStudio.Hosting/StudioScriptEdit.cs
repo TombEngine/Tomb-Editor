@@ -130,5 +130,31 @@ public enum StudioScriptEditProblem
 	Broken,
 
 	/// <summary>The user was asked and said no.</summary>
-	Declined
+	Declined,
+
+	/// <summary>The change is none of a text, so it cannot be shown line by line.</summary>
+	NotReviewable
 }
+
+/// <summary>
+/// What the user chose of an edit.
+/// </summary>
+/// <param name="Report">What was in the way, or that there is nothing to change; the edit is not made yet.</param>
+public sealed record StudioScriptReview(StudioScriptEditReport Report)
+{
+	/// <summary>
+	/// Gets the edit that the user chose, for <see cref="IStudioScripts.EditAsync"/>, or <see langword="null"/> when there is none. It is refused when a text is no longer the one that the user saw.
+	/// </summary>
+	public StudioScriptEdit? Edit { get; init; }
+
+	/// <summary>Gets the files that the user saw.</summary>
+	public IReadOnlyList<StudioReviewedScript> Files { get; init; } = [];
+}
+
+/// <summary>
+/// How much of a file the user chose.
+/// </summary>
+/// <param name="Path">The full path of the file.</param>
+/// <param name="Accepted">The number of changed places that the user chose.</param>
+/// <param name="LeftOut">The number of those that the user left out.</param>
+public sealed record StudioReviewedScript(string Path, int Accepted, int LeftOut);

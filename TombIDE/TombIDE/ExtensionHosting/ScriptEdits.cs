@@ -67,6 +67,60 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 		}
 	}
 
+	/// <inheritdoc/>
+	public Task<ScriptReviewOutcome> ReviewAsync(ScriptReview review, CancellationToken cancellationToken = default)
+	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(review.Title);
+
+		StudioScriptEdit copy = new(review.Title, [.. review.Changes.Select(ToStudioChange)]) { Origin = extension.Id };
+		IReadOnlyList<ReviewedScript> files = [];
+
+		return dispatcher.RunAsync(RunAsync, cancellationToken);
+
+		async Task<ScriptReviewOutcome> RunAsync()
+		{
+			ScriptEditOutcome outcome = await RunOnUiThreadAsync(review.Project, AskAsync, cancellationToken).ConfigureAwait(true);
+
+			return new ScriptReviewOutcome(outcome.Kind) { Reason = outcome.Reason, Refusal = outcome.Refusal, RefusedChange = outcome.RefusedChange, Files = files };
+		}
+
+		async Task<ScriptEditOutcome> AskAsync(ProjectSessionViewModel session, IStudioScripts scripts)
+		{
+			// An edit that cannot be made, or that changes nothing, takes the user nowhere.
+			StudioScriptEditReport report = await scripts.CheckReviewAsync(copy, cancellationToken).ConfigureAwait(true);
+
+			if (report.Problem != StudioScriptEditProblem.None || !report.IsChanged)
+				return ToOutcome(report, session);
+
+			if (opening.BringToFront(session) is { } hidden)
+				return Refuse(hidden.Kind, hidden.Reason);
+
+			StudioScriptReview choice = await scripts.AskToReviewAsync(copy, text.Format("TombIDE.Shell.Extensions.ProblemSource", extension.Name), review.OffersToSave, cancellationToken).ConfigureAwait(true);
+
+			if (choice.Report.Problem == StudioScriptEditProblem.Declined)
+				return Refuse(RefusalKind.Declined, text["TombIDE.Shell.Extensions.Edit.NotChosen"]);
+
+			if (choice.Edit is not { } chosen)
+				return ToOutcome(choice.Report, session);
+
+			// Something else can have begun before the answer.
+			if (GetBusyReason(session) is { } reason)
+				return Refuse(RefusalKind.Busy, reason);
+
+			// The user has agreed, so a late cancel does not take that back. An index would be one of the chosen edit, which the extension does not know.
+			ScriptEditOutcome outcome = ToOutcome(await scripts.EditAsync(chosen, CancellationToken.None).ConfigureAwait(true), session) with { RefusedChange = null };
+
+			if (outcome.Kind == OutcomeKind.Done)
+			{
+				HashSet<string> unsaved = (await scripts.GetFilesAsync(CancellationToken.None).ConfigureAwait(true)).Where(static file => file.HasUnsavedChanges).Select(static file => file.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+				files = [.. choice.Files.Select(file => new ReviewedScript(file.Path, file.Accepted, file.LeftOut) { IsSaved = !unsaved.Contains(file.Path) })];
+			}
+
+			return outcome;
+		}
+	}
+
 	private Task<ScriptEditOutcome> RunAsync(ScriptEdit edit, Func<IStudioScripts, StudioScriptEdit, Task<StudioScriptEditReport>> run, CancellationToken cancellationToken)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(edit.Title);

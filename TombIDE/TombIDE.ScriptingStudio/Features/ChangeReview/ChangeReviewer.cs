@@ -154,7 +154,12 @@ internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPro
 		return new ChangeChoice(changes) { IsAccepted = isAccepted, IsSaving = isAccepted && model.OffersToSave && model.IsSaving };
 	}
 
-	private static bool IsTooLarge(string text)
+	/// <summary>
+	/// Tells whether a text is too long to be compared line by line.
+	/// </summary>
+	/// <param name="text">The text.</param>
+	/// <returns><see langword="true"/> when a review of it is refused.</returns>
+	public static bool IsTooLarge(string text)
 	{
 		if (text.Length > MaxCharactersPerDocument)
 			return true;

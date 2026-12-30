@@ -97,6 +97,7 @@ public interface TombIDE.Extensions.IScriptEdits
     Task<ScriptEditOutcome> ApplyAsync(ScriptEdit edit, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptEditOutcome> CheckAsync(ScriptEdit edit, CancellationToken cancellationToken = default(CancellationToken))
     Task<ScriptEditOutcome> DeleteAsync(ProjectId project, string fileName, CancellationToken cancellationToken = default(CancellationToken))
+    [Experimental] Task<ScriptReviewOutcome> ReviewAsync(ScriptReview review, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombIDE.Extensions.IScriptProblems
     event Func<ScriptEditorNotice, Task> Changed
@@ -262,6 +263,13 @@ public sealed record TombIDE.Extensions.ReplaceText : ScriptChange
     public TextRange Range { get; init; }
     public string Text { get; init; }
 
+[Experimental] public sealed record TombIDE.Extensions.ReviewedScript
+    public ReviewedScript(string FileName, int Applied, int LeftOut)
+    public int Applied { get; init; }
+    public string FileName { get; init; }
+    public bool IsSaved { get; init; }
+    public int LeftOut { get; init; }
+
 public sealed record TombIDE.Extensions.ScriptBuildNotice
     public ScriptBuildNotice(ProjectId Project, ScriptBuildOutcome Outcome)
     public bool IsAfterSave { get; init; }
@@ -322,6 +330,18 @@ public sealed record TombIDE.Extensions.ScriptProblems
     public bool IsComplete { get; init; }
     public IReadOnlyList<ScriptProblem> Items { get; init; }
     public IReadOnlyList<string> Unchecked { get; init; }
+
+[Experimental] public sealed record TombIDE.Extensions.ScriptReview
+    public ScriptReview(ProjectId Project, string Title, IReadOnlyList<ScriptChange> Changes)
+    public IReadOnlyList<ScriptChange> Changes { get; init; }
+    public bool OffersToSave { get; init; }
+    public ProjectId Project { get; init; }
+    public string Title { get; init; }
+
+[Experimental] public sealed record TombIDE.Extensions.ScriptReviewOutcome : Outcome
+    public ScriptReviewOutcome(OutcomeKind Kind)
+    public IReadOnlyList<ReviewedScript> Files { get; init; }
+    public int? RefusedChange { get; init; }
 
 public sealed record TombIDE.Extensions.ScriptText
     public ScriptText(ScriptFile File, string Text, long Revision)

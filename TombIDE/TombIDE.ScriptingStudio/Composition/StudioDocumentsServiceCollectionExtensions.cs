@@ -91,6 +91,8 @@ public static class StudioDocumentsServiceCollectionExtensions
 		// The script files as the host sees them; the reload service tells them what changed on the disk.
 		services.AddScoped<ScriptEditing>();
 		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<ScriptEditing>());
+		services.AddScoped<ScriptReviewing>();
+		services.AddScoped<IStudioStopStep>(static provider => provider.GetRequiredService<ScriptReviewing>());
 		services.AddScoped<StudioScripts>();
 		services.AddScoped<IProjectFilesListener>(static provider => provider.GetRequiredService<StudioScripts>());
 

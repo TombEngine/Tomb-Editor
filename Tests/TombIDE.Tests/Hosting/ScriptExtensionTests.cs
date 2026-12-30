@@ -14,6 +14,7 @@ using TombIDE.Presentation.Shell;
 using TombIDE.Presentation.Shell.Pages;
 using TombIDE.ScriptingStudio.Composition;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.Studio;
 using TombIDE.Tests.Infrastructure;
@@ -35,6 +36,7 @@ public class ScriptExtensionTests
 {
 	private const string Code = """
 		#nullable enable
+		#pragma warning disable TESUITE006
 		using System.Collections.Generic;
 		using System.IO;
 		using System.Linq;
@@ -147,6 +149,26 @@ public class ScriptExtensionTests
 				Add("Create", async _ => Tell(await edits.ApplyAsync(new ScriptEdit(Project, "Extra", [new CreateScript("Extra.txt", "; extra")]))));
 				Add("Draft", async _ => Tell(await edits.ApplyAsync(new ScriptEdit(Project, "Draft", [new SetText("English.txt", "; draft"), new CreateScript("Fresh.txt", "; fresh")]) { LeavesUnsaved = true }))
 					+ " | " + string.Join(", ", (await scripts.GetFilesAsync(Project))!.Where(file => file.HasUnsavedChanges).Select(file => Path.GetFileName(file.FileName) + " " + file.IsOpen)));
+				Add("Review", async _ =>
+				{
+					List<ScriptChange> changes = [];
+
+					foreach (ScriptFile file in (await scripts.GetFilesAsync(Project))!)
+						changes.Add(new SetText(file.FileName, (await scripts.ReadAsync(Project, file.FileName))!.Text.Replace("Tomb", "Temple")));
+
+					ScriptReviewOutcome outcome = await edits.ReviewAsync(new ScriptReview(Project, "Rename the tomb", changes) { OffersToSave = true });
+
+					return $"{outcome.Kind} {outcome.Refusal} {outcome.RefusedChange} {outcome.Reason}".Trim() + " | "
+						+ string.Join(", ", outcome.Files.OrderBy(file => file.FileName).Select(file => $"{Path.GetFileName(file.FileName)} {file.Applied} {file.LeftOut} {file.IsSaved}"));
+				});
+
+				Add("ReviewNew", async _ =>
+				{
+					ScriptReviewOutcome outcome = await edits.ReviewAsync(new ScriptReview(Project, "New", [new CreateScript("Later.txt", "")]));
+
+					return $"{outcome.Kind} {outcome.Refusal} {outcome.RefusedChange} {outcome.Reason}";
+				});
+
 				Add("Delete", async _ => Tell(await edits.DeleteAsync(Project, "Extra.txt")));
 				Add("DeleteMain", async _ => Tell(await edits.DeleteAsync(Project, "Script.txt")));
 
@@ -206,6 +228,7 @@ public class ScriptExtensionTests
 	private readonly FakeBuildService _builder = new();
 	private readonly ExtensionFolder _folder = new();
 	private readonly Questions _questions = new();
+	private readonly Reviews _reviews = new();
 
 	private Ide _ide = null!;
 
@@ -227,7 +250,7 @@ public class ScriptExtensionTests
 
 		_ide = new Ide(
 			_folder,
-			services => ConfigureStudio(services.AddSingleton<IBuildService>(_builder), studio => studio.AddSingleton<IRecycleBin>(new DeletingBin()).AddSingleton<IMessageBoxService>(_questions)),
+			services => ConfigureStudio(services.AddSingleton<IBuildService>(_builder), studio => studio.AddSingleton<IRecycleBin>(new DeletingBin()).AddSingleton<IMessageBoxService>(_questions).AddSingleton<IChangeReviewPrompt>(_reviews)),
 			id);
 		_ = _ide.Start();
 		_ide.Get<ExtensionProgram>().AnnounceReady();
@@ -449,6 +472,45 @@ public class ScriptExtensionTests
 
 	[TestMethod]
 	[Timeout(180000)]
+	public void TheUserLooksAtAnEditFirst_AndChoosesWhatIsDone() => WpfTestHost.Run(() =>
+	{
+		ProjectSessionViewModel session = Open(EngineIds.Trle);
+		string folder = session.Session.Project.ScriptDirectory;
+
+		string TextOf(string file)
+			=> File.ReadAllText(Path.Combine(folder, file));
+
+		_reviews.Answer = static _ => false;
+		Assert.AreEqual("Refused Declined  The proposed changes were rejected. |", Ask("Review"));
+		Assert.AreEqual("Review the change of Scripts (extension)", _reviews.Shown.Single().Texts.Caption);
+		Assert.AreEqual("Rename the tomb", _reviews.Shown[0].Description);
+
+		_reviews.Answer = static model =>
+		{
+			foreach (ChangeHunk hunk in model.Documents.Single(static document => document.DisplayPath == "English.txt").Hunks)
+				hunk.IsAccepted = false;
+
+			return true;
+		};
+
+		Assert.AreEqual("Done | English.txt 0 1 True, Script.txt 1 0 False", Ask("Review"));
+		StringAssert.Contains(TextOf("Script.txt"), "the Tomb", "It is not saved.");
+		_ = Hear("changed Script.txt own");
+
+		_reviews.Answer = static model => model.IsSaving = true;
+		Assert.AreEqual("Done | English.txt 1 0 True", Ask("Review"));
+		StringAssert.Contains(TextOf("English.txt"), "the Temple");
+		StringAssert.Contains(TextOf("Script.txt"), "the Tomb", "Nobody asked for this one now.");
+
+		Assert.AreEqual("Unchanged |", Ask("Review"));
+		Assert.AreEqual(3, _reviews.Shown.Count, "There is nothing to look at.");
+
+		StringAssert.StartsWith(Ask("ReviewNew"), "Refused NotPossible 0 Only changes of a text can be shown before they are made, so Later.txt");
+		Assert.AreEqual(3, _reviews.Shown.Count);
+	});
+
+	[TestMethod]
+	[Timeout(180000)]
 	public void ChosenLevelsAreBuilt_AndEveryBuildIsTold() => WpfTestHost.Run(() =>
 	{
 		ProjectSessionViewModel session = Open(EngineIds.Ten);
@@ -484,6 +546,20 @@ public class ScriptExtensionTests
 
 		public Task<MessageBoxPromptResult> PromptAsync(string message, string? caption = null, MessageBoxPromptOptions? prompt = null, MessageBoxIcon icon = MessageBoxIcon.Question, CancellationToken cancellationToken = default)
 			=> throw new NotSupportedException();
+	}
+
+	private sealed class Reviews : IChangeReviewPrompt
+	{
+		public List<ChangeReviewModel> Shown { get; } = [];
+
+		public Func<ChangeReviewModel, bool> Answer { get; set; } = static _ => true;
+
+		public Task<bool> ShowAsync(ChangeReviewModel model, CancellationToken cancellationToken)
+		{
+			Shown.Add(model);
+
+			return Task.FromResult(Answer(model));
+		}
 	}
 
 	// Wine has no recycle bin.

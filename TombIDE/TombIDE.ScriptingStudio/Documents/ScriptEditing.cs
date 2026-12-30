@@ -101,6 +101,19 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 	/// <returns>What would become of the edit.</returns>
 	public async Task<StudioScriptEditReport> CheckAsync(StudioScriptEdit edit, CancellationToken cancellationToken)
 	{
+		ScriptEditPlan plan = await PlanAsync(edit, cancellationToken).ConfigureAwait(true);
+
+		return plan.Refusal ?? new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = plan.Changes.Count > 0 };
+	}
+
+	/// <summary>
+	/// Works out what an edit would do, and does not make it.
+	/// </summary>
+	/// <param name="edit">The edit.</param>
+	/// <param name="cancellationToken">A token that cancels the check.</param>
+	/// <returns>The plan, for the texts as they are now.</returns>
+	public async Task<ScriptEditPlan> PlanAsync(StudioScriptEdit edit, CancellationToken cancellationToken)
+	{
 		await _gate.WaitAsync(cancellationToken).ConfigureAwait(true);
 
 		var planner = new ScriptEditPlanner(documents, files, edit);
@@ -108,11 +121,9 @@ internal sealed class ScriptEditing(DocumentSession documents, ScriptFileRules f
 		try
 		{
 			if (_isClosed)
-				return new StudioScriptEditReport(StudioScriptEditProblem.Closed);
+				return new ScriptEditPlan { Refusal = new StudioScriptEditReport(StudioScriptEditProblem.Closed) };
 
-			ScriptEditPlan plan = await planner.PlanAsync(cancellationToken).ConfigureAwait(true);
-
-			return plan.Refusal ?? new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = plan.Changes.Count > 0 };
+			return await planner.PlanAsync(cancellationToken).ConfigureAwait(true);
 		}
 		finally
 		{

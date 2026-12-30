@@ -2029,6 +2029,8 @@
 				"Failed": "The files could not be written, and nothing was changed: {0}",
 				"Broken": "The files could not be written, and some of the changes could not be taken back: {0}",
 				"Declined": "The file {0} was not deleted.",
+				"NotReviewable": "Only changes of a text can be shown before they are made, so {0} cannot be among them.",
+				"NotChosen": "The proposed changes were rejected.",
 				"NotDeleted": "The file {0} could not be deleted: {1}"
 			}
 		},

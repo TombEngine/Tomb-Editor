@@ -116,7 +116,8 @@ pages). The window is a title bar, a sidebar, a main content area and a status b
   folder finds nothing. `IScriptEdits` changes several files at once (`ScriptEditing` in the studio): the whole edit is one undo step; a text that had no unsaved changes is saved with it and one that had some keeps them unsaved;
   an edit with `LeavesUnsaved` saves no text and opens a tab, behind the one in front, for each file that has none;
   and an edit is refused whole, with the number of the change, when a text is not the one that was read (`ExpectedRevision`), a file is read-only, or a place is not there. When a file cannot be written, what was changed
-  before it is taken back. `CheckAsync` answers as the edit would and changes nothing; it does not find what the disk says only when a file is written, and the texts can change after it. `DeleteAsync` asks the question of the File
+  before it is taken back. `CheckAsync` answers as the edit would and changes nothing; it does not find what the disk says only when a file is written, and the texts can change after it. `ReviewAsync` shows an edit of texts in the window for proposed changes
+  first and makes the places that the user chooses, unsaved unless the user agrees to save them. `DeleteAsync` asks the question of the File
   Explorer and sends a file to the recycle bin, which is no undo step. `IProjectScripts.ShowLineAsync` scrolls to a line and leaves the caret where it is.
 - **Problems list.** `IScriptProblems` reads the Problems list of the studio and gives it lines of the extension, which have its name as their source and stay until the extension sets others or the project closes. A line keeps its
   place when the text changes, so the extension sets its lines again after `IProjectScripts.Changed`. A read waits until the languages have checked the open files, for a few seconds or as long as the extension says, and names the files that were not

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TombIDE.ScriptingStudio.Features.ChangeReview;
 
 namespace TombIDE.ScriptingStudio.Composition;
@@ -16,7 +17,7 @@ public static class StudioChangeReviewServiceCollectionExtensions
 	/// <remarks>Needs the documents and the workspace slices.</remarks>
 	public static IServiceCollection AddStudioChangeReview(this IServiceCollection services)
 	{
-		services.AddScoped<IChangeReviewPrompt, WpfChangeReviewPrompt>();
+		services.TryAddScoped<IChangeReviewPrompt, WpfChangeReviewPrompt>();
 		services.AddScoped<IChangeReviewer, ChangeReviewer>();
 
 		return services;

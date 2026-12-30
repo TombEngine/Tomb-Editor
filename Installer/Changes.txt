@@ -382,7 +382,7 @@ TombIDE:
    and panels in the script editor, where each open project has its own.
    They can rename a project, create, import, rename, move and delete levels with their script entries, and make the release archive. TombIDE asks before it deletes or replaces something.
    They can read the state of the engine, the list of the start page and the installed plugins of a TRNG project.
-   They can read and change the scripts, with one undo step for a whole change, which is saved or left to the user, delete a script file, add lines to the Problems list, build levels and the script, and have commands in the menu of the
+   They can read and change the scripts, with one undo step for a whole change, which is saved or left to the user, show the user a change first to choose from, delete a script file, add lines to the Problems list, build levels and the script, and have commands in the menu of the
    script editor.
    They can keep data of their own in the project file, such as the settings of a build step. It stays there when the extension is missing, and a message names the missing extension.
  * Changed the windows for projects, levels, plugins, engine updates and publishing to a new design.
