@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
 using TombLib.Extensions.Hosting;
+using TombLib.Wad;
 using TombLib.Workbench.Threading;
 using WadTool.Extensions;
 using WadTool.Selection;
@@ -15,7 +16,7 @@ using WadTool.Sessions;
 namespace WadTool.ExtensionHosting;
 
 /// <summary>
-/// Tells the extensions what is selected in the lists of the open wads.
+/// Tells the extensions what is selected in the lists of the open wads, and selects something else for them.
 /// </summary>
 /// <remarks>A list reports its selection in the middle of a refresh, so the notices are raised in a turn of their own on the UI thread, one for each list.</remarks>
 public sealed class SelectedWadObjects : IWadSelection, IDisposable
@@ -59,11 +60,45 @@ public sealed class SelectedWadObjects : IWadSelection, IDisposable
         return slots;
     }
 
+    /// <inheritdoc />
+    public void Select(WadPlace place, IReadOnlyList<WadSlot> slots)
+    {
+        WadArea area = WadPlaces.GetArea(place);
+
+        _dispatcher.RunOnUiThread(() => Select(area, slots));
+    }
+
     /// <summary>
     /// Stops listening.
     /// </summary>
     public void Dispose()
         => _messenger.UnregisterAll(this);
+
+    private void Select(WadArea area, IReadOnlyList<WadSlot> slots)
+    {
+        WadSession session = _workspace.Get(area) ?? throw new InvalidOperationException("No wad is open there.");
+        var ids = new HashSet<IWadObjectId>();
+
+        foreach (WadSlot slot in slots)
+        {
+            IWadObjectId id = WadSlots.GetId(slot);
+
+            if (!session.Wad.Contains(id))
+                throw new ArgumentException($"The wad has nothing in the slot {slot}.", nameof(slots));
+
+            ids.Add(id);
+        }
+
+        // The list has the objects in this order.
+        Wad2 wad = session.Wad;
+        IEnumerable<IWadObjectId> all = [.. wad.Moveables.Keys, .. wad.Statics.Keys, .. wad.SpriteSequences.Keys];
+        IWadObjectId[] ordered = [.. all.Where(ids.Contains)];
+
+        WadTreeSelection.Of(session).Set(ordered);
+
+        if (ordered.Length > 0)
+            _workspace.MainSelection = new MainSelection { WadArea = area, Id = ordered[0] };
+    }
 
     private void Add(WadSession session)
     {

@@ -8,6 +8,7 @@ using TombEditor.LevelFiles;
 using TombEditor.Sessions;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Undo;
+using TombLib.IO;
 using TombLib.Input;
 using TombLib.LevelData;
 using TombLib.Utils;

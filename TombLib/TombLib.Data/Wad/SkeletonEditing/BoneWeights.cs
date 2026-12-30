@@ -16,6 +16,41 @@ namespace TombLib.Wad.SkeletonEditing;
 /// </remarks>
 public static class BoneWeights
 {
+    // About the smallest strength that fits into a byte (1 / 255). Smoothing in 3D programs leaves weaker ones.
+    private const float SmallestStrength = 0.004f;
+
+    /// <summary>Takes the bones that hold a vertex most, in the order in which the model has them, so that their strengths add up to 1.</summary>
+    /// <param name="bones">The bones by their indices, with their strengths. A vertex of a wad keeps four of them.</param>
+    /// <returns>The weight of the vertex, which is empty when no bone holds it.</returns>
+    public static VertexWeight TakeStrongest(IEnumerable<(int Index, float Strength)> bones)
+    {
+        var weight = new VertexWeight();
+
+        var strongest = bones
+            .Select(static (bone, place) => (bone.Index, bone.Strength, Place: place))
+            .Where(static bone => !(bone.Strength < SmallestStrength))
+            .OrderByDescending(static bone => bone.Strength)
+            .Take(weight.Index.Length)
+            .OrderBy(static bone => bone.Place)
+            .ToList();
+
+        for (int i = 0; i < strongest.Count; i++)
+        {
+            weight.Index[i] = strongest[i].Index;
+            weight.Weight[i] = strongest[i].Strength;
+        }
+
+        float total = weight.Weight[0] + weight.Weight[1] + weight.Weight[2] + weight.Weight[3];
+
+        if (total != 0.0f)
+        {
+            for (int i = 0; i < weight.Weight.Length; i++)
+                weight.Weight[i] /= total;
+        }
+
+        return weight;
+    }
+
     /// <summary>Gets the mesh after a bone was added.</summary>
     /// <param name="mesh">The mesh, whose weights name the bones before the edit.</param>
     /// <param name="index">The index of the new bone.</param>

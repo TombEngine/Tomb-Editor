@@ -61,6 +61,45 @@ public sealed class SelectedWadObjectsTests
         }
     }
 
+    [TestMethod]
+    public void AnExtensionSelectsObjects_InTheOrderOfTheListAndTheFirstIsShown()
+    {
+        using ServiceProvider services = CoreServices.Create();
+        var workspace = services.GetRequiredService<IWadWorkspace>();
+        using var selection = new SelectedWadObjects(workspace, services.GetRequiredService<IMessenger>(), new ExtensionNotices(new SilentMessages()));
+        var wad = new Wad2();
+        int notices = 0;
+
+        wad.Add(new WadStaticId(5), new WadStatic(new WadStaticId(5)));
+        wad.Add(new WadStaticId(6), new WadStatic(new WadStaticId(6)));
+        wad.Add(new WadMoveableId(7), new WadMoveable(new WadMoveableId(7)));
+        workspace.Open(WadArea.Destination, wad);
+
+        selection.Changed += _ =>
+        {
+            notices++;
+
+            return Task.CompletedTask;
+        };
+
+        WadSlot moveable = new(WadObjectKind.Moveable, 7);
+        WadSlot firstStatic = new(WadObjectKind.Static, 5);
+
+        selection.Select(WadPlace.Destination, [firstStatic, moveable, firstStatic]);
+        CollectionAssert.AreEqual(new[] { moveable, firstStatic }, selection.Get(WadPlace.Destination).ToArray());
+        Assert.AreEqual(new MainSelection { WadArea = WadArea.Destination, Id = new WadMoveableId(7) }, workspace.MainSelection);
+        Assert.AreEqual(1, notices);
+
+        Assert.ThrowsException<ArgumentException>(() => selection.Select(WadPlace.Destination, [new WadSlot(WadObjectKind.Static, 6), new WadSlot(WadObjectKind.Static, 40)]));
+        Assert.ThrowsException<ArgumentException>(() => selection.Select(WadPlace.Destination, [new WadSlot((WadObjectKind)9, 6)]));
+        Assert.ThrowsException<InvalidOperationException>(() => selection.Select(WadPlace.Source, []));
+        Assert.AreEqual(2, selection.Get(WadPlace.Destination).Count, "What cannot be selected leaves the selection.");
+
+        selection.Select(WadPlace.Destination, []);
+        Assert.AreEqual(0, selection.Get(WadPlace.Destination).Count);
+        Assert.AreEqual(2, notices);
+    }
+
     private sealed class SilentMessages : IExtensionMessages
     {
         public void Show(string text, MessageKind kind = MessageKind.Information)

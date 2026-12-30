@@ -132,7 +132,7 @@ public sealed class WadToolCommandContributor : ICommandContributor, IKeyBinding
         // Clear recent only edits the list of the settings, so it is an Action.
         // The six keys of the window are the keys that it always had: Open is the source wad, as it was.
         yield return new(
-            Interactive(WadToolCommandIds.FileNew, "FileNew", "CategoryFile", _shell.NewWad),
+            Interactive(WadToolCommandIds.FileNew, "FileNew", "CategoryFile", () => _shell.NewWad()),
             KeyScope.Global,
             static primary => [primary.Stroke(KeyCode.N)]);
 

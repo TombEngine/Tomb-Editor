@@ -9,7 +9,7 @@ namespace WadTool.Extensions;
 /// <param name="Title">What the step does, such as <c>Sort the statics</c>. The undo list shows it after the name of the extension; the step of a command has the title of the command.</param>
 /// <param name="Changes">
 /// The changes. They take effect together, whatever their order, so two objects can swap their slots. Each object is named by the slot that it had before the edit, and what a <see cref="CopyObjects"/>
-/// copies is the object as it was before. An edit can move an object, give it other values and light it, each once; an object that it deletes it can name only once.
+/// copies is the object as it was before. An edit can move an object, give it other values, change its animations and light it, each once; an object that it deletes it can name only once.
 /// </param>
 /// <example>
 /// A command that moves the selected statics to the end of the list:
@@ -45,4 +45,10 @@ public sealed record WadEditOutcome(OutcomeKind Kind, long Revision) : EditOutco
 {
     /// <summary>Gets the slots of the copies, in the order of the changes and of <see cref="CopyObjects.Copies"/>.</summary>
     public IReadOnlyList<WadSlot> Copied { get; init; } = [];
+
+    /// <summary>
+    /// Gets what the user would be told after the same work by hand, in the language of the user: collision boxes of animations that do not fit new meshes, or links that do not make one tree of the bones.
+    /// Nobody is told by WadTool, so an extension shows the texts when they matter for its work.
+    /// </summary>
+    public IReadOnlyList<string> Warnings { get; init; } = [];
 }

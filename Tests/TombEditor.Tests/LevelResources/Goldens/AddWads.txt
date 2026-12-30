@@ -28,6 +28,7 @@
   level '<folder>\level.prj2' TombEngine to '$(LevelName).ten' first room 'Room 0' unsaved True undo steps 1
   recent files []
   Wad '$(LevelDirectory)\a.wad2' loaded
+  SoundCatalog '$(LevelDirectory)\a.xml' loaded
 == two wads go before the others
   HasUnsavedChangesChanged
   LoadedWadsChanged
