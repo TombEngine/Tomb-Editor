@@ -43,7 +43,7 @@ public interface ILevelChecks
     /// <summary>Runs all checks as the command "Check level" does for the user, who sees how far they are and can stop them, and waits for the end.</summary>
     /// <param name="cancellationToken">Stops the run.</param>
     /// <returns>
-    /// What was found, or a refusal: <see cref="RefusalKind.Busy"/> while another run, a build or a window of the program goes on and in a check itself, <see cref="RefusalKind.Changed"/> when the level was changed
+    /// What was found, or a refusal: <see cref="RefusalKind.Busy"/> while another run, a build or a window of the program goes on, in a check itself and in the work before a build, <see cref="RefusalKind.Changed"/> when the level was changed
     /// meanwhile, <see cref="RefusalKind.Declined"/> when the user stopped the run, and <see cref="RefusalKind.NothingOpen"/> when the level was closed.
     /// </returns>
     /// <exception cref="InvalidOperationException">The program is not ready yet (<see cref="IProgram.Ready"/>).</exception>

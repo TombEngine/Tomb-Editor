@@ -3,6 +3,7 @@ using TombEditor.Documents;
 using TombEditor.Extensions;
 using TombEditor.LevelProblems;
 using TombLib.Extensions;
+using TombLib.Extensions.Hosting;
 using TombLib.LevelData;
 using AddedFinding = TombEditor.Extensions.LevelFinding;
 
@@ -79,7 +80,20 @@ public sealed class LevelCheckAccessTests
 
         Assert.AreEqual(LevelCheckEnd.Done, rig.Check());
         Assert.AreEqual((OutcomeKind.Refused, RefusalKind.Busy), (inner!.Kind, inner.Refusal));
-        Assert.IsNotNull(inner.Reason);
+        Assert.AreEqual("The level cannot be checked by a check itself or by the work before a build.", inner.Reason);
+    }
+
+    [TestMethod]
+    public void TheWorkBeforeABuildCannotStartTheChecks_AndTheReasonNamesIt()
+    {
+        using var rig = new LevelChecksRig();
+        using ExtensionRun step = rig.Runs.BeginReadOnly("Work before a build");
+
+        LevelCheckOutcome outcome = rig.WaitFor(rig.First.RunAsync());
+
+        Assert.AreEqual((OutcomeKind.Refused, RefusalKind.Busy), (outcome.Kind, outcome.Refusal));
+        StringAssert.Contains(outcome.Reason, "the work before a build");
+        Assert.IsNull(rig.Problems.Findings);
     }
 
     [TestMethod]

@@ -127,9 +127,9 @@ public sealed class LevelCheckAccess : IDisposable
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        // The list waits for this check, which would wait for the list.
+        // The list waits for a check, which would wait for the list, and a build waits for the work before it.
         if (_runs?.Current is { IsReadOnly: true })
-            return Refuse(RefusalKind.Busy, _reader.Write(AddedCheckTexts.InsideCheck));
+            return Refuse(RefusalKind.Busy, _reader.Write(AddedCheckTexts.NotNow));
 
         Task<LevelCheckOutcome> run = await _dispatcher.RunOnUiThreadAsync(() => RunHereAsync(commands, cancellationToken), CancellationToken.None).ConfigureAwait(false);
 

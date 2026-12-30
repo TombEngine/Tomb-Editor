@@ -10,7 +10,7 @@ public static class AddedCheckTexts
     private static readonly FindingFormat s_stillRunning = new("Added.StillRunning", "It is still busy with an earlier check of the level.");
     private static readonly FindingFormat s_more = new("Added.More", "This check found {0} more problems, which are not in the list.");
     private static readonly FindingFormat s_runStopped = new("Added.RunStopped", "The check of the level was stopped.");
-    private static readonly FindingFormat s_insideCheck = new("Added.InsideCheck", "A check of the level cannot start another one.");
+    private static readonly FindingFormat s_notNow = new("Added.NotNow", "The level cannot be checked by a check itself or by the work before a build.");
 
     /// <summary>Gets why a check has no findings that did not begin, because it goes on with a run before.</summary>
     public static FindingText StillRunning => s_stillRunning;
@@ -18,8 +18,8 @@ public static class AddedCheckTexts
     /// <summary>Gets why a run has no result that the user stopped.</summary>
     public static FindingText RunStopped => s_runStopped;
 
-    /// <summary>Gets why a run does not begin that a check asks for.</summary>
-    public static FindingText InsideCheck => s_insideCheck;
+    /// <summary>Gets why a run does not begin that a check or the work before a build asks for.</summary>
+    public static FindingText NotNow => s_notNow;
 
     /// <summary>Names a check.</summary>
     /// <param name="owner">Who added it.</param>

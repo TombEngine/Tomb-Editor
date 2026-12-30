@@ -2253,7 +2253,7 @@
             "StillRunning": "It is still busy with an earlier check of the level.",
             "More": "This check found {0} more problems, which are not in the list.",
             "RunStopped": "The check of the level was stopped.",
-            "InsideCheck": "A check of the level cannot start another one."
+            "NotNow": "The level cannot be checked by a check itself or by the work before a build."
         },
         "PlacedObjects": {
             "Once": "It is placed at {0}.",
