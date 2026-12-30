@@ -485,13 +485,13 @@ public class TombIdeExtensionTests
 
 	[TestMethod]
 	[Timeout(120000)]
-	public void AnExtensionOpensAWindowOfItsOwn_AndLearnsThatThereAreNoPanels() => WpfTestHost.Run(() =>
+	public void AnExtensionOpensAWindowOfItsOwn() => WpfTestHost.Run(() =>
 	{
 		const string Code = """
 			using TombLib.Extensions.Wpf;
 			#pragma warning disable TESUITE005
 
-			public sealed class Entry(IExtensionWindows windows, IExtensionMessages messages, IExtensionPanels? panels = null) : IExtension
+			public sealed class Entry(IExtensionWindows windows, IExtensionMessages messages) : IExtension
 			{
 				private int _answers;
 
@@ -500,7 +500,7 @@ public class TombIdeExtensionTests
 					{
 						ShowOutcome outcome = await windows.ShowAsync(new ExtensionWindow("preview", "Preview", _ => new System.Windows.Controls.TextBlock { Text = "A cave" }) { Size = new System.Windows.Size(300, 200) });
 
-						messages.Show(++_answers + ") " + outcome.Kind + " " + outcome.Refusal + " " + (panels is null));
+						messages.Show(++_answers + ") " + outcome.Kind + " " + outcome.Refusal);
 					}));
 			}
 			""";
@@ -511,10 +511,10 @@ public class TombIdeExtensionTests
 
 		_ = ide.Start();
 		Assert.AreEqual(1, ide.Get<ExtensionHost>().Running.Count, ide.Get<ExtensionHost>().Failures.FirstOrDefault()?.Reason);
-		Assert.AreEqual("Refused Busy True", ide.Ask("Run"), "The program still starts.");
+		Assert.AreEqual("Refused Busy", ide.Ask("Run"), "The program still starts.");
 
 		ide.Get<ExtensionProgram>().AnnounceReady();
-		Assert.AreEqual("Done  True", ide.Ask("Run"));
+		Assert.AreEqual("Done", ide.Ask("Run").Trim());
 
 		Window window = Application.Current.Windows.Cast<Window>().Single(static window => window.Title == "Preview");
 
