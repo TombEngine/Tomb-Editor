@@ -28,8 +28,14 @@ public readonly struct PixelSize
     /// <returns>The length in units of the world, or 0 behind the viewer.</returns>
     public float At(Vector3 position)
     {
-        float depth = Vector4.Dot(_depth, new Vector4(position, 1.0f));
+        float depth = DepthAt(position);
 
         return depth > 0.0f ? depth * _factor : 0.0f;
     }
+
+    /// <summary>Gets how far a place is in front of the viewer.</summary>
+    /// <param name="position">The place in the world.</param>
+    /// <returns>The distance along the way that the viewer looks, negative behind the viewer. It is always 1 in a view without a perspective.</returns>
+    public float DepthAt(Vector3 position)
+        => Vector4.Dot(_depth, new Vector4(position, 1.0f));
 }

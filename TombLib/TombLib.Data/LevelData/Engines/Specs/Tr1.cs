@@ -161,6 +161,7 @@ internal static class Tr1
             TeethSpikesSlot = null,
             SleepingMoveables = SleepingSlots.OfTr1,
             MaxStaticSlot = 49,
+            Emitters = EmitterSlots.OfTr1,
             HasStaticOcb = false,
             HasStaticScale = false,
             HasMoveableTilt = false,

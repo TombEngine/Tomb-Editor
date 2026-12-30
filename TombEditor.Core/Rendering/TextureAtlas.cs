@@ -60,6 +60,8 @@ public sealed class TextureAtlas : IDisposable
     private readonly Dictionary<TexRegion, bool> _transparency = [];
     // The regions of the animations that the view plays, which no room is painted with.
     private readonly HashSet<TexRegion> _animationRegions = [];
+    // The sprites of the flames and the smoke, in the engines whose rooms have no sprites.
+    private readonly HashSet<TexRegion> _effectRegions = [];
     private readonly Dictionary<SectorTexture, (int Layer, VectorInt2 Origin, VectorInt2 Size)> _sectorOverlays = new();
     private readonly (int Layer, VectorInt2 Origin) _whitePixel;
     // Legacy V1 fallback patterns -- packed once into the atlas so the room
@@ -420,6 +422,22 @@ public sealed class TextureAtlas : IDisposable
     /// <summary>Appends the regions of animations without moving existing UVs. A region without room is left out (see <see cref="TryMapRegion"/>).</summary>
     /// <param name="regions">The regions.</param>
     internal void IncludeAnimations(IEnumerable<TexRegion> regions)
+        => Include(regions, _animationRegions);
+
+    /// <summary>Appends the sprites of an effect, as <see cref="IncludeAnimations"/> does. They stay as long as the atlas.</summary>
+    /// <param name="sequence">The sprites.</param>
+    internal void IncludeSprites(WadSpriteSequence sequence)
+    {
+        var regions = new HashSet<TexRegion>();
+
+        foreach (WadSprite sprite in sequence.Sprites)
+            CollectWholeImage(regions, sprite.Texture);
+
+        Include(regions, _effectRegions);
+    }
+
+    // The kept regions stay although no room is painted with them.
+    private void Include(IEnumerable<TexRegion> regions, HashSet<TexRegion> kept)
     {
         int layers = LayerCount;
         bool checkUnusedLayers = layers > _initialLayers;
@@ -427,10 +445,10 @@ public sealed class TextureAtlas : IDisposable
 
         foreach (var region in regions)
         {
-            _animationRegions.Add(region);
+            kept.Add(region);
 
             if (!_regions.ContainsKey(region) && !TryAddRegion(region, ref layers, ref checkUnusedLayers, ref pending))
-                _animationRegions.Remove(region);
+                kept.Remove(region);
         }
 
         if (pending is null)
@@ -534,7 +552,7 @@ public sealed class TextureAtlas : IDisposable
         return transparent;
     }
 
-    // Only appended layers contain nothing but room paint and animations. Check all rooms, including those
+    // Only appended layers contain nothing but room paint, animations and sprites of effects. Check all rooms, including those
     // outside the frustum, before paying for another GPU allocation.
     private void ReclaimUnusedPaintLayers()
     {
@@ -543,6 +561,12 @@ public sealed class TextureAtlas : IDisposable
         referenced.Clear();
 
         foreach (var region in _animationRegions)
+        {
+            if (IsFirstOnItsLayer(region, referenced) && --remaining == 0)
+                return;
+        }
+
+        foreach (var region in _effectRegions)
         {
             if (IsFirstOnItsLayer(region, referenced) && --remaining == 0)
                 return;
