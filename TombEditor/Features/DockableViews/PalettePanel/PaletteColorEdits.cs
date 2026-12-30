@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using TombEditor.Lighting;
 using TombEditor.Objects;
 using TombEditor.Picks;
 using TombEditor.Selection;
@@ -59,9 +60,9 @@ internal sealed class PaletteColorEdits(
     /// <returns>The color.</returns>
     public Vector3 GetPickerStart(Vector3 paletteColor) => selection.Object switch
     {
-        LightInstance light => light.Color * 0.5f,
-        StaticInstance staticInstance => staticInstance.Color * 0.5f,
-        MoveableInstance moveable when session.Level.Settings.Engine.Objects.HasTintOnEveryMesh => moveable.Color * 0.5f,
+        LightInstance light => light.Color.ToShownColor(),
+        StaticInstance staticInstance => staticInstance.Color.ToShownColor(),
+        MoveableInstance moveable when session.Level.Settings.Engine.Objects.HasTintOnEveryMesh => moveable.Color.ToShownColor(),
         _ => paletteColor
     };
 

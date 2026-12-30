@@ -94,7 +94,7 @@ internal partial class FlybyTimelineViewModel
         if (CameraList.Count > 0)
             return GetCamerasAsList();
 
-        return FlybySequenceHelper.GetCameras(_level.Level, SelectedSequence.Value);
+        return FlybyPath.GetCameras(_level.Level, SelectedSequence.Value);
     }
 
     /// <summary>

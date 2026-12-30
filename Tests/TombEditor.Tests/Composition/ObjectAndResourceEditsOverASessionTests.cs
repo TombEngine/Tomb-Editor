@@ -78,7 +78,7 @@ public sealed class ObjectAndResourceEditsOverASessionTests
         var services = new ServiceCollection();
 
         services.AddSingleton(TestSettings.Quiet());
-        services.AddTombEditorState();
+        services.AddLocatedDialogServices().AddTombEditorState();
 
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }

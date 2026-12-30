@@ -15,7 +15,7 @@ public partial class EngineAnswersTests
         table.Section("Cameras and flybys");
 
         CameraWindowViewModel CameraWindow(TRVersion.Game engine)
-            => new(bench.Open(engine).Handles.Camera);
+            => bench.Open(engine).Workspace.MakeWindow<CameraWindowViewModel>(bench.Handles.Camera);
 
         table.Ask("camera window: the modes", engine => CameraWindow(engine).Modes.Select(static item => item.Mode));
         table.Ask("camera window: the glide out is enabled", engine => CameraWindow(engine).IsGlideOutEnabled);

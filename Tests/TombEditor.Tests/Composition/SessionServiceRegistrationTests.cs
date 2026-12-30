@@ -29,7 +29,7 @@ public sealed class SessionServiceRegistrationTests
         services.AddSingleton<IMessenger>(messenger);
         services.AddSingleton(settings);
         services.AddSingleton<ILocalizationService>(new LocalizationService());
-        services.AddTombEditorState();
+        services.AddLocatedDialogServices().AddTombEditorState();
 
         using ServiceProvider provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var workspace = new Workspace(provider, Level.CreateSimpleLevel());

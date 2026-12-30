@@ -442,7 +442,7 @@ internal partial class FlybyTimelineViewModel
                     changed = true;
                 }
 
-                if ((camera.Flags & FlybyConstants.FlagCameraCut) != 0 && camera.Timer >= insertionNumber)
+                if ((camera.Flags & FlybyPath.FlagCameraCut) != 0 && camera.Timer >= insertionNumber)
                 {
                     camera.Timer++;
                     changed = true;
