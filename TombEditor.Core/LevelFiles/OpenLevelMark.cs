@@ -67,7 +67,7 @@ public sealed class OpenLevelMark : IDisposable
     }
 
     /// <summary>Marks a level file as open in this window, in place of the one before.</summary>
-    /// <param name="path">The full path of the file, or <see langword="null"/> for a level without a file.</param>
+    /// <param name="path">The full path of the file, or <see langword="null"/> or an empty text for a level without a file.</param>
     public void Set(string? path)
     {
         if (path == _path)
@@ -97,6 +97,6 @@ public sealed class OpenLevelMark : IDisposable
 
     // Compares the names as the file system of the platform does.
     private static bool IsSameFile(string first, string? second)
-        => second is not null && string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
+        => !string.IsNullOrEmpty(second) && string.Equals(Path.GetFullPath(first), Path.GetFullPath(second),
             OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 }

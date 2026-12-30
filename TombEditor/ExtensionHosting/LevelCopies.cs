@@ -37,8 +37,8 @@ internal sealed class LevelCopies(ILevelSessionHost sessions, ICurrent<EditorUnd
 
         Level level = sessions.Current!.Level;
 
-        if (history.Value.Bridge.GetBlockReason() is { } blocked)
-            return Refuse(RefusalKind.Busy, blocked);
+        if (history.Value.PendingResourceChange is { } pending)
+            return Refuse(RefusalKind.Busy, pending);
 
         // A newer version has made it, and what this one does not know would be missing in the copy.
         if (level.Settings.HasUnknownData)

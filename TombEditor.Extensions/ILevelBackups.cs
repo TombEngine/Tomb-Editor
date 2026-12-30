@@ -27,7 +27,7 @@ public interface ILevelBackups
     /// <param name="replaces">Whether to write over another file that is there. The old one stays whole when the copy cannot be written.</param>
     /// <param name="cancellationToken">Cancels a copy that waits for the UI thread. One that has begun is written to the end.</param>
     /// <returns>
-    /// Whether the copy was written. It is refused while a window blocks the editor, such as that of a build, while the user drags something, in the work before a build, and for a level of a newer version of the editor, whose data would be
+    /// Whether the copy was written. It is refused while a window blocks the editor, such as that of a build, while the user drags something, while a file of the level is loaded again, in the work before a build, and for a level of a newer version of the editor, whose data would be
     /// incomplete.
     /// </returns>
     /// <exception cref="OperationCanceledException">The copy was canceled, or the editor has ended.</exception>

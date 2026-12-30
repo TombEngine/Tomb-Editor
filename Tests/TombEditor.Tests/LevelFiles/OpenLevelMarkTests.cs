@@ -61,6 +61,17 @@ public sealed class OpenLevelMarkTests
     }
 
     [TestMethod]
+    public void ALevelWhosePathWasEmptied_IsLikeOneWithoutAFile()
+    {
+        using var window = new OpenLevelMark();
+
+        window.Set(string.Empty);
+
+        Assert.IsFalse(window.IsOpenElsewhere(s_level));
+        Assert.IsFalse(OpenLevelMark.IsOpenInAnotherWindow(s_level, string.Empty));
+    }
+
+    [TestMethod]
     public void AnotherSpellingOfThePath_IsTheSameFile()
     {
         using var window = new OpenLevelMark();

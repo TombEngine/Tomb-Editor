@@ -60,7 +60,10 @@ public sealed class LevelWadFiles(
         var catalogs = new ReferencedSoundCatalog?[paths.Length];
         var dialogs = new GraphicalDialogHandler(owner);
 
-        ForEachInBackground(paths.Length, i => wads[i] = new ReferencedWad(Settings, paths[i], dialogs));
+        // The window goes on meanwhile, and a copy of the level that is written then gives the level other paths for a moment.
+        LevelSettings settings = Settings.Clone();
+
+        ForEachInBackground(paths.Length, i => wads[i] = new ReferencedWad(settings, paths[i], dialogs));
 
         for (int i = 0; i < wads.Length; i++)
         {
@@ -69,7 +72,7 @@ public sealed class LevelWadFiles(
                 switch (AskAboutUnreadable(owner, paths[i], exception, paths.Length == 1))
                 {
                     case MessageBoxOutcome.Retry:
-                        wads[i]?.Reload(Settings);
+                        wads[i]?.Reload(settings);
                         break;
 
                     case MessageBoxOutcome.Ignore:
@@ -84,8 +87,8 @@ public sealed class LevelWadFiles(
 
         ForEachInBackground(paths.Length, i =>
         {
-            if (ReferencedWadLoader.FindCompanionCatalog(Settings, paths[i]) is { } catalog)
-                catalogs[i] = new ReferencedSoundCatalog(Settings, catalog, dialogs);
+            if (ReferencedWadLoader.FindCompanionCatalog(settings, paths[i]) is { } catalog)
+                catalogs[i] = new ReferencedSoundCatalog(settings, catalog, dialogs);
         });
 
         List<ReferencedWad> added = [.. wads.OfType<ReferencedWad>()];

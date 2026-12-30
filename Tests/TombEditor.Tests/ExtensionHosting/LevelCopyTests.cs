@@ -1,9 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
+using System.Windows.Threading;
 using TestSupport;
 using TombEditor.AutoSave;
 using TombEditor.Commands.LevelFiles;
 using TombEditor.Extensions;
+using TombEditor.LevelResources;
 using TombEditor.Tests.Infrastructure;
 using TombEditor.Tests.Surfaces;
 using TombLib.Extensions;
@@ -12,6 +14,7 @@ using TombLib.IO;
 using TombLib.LevelData;
 using TombLib.LevelData.IO;
 using TombLib.Utils;
+using TombLib.Wad;
 
 namespace TombEditor.Tests.ExtensionHosting;
 
@@ -196,6 +199,57 @@ public sealed class LevelCopyTests
 
             foreach (string backup in backups.GetAwaiter().GetResult())
                 Assert.AreEqual((_folder, TexturePath), (Path.GetDirectoryName(backup), Read(backup).Settings.Textures[0].Path));
+        });
+
+    [TestMethod]
+    public void AnEditorThatBlocksUndo_DoesNotHoldUpACopy_ButAReloadOfAFileDoes()
+        => Run(rig =>
+        {
+            string copy = Path.Combine(_folder, "copy.prj2");
+
+            SaveLevel(rig);
+
+            using (rig.Workspace.Undo.BlockUndo("An editor is open."))
+                Assert.AreEqual(OutcomeKind.Done, Write(rig, copy).Kind);
+
+            using (rig.Workspace.Undo.BeginResourceChange(blockUndoReason: "A file is loaded."))
+                AssertRefused(rig, copy, RefusalKind.Busy, "A resource is still being reloaded; try again when it finishes.", replaces: true);
+        });
+
+    [TestMethod]
+    public void WadsThatTheUserAddsMeanwhile_AreFoundInTheFolderOfTheLevel()
+        => Run(rig =>
+        {
+            SaveLevel(rig);
+
+            string copy = Path.Combine(Directory.CreateDirectory(Path.Combine(_folder, "Copies")).FullName, "copy.prj2");
+            string[] wads = [.. Enumerable.Range(0, 100).Select(static i => $"wad{i}.wad2")];
+            Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+            int copies = 0;
+            bool isAdding = true;
+
+            foreach (string wad in wads)
+            {
+                Wad2Writer.SaveToFile(new Wad2 { GameVersion = rig.Level.Settings.GameVersion }, Path.Combine(_folder, wad));
+                File.WriteAllText(Path.Combine(_folder, Path.ChangeExtension(wad, ".xml")), "<WadSounds><SoundInfos /></WadSounds>");
+            }
+
+            _ = dispatcher.BeginInvoke(WriteCopies);
+
+            IReadOnlyList<ReferencedWad> added = rig.Workspace.Get<LevelWadFiles>().Add(null!, wads.Select(static wad => $@"$(LevelDirectory)\{wad}"));
+
+            isAdding = false;
+            Assert.AreEqual((100, 100), (added.Count, rig.Level.Settings.SoundCatalogs.Count));
+            Assert.AreNotEqual(0, copies);
+
+            void WriteCopies()
+            {
+                if (!isAdding)
+                    return;
+
+                copies += Write(rig, copy, replaces: true).Kind is OutcomeKind.Done ? 1 : 0;
+                _ = dispatcher.BeginInvoke(DispatcherPriority.Background, WriteCopies);
+            }
         });
 
     [TestMethod]
