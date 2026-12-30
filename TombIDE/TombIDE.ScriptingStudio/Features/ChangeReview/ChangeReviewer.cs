@@ -15,21 +15,21 @@ using TombLib.Scripting;
 using TombLib.Scripting.Wpf.Editor;
 using TombLib.WPF.Services.Abstract;
 
-namespace TombIDE.ScriptingStudio.Agent;
+namespace TombIDE.ScriptingStudio.Features.ChangeReview;
 
 /// <summary>
-/// The review of a change that an agent proposes (<c>editor.proposeChange</c>): the user sees every changed line, chooses the hunks to apply, and the chosen ones
+/// The review of a proposed change: the user sees every changed line, chooses the hunks to apply, and the chosen ones
 /// go into the open documents as one undo step and stay unsaved, so the user saves them, or takes them back, as any change of their own.
 /// </summary>
 /// <remarks>
 /// <para>
-/// Nothing that the user did not see is applied. The change is split into the hunks of a line diff and every hunk is shown with all its lines (<see cref="AgentChangeModel"/>); the
-/// description of the agent is one cleaned line after the facts, and the name of the undo step is the studio's own. After the answer, every document is opened as a tab first (a document
+/// Nothing that the user did not see is applied. The change is split into the hunks of a line diff and every hunk is shown with all its lines (<see cref="ChangeReviewModel"/>); the
+/// description of the change is one cleaned line after the facts, and the name of the undo step is the studio's own. After the answer, every document is opened as a tab first (a document
 /// that cannot be opened refuses the whole change), the text of each is read again, and a document that is no longer the text that was reviewed refuses the whole change: a hunk never
 /// lands on text it was not computed for. One change is reviewed at a time; a second proposal waits for the first.
 /// </para>
 /// </remarks>
-internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangePrompt prompt, ScriptWorkspace workspace, ILocalizationService localization, ILogger<AgentChangeReview> logger)
+internal sealed class ChangeReviewer(DocumentSession documents, IChangeReviewPrompt prompt, ScriptWorkspace workspace, ILocalizationService localization, ILogger<ChangeReviewer> logger)
 {
 	/// <summary>The most characters (UTF-16 units) of either text of a document that a review takes; about 2 MB.</summary>
 	public const int MaxCharactersPerDocument = ScriptFileRules.MaxCharacters;
@@ -55,12 +55,12 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 
 		foreach (ProposedDocument named in request.Documents)
 		{
-			// The document is the one that the workspace knows by its own spelling, so its tab, its buffer and its edit are found whatever spelling the agent used. A path that is outside the
+			// The document is the one that the workspace knows by its own spelling, so its tab, its buffer and its edit are found whatever spelling the proposal used. A path that is outside the
 			// script folder, or leads out of it through a link, stays as it was named: the reading of the commands refuses it before it gets here, and the apply refuses it again.
-			ProposedDocument proposal = AgentCommands.TryGetScriptDocument(workspace.ScriptFolder, named.DocumentUri, out DocumentUri? document, out _) ? named with { DocumentUri = document } : named;
-			// The library groups the edits by the path that the agent named, so two spellings of one file come as two documents that are one here, and the same edit would land twice.
+			ProposedDocument proposal = ScriptFolderPaths.TryGetDocument(workspace.ScriptFolder, named.DocumentUri, out DocumentUri? document, out _) ? named with { DocumentUri = document } : named;
+			// The library groups the edits by the path that the proposal named, so two spellings of one file come as two documents that are one here, and the same edit would land twice.
 			if (proposals.Any(other => documents.IdentityPolicy.Comparer.Equals(other.Proposal.DocumentUri, proposal.DocumentUri)))
-				throw Refuse("~TombIDE.Agent.Review.DocumentNamedTwice", proposal.DocumentUri);
+				throw Refuse("~TombIDE.ChangeReview.DocumentNamedTwice", proposal.DocumentUri);
 
 			string oldText = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
 
@@ -77,7 +77,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 				string now = await readText(proposal.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
 
 				if (!string.Equals(now, oldText, StringComparison.Ordinal))
-					throw Refuse("~TombIDE.Agent.Review.DocumentChanged", proposal.DocumentUri);
+					throw Refuse("~TombIDE.ChangeReview.DocumentChanged", proposal.DocumentUri);
 			}
 
 			return await ReviewCoreAsync(request, proposals, readText, cancellationToken).ConfigureAwait(true);
@@ -95,20 +95,20 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		CancellationToken cancellationToken)
 	{
 		// The templates of the hunk headers are read here, so the diffs, which run off the UI thread, touch no service of it.
-		string[] templates = [localization["~TombIDE.Agent.Review.HunkInserted"], localization["~TombIDE.Agent.Review.HunkRemoved"], localization["~TombIDE.Agent.Review.HunkReplaced"]];
-		List<AgentDocumentChange> changes = [];
+		string[] templates = [localization["~TombIDE.ChangeReview.HunkInserted"], localization["~TombIDE.ChangeReview.HunkRemoved"], localization["~TombIDE.ChangeReview.HunkReplaced"]];
+		List<DocumentChange> changes = [];
 
-		// The diff of a large document takes seconds; it runs on the pool so that the window keeps answering while the agent waits.
+		// The diff of a large document takes seconds; it runs on the pool so that the window keeps answering in the meantime.
 		foreach ((ProposedDocument proposal, string oldText) in proposals)
 		{
 			DocumentUri uri = proposal.DocumentUri;
-			string path = AgentText.Visible(DescribePath(uri));
+			string path = ShownText.Visible(DescribePath(uri));
 			string text = proposal.Text;
 
-			changes.Add(await Task.Run(() => AgentDocumentChange.Create(uri, path, oldText, text, (firstLine, removed, added) => DescribeHunk(templates, firstLine, removed, added)), cancellationToken).ConfigureAwait(true));
+			changes.Add(await Task.Run(() => DocumentChange.Create(uri, path, oldText, text, (firstLine, removed, added) => DescribeHunk(templates, firstLine, removed, added)), cancellationToken).ConfigureAwait(true));
 		}
 
-		var model = new AgentChangeModel(AgentText.OneLine(request.Title), changes);
+		var model = new ChangeReviewModel(ShownText.OneLine(request.Title), changes);
 
 		// A proposal that changes nothing has nothing to review.
 		if (model.HunkCount == 0)
@@ -128,15 +128,15 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		return Decide(changes, applied: true);
 	}
 
-	// A proposal over the size that the window can take is refused with the reason, so the agent splits it.
+	// A proposal over the size that the window can take is refused with the reason, so it can be split.
 	private void RefuseWhenTooLarge(ProposedDocument proposal, string oldText)
 	{
 		if (!IsTooLarge(oldText) && !IsTooLarge(proposal.Text))
 			return;
 
-		logger.LogWarning("The change of an agent was refused as too large: {Document}.", proposal.DocumentUri);
+		logger.LogWarning("A proposed change was refused as too large: {Document}.", proposal.DocumentUri);
 
-		throw new InvalidOperationException(localization.Format("~TombIDE.Agent.Review.TooLarge", DescribePath(proposal.DocumentUri), MaxLinesPerDocument, MaxCharactersPerDocument / 1_000_000));
+		throw new InvalidOperationException(localization.Format("~TombIDE.ChangeReview.TooLarge", DescribePath(proposal.DocumentUri), MaxLinesPerDocument, MaxCharactersPerDocument / 1_000_000));
 	}
 
 	private static bool IsTooLarge(string text)
@@ -175,9 +175,9 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		}
 	}
 
-	private async Task ApplyAsync(List<AgentDocumentChange> changes, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	private async Task ApplyAsync(List<DocumentChange> changes, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
-		List<AgentDocumentChange> chosen = [.. changes.Where(static change => change.AcceptedCount > 0)];
+		List<DocumentChange> chosen = [.. changes.Where(static change => change.AcceptedCount > 0)];
 
 		// The tabs that this apply opens itself: a refusal after they opened takes them closed again, and a tab that was open before is never touched.
 		List<EditorTab> opened = [];
@@ -194,18 +194,18 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		}
 	}
 
-	private async Task OpenAndApplyAsync(List<AgentDocumentChange> chosen, List<EditorTab> opened, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
+	private async Task OpenAndApplyAsync(List<DocumentChange> chosen, List<EditorTab> opened, Func<DocumentUri, CancellationToken, Task<string?>> readText, CancellationToken cancellationToken)
 	{
 		// Every document is a tab before the edit, so the applier changes the text of a tab and writes no file. A document that cannot be opened refuses the whole change.
-		foreach (AgentDocumentChange change in chosen)
+		foreach (DocumentChange change in chosen)
 		{
 			// The links are looked at again, as the user took time to review: a document that now leads elsewhere is not the one that was reviewed. A path that names no file would open as a
 			// new empty document, which a change of an existing file never means.
-			if (!AgentCommands.TryGetScriptDocument(workspace.ScriptFolder, change.DocumentUri, out DocumentUri? document, out string? openPath) || !File.Exists(openPath))
-				throw Refuse("~TombIDE.Agent.Review.DocumentNotOpened", change.DocumentUri);
+			if (!ScriptFolderPaths.TryGetDocument(workspace.ScriptFolder, change.DocumentUri, out DocumentUri? document, out string? openPath) || !File.Exists(openPath))
+				throw Refuse("~TombIDE.ChangeReview.DocumentNotOpened", change.DocumentUri);
 
 			if (!documents.IdentityPolicy.Comparer.Equals(document, change.DocumentUri))
-				throw Refuse("~TombIDE.Agent.Review.DocumentChanged", change.DocumentUri);
+				throw Refuse("~TombIDE.ChangeReview.DocumentChanged", change.DocumentUri);
 
 			bool wasOpen = documents.Layout.FindTab(change.DocumentUri) is not null;
 			EditorTab? tab = await documents.OpenAsync(openPath, activate: false, editorId: TextStudioEditor.Id, cancellationToken: cancellationToken).ConfigureAwait(true);
@@ -214,24 +214,24 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 				opened.Add(tab);
 
 			if (tab is null || documents.Layout.FindTab(change.DocumentUri) is null)
-				throw Refuse("~TombIDE.Agent.Review.DocumentNotOpened", change.DocumentUri);
+				throw Refuse("~TombIDE.ChangeReview.DocumentNotOpened", change.DocumentUri);
 		}
 
 		// The text that the user reviewed must be the text that the edit goes into.
-		foreach (AgentDocumentChange change in chosen)
+		foreach (DocumentChange change in chosen)
 		{
 			string current = await readText(change.DocumentUri, cancellationToken).ConfigureAwait(true) ?? string.Empty;
 
 			if (!string.Equals(current, change.OldText, StringComparison.Ordinal))
-				throw Refuse("~TombIDE.Agent.Review.DocumentChanged", change.DocumentUri);
+				throw Refuse("~TombIDE.ChangeReview.DocumentChanged", change.DocumentUri);
 		}
 
 		var workspaceEdit = new WorkspaceEdit([.. chosen.Select(static change => new TextDocumentEdit(change.DocumentUri, [.. change.GetAcceptedEdits()]))]);
-		DocumentEditResult result = await documents.ApplyEditAsync(workspaceEdit, localization["~TombIDE.Agent.Review.UndoName"], saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
+		DocumentEditResult result = await documents.ApplyEditAsync(workspaceEdit, localization["~TombIDE.ChangeReview.UndoName"], saveOpenCleanDocuments: false, cancellationToken).ConfigureAwait(true);
 
 		if (!result.Succeeded)
 		{
-			logger.LogWarning("The change of an agent could not be applied: {Failure}", result.Failure);
+			logger.LogWarning("A proposed change could not be applied: {Failure}", result.Failure);
 
 			throw new InvalidOperationException(result.Failure ?? "The change could not be applied.");
 		}
@@ -248,7 +248,7 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 
 	private InvalidOperationException Refuse(string key, DocumentUri uri)
 	{
-		logger.LogWarning("The change of an agent was refused: {Key} for {Document}.", key, uri);
+		logger.LogWarning("A proposed change was refused: {Key} for {Document}.", key, uri);
 
 		return new InvalidOperationException(localization.Format(key, DescribePath(uri)));
 	}
@@ -258,6 +258,6 @@ internal sealed class AgentChangeReview(DocumentSession documents, IAgentChangeP
 		=> string.Format(CultureInfo.CurrentCulture, removed == 0 ? templates[0] : added == 0 ? templates[1] : templates[2], firstLine, removed, added);
 
 	// A change that was applied counts its accepted hunks as accepted and the rest as rejected; one that was not counts every hunk as rejected.
-	private static List<DocumentReviewDecision> Decide(List<AgentDocumentChange> changes, bool applied)
+	private static List<DocumentReviewDecision> Decide(List<DocumentChange> changes, bool applied)
 		=> [.. changes.Select(change => new DocumentReviewDecision(change.DocumentUri, AcceptedCount: applied ? change.AcceptedCount : 0, RejectedCount: change.Hunks.Count - (applied ? change.AcceptedCount : 0), PendingCount: 0))];
 }

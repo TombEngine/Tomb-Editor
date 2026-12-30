@@ -11,10 +11,10 @@ using System.Linq;
 using System.Text;
 using TextEdit = Nickelony.CodeKit.LanguageFeatures.Editing.TextEdit;
 
-namespace TombIDE.ScriptingStudio.Agent;
+namespace TombIDE.ScriptingStudio.Features.ChangeReview;
 
 /// <summary>
-/// The change that an agent proposes, as the user reviews it: for each document the hunks of a line diff, every changed line of each hunk, and a choice to apply
+/// A proposed change, as the user reviews it: for each document the hunks of a line diff, every changed line of each hunk, and a choice to apply
 /// or leave each hunk.
 /// </summary>
 /// <remarks>
@@ -23,14 +23,14 @@ namespace TombIDE.ScriptingStudio.Agent;
 /// one. What the user applies is exactly the hunks that are accepted, as edits of the text that was diffed.
 /// </para>
 /// </remarks>
-internal sealed partial class AgentChangeModel : ObservableObject
+internal sealed partial class ChangeReviewModel : ObservableObject
 {
 	/// <summary>
-	/// Initializes a new instance of the <see cref="AgentChangeModel"/> class.
+	/// Initializes a new instance of the <see cref="ChangeReviewModel"/> class.
 	/// </summary>
-	/// <param name="description">The description that the agent gave the change, as the studio shows it: one short line.</param>
+	/// <param name="description">The description of the change, as the studio shows it: one short line.</param>
 	/// <param name="documents">The documents that the change touches.</param>
-	public AgentChangeModel(string description, IReadOnlyList<AgentDocumentChange> documents)
+	public ChangeReviewModel(string description, IReadOnlyList<DocumentChange> documents)
 	{
 		Description = description;
 		Documents = documents;
@@ -38,14 +38,14 @@ internal sealed partial class AgentChangeModel : ObservableObject
 	}
 
 	/// <summary>
-	/// Gets the description of the agent, reduced to one short line (see <see cref="AgentText.OneLine"/>).
+	/// Gets the description of the change, reduced to one short line (see <see cref="ShownText.OneLine"/>).
 	/// </summary>
 	public string Description { get; }
 
 	/// <summary>
 	/// Gets the documents of the change.
 	/// </summary>
-	public IReadOnlyList<AgentDocumentChange> Documents { get; }
+	public IReadOnlyList<DocumentChange> Documents { get; }
 
 	/// <summary>
 	/// Gets the header of every document, then each hunk of it and the lines of each hunk, as one flat list in the order they are shown, so that the view can virtualize it (a rewrite
@@ -74,7 +74,7 @@ internal sealed partial class AgentChangeModel : ObservableObject
 	/// <param name="accepted"><see langword="true"/> to accept, <see langword="false"/> to leave.</param>
 	public void SetAll(bool accepted)
 	{
-		foreach (AgentHunk hunk in Documents.SelectMany(static document => document.Hunks))
+		foreach (ChangeHunk hunk in Documents.SelectMany(static document => document.Hunks))
 			hunk.IsAccepted = accepted;
 	}
 
@@ -98,14 +98,14 @@ internal sealed partial class AgentChangeModel : ObservableObject
 /// <summary>
 /// The hunks of one document of a proposed change.
 /// </summary>
-internal sealed class AgentDocumentChange
+internal sealed class DocumentChange
 {
 	private static readonly TimeSpan s_diffBudget = TimeSpan.FromSeconds(3);
 
 	private readonly DiffResult _diff;
-	private readonly List<(AgentHunk Hunk, DiffHunk Source)> _pairs = [];
+	private readonly List<(ChangeHunk Hunk, DiffHunk Source)> _pairs = [];
 
-	private AgentDocumentChange(DocumentUri documentUri, string displayPath, string oldText, string newText, DiffResult diff)
+	private DocumentChange(DocumentUri documentUri, string displayPath, string oldText, string newText, DiffResult diff)
 	{
 		DocumentUri = documentUri;
 		DisplayPath = displayPath;
@@ -130,14 +130,14 @@ internal sealed class AgentDocumentChange
 	public string OldText { get; }
 
 	/// <summary>
-	/// Gets the text that the agent proposes.
+	/// Gets the proposed text.
 	/// </summary>
 	public string NewText { get; }
 
 	/// <summary>
 	/// Gets the hunks, in the order of the document. A document that the proposal leaves as it is has none.
 	/// </summary>
-	public IReadOnlyList<AgentHunk> Hunks => [.. _pairs.Select(static pair => pair.Hunk)];
+	public IReadOnlyList<ChangeHunk> Hunks => [.. _pairs.Select(static pair => pair.Hunk)];
 
 	/// <summary>
 	/// Gets the number of hunks that are accepted.
@@ -153,14 +153,14 @@ internal sealed class AgentDocumentChange
 	/// <param name="newText">The proposed text.</param>
 	/// <param name="describe">Writes the header of a hunk from its first line (counted from 1), the number of lines it removes and the number it adds.</param>
 	/// <returns>The change.</returns>
-	public static AgentDocumentChange Create(DocumentUri documentUri, string displayPath, string oldText, string newText, Func<int, int, int, string> describe)
+	public static DocumentChange Create(DocumentUri documentUri, string displayPath, string oldText, string newText, Func<int, int, int, string> describe)
 	{
 		// A diff that ran out of its time budget is still a valid diff, only less fine: it never leaves a changed line out.
 		DiffResult diff = LineDiffer.Compare(oldText, newText, DiffOptions.Default with { ComputeInlineChanges = false, MaxComputationTime = s_diffBudget });
-		var change = new AgentDocumentChange(documentUri, displayPath, oldText, newText, diff);
+		var change = new DocumentChange(documentUri, displayPath, oldText, newText, diff);
 
 		foreach (DiffHunk source in diff.Hunks)
-			change._pairs.Add((AgentHunk.Create(diff, source, describe), source));
+			change._pairs.Add((ChangeHunk.Create(diff, source, describe), source));
 
 		return change;
 	}
@@ -174,7 +174,7 @@ internal sealed class AgentDocumentChange
 		var edits = new List<TextEdit>();
 		TextLineMap? lineMap = null;
 
-		foreach ((AgentHunk hunk, DiffHunk source) in _pairs)
+		foreach ((ChangeHunk hunk, DiffHunk source) in _pairs)
 		{
 			if (!hunk.IsAccepted)
 				continue;
@@ -199,11 +199,11 @@ internal sealed class AgentDocumentChange
 	{
 		yield return this;
 
-		foreach ((AgentHunk hunk, _) in _pairs)
+		foreach ((ChangeHunk hunk, _) in _pairs)
 		{
 			yield return hunk;
 
-			foreach (AgentHunkLine line in hunk.Lines)
+			foreach (ChangeHunkLine line in hunk.Lines)
 				yield return line;
 		}
 	}
@@ -217,7 +217,7 @@ internal sealed class AgentDocumentChange
 		var result = new StringBuilder();
 		int position = 0;
 
-		foreach ((AgentHunk hunk, DiffHunk source) in _pairs)
+		foreach ((ChangeHunk hunk, DiffHunk source) in _pairs)
 		{
 			if (!hunk.IsAccepted)
 				continue;
@@ -235,12 +235,12 @@ internal sealed class AgentDocumentChange
 /// <summary>
 /// One region of change in a document: the lines that go and the lines that come, and whether the user applies it.
 /// </summary>
-internal sealed partial class AgentHunk : ObservableObject
+internal sealed partial class ChangeHunk : ObservableObject
 {
 	[ObservableProperty]
 	private bool _isAccepted = true;
 
-	private AgentHunk(int firstLine, string header, IReadOnlyList<AgentHunkLine> lines)
+	private ChangeHunk(int firstLine, string header, IReadOnlyList<ChangeHunkLine> lines)
 	{
 		FirstLine = firstLine;
 		Header = header;
@@ -260,23 +260,23 @@ internal sealed partial class AgentHunk : ObservableObject
 	/// <summary>
 	/// Gets every removed and every added line of the hunk, removed first.
 	/// </summary>
-	public IReadOnlyList<AgentHunkLine> Lines { get; }
+	public IReadOnlyList<ChangeHunkLine> Lines { get; }
 
-	internal static AgentHunk Create(DiffResult diff, DiffHunk source, Func<int, int, int, string> describe)
+	internal static ChangeHunk Create(DiffResult diff, DiffHunk source, Func<int, int, int, string> describe)
 	{
 		List<(string Text, string Terminator)> removed = [.. Enumerable.Range(source.Original.Start, source.Original.Count).Select(i => Split(diff.OriginalLines[i]))];
 		List<(string Text, string Terminator)> added = [.. Enumerable.Range(source.Modified.Start, source.Modified.Count).Select(i => Split(diff.ModifiedLines[i]))];
 		Dictionary<string, HashSet<string>> removedTerminators = TerminatorsOf(removed);
 		Dictionary<string, HashSet<string>> addedTerminators = TerminatorsOf(added);
-		List<AgentHunkLine> lines = new(removed.Count + added.Count);
+		List<ChangeHunkLine> lines = new(removed.Count + added.Count);
 
-		lines.AddRange(removed.Select(line => new AgentHunkLine(AgentHunkLineKind.Removed, "- ", Show(line, addedTerminators))));
-		lines.AddRange(added.Select(line => new AgentHunkLine(AgentHunkLineKind.Added, "+ ", Show(line, removedTerminators))));
+		lines.AddRange(removed.Select(line => new ChangeHunkLine(ChangeHunkLineKind.Removed, "- ", Show(line, addedTerminators))));
+		lines.AddRange(added.Select(line => new ChangeHunkLine(ChangeHunkLineKind.Added, "+ ", Show(line, removedTerminators))));
 
 		int first = source.Original.Start + 1;
 		string header = describe(first, source.Original.Count, source.Modified.Count);
 
-		return new AgentHunk(first, header, lines);
+		return new ChangeHunk(first, header, lines);
 	}
 
 	private static (string Text, string Terminator) Split(string line)
@@ -304,7 +304,7 @@ internal sealed partial class AgentHunk : ObservableObject
 	// A line whose text is on the other side too, with only another terminator (CRLF to LF, a final newline added or taken away), would read as unchanged, so its terminator is written out.
 	private static string Show((string Text, string Terminator) line, Dictionary<string, HashSet<string>> opposite)
 	{
-		string visible = AgentText.Visible(line.Text);
+		string visible = ShownText.Visible(line.Text);
 
 		return opposite.TryGetValue(line.Text, out HashSet<string>? others) && !others.Contains(line.Terminator) ? visible + DescribeTerminator(line.Terminator) : visible;
 	}
@@ -316,14 +316,14 @@ internal sealed partial class AgentHunk : ObservableObject
 			"\n" => "<LF>",
 			"\r" => "<CR>",
 			"" => "<no newline>",
-			_ => "<" + AgentText.Visible(terminator) + ">"
+			_ => "<" + ShownText.Visible(terminator) + ">"
 		};
 }
 
 /// <summary>
 /// The kind of a line of a hunk.
 /// </summary>
-internal enum AgentHunkLineKind
+internal enum ChangeHunkLineKind
 {
 	/// <summary>The line is in the document now and goes.</summary>
 	Removed,
@@ -338,17 +338,17 @@ internal enum AgentHunkLineKind
 /// <param name="Kind">Whether the line goes or comes.</param>
 /// <param name="Marker">The marker in front of the line.</param>
 /// <param name="Text">The text of the line, with control characters made visible.</param>
-internal sealed record AgentHunkLine(AgentHunkLineKind Kind, string Marker, string Text);
+internal sealed record ChangeHunkLine(ChangeHunkLineKind Kind, string Marker, string Text);
 
 /// <summary>
-/// The text of an agent, made safe to show to the user.
+/// A text that comes from outside the studio, made safe to show to the user.
 /// </summary>
-internal static class AgentText
+internal static class ShownText
 {
 	private const int DefaultMaxLength = 160;
 
 	/// <summary>
-	/// Reduces a text of an agent to one short line: control characters, line breaks and characters that change the direction of the text become spaces, runs of spaces
+	/// Reduces a text to one short line: control characters, line breaks and characters that change the direction of the text become spaces, runs of spaces
 	/// become one, and what is longer than the limit is cut.
 	/// </summary>
 	/// <param name="text">The text, or <see langword="null"/>.</param>
@@ -399,7 +399,7 @@ internal static class AgentText
 
 	/// <summary>
 	/// Shows a line of a document: a control character, a character that changes the direction of the text, a format character beyond the first plane (the tag characters
-	/// U+E0000 to U+E007F that hide a prompt in a text are two UTF-16 units each) or a filler that renders blank is written as its code, so a change that hides in one is seen.
+	/// U+E0000 to U+E007F that hide a message in a text are two UTF-16 units each) or a filler that renders blank is written as its code, so a change that hides in one is seen.
 	/// </summary>
 	/// <param name="line">The line, with no line break.</param>
 	/// <returns>The text to show.</returns>

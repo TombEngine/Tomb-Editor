@@ -8,15 +8,15 @@ using System.Windows;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.WPF.Services.Abstract;
 
-namespace TombIDE.ScriptingStudio.Agent;
+namespace TombIDE.ScriptingStudio.Features.ChangeReview;
 
 /// <summary>
-/// The window that shows a change of an agent: a modal window over the main window of TombIDE.
+/// The window that shows a proposed change: a modal window over the main window of TombIDE.
 /// </summary>
-internal sealed class WpfAgentChangePrompt(IUiDispatcher dispatcher, ProjectScope scope, ILocalizationService localization) : IAgentChangePrompt
+internal sealed class WpfChangeReviewPrompt(IUiDispatcher dispatcher, ProjectScope scope, ILocalizationService localization) : IChangeReviewPrompt
 {
 	/// <inheritdoc/>
-	public async Task<bool> ShowAsync(AgentChangeModel model, CancellationToken cancellationToken)
+	public async Task<bool> ShowAsync(ChangeReviewModel model, CancellationToken cancellationToken)
 	{
 		bool applied = false;
 
@@ -25,16 +25,16 @@ internal sealed class WpfAgentChangePrompt(IUiDispatcher dispatcher, ProjectScop
 		return applied;
 	}
 
-	private bool Show(AgentChangeModel model, CancellationToken cancellationToken)
+	private bool Show(ChangeReviewModel model, CancellationToken cancellationToken)
 	{
-		var window = new AgentChangeReviewWindow(model, localization["~TombIDE.Agent.Review.Caption"]);
+		var window = new ChangeReviewWindow(model, localization["~TombIDE.ChangeReview.Caption"]);
 
 		if (scope.OwnerHandle != IntPtr.Zero)
 			window.SetOwner(new NativeWindow(scope.OwnerHandle, NativeWindowKind.Win32));
 		else
 			window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-		// A cancelled request (the studio closes, the agent hangs up) closes the window, which is a rejection.
+		// A cancelled request (the studio closes, or who proposed the change gave up) closes the window, which is a rejection.
 		using CancellationTokenRegistration registration = cancellationToken.Register(() => _ = dispatcher.InvokeAsync(window.Close));
 
 		_ = window.ShowDialog();

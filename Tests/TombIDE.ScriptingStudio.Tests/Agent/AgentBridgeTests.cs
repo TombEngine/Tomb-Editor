@@ -11,6 +11,7 @@ using System.IO.Pipes;
 using System.Text.Json;
 using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Features.ScriptCatalog;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Workbench.AgentBridge;
@@ -49,7 +50,7 @@ public class AgentBridgeTests
 		}
 	}
 
-	private sealed class Kit(StudioHarness studio, Prompt prompt, ScriptedMessageBox messages, ScriptedAgentChangePrompt review, string name) : IAsyncDisposable
+	private sealed class Kit(StudioHarness studio, Prompt prompt, ScriptedMessageBox messages, ScriptedChangeReviewPrompt review, string name) : IAsyncDisposable
 	{
 		private readonly List<(McpClient Client, NamedPipeClientStream Pipe)> _clients = [];
 
@@ -59,7 +60,7 @@ public class AgentBridgeTests
 
 		public ScriptedMessageBox Messages { get; } = messages;
 
-		public ScriptedAgentChangePrompt Review { get; } = review;
+		public ScriptedChangeReviewPrompt Review { get; } = review;
 
 		public AgentBridgeHost Bridge => Studio.Provider.GetRequiredService<AgentBridgeHost>();
 
@@ -124,7 +125,7 @@ public class AgentBridgeTests
 		string name = $"t{Guid.NewGuid():N}"[..20];
 		var prompt = new Prompt();
 		var messages = new ScriptedMessageBox(answers);
-		var review = new ScriptedAgentChangePrompt();
+		var review = new ScriptedChangeReviewPrompt();
 
 		StudioHarness studio = await StudioHarness.StartAsync(
 			seed: seed,
@@ -132,7 +133,7 @@ public class AgentBridgeTests
 			configure: services =>
 			{
 				services.AddSingleton<IMessageBoxService>(messages);
-				services.AddSingleton<IAgentChangePrompt>(review);
+				services.AddSingleton<IChangeReviewPrompt>(review);
 
 				// The bridge of the test is on a pipe of its own and asks a prompt that the test answers.
 				services.RemoveAll<AgentBridgeHost>();

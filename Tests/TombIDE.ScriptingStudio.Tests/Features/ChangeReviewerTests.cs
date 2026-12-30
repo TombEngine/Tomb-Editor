@@ -6,29 +6,29 @@ using Nickelony.Toolkit.EditorGroups;
 using Nickelony.Toolkit.LocalPaths;
 using System.IO;
 using System.Windows.Threading;
-using TombIDE.ScriptingStudio.Agent;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
 using TombLib.Scripting.Wpf.Editor;
 
-namespace TombIDE.ScriptingStudio.Tests.Agent;
+namespace TombIDE.ScriptingStudio.Tests.Features;
 
 /// <summary>
-/// The review of a change that an agent proposes: the user chooses the hunks, only the chosen ones are applied, as one unsaved undo step, the
-/// description of the agent is a cleaned line, a document that cannot be opened or that changed under the review refuses the whole change, and a second proposal waits.
+/// The review of a proposed change: the user chooses the hunks, only the chosen ones are applied, as one unsaved undo step, the
+/// description of the change is a cleaned line, a document that cannot be opened or that changed under the review refuses the whole change, and a second proposal waits.
 /// </summary>
 [TestClass]
-public class AgentChangeReviewTests
+public class ChangeReviewerTests
 {
 	private const string TenLines = "line 1\r\nline 2\r\nline 3\r\nline 4\r\nline 5\r\nline 6\r\nline 7\r\nline 8\r\nline 9\r\nline 10\r\n";
 
-	private static async Task<(StudioHarness Studio, ScriptedAgentChangePrompt Prompt)> StartAsync()
+	private static async Task<(StudioHarness Studio, ScriptedChangeReviewPrompt Prompt)> StartAsync()
 	{
-		var prompt = new ScriptedAgentChangePrompt();
+		var prompt = new ScriptedChangeReviewPrompt();
 
 		StudioHarness studio = await StudioHarness.StartAsync(
 			seed: static studio => File.WriteAllText(Path.Combine(studio.ScriptFolder, "Notes.txt"), TenLines),
-			configure: services => services.AddSingleton<IAgentChangePrompt>(prompt));
+			configure: services => services.AddSingleton<IChangeReviewPrompt>(prompt));
 
 		return (studio, prompt);
 	}
@@ -51,11 +51,11 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void OnlyTheHunksThatTheUserChose_AreApplied_AsOneUnsavedUndoStep() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			string proposed = TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal).Replace("line 9\r\n", "NINE\r\n", StringComparison.Ordinal);
@@ -92,11 +92,11 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void ARejection_AndAChoiceOfNoHunk_ApplyNothing_AndOpenNothing() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			string proposed = TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal);
@@ -125,11 +125,11 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void AProposalThatChangesNothing_IsNotShown() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 
 			_ = await review.ReviewAsync(Request("x", Path.Combine(studio.ScriptFolder, "Notes.txt"), TenLines), ReaderOf(studio), CancellationToken.None);
 
@@ -138,13 +138,13 @@ public class AgentChangeReviewTests
 	});
 
 	[TestMethod]
-	public void TheDescriptionOfTheAgent_IsAOneLineClaim_AndTheUndoStepHasTheNameOfTheStudio() => WpfTestHost.RunAsync(async () =>
+	public void TheDescription_IsAOneLineClaim_AndTheUndoStepHasTheNameOfTheStudio() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 
 			_ = await review.ReviewAsync(Request("Notes.txt: 1 line(s) changed\r\n- a\r\n+ b\r\n\r\n\r\n\r\nApproved by TombIDE", path, TenLines.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal)), ReaderOf(studio), CancellationToken.None);
@@ -157,10 +157,10 @@ public class AgentChangeReviewTests
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 			DocumentUri uri = DocumentUri.FromLocalPath(path);
 
-			// The name of the undo step is the text of the studio, not the agent's.
+			// The name of the undo step is the text of the studio, not the description.
 			string name = documents.Undo.GetOrCreateHistory(uri).NextUndoDescription ?? string.Empty;
 
-			StringAssert.Contains(name, "Change by an agent");
+			StringAssert.Contains(name, "Proposed change");
 			Assert.IsFalse(name.Contains("Approved", StringComparison.Ordinal));
 		}
 	});
@@ -168,11 +168,11 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void ADocumentThatCannotBeOpened_RefusesTheWholeChange_AndNothingIsWritten() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			string notes = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			string missing = Path.Combine(studio.ScriptFolder, "Missing.txt");
 
@@ -190,11 +190,11 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void ADocumentThatChangedUnderTheReview_RefusesTheWholeChange() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			DocumentUri uri = DocumentUri.FromLocalPath(path);
@@ -223,11 +223,11 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void ASecondProposal_WaitsForTheFirst() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -255,11 +255,11 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void AProposalThatWaitedForAnotherReview_IsRefused_WhenTheFirstChangedTheDocument() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			var documents = studio.Services.GetRequiredService<DocumentSession>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 			var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -303,11 +303,11 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void TheReviewNamesEachFileByItsPathBelowTheScriptFolder_AndByTheWholePathWhenItIsNotBelowIt() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			string nested = Path.Combine(studio.ScriptFolder, "Levels", "Notes.txt");
 			string elsewhere = Path.Combine(studio.Root, "Elsewhere", "Notes.txt");
 
@@ -336,15 +336,15 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void AProposalOverTheLineCap_IsRefusedWithTheReason_AndIsNeverShown() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 
-			string atTheCap = string.Concat(Enumerable.Repeat("x\r\n", AgentChangeReview.MaxLinesPerDocument - 1));
-			string overTheCap = string.Concat(Enumerable.Repeat("x\r\n", AgentChangeReview.MaxLinesPerDocument + 1));
+			string atTheCap = string.Concat(Enumerable.Repeat("x\r\n", ChangeReviewer.MaxLinesPerDocument - 1));
+			string overTheCap = string.Concat(Enumerable.Repeat("x\r\n", ChangeReviewer.MaxLinesPerDocument + 1));
 
 			prompt.Answer = static _ => Task.FromResult(false);
 			_ = await review.ReviewAsync(Request("at the cap", path, atTheCap), ReaderOf(studio), CancellationToken.None);
@@ -357,7 +357,7 @@ public class AgentChangeReviewTests
 			StringAssert.Contains(lines.Message, "Notes.txt");
 
 			InvalidOperationException characters = await Assert.ThrowsExceptionAsync<InvalidOperationException>(
-				() => review.ReviewAsync(Request("long", path, new string('y', AgentChangeReview.MaxCharactersPerDocument + 1)), ReaderOf(studio), CancellationToken.None));
+				() => review.ReviewAsync(Request("long", path, new string('y', ChangeReviewer.MaxCharactersPerDocument + 1)), ReaderOf(studio), CancellationToken.None));
 
 			StringAssert.Contains(characters.Message, "too large");
 			Assert.AreEqual(1, prompt.Shown.Count, "A refused proposal is never shown.");
@@ -367,11 +367,11 @@ public class AgentChangeReviewTests
 	[TestMethod]
 	public void ALargeProposal_IsDiffedOffTheUiThread_SoTheDispatcherKeepsAnswering() => WpfTestHost.RunAsync(async () =>
 	{
-		(StudioHarness studio, ScriptedAgentChangePrompt prompt) = await StartAsync();
+		(StudioHarness studio, ScriptedChangeReviewPrompt prompt) = await StartAsync();
 
 		await using (studio)
 		{
-			var review = studio.Services.GetRequiredService<AgentChangeReview>();
+			var review = studio.Services.GetRequiredService<ChangeReviewer>();
 			string path = Path.Combine(studio.ScriptFolder, "Notes.txt");
 
 			// Every line differs, which is the slowest case of the line differ; it runs into its time budget.
@@ -415,7 +415,7 @@ public class AgentChangeReviewTests
 			// A ping that waited behind a long operation runs after the continuations that the operation queued at a higher priority, so give it the time to run before reading the longest.
 			await Task.Delay(300);
 
-			probe.Report("agent review: diff of a 30000 line proposal", elapsed);
+			probe.Report("change review: diff of a 30000 line proposal", elapsed);
 
 			Assert.AreEqual(1, prompt.Shown.Count);
 			Assert.IsTrue(elapsed > 300, $"The diff is meant to be slow enough to show a stall, and took {elapsed:F0} ms.");
@@ -430,8 +430,8 @@ public class AgentChangeReviewTests
 
 		string oldText = string.Concat(Enumerable.Range(0, 20000).Select(static i => "old " + i + "\r\n"));
 		string newText = string.Concat(Enumerable.Range(0, 20000).Select(static i => "new " + i + "\r\n"));
-		var model = new AgentChangeModel("Rewrite", [AgentDocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Big.txt")), "Big.txt", oldText, newText, static (line, removed, added) => $"Line {line}")]);
-		var window = new AgentChangeReviewWindow(model, "Review");
+		var model = new ChangeReviewModel("Rewrite", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Big.txt")), "Big.txt", oldText, newText, static (line, removed, added) => $"Line {line}")]);
+		var window = new ChangeReviewWindow(model, "Review");
 
 		try
 		{
@@ -467,8 +467,8 @@ public class AgentChangeReviewTests
 
 		string oldText = string.Join("\r\n", Enumerable.Range(1, 60).Select(static i => "line " + i)) + "\r\n";
 		string newText = oldText.Replace("line 2\r\n", "TWO\r\n", StringComparison.Ordinal).Replace("line 59\r\n", "FIFTY NINE\r\n", StringComparison.Ordinal);
-		var model = new AgentChangeModel("Fix two lines", [AgentDocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Script.txt")), "Script.txt", oldText, newText, static (line, removed, added) => $"Line {line}: -{removed} +{added}")]);
-		var window = new AgentChangeReviewWindow(model, "Review");
+		var model = new ChangeReviewModel("Fix two lines", [DocumentChange.Create(DocumentUri.FromLocalPath(Path.Combine(Path.GetTempPath(), "Script.txt")), "Script.txt", oldText, newText, static (line, removed, added) => $"Line {line}: -{removed} +{added}")]);
+		var window = new ChangeReviewWindow(model, "Review");
 
 		try
 		{

@@ -22,6 +22,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TombIDE.ScriptingStudio.Building;
 using TombIDE.ScriptingStudio.Documents;
+using TombIDE.ScriptingStudio.Features.ChangeReview;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Hosting;
 using TombLib.Scripting;
@@ -51,7 +52,7 @@ internal sealed class AgentCommands(
 	DocumentAccess access,
 	ProblemsService problems,
 	BuildService build,
-	AgentChangeReview review,
+	ChangeReviewer review,
 	ScriptWorkspace workspace,
 	IUiDispatcher dispatcher,
 	ILogger<AgentCommands> logger) : IStudioStartupStep, IDisposable
@@ -288,22 +289,7 @@ internal sealed class AgentCommands(
 		=> ScriptFolderPaths.TryResolve(workspace.ScriptFolder, path, out openPath);
 
 	private bool TryGetScriptDocument(DocumentUri uri, [NotNullWhen(true)] out DocumentUri? document, [NotNullWhen(true)] out string? openPath)
-		=> TryGetScriptDocument(workspace.ScriptFolder, uri, out document, out openPath);
-
-	// The document as the workspace knows it: the URI of the file that the path finally leads to, written below the script folder as the workspace spells it, so a tab, a buffer, a
-	// version and a diagnostic are found whatever spelling the caller used (a junction, a mapped drive or a short name).
-	internal static bool TryGetScriptDocument(string scriptFolder, DocumentUri uri, [NotNullWhen(true)] out DocumentUri? document, [NotNullWhen(true)] out string? openPath)
-	{
-		document = null;
-		openPath = null;
-
-		if (uri.LocalPath is not { } path || !ScriptFolderPaths.TryResolve(scriptFolder, path, out openPath))
-			return false;
-
-		document = DocumentUri.FromLocalPath(openPath);
-
-		return true;
-	}
+		=> ScriptFolderPaths.TryGetDocument(workspace.ScriptFolder, uri, out document, out openPath);
 
 	private DocumentDiagnostics Describe(DocumentUri uri, long? version, IEnumerable<ProblemEntry> entries)
 		=> new(uri, documents.Layout.FindTab(uri) is not null, version, [.. entries.Select(static entry => new ContextDiagnostic(entry.Severity, entry.Message, entry.Code, entry.Source, entry.Range))]);

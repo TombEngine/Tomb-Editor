@@ -33,7 +33,7 @@
     "TombEditor/Features/DockableViews/LightingPanel/LightingView.xaml": 4,
     "TombEditor/Features/DockableViews/RoomOptionsPanel/RoomOptionsView.xaml": 1,
     "TombEditor/Features/StatisticsBar/StatisticsBarView.xaml": 1,
-    "TombIDE/TombIDE.ScriptingStudio/Agent/AgentChangeReviewWindow.xaml": 1,
+    "TombIDE/TombIDE.ScriptingStudio/Features/ChangeReview/ChangeReviewWindow.xaml": 1,
     "TombIDE/TombIDE.ScriptingStudio/Features/FindInFiles/FindInFilesView.xaml": 3,
     "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultListView.xaml": 1,
     "TombIDE/TombIDE.ScriptingStudio/Features/Results/ResultStyles.xaml": 3,

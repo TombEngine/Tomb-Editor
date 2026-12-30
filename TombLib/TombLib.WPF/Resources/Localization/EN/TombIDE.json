@@ -538,30 +538,30 @@
 		"StatusProjects": "Projects",
 		"StatusScripts": "Scripts of {0}",
 		"Toggle": "Let Agents Work in TombIDE",
-		"Review": {
-			"Accept": "Apply the selected changes",
-			"Caption": "Review the change of an agent",
-			"ChangesName": "Proposed changes",
-			"DescriptionLabel": "The agent describes this change as:",
-			"DocumentChanged": "{0} changed while the change was under review, so nothing was applied.",
-			"DocumentNotOpened": "{0} could not be opened, so nothing was applied.",
-			"DocumentNamedTwice": "{0} is named twice in one change, by two spellings of one path, so nothing was applied. Name each file once.",
-			"HunkInserted": "Before line {0}: {2} line(s) added",
-			"HunkRemoved": "Line {0}: {1} line(s) removed",
-			"HunkReplaced": "Line {0}: {1} line(s) replaced by {2}",
-			"Intro": "An agent proposes this change. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents, and one undo step takes them back.",
-			"Reject": "Reject all",
-			"SelectAll": "Select all",
-			"SelectNone": "Select none",
-			"TooLarge": "{0} is too large to review: a change is taken up to {1} lines or {2} MB for each document. Propose it in smaller parts.",
-			"UndoName": "Change by an agent"
-		},
 		"Steps": {
 			"ApplyChange": "Agent: Apply Change",
 			"CreateFile": "Agent: Create {0}",
 			"RenameFile": "Agent: Rename {0} to {1}",
 			"WriteFile": "Agent: Write {0}"
 		}
+	},
+	"ChangeReview": {
+		"Accept": "Apply the selected changes",
+		"Caption": "Review the proposed change",
+		"ChangesName": "Proposed changes",
+		"DescriptionLabel": "This change is described as:",
+		"DocumentChanged": "{0} changed while the change was under review, so nothing was applied.",
+		"DocumentNotOpened": "{0} could not be opened, so nothing was applied.",
+		"DocumentNamedTwice": "{0} is named twice in one change, by two spellings of one path, so nothing was applied. Name each file once.",
+		"HunkInserted": "Before line {0}: {2} line(s) added",
+		"HunkRemoved": "Line {0}: {1} line(s) removed",
+		"HunkReplaced": "Line {0}: {1} line(s) replaced by {2}",
+		"Intro": "This change was proposed to you. Every changed line is listed below; choose the changes to apply. They stay unsaved in the open documents, and one undo step takes them back.",
+		"Reject": "Reject all",
+		"SelectAll": "Select all",
+		"SelectNone": "Select none",
+		"TooLarge": "{0} is too large to review: a change is taken up to {1} lines or {2} MB for each document. Propose it in smaller parts.",
+		"UndoName": "Proposed change"
 	},
 	"Settings": {
 		"irisScript": {
