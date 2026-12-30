@@ -110,12 +110,9 @@ internal sealed class ScriptEdits(ExtensionManifest extension, ShellViewModel sh
 			// The user has agreed, so a late cancel does not take that back. An index would be one of the chosen edit, which the extension does not know.
 			ScriptEditOutcome outcome = ToOutcome(await scripts.EditAsync(chosen, CancellationToken.None).ConfigureAwait(true), session) with { RefusedChange = null };
 
+			// Each file is looked at by itself. A folder that cannot be read says nothing about an edit that is made.
 			if (outcome.Kind == OutcomeKind.Done)
-			{
-				HashSet<string> unsaved = (await scripts.GetFilesAsync(CancellationToken.None).ConfigureAwait(true)).Where(static file => file.HasUnsavedChanges).Select(static file => file.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-				files = [.. choice.Files.Select(file => new ReviewedScript(file.Path, file.Accepted, file.LeftOut) { IsSaved = !unsaved.Contains(file.Path) })];
-			}
+				files = [.. choice.Files.Select(file => new ReviewedScript(file.Path, file.Accepted, file.LeftOut) { IsSaved = scripts.Find(file.Path) is { HasUnsavedChanges: false } })];
 
 			return outcome;
 		}
