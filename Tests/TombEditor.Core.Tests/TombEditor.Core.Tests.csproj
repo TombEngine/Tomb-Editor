@@ -21,6 +21,7 @@
     <Compile Include="../Shared/Characterization/TextChecksum.cs" Link="Shared/TextChecksum.cs" />
     <Compile Include="../Shared/AnimatedLevel.cs" Link="Shared/AnimatedLevel.cs" />
     <Compile Include="../Shared/ExtensionFolder.cs" Link="Shared/ExtensionFolder.cs" />
+    <Compile Include="../Shared/ExtensionServiceAccess.cs" Link="Shared/ExtensionServiceAccess.cs" />
     <Compile Include="../Shared/InMemoryWad.cs" Link="Shared/InMemoryWad.cs" />
     <Compile Include="../Shared/LevelReading.cs" Link="Shared/LevelReading.cs" />
     <Compile Include="../Shared/RoomFaceReading.cs" Link="Shared/RoomFaceReading.cs" />

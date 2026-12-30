@@ -1,5 +1,6 @@
 #nullable enable
 
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Nickelony.Toolkit.AsyncCoordination.Threading;
@@ -8,6 +9,7 @@ using TombEditor.ExtensionHosting;
 using TombEditor.Extensions;
 using TombEditor.Features.ContextMenus;
 using TombEditor.Features.Extensions;
+using TombEditor.LevelProblems;
 using TombEditor.Sessions;
 using TombLib.Extensions;
 using TombLib.Extensions.GameData;
@@ -76,6 +78,15 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.TryAddSingleton<ILevelHistory, OpenLevelHistory>();
         services.TryAddSingleton(static provider => new LevelBuilds(
             provider.GetRequiredService<ExtensionNotices>(), provider.GetService<ExtensionRuns>(), provider.GetRequiredService<IProgramCommands>, provider.GetService<IUiDispatcher>()));
+        services.TryAddSingleton<AddedLevelChecks>();
+        services.TryAddSingleton<LevelProblemReader>();
+        services.TryAddSingleton(static provider => new LevelCheckAccess(
+            provider.GetRequiredService<AddedLevelChecks>(), provider.GetRequiredService<LevelProblemReader>(), provider.GetRequiredService<ILevelSessionHost>(),
+            provider.GetRequiredService<ICurrent<ILevelProblemList>>(), provider.GetRequiredService<IOpenLevel>(), provider.GetRequiredService<ExtensionNotices>(), provider.GetRequiredService<IMessenger>(),
+            provider.GetService<ExtensionRuns>(), provider.GetRequiredService<IProgramCommands>, provider.GetService<IUiDispatcher>()));
+
+        // After the checks of the program, which are registered with the list of the problems.
+        services.TryAddEnumerable(ServiceDescriptor.Scoped<ILevelCheckSource, ExtensionCheckSource>());
         services.TryAddSingleton<ILevelBackups, LevelBackups>();
         services.TryAddSingleton<ILevelPicks, LevelPicks>();
         services.TryAddSingleton<ILevelModes, LevelModes>();
@@ -94,6 +105,7 @@ public static class TombEditorExtensionsServiceCollectionExtensions
         services.AddSingleton(static provider => ExtensionService.Create<ILevelDrops>(provider.GetRequiredService<LevelDrops>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelHistory>()));
         services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelBuilds>().For(extension.Name)));
+        services.AddSingleton(static provider => ExtensionService.CreateForEach(extension => provider.GetRequiredService<LevelCheckAccess>().For(extension)));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelBackups>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelPicks>()));
         services.AddSingleton(static provider => ExtensionService.Create(provider.GetRequiredService<ILevelModes>()));

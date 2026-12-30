@@ -1,4 +1,10 @@
 # The first key of a line is the id of the kind, by which a message is ignored; the others are texts of the same kind. A released id never changes and is never given to another kind.
+Added.DidNotEnd
+Added.InsideCheck
+Added.More
+Added.Name
+Added.RunStopped
+Added.StillRunning
 BentSurfaces.Bent + BentSurfaces.Several + BentSurfaces.SeveralCeilings + BentSurfaces.Step
 BentSurfaces.Description
 BentSurfaces.DiagonalStep

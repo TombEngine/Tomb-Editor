@@ -267,6 +267,15 @@ public sealed record TombEditor.Extensions.FaceTexture
     public IReadOnlyList<string> Files { get; init; }
     public ToolPoint? Point { get; init; }
 
+public sealed record TombEditor.Extensions.FindingPlace
+    public FindingPlace(RoomId Room)
+    public ObjectId? Object { get; init; }
+    public static FindingPlace Of(LevelObject instance)
+    public static FindingPlace Of(RoomId room, int x, int z)
+    public RoomId Room { get; init; }
+    public SectorArea? Sectors { get; init; }
+    public string? Text { get; init; }
+
 [Experimental] public sealed record TombEditor.Extensions.FloorBrush : ToolShape
     public FloorBrush(float Radius)
     public bool IsSquare { get; init; }
@@ -306,6 +315,12 @@ public interface TombEditor.Extensions.ILevelBuilds
     Task<LevelBuildOutcome> BuildAsync(IProgress<LevelBuildMessage>? progress = null, CancellationToken cancellationToken = default(CancellationToken))
     event Func<LevelBuildOutcome, Task> Ended
     event Func<BuiltLevel, Task> Finished
+
+public interface TombEditor.Extensions.ILevelChecks
+    void Add(LevelCheck check)
+    event Func<LevelCheckNotice, Task> Checked
+    Task<LevelCheckResult?> ReadResultAsync(CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelCheckOutcome> RunAsync(CancellationToken cancellationToken = default(CancellationToken))
 
 [Experimental] public interface TombEditor.Extensions.ILevelDrops
     void Add(IReadOnlyCollection<string> fileExtensions, Func<FileDrop, Task> handler)
@@ -462,6 +477,32 @@ public sealed record TombEditor.Extensions.LevelChanges
     public required long Revision { get; init; }
     public required IReadOnlySet<RoomId> Rooms { get; init; }
 
+public sealed record TombEditor.Extensions.LevelCheck
+    public LevelCheck(string Name, string Title, Func<LevelCheckRun, Task<IReadOnlyList<LevelFinding>>> FindAsync)
+    public string? Description { get; init; }
+    public Func<LevelCheckRun, Task<IReadOnlyList<LevelFinding>>> FindAsync { get; init; }
+    public string Name { get; init; }
+    public string Title { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCheckNotice
+    public LevelCheckNotice(LevelCheckResult Result)
+    public LevelCheckResult Result { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCheckOutcome : Outcome
+    public LevelCheckOutcome(OutcomeKind Kind)
+    public LevelCheckResult? Result { get; init; }
+
+public sealed record TombEditor.Extensions.LevelCheckResult
+    public LevelCheckResult(long Revision, IReadOnlyList<LevelProblem> Items)
+    public bool IsOutdated { get; init; }
+    public IReadOnlyList<LevelProblem> Items { get; init; }
+    public long Revision { get; init; }
+
+public sealed class TombEditor.Extensions.LevelCheckRun
+    public LevelCheckRun()
+    public CancellationToken CancellationToken { get; init; }
+    public IProgress<CommandProgress> Progress { get; init; }
+
 public sealed record TombEditor.Extensions.LevelContent
     public LevelContent()
     public IReadOnlyList<AnimatedTexture> AnimatedTextures { get; init; }
@@ -545,6 +586,15 @@ public enum TombEditor.Extensions.LevelFileKind : int
     Font = 4
     Sky = 5
     ExtraSprites = 6
+
+public sealed record TombEditor.Extensions.LevelFinding
+    public LevelFinding(string Code, MessageKind Kind, string Text)
+    public string Code { get; init; }
+    public MessageKind Kind { get; init; }
+    public IReadOnlyList<FindingPlace> OtherPlaces { get; init; }
+    public FindingPlace? Place { get; init; }
+    public string? Suggestion { get; init; }
+    public string Text { get; init; }
 
 public enum TombEditor.Extensions.LevelFocus : int
     None = 0
@@ -742,6 +792,15 @@ public enum TombEditor.Extensions.LevelPortalShade : int
     Default = 0
     Smooth = 1
     Sharp = 2
+
+public sealed record TombEditor.Extensions.LevelProblem
+    public LevelProblem(string Check, string CheckTitle, LevelFinding Finding)
+    public string Check { get; init; }
+    public string CheckTitle { get; init; }
+    public string? Extension { get; init; }
+    public LevelFinding Finding { get; init; }
+    public bool IsIgnored { get; init; }
+    public string? Note { get; init; }
 
 public sealed record TombEditor.Extensions.LevelRoom
     public LevelRoom()
