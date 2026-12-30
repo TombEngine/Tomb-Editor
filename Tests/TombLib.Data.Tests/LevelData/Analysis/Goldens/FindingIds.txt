@@ -243,16 +243,24 @@ Sounds.Unknown + Sounds.UnknownOne
 Sounds.WithoutSamples + Sounds.WithoutSamplesOne
 Statics.Description
 Statics.GiveBox
+Statics.LeaveOutUnplaced
+Statics.MoveToSlot
 Statics.Name
 Statics.NoCollision
+Statics.SlotTooHigh
 Statics.SplitIt
 Statics.TooFar
+Statics.UnplacedSlotsTooHigh
 ThinSteps.Description
 ThinSteps.Found
 ThinSteps.MakeLevel
 ThinSteps.Name
+Triggers.AddFlipMap
 Triggers.CodeBitsValue
 Triggers.Description
+Triggers.EffectNeedsFlip
+Triggers.EffectWithoutEnd
+Triggers.EffectWithoutWeapon
 Triggers.ExtraMisread
 Triggers.ExtraMisreadAndCut
 Triggers.ExtraRange
@@ -261,6 +269,8 @@ Triggers.FlipMapTooHigh
 Triggers.GiveOcb
 Triggers.GiveToSetup
 Triggers.GoldRose
+Triggers.HarmfulEffect
+Triggers.HarmlessEffects
 Triggers.Hole
 Triggers.IgnoredSecret
 Triggers.IgnoredValues
@@ -276,12 +286,14 @@ Triggers.LeftOut
 Triggers.MakeTarget
 Triggers.Name
 Triggers.NameEventSet
+Triggers.NextFileOnly
 Triggers.NextLevelOnly
 Triggers.NoEventSet
 Triggers.NoOneShotValue
 Triggers.NoValue
 Triggers.OneShotValue
 Triggers.OrderInScript
+Triggers.OrderOfFiles
 Triggers.OtherType
 Triggers.PickupIgnored + Triggers.PickupNotNoticed
 Triggers.ReplaceIt

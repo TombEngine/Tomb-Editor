@@ -43,20 +43,35 @@ public class MisreadTriggersTests
     }
 
     [TestMethod]
-    public void AFinishTriggerOfTr5OffersTheNextLevelOnly_AndKeepsAnotherNumber()
+    [DataRow(TRVersion.Game.TR1, "LEVEL2.PHD comes after LEVEL1.PHD")]
+    [DataRow(TRVersion.Game.TR5, "in the script")]
+    public void AFinishTriggerOffersTheNextLevelOnly_WhereTheGameTakesNoOther_AndKeepsAnotherNumber(TRVersion.Game version, string advice)
     {
-        Level level = Level.CreateSimpleLevel(TRVersion.Game.TR5);
+        Level level = Level.CreateSimpleLevel(version);
         var existing = new TriggerInstance(RectangleInt2.Zero) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) };
 
         CollectionAssert.AreEqual(new[] { "0: The next level" }, ChoicesFor(null));
         CollectionAssert.AreEqual(new[] { "0: The next level", "3: 3" }, ChoicesFor(existing));
         Assert.IsTrue(NgParameterInfo.TriggerIsValid(level.Settings, existing));
-        StringAssert.Contains(TriggerMisreads.Of(level.Settings, existing).Single().Problem.ToString(), "always goes to the next level");
+
+        TriggerMisread misread = TriggerMisreads.Of(level.Settings, existing).Single();
+        StringAssert.Contains(misread.Problem.ToString(), "always goes to the next level");
+        StringAssert.Contains(misread.Advice.ToString(), advice);
 
         existing.Target = new TriggerParameterUshort(0);
         Assert.AreEqual(0, TriggerMisreads.Of(level.Settings, existing).Count());
 
         string[] ChoicesFor(TriggerInstance? trigger)
             => [.. NgParameterInfo.GetTargetRange(level.Settings, TriggerType.Trigger, TriggerTargetType.FinishLevel, null, null, trigger).BuildList(level)!.OfType<TriggerParameterUshort>().Select(static choice => $"{choice.Key}: {choice.Name}")];
+    }
+
+    [TestMethod]
+    public void AFinishTriggerOfTr1XGoesToTheLevelThatItNames()
+    {
+        var settings = new LevelSettings { GameVersion = TRVersion.Game.TR1X };
+        var existing = new TriggerInstance(RectangleInt2.Zero) { TargetType = TriggerTargetType.FinishLevel, Target = new TriggerParameterUshort(3), Timer = new TriggerParameterUshort(0) };
+
+        Assert.AreEqual(NgParameterKind.AnyNumber, NgParameterInfo.GetTargetRange(settings, TriggerType.Trigger, TriggerTargetType.FinishLevel, null, null).Kind);
+        Assert.AreEqual(0, TriggerMisreads.Of(settings, existing).Count());
     }
 }

@@ -38,7 +38,8 @@ public class FlipMapListTests
     [DataRow(TRVersion.Game.TR1, 2, true)]
     [DataRow(TRVersion.Game.TR3, 2, true)]
     [DataRow(TRVersion.Game.TR4, 11, false)]
-    [DataRow(TRVersion.Game.TR1X, 16, false)]
+    [DataRow(TRVersion.Game.TR1X, 11, false)]
+    [DataRow(TRVersion.Game.TRNG, 16, false)]
     public void AnEngineThatFlipsAllRoomsTogether_HasOneFlipMap_AndThePanelSaysWhy(TRVersion.Game version, int entries, bool hasTooltip)
     {
         using Workspace workspace = Workspace.Create();

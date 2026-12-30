@@ -1995,11 +1995,15 @@
         },
         "Statics": {
             "Name": "Static meshes",
-            "Description": "Looks for static meshes that are too large for the level file, and large ones that stand in the way but have no collision box.",
+            "Description": "Looks for static meshes that are too large for the level file or in a slot that the game does not have, and large ones that stand in the way but have no collision box.",
             "TooFar": "The static mesh {0} reaches too far from its origin. {1}",
             "SplitIt": "Import the mesh with its origin nearer to it, or split it into several static meshes. Splitting this model into smaller pieces can help the game run faster.",
             "NoCollision": "Lara walks through the static mesh {0}, {1:0} x {2:0} x {3:0} units large: it has no collision box.",
-            "GiveBox": "Give it a collision box in WadTool, unless she is meant to walk through it."
+            "GiveBox": "Give it a collision box in WadTool, unless she is meant to walk through it.",
+            "SlotTooHigh": "The static mesh {0} is in the slot {1}, but {2} has places for 0 to {3} only. The game can crash, or show another mesh or none.",
+            "MoveToSlot": "Move it to a slot from 0 to {0} in WadTool.",
+            "UnplacedSlotsTooHigh": "The level file also gets static meshes that are not placed, in the slots {0}, but {1} has places for 0 to {2} only. The game can crash, or show another mesh or none.",
+            "LeaveOutUnplaced": "Turn on \"Remove unused objects from compiled level\" in the level settings, or delete them from the wad in WadTool."
         },
         "Sounds": {
             "Name": "Sounds",
@@ -2060,8 +2064,16 @@
             "GoldRose": "Delete the trigger. A secret of {0} is a gold rose (slot 223) that Lara picks up.",
             "NextLevelOnly": "The trigger '{0}' finishes the level with the number {1}, but {2} always goes to the next level of the script.",
             "OrderInScript": "Put the levels into this order in the script, and give the trigger the number 0.",
+            "NextFileOnly": "The trigger '{0}' finishes the level with the number {1}, but {2} always goes to the next level, whatever the number is.",
+            "OrderOfFiles": "Give the trigger the number 0. The game has no script, but fixed file names in a fixed order: LEVEL2.PHD comes after LEVEL1.PHD. Build the level that is to follow under the name that comes next.",
             "FlipMapTooHigh": "The trigger '{0}' names the flip map {1}, but {2} has room for 0 to {3} only. The game changes other data of its own instead, so the rooms may not flip as meant, or something else may break.",
-            "FlipMapRange": "Give the trigger a flip map from 0 to {0}."
+            "FlipMapRange": "Give the trigger a flip map from 0 to {0}.",
+            "HarmfulEffect": "The trigger '{0}' names the flip effect {1}, which {2} cannot run from a trigger: the game may crash.",
+            "EffectWithoutWeapon": "The trigger '{0}' names the flip effect {1}, which does not end in {2}: Lara cannot draw a weapon any more until another flip effect starts.",
+            "EffectWithoutEnd": "The trigger '{0}' names the flip effect {1}, which does not end in {2}: the rooms flip in every frame until another flip effect starts.",
+            "HarmlessEffects": "Use one of the flip effects {0}, or delete the trigger.",
+            "EffectNeedsFlip": "The trigger '{0}' does nothing: {1} starts a flip effect only when the same sector also flips the rooms.",
+            "AddFlipMap": "Add a trigger with a flip map to the sector, or delete this one."
         },
         "WholeClicks": {
             "Name": "Heights between clicks",

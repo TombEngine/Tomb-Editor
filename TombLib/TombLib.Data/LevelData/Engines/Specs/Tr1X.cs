@@ -20,9 +20,9 @@ internal static class Tr1X
         {
             Types = [RoomType.Normal, RoomType.Water, RoomType.Quicksand],
             HasReverb = true,
-            MaxFlipGroup = static settings => settings.TrxUseAlternateGroups ? 9 : 14,
+            MaxFlipGroup = static _ => 9,
             FlipsAllRooms = static settings => !settings.TrxUseAlternateGroups,
-            MaxFlipGroupInRoomPanel = 14,
+            MaxFlipGroupInRoomPanel = 9,
             HasSkyAndOutside = true,
             HasCold = true,
             HasDamage = true,
@@ -84,6 +84,8 @@ internal static class Tr1X
 
         Objects = Tr1.Spec.Objects with
         {
+            MaxStaticSlot = null,
+            NeedsLightForSpritePickups = false,
             HasLuaNames = true,
             HasLuaProperties = true
         },
@@ -98,8 +100,14 @@ internal static class Tr1X
             Types = [.. TriggerRules.ClassicTypes, TriggerType.HeavySwitch, TriggerType.HeavyAntitrigger, TriggerType.Monkey, TriggerType.Crawl, TriggerType.Climb],
             MisreadTypes = [],
             TargetTypes = [.. Tr1.Spec.Triggers.TargetTypes, TriggerTargetType.FlyByCamera],
-            MaxFlipMap = null,
-            HasSignedTimer = true
+            HarmlessFlipEffects = null,
+            NeedsFlipForEffects = false,
+            IgnoresTimerOfEffects = false,
+            HasSignedTimer = true,
+
+            // The number names a level of the script, and 0 stands for the next one.
+            FinishesToNextLevelOnly = false,
+            HasFixedLevelOrder = false
         },
 
         Sounds = Tr1.Spec.Sounds with
