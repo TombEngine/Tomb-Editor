@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
+using TombLib.WPF;
 
 namespace TombEditor.Features.LevelProblems;
 
@@ -71,6 +72,10 @@ public partial class LevelProblemsView : UserControl
 			return;
 
 		_statusClock.IsEnabled = _viewModel?.IsChecking == true;
+
+		// Only the start: the line changes a few times a second.
+		if (_statusClock.IsEnabled)
+			LiveText.Announce(StatusLine);
 
 		// The button that goes away with the check hands the keyboard to the one that starts the next.
 		if (!_statusClock.IsEnabled && StopButton.IsKeyboardFocused)

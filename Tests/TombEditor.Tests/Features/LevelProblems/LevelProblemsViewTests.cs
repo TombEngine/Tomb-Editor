@@ -346,6 +346,49 @@ public class LevelProblemsViewTests
         Assert.AreSame(view.CheckButton, Keyboard.FocusedElement);
     });
 
+    [TestMethod]
+    public void AtItsSmallestSize_TheLineOfTheCheckLeavesRoomForTheList() => StaUiThread.Run(static () =>
+    {
+        using var services = new DialogServiceScope(withWindows: true);
+        using var workspace = new Workspace(TestSettings.Quiet(), Level.CreateSimpleLevel(TRVersion.Game.TR4));
+        var list = new StubProblems(workspace, [StubProblems.Finding("few", LevelFindingSeverity.Warning)]);
+        var view = new LevelProblemsView();
+        view.Attach(workspace.MakePanel<LevelProblemsViewModel>(list));
+        list.Running = new LevelCheckState(list.Checks[0], 18, 19, "34,000 places looked at", TimeSpan.FromSeconds(42.0));
+        list.Announce();
+
+        LayoutFit.Lay(view, view.MinWidth, view.MinHeight);
+
+        Rect button = view.StopButton.TransformToAncestor(view).TransformBounds(new Rect(view.StopButton.RenderSize));
+        Rect line = view.StatusLine.TransformToAncestor(view).TransformBounds(new Rect(view.StatusLine.RenderSize));
+        Rect grid = view.ProblemsGrid.TransformToAncestor(view).TransformBounds(new Rect(view.ProblemsGrid.RenderSize));
+        string places = $"{button} {line} {grid} {view.ProblemsGrid.ColumnHeaderHeight}";
+
+        Assert.IsTrue(view.StopButton.ActualHeight >= view.StopButton.DesiredSize.Height && line.Bottom <= grid.Top && line.Right <= view.MinWidth, places);
+        Assert.IsTrue(grid.Height >= 44.0 && grid.Bottom <= view.MinHeight, "The header and a row: " + places);
+
+        view.Cleanup();
+    });
+
+    // A screen reader speaks the note only when it is told of the change, which needs one that listens; the rest is seen here.
+    [TestMethod]
+    public void TheNoteIsALiveText() => WithList(1, static (list, _, panel, view) =>
+    {
+        list.LastEnd = LevelCheckEnd.Changed;
+        list.Announce();
+        ShownView.Pump();
+
+        TextBlock note = ShownView.Find<TextBlock>(view).Single(text => text.Text == panel.AgeNote);
+
+        Assert.IsTrue(note.IsVisible && note.Text.Length > 0);
+        Assert.AreEqual(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(note));
+        Assert.AreEqual(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(view.StatusLine));
+
+        list.LastEnd = LevelCheckEnd.Done;
+        list.Announce();
+        Assert.AreEqual(string.Empty, note.Text);
+    });
+
     private static DataGridCell Cell(DataGrid grid, LevelProblemRow row)
         => grid.Columns[1].GetCellContent(row).FindVisualAncestorOrSelf<DataGridCell>()!;
 

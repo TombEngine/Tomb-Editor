@@ -9,7 +9,7 @@
 	xmlns:problems="clr-namespace:TombLib.WPF.Controls.Problems;assembly=TombLib.WPF"
 	xmlns:tombLib="clr-namespace:TombLib.WPF;assembly=TombLib.WPF"
 	MinWidth="224"
-	MinHeight="212"
+	MinHeight="180"
 	d:DesignHeight="220"
 	d:DesignWidth="900"
 	Background="{DynamicResource Brush_Surface}"
@@ -155,18 +155,18 @@
 					Grid.Column="1"
 					VerticalAlignment="Center"
 					AutomationProperties.LiveSetting="Polite"
-					Text="{Binding AgeNote}"
+					tombLib:LiveText.Text="{Binding AgeNote}"
 					TextWrapping="Wrap" />
 			</spaced:SpacedGrid>
 		</spaced:SpacedWrapPanel>
 
-		<!--  The button comes first, so that it stays where it is while the text changes.  -->
+		<!--  The line takes its room from the list while it shows. The button comes first, so that it stays where it is while the text changes.  -->
 		<spaced:SpacedGrid
 			Grid.Row="1"
 			Margin="{StaticResource Metric_SmallThickness}"
 			ColumnDefinitions="Auto,*"
 			ColumnSpacing="{StaticResource Metric_MediumThicknessWidth}"
-			Visibility="{Binding IsChecking, Converter={StaticResource BoolToVis}}">
+			Visibility="{Binding IsChecking, Converter={StaticResource BoolToVis}, FallbackValue=Collapsed}">
 			<Button
 				x:Name="StopButton"
 				VerticalAlignment="Top"
@@ -177,6 +177,7 @@
 				x:Name="StatusLine"
 				Grid.Column="1"
 				VerticalAlignment="Center"
+				AutomationProperties.LiveSetting="Polite"
 				Text="{Binding StatusText}"
 				TextWrapping="Wrap" />
 		</spaced:SpacedGrid>
