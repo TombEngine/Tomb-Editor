@@ -127,6 +127,11 @@ public sealed record TombLib.Extensions.EngineSlot
     public string Name { get; init; }
     public WadSlot Slot { get; init; }
 
+public sealed record TombLib.Extensions.EngineState
+    public EngineState(int Number, string Name)
+    public string Name { get; init; }
+    public int Number { get; init; }
+
 public sealed record TombLib.Extensions.ExtensionCommand
     public ExtensionCommand(string Name, string Title, Func<CommandRun, Task> RunAsync)
     public IReadOnlyList<ContextMenuPlace> ContextMenus { get; init; }
@@ -211,6 +216,7 @@ public interface TombLib.Extensions.ICommandStates
 public interface TombLib.Extensions.IEngineCatalog
     IReadOnlyList<EngineInfo> Engines { get; }
     IReadOnlyList<EngineSlot> GetSlots(string engine)
+    IReadOnlyList<EngineState> GetStates(string engine, WadSlot slot)
 
 public interface TombLib.Extensions.IExtension
     void Register(IExtensionRegistration registration)
