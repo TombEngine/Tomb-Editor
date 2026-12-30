@@ -190,7 +190,7 @@ internal sealed record LevelRenameAnswer(
 internal sealed record LevelDeleteResult(
 	[property: Description("The name of the level that left the list.")] string Level,
 	[property: Description("The full path of the folder of the level.")] string Folder,
-	[property: Description("Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level or a missing folder, whose files are never touched.")] bool FolderRecycled,
+	[property: Description("Whether the folder was moved into the recycle bin, from where the user can restore it; false for an external level, for a missing folder, and for a folder that is a link, is in one, or has another level of the list in it: the files stay then, and the level only left the list.")] bool FolderRecycled,
 	[property: Description("The fingerprint of the project file after the change.")] string Fingerprint);
 
 /// <summary>The arguments of <c>levels.removeScript</c>.</summary>

@@ -230,7 +230,7 @@ public sealed class LevelDetailsViewModel : ObservableObject
 	private void OnSelectionChanged()
 	{
 		LevelRowViewModel? level = _list.SelectedRow;
-		bool sameLevel = level is not null && _level is not null && string.Equals(level.Level.Directory, _level.Level.Directory, StringComparison.OrdinalIgnoreCase);
+		bool sameLevel = level is not null && _level is not null && level.Name == _level.Name && string.Equals(level.Level.Directory, _level.Level.Directory, StringComparison.OrdinalIgnoreCase);
 
 		_level = level;
 
@@ -318,7 +318,7 @@ public sealed class LevelDetailsViewModel : ObservableObject
 		{
 			LevelFileChange change = await _services.Levels.SetMainFileAsync(CurrentProject, row.Level, fileName);
 
-			await _list.ReloadFromAsync(change.Project, row.Level.Directory);
+			await _list.ReloadFromAsync(change.Project, row.Level);
 		}
 		catch (Exception exception) when (exception is LevelOperationException or IOException or UnauthorizedAccessException or ProjectFileException)
 		{

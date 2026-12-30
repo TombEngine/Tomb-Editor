@@ -97,4 +97,8 @@ public sealed record LevelImportResult(Project Project, ProjectLevel Level, Scri
 /// <param name="Processed">The number of steps that are done (a file that is copied, a file that is updated).</param>
 /// <param name="Total">The number of steps of the import.</param>
 /// <param name="CurrentFile">The file that was done last, or <see langword="null"/> before the first one.</param>
-public sealed record LevelImportProgress(int Processed, int Total, string? CurrentFile);
+public sealed record LevelImportProgress(int Processed, int Total, string? CurrentFile)
+{
+	/// <summary>Gets a value indicating whether <see cref="CurrentFile"/> was written with the game settings of the project; <see langword="false"/> for a file that was copied, that had them or that failed.</summary>
+	public bool WasUpdated { get; init; }
+}

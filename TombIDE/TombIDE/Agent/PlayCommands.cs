@@ -14,6 +14,7 @@ using TombIDE.Core.Build;
 using TombIDE.Core.EngineUpdate;
 using TombIDE.Core.Launching;
 using TombIDE.Core.Processes;
+using TombIDE.Core.LevelManager;
 using TombIDE.Core.Projects;
 using TombIDE.Presentation.Game;
 using TombIDE.Presentation.LevelManager;
@@ -123,7 +124,7 @@ internal sealed class PlayCommands(
 			// A level that the list has not read yet (made outside of TombIDE a moment ago) is read once more before the build is refused.
 			if (row is null)
 			{
-				await page.List.ReloadAsync(select: level.Directory).ConfigureAwait(true);
+				await page.List.ReloadAsync(select: level).ConfigureAwait(true);
 
 				row = FindRow(page, level)
 					?? throw new CommandUnavailableException($"The Level Manager does not list '{level.Name}' yet. Try again in a moment.");
@@ -205,7 +206,15 @@ internal sealed class PlayCommands(
 	};
 
 	private static LevelRowViewModel? FindRow(LevelManagerPageViewModel page, ProjectLevel level)
-		=> page.List.AllRows.FirstOrDefault(candidate => FolderPaths.IsSame(candidate.Level.Directory, level.Directory));
+		=> page.List.FindRow(level);
+
+	// Two levels can be in one folder: the one that opens the file is meant.
+	private static ProjectLevel? FindBuilt(IReadOnlyList<ProjectLevel> levels, string file)
+	{
+		ProjectLevel[] inFolder = [.. levels.Where(candidate => FolderPaths.IsSame(candidate.Directory, Path.GetDirectoryName(file) ?? string.Empty))];
+
+		return inFolder.Length < 2 ? inFolder.FirstOrDefault() : inFolder.FirstOrDefault(candidate => string.Equals(LevelFiles.ResolveMain(candidate), file, StringComparison.OrdinalIgnoreCase)) ?? inFolder[0];
+	}
 
 	private static BuildLevelsResult Describe(Project project, BuildResult result)
 	{
@@ -214,7 +223,7 @@ internal sealed class PlayCommands(
 		LevelBuildEntry[] entries =
 		[
 			.. result.Levels.Select(level => new LevelBuildEntry(
-				levels.FirstOrDefault(candidate => FolderPaths.IsSame(candidate.Directory, Path.GetDirectoryName(level.Prj2Path) ?? string.Empty))?.Name,
+				FindBuilt(levels, level.Prj2Path)?.Name,
 				level.Prj2Path,
 				level.Status.ToString(),
 				level.Reason,

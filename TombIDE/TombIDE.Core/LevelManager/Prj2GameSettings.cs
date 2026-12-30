@@ -3,6 +3,7 @@ using NLog;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using TombIDE.Core.Engines;
 using TombIDE.Core.Projects;
@@ -37,8 +38,7 @@ public static class Prj2GameSettings
 	/// <exception cref="IOException">The file cannot be read or written; a file that is read-only, or that a newer version of the level editor wrote, is not written. The file is unchanged.</exception>
 	public static Prj2UpdateResult Update(string prj2Path, Project project, string? dataFileName = null, string? copiedFrom = null, CancellationToken cancellationToken = default)
 	{
-		string executable = project.FindEngineExecutable() ?? throw new FileNotFoundException("The project has no engine executable.");
-		var target = new Target(project, executable, string.IsNullOrWhiteSpace(dataFileName) ? null : dataFileName);
+		var target = new Target(project, FindExecutable(project), string.IsNullOrWhiteSpace(dataFileName) ? null : dataFileName);
 
 		// The level finds its files from the folder that it was saved in.
 		string savedAs = copiedFrom ?? prj2Path;
@@ -81,6 +81,40 @@ public static class Prj2GameSettings
 
 		return new Prj2UpdateResult(true, new Prj2Repair(prj2Path, repair));
 	}
+
+	/// <summary>
+	/// Tells whether a <c>.prj2</c> file is set for a project: its game version fits, and its paths lead to the same places as those that <see cref="Update"/> would write, however they are written. The
+	/// script folder counts only for an engine whose levels name one. The file is only read.
+	/// </summary>
+	/// <param name="prj2Path">The file.</param>
+	/// <param name="project">The project.</param>
+	/// <returns><see langword="true"/> when it is.</returns>
+	/// <exception cref="FileNotFoundException">The project has no engine executable, or the file is not there.</exception>
+	/// <exception cref="IOException">The file cannot be read.</exception>
+	public static bool HasSettingsOf(string prj2Path, Project project)
+	{
+		LevelSettings settings = ReadSettings(prj2Path, prj2Path);
+
+		if (!LevelFormats.Matches(settings, project.Engine))
+			return false;
+
+		string[] current = GetFullGamePaths(settings);
+
+		Apply(settings, new Target(project, FindExecutable(project), null));
+
+		return current.Zip(GetFullGamePaths(settings)).All(static pair => FolderPaths.IsSame(pair.First, pair.Second));
+	}
+
+	// The level editor shows and reads the script folder only for the engines whose levels name one; a level for another engine keeps the default of the level editor there, which says nothing.
+	private static string[] GetFullGamePaths(LevelSettings settings)
+	{
+		string[] paths = [settings.MakeAbsolute(settings.GameDirectory), settings.MakeAbsolute(settings.GameExecutableFilePath), settings.MakeAbsolute(settings.GameLevelFilePath)];
+
+		return settings.Engine.Files.HasScriptDirectory ? [.. paths, settings.MakeAbsolute(settings.ScriptDirectory)] : paths;
+	}
+
+	private static string FindExecutable(Project project)
+		=> project.FindEngineExecutable() ?? throw new FileNotFoundException("The project has no engine executable.");
 
 	/// <summary>
 	/// Lists the files and folders that a copy of a <c>.prj2</c> file does not find from its new folder, though the original finds them. They are the ones whose paths <see cref="Update"/> rewrites.
