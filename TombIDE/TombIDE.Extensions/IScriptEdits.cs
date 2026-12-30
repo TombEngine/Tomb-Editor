@@ -27,6 +27,32 @@ public interface IScriptEdits
 	/// <param name="cancellationToken">Cancels the edit before it is made. One that has begun is made completely.</param>
 	/// <returns>The outcome; it is <see cref="OutcomeKind.Unchanged"/> when the texts are like that already.</returns>
 	Task<ScriptEditOutcome> ApplyAsync(ScriptEdit edit, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Tells what <see cref="ApplyAsync"/> would answer at the moment, and changes nothing. An extension can list what is in the way before it asks the user for more, or before it changes something else.
+	/// </summary>
+	/// <param name="edit">The edit.</param>
+	/// <param name="cancellationToken">Cancels the check.</param>
+	/// <returns>The outcome: <see cref="OutcomeKind.Done"/> when the edit is possible and would change something. The user sees nothing of it.</returns>
+	/// <remarks>
+	/// It promises nothing about later: the user can change a text before the edit is made, and what the disk says only when a file is written, such as that it is full, is not found. So look at the outcome of
+	/// <see cref="ApplyAsync"/> too, and give the changes their <see cref="ReplaceText.ExpectedRevision"/>.
+	/// </remarks>
+	Task<ScriptEditOutcome> CheckAsync(ScriptEdit edit, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Deletes a script file after the user agreed: the project comes to the front, and the question is the one of the File Explorer. The file goes to the recycle bin and its tabs are closed.
+	/// </summary>
+	/// <param name="project">The project.</param>
+	/// <param name="fileName">The file: its full path, or a path that starts at the script folder.</param>
+	/// <param name="cancellationToken">Cancels the question.</param>
+	/// <returns>
+	/// The outcome. It is refused without a question when the engine needs the file, when it belongs to the script library, or when it has unsaved text. When it was refused, the file is still there.
+	/// </returns>
+	/// <remarks>
+	/// Undo does not bring the file back, but the recycle bin does. A drive that has no recycle bin deletes for good, and the question says so. Other files that name the deleted one are not changed.
+	/// </remarks>
+	Task<ScriptEditOutcome> DeleteAsync(ProjectId project, string fileName, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

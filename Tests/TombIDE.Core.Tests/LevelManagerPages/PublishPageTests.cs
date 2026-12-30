@@ -197,6 +197,24 @@ public class PublishPageTests
 	}
 
 	[TestMethod]
+	public async Task AFileThatComesAfterTheLookStays_AndThePageSaysThatNothingWasWritten()
+	{
+		(ProjectSessionViewModel session, LevelManagerPageViewModel levels) = await OpenAsync();
+		PublishPageViewModel page = await OpenPageAsync(session, levels);
+
+		page.PropertyChanged += (_, change) =>
+		{
+			if (change.PropertyName == nameof(PublishPageViewModel.ProgressText) && page.ProgressText == "TombIDE.Shell.Publish.Progress.Start")
+				File.WriteAllText(page.ArchivePath, "another file");
+		};
+
+		await page.GenerateCommand.ExecuteAsync(null);
+
+		Assert.AreEqual("another file", File.ReadAllText(page.ArchivePath));
+		Assert.AreEqual((PublishPageState.Ready, true, 0), (page.State, page.SummaryIsError, _parts.Prompts.Confirmations.Count));
+	}
+
+	[TestMethod]
 	public async Task AnArchiveWithNoFileCannotBeGenerated()
 	{
 		_parts.Publisher.Inner = new WaitingPublishService { EmptyPlan = true };

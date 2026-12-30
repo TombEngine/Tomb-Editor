@@ -264,6 +264,46 @@ public class StudioScriptEditTests
 	});
 
 	[TestMethod]
+	public void ACheckAnswersAsTheEditWould_AndLeavesEverythingAsItIs() => WpfTestHost.RunAsync(async () =>
+	{
+		await using StudioHarness studio = await StartAsync(files: [("Script.txt", Script), ("English.txt", Strings), ("Extra.txt", Strings)]);
+
+		await CloseAllAsync(studio);
+
+		ScriptEditorView view = await OpenAsync(studio, "Script.txt");
+
+		view.Editor.Document.Insert(0, "; mine\r\n");
+
+		string typed = view.Editor.Text;
+		List<string> told = [];
+
+		Scripts(studio).Changed += (_, e) => told.Add(e.Path);
+
+		StudioScriptChange[] possible = [new StudioSetText("English.txt", ChangedStrings), new StudioSetText("Script.txt", "; other"), new StudioCreateScript(@"Texts\New.txt", "new"), new StudioRenameScript("Extra.txt", "Third.txt")];
+
+		Assert.AreEqual(new StudioScriptEditReport(StudioScriptEditProblem.None) { IsChanged = true }, await CheckAsync(possible));
+		Assert.AreEqual(new StudioScriptEditReport(StudioScriptEditProblem.None), await CheckAsync(new StudioSetText("English.txt", Strings)));
+
+		StudioScriptEditReport refused = await CheckAsync(possible[0], new StudioSetText("Missing.txt", "new"));
+
+		Assert.AreEqual((StudioScriptEditProblem.Missing, 1), (refused.Problem, refused.Change));
+
+		// The typing is told once, and nothing of the edits is.
+		Assert.IsFalse(told.Exists(static path => Path.GetFileName(path) != "Script.txt"), string.Join(", ", told));
+		Assert.AreEqual(typed, view.Editor.Text);
+		Assert.AreEqual(Script, ReadFile(studio, "Script.txt"));
+		Assert.AreEqual(Strings, ReadFile(studio, "English.txt"));
+		Assert.IsFalse(Directory.Exists(PathOf(studio, "Texts")));
+		Assert.IsTrue(File.Exists(PathOf(studio, "Extra.txt")));
+		CollectionAssert.AreEqual(new[] { "Script.txt" }, Kept(studio), "A file that no tab shows is not kept.");
+
+		Assert.IsTrue((await EditAsync(studio, possible)).IsChanged, "What the check allowed can be done.");
+
+		Task<StudioScriptEditReport> CheckAsync(params StudioScriptChange[] changes)
+			=> Scripts(studio).CheckEditAsync(new StudioScriptEdit("Change names", changes));
+	});
+
+	[TestMethod]
 	public void AnEditThatFailsOnTheWay_IsTakenBack() => WpfTestHost.RunAsync(async () =>
 	{
 		await using StudioHarness studio = await StartAsync(files: [("Script.txt", Script), ("English.txt", Strings), ("French.txt", Strings)]);

@@ -1980,6 +1980,36 @@
 			"NoScriptBuild": "The script of {0} is not compiled, because its engine reads the script files directly.",
 			"ScriptBuildFailed": "The script was not built without errors. The Problems list tells why.",
 			"ProblemSource": "{0} (extension)",
+			"ProjectFileReadOnly": "The project file {0} is read-only.",
+			"ProjectFileFailed": "The project file {0} cannot be written: {1}",
+			"OpenInEditor": "Tomb Editor has {0} open. Close the level there and try again.",
+			"FolderUnreadable": "The folder {0} cannot be read, so it is unknown whether Tomb Editor has a level of it open: {1}",
+			"GameRuns": "The game of {0} is running. End it and try again.",
+			"NotRenamed": "The project {0} was not renamed.",
+			"FolderMoved": "The folder {0} already has its new name. Close the project and open it from there.",
+			"Levels": {
+				"NoSuchPosition": "The list of {0} has no place {1}.",
+				"AmbientSound": "{0} is not a number of an ambient sound.",
+				"Kept": "The level {0} was not deleted.",
+				"FailedAndLeft": "{0} {1}",
+				"LeftFolder": "Something is left in the folder {0}.",
+				"LeftChanged": "These files already have the game settings of the project: {0}.",
+				"LeftMoved": "The folder of the level is now {0}, but the project still has the old one.",
+				"LeftRecycled": "The folder {0} is in the recycle bin, but the level is still in the list of the project.",
+				"ScriptsFailed": "The scripts were not changed: {0}",
+				"ScriptsNotRenamed": "The scripts do not have all that the engine needs about {0}, so nothing was renamed there.",
+				"FileNotUpdated": "{0} did not get the game settings of the project: {1}",
+				"FileRepaired": "{0} was repaired: {1}",
+				"ScriptEntry": "Script Entry of a Level",
+				"ScriptIncomplete": "The scripts have only a part of what the engine needs about {0}. Complete it in the script editor.",
+				"ScriptNotRemovable": "What the scripts have about {0} cannot be told apart from the rest. Remove it in the script editor.",
+				"ScriptLeft": "Something about {0} is left in the scripts."
+			},
+			"Publish": {
+				"NoLevel": "{0} has no level that can be published.",
+				"NotReplaceable": "The file {0} is read-only or a folder, so it cannot be replaced.",
+				"Kept": "The file {0} was not replaced."
+			},
 			"Edit": {
 				"NoScript": "{0} is not a script file of the project.",
 				"Missing": "The file {0} does not exist.",
@@ -1994,7 +2024,9 @@
 				"Conflict": "Two changes are about the same part of {0}.",
 				"Character": "The file {0} cannot hold the character \"{1}\".",
 				"Failed": "The files could not be written, and nothing was changed: {0}",
-				"Broken": "The files could not be written, and some of the changes could not be taken back: {0}"
+				"Broken": "The files could not be written, and some of the changes could not be taken back: {0}",
+				"Declined": "The file {0} was not deleted.",
+				"NotDeleted": "The file {0} could not be deleted: {1}"
 			}
 		},
 		"Loading": {
@@ -2154,6 +2186,9 @@
 				"Title": "Delete Level",
 				"Folder": "Delete the level {0}? Its folder and all its files go into the recycle bin.",
 				"List": "Remove the level {0} from the list? Its folder and its files are not touched.",
+				"Link": "Remove the level {0} from the list? Its folder is a link to another folder, or is in one, so the link and the files stay.",
+				"Shared": "Remove the level {0} from the list? The level {1} is in its folder too, so the folder and all its files stay.",
+				"ComesBack": "The level comes back to the list with Refresh List and when the project is opened again, as long as its folder is in the levels folder.",
 				"Confirm": "Delete Level",
 				"ConfirmList": "Remove from List",
 				"Cancel": "Cancel",
@@ -2173,6 +2208,11 @@
 				"AddedOne": "Found a new level in the levels folder.",
 				"None": "No new levels in the levels folder.",
 				"Stray": "{0} .prj2 files lie directly in the levels folder; each level belongs in a folder of its own.",
+				"KeptSettings": "The folders of these new levels are links, so TombIDE did not change their files: {0}. Their game settings are not those of this project, or could not be read.",
+				"SettingsFailed": "The game settings of {0} .prj2 files of new levels could not be set:\n{1}",
+				"SettingsFailedOne": "The game settings of {0} .prj2 file of a new level could not be set:\n{1}",
+				"SettingsFailedMore": "and {0} more. The log names all of them.",
+				"CheckSettings": "Check the game settings in Tomb Editor before you build one of these levels.",
 				"Failed": "The levels folder could not be scanned: {0}"
 			},
 			"New": {
@@ -2301,6 +2341,8 @@
 				"FolderMissing": "The folder {0} is not there.",
 				"FolderExists": "A folder called {0} is there already.",
 				"FolderLocked": "The folder {0} is in use, so the level cannot be changed.",
+				"FolderShared": "The level {0} is in the folder too, so the folder is neither renamed nor deleted.",
+				"FolderIsLink": "The folder {0} is a link to another folder, or is in one, so it is not deleted.",
 				"FileNotInLevel": "{0} is not a .prj2 file in the folder of the level.",
 				"Failed": "The level could not be made: {0}",
 				"Other": "{0}"

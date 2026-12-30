@@ -358,7 +358,7 @@ public class TombLibWpfViewTests
     {
         StaUiThread.Run(() =>
         {
-            var window = new AboutWindow(new DrawingImage());
+            var window = new AboutWindow(new DrawingImage(), SuiteApp.TombEditor);
 
             try
             {

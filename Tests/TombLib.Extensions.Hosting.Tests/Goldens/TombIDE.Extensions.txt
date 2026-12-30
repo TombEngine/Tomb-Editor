@@ -9,6 +9,14 @@ public sealed record TombIDE.Extensions.CreateScript : ScriptChange
     public CreateScript(string FileName, string Text)
     public string Text { get; init; }
 
+public enum TombIDE.Extensions.EngineUpdate : int
+    UpToDate = 0
+    Available = 1
+    ByHandOnly = 2
+    NewerInstalled = 3
+    Unknown = 4
+    NotSupported = 5
+
 public sealed record TombIDE.Extensions.FrontProjectNotice
     public FrontProjectNotice(GameProject? Project)
     public GameProject? Project { get; init; }
@@ -32,9 +40,12 @@ public interface TombIDE.Extensions.IOpenProjects
     GameProject? Front { get; }
     event Func<FrontProjectNotice, Task> FrontChanged
     IReadOnlyList<GameProject> GetAll()
+    Task<ProjectEngineStatus?> GetEngineStatusAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<IReadOnlyList<ProjectLevel>?> GetLevelsAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+    Task<IReadOnlyList<RecentProject>> GetRecentAsync(CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectOutcome> OpenAsync(string fileName, CancellationToken cancellationToken = default(CancellationToken))
     event Func<ProjectNotice, Task> Opened
+    Task<ProjectOutcome> RenameAsync(ProjectId project, ProjectRename rename, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombIDE.Extensions.IOwnProjectData
     Task<ExtensionData?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
@@ -52,6 +63,25 @@ public interface TombIDE.Extensions.IProjectGame
     Task<ProjectOutcome> StartAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
     Task<ProjectOutcome> StopAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
 
+public interface TombIDE.Extensions.IProjectLevels
+    Task<LevelOutcome> AddScriptEntryAsync(ProjectId project, string folder, LevelScriptEntry entry, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelOutcome> ChooseFileAsync(ProjectId project, string folder, string? fileName, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelOutcome> CreateAsync(ProjectId project, NewLevel level, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelOutcome> DeleteAsync(ProjectId project, string folder, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelOutcome> ImportAsync(ProjectId project, LevelImport level, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelOutcome> MoveAsync(ProjectId project, string folder, int index, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelScriptState?> ReadScriptEntryAsync(ProjectId project, string levelName, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelOutcome> RemoveScriptEntryAsync(ProjectId project, string levelName, CancellationToken cancellationToken = default(CancellationToken))
+    Task<LevelOutcome> RenameAsync(ProjectId project, string folder, LevelRename rename, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface TombIDE.Extensions.IProjectPlugins
+    event Func<ProjectPluginsNotice, Task> Changed
+    Task<ProjectPlugins?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+
+public interface TombIDE.Extensions.IProjectPublishing
+    Task<PublishOutcome> PublishAsync(ProjectId project, Release? release = null, IProgress<double>? progress = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ReleaseContent?> ReadContentAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+
 public interface TombIDE.Extensions.IProjectScripts
     event Func<ScriptEditorNotice, Task> ActiveChanged
     event Func<ScriptFileNotice, Task> Changed
@@ -61,13 +91,17 @@ public interface TombIDE.Extensions.IProjectScripts
     Task<ScriptText?> ReadAsync(ProjectId project, string fileName, CancellationToken cancellationToken = default(CancellationToken))
     event Func<ScriptFileNotice, Task> Saved
     Task<ProjectOutcome> ShowAsync(ProjectId project, string fileName, TextRange? range = null, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ProjectOutcome> ShowLineAsync(ProjectId project, string fileName, int line, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombIDE.Extensions.IScriptEdits
     Task<ScriptEditOutcome> ApplyAsync(ScriptEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ScriptEditOutcome> CheckAsync(ScriptEdit edit, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ScriptEditOutcome> DeleteAsync(ProjectId project, string fileName, CancellationToken cancellationToken = default(CancellationToken))
 
 public interface TombIDE.Extensions.IScriptProblems
     event Func<ScriptEditorNotice, Task> Changed
     Task<ScriptProblems?> ReadAsync(ProjectId project, CancellationToken cancellationToken = default(CancellationToken))
+    Task<ScriptProblems?> ReadAsync(ProjectId project, TimeSpan limit, CancellationToken cancellationToken = default(CancellationToken))
     bool Set(ProjectId project, IReadOnlyList<ScriptProblem> problems)
 
 public sealed record TombIDE.Extensions.LevelBuildNotice
@@ -79,11 +113,56 @@ public sealed record TombIDE.Extensions.LevelBuildOutcome : ProjectBuildOutcome
     public LevelBuildOutcome(BuildEnd End)
     public IReadOnlyList<ProjectLevelBuild> Levels { get; init; }
 
+public sealed record TombIDE.Extensions.LevelImport
+    public LevelImport(string FileName)
+    public bool ChangesFilesInPlace { get; init; }
+    public string? DataFileName { get; init; }
+    public string FileName { get; init; }
+    public IReadOnlyList<string> MoreFiles { get; init; }
+    public string? Name { get; init; }
+    public LevelScriptEntry? ScriptEntry { get; init; }
+    public bool StaysInPlace { get; init; }
+
+public sealed record TombIDE.Extensions.LevelOutcome : Outcome
+    public LevelOutcome(OutcomeKind Kind)
+    public ProjectLevel? Level { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; }
+
+public sealed record TombIDE.Extensions.LevelRename
+    public LevelRename(string Name)
+    public bool KeepsFolder { get; init; }
+    public bool KeepsScriptEntry { get; init; }
+    public string Name { get; init; }
+
+public sealed record TombIDE.Extensions.LevelScriptEntry
+    public LevelScriptEntry()
+    public int? AmbientSound { get; init; }
+    public string? DataFileName { get; init; }
+    public bool HasHorizon { get; init; }
+
+public sealed record TombIDE.Extensions.LevelScriptState
+    public LevelScriptState(bool HasEntry, bool HasName)
+    public bool HasEntry { get; init; }
+    public bool HasName { get; init; }
+
+public sealed record TombIDE.Extensions.NewLevel
+    public NewLevel(string Name)
+    public string? DataFileName { get; init; }
+    public string Name { get; init; }
+    public LevelScriptEntry? ScriptEntry { get; init; }
+
 public abstract record TombIDE.Extensions.ProjectBuildOutcome
     protected ProjectBuildOutcome(BuildEnd End)
     public BuildEnd End { get; init; }
     public string? Reason { get; init; }
     public RefusalKind? Refusal { get; init; }
+
+public sealed record TombIDE.Extensions.ProjectEngineStatus
+    public ProjectEngineStatus(EngineUpdate Update)
+    public required string EngineName { get; init; }
+    public string? Installed { get; init; }
+    public string? Latest { get; init; }
+    public EngineUpdate Update { get; init; }
 
 public readonly struct TombIDE.Extensions.ProjectId : IEquatable<ProjectId>
     public ProjectId()
@@ -92,9 +171,11 @@ public readonly struct TombIDE.Extensions.ProjectId : IEquatable<ProjectId>
 
 public sealed record TombIDE.Extensions.ProjectLevel
     public ProjectLevel()
+    public string? ChosenFile { get; init; }
     public string? FileName { get; init; }
     public required string Folder { get; init; }
     public bool IsMissing { get; init; }
+    public bool IsOutside { get; init; }
     public required string Name { get; init; }
 
 public sealed record TombIDE.Extensions.ProjectLevelBuild
@@ -112,6 +193,64 @@ public sealed record TombIDE.Extensions.ProjectNotice
 public sealed record TombIDE.Extensions.ProjectOutcome : Outcome
     public ProjectOutcome(OutcomeKind Kind)
     public GameProject? Project { get; init; }
+    public IReadOnlyList<string> Warnings { get; init; }
+
+public sealed record TombIDE.Extensions.ProjectPlugin
+    public ProjectPlugin(string Name, string ScriptName, string LibraryFile)
+    public string? Description { get; init; }
+    public required string Folder { get; init; }
+    public bool IsInEngineFolder { get; init; }
+    public bool IsMarkdown { get; init; }
+    public string LibraryFile { get; init; }
+    public string Name { get; init; }
+    public string ScriptName { get; init; }
+
+public sealed record TombIDE.Extensions.ProjectPlugins
+    public ProjectPlugins(IReadOnlyList<ProjectPlugin> Items)
+    public string? Folder { get; init; }
+    public IReadOnlyList<ProjectPlugin> Items { get; init; }
+
+public sealed record TombIDE.Extensions.ProjectPluginsNotice
+    public ProjectPluginsNotice(ProjectId Project)
+    public ProjectId Project { get; init; }
+
+public sealed record TombIDE.Extensions.ProjectRename
+    public ProjectRename(string Name)
+    public string Name { get; init; }
+    public bool RenamesFolder { get; init; }
+
+public sealed record TombIDE.Extensions.PublishOutcome : Outcome
+    public PublishOutcome(OutcomeKind Kind)
+    public int FileCount { get; init; }
+    public string? FileName { get; init; }
+    public long Size { get; init; }
+
+public sealed record TombIDE.Extensions.RecentProject
+    public RecentProject(string FileName, string Name)
+    public string? EngineId { get; init; }
+    public string FileName { get; init; }
+    public bool IsMissing { get; init; }
+    public DateTimeOffset? LastOpened { get; init; }
+    public string Name { get; init; }
+
+public sealed record TombIDE.Extensions.Release
+    public Release()
+    public string? FileName { get; init; }
+    public string? ReadmeText { get; init; }
+
+public sealed record TombIDE.Extensions.ReleaseContent
+    public ReleaseContent()
+    public required IReadOnlyList<ReleaseFile> Files { get; init; }
+    public string? Obstacle { get; init; }
+    public long Size { get; }
+    public required string SuggestedFileName { get; init; }
+
+public sealed record TombIDE.Extensions.ReleaseFile
+    public ReleaseFile(string Path, long Size)
+    public bool IsLevel { get; init; }
+    public string Path { get; init; }
+    public long Size { get; init; }
+    public string? SourceFile { get; init; }
 
 public sealed record TombIDE.Extensions.RenameScript : ScriptChange
     public RenameScript(string FileName, string NewFileName)
@@ -181,6 +320,7 @@ public sealed record TombIDE.Extensions.ScriptProblems
     public ScriptProblems(IReadOnlyList<ScriptProblem> Items, bool IsComplete)
     public bool IsComplete { get; init; }
     public IReadOnlyList<ScriptProblem> Items { get; init; }
+    public IReadOnlyList<string> Unchecked { get; init; }
 
 public sealed record TombIDE.Extensions.ScriptText
     public ScriptText(ScriptFile File, string Text, long Revision)

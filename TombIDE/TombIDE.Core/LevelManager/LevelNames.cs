@@ -54,6 +54,25 @@ public static class LevelNames
 		=> levelName.Trim().Replace(' ', '_');
 
 	/// <summary>
+	/// Works out the name of the data file of a level: the one that was asked for, or the suggestion for the name of the level, as a variable-style name.
+	/// </summary>
+	/// <param name="dataFileName">What was asked for; nothing gives the suggestion.</param>
+	/// <param name="levelName">The name of the level.</param>
+	/// <returns>The name, or what is wrong with it. It is empty when there is neither a name to clean nor a level name to derive it from.</returns>
+	public static DataFileNameChoice ChooseDataFileName(string? dataFileName, string? levelName)
+	{
+		string wanted = string.IsNullOrWhiteSpace(dataFileName) ? SuggestDataFileName(ValidateName(levelName) ?? string.Empty) : dataFileName;
+
+		if (wanted.Length == 0)
+			return new DataFileNameChoice(string.Empty);
+
+		if (ValidateDataFileName(wanted) is not { } cleaned)
+			return new DataFileNameChoice(wanted) { Problem = LevelProblem.InvalidDataFileName };
+
+		return new DataFileNameChoice(cleaned) { Problem = IsPlainText(cleaned) ? null : LevelProblem.DataFileNameNotPlainText };
+	}
+
+	/// <summary>
 	/// Removes the characters of the classic script syntax from a level name.
 	/// </summary>
 	/// <param name="levelName">The name.</param>
@@ -87,4 +106,14 @@ public static class LevelNames
 	/// <returns><see langword="true"/> for letters, digits and the usual punctuation.</returns>
 	public static bool IsPlainText(string name)
 		=> name.IsANSI();
+}
+
+/// <summary>
+/// The name of the data file of a level.
+/// </summary>
+/// <param name="Name">The name without its extension, or what was asked for when it has a problem.</param>
+public sealed record DataFileNameChoice(string Name)
+{
+	/// <summary>What is wrong with the name, or <see langword="null"/> when it can be used.</summary>
+	public LevelProblem? Problem { get; init; }
 }

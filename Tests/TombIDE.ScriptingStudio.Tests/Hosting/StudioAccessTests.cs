@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Nickelony.CodeKit.LanguageFeatures.Diagnostics;
 using Nickelony.CodeKit.Text;
 using Nickelony.CodeKit.Text.Diagnostics;
+using Nickelony.Toolkit.LocalPaths;
 using System.IO;
 using System.Windows.Controls;
 using TombIDE.ScriptingStudio.Building;
@@ -9,8 +11,10 @@ using TombIDE.ScriptingStudio.Editing;
 using TombIDE.ScriptingStudio.Features.Problems;
 using TombIDE.ScriptingStudio.Hosting;
 using TombIDE.ScriptingStudio.Tests.Infrastructure;
+using TombIDE.ScriptingStudio.Tests.Languages;
 using TombLib.LevelData;
 using TombLib.Scripting.Building;
+using TombLib.Scripting.Languages;
 using TombLib.Scripting.Wpf.Editor;
 
 namespace TombIDE.ScriptingStudio.Tests.Hosting;
@@ -115,4 +119,55 @@ public class StudioAccessTests
 		Assert.IsFalse(list.Problems.Any(static problem => problem.Source == "Names"));
 		Assert.IsTrue(list.Problems.Any(static problem => problem.Source == "Spelling"));
 	});
+
+	[TestMethod]
+	public void TheHostWaitsForTheLanguagesAsLongAsItWants_AndHearsWhatIsNotChecked() => WpfTestHost.RunAsync(async () =>
+	{
+		var source = new SlowDiagnostics();
+		var module = new FakeLanguageModule("irisScript", features: () => new LanguageFeatures { DiagnosticsSource = source });
+
+		await using StudioHarness studio = await StudioHarness.StartAsync(configure: services => LanguageModuleTests.ServeModules(services, TestProfiles.IrisScriptAndLua, module));
+
+		var problems = studio.Services.GetRequiredService<StudioProblems>();
+		var documents = studio.Services.GetRequiredService<DocumentSession>();
+		string script = Path.Combine(studio.ScriptFolder, "Script.txt");
+
+		ScriptEditorView view = DocumentSession.GetView(await documents.OpenAsync(script))!;
+
+		view.Editor.Document.Insert(0, "; typed\r\n");
+
+		StudioProblemList now = await problems.ReadAsync(TimeSpan.Zero);
+
+		Assert.IsFalse(now.IsComplete);
+		CollectionAssert.AreEqual(new[] { script }, now.Unchecked.ToArray());
+
+		Task<StudioProblemList> waiting = problems.ReadAsync(TimeSpan.FromMinutes(1));
+
+		source.Version = long.MaxValue;
+
+		StudioProblemList later = await waiting;
+
+		Assert.IsTrue(later.IsComplete);
+		Assert.AreEqual(0, later.Unchecked.Count);
+
+		// A language that does not say what it has checked is only known to be done when the list has been quiet.
+		source.Version = null;
+		now = await problems.ReadAsync(TimeSpan.Zero);
+		Assert.AreEqual((false, 0), (now.IsComplete, now.Unchecked.Count));
+		Assert.IsTrue((await problems.ReadAsync()).IsComplete);
+	});
+
+	private sealed class SlowDiagnostics : IDiagnosticsSource
+	{
+		public event EventHandler<DiagnosticsChangedEventArgs>? DiagnosticsChanged
+		{
+			add { }
+			remove { }
+		}
+
+		public long? Version { get; set; } = 0;
+
+		public DiagnosticsSnapshot GetDiagnostics(DocumentUri documentUri)
+			=> new([], Version);
+	}
 }

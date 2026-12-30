@@ -59,6 +59,28 @@ public class LevelFolderScannerTests
 	}
 
 	[TestMethod]
+	public async Task ALevelWithAnotherLevelInItsFolderComesBackAfterItLeftTheList_AndGetsTheGameSettings()
+	{
+		(FixtureProject fixture, Project project) = CreateProject();
+		string moss = fixture.Absolute("Levels/Moss Garden/Moss Garden.prj2");
+
+		_ = Prj2Fixtures.Write(fixture.Absolute("Levels/Moss Garden/Inside/Pepper.prj2"));
+		project = project.WithDocument(project.Document with { Levels = [.. project.Document.Levels, new LevelEntry("Pepper", "Levels/Moss Garden/Inside", null)] });
+		await new ProjectFileWriter().WriteAsync(project.FilePath, project.Document);
+
+		ProjectLevel level = project.ListLevels()[0];
+
+		Assert.IsTrue(LevelRemovalPlan.For(project, level).ComesBack);
+
+		LevelRemovalResult removed = await new LevelListService(new Shell.FakeRecycler()).RemoveAsync(project, level, deleteFiles: false);
+		LevelScanResult result = await _scanner.ScanAsync(removed.Project);
+
+		Assert.AreEqual("Moss Garden", result.AddedLevels.Single().Name);
+		Assert.AreEqual(0, result.KeptSettings.Count);
+		Assert.AreEqual(("TR4", "Engine/tomb4.exe"), (Prj2Fixtures.Describe(moss, fixture).LevelFormat, Prj2Fixtures.Describe(moss, fixture).GameExecutable));
+	}
+
+	[TestMethod]
 	public async Task TheFoldersThatTheProjectListsAreSkipped()
 	{
 		(FixtureProject fixture, Project project) = CreateProject();
