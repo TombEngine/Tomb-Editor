@@ -126,6 +126,10 @@ public readonly struct RenderScene
     public readonly bool ShowFlamesAndSmoke;
     // The fog of the game over the textures; null shows none.
     public readonly SceneFog? Fog;
+    // The lines of extensions by their room; null while there are none.
+    public readonly IReadOnlyDictionary<Room, MarkLine[]>? MarkLines;
+    // The rooms whose lines are drawn: all that the view shows, because a line can reach out of a room that the camera does not see.
+    public readonly IReadOnlyList<Room> MarkRooms;
     // The links between the triggers and the objects of the selection; null shows none.
     public readonly IReadOnlyList<TriggerLink>? TriggerLinks;
 
@@ -191,6 +195,8 @@ public readonly struct RenderScene
         VolumeInstance? pointedVolume = null,
         float pointedVolumeLineWidth = 2.0f,
         float displayScale = 1.0f,
+        IReadOnlyDictionary<Room, MarkLine[]>? markLines = null,
+        IReadOnlyList<Room>? markRooms = null,
         bool showFlamesAndSmoke = false,
         EnemyReachPicture? enemyReach = null)
     {
@@ -206,6 +212,8 @@ public readonly struct RenderScene
         ColoringInfo                  = coloringInfo;
         ShowIllegalSlopes             = showIllegalSlopes;
         ShowSeamCracks                = showSeamCracks;
+        MarkLines                     = markLines;
+        MarkRooms                     = markRooms ?? [];
         ShowSlideDirections           = showSlideDirections;
         EnemyReach                    = cameraPreview ? null : enemyReach;
         ProbeAttributesThroughPortals = probeAttributesThroughPortals;
