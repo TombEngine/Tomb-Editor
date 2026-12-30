@@ -585,6 +585,7 @@ public enum TombEditor.Extensions.LevelFaceKind : int
 
 public sealed record TombEditor.Extensions.LevelFile
     public LevelFile(LevelFileKind Kind, string FileName)
+    public string? Engine { get; init; }
     public string FileName { get; init; }
     public int? Height { get; init; }
     public LevelFileKind Kind { get; init; }

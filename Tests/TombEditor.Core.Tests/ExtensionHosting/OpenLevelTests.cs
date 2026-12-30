@@ -87,6 +87,22 @@ public sealed class OpenLevelTests
     }
 
     [TestMethod]
+    public void AWadTellsItsEngine_OnceItIsLoaded()
+    {
+        using var rig = new Rig();
+        LevelSettings settings = rig.Level.Settings;
+        var loaded = new ReferencedWad(settings, Path.Combine(Path.GetTempPath(), "te-loaded.wad2"));
+
+        typeof(ReferencedWad).GetProperty(nameof(ReferencedWad.Wad))!.SetValue(loaded, new Wad2 { GameVersion = TRVersion.Game.TombEngine });
+        settings.Wads.AddRange([loaded, new ReferencedWad(settings, Path.Combine(Path.GetTempPath(), "te-gone.wad2")), new ReferencedWad()]);
+        settings.SkyTextureFilePath = "Sky.pc";
+
+        CollectionAssert.AreEqual(
+            new[] { ("te-loaded.wad2", "TombEngine"), ("te-gone.wad2", null), ("Sky.pc", null) },
+            rig.Extension.Read()!.Files.Select(static file => (Path.GetFileName(file.FileName), file.Engine)).ToArray());
+    }
+
+    [TestMethod]
     public void AnExtensionReadsTheSectorsOfTheRoomsItAsksFor()
     {
         using var rig = new Rig();

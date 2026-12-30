@@ -87,9 +87,14 @@ public sealed class LevelReader(LevelIds ids)
                 Height = texture.IsAvailable ? texture.Image.Height : null
             });
 
+        IEnumerable<LevelFile> wads = settings.Wads.Where(static wad => !string.IsNullOrEmpty(wad.Path)).Select(wad => new LevelFile(LevelFileKind.Wad, settings.MakeAbsolute(wad.Path))
+        {
+            Problem = wad.LoadException?.Message,
+            Engine = wad.Wad is { } loaded ? EngineCatalog.GetName(loaded.GameVersion) : null
+        });
+
         (LevelFileKind Kind, string? Path, string? Problem)[] files =
         [
-            .. settings.Wads.Select(static wad => (LevelFileKind.Wad, wad.Path, wad.LoadException?.Message)),
             .. settings.SoundCatalogs.Select(static catalog => (LevelFileKind.SoundCatalog, catalog.Path, catalog.LoadException?.Message)),
             .. settings.ImportedGeometries.Select(static geometry => (LevelFileKind.ImportedGeometry, geometry.Info.Path, geometry.LoadException?.Message)),
             (LevelFileKind.Font, settings.FontTextureFilePath, null),
@@ -97,7 +102,7 @@ public sealed class LevelReader(LevelIds ids)
             (LevelFileKind.ExtraSprites, settings.Tr5ExtraSpritesFilePath, null)
         ];
 
-        return textures.Concat(files.Where(static file => !string.IsNullOrEmpty(file.Path)).Select(file => new LevelFile(file.Kind, settings.MakeAbsolute(file.Path)) { Problem = file.Problem }));
+        return textures.Concat(wads).Concat(files.Where(static file => !string.IsNullOrEmpty(file.Path)).Select(file => new LevelFile(file.Kind, settings.MakeAbsolute(file.Path)) { Problem = file.Problem }));
     }
 
     /// <summary>
